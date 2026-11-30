@@ -23,7 +23,6 @@ const RETIRED_FILES = [
 ];
 
 const ALLOW_MISSING_MATH_WORKSHEETS = new Set([
-  '/games/math/rounding-worksheet.html', // Wave 1 target
   '/games/math/times-table-worksheet.html', // Unpublished stub
 ]);
 
@@ -132,6 +131,7 @@ test('WORKSHEET_KEY_PATHS entries all resolve to existing files on disk', () => 
   assert.equal(keyPaths['math/angle'], '/games/math/angle-worksheet.html');
   assert.equal(keyPaths['math/fraction-pieces'], '/games/math/fraction-pieces-worksheet.html');
   assert.equal(keyPaths['large-numbers-p4'], '/games/math/large-numbers-p4-worksheet.html');
+  assert.equal(keyPaths['rounding'], '/games/math/rounding-worksheet.html');
 
   const missing = Object.entries(keyPaths)
     .filter(([, p]) => !fs.existsSync(publicUrlToDiskPath(p)))
@@ -340,4 +340,219 @@ test('LargeNumbersP4Worksheet generateProblem produces non-duplicate compare/ord
       assert.equal(p.thaiWords, api.toThaiWords(p.number));
     }
   }
+});
+
+function loadRoundingWorksheetContext() {
+  const htmlPath = path.join(MATH_DIR, 'rounding-worksheet.html');
+  assert.ok(fs.existsSync(htmlPath), `Missing worksheet file: ${htmlPath}`);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const scriptMatches = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  const inlineScript = scriptMatches
+    .map((m) => m[1])
+    .find((code) => code.includes('RoundingWorksheet'));
+  assert.ok(inlineScript, 'Could not find inline script exporting RoundingWorksheet');
+
+  const elements = new Map();
+  const makeEl = (id, defaults = {}) => {
+    const el = {
+      id,
+      value: defaults.value ?? '',
+      innerHTML: '',
+      textContent: '',
+      hidden: false,
+      disabled: false,
+      dataset: { ...(defaults.dataset || {}) },
+      classList: {
+        add() {},
+        remove() {},
+        toggle() {},
+      },
+      onclick: null,
+      onchange: null,
+      oninput: null,
+    };
+    elements.set(id, el);
+    return el;
+  };
+  makeEl('selStyle', { value: 'standard' });
+  makeEl('selPageCount', { value: '1' });
+  makeEl('selTopic', { value: 'mixed' });
+  makeEl('selCount', { value: '6', dataset: { standardCount: '6' } });
+  makeEl('inpSchool', { value: 'โรงเรียนบ้านคำไผ่' });
+  makeEl('selTeacher', { value: '' });
+  makeEl('btnRandom');
+  makeEl('answerStepLabel');
+  makeEl('btnAnswerPrev');
+  makeEl('btnAnswerNext');
+  makeEl('btnAnswers');
+  makeEl('btnPrint');
+  makeEl('pages');
+
+  const sandbox = {
+    console: { log() {}, warn() {}, error: console.error },
+    Math,
+    Date,
+    Number,
+    String,
+    Array,
+    Object,
+    Set,
+    Map,
+    Error,
+    encodeURIComponent,
+    location: { origin: 'http://localhost', href: 'http://localhost/games/math/rounding-worksheet.html', search: '' },
+    document: {
+      getElementById: (id) => elements.get(id) || null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      body: { classList: { add() {}, remove() {}, toggle() {} } },
+    },
+    KampaiWorksheet: {
+      loadTeachers: () => Promise.resolve([]),
+      loadSetsModule: () => Promise.reject(new Error('offline unit test')),
+      printA4: () => {},
+    },
+    KampaiQR: {
+      toDataUrl: () => 'data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E',
+    },
+  };
+  sandbox.window = sandbox;
+
+  vm.runInNewContext(inlineScript, sandbox, { filename: 'rounding-worksheet.html' });
+  assert.ok(sandbox.window.RoundingWorksheet, 'window.RoundingWorksheet must be exported');
+  return { api: sandbox.window.RoundingWorksheet, elements, render: sandbox.window.render };
+}
+
+test('RoundingWorksheet roundToPlace handles half-up, round-down, and carry-cascade boundaries', () => {
+  const { api } = loadRoundingWorksheetContext();
+  assert.equal(Object.isFrozen(api), true);
+
+  assert.deepEqual(
+    { ...api.roundToPlace(450, 100) },
+    {
+      value: 450,
+      place: 100,
+      lower: 400,
+      mid: 450,
+      upper: 500,
+      decisionDigit: 5,
+      direction: 'up',
+      result: 500,
+    },
+  );
+
+  assert.deepEqual(
+    { ...api.roundToPlace(449, 100) },
+    {
+      value: 449,
+      place: 100,
+      lower: 400,
+      mid: 450,
+      upper: 500,
+      decisionDigit: 4,
+      direction: 'down',
+      result: 400,
+    },
+  );
+
+  assert.deepEqual(
+    { ...api.roundToPlace(999600, 1000) },
+    {
+      value: 999600,
+      place: 1000,
+      lower: 999000,
+      mid: 999500,
+      upper: 1000000,
+      decisionDigit: 6,
+      direction: 'up',
+      result: 1000000,
+    },
+  );
+
+  const edge10 = api.roundToPlace(75, 10);
+  assert.equal(edge10.decisionDigit, 5);
+  assert.equal(edge10.direction, 'up');
+  assert.equal(edge10.result, 80);
+
+  const edge1m = api.roundToPlace(2500000, 1000000);
+  assert.equal(edge1m.lower, 2000000);
+  assert.equal(edge1m.mid, 2500000);
+  assert.equal(edge1m.upper, 3000000);
+  assert.equal(edge1m.decisionDigit, 5);
+  assert.equal(edge1m.direction, 'up');
+  assert.equal(edge1m.result, 3000000);
+});
+
+test('RoundingWorksheet generateRoundingProblem produces valid rounding and exact-quotient estimate_op problems', () => {
+  const { api } = loadRoundingWorksheetContext();
+  let seed = 7102569;
+  const detRng = {
+    randomInt(min, max) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return min + (seed % (max - min + 1));
+    },
+  };
+
+  for (const topic of ['tens', 'hundreds', 'thousands', 'large_places']) {
+    const used = new Set();
+    for (let i = 0; i < 15; i++) {
+      const p = api.generateRoundingProblem(topic, { rng: detRng, usedKeys: used, index: i });
+      assert.equal(p.kind, 'round');
+      const expected = api.roundToPlace(p.value, p.place);
+      assert.equal(p.result, expected.result);
+      assert.equal(p.lower, expected.lower);
+      assert.equal(p.mid, expected.mid);
+      assert.equal(p.upper, expected.upper);
+      assert.equal(p.decisionDigit, expected.decisionDigit);
+      assert.equal(p.direction, expected.direction);
+      assert.notEqual(p.value % p.place, 0, `generated value ${p.value} should not already be exact multiple of ${p.place}`);
+    }
+    assert.equal(used.size, 15, `expected 15 unique keys for topic ${topic}`);
+  }
+
+  const usedEst = new Set();
+  const seenOps = new Set();
+  for (let i = 0; i < 24; i++) {
+    const p = api.generateRoundingProblem('estimate_op', { rng: detRng, usedKeys: usedEst, index: i });
+    assert.equal(p.kind, 'estimate_op');
+    seenOps.add(p.op);
+    assert.equal(p.approxA, api.roundToPlace(p.a, p.placeA).result);
+    assert.equal(p.approxB, p.placeB > 1 ? api.roundToPlace(p.b, p.placeB).result : p.b);
+    if (p.op === 'add') {
+      assert.equal(p.approxResult, p.approxA + p.approxB);
+    } else if (p.op === 'sub') {
+      assert.ok(p.a >= p.b && p.approxA >= p.approxB);
+      assert.equal(p.approxResult, p.approxA - p.approxB);
+    } else if (p.op === 'mul') {
+      assert.equal(p.approxResult, p.approxA * p.approxB);
+    } else if (p.op === 'div') {
+      assert.ok(p.approxB > 0);
+      assert.equal(p.approxA % p.approxB, 0, `division estimate must yield exact integer quotient: ${p.approxA} / ${p.approxB}`);
+      assert.equal(p.approxResult, p.approxA / p.approxB);
+      assert.equal(Number.isInteger(p.approxResult), true);
+    }
+  }
+  assert.deepEqual([...seenOps].sort(), ['add', 'div', 'mul', 'sub']);
+  assert.equal(usedEst.size, 24);
+});
+
+test('RoundingWorksheet renders inline SVG number line for rounding questions and 2-step scaffold for estimate_op', () => {
+  const { elements, render } = loadRoundingWorksheetContext();
+
+  elements.get('selTopic').value = 'hundreds';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlRound = elements.get('pages').innerHTML;
+  const svgMatches = htmlRound.match(/<svg\b[^>]*class="[^"]*nl-svg[^"]*"/g) || [];
+  assert.equal(svgMatches.length, 6, 'expected 6 inline SVG number lines for 6 rounding questions');
+  assert.match(htmlRound, /เลขโดดทางขวา/);
+  assert.match(htmlRound, /ปัดลง \(0–4\)/);
+  assert.match(htmlRound, /ปัดขึ้น \(5–9\)/);
+
+  elements.get('selTopic').value = 'estimate_op';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlEst = elements.get('pages').innerHTML;
+  assert.match(htmlEst, /ประมาณแต่ละจำนวน/);
+  assert.match(htmlEst, /ผลลัพธ์โดยประมาณ/);
 });

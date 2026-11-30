@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="worksheet-source-media" content="/games/math/rounding.html" />
+  <meta name="curriculum-indicators" content="ค 1.1 ป.4/7" />
+  <title>ใบงานค่าประมาณและการประมาณผลลัพธ์ ป.4 — โรงเรียนบ้านคำไผ่</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="/games/worksheet-modes.css?v=2.0.0" rel="stylesheet" />
+  <style>
+    :root {
+      --rd-bg: #eef6ff;
+      --rd-paper: #ffffff;
+      --rd-ink: #0f172a;
+      --rd-navy: #17345f;
+      --rd-blue: #1d5ba3;
+      --rd-border: #bfdbfe;
+      --rd-border-strong: #60a5fa;
+      --rd-soft: #f0f7ff;
+      --rd-gold: #f59e0b;
+      --rd-gold-ink: #451a03;
+      --rd-green: #047857;
+      --rd-red: #b91c1c;
+      --rd-muted: #475569;
+      --rd-line: #334155;
+      --rd-answer-bg: #fef2f2;
+      --rd-hl-bg: #fef9c3;
+      --rd-hl-border: #ca8a04;
+      --rd-mid: #475569;
+      --rd-shadow: rgba(23, 52, 95, 0.16);
+      --rd-shadow-bar: rgba(23, 52, 95, 0.34);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--rd-bg);
+      color: var(--rd-ink);
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--rd-navy);
+      color: var(--rd-paper);
+      box-shadow: 0 3px 12px var(--rd-shadow-bar);
+      max-width: 100%;
+    }
+    .toolbar h1 {
+      font-size: 1rem;
+      flex: 1;
+      margin: 0;
+      min-width: 0;
+    }
+    .toolbar-ctrls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .toolbar-ctrls > *,
+    .toolbar-ctrls select,
+    .toolbar-ctrls input,
+    .toolbar-ctrls button {
+      max-width: 100%;
+      min-width: 0;
+    }
+    .t-select, .t-input {
+      font: 700 .84rem 'Sarabun', sans-serif;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--rd-border-strong);
+      background: var(--rd-paper);
+      color: var(--rd-navy);
+      max-width: 100%;
+    }
+    .t-input { width: 132px; }
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font: 700 .86rem 'Sarabun', sans-serif;
+      cursor: pointer;
+      background: var(--rd-paper);
+      color: var(--rd-navy);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn:focus-visible, .t-select:focus-visible, .t-input:focus-visible {
+      outline: 3px solid var(--rd-gold);
+      outline-offset: 2px;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.primary { background: var(--rd-gold); color: var(--rd-gold-ink); }
+    .btn.green { background: var(--rd-green); color: var(--rd-paper); }
+    .btn.accent { background: var(--rd-blue); color: var(--rd-paper); }
+
+    /* Pages & A4 Sheet */
+    .pages { padding: 14px; overflow-x: auto; }
+    .sheet {
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+      max-height: 297mm;
+      margin: 0 auto 16px;
+      background: var(--rd-paper);
+      padding: 5mm 6mm;
+      box-shadow: 0 5px 24px var(--rd-shadow);
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+      gap: 1.6mm;
+      position: relative;
+      overflow: hidden;
+    }
+    .sheet:last-child { page-break-after: auto; }
+
+    /* Sheet Header */
+    .sheet-head {
+      border-bottom: 2px solid var(--rd-navy);
+      padding-bottom: 1.6mm;
+      padding-right: 26mm;
+      position: relative;
+      min-height: 26mm;
+    }
+    .sheet-title { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .sheet-title h2 {
+      margin: 0;
+      flex: 1;
+      color: var(--rd-navy);
+      font-size: 13.8pt;
+      line-height: 1.15;
+    }
+    .level {
+      border: 1.5px solid var(--rd-border-strong);
+      border-radius: 999px;
+      padding: 1.5px 8px;
+      font-weight: 800;
+      color: var(--rd-navy);
+      font-size: 8.2pt;
+      white-space: nowrap;
+    }
+    .school-name {
+      font-size: 8.8pt;
+      font-weight: 700;
+      color: var(--rd-blue);
+      margin-top: .4mm;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .school-logo-mini { width: 17px; height: 17px; object-fit: contain; }
+    .student {
+      margin-top: 1.4mm;
+      font-size: 10pt;
+      font-weight: 700;
+      color: var(--rd-navy);
+    }
+    .directions {
+      font-size: 8.2pt;
+      font-weight: 700;
+      color: var(--rd-line);
+      margin-top: 1.1mm;
+      line-height: 1.25;
+    }
+    .directions strong { color: var(--rd-navy); }
+    .condition-summary {
+      display: block;
+      margin-top: .7mm;
+      padding: .7mm 2mm;
+      border: 1px solid var(--rd-border);
+      border-radius: 5px;
+      background: var(--rd-soft);
+      color: var(--rd-navy);
+      font-size: 7.7pt;
+      font-weight: 800;
+    }
+    .qr-box {
+      position: absolute;
+      right: 0;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 24mm;
+    }
+    .qr-img {
+      width: 21mm;
+      height: 21mm;
+      border: 1px solid var(--rd-navy);
+      border-radius: 4px;
+      padding: 1px;
+      background: var(--rd-paper);
+    }
+    .qr-label {
+      font-size: 6.2pt;
+      font-weight: 700;
+      color: var(--rd-navy);
+      margin-top: 1px;
+      line-height: 1.1;
+    }
+
+    /* Step Strip */
+    .step-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.2mm;
+      color: var(--rd-navy);
+      font-size: 7.2pt;
+      font-weight: 800;
+    }
+    .step-strip span {
+      border: 1px solid var(--rd-border);
+      border-radius: 5px;
+      background: var(--rd-soft);
+      padding: .7mm 1mm;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Question Grids */
+    .questions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.2mm;
+      flex: 1;
+      min-height: 0;
+    }
+    .questions.count-6 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+    }
+    .questions.count-5,
+    .questions.worksheet-mode-five {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+      gap: 1.6mm;
+    }
+
+    /* Question Card */
+    .q {
+      border: 1.3px solid var(--rd-border-strong);
+      border-radius: 2.5mm;
+      padding: 1.5mm 2.2mm 1.3mm 8.6mm;
+      display: flex;
+      flex-direction: column;
+      gap: 1mm;
+      position: relative;
+      break-inside: avoid;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .q-num {
+      position: absolute;
+      left: 1.7mm;
+      top: 1.4mm;
+      width: 5.8mm;
+      height: 5.8mm;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--rd-navy);
+      color: var(--rd-paper);
+      font-weight: 800;
+      font-size: 8.8pt;
+    }
+    .q-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      min-height: 4.5mm;
+    }
+    .q-tag {
+      display: inline-block;
+      font-size: 7.1pt;
+      font-weight: 800;
+      color: var(--rd-navy);
+      background: var(--rd-soft);
+      border: 1px solid var(--rd-border);
+      border-radius: 999px;
+      padding: 0 5px;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .q-rating {
+      font-size: 6.6pt;
+      color: var(--rd-muted);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .q-prompt {
+      font-size: 8.9pt;
+      font-weight: 800;
+      color: var(--rd-ink);
+      line-height: 1.22;
+      overflow-wrap: anywhere;
+    }
+    .q-hero-num {
+      font-size: 11.4pt;
+      font-weight: 800;
+      color: var(--rd-navy);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .02em;
+    }
+    .q-place-badge {
+      display: inline-block;
+      border: 1.1px solid var(--rd-navy);
+      border-radius: 4px;
+      padding: 0 4px;
+      background: var(--rd-hl-bg);
+      color: var(--rd-ink);
+      font-weight: 800;
+      font-size: 8.2pt;
+    }
+    .rd-mark-target {
+      display: inline-block;
+      padding: 0 1.5px;
+      border-bottom: 2px solid var(--rd-navy);
+      font-weight: 800;
+    }
+    .rd-mark-decider {
+      display: inline-block;
+      padding: 0 2px;
+      background: var(--rd-hl-bg);
+      border: 1px solid var(--rd-hl-border);
+      border-radius: 2px;
+      font-weight: 800;
+    }
+
+    /* Zero-Shift Answer Reveal */
+    .rd-ans {
+      visibility: hidden;
+      color: var(--rd-red);
+      font-weight: 800;
+    }
+    .show-answers .rd-ans,
+    .q.reveal-answer .rd-ans {
+      visibility: visible;
+    }
+    .show-answers .rd-slot,
+    .q.reveal-answer .rd-slot {
+      background: var(--rd-answer-bg);
+    }
+    .q.reveal-current {
+      outline: 2px solid var(--rd-blue);
+      outline-offset: 1px;
+    }
+
+    /* Rounding Card Body */
+    .rd-body {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1mm;
+      flex: 1;
+      min-height: 0;
+    }
+    .nl-wrap {
+      border: 1px solid var(--rd-border);
+      border-radius: 1.8mm;
+      background: var(--rd-soft);
+      padding: .8mm 1.2mm .4mm;
+      width: 100%;
+    }
+    .nl-svg {
+      display: block;
+      width: 100%;
+      height: 19mm;
+    }
+    .rd-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1mm;
+      flex: 1;
+      justify-content: space-between;
+    }
+    .rd-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 1.2mm;
+      font-size: 8.1pt;
+      font-weight: 700;
+      color: var(--rd-ink);
+      min-width: 0;
+    }
+    .rd-lbl {
+      font-weight: 800;
+      color: var(--rd-navy);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .rd-sub {
+      font-size: 7.3pt;
+      color: var(--rd-muted);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rd-box-digit {
+      display: inline-grid;
+      place-items: center;
+      width: 7mm;
+      height: 5.4mm;
+      border: 1.2px solid var(--rd-line);
+      border-radius: 1.2mm;
+      background: var(--rd-paper);
+      font-size: 9.6pt;
+      font-variant-numeric: tabular-nums;
+      flex: 0 0 auto;
+    }
+    .rd-check-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2.2mm;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+    .rd-check-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 1mm;
+      white-space: nowrap;
+      font-size: 7.8pt;
+      font-weight: 700;
+    }
+    .rd-check-box {
+      display: inline-grid;
+      place-items: center;
+      width: 4.5mm;
+      height: 4.5mm;
+      border: 1.2px solid var(--rd-navy);
+      border-radius: 1mm;
+      background: var(--rd-paper);
+      font-size: 8.6pt;
+      line-height: 1;
+      flex: 0 0 auto;
+    }
+    .rd-ans-line {
+      flex: 1;
+      min-width: 22mm;
+      height: 5.8mm;
+      border-bottom: 1.3px solid var(--rd-line);
+      display: grid;
+      place-items: center;
+      font-size: 10.2pt;
+      font-variant-numeric: tabular-nums;
+      padding: 0 1.2mm;
+      white-space: nowrap;
+    }
+
+    /* Estimate Operation Card Body (.est-scaffold) */
+    .est-scaffold {
+      display: flex;
+      flex-direction: column;
+      gap: 2.8mm;
+      flex: 1;
+      min-height: 0;
+    }
+    .est-left {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1mm;
+      min-width: 0;
+    }
+    .est-right {
+      display: flex;
+      flex-direction: column;
+      gap: 2.6mm;
+      flex: 1;
+      min-width: 0;
+    }
+    .est-expr-box {
+      border: 1.2px dashed var(--rd-border-strong);
+      border-radius: 1.8mm;
+      background: var(--rd-soft);
+      padding: 2mm 2.2mm;
+      text-align: center;
+      font-size: 12pt;
+      font-weight: 800;
+      color: var(--rd-navy);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .02em;
+    }
+    .est-context {
+      font-size: 7.6pt;
+      font-weight: 700;
+      color: var(--rd-muted);
+      line-height: 1.25;
+    }
+    .est-step-row {
+      display: flex;
+      align-items: center;
+      gap: 1.4mm;
+      font-size: 8.3pt;
+      font-weight: 700;
+      color: var(--rd-ink);
+      min-width: 0;
+    }
+    .est-step-lbl {
+      font-weight: 800;
+      color: var(--rd-navy);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .est-op-sym {
+      font-weight: 800;
+      font-size: 10pt;
+      color: var(--rd-navy);
+      flex: 0 0 auto;
+    }
+    .est-slot {
+      flex: 1;
+      min-width: 14mm;
+      height: 6.2mm;
+      border-bottom: 1.2px solid var(--rd-line);
+      display: grid;
+      place-items: center;
+      font-size: 9.8pt;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      padding: 0 1mm;
+    }
+    .est-slot-result {
+      flex: 1;
+      min-width: 24mm;
+      height: 6.8mm;
+      border: 1.3px solid var(--rd-navy);
+      border-radius: 1.4mm;
+      background: var(--rd-paper);
+      display: grid;
+      place-items: center;
+      font-size: 10.6pt;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      padding: 0 1.5mm;
+    }
+    .est-tip {
+      margin-top: auto;
+      font-size: 7pt;
+      color: var(--rd-muted);
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    /* Wide 5-question mode (1×5 Large Number Line & A/C, exit, diagnostic, remedial) */
+    .count-5 .q,
+    .worksheet-mode-five .q {
+      padding: 1.1mm 2.2mm 1mm 8.4mm;
+      gap: .6mm;
+    }
+    .count-5 .q-num,
+    .worksheet-mode-five .q-num {
+      top: 1.1mm;
+      width: 5.4mm;
+      height: 5.4mm;
+      font-size: 8.4pt;
+    }
+    .count-5 .q-head,
+    .worksheet-mode-five .q-head {
+      min-height: 3.8mm;
+    }
+    .count-5 .q-prompt,
+    .worksheet-mode-five .q-prompt {
+      font-size: 8.6pt;
+      line-height: 1.18;
+    }
+    .count-5 .q-hero-num,
+    .worksheet-mode-five .q-hero-num {
+      font-size: 10.4pt;
+    }
+    .count-5 .rd-body,
+    .worksheet-mode-five .rd-body {
+      flex-direction: row;
+      align-items: stretch;
+      gap: 2.4mm;
+    }
+    .count-5 .nl-wrap,
+    .worksheet-mode-five .nl-wrap {
+      flex: 1.28;
+      display: flex;
+      align-items: center;
+      padding: .5mm 1.2mm;
+    }
+    .count-5 .nl-svg,
+    .worksheet-mode-five .nl-svg {
+      height: 20.5mm;
+    }
+    .count-5 .rd-steps,
+    .worksheet-mode-five .rd-steps {
+      flex: 1;
+      gap: .6mm;
+      justify-content: center;
+    }
+    .count-5 .rd-row,
+    .worksheet-mode-five .rd-row {
+      font-size: 7.8pt;
+    }
+    .count-5 .rd-box-digit,
+    .worksheet-mode-five .rd-box-digit {
+      height: 4.8mm;
+      width: 6.4mm;
+      font-size: 9pt;
+    }
+    .count-5 .rd-ans-line,
+    .worksheet-mode-five .rd-ans-line {
+      height: 5.2mm;
+      font-size: 9.6pt;
+    }
+    .count-5 .est-scaffold,
+    .worksheet-mode-five .est-scaffold {
+      flex-direction: row;
+      align-items: center;
+      gap: 2.6mm;
+    }
+    .count-5 .est-left,
+    .worksheet-mode-five .est-left {
+      flex: 0.9;
+      display: flex;
+      flex-direction: column;
+      gap: .6mm;
+      min-width: 0;
+    }
+    .count-5 .est-right,
+    .worksheet-mode-five .est-right {
+      flex: 1.25;
+      display: flex;
+      flex-direction: column;
+      gap: 1mm;
+      min-width: 0;
+    }
+    .count-5 .est-expr-box,
+    .worksheet-mode-five .est-expr-box {
+      padding: 1mm 1.6mm;
+      font-size: 10.4pt;
+    }
+    .count-5 .est-tip,
+    .worksheet-mode-five .est-tip { display: none; }
+    .count-5 .est-slot,
+    .worksheet-mode-five .est-slot {
+      height: 5.2mm;
+      font-size: 9pt;
+    }
+    .count-5 .est-slot-result,
+    .worksheet-mode-five .est-slot-result {
+      height: 5.6mm;
+      font-size: 9.6pt;
+    }
+
+    /* Compact mode overrides for diagnostic / remedial so QR never overlaps and 5 rows never clip on A4 */
+    .worksheet-mode-diagnostic .sheet-head,
+    .worksheet-mode-remedial .sheet-head {
+      padding-right: 26mm;
+      min-height: 25mm;
+    }
+    .worksheet-mode-diagnostic .step-strip,
+    .worksheet-mode-remedial .step-strip {
+      display: none;
+    }
+    .worksheet-mode-diagnostic .nl-svg,
+    .worksheet-mode-remedial .nl-svg {
+      height: 17.5mm;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-summary {
+      padding: 1.3mm 2mm;
+      font-size: 7.5pt;
+      line-height: 1.22;
+      margin-top: .8mm;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-summary-grid {
+      margin-top: .8mm;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-remedial-actions {
+      margin-top: 3px !important;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .worksheet-mode-remedial .worksheet-mode-guide,
+    .worksheet-mode-remedial .worksheet-mode-sample {
+      padding: 1.2mm 2mm;
+      font-size: 7.6pt;
+      line-height: 1.22;
+      margin-top: .8mm;
+    }
+
+    /* Footer & Parent Slip */
+    .parent-slip {
+      border-top: 1.8px dashed var(--rd-navy);
+      margin-top: auto;
+      padding-top: 1.2mm;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.8pt;
+      color: var(--rd-line);
+    }
+    .parent-slip .cut-label { font-weight: 800; color: var(--rd-navy); }
+    .parent-slip .teacher-label {
+      font-weight: 700;
+      color: var(--rd-navy);
+      background: var(--rd-soft);
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--rd-border);
+    }
+    .sheet-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--rd-muted);
+      font-size: 7.4pt;
+      margin-top: .4mm;
+    }
+    .sheet-foot-teacher { font-weight: 700; color: var(--rd-navy); }
+
+    /* Booklet Cover Sheet */
+    .cover-sheet {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 4px double var(--rd-navy);
+      padding: 12mm;
+    }
+    .cover-logo-img {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      margin-bottom: 4mm;
+    }
+    .cover-title { font-size: 23pt; font-weight: 800; color: var(--rd-navy); margin: 0 0 2mm; }
+    .cover-sub { font-size: 13.5pt; font-weight: 700; color: var(--rd-blue); margin-bottom: 8mm; }
+    .cover-box {
+      border: 2px solid var(--rd-border-strong);
+      background: var(--rd-soft);
+      border-radius: 12px;
+      padding: 6mm;
+      width: 82%;
+      margin-bottom: 8mm;
+    }
+    .cover-fields {
+      text-align: left;
+      font-size: 11pt;
+      font-weight: 700;
+      margin-top: 3mm;
+      display: grid;
+      gap: 3mm;
+    }
+    .cover-blank {
+      display: inline-block;
+      border-bottom: 1.2px solid var(--rd-line);
+      height: 5mm;
+      min-width: 96mm;
+    }
+    .cover-blank.short { min-width: 30mm; }
+    .stamp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4mm;
+      width: 100%;
+      margin-top: 6mm;
+    }
+    .stamp-card {
+      border: 1.5px dashed var(--rd-navy);
+      border-radius: 8px;
+      padding: 4mm;
+      min-height: 22mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: var(--rd-navy);
+      background: var(--rd-paper);
+    }
+    .cover-foot {
+      position: absolute;
+      bottom: 8mm;
+      right: 8mm;
+    }
+
+    @media (max-width: 980px) {
+      .toolbar { align-items: flex-start; }
+      .toolbar h1 { flex-basis: 100%; }
+      .pages { padding: 6px; }
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: var(--rd-paper); }
+      .toolbar { display: none !important; }
+      .pages { padding: 0; overflow: visible; }
+      .sheet {
+        margin: 0;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        max-height: 297mm;
+        padding: 5mm 6mm;
+      }
+      .q { min-height: 0; }
+      .q.reveal-current { outline: none; }
+      .worksheet-mode-remedial-actions { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <h1>📐 ใบงานค่าประมาณและการประมาณผลลัพธ์ ป.4</h1>
+    <div class="toolbar-ctrls">
+      <select class="t-select" id="selStyle" aria-label="รูปแบบใบงาน">
+        <option value="standard">รูปแบบ: มาตรฐาน</option>
+        <option value="progressive">รูปแบบ: บันไดระดับ</option>
+        <option value="booklet">รูปแบบ: รวมเล่ม</option>
+      </select>
+      <select class="t-select" id="selPageCount" aria-label="จำนวนหน้า">
+        <option value="1">1 หน้า</option>
+        <option value="2">2 หน้า</option>
+        <option value="3">3 หน้า</option>
+        <option value="5">5 หน้า</option>
+      </select>
+      <select class="t-select" id="selTopic" aria-label="ทักษะที่ฝึก">
+        <option value="mixed" selected>ทักษะ: ผสมทุกทักษะ</option>
+        <option value="tens">ทักษะ: เต็มสิบ</option>
+        <option value="hundreds">ทักษะ: เต็มร้อย</option>
+        <option value="thousands">ทักษะ: เต็มพัน</option>
+        <option value="large_places">ทักษะ: เต็มหมื่น/แสน/ล้าน</option>
+        <option value="estimate_op">ทักษะ: ประมาณผลลัพธ์ (+ − × ÷)</option>
+      </select>
+      <select class="t-select" id="selCount" data-standard-count="6" aria-label="จำนวนข้อต่อหน้า">
+        <option value="6" selected>6 ข้อ/หน้า (2×3)</option>
+        <option value="5">5 ข้อ/หน้า (1×5 เส้นจำนวนใหญ่)</option>
+      </select>
+      <input class="t-input" id="inpSchool" value="โรงเรียนบ้านคำไผ่" aria-label="ชื่อโรงเรียน" />
+      <select class="t-select" id="selTeacher" aria-label="ครูผู้สอน">
+        <option value="">-- เลือกครูผู้สอน --</option>
+      </select>
+      <button class="btn primary" id="btnRandom" type="button">🎲 สุ่มชุดใหม่</button>
+      <span class="btn accent" id="answerStepLabel" aria-live="polite">เฉลย: ปิด</span>
+      <button class="btn" id="btnAnswerPrev" type="button">◀ ข้อก่อน</button>
+      <button class="btn" id="btnAnswerNext" type="button">▶ เฉลยข้อถัดไป</button>
+      <button class="btn" id="btnAnswers" type="button">👁 ทั้งหมด</button>
+      <button class="btn green" id="btnPrint" type="button">🖨 พิมพ์ A4</button>
+    </div>
+  </header>
+  <main class="pages" id="pages"></main>
+  <script src="/games/worksheet-runtime.js?v=2.0.0"></script>
+  <script src="/games/qrcode-generator.min.js?v=1.196.0"></script>
+  <script src="/games/kampai-qr.js?v=1.196.0"></script>
+  <script>
+    const WORKSHEET_KEY = 'rounding';
+    const SET_TITLE_PREFIX = 'ใบงานค่าประมาณ';
+    const SCHOOL_LOGO_URL = 'https://lkpqssbqxxpasidfqhpb.supabase.co/storage/v1/object/public/school-images/logo/1778157862905_c2swwm.webp';
+    const MEDIA_PATH = '/games/math/rounding.html';
+
+    const PLACE_META = {
+      10: { label: 'เต็มสิบ', targetName: 'หลักสิบ', decisionName: 'หลักหน่วย', min: 21, max: 989 },
+      100: { label: 'เต็มร้อย', targetName: 'หลักร้อย', decisionName: 'หลักสิบ', min: 115, max: 9895 },
+      1000: { label: 'เต็มพัน', targetName: 'หลักพัน', decisionName: 'หลักร้อย', min: 1120, max: 99890 },
+      10000: { label: 'เต็มหมื่น', targetName: 'หลักหมื่น', decisionName: 'หลักพัน', min: 12300, max: 987600 },
+      100000: { label: 'เต็มแสน', targetName: 'หลักแสน', decisionName: 'หลักหมื่น', min: 124000, max: 9865000 },
+      1000000: { label: 'เต็มล้าน', targetName: 'หลักล้าน', decisionName: 'หลักแสน', min: 1150000, max: 19850000 },
+    };
+
+    const TOPIC_LABELS = {
+      mixed: 'ผสมทุกทักษะ',
+      tens: 'เต็มสิบ',
+      hundreds: 'เต็มร้อย',
+      thousands: 'เต็มพัน',
+      large_places: 'เต็มหมื่น/แสน/ล้าน',
+      estimate_op: 'ประมาณผลลัพธ์ (+ − × ÷)',
+    };
+
+    const MIXED_ORDER = ['tens', 'hundreds', 'thousands', 'large_places', 'estimate_op', 'estimate_op'];
+    const LARGE_PLACE_CHOICES = [10000, 100000, 1000000];
+    const EST_OPS = ['add', 'sub', 'mul', 'div'];
+    const OP_META = {
+      add: { symbol: '+', label: 'ประมาณผลบวก', context: 'รวมจำนวนสินค้าหรือรายรับสองรายการ' },
+      sub: { symbol: '−', label: 'ประมาณผลลบ', context: 'หาส่วนต่างของจำนวนสองชุดโดยประมาณ' },
+      mul: { symbol: '×', label: 'ประมาณผลคูณ', context: 'ประมาณราคารวมหรือผลผลิตรวมหลายชุด' },
+      div: { symbol: '÷', label: 'ประมาณผลหาร', context: 'แบ่งเท่า ๆ กันให้ได้ผลหารลงตัวในใจ' },
+    };
+
+    let renderSeed = Date.now();
+    let rng = null;
+    let setsUi = null;
+    let revealCount = 0;
+    let freshOpenSeed = true;
+    const usedProblems = new Set();
+
+    function ensureRng() {
+      rng = window.KampaiWorksheetSets ? window.KampaiWorksheetSets.createRng(renderSeed) : null;
+    }
+
+    function makeRandInt(customRng) {
+      if (customRng && typeof customRng.randomInt === 'function') {
+        return (a, b) => customRng.randomInt(a, b);
+      }
+      if (typeof customRng === 'function') {
+        return (a, b) => a + Math.floor(customRng() * (b - a + 1));
+      }
+      return (a, b) => (rng ? rng.randomInt(a, b) : a + Math.floor(Math.random() * (b - a + 1)));
+    }
+
+    const esc = (value) => String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+
+    function formatArabic(num) {
+      return Math.max(0, Math.floor(Number(num) || 0)).toLocaleString('en-US');
+    }
+
+    function gcd(x, y) {
+      let a = Math.abs(Math.floor(x));
+      let b = Math.abs(Math.floor(y));
+      while (b !== 0) {
+        const t = a % b;
+        a = b;
+        b = t;
+      }
+      return a || 1;
+    }
+
+    function lcm(x, y) {
+      return Math.floor(Math.abs(x) / gcd(x, y)) * Math.abs(y);
+    }
+
+    function roundToPlace(value, place) {
+      const v = Math.max(0, Math.floor(Number(value) || 0));
+      const p = Math.max(10, Math.floor(Number(place) || 10));
+      const lower = Math.floor(v / p) * p;
+      const upper = lower + p;
+      const mid = lower + Math.floor(p / 2);
+      const decisionDigit = Math.floor((v % p) / Math.floor(p / 10));
+      const direction = decisionDigit >= 5 ? 'up' : 'down';
+      const result = direction === 'up' ? upper : lower;
+      return {
+        value: v,
+        place: p,
+        lower,
+        mid,
+        upper,
+        decisionDigit,
+        direction,
+        result,
+      };
+    }
+
+    function sampleRoundingValue(place, randInt, difficulty) {
+      const meta = PLACE_META[place] || PLACE_META[100];
+      const roll = randInt(0, 9);
+
+      // 20% exact half-up midpoint boundary (decision digit = 5)
+      if (roll <= 1 || difficulty === 'mid') {
+        const baseMin = Math.max(1, Math.floor(meta.min / place));
+        const baseMax = Math.max(baseMin + 2, Math.min(baseMin + 85, Math.floor(meta.max / place) - 1));
+        const mult = randInt(baseMin, baseMax);
+        const half = Math.floor(place / 2);
+        const tail = place >= 100 ? randInt(0, Math.min(9, Math.floor(place / 100))) * Math.floor(place / 100) : 0;
+        const candidate = mult * place + half + (roll === 0 ? 0 : tail);
+        if (candidate >= meta.min && candidate <= meta.max && candidate % place !== 0) {
+          return candidate;
+        }
+      }
+
+      // 15% carry-cascade challenge (e.g., 999,600 -> 1,000,000 or 9,950 -> 10,000)
+      if ((roll === 2 || difficulty === 'carry') && place >= 100 && place <= 100000) {
+        const powerTop = place === 100 ? 1000 : place === 1000 ? 1000000 : place * 10;
+        const decDigit = randInt(5, 9);
+        const extra = place >= 1000 ? randInt(0, 9) * Math.floor(place / 100) : randInt(0, 9);
+        const candidate = (powerTop - place) + decDigit * Math.floor(place / 10) + extra;
+        if (candidate > 0 && candidate % place !== 0) {
+          return candidate;
+        }
+      }
+
+      // Standard non-exact value across the place's Grade 4 range
+      let v = randInt(meta.min, meta.max);
+      if (v % place === 0) {
+        const step = Math.max(1, Math.floor(place / 10));
+        v += randInt(1, 9) * step;
+      }
+      return v;
+    }
+
+    function buildEstimateProblem(randInt, usedKeys, indexHint) {
+      const opIndex = indexHint != null ? (indexHint % EST_OPS.length) : randInt(0, EST_OPS.length - 1);
+      const op = EST_OPS[opIndex];
+      const meta = OP_META[op];
+
+      for (let attempt = 0; attempt < 250; attempt++) {
+        let a = 0;
+        let b = 0;
+        let placeA = 1000;
+        let placeB = 1000;
+
+        if (op === 'add') {
+          const places = [100, 1000, 10000];
+          placeA = places[randInt(0, places.length - 1)];
+          placeB = placeA;
+          a = sampleRoundingValue(placeA, randInt, 'std');
+          b = sampleRoundingValue(placeB, randInt, 'std');
+          // Keep values comfortably within 5 digits for clean Grade 4 mental addition
+          if (placeA === 1000) {
+            a = randInt(1120, 8890);
+            b = randInt(1120, 8890);
+          } else if (placeA === 10000) {
+            a = randInt(11200, 68900);
+            b = randInt(11200, 58900);
+          } else {
+            a = randInt(125, 895);
+            b = randInt(125, 895);
+          }
+          if (a % placeA === 0) a += Math.floor(placeA / 10) * 3;
+          if (b % placeB === 0) b += Math.floor(placeB / 10) * 7;
+        } else if (op === 'sub') {
+          const places = [100, 1000, 10000];
+          placeA = places[randInt(0, places.length - 1)];
+          placeB = placeA;
+          b = randInt(placeB, placeB * 4);
+          a = b + randInt(placeA, placeA * 5);
+          if (a % placeA === 0) a += Math.floor(placeA / 10) * 4;
+          if (b % placeB === 0) b += Math.floor(placeB / 10) * 6;
+        } else if (op === 'mul') {
+          if (randInt(0, 1) === 0) {
+            placeA = 100;
+            placeB = 1;
+            a = randInt(115, 895);
+            if (a % 100 === 0) a += 25;
+            b = randInt(3, 9);
+          } else {
+            placeA = 1000;
+            placeB = 10;
+            a = randInt(1150, 8850);
+            if (a % 1000 === 0) a += 240;
+            b = randInt(12, 88);
+            if (b % 10 === 0) b += 3;
+          }
+        } else {
+          // Exact integer division estimation via lcm(placeA, divisor)
+          const divisors = [2, 3, 4, 5, 6, 8, 9];
+          const places = [100, 1000, 10000];
+          b = divisors[randInt(0, divisors.length - 1)];
+          placeA = places[randInt(0, places.length - 1)];
+          placeB = 1;
+          const unit = lcm(placeA, b);
+          const maxMult = Math.max(2, Math.min(9, Math.floor((placeA * 24) / unit)));
+          const mult = randInt(2, maxMult);
+          const roundedBase = unit * mult;
+          const maxJitter = Math.max(1, Math.floor(placeA * 0.42));
+          let jitter = randInt(-maxJitter, maxJitter);
+          if (jitter === 0) jitter = Math.max(1, Math.floor(placeA * 0.14));
+          a = roundedBase + jitter;
+          if (a <= 0 || a % placeA === 0) continue;
+        }
+
+        const infoA = roundToPlace(a, placeA);
+        const infoB = placeB > 1 ? roundToPlace(b, placeB) : null;
+        const approxA = infoA.result;
+        const approxB = infoB ? infoB.result : b;
+
+        if (op === 'sub' && (a < b || approxA <= approxB)) continue;
+        if (op === 'div' && (approxB <= 0 || approxA <= 0 || approxA % approxB !== 0)) continue;
+
+        let approxResult;
+        if (op === 'add') approxResult = approxA + approxB;
+        else if (op === 'sub') approxResult = approxA - approxB;
+        else if (op === 'mul') approxResult = approxA * approxB;
+        else approxResult = approxA / approxB;
+
+        const key = 'est:' + op + ':' + a + ':' + b + ':' + placeA + ':' + placeB;
+        if (usedKeys && usedKeys.has(key)) continue;
+        if (usedKeys) usedKeys.add(key);
+
+        const placeLabelA = (PLACE_META[placeA] || PLACE_META[1000]).label;
+        const placeLabelB = placeB > 1 ? (PLACE_META[placeB] || PLACE_META[10]).label : null;
+        const targetText = placeB === placeA
+          ? 'ประมาณ' + placeLabelA + 'ทั้งสองจำนวน'
+          : placeB > 1
+            ? 'ประมาณ' + placeLabelA + ' และ' + placeLabelB
+            : 'ประมาณตัวตั้ง' + placeLabelA + ' (คงตัว' + (op === 'div' ? 'หาร' : 'คูณ') + 'เดิม)';
+
+        return {
+          kind: 'estimate_op',
+          topic: 'estimate_op',
+          op,
+          opSymbol: meta.symbol,
+          opLabel: meta.label,
+          context: meta.context,
+          a,
+          b,
+          aFormatted: formatArabic(a),
+          bFormatted: formatArabic(b),
+          placeA,
+          placeB,
+          placeLabelA,
+          placeLabelB,
+          targetText,
+          approxA,
+          approxB,
+          approxAFormatted: formatArabic(approxA),
+          approxBFormatted: formatArabic(approxB),
+          approxResult,
+          approxResultFormatted: formatArabic(approxResult),
+          key,
+        };
+      }
+      throw new Error('ไม่สามารถสร้างโจทย์ประมาณผลลัพธ์ที่ไม่ซ้ำได้');
+    }
+
+    function generateRoundingProblem(topic = 'mixed', options = {}) {
+      const randInt = makeRandInt(options.rng);
+      const usedKeys = options.usedKeys || null;
+      const idx = options.index != null ? options.index : null;
+      const actualTopic = topic === 'mixed'
+        ? MIXED_ORDER[(idx != null ? idx : randInt(0, MIXED_ORDER.length - 1)) % MIXED_ORDER.length]
+        : topic;
+
+      if (actualTopic === 'estimate_op') {
+        const estIndex = options.estIndex != null ? options.estIndex : idx;
+        return buildEstimateProblem(randInt, usedKeys, estIndex);
+      }
+
+      let place;
+      if (actualTopic === 'tens') place = 10;
+      else if (actualTopic === 'hundreds') place = 100;
+      else if (actualTopic === 'thousands') place = 1000;
+      else {
+        const largeIdx = idx != null ? (idx % LARGE_PLACE_CHOICES.length) : randInt(0, LARGE_PLACE_CHOICES.length - 1);
+        place = LARGE_PLACE_CHOICES[largeIdx];
+      }
+
+      const meta = PLACE_META[place] || PLACE_META[100];
+      for (let attempt = 0; attempt < 250; attempt++) {
+        const value = sampleRoundingValue(place, randInt, options.difficulty || 'std');
+        if (value % place === 0) continue;
+        const info = roundToPlace(value, place);
+        const key = 'r:' + place + ':' + value;
+        if (usedKeys && usedKeys.has(key)) continue;
+        if (usedKeys) usedKeys.add(key);
+
+        return {
+          kind: 'round',
+          topic: actualTopic,
+          place,
+          placeLabel: meta.label,
+          targetPlaceName: meta.targetName,
+          decisionPlaceName: meta.decisionName,
+          value: info.value,
+          valueFormatted: formatArabic(info.value),
+          lower: info.lower,
+          lowerFormatted: formatArabic(info.lower),
+          mid: info.mid,
+          midFormatted: formatArabic(info.mid),
+          upper: info.upper,
+          upperFormatted: formatArabic(info.upper),
+          decisionDigit: info.decisionDigit,
+          direction: info.direction,
+          result: info.result,
+          resultFormatted: formatArabic(info.result),
+          carried: info.direction === 'up' && Math.floor(info.lower / (place * 10)) !== Math.floor(info.upper / (place * 10)),
+          key,
+        };
+      }
+      throw new Error('ไม่สามารถสร้างโจทย์ค่าประมาณที่ไม่ซ้ำได้');
+    }
+
+    function answerSpan(value) {
+      return '<span class="rd-ans">' + esc(value) + '</span>';
+    }
+
+    function formatPromptNumberWithMarks(value, place) {
+      const placeExp = Math.round(Math.log10(place));
+      const decExp = placeExp - 1;
+      const raw = String(Math.max(0, Math.floor(value)));
+      const padded = raw.padStart(Math.max(raw.length, placeExp + 1), '0');
+      const start = padded.length - raw.length;
+      let html = '';
+      for (let i = start; i < padded.length; i++) {
+        const exp = padded.length - 1 - i;
+        if (i > start && (exp + 1) % 3 === 0) html += ',';
+        const ch = padded[i];
+        if (exp === placeExp) {
+          html += '<span class="rd-mark-target">' + ch + '</span>';
+        } else if (exp === decExp) {
+          html += '<span class="rd-mark-decider">' + ch + '</span>';
+        } else {
+          html += ch;
+        }
+      }
+      return html;
+    }
+
+    function buildNumberLineSvg(problem) {
+      const leftX = 28;
+      const rightX = 292;
+      const trackW = rightX - leftX;
+      const midX = leftX + trackW / 2;
+      const axisY = 36;
+      const ratio = Math.max(0, Math.min(1, (problem.value - problem.lower) / problem.place));
+      const pinX = leftX + ratio * trackW;
+
+      const lowerStr = problem.lowerFormatted;
+      const midStr = problem.midFormatted;
+      const upperStr = problem.upperFormatted;
+      const valStr = problem.valueFormatted;
+      const maxLen = Math.max(lowerStr.length, midStr.length, upperStr.length);
+      const lblSize = maxLen >= 10 ? 8.2 : (maxLen >= 8 ? 8.8 : 9.4);
+
+      const pillW = Math.max(36, Math.min(76, valStr.length * 6.4 + 12));
+      const pillCx = Math.max(leftX + pillW / 2 - 14, Math.min(rightX - pillW / 2 + 14, pinX));
+      const pillX = pillCx - pillW / 2;
+
+      let ticks = '';
+      for (let i = 0; i <= 10; i++) {
+        const tx = leftX + (trackW * i) / 10;
+        if (i === 0 || i === 10) {
+          ticks += '<line x1="' + tx.toFixed(1) + '" y1="' + (axisY - 7) + '" x2="' + tx.toFixed(1) + '" y2="' + (axisY + 7) + '" stroke="var(--rd-navy)" stroke-width="2" />';
+        } else if (i === 5) {
+          ticks += '<line x1="' + tx.toFixed(1) + '" y1="' + (axisY - 9) + '" x2="' + tx.toFixed(1) + '" y2="' + (axisY + 8) + '" stroke="var(--rd-mid)" stroke-width="1.5" stroke-dasharray="2.5 2" />';
+          ticks += '<polygon points="' + tx.toFixed(1) + ',' + (axisY - 3.5) + ' ' + (tx + 3.2).toFixed(1) + ',' + axisY + ' ' + tx.toFixed(1) + ',' + (axisY + 3.5) + ' ' + (tx - 3.2).toFixed(1) + ',' + axisY + '" fill="var(--rd-mid)" />';
+        } else {
+          ticks += '<line x1="' + tx.toFixed(1) + '" y1="' + (axisY - 3.5) + '" x2="' + tx.toFixed(1) + '" y2="' + (axisY + 3.5) + '" stroke="var(--rd-muted)" stroke-width="1" />';
+        }
+      }
+
+      // Zero-shift reveal arc pointing to rounded endpoint
+      const targetX = problem.direction === 'up' ? rightX - 3 : leftX + 3;
+      const ctrlX = (pinX + targetX) / 2;
+      const revealArc =
+        '<g class="rd-ans">' +
+          '<path d="M ' + pinX.toFixed(1) + ' ' + (axisY - 5) + ' Q ' + ctrlX.toFixed(1) + ' ' + (axisY - 20) + ' ' + targetX.toFixed(1) + ' ' + (axisY - 6) + '" fill="none" stroke="var(--rd-red)" stroke-width="1.8" stroke-dasharray="3 2" />' +
+          '<circle cx="' + (problem.direction === 'up' ? rightX : leftX) + '" cy="' + axisY + '" r="4.5" fill="none" stroke="var(--rd-red)" stroke-width="1.8" />' +
+        '</g>';
+
+      const aria = 'เส้นจำนวนช่วง ' + lowerStr + ' ถึง ' + upperStr + ' จุดกึ่งกลาง ' + midStr + ' ตำแหน่งของ ' + valStr;
+
+      return (
+        '<svg class="nl-svg" viewBox="0 0 320 62" role="img" aria-label="' + esc(aria) + '">' +
+          '<line x1="' + leftX + '" y1="' + axisY + '" x2="' + rightX + '" y2="' + axisY + '" stroke="var(--rd-navy)" stroke-width="2.2" stroke-linecap="round" />' +
+          ticks +
+          revealArc +
+          '<line x1="' + pinX.toFixed(1) + '" y1="19" x2="' + pinX.toFixed(1) + '" y2="' + (axisY - 4) + '" stroke="var(--rd-ink)" stroke-width="1.4" />' +
+          '<rect x="' + pillX.toFixed(1) + '" y="4" width="' + pillW.toFixed(1) + '" height="15" rx="4" fill="var(--rd-paper)" stroke="var(--rd-navy)" stroke-width="1.3" />' +
+          '<text x="' + pillCx.toFixed(1) + '" y="14.5" text-anchor="middle" font-size="9" font-weight="800" fill="var(--rd-navy)">' + esc(valStr) + '</text>' +
+          '<circle cx="' + pinX.toFixed(1) + '" cy="' + axisY + '" r="3.8" fill="var(--rd-navy)" stroke="var(--rd-paper)" stroke-width="1.4" />' +
+          '<text x="' + (leftX - 2) + '" y="56" text-anchor="start" font-size="' + lblSize + '" font-weight="800" fill="var(--rd-navy)">' + esc(lowerStr) + '</text>' +
+          '<text x="' + midX.toFixed(1) + '" y="56" text-anchor="middle" font-size="' + lblSize + '" font-weight="700" fill="var(--rd-mid)">' + esc(midStr) + '</text>' +
+          '<text x="' + (rightX + 2) + '" y="56" text-anchor="end" font-size="' + lblSize + '" font-weight="800" fill="var(--rd-navy)">' + esc(upperStr) + '</text>' +
+        '</svg>'
+      );
+    }
+
+    function renderRoundingCard(problem, number, showRating) {
+      const checkDown = problem.direction === 'down' ? answerSpan('✓') : '';
+      const checkUp = problem.direction === 'up' ? answerSpan('✓') : '';
+
+      return (
+        '<article class="q" data-topic="' + esc(problem.topic) + '" data-value="' + problem.value + '" data-place="' + problem.place + '">' +
+          '<span class="q-num">' + number + '</span>' +
+          '<div class="q-head">' +
+            '<span class="q-tag">ค่าประมาณ' + esc(problem.placeLabel) + '</span>' +
+            (showRating ? '<span class="q-rating">[ ] ⭐3 [ ] ⭐2 [ ] ⭐1</span>' : '') +
+          '</div>' +
+          '<div class="q-prompt">หาค่าประมาณ <span class="q-place-badge">' + esc(problem.placeLabel) + '</span> ของ <span class="q-hero-num">' + formatPromptNumberWithMarks(problem.value, problem.place) + '</span></div>' +
+          '<div class="rd-body">' +
+            '<div class="nl-wrap">' + buildNumberLineSvg(problem) + '</div>' +
+            '<div class="rd-steps">' +
+              '<div class="rd-row">' +
+                '<span class="rd-lbl">เลขโดดทางขวา =</span>' +
+                '<span class="rd-box-digit rd-slot">' + answerSpan(problem.decisionDigit) + '</span>' +
+                '<span class="rd-sub">(' + esc(problem.decisionPlaceName) + ')</span>' +
+              '</div>' +
+              '<div class="rd-row">' +
+                '<span class="rd-lbl">เลือก</span>' +
+                '<span class="rd-check-group">' +
+                  '<span class="rd-check-opt"><span class="rd-check-box rd-slot">' + checkDown + '</span>ปัดลง (0–4)</span>' +
+                  '<span class="rd-check-opt"><span class="rd-check-box rd-slot">' + checkUp + '</span>ปัดขึ้น (5–9)</span>' +
+                '</span>' +
+              '</div>' +
+              '<div class="rd-row">' +
+                '<span class="rd-lbl">ค่าประมาณ ≈</span>' +
+                '<span class="rd-ans-line rd-slot">' + answerSpan(problem.resultFormatted) + '</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    function renderEstimateCard(problem, number, showRating) {
+      return (
+        '<article class="q" data-topic="estimate_op" data-op="' + esc(problem.op) + '" data-a="' + problem.a + '" data-b="' + problem.b + '">' +
+          '<span class="q-num">' + number + '</span>' +
+          '<div class="q-head">' +
+            '<span class="q-tag">' + esc(problem.opLabel) + '</span>' +
+            (showRating ? '<span class="q-rating">[ ] ⭐3 [ ] ⭐2 [ ] ⭐1</span>' : '') +
+          '</div>' +
+          '<div class="q-prompt">ประมาณผลลัพธ์ · <span class="q-place-badge">' + esc(problem.targetText) + '</span></div>' +
+          '<div class="est-scaffold">' +
+            '<div class="est-left">' +
+              '<div class="est-expr-box">' + esc(problem.aFormatted) + ' ' + esc(problem.opSymbol) + ' ' + esc(problem.bFormatted) + '</div>' +
+              '<div class="est-context">💡 ' + esc(problem.context) + '</div>' +
+            '</div>' +
+            '<div class="est-right">' +
+              '<div class="est-step-row">' +
+                '<span class="est-step-lbl">① ประมาณแต่ละจำนวน:</span>' +
+                '<span class="est-slot rd-slot">' + answerSpan(problem.approxAFormatted) + '</span>' +
+                '<span class="est-op-sym">' + esc(problem.opSymbol) + '</span>' +
+                '<span class="est-slot rd-slot">' + answerSpan(problem.approxBFormatted) + '</span>' +
+              '</div>' +
+              '<div class="est-step-row">' +
+                '<span class="est-step-lbl">② ผลลัพธ์โดยประมาณ ≈</span>' +
+                '<span class="est-slot-result rd-slot">' + answerSpan(problem.approxResultFormatted) + '</span>' +
+              '</div>' +
+              '<div class="est-tip">ตรวจดูว่าคำตอบประมาณสมเหตุสมผลกับโจทย์</div>' +
+            '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    function renderQuestion(problem, number, showRating) {
+      if (problem.kind === 'estimate_op') return renderEstimateCard(problem, number, showRating);
+      return renderRoundingCard(problem, number, showRating);
+    }
+
+    function renderParentSlip(teacher) {
+      return (
+        '<div class="parent-slip">' +
+          '<span class="cut-label">✂️ แถบส่งผู้ปกครอง</span>' +
+          (teacher ? '<span class="teacher-label">ครูผู้สอน: ' + esc(teacher) + '</span>' : '') +
+          '<span>ผลการทำแบบฝึกหัด: [ ] ผ่านเกณฑ์ [ ] ควรทบทวน</span>' +
+          '<span>ลงชื่อผู้ปกครอง: .......................................</span>' +
+        '</div>'
+      );
+    }
+
+    function renderBookletCover(school, teacher) {
+      return (
+        '<section class="sheet cover-sheet">' +
+          '<img class="cover-logo-img" src="' + SCHOOL_LOGO_URL + '" alt="ตราโรงเรียน" />' +
+          '<h1 class="cover-title">' + esc(school || 'โรงเรียนบ้านคำไผ่') + '</h1>' +
+          '<div class="cover-sub">แบบฝึกทักษะค่าประมาณและการประมาณผลลัพธ์ ชั้นประถมศึกษาปีที่ 4</div>' +
+          '<div class="cover-box"><strong>ข้อมูลนักเรียน</strong>' +
+            '<div class="cover-fields">' +
+              '<div>ชื่อ–นามสกุล: <span class="cover-blank"></span></div>' +
+              '<div>เลขที่: <span class="cover-blank short"></span></div>' +
+              '<div>ครูผู้สอน: ' + esc(teacher || '....................................') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="stamp-grid">' +
+            Array.from({ length: 8 }, (_, i) => '<div class="stamp-card">ชุดที่ ' + (i + 1) + '<br>⭐ ⭐ ⭐</div>').join('') +
+          '</div>' +
+          '<footer class="sheet-foot cover-foot">กลุ่มสาระการเรียนรู้คณิตศาสตร์ · ค 1.1 ป.4/7</footer>' +
+        '</section>'
+      );
+    }
+
+    function buildQrDataUrl() {
+      const targetUrl = (location.origin || 'https://kampai-school.vercel.app') + MEDIA_PATH;
+      return window.KampaiQR ? window.KampaiQR.toDataUrl(targetUrl, 150) : '';
+    }
+
+    function conditionSummary(topicKey) {
+      return (
+        'ทักษะ: ' + (TOPIC_LABELS[topicKey] || TOPIC_LABELS.mixed) +
+        ' · ค 1.1 ป.4/7' +
+        ' · seed ' + renderSeed
+      );
+    }
+
+    function chooseTopicForProgressive(baseTopic, idx, count) {
+      if (baseTopic !== 'mixed') {
+        const diff = idx < Math.ceil(count / 3) ? 'std' : (idx < Math.ceil((count * 2) / 3) ? 'mid' : 'carry');
+        return { topic: baseTopic, difficulty: diff };
+      }
+      if (idx === 0) return { topic: 'tens', difficulty: 'std' };
+      if (idx === 1) return { topic: 'hundreds', difficulty: 'mid' };
+      if (idx === 2) return { topic: 'thousands', difficulty: 'std' };
+      if (idx === 3) return { topic: 'large_places', difficulty: 'carry' };
+      return { topic: 'estimate_op', difficulty: 'std' };
+    }
+
+    function renderSheet(page, total, count, topicKey, style, school, teacher, globalStart, qrUrl) {
+      let questionsHtml = '';
+      let estCounter = globalStart;
+      for (let idx = 0; idx < count; idx++) {
+        const globalIdx = globalStart + idx;
+        const prog = style === 'progressive'
+          ? chooseTopicForProgressive(topicKey, idx, count)
+          : { topic: topicKey, difficulty: 'std' };
+        const problem = generateRoundingProblem(prog.topic, {
+          usedKeys: usedProblems,
+          index: globalIdx,
+          estIndex: estCounter,
+          difficulty: prog.difficulty,
+        });
+        if (problem.kind === 'estimate_op') estCounter += 1;
+        questionsHtml += renderQuestion(problem, idx + 1, style === 'progressive');
+      }
+
+      return (
+        '<section class="sheet">' +
+          '<header class="sheet-head">' +
+            '<div class="qr-box">' +
+              '<img class="qr-img" src="' + qrUrl + '" alt="QR สื่อค่าประมาณ" />' +
+              '<span class="qr-label">สแกนดูสื่อบทเรียน</span>' +
+            '</div>' +
+            '<div class="sheet-title">' +
+              '<h2>📐 ใบงานค่าประมาณและการประมาณผลลัพธ์ — ป.4</h2>' +
+              '<span class="level">ค 1.1 ป.4/7</span>' +
+            '</div>' +
+            '<div class="school-name"><img src="' + SCHOOL_LOGO_URL + '" class="school-logo-mini" alt="" /> ' + esc(school || 'โรงเรียนบ้านคำไผ่') + '</div>' +
+            '<div class="student">' +
+              '<div class="student-name"><span class="lbl">ชื่อ–นามสกุล</span><span class="blank"></span></div>' +
+              '<div class="student-no"><span class="lbl">เลขที่</span><span class="blank"></span></div>' +
+            '</div>' +
+            '<div class="directions"><strong>คำชี้แจง:</strong> สังเกตตำแหน่งบนเส้นจำนวน ระบุเลขโดดทางขวาของหลักที่ต้องการประมาณ เลือกปัดลง (0–4) หรือปัดขึ้น (5–9) และประมาณผลลัพธ์ให้สมเหตุสมผล</div>' +
+            '<span class="condition-summary">' + esc(conditionSummary(topicKey)) + '</span>' +
+          '</header>' +
+          '<div class="step-strip">' +
+            '<span>1 ดูหลักที่ต้องการประมาณ</span>' +
+            '<span>2 ดูเลขโดดทางขวา 1 หลัก</span>' +
+            '<span>3 0–4 ปัดลง · 5–9 ปัดขึ้น</span>' +
+            '<span>4 ประมาณแต่ละตัวก่อนคิด</span>' +
+          '</div>' +
+          '<div class="questions count-' + count + '">' + questionsHtml + '</div>' +
+          renderParentSlip(teacher) +
+          '<footer class="sheet-foot">' +
+            '<span>หน้า ' + page + ' / ' + total + ' · ค 1.1 ป.4/7</span>' +
+            (teacher ? '<span class="sheet-foot-teacher">ครูผู้สอน: ' + esc(teacher) + '</span>' : '') +
+          '</footer>' +
+        '</section>'
+      );
+    }
+
+    function currentConfig() {
+      return {
+        style: document.getElementById('selStyle').value,
+        pageCount: document.getElementById('selPageCount').value,
+        topic: document.getElementById('selTopic').value,
+        count: Number(document.getElementById('selCount').value) || 6,
+        schoolName: document.getElementById('inpSchool').value,
+        teacherName: document.getElementById('selTeacher').value,
+        useMode: document.getElementById('selUseMode')?.value || 'standard',
+      };
+    }
+
+    function applyConfig(config) {
+      if (!config) return;
+      const map = {
+        style: 'selStyle',
+        pageCount: 'selPageCount',
+        topic: 'selTopic',
+        count: 'selCount',
+        schoolName: 'inpSchool',
+        teacherName: 'selTeacher',
+        useMode: 'selUseMode',
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (el && config[key] != null) el.value = String(config[key]);
+      });
+    }
+
+    function getQuestions() {
+      return Array.from(document.querySelectorAll('#pages .q'));
+    }
+
+    function syncAnswerReveal() {
+      document.body.classList.remove('show-answers');
+      const questions = getQuestions();
+      const total = questions.length;
+      if (revealCount > total) revealCount = total;
+      if (revealCount < 0) revealCount = 0;
+      questions.forEach((q, index) => {
+        q.classList.toggle('reveal-answer', index < revealCount);
+        q.classList.toggle('reveal-current', revealCount > 0 && index === revealCount - 1);
+      });
+      const label = document.getElementById('answerStepLabel');
+      const all = document.getElementById('btnAnswers');
+      if (!total || revealCount <= 0) {
+        label.textContent = 'เฉลย: ปิด';
+        all.textContent = '👁 ทั้งหมด';
+      } else if (revealCount >= total) {
+        label.textContent = 'เฉลย: ครบ ' + total + ' ข้อ';
+        all.textContent = '🙈 ซ่อนทั้งหมด';
+      } else {
+        label.textContent = 'เฉลยข้อ ' + revealCount + ' / ' + total;
+        all.textContent = '👁 ทั้งหมด';
+      }
+      document.getElementById('btnAnswerPrev').disabled = revealCount <= 0;
+      document.getElementById('btnAnswerNext').disabled = revealCount >= total;
+    }
+
+    function render() {
+      ensureRng();
+      usedProblems.clear();
+      const style = document.getElementById('selStyle').value || 'standard';
+      const pageCount = Math.max(1, Number(document.getElementById('selPageCount').value) || 1);
+      const topicKey = document.getElementById('selTopic').value || 'mixed';
+      const count = Number(document.getElementById('selCount').value) === 5 ? 5 : 6;
+      const school = (document.getElementById('inpSchool').value || '').trim();
+      const teacher = document.getElementById('selTeacher').value || '';
+      const qrUrl = buildQrDataUrl();
+
+      let html = style === 'booklet' ? renderBookletCover(school, teacher) : '';
+      for (let page = 1; page <= pageCount; page++) {
+        html += renderSheet(page, pageCount, count, topicKey, style, school, teacher, (page - 1) * count, qrUrl);
+      }
+      document.getElementById('pages').innerHTML = html;
+      revealCount = 0;
+      syncAnswerReveal();
+
+      if (window.KampaiWorksheetSets && (freshOpenSeed === false || setsUi?.getCurrentSetId?.())) {
+        window.KampaiWorksheetSets.writeUrl({
+          seed: renderSeed,
+          setId: setsUi?.getCurrentSetId?.() || undefined,
+        });
+      }
+    }
+
+    function triggerRender() {
+      const modeEl = document.getElementById('selUseMode');
+      if (modeEl && typeof modeEl.onchange === 'function' && modeEl.value !== 'standard') {
+        modeEl.onchange();
+      } else {
+        render();
+      }
+    }
+
+    function randomize() {
+      renderSeed = window.KampaiWorksheetSets
+        ? window.KampaiWorksheetSets.newSeed()
+        : Date.now() + Math.floor(Math.random() * 100000);
+      freshOpenSeed = true;
+      window.KampaiWorksheetSets?.writeUrl({ clearSeed: true, clearSet: true });
+      setsUi?.setCurrentSetId?.('');
+      render();
+      setsUi?.refreshSuggestedTitle?.(true);
+    }
+
+    function applySetState(state) {
+      if (state?.config) applyConfig(state.config);
+      if (state?.seed != null) {
+        renderSeed = Number(state.seed);
+        freshOpenSeed = false;
+      }
+      if (state?.setId) setsUi?.setCurrentSetId?.(state.setId);
+      triggerRender();
+    }
+
+    async function bootSets() {
+      try {
+        const Sets = await window.KampaiWorksheet.loadSetsModule();
+        const fromUrl = Sets.getConfigFromUrl();
+        freshOpenSeed = fromUrl.seed == null && !fromUrl.setId;
+        renderSeed = fromUrl.seed != null ? Number(fromUrl.seed) : Sets.newSeed();
+        setsUi = Sets.mountToolbar({
+          worksheetKey: WORKSHEET_KEY,
+          titlePrefix: SET_TITLE_PREFIX,
+          initialSetId: fromUrl.setId || '',
+          getState: () => ({
+            seed: renderSeed,
+            config: currentConfig(),
+            title: document.getElementById('kampaiSetTitle')?.value || '',
+          }),
+          applyState: applySetState,
+        });
+        if (fromUrl.setId) {
+          const row = await Sets.load(fromUrl.setId);
+          if (row) {
+            applyConfig(row.config || {});
+            renderSeed = Number(row.seed);
+            freshOpenSeed = false;
+            setsUi?.markTitleLoaded?.(row.title || '');
+            setsUi?.setCurrentSetId?.(row.id);
+            triggerRender();
+            setsUi?.setMessage?.('โหลดชุด: ' + (row.title || row.id.slice(0, 8)));
+            return;
+          }
+        }
+        triggerRender();
+        setsUi?.refreshSuggestedTitle?.(false);
+      } catch (error) {
+        console.warn('worksheet sets unavailable', error);
+        triggerRender();
+      }
+    }
+
+    document.getElementById('btnRandom').onclick = randomize;
+    document.getElementById('btnAnswerNext').onclick = () => {
+      if (revealCount < getQuestions().length) revealCount++;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnAnswerPrev').onclick = () => {
+      if (revealCount > 0) revealCount--;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnAnswers').onclick = () => {
+      const total = getQuestions().length;
+      revealCount = revealCount >= total ? 0 : total;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnPrint').onclick = () => window.KampaiWorksheet.printA4();
+
+    ['selStyle', 'selPageCount', 'selTopic', 'selCount', 'selTeacher'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.onchange = () => {
+          triggerRender();
+          setsUi?.refreshSuggestedTitle?.(true);
+        };
+      }
+    });
+    document.getElementById('inpSchool').oninput = triggerRender;
+
+    document.addEventListener('keydown', (event) => {
+      if (event.target.matches('input,textarea,select')) return;
+      if (event.key === 'ArrowRight' || event.key === 'n' || event.key === 'N') {
+        event.preventDefault();
+        if (revealCount < getQuestions().length) revealCount++;
+        syncAnswerReveal();
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'b' || event.key === 'B') {
+        event.preventDefault();
+        if (revealCount > 0) revealCount--;
+        syncAnswerReveal();
+      }
+    });
+
+    window.RoundingWorksheet = Object.freeze({
+      roundToPlace,
+      generateRoundingProblem,
+    });
+    window.render = render;
+    window.randomize = randomize;
+    window.KampaiWorksheet.loadTeachers();
+    bootSets();
+  </script>
+  <script src="/games/worksheet-modes.js?v=2.0.0"></script>
+</body>
+</html>
