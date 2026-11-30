@@ -2333,6 +2333,21 @@
         }
       }
 
+      function gcd(x, y) {
+        let a = Math.abs(Math.floor(x));
+        let b = Math.abs(Math.floor(y));
+        while (b !== 0) {
+          const t = a % b;
+          a = b;
+          b = t;
+        }
+        return a || 1;
+      }
+
+      function lcm(x, y) {
+        return Math.floor(Math.abs(x) / gcd(x, y)) * Math.abs(y);
+      }
+
       function generateRandomEstimate(op) {
         if (op === 'add') {
           const place = pickOne([1000, 10000, 100000]);
@@ -2352,16 +2367,19 @@
           }
           return { a: randInt(1200, 8900), b: randInt(12, 89), placeA: 1000, placeB: 10 };
         }
-        // Division: pick compatible divisor so estimate divides cleanly
-        const divisor = pickOne([2, 4, 5, 6, 8]);
-        const mult = randInt(2, 9);
+        // Division: pick roundedBase as a clean multiple of lcm(placeA, divisor)
+        // so roundHalfUp(a, placeA).rounded is guaranteed divisible by divisor (exact integer quotient).
+        const divisor = pickOne([2, 3, 4, 5, 6, 8, 9]);
         const placeA = pickOne([100, 1000, 10000]);
-        const targetRoundedA = divisor * mult * (placeA / 10 >= 10 ? placeA / 10 : placeA);
-        const safePlaceA = targetRoundedA >= 100000 ? 10000 : (targetRoundedA >= 10000 ? 1000 : 100);
-        const roundedBase = Math.max(safePlaceA, Math.round(targetRoundedA / safePlaceA) * safePlaceA);
-        const jitter = randInt(-Math.floor(safePlaceA * 0.42), Math.floor(safePlaceA * 0.42));
-        const a = Math.max(divisor * 10, roundedBase + jitter);
-        return { a: a, b: divisor, placeA: safePlaceA, placeB: 1 };
+        const unit = lcm(placeA, divisor);
+        const maxMult = Math.max(2, Math.min(9, Math.floor((placeA * 25) / unit)));
+        const mult = randInt(2, maxMult);
+        const roundedBase = unit * mult;
+        const maxJitter = Math.max(1, Math.floor(placeA * 0.42));
+        let jitter = randInt(-maxJitter, maxJitter);
+        if (jitter === 0) jitter = Math.max(1, Math.floor(placeA * 0.12));
+        const a = roundedBase + jitter;
+        return { a: a, b: divisor, placeA: placeA, placeB: 1 };
       }
 
       // ─── Mode 3: Short Practice (Non-competitive) ────────────────────────────
@@ -2446,6 +2464,10 @@
         const placeDescB = est.infoB ? ('ประมาณ' + est.infoB.fullLabel) : 'คงเดิม';
         const opWord = op === 'add' ? 'บวก' : op === 'sub' ? 'ลบ' : op === 'mul' ? 'คูณ' : 'หารด้วย';
 
+        const exactDisplay = (est.op === 'div' && est.divRemainder > 0)
+          ? (formatComma(est.divQuotient) + ' เศษ ' + formatComma(est.divRemainder))
+          : formatComma(est.exactResult);
+
         return {
           kind: 'estimate',
           tag: 'ประมาณ' + meta.resultName,
@@ -2455,8 +2477,8 @@
           choices: choices.map(function (v) { return { label: formatComma(v), value: v }; }),
           answerIdx: answerIdx,
           hintText: 'ขั้นที่ ① ประมาณแต่ละจำนวนก่อน: ' + formatComma(est.a) + ' ≈ ' + formatComma(est.approxA) + ' และ ' + formatComma(est.b) + (est.infoB ? ' ≈ ' : ' คงเดิม ') + formatComma(est.approxB) + ' แล้วนำมา' + opWord + 'กัน',
-          okText: 'เยี่ยมมาก! ' + formatComma(est.approxA) + ' ' + meta.symbol + ' ' + formatComma(est.approxB) + ' = ' + formatComma(roundedAns) + ' (ค่าจริงคือ ' + formatComma(est.exactResult) + ' — ใกล้เคียงกันและสมเหตุสมผล)',
-          wrongText: 'ยังไม่ใช่นะ ลองประมาณทีละจำนวนก่อน: ' + formatComma(est.a) + ' ≈ ' + formatComma(est.approxA) + ' และ ' + formatComma(est.b) + ' ≈ ' + formatComma(est.approxB) + ' แล้วลองคำนวณใหม่อีกครั้ง',
+          okText: 'เยี่ยมมาก! ' + formatComma(est.approxA) + ' ' + meta.symbol + ' ' + formatComma(est.approxB) + ' = ' + formatComma(roundedAns) + ' (ค่าจริงคือ ' + exactDisplay + ' — ใกล้เคียงกันและสมเหตุสมผล)',
+          wrongText: 'ยังไม่ใช่นะ ลองประมาณทีละจำนวนก่อน: ' + formatComma(est.a) + ' ≈ ' + formatComma(est.approxA) + ' และ ' + formatComma(est.b) + (est.infoB ? ' ≈ ' : ' คงเดิม ') + formatComma(est.approxB) + ' แล้วลองคำนวณใหม่อีกครั้ง',
           speakPrompt: 'ประมาณ' + meta.resultName + 'ของ ' + numberToThaiWords(est.a) + ' ' + opWord + ' ' + numberToThaiWords(est.b),
           speakSolved: 'ถูกต้อง ' + numberToThaiWords(est.approxA) + ' ' + opWord + ' ' + numberToThaiWords(est.approxB) + ' เท่ากับ ' + numberToThaiWords(roundedAns)
         };
@@ -2758,10 +2780,17 @@
           err.classList.remove('hidden');
           return;
         }
-        if (state.estOp === 'div' && b === 0) {
-          err.textContent = 'ตัวหารต้องไม่เป็น 0';
-          err.classList.remove('hidden');
-          return;
+        if (state.estOp === 'div') {
+          if (b === 0) {
+            err.textContent = 'ตัวหารต้องไม่เป็น 0';
+            err.classList.remove('hidden');
+            return;
+          }
+          if (pB > 1 && roundHalfUp(b, pB).rounded === 0) {
+            err.textContent = 'ตัวหาร ' + formatComma(b) + ' เมื่อประมาณเป็นจำนวน' + getPlaceMeta(pB).fullLabel + ' จะได้ 0 ซึ่งใช้หารไม่ได้ กรุณาเลือกหลักประมาณที่เล็กลง หรือเพิ่มค่าตัวหาร';
+            err.classList.remove('hidden');
+            return;
+          }
         }
 
         err.classList.add('hidden');
