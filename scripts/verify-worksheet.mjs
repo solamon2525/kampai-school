@@ -101,6 +101,7 @@ function verifyFile(file) {
         'public/games/math/add-sub-p4-worksheet.html',
         'public/games/math/word-problem-hub-worksheet.html',
         'public/games/math/math-fraction-hub-worksheet.html',
+        'public/games/math/math-decimal-hub-worksheet.html',
     ]);
     if (freshOpenTargets.has(relative)) {
         check(
@@ -282,6 +283,7 @@ function verifyFile(file) {
         ['add-sub-p4-worksheet.html', ['va-grid', 'va-carry-row', 'bm-svg', 'bm-eq-line'], 'การบวกลบมากกว่าแสนต้องมีตารางตั้งบวกลบพร้อมช่องทด/กระจาย และบาร์โมเดล SVG สำหรับหาตัวไม่ทราบค่า □'],
         ['word-problem-hub-worksheet.html', ['ops-funnel', 'wp-steps', 'cp-story-lines', 'cp-eq'], 'ระคนและโจทย์ปัญหา ป.4 ต้องมีขั้นคำนวณ 2 ชั้น วิธีทำ 4 ขั้น และช่องสร้างโจทย์จากประโยคสัญลักษณ์'],
         ['math-fraction-hub-worksheet.html', ['frac-stack', 'fh-steps', 'fh-compare-box', 'fh-order-slots', 'fh-word-steps'], 'เศษส่วน ป.4 ต้องมีรูปเศษส่วนซ้อน ขั้นทำตัวส่วนพหุคูณ เปรียบเทียบ เรียงลำดับ และวิธีทำโจทย์ปัญหา'],
+        ['math-decimal-hub-worksheet.html', ['pv-table', 'dc-vgrid', 'dc-carry-row', 'dc-dot-col', 'dc-pad-zero', 'dc-word-steps'], 'ทศนิยม ป.4 ต้องมีตารางค่าประจำหลักถึงส่วนพัน กระดานตั้งบวกลบจัดจุดตรงกันพร้อมช่องทด/กระจายและช่องเติมศูนย์ช่วย และวิธีทำโจทย์ปัญหา 2 ขั้นตอน'],
     ];
     for (const [suffix, tokens, detail] of scaffoldRules) {
         if (relative.endsWith('/' + suffix)) {

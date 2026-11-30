@@ -1369,3 +1369,258 @@ test('FractionHub renders stacked fraction typography and Grade 4 multiple-denom
   assert.match(htmlWord, /ประโยคสัญลักษณ์/);
   assert.match(htmlWord, /frac-stack/);
 });
+
+function loadDecimalP4WorksheetContext() {
+  const htmlPath = path.join(MATH_DIR, 'math-decimal-hub-worksheet.html');
+  assert.ok(fs.existsSync(htmlPath), `Missing worksheet file: ${htmlPath}`);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const scriptMatches = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  const inlineScript = scriptMatches
+    .map((m) => m[1])
+    .find((code) => code.includes('DecimalP4Worksheet'));
+  assert.ok(inlineScript, 'Could not find inline script exporting DecimalP4Worksheet');
+
+  const elements = new Map();
+  const makeEl = (id, defaults = {}) => {
+    const el = {
+      id,
+      value: defaults.value ?? '',
+      innerHTML: '',
+      textContent: '',
+      hidden: false,
+      disabled: false,
+      dataset: { ...(defaults.dataset || {}) },
+      classList: {
+        add() {},
+        remove() {},
+        toggle() {},
+      },
+      addEventListener() {},
+      querySelector() { return null; },
+      onclick: null,
+      onchange: null,
+      oninput: null,
+    };
+    elements.set(id, el);
+    return el;
+  };
+  makeEl('selStyle', { value: 'standard' });
+  makeEl('selPageCount', { value: '1' });
+  makeEl('selGrade', { value: 'p4_3' });
+  makeEl('selTopic', { value: 'mixed' });
+  makeEl('selCount', { value: '6', dataset: { standardCount: '6' } });
+  makeEl('inpSchool', { value: 'โรงเรียนบ้านคำไผ่' });
+  makeEl('selTeacher', { value: '' });
+  makeEl('btnRandom');
+  makeEl('answerStepLabel');
+  makeEl('btnAnswerPrev');
+  makeEl('btnAnswerNext');
+  makeEl('btnAnswers');
+  makeEl('btnPrint');
+  makeEl('pages');
+
+  const sandbox = {
+    console: { log() {}, warn() {}, error: console.error },
+    Math,
+    Date,
+    Number,
+    String,
+    Array,
+    Object,
+    Set,
+    Map,
+    Error,
+    RangeError,
+    URLSearchParams,
+    encodeURIComponent,
+    location: { origin: 'http://localhost', href: 'http://localhost/games/math/math-decimal-hub-worksheet.html', search: '' },
+    document: {
+      getElementById: (id) => elements.get(id) || null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      body: { classList: { add() {}, remove() {}, toggle() {} } },
+    },
+    KampaiWorksheet: {
+      loadTeachers: () => Promise.resolve([]),
+      loadSetsModule: () => Promise.reject(new Error('offline unit test')),
+      printA4: () => {},
+    },
+    KampaiQR: {
+      toDataUrl: () => 'data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E',
+    },
+  };
+  sandbox.window = sandbox;
+
+  vm.runInNewContext(inlineScript, sandbox, { filename: 'math-decimal-hub-worksheet.html' });
+  assert.ok(sandbox.window.DecimalP4Worksheet, 'window.DecimalP4Worksheet must be exported');
+  return { api: sandbox.window.DecimalP4Worksheet, elements, render: sandbox.window.render, html };
+}
+
+test('math-decimal-hub-worksheet.html has Grade 4 decimal indicators (4/5, 4/6, 4/15, 4/16), 3-place label, and standalone A4 assets', () => {
+  const htmlPath = path.join(MATH_DIR, 'math-decimal-hub-worksheet.html');
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.match(html, /worksheet-source-media"\s+content="\/games\/math\/math-decimal-hub\/index\.html"/);
+  assert.match(html, /ค 1\.1 ป\.4\/5/);
+  assert.match(html, /ค 1\.1 ป\.4\/6/);
+  assert.match(html, /ค 1\.1 ป\.4\/15/);
+  assert.match(html, /ค 1\.1 ป\.4\/16/);
+  assert.match(html, /ป\.4 \(ไม่เกิน 3 ตำแหน่ง\)/);
+  assert.match(html, /worksheet-modes\.js\?v=2\.0\.0/);
+  assert.match(html, /worksheet-runtime\.js\?v=2\.0\.0/);
+  assert.equal(html.includes('worksheet-topic.js'), false, 'must be standalone A4 Gold-Standard, not legacy worksheet-topic.js');
+});
+
+test('DecimalP4Worksheet exports frozen integer-scaled decimal arithmetic and Thai decimal word reading', () => {
+  const { api } = loadDecimalP4WorksheetContext();
+  assert.equal(Object.isFrozen(api), true);
+  assert.equal(typeof api.toThaiDecimalWords, 'function');
+  assert.equal(typeof api.addDecimalsExact, 'function');
+  assert.equal(typeof api.subDecimalsExact, 'function');
+  assert.equal(typeof api.generateProblem, 'function');
+
+  // Zero floating-point drift checks
+  assert.equal(api.addDecimalsExact('0.1', '0.2'), '0.3');
+  assert.equal(api.addDecimalsExact(0.1, 0.2), '0.3');
+  assert.equal(api.subDecimalsExact('10', '4.655'), '5.345');
+  assert.equal(api.addDecimalsExact('6.4', '2.185'), '8.585');
+  assert.equal(api.subDecimalsExact('7.520', '3.245'), '4.275');
+  assert.equal(api.addDecimalsExact('1.25', '0.75'), '2');
+  assert.equal(api.subDecimalsExact('100', '32.75'), '67.25');
+
+  // Thai decimal reading rules (digits after decimal point read one-by-one)
+  assert.equal(api.toThaiDecimalWords('12.408'), 'สิบสองจุดสี่ศูนย์แปด');
+  assert.equal(api.toThaiDecimalWords('0.375'), 'ศูนย์จุดสามเจ็ดห้า');
+  assert.equal(api.toThaiDecimalWords('21.01'), 'ยี่สิบเอ็ดจุดศูนย์หนึ่ง');
+  assert.equal(api.toThaiDecimalWords('10.08'), 'สิบจุดศูนย์แปด');
+  assert.equal(api.toThaiDecimalWords('5.21'), 'ห้าจุดสองหนึ่ง');
+  assert.equal(api.toThaiDecimalWords('100'), 'หนึ่งร้อย');
+});
+
+test('DecimalP4Worksheet generateProblem produces non-repeating procedural items across all topics with exact arithmetic', () => {
+  const { api } = loadDecimalP4WorksheetContext();
+  let seed = 4402569;
+  const detRng = {
+    randomInt(min, max) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return min + ((seed >>> 16) % (max - min + 1));
+    },
+  };
+
+  // read (up to 3 places in p4_3)
+  const usedRead = new Set();
+  let read3PlaceCount = 0;
+  for (let i = 0; i < 24; i++) {
+    const p = api.generateProblem('read', { grade: 'p4_3', rng: detRng, usedKeys: usedRead, index: i });
+    assert.equal(p.topic, 'read');
+    assert.equal(p.words, api.toThaiDecimalWords(p.value));
+    assert.ok(p.pv && typeof p.pv.ones === 'string' && typeof p.pv.tenths === 'string');
+    if (p.places === 3) read3PlaceCount++;
+  }
+  assert.equal(usedRead.size, 24);
+  assert.ok(read3PlaceCount >= 8, `expected >= 8 3-place read items in p4_3, got ${read3PlaceCount}`);
+
+  // compare (pair & ordering)
+  const usedCmp = new Set();
+  const seenSymbols = new Set();
+  let orderCount = 0;
+  for (let i = 0; i < 24; i++) {
+    const p = api.generateProblem('compare', { grade: 'p4_3', rng: detRng, usedKeys: usedCmp, index: i });
+    assert.equal(p.topic, 'compare');
+    if (p.subType === 'pair') {
+      const diff = Number(api.subDecimalsExact(p.a, p.b));
+      const expected = diff > 0 ? '>' : diff < 0 ? '<' : '=';
+      assert.equal(p.symbol, expected);
+      seenSymbols.add(p.symbol);
+    } else if (p.subType === 'order') {
+      orderCount++;
+      assert.equal(p.items.length, 4);
+      assert.equal(new Set(p.items.map((x) => Number(x))).size, 4, 'order items must have 4 distinct values');
+      const expectedSorted = [...p.items].sort((x, y) => (p.direction === 'asc' ? Number(x) - Number(y) : Number(y) - Number(x)));
+      assert.deepEqual(Array.from(p.sorted), expectedSorted);
+      assert.notDeepEqual(Array.from(p.items), Array.from(p.sorted), 'order prompt must not already be sorted');
+    } else {
+      assert.fail(`Unexpected compare subType: ${p.subType}`);
+    }
+  }
+  assert.equal(usedCmp.size, 24);
+  assert.ok(seenSymbols.has('<') && seenSymbols.has('>') && seenSymbols.has('='), `expected <, >, = in compare, got ${[...seenSymbols]}`);
+  assert.ok(orderCount >= 6, `expected >= 6 ordering items, got ${orderCount}`);
+
+  // addsub (vertical dot grid + carry/borrow + trailing zero helpers)
+  const usedAddSub = new Set();
+  let padZeroCount = 0;
+  let threePlaceAddSub = 0;
+  for (let i = 0; i < 30; i++) {
+    const p = api.generateProblem('addsub', { grade: 'p4_3', rng: detRng, usedKeys: usedAddSub, index: i });
+    assert.equal(p.topic, 'addsub');
+    assert.ok(p.op === '+' || p.op === '-');
+    const expected = p.op === '+' ? api.addDecimalsExact(p.a, p.b) : api.subDecimalsExact(p.a, p.b);
+    assert.equal(p.answer, expected, `addsub mismatch: ${p.a} ${p.op} ${p.b} !== ${p.answer}`);
+    assert.ok(Number(p.answer) > 0, `addsub answer must be positive: ${p.answer}`);
+    assert.ok(p.trace && Array.isArray(p.trace.columns) && p.trace.dotIndex >= 0);
+    if (p.trace.hasPadZero) padZeroCount++;
+    if (p.trace.fracCols === 3) threePlaceAddSub++;
+  }
+  assert.equal(usedAddSub.size, 30);
+  assert.ok(padZeroCount >= 8, `expected >= 8 trailing-zero helper cases, got ${padZeroCount}`);
+  assert.ok(threePlaceAddSub >= 10, `expected >= 10 3-place addsub cases in p4_3, got ${threePlaceAddSub}`);
+
+  // word_2step (2-step decimal & baht/satang stories with paired Thai classifiers)
+  const usedWord = new Set();
+  const seenTemplates = new Set();
+  let moneyCount = 0;
+  let threePlaceWordCount = 0;
+  const thaiUnitRe = /^[\u0E00-\u0E7F]+(?:\s+[\u0E00-\u0E7F]+)*$/;
+  for (let i = 0; i < 40; i++) {
+    const p = api.generateProblem('word_2step', { grade: 'p4_3', rng: detRng, usedKeys: usedWord, index: i });
+    assert.equal(p.topic, 'word_2step');
+    assert.ok(p.story && p.story.length >= 30, `story too short: ${p.story}`);
+    assert.ok(p.unit && thaiUnitRe.test(p.unit), `expected Thai unit, got "${p.unit}"`);
+    assert.ok(p.equation && p.equation.includes('= □'), `word_2step equation must include = □: ${p.equation}`);
+    assert.ok(Number(p.step1Result) > 0 && Number(p.answer) > 0, `word_2step results must be positive: ${p.step1Result}, ${p.answer}`);
+    if (p.isMoney) moneyCount++;
+    if (p.places === 3) threePlaceWordCount++;
+    seenTemplates.add(p.templateId);
+  }
+  assert.equal(usedWord.size, 40);
+  assert.ok(seenTemplates.size >= 10, `expected >= 10 word_2step templates, got ${seenTemplates.size}`);
+  assert.ok(moneyCount >= 8, `expected >= 8 money baht/satang problems, got ${moneyCount}`);
+  assert.ok(threePlaceWordCount >= 10, `expected >= 10 3-place measurement problems, got ${threePlaceWordCount}`);
+
+  // p4_basic caps decimals to <= 2 places
+  const usedBasic = new Set();
+  for (let i = 0; i < 12; i++) {
+    const p = api.generateProblem('addsub', { grade: 'p4_basic', rng: detRng, usedKeys: usedBasic, index: i });
+    assert.ok(p.trace.fracCols <= 2, `p4_basic should cap at 2 decimal places, got ${p.trace.fracCols}`);
+  }
+});
+
+test('DecimalP4Worksheet renders vertical dot-aligned grid DOM, place-value table, and 2-step word scaffold', () => {
+  const { elements, render } = loadDecimalP4WorksheetContext();
+
+  elements.get('selTopic').value = 'addsub';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlAddSub = elements.get('pages').innerHTML;
+  assert.match(htmlAddSub, /class="[^"]*dc-vgrid[^"]*"/);
+  assert.match(htmlAddSub, /class="[^"]*dc-carry-row[^"]*"/);
+  assert.match(htmlAddSub, /class="[^"]*dc-dot-col[^"]*"/);
+  assert.match(htmlAddSub, /class="[^"]*dc-pad-zero[^"]*"/);
+
+  elements.get('selTopic').value = 'read';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlRead = elements.get('pages').innerHTML;
+  assert.match(htmlRead, /class="[^"]*pv-table[^"]*"/);
+  assert.match(htmlRead, /ส่วนพัน/);
+
+  elements.get('selTopic').value = 'word_2step';
+  elements.get('selCount').value = '5';
+  render();
+  const htmlWord = elements.get('pages').innerHTML;
+  assert.match(htmlWord, /class="[^"]*dc-word-steps[^"]*"/);
+  assert.match(htmlWord, /① ประโยคสัญลักษณ์/);
+  assert.match(htmlWord, /② ขั้นที่ 1/);
+  assert.match(htmlWord, /③ ขั้นที่ 2/);
+  assert.match(htmlWord, /④ ตอบ/);
+});
