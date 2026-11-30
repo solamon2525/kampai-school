@@ -4,300 +4,2624 @@
   <script src="/games/kampai-sdk.js?v=1.181.0"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>มุม — แหลม · ฉาก · ป้าน — บ้านคำไผ่</title>
-  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <meta name="kampai-content-kind" content="teaching-media" />
+  <meta name="curriculum-indicators" content="ค 2.1 ป.4/2, ค 2.2 ป.4/1" />
+  <title>สื่อการสอนมุมและโพรแทรกเตอร์ ป.4 — โรงเรียนบ้านคำไผ่</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root { --deep: #0369a1; --line: #7dd3fc; --acute: #2563eb; --right: #16a34a; --obtuse: #ea580c; --muted: #64748b; --ok: #16a34a; --bad: #dc2626; }
-    body { font-family: 'Sarabun', sans-serif; background: linear-gradient(145deg, #e0f2fe, #bae6fd); min-height: 100%; padding: 12px; color: #0f172a; }
-    .shell { max-width: 1100px; margin: 0 auto; background: #fff; border-radius: 1.5rem; box-shadow: 0 20px 50px rgba(15,23,42,.12); overflow: hidden; min-height: calc(100vh - 24px); display: flex; flex-direction: column; }
-    header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; background: linear-gradient(90deg, #0369a1, #0284c7); color: #fff; }
-    header h1 { font-size: 1.1rem; font-weight: 800; flex: 1; }
-    .badge { font-size: .75rem; background: rgba(255,255,255,.2); padding: 4px 10px; border-radius: 999px; font-weight: 700; }
-    .btn { font-family: inherit; font-weight: 700; border: none; border-radius: 12px; padding: 10px 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
-    .btn-back { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.35); padding: 8px 12px; font-size: .85rem; }
-    .btn-primary { background: var(--deep); color: #fff; }
-    .btn-ghost { background: #fff; color: var(--deep); border: 2px solid var(--line); }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: #f0f9ff; border-bottom: 1px solid var(--line); align-items: center; }
-    .seg { display: inline-flex; border-radius: 12px; overflow: hidden; border: 2px solid #38bdf8; }
-    .seg button { font-family: inherit; font-weight: 800; border: none; background: #fff; color: var(--deep); padding: 8px 14px; cursor: pointer; }
-    .seg button.on { background: var(--deep); color: #fff; }
-    .hint { font-size: .85rem; color: #0369a1; font-weight: 600; flex: 1; }
-    .stage { flex: 1; display: grid; grid-template-columns: 1fr; min-height: 0; }
-    @media (min-width: 860px) { .stage { grid-template-columns: 1.1fr 1fr; } }
-    .demo { padding: 20px; background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    .protractor-wrap { position: relative; width: 100%; max-width: 340px; }
-    .protractor-wrap svg { width: 100%; height: auto; display: block; }
-    .angle-val { font-size: 2rem; font-weight: 800; color: var(--deep); }
-    .angle-type { font-size: 1.15rem; font-weight: 800; padding: 6px 16px; border-radius: 999px; color: #fff; }
-    .angle-type.acute { background: var(--acute); }
-    .angle-type.right { background: var(--right); }
-    .angle-type.obtuse { background: var(--obtuse); }
-    .slider-wrap { width: 100%; max-width: 320px; }
-    .slider-wrap label { font-weight: 800; color: var(--deep); display: block; margin-bottom: 8px; }
-    input[type=range] { width: 100%; accent-color: #0284c7; }
-    .preset-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-    .preset-btns button { font-family: inherit; font-weight: 700; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: var(--deep); cursor: pointer; font-size: .85rem; }
-    .preset-btns button.on { background: var(--deep); color: #fff; border-color: var(--deep); }
-    .detail { padding: 16px; background: #f0f9ff; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; overflow: auto; }
-    @media (min-width: 860px) { .detail { border-top: none; border-left: 1px solid var(--line); } }
-    .def { border-radius: 14px; padding: 14px; border: 3px solid; }
-    .def.acute { border-color: var(--acute); background: #eff6ff; }
-    .def.right { border-color: var(--right); background: #f0fdf4; }
-    .def.obtuse { border-color: var(--obtuse); background: #fff7ed; }
-    .def h3 { font-size: 1.05rem; margin-bottom: 6px; }
-    .def.acute h3 { color: var(--acute); }
-    .def.right h3 { color: var(--right); }
-    .def.obtuse h3 { color: var(--obtuse); }
-    .def p { font-weight: 600; line-height: 1.5; font-size: .95rem; }
-    .practice { display: none; flex-direction: column; gap: 14px; padding: 20px; align-items: center; grid-column: 1 / -1; }
-    .practice.on { display: flex; }
-    .demo.hide, .detail.hide { display: none; }
-    .pr-svg { width: 100%; max-width: 280px; }
-    .pr-q { font-weight: 800; font-size: 1.15rem; color: var(--deep); text-align: center; }
-    .pick { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; width: 100%; max-width: 480px; }
-    .pick button { font-family: inherit; font-weight: 800; font-size: .95rem; padding: 14px 8px; border-radius: 14px; border: 3px solid; cursor: pointer; }
-    .pick .a { border-color: var(--acute); color: var(--acute); background: #fff; }
-    .pick .r { border-color: var(--right); color: var(--right); background: #fff; }
-    .pick .o { border-color: var(--obtuse); color: var(--obtuse); background: #fff; }
-    .pick button.ok { background: #dcfce7; border-color: #86efac; color: #166534; }
-    .pick button.no { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
-    .fb { font-weight: 800; min-height: 28px; text-align: center; }
-    .streak { font-size: .9rem; color: #0369a1; font-weight: 700; }
-    .footer { padding: 10px; font-size: .8rem; color: var(--muted); text-align: center; border-top: 1px solid var(--line); }
-    .footer a { color: var(--deep); font-weight: 700; text-decoration: none; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --navy-deep: #0f2544;
+      --navy: #17345f;
+      --blue: #1d5ba3;
+      --sky-bg: #eef6ff;
+      --cream: #fffaf0;
+      --paper: #ffffff;
+      --surface: #f8fafc;
+      --surface-alt: #f1f5f9;
+      --ink: #14263d;
+      --muted: #3f556e;
+      --line: #c4d4e5;
+      --line-strong: #64748b;
+      --gold: #f4b942;
+      --gold-hover: #f8ca62;
+      --gold-soft: #fff6db;
+      --gold-ink: #451a03;
+      --disabled-bg: #e2e8f0;
+      --disabled-ink: #475569;
+      --disabled-border: #cbd5e1;
+
+      /* Angle class colors — WCAG AA >= 5.1:1 with white & on white */
+      --acute: #1d4ed8;
+      --acute-soft: #eff6ff;
+      --acute-line: #93c5fd;
+      --acute-fill: rgba(29, 78, 216, 0.14);
+
+      --right: #15803d;
+      --right-soft: #ecfdf5;
+      --right-line: #86efac;
+      --right-fill: rgba(21, 128, 61, 0.16);
+
+      --obtuse: #c2410c;
+      --obtuse-soft: #fff7ed;
+      --obtuse-line: #fdba74;
+      --obtuse-fill: rgba(194, 65, 12, 0.14);
+
+      --straight: #6d28d9;
+      --straight-soft: #f5f3ff;
+      --straight-line: #c4b5fd;
+      --straight-fill: rgba(109, 40, 217, 0.14);
+
+      --reflex: #be123c;
+      --reflex-soft: #fff1f2;
+      --reflex-line: #fda4af;
+      --reflex-fill: rgba(190, 18, 60, 0.14);
+
+      --zero: #334155;
+      --zero-soft: #f1f5f9;
+      --zero-line: #94a3b8;
+
+      /* Protractor scale colors */
+      --scale-inner: #1d4ed8;
+      --scale-inner-soft: #eff6ff;
+      --scale-inner-band: rgba(29, 78, 216, 0.11);
+      --scale-outer: #c2410c;
+      --scale-outer-soft: #fff7ed;
+      --scale-outer-band: rgba(194, 65, 12, 0.11);
+      --scale-idle: #475569;
+      --prot-body: rgba(224, 242, 254, 0.42);
+      --prot-rim: #1d5ba3;
+      --prot-tick: #334155;
+      --prot-tick-soft: #64748b;
+
+      --ok: #15803d;
+      --ok-soft: #ecfdf5;
+      --ok-line: #86efac;
+      --bad: #be123c;
+      --bad-soft: #fff1f2;
+      --bad-line: #fda4af;
+
+      --shadow: rgba(23, 52, 95, 0.14);
+      --white-alpha: rgba(255, 255, 255, 0.16);
+      --white-alpha-hover: rgba(255, 255, 255, 0.28);
+      --white-border: rgba(255, 255, 255, 0.42);
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: 'Sarabun', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(155deg, var(--sky-bg) 0%, var(--cream) 100%);
+      overflow-x: clip;
+    }
+
+    body {
+      padding: 10px;
+      line-height: 1.48;
+    }
+
+    button, input, a {
+      font: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .app {
+      max-width: 1260px;
+      min-height: calc(100vh - 20px);
+      margin: 0 auto;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 20px;
+      box-shadow: 0 18px 42px var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── TOPBAR ──────────────────────────────────────────────────────────── */
+    .topbar {
+      background: linear-gradient(115deg, var(--navy-deep), var(--navy) 55%, var(--blue));
+      color: var(--paper);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-title-wrap {
+      flex: 1 1 230px;
+      min-width: 0;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: clamp(1.08rem, 2.2vw, 1.48rem);
+      font-weight: 800;
+      line-height: 1.24;
+      color: var(--paper);
+    }
+
+    .topbar-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--white-alpha);
+      color: var(--paper);
+      border: 1px solid var(--white-border);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+
+    /* ─── BUTTONS (>= 44x44px) ────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.95rem;
+      line-height: 1.25;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+      max-width: 100%;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      background: var(--disabled-bg);
+      border-color: var(--disabled-border);
+      color: var(--disabled-ink);
+      cursor: not-allowed;
+    }
+
+    .btn-back {
+      background: var(--white-alpha);
+      border-color: var(--white-border);
+      color: var(--paper);
+    }
+
+    .btn-back:hover:not(:disabled) {
+      background: var(--white-alpha-hover);
+      border-color: var(--paper);
+      color: var(--paper);
+    }
+
+    .btn-worksheet {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--navy-deep);
+      font-weight: 800;
+      white-space: normal;
+      text-align: center;
+    }
+
+    .btn-worksheet:hover:not(:disabled) {
+      background: var(--gold-hover);
+      border-color: var(--paper);
+      color: var(--navy-deep);
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: var(--paper);
+    }
+
+    .btn-speak {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: var(--paper);
+    }
+
+    .btn-speak:hover:not(:disabled) {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    .btn-stop {
+      background: var(--bad-soft);
+      border-color: var(--bad);
+      color: var(--bad);
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: var(--bad);
+      color: var(--paper);
+    }
+
+    .btn-success {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: var(--paper);
+      font-weight: 800;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    .btn-chip {
+      padding: 6px 12px;
+      font-size: 0.9rem;
+    }
+
+    .btn-chip.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    .btn-scale-inner.active {
+      background: var(--scale-inner);
+      border-color: var(--scale-inner);
+      color: var(--paper);
+    }
+
+    .btn-scale-outer.active {
+      background: var(--scale-outer);
+      border-color: var(--scale-outer);
+      color: var(--paper);
+    }
+
+    /* ─── MODE TABS ───────────────────────────────────────────────────────── */
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--sky-bg);
+      border-bottom: 2px solid var(--line);
+      align-items: center;
+    }
+
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1 1 320px;
+    }
+
+    .mode-tab {
+      flex: 1 1 170px;
+      min-height: 46px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.96rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .mode-tab:hover {
+      border-color: var(--navy);
+      background: var(--surface);
+    }
+
+    .mode-tab.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    /* ─── MAIN CONTENT ────────────────────────────────────────────────────── */
+    .main {
+      flex: 1;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+      min-width: 0;
+    }
+
+    @media (min-width: 960px) {
+      .two-col {
+        grid-template-columns: 1.28fr 1fr;
+      }
+      .two-col.protractor-layout {
+        grid-template-columns: 1.38fr 1fr;
+      }
+    }
+
+    .card {
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .card-soft {
+      background: var(--surface);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ─── READOUT & BADGES ────────────────────────────────────────────────── */
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line);
+    }
+
+    .deg-big {
+      font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      line-height: 1.1;
+    }
+
+    .sym-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      border: 2px solid var(--gold);
+      color: var(--gold-ink);
+      font-weight: 800;
+      font-size: 1.02rem;
+    }
+
+    .class-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 1.04rem;
+      color: var(--paper);
+      background: var(--acute);
+    }
+
+    .class-badge.acute { background: var(--acute); }
+    .class-badge.right { background: var(--right); }
+    .class-badge.obtuse { background: var(--obtuse); }
+    .class-badge.straight { background: var(--straight); }
+    .class-badge.reflex { background: var(--reflex); }
+    .class-badge.zero { background: var(--zero); }
+
+    /* ─── SVG BOARD ───────────────────────────────────────────────────────── */
+    .svg-board {
+      width: 100%;
+      background: linear-gradient(180deg, var(--sky-bg) 0%, var(--paper) 100%);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      touch-action: none;
+    }
+
+    .svg-board svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .svg-interactive {
+      cursor: grab;
+    }
+
+    .svg-interactive:active {
+      cursor: grabbing;
+    }
+
+    .drag-tip {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* ─── SLIDER & CONTROL ROWS ───────────────────────────────────────────── */
+    .slider-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+    }
+
+    .slider-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .slider-label {
+      font-weight: 800;
+      color: var(--navy);
+      font-size: 0.98rem;
+    }
+
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 10px;
+      accent-color: var(--navy);
+      cursor: pointer;
+    }
+
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .row-lbl {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    /* ─── COMPONENT INFO GRID ─────────────────────────────────────────────── */
+    .parts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+    }
+
+    .part-box {
+      background: var(--surface);
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .part-k {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .part-v {
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--navy-deep);
+    }
+
+    .explain-box {
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px solid var(--acute-line);
+      background: var(--acute-soft);
+      color: var(--ink);
+      font-size: 0.98rem;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .explain-box.acute { border-color: var(--acute); background: var(--acute-soft); }
+    .explain-box.right { border-color: var(--right); background: var(--right-soft); }
+    .explain-box.obtuse { border-color: var(--obtuse); background: var(--obtuse-soft); }
+    .explain-box.straight { border-color: var(--straight); background: var(--straight-soft); }
+    .explain-box.reflex { border-color: var(--reflex); background: var(--reflex-soft); }
+    .explain-box.zero { border-color: var(--zero); background: var(--zero-soft); }
+
+    /* ─── 5 ANGLE CLASS CARDS (WCAG AA — NO LOW OPACITY) ──────────────────── */
+    .class-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .class-card {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 54px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .class-card:hover {
+      background: var(--surface);
+      border-color: var(--navy);
+    }
+
+    .class-card-title {
+      font-weight: 800;
+      font-size: 1rem;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .class-card-desc {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .class-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      display: inline-block;
+      flex: 0 0 auto;
+    }
+
+    .class-dot.acute { background: var(--acute); }
+    .class-dot.right { background: var(--right); }
+    .class-dot.obtuse { background: var(--obtuse); }
+    .class-dot.straight { background: var(--straight); }
+    .class-dot.reflex { background: var(--reflex); }
+
+    .class-card-tag {
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--navy);
+      border: 1px solid var(--line);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .class-card.active.acute { border-color: var(--acute); border-width: 3px; background: var(--acute-soft); }
+    .class-card.active.right { border-color: var(--right); border-width: 3px; background: var(--right-soft); }
+    .class-card.active.obtuse { border-color: var(--obtuse); border-width: 3px; background: var(--obtuse-soft); }
+    .class-card.active.straight { border-color: var(--straight); border-width: 3px; background: var(--straight-soft); }
+    .class-card.active.reflex { border-color: var(--reflex); border-width: 3px; background: var(--reflex-soft); }
+
+    .class-card.active .class-card-desc { color: var(--ink); }
+    .class-card.active.acute .class-card-tag { background: var(--acute); color: var(--paper); border-color: var(--acute); }
+    .class-card.active.right .class-card-tag { background: var(--right); color: var(--paper); border-color: var(--right); }
+    .class-card.active.obtuse .class-card-tag { background: var(--obtuse); color: var(--paper); border-color: var(--obtuse); }
+    .class-card.active.straight .class-card-tag { background: var(--straight); color: var(--paper); border-color: var(--straight); }
+    .class-card.active.reflex .class-card-tag { background: var(--reflex); color: var(--paper); border-color: var(--reflex); }
+
+    /* ─── TTS BAR ─────────────────────────────────────────────────────────── */
+    .tts-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 2px solid var(--line);
+    }
+
+    .tts-status {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--muted);
+      flex: 1 1 180px;
+    }
+
+    /* ─── PROTRACTOR 3-STEP GUIDE ─────────────────────────────────────────── */
+    .guide-steps {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .guide-steps {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .guide-step-btn {
+      min-height: 48px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: var(--surface);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.9rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.3;
+    }
+
+    .guide-step-btn:hover {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .guide-step-btn.active {
+      background: var(--gold-soft);
+      border-color: var(--navy);
+      color: var(--navy-deep);
+    }
+
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--navy);
+      color: var(--paper);
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+    .target-box {
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .target-box.matched {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+    }
+
+    .target-msg {
+      margin: 0;
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--navy-deep);
+    }
+
+    .target-box.matched .target-msg {
+      color: var(--ok);
+    }
+
+    .scale-note {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--scale-inner);
+      background: var(--scale-inner-soft);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .scale-note.outer {
+      border-color: var(--scale-outer);
+      background: var(--scale-outer-soft);
+    }
+
+    /* ─── MODE 3: NON-COMPETITIVE PRACTICE ────────────────────────────────── */
+    .practice-wrap {
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .practice-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line);
+    }
+
+    .calm-badge {
+      font-weight: 800;
+      color: var(--navy);
+      font-size: 0.96rem;
+    }
+
+    .practice-prompt {
+      margin: 0;
+      font-size: clamp(1.06rem, 2.2vw, 1.28rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      text-align: center;
+    }
+
+    .practice-svg-wrap {
+      width: 100%;
+      max-width: 620px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, var(--sky-bg) 0%, var(--paper) 100%);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 8px;
+    }
+
+    .practice-svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+
+    .choice-btn {
+      min-height: 52px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 2px solid var(--navy);
+      background: var(--paper);
+      color: var(--navy-deep);
+      font-weight: 800;
+      font-size: 1.04rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      background: var(--sky-bg);
+    }
+
+    .choice-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .choice-btn.tried-wrong {
+      background: var(--bad-soft);
+      border-color: var(--bad);
+      color: var(--bad);
+    }
+
+    .choice-btn.is-correct {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: var(--paper);
+    }
+
+    .choice-btn:disabled:not(.is-correct):not(.tried-wrong) {
+      background: var(--disabled-bg);
+      border-color: var(--disabled-border);
+      color: var(--disabled-ink);
+      cursor: not-allowed;
+    }
+
+    .feedback-box {
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--surface);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .feedback-box.ok {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: var(--ink);
+    }
+
+    .feedback-box.retry {
+      border-color: var(--obtuse);
+      background: var(--obtuse-soft);
+      color: var(--ink);
+    }
+
+    .hint-box {
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--gold);
+      background: var(--gold-soft);
+      color: var(--gold-ink);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    /* ─── FOOTER ──────────────────────────────────────────────────────────── */
+    .footer {
+      padding: 10px 16px;
+      background: var(--surface);
+      border-top: 2px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .footer a {
+      color: var(--navy);
+      font-weight: 800;
+      text-decoration: underline;
+    }
+
+    /* ─── MOBILE REFINEMENTS ──────────────────────────────────────────────── */
+    @media (max-width: 520px) {
+      body {
+        padding: 6px;
+      }
+      .app {
+        border-radius: 14px;
+      }
+      .topbar {
+        padding: 10px 12px;
+      }
+      .main {
+        padding: 10px;
+      }
+      .card {
+        padding: 11px;
+      }
+      .mode-tab {
+        flex: 1 1 100%;
+      }
+      .btn-worksheet {
+        width: 100%;
+      }
+    }
+
+    /* ─── REDUCED MOTION (MEDIA.md) ───────────────────────────────────────── */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <header>
-      <button type="button" class="btn btn-back" onclick="if(window.KAMPAI&&KAMPAI.goHome)KAMPAI.goHome();else history.back();">← กลับคลังสื่อ</button>
-      <h1>📐 มุม — แหลม · ฉาก · ป้าน</h1>
-      <span class="badge">ป.4 · คณิตศาสตร์</span>
+  <div class="app">
+    <header class="topbar">
+      <button type="button" class="btn btn-back" id="btnBack">← กลับคลังสื่อ</button>
+      <div class="topbar-title-wrap">
+        <h1>📐 สื่อการสอนมุมและโพรแทรกเตอร์ ป.4</h1>
+        <div class="topbar-sub">
+          <span class="pill">คณิตศาสตร์ ป.4</span>
+          <span class="pill">ค 2.1 ป.4/2 · ค 2.2 ป.4/1</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-worksheet" id="btnWorksheet" href="/games/math/angle-worksheet.html">📝 เปิดใบงานมุมและโพรแทรกเตอร์ ป.4</a>
+        <button type="button" class="btn btn-back" id="btnFullscreen" aria-label="สลับโหมดเต็มจอ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg><span id="btnFsLabel">เต็มจอ</span></button>
+      </div>
     </header>
-    <div class="toolbar">
-      <span class="seg" id="modeSeg">
-        <button type="button" data-mode="learn" class="on">📖 เรียนรู้</button>
-        <button type="button" data-mode="practice">✏️ ฝึกจำแนก</button>
-      </span>
-      <p class="hint">ลากสไลเดอร์หรือกดตัวอย่างดูมุมบนครึ่งวงกลม</p>
-      <button type="button" class="btn btn-ghost" id="btnFs">⛶</button>
-    </div>
-    <div class="stage">
-      <div class="demo" id="demo">
-        <div class="protractor-wrap">
-          <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-label="ครึ่งวงกลมโปรแทรกเตอร์">
-            <defs>
-              <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#bae6fd"/>
-                <stop offset="100%" stop-color="#e0f2fe"/>
-              </linearGradient>
-            </defs>
-            <!-- ครึ่งวงกลม -->
-            <path d="M 20 170 A 140 140 0 0 1 300 170 Z" fill="url(#arcGrad)" stroke="#0284c7" stroke-width="3"/>
-            <!-- เส้นองศา -->
-            <g id="tickMarks" stroke="#64748b" stroke-width="1"></g>
-            <!-- เส้นฐาน -->
-            <line x1="20" y1="170" x2="300" y2="170" stroke="#0369a1" stroke-width="3"/>
-            <!-- แขนมุม -->
-            <line id="armA" x1="160" y1="170" x2="300" y2="170" stroke="#0369a1" stroke-width="4" stroke-linecap="round"/>
-            <line id="armB" x1="160" y1="170" x2="160" y2="170" stroke="#ea580c" stroke-width="4" stroke-linecap="round"/>
-            <!-- ส่วนโค้งมุม -->
-            <path id="angleArc" fill="none" stroke="#ea580c" stroke-width="3"/>
-            <!-- จุดยอด -->
-            <circle cx="160" cy="170" r="6" fill="#0369a1"/>
-            <!-- ป้ายองศา -->
-            <text id="degLabel" x="160" y="130" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="18" font-weight="800" fill="#0369a1">0°</text>
-          </svg>
-        </div>
-        <p class="angle-val"><span id="angleNum">45</span>°</p>
-        <span class="angle-type acute" id="typeBadge">มุมแหลม</span>
-        <div class="slider-wrap">
-          <label>ขนาดมุม: <span id="sliderVal">45</span>°</label>
-          <input type="range" id="angleSlider" min="5" max="175" value="45" />
-        </div>
-        <div class="preset-btns">
-          <button type="button" data-deg="30">30° แหลม</button>
-          <button type="button" data-deg="45" class="on">45° แหลม</button>
-          <button type="button" data-deg="90">90° ฉาก</button>
-          <button type="button" data-deg="120">120° ป้าน</button>
-          <button type="button" data-deg="150">150° ป้าน</button>
-        </div>
+
+    <nav class="mode-bar" aria-label="เลือกโหมดการเรียนรู้">
+      <div class="mode-tabs" id="modeTabs">
+        <button type="button" class="mode-tab active" data-mode="learn" aria-pressed="true">📖 1. สำรวจมุม (0°–360°)</button>
+        <button type="button" class="mode-tab" data-mode="protractor" aria-pressed="false">📏 2. โพรแทรกเตอร์ (0°–180°)</button>
+        <button type="button" class="mode-tab" data-mode="practice" aria-pressed="false">✏️ 3. ฝึกคิดสั้น</button>
       </div>
-      <div class="detail" id="detail">
-        <div class="def acute">
-          <h3>📐 มุมแหลม</h3>
-          <p>ขนาดมุม<strong>น้อยกว่า 90°</strong> — ดูแคบกว่ามุมฉาก เช่น 30° 45° 60°</p>
+    </nav>
+
+    <main class="main">
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <!-- MODE 1: EXPLORE ANGLE COMPONENTS & CLASSIFICATION (0°–360°)        -->
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <section class="panel" id="panelLearn" aria-label="โหมดสำรวจชนิดและส่วนประกอบของมุม">
+        <div class="two-col">
+          <div class="card">
+            <div class="stage-head">
+              <div>
+                <div class="deg-big" id="expDegReadout">45°</div>
+              </div>
+              <span class="sym-chip" id="expSymbolChip">∠กขค</span>
+              <span class="class-badge acute" id="expClassBadge">มุมแหลม</span>
+            </div>
+
+            <div class="svg-board">
+              <svg id="explorerSvg" class="svg-interactive" viewBox="0 0 560 400" role="img" aria-label="กระดานสำรวจมุม 0 ถึง 360 องศา"></svg>
+            </div>
+            <p class="drag-tip">ลากปลายแขนมุมบนกระดาน หรือใช้แถบเลื่อนและปุ่มด้านล่างเพื่อหมุนมุม 1°–359°</p>
+
+            <div class="slider-box">
+              <div class="slider-top">
+                <label class="slider-label" for="expSlider">ขนาดมุม: <span id="expSliderVal">45</span>° (1°–359°)</label>
+                <div class="ctrl-row">
+                  <button type="button" class="btn btn-chip" data-exp-delta="-5" aria-label="ลด 5 องศา">−5°</button>
+                  <button type="button" class="btn btn-chip" data-exp-delta="-1" aria-label="ลด 1 องศา">−1°</button>
+                  <button type="button" class="btn btn-chip" data-exp-delta="1" aria-label="เพิ่ม 1 องศา">+1°</button>
+                  <button type="button" class="btn btn-chip" data-exp-delta="5" aria-label="เพิ่ม 5 องศา">+5°</button>
+                </div>
+              </div>
+              <div class="range-wrap">
+                <input type="range" id="expSlider" min="1" max="359" step="1" value="45" aria-label="ปรับขนาดมุม 1 ถึง 359 องศา" />
+              </div>
+              <div class="ctrl-row" id="expPresets">
+                <span class="row-lbl">ตัวอย่าง:</span>
+                <button type="button" class="btn btn-chip" data-exp-preset="30">30° แหลม</button>
+                <button type="button" class="btn btn-chip active" data-exp-preset="45">45° แหลม</button>
+                <button type="button" class="btn btn-chip" data-exp-preset="90">90° ฉาก</button>
+                <button type="button" class="btn btn-chip" data-exp-preset="120">120° ป้าน</button>
+                <button type="button" class="btn btn-chip" data-exp-preset="180">180° ตรง</button>
+                <button type="button" class="btn btn-chip" data-exp-preset="240">240° กลับ</button>
+                <button type="button" class="btn btn-chip" data-exp-preset="300">300° กลับ</button>
+              </div>
+              <div class="ctrl-row">
+                <span class="row-lbl">ชื่อจุด:</span>
+                <button type="button" class="btn btn-chip active" data-exp-pts="ก,ข,ค" aria-pressed="true">∠กขค</button>
+                <button type="button" class="btn btn-chip" data-exp-pts="จ,ฉ,ช" aria-pressed="false">∠จฉช</button>
+                <button type="button" class="btn btn-chip" data-exp-pts="A,B,C" aria-pressed="false">∠ABC</button>
+                <button type="button" class="btn btn-chip" id="btnToggleBaseRot" aria-pressed="false">↻ เอียงแขนฐาน (0°)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">🧩 ส่วนประกอบของมุมนี้</h2>
+            <div class="parts-grid">
+              <div class="part-box">
+                <span class="part-k">จุดยอดมุม (อยู่ตรงกลาง)</span>
+                <span class="part-v" id="partVertex">จุด ข</span>
+              </div>
+              <div class="part-box">
+                <span class="part-k">แขนของมุม (2 รังสี)</span>
+                <span class="part-v" id="partArms">รังสี ขก และ รังสี ขค</span>
+              </div>
+              <div class="part-box">
+                <span class="part-k">สัญลักษณ์ของมุม</span>
+                <span class="part-v" id="partSymbol">∠กขค หรือ ∠คขก</span>
+              </div>
+            </div>
+
+            <div class="explain-box acute" id="expExplainBox"></div>
+
+            <div class="tts-bar">
+              <button type="button" class="btn btn-speak" id="btnSpeakLearn">🔊 ฟังอธิบายมุมนี้</button>
+              <button type="button" class="btn btn-stop" id="btnStopLearn">⏹ หยุดเสียง</button>
+              <span class="tts-status" data-tts-status aria-live="polite">พร้อมอ่านเสียง</span>
+            </div>
+
+            <h2 class="card-title">📊 ชนิดของมุมทั้ง 5 ชนิด (กดเพื่อดูตัวอย่าง)</h2>
+            <div class="class-grid" id="classCardList">
+              <button type="button" class="class-card acute active" data-class-jump="45" data-class-key="acute">
+                <div>
+                  <div class="class-card-title"><span class="class-dot acute"></span> มุมแหลม</div>
+                  <div class="class-card-desc">ขนาดมากกว่า 0° แต่น้อยกว่า 90° (แคบกว่ามุมฉาก)</div>
+                </div>
+                <span class="class-card-tag">กำลังดู</span>
+              </button>
+              <button type="button" class="class-card right" data-class-jump="90" data-class-key="right">
+                <div>
+                  <div class="class-card-title"><span class="class-dot right"></span> มุมฉาก</div>
+                  <div class="class-card-desc">ขนาดเท่ากับ 90° พอดี (ใช้สัญลักษณ์สี่เหลี่ยมมุมฉาก ∟)</div>
+                </div>
+                <span class="class-card-tag">90°</span>
+              </button>
+              <button type="button" class="class-card obtuse" data-class-jump="130" data-class-key="obtuse">
+                <div>
+                  <div class="class-card-title"><span class="class-dot obtuse"></span> มุมป้าน</div>
+                  <div class="class-card-desc">ขนาดมากกว่า 90° แต่น้อยกว่า 180° (กว้างกว่ามุมฉาก)</div>
+                </div>
+                <span class="class-card-tag">91°–179°</span>
+              </button>
+              <button type="button" class="class-card straight" data-class-jump="180" data-class-key="straight">
+                <div>
+                  <div class="class-card-title"><span class="class-dot straight"></span> มุมตรง</div>
+                  <div class="class-card-desc">ขนาดเท่ากับ 180° พอดี (แขนสองข้างอยู่บนเส้นตรงเดียวกัน)</div>
+                </div>
+                <span class="class-card-tag">180°</span>
+              </button>
+              <button type="button" class="class-card reflex" data-class-jump="240" data-class-key="reflex">
+                <div>
+                  <div class="class-card-title"><span class="class-dot reflex"></span> มุมกลับ</div>
+                  <div class="class-card-desc">ขนาดมากกว่า 180° แต่น้อยกว่า 360° (กว้างเกินครึ่งวงกลม)</div>
+                </div>
+                <span class="class-card-tag">181°–359°</span>
+              </button>
+            </div>
+          </div>
         </div>
-        <div class="def right">
-          <h3>📏 มุมฉาก</h3>
-          <p>ขนาดมุม<strong>เท่ากับ 90°</strong> — มุมตรงเหมือนมุมหนังสือหรือมุมโต๊ะ</p>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <!-- MODE 2: INTERACTIVE SEMICIRCULAR PROTRACTOR LAB (0°–180°)           -->
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <section class="panel hidden" id="panelProtractor" aria-label="โหมดโพรแทรกเตอร์วัดและสร้างมุม">
+        <div class="two-col protractor-layout">
+          <div class="card">
+            <div class="guide-steps" id="guideSteps" aria-label="ขั้นตอนการใช้โพรแทรกเตอร์">
+              <button type="button" class="guide-step-btn" data-guide-step="1" aria-pressed="false">
+                <span class="step-num">1</span>
+                <span>วางจุดกึ่งกลางที่จุดยอด</span>
+              </button>
+              <button type="button" class="guide-step-btn" data-guide-step="2" aria-pressed="false">
+                <span class="step-num">2</span>
+                <span>ทาบเส้น 0° กับแขนแรก</span>
+              </button>
+              <button type="button" class="guide-step-btn" data-guide-step="3" aria-pressed="false">
+                <span class="step-num">3</span>
+                <span>อ่านค่าที่แขนที่สอง</span>
+              </button>
+            </div>
+
+            <div class="svg-board">
+              <svg id="protractorSvg" class="svg-interactive" viewBox="0 0 640 375" role="img" aria-label="โพรแทรกเตอร์ครึ่งวงกลม 0 ถึง 180 องศา"></svg>
+            </div>
+            <p class="drag-tip">ลากแขนที่สองบนโพรแทรกเตอร์ หรือปรับทีละ 5° / 1° ด้านล่าง (สลับสเกลในและสเกลนอกได้)</p>
+
+            <div class="slider-box">
+              <div class="ctrl-row">
+                <span class="row-lbl">เลือกสเกล:</span>
+                <button type="button" class="btn btn-scale-inner active" data-prot-scale="inner" aria-pressed="true">สเกลใน (0° ขวา → 180° ซ้าย)</button>
+                <button type="button" class="btn btn-scale-outer" data-prot-scale="outer" aria-pressed="false">สเกลนอก (0° ซ้าย → 180° ขวา)</button>
+              </div>
+              <div class="slider-top">
+                <label class="slider-label" for="protSlider">ขนาดมุมบนโพรแทรกเตอร์: <span id="protSliderVal">50</span>°</label>
+                <div class="ctrl-row">
+                  <span class="row-lbl">ขั้นปรับ:</span>
+                  <button type="button" class="btn btn-chip active" data-prot-step="5" aria-pressed="true">ทีละ 5°</button>
+                  <button type="button" class="btn btn-chip" data-prot-step="1" aria-pressed="false">ทีละ 1°</button>
+                </div>
+              </div>
+              <div class="range-wrap">
+                <input type="range" id="protSlider" min="0" max="180" step="5" value="50" aria-label="ปรับขนาดมุมบนโพรแทรกเตอร์ 0 ถึง 180 องศา" />
+              </div>
+              <div class="ctrl-row">
+                <button type="button" class="btn btn-chip" data-prot-delta="-5" aria-label="ลด 5 องศา">−5°</button>
+                <button type="button" class="btn btn-chip" data-prot-delta="-1" aria-label="ลด 1 องศา">−1°</button>
+                <button type="button" class="btn btn-chip" data-prot-delta="1" aria-label="เพิ่ม 1 องศา">+1°</button>
+                <button type="button" class="btn btn-chip" data-prot-delta="5" aria-label="เพิ่ม 5 องศา">+5°</button>
+                <span class="row-lbl">มุมด่วน:</span>
+                <button type="button" class="btn btn-chip" data-prot-preset="30">30°</button>
+                <button type="button" class="btn btn-chip" data-prot-preset="45">45°</button>
+                <button type="button" class="btn btn-chip" data-prot-preset="60">60°</button>
+                <button type="button" class="btn btn-chip" data-prot-preset="90">90°</button>
+                <button type="button" class="btn btn-chip" data-prot-preset="120">120°</button>
+                <button type="button" class="btn btn-chip" data-prot-preset="150">150°</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">📏 ค่าที่อ่านได้จากโพรแทรกเตอร์</h2>
+            <div class="stage-head">
+              <div>
+                <div class="part-k">ขนาดมุม ∠กขค</div>
+                <div class="deg-big" id="protDegReadout">50°</div>
+              </div>
+              <span class="class-badge acute" id="protClassBadge">มุมแหลม</span>
+            </div>
+
+            <div class="scale-note" id="protScaleNote"></div>
+
+            <div class="target-box" id="protTargetBox">
+              <div class="ctrl-row" style="justify-content: space-between;">
+                <span class="card-title" style="font-size:1rem;">🎯 ฝึกสร้างมุมตามเป้าหมาย</span>
+                <div class="ctrl-row">
+                  <button type="button" class="btn btn-primary btn-chip" id="btnNewTarget">สุ่มเป้าหมาย</button>
+                  <button type="button" class="btn btn-chip" id="btnClearTarget">โหมดอิสระ</button>
+                </div>
+              </div>
+              <p class="target-msg" id="protTargetMsg">โหมดวัดอิสระ — กด "สุ่มเป้าหมาย" เพื่อลองสร้างมุมตามองศาที่กำหนด</p>
+            </div>
+
+            <div class="tts-bar">
+              <button type="button" class="btn btn-speak" id="btnSpeakProt">🔊 ฟังวิธีวัดและอ่านค่า</button>
+              <button type="button" class="btn btn-stop" id="btnStopProt">⏹ หยุดเสียง</button>
+              <span class="tts-status" data-tts-status aria-live="polite">พร้อมอ่านเสียง</span>
+            </div>
+
+            <div class="card card-soft" style="padding: 12px;">
+              <h3 class="card-title" style="font-size: 0.98rem;">💡 กฎจำง่ายก่อนอ่านโพรแทรกเตอร์</h3>
+              <p style="margin:0; font-weight:600; font-size:0.94rem; color:var(--ink);">
+                <strong>วางจุดกึ่งกลางที่จุดยอด → ทาบเส้น 0° กับแขนแรก → อ่านค่าที่แขนที่สอง</strong>
+                โดยเลือกสเกลที่เริ่มจากเลข <strong>0°</strong> บนแขนแรกเสมอ (แขนแรกชี้ขวาอ่าน<em>สเกลใน</em> · แขนแรกชี้ซ้ายอ่าน<em>สเกลนอก</em>)
+              </p>
+            </div>
+          </div>
         </div>
-        <div class="def obtuse">
-          <h3>📐 มุมป้าน</h3>
-          <p>ขนาดมุม<strong>มากกว่า 90° แต่น้อยกว่า 180°</strong> — ดูกว้างกว่ามุมฉาก เช่น 120° 150°</p>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <!-- MODE 3: NON-COMPETITIVE PRACTICE (ZERO SPOILERS, CONSTRUCTIVE RETRY)-->
+      <!-- ═══════════════════════════════════════════════════════════════════ -->
+      <section class="panel hidden" id="panelPractice" aria-label="โหมดฝึกคิดสั้น">
+        <div class="practice-wrap">
+          <div class="practice-meta">
+            <div class="ctrl-row">
+              <span class="row-lbl">แนวฝึก:</span>
+              <button type="button" class="btn btn-chip active" data-pr-filter="mixed" aria-pressed="true">ผสมทั้ง 2 แบบ</button>
+              <button type="button" class="btn btn-chip" data-pr-filter="classify" aria-pressed="false">จำแนกชนิดมุม</button>
+              <button type="button" class="btn btn-chip" data-pr-filter="protractor" aria-pressed="false">อ่านโพรแทรกเตอร์</button>
+            </div>
+            <span class="calm-badge" id="prCounter">ข้อที่ 1 · ไม่จับเวลา ไม่หักคะแนน</span>
+          </div>
+
+          <div class="card">
+            <p class="practice-prompt" id="prPrompt">สังเกตแผนภาพมุมด้านล่าง แล้วเลือกว่าเป็นมุมชนิดใด</p>
+
+            <div class="practice-svg-wrap" id="prSvgWrap"></div>
+
+            <div class="choices-grid" id="prChoices" role="group" aria-label="ตัวเลือกคำตอบ"></div>
+
+            <div class="hint-box hidden" id="prHintBox"></div>
+            <div class="feedback-box hidden" id="prFeedback" aria-live="polite"></div>
+
+            <div class="ctrl-row" style="justify-content: space-between;">
+              <div class="ctrl-row">
+                <button type="button" class="btn btn-chip" id="btnPrHint">💡 ดูคำใบ้</button>
+                <button type="button" class="btn btn-chip hidden" id="btnPrRetry">🔄 ลองข้อนี้ใหม่</button>
+              </div>
+              <button type="button" class="btn btn-primary" id="btnPrNext">ข้อถัดไป →</button>
+            </div>
+
+            <div class="tts-bar">
+              <button type="button" class="btn btn-speak" id="btnSpeakPractice">🔊 ฟังโจทย์ / คำอธิบาย</button>
+              <button type="button" class="btn btn-stop" id="btnStopPractice">⏹ หยุดเสียง</button>
+              <span class="tts-status" data-tts-status aria-live="polite">พร้อมอ่านเสียง</span>
+            </div>
+          </div>
         </div>
-        <p style="font-weight:700;color:#0369a1;text-align:center;font-size:.9rem">ใช้ครึ่งวงกลมวัดมุมได้ 0°–180°</p>
-      </div>
-      <div class="practice" id="practice">
-        <p class="streak" id="streak">🔥 0 ติดต่อกัน</p>
-        <svg class="pr-svg" id="prSvg" viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"></svg>
-        <p class="pr-q">มุมนี้เป็นมุมประเภทใด?</p>
-        <div class="pick">
-          <button type="button" class="a" data-a="acute">มุมแหลม</button>
-          <button type="button" class="r" data-a="right">มุมฉาก</button>
-          <button type="button" class="o" data-a="obtuse">มุมป้าน</button>
-        </div>
-        <p class="fb" id="fb"></p>
-        <button type="button" class="btn btn-primary" id="btnNext">ข้อถัดไป</button>
-      </div>
-    </div>
-    <footer>ตัวชี้วัด <strong>ค 2.2 ป.4/1–2</strong> · สื่อมุมแหลม ฉาก ป้าน</footer>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>ตัวชี้วัด <strong>ค 2.1 ป.4/2</strong> (วัดและสร้างมุมด้วยโพรแทรกเตอร์) · <strong>ค 2.2 ป.4/1</strong> (ส่วนประกอบและชนิดของมุม)</span>
+      <a href="/games/math/angle-worksheet.html">📝 เปิดใบงานมุมและโพรแทรกเตอร์ ป.4</a>
+    </footer>
   </div>
+
   <script>
-    if (window.KAMPAI) window.KAMPAI.setSlug('angle-media');
+    (function () {
+      'use strict';
 
-    const CX = 160, CY = 170, R = 140;
+      const MEDIA_SLUG = 'angle-media';
+      if (window.KAMPAI && typeof window.KAMPAI.setSlug === 'function') {
+        window.KAMPAI.setSlug('angle-media');
+      }
 
-    function classify(deg) {
-      if (deg < 90) return { key: 'acute', label: 'มุมแหลม' };
-      if (deg === 90) return { key: 'right', label: 'มุมฉาก' };
-      return { key: 'obtuse', label: 'มุมป้าน' };
-    }
+      const $ = function (id) { return document.getElementById(id); };
+      const fmt = function (n) { return Number(n).toFixed(2); };
 
-    function degToRad(d) { return (d * Math.PI) / 180; }
+      // ─── ANGLE CLASSIFICATION & GEOMETRY HELPERS ───────────────────────────
+      function classifyAngle(deg) {
+        const d = Number(deg);
+        if (d === 0) {
+          return {
+            key: 'zero',
+            label: 'มุมศูนย์',
+            rangeText: 'ขนาดเท่ากับ 0° (แขนทั้งสองทับกันสนิท)',
+            explain: 'มุม 0° มีแขนทั้งสองทับซ้อนกันสนิท ยังไม่เปิดออกเป็นช่องว่าง'
+          };
+        }
+        if (d < 90) {
+          return {
+            key: 'acute',
+            label: 'มุมแหลม',
+            rangeText: 'มากกว่า 0° แต่น้อยกว่า 90°',
+            explain: 'มีขนาด ' + d + '° ซึ่งน้อยกว่า 90° (แคบกว่ามุมฉาก) จึงเป็นมุมแหลม'
+          };
+        }
+        if (d === 90) {
+          return {
+            key: 'right',
+            label: 'มุมฉาก',
+            rangeText: 'เท่ากับ 90° พอดี',
+            explain: 'มีขนาด 90° พอดี แขนทั้งสองตั้งฉากกันเหมือนมุมหนังสือ ใช้สัญลักษณ์สี่เหลี่ยมมุมฉาก (∟)'
+          };
+        }
+        if (d < 180) {
+          return {
+            key: 'obtuse',
+            label: 'มุมป้าน',
+            rangeText: 'มากกว่า 90° แต่น้อยกว่า 180°',
+            explain: 'มีขนาด ' + d + '° ซึ่งมากกว่า 90° แต่น้อยกว่า 180° (กว้างกว่ามุมฉากแต่ยังไม่เป็นเส้นตรง) จึงเป็นมุมป้าน'
+          };
+        }
+        if (d === 180) {
+          return {
+            key: 'straight',
+            label: 'มุมตรง',
+            rangeText: 'เท่ากับ 180° พอดี',
+            explain: 'มีขนาด 180° พอดี แขนของมุมทั้งสองข้างกางออกเป็นเส้นตรงเดียวกันเท่ากับครึ่งวงกลม'
+          };
+        }
+        return {
+          key: 'reflex',
+          label: 'มุมกลับ',
+          rangeText: 'มากกว่า 180° แต่น้อยกว่า 360°',
+          explain: 'มีขนาด ' + d + '° ซึ่งมากกว่า 180° แต่น้อยกว่า 360° (กางกว้างเกินครึ่งวงกลม) จึงเป็นมุมกลับ'
+        };
+      }
 
-    function updateAngle(deg) {
-      deg = Math.max(5, Math.min(175, +deg));
-      const rad = degToRad(deg);
-      const ex = CX + R * Math.cos(Math.PI - rad);
-      const ey = CY - R * Math.sin(Math.PI - rad);
-      document.getElementById('armB').setAttribute('x2', ex);
-      document.getElementById('armB').setAttribute('y2', ey);
-      const arcR = 40;
-      const ax = CX + arcR * Math.cos(Math.PI - rad);
-      const ay = CY - arcR * Math.sin(Math.PI - rad);
-      const large = deg > 90 ? 1 : 0;
-      document.getElementById('angleArc').setAttribute('d',
-        `M ${CX + arcR} ${CY} A ${arcR} ${arcR} 0 ${large} 0 ${ax} ${ay}`);
-      document.getElementById('degLabel').textContent = deg + '°';
-      document.getElementById('angleNum').textContent = deg;
-      document.getElementById('sliderVal').textContent = deg;
-      document.getElementById('angleSlider').value = deg;
-      const c = classify(deg);
-      const badge = document.getElementById('typeBadge');
-      badge.textContent = c.label;
-      badge.className = 'angle-type ' + c.key;
-      document.querySelectorAll('.preset-btns button').forEach(b =>
-        b.classList.toggle('on', +b.dataset.deg === deg));
-    }
+      const CLASS_COLORS = {
+        zero: { stroke: '#334155', fill: 'rgba(51, 65, 85, 0.14)' },
+        acute: { stroke: '#1d4ed8', fill: 'rgba(29, 78, 216, 0.14)' },
+        right: { stroke: '#15803d', fill: 'rgba(21, 128, 61, 0.16)' },
+        obtuse: { stroke: '#c2410c', fill: 'rgba(194, 65, 12, 0.14)' },
+        straight: { stroke: '#6d28d9', fill: 'rgba(109, 40, 217, 0.14)' },
+        reflex: { stroke: '#be123c', fill: 'rgba(190, 18, 60, 0.14)' }
+      };
 
-    (function buildTicks() {
-      const g = document.getElementById('tickMarks');
-      for (let d = 0; d <= 180; d += 10) {
-        const rad = degToRad(d);
-        const x1 = CX + (R - (d % 30 === 0 ? 14 : 8)) * Math.cos(Math.PI - rad);
-        const y1 = CY - (R - (d % 30 === 0 ? 14 : 8)) * Math.sin(Math.PI - rad);
-        const x2 = CX + R * Math.cos(Math.PI - rad);
-        const y2 = CY - R * Math.sin(Math.PI - rad);
-        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('x1', x1); line.setAttribute('y1', y1);
-        line.setAttribute('x2', x2); line.setAttribute('y2', y2);
-        line.setAttribute('stroke-width', d % 30 === 0 ? 2 : 1);
-        g.appendChild(line);
-        if (d % 30 === 0 && d > 0 && d < 180) {
-          const tx = CX + (R - 28) * Math.cos(Math.PI - rad);
-          const ty = CY - (R - 28) * Math.sin(Math.PI - rad);
-          const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-          t.setAttribute('x', tx); t.setAttribute('y', ty + 4);
-          t.setAttribute('text-anchor', 'middle');
-          t.setAttribute('font-family', 'Sarabun,sans-serif');
-          t.setAttribute('font-size', '11');
-          t.setAttribute('font-weight', '700');
-          t.setAttribute('fill', '#475569');
-          t.textContent = d;
-          g.appendChild(t);
+      function polar(cx, cy, r, mathDeg) {
+        const rad = (mathDeg * Math.PI) / 180;
+        const c = Math.cos(rad);
+        const s = Math.sin(rad);
+        return {
+          x: cx + r * (Math.abs(c) < 1e-12 ? 0 : c),
+          y: cy - r * (Math.abs(s) < 1e-12 ? 0 : s)
+        };
+      }
+
+      function arrowPoints(tip, mathDeg, len, halfW) {
+        const rad = (mathDeg * Math.PI) / 180;
+        const dx = Math.cos(rad);
+        const dy = -Math.sin(rad);
+        const px = -dy;
+        const py = dx;
+        const bx = tip.x - dx * len;
+        const by = tip.y - dy * len;
+        return fmt(tip.x) + ',' + fmt(tip.y) + ' ' +
+          fmt(bx + px * halfW) + ',' + fmt(by + py * halfW) + ' ' +
+          fmt(bx - px * halfW) + ',' + fmt(by - py * halfW);
+      }
+
+      function arcAndSector(cx, cy, rArc, startMathDeg, sweepDeg) {
+        const start = polar(cx, cy, rArc, startMathDeg);
+        const end = polar(cx, cy, rArc, startMathDeg + sweepDeg);
+        const largeArc = sweepDeg > 180 ? 1 : 0;
+        const arcD = 'M ' + fmt(start.x) + ' ' + fmt(start.y) +
+          ' A ' + fmt(rArc) + ' ' + fmt(rArc) + ' 0 ' + largeArc + ' 0 ' + fmt(end.x) + ' ' + fmt(end.y);
+        const sectorD = 'M ' + fmt(cx) + ' ' + fmt(cy) +
+          ' L ' + fmt(start.x) + ' ' + fmt(start.y) +
+          ' A ' + fmt(rArc) + ' ' + fmt(rArc) + ' 0 ' + largeArc + ' 0 ' + fmt(end.x) + ' ' + fmt(end.y) + ' Z';
+        return { arcD: arcD, sectorD: sectorD };
+      }
+
+      function rightSquareD(cx, cy, size, startMathDeg) {
+        const u1 = polar(0, 0, size, startMathDeg);
+        const u2 = polar(0, 0, size, startMathDeg + 90);
+        return 'M ' + fmt(cx + u1.x) + ' ' + fmt(cy + u1.y) +
+          ' L ' + fmt(cx + u1.x + u2.x) + ' ' + fmt(cy + u1.y + u2.y) +
+          ' L ' + fmt(cx + u2.x) + ' ' + fmt(cy + u2.y);
+      }
+
+      // ─── APPLICATION STATE ─────────────────────────────────────────────────
+      const state = {
+        mode: 'learn', // 'learn' | 'protractor' | 'practice'
+        explorerDeg: 45,
+        explorerBaseAngle: 0,
+        explorerPoints: ['ก', 'ข', 'ค'],
+
+        protDeg: 50,
+        protScale: 'inner', // 'inner' | 'outer'
+        protStep: 5, // 5 | 1
+        protGuideStep: 0, // 0 = overview, 1 | 2 | 3 = focused guide step
+        protTargetDeg: null,
+
+        practiceFilter: 'mixed', // 'mixed' | 'classify' | 'protractor'
+        practiceNumber: 1,
+        practiceQuestion: null,
+        practiceSolved: false,
+        practiceHintOpen: false,
+        practiceTried: [],
+        practiceFeedback: '',
+        practiceFeedbackKind: '',
+
+        speaking: false,
+        speechToken: 0,
+        speechWatchTimer: null,
+        lastCancelReason: null
+      };
+
+      // ─── THAI TTS ENGINE (USER-TRIGGERED ONLY, STRICT CANCELLATION) ────────
+      function isSpeechSupported() {
+        const hasNative = typeof window !== 'undefined' &&
+          'speechSynthesis' in window &&
+          typeof window.speechSynthesis !== 'undefined' &&
+          typeof window.SpeechSynthesisUtterance === 'function';
+        const hasKampaiSpeak = typeof window !== 'undefined' &&
+          window.KAMPAI && window.KAMPAI.sound &&
+          typeof window.KAMPAI.sound.speak === 'function';
+        return Boolean(hasNative || hasKampaiSpeak);
+      }
+
+      function updateSpeechBadges() {
+        const supported = isSpeechSupported();
+        const text = !supported
+          ? 'เบราว์เซอร์นี้ไม่รองรับเสียงอ่าน — อ่านคำอธิบายบนหน้าจอแทนได้'
+          : (state.speaking ? 'กำลังอ่านอธิบาย...' : 'พร้อมอ่านเสียง (กดปุ่มฟังอธิบาย)');
+        document.querySelectorAll('[data-tts-status]').forEach(function (el) {
+          el.textContent = text;
+        });
+      }
+
+      function stopSpeech(reason) {
+        state.speechToken += 1;
+        if (reason) state.lastCancelReason = reason;
+        if (state.speechWatchTimer) {
+          clearTimeout(state.speechWatchTimer);
+          state.speechWatchTimer = null;
+        }
+        try {
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.stopSpeak === 'function') {
+            window.KAMPAI.sound.stopSpeak();
+          }
+        } catch (_e) { /* ignore */ }
+        try {
+          if (typeof window !== 'undefined' && window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_e) { /* ignore */ }
+        state.speaking = false;
+        updateSpeechBadges();
+      }
+
+      function speakThai(text) {
+        if (!text) return;
+        stopSpeech('new-utterance');
+        if (!isSpeechSupported()) {
+          updateSpeechBadges();
+          return;
+        }
+        const token = ++state.speechToken;
+        state.speaking = true;
+        updateSpeechBadges();
+
+        try {
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.speak === 'function') {
+            if (typeof window.KAMPAI.sound.unlock === 'function') {
+              window.KAMPAI.sound.unlock();
+            }
+            if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+              window.speechSynthesis.cancel();
+            }
+            window.KAMPAI.sound.speak(text, 'th-TH');
+            const watchEnd = function (elapsed) {
+              if (token !== state.speechToken) return;
+              const stillTalking = Boolean(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending));
+              if (!stillTalking || elapsed > 26000) {
+                state.speaking = false;
+                state.speechWatchTimer = null;
+                updateSpeechBadges();
+                return;
+              }
+              state.speechWatchTimer = setTimeout(function () { watchEnd(elapsed + 250); }, 250);
+            };
+            state.speechWatchTimer = setTimeout(function () { watchEnd(450); }, 450);
+            return;
+          }
+        } catch (_e) { /* fallback to SpeechSynthesis */ }
+
+        try {
+          const u = new window.SpeechSynthesisUtterance(text);
+          u.lang = 'th-TH';
+          u.rate = 0.94;
+          u.pitch = 1.02;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const thVoice = voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('th') === 0; });
+          if (thVoice) u.voice = thVoice;
+          const finish = function () {
+            if (token !== state.speechToken) return;
+            state.speaking = false;
+            updateSpeechBadges();
+          };
+          u.onend = finish;
+          u.onerror = finish;
+          window.speechSynthesis.speak(u);
+        } catch (_e) {
+          state.speaking = false;
+          updateSpeechBadges();
         }
       }
-    })();
 
-    document.getElementById('angleSlider').oninput = e => updateAngle(+e.target.value);
-    document.querySelectorAll('.preset-btns button').forEach(btn => {
-      btn.onclick = () => updateAngle(+btn.dataset.deg);
-    });
+      // ─── MODE 1 RENDERER: 0°–360° ANGLE EXPLORER ───────────────────────────
+      const EXP_CX = 280;
+      const EXP_CY = 200;
+      const EXP_R = 138;
 
-    const PR_ANGLES = [25, 45, 60, 75, 90, 100, 110, 120, 135, 150, 160];
-    let currentDeg = 45;
-    let streak = 0;
+      function renderExplorer() {
+        const deg = state.explorerDeg;
+        const base = state.explorerBaseAngle;
+        const pts = state.explorerPoints;
+        const p1 = pts[0], p2 = pts[1], p3 = pts[2];
+        const cls = classifyAngle(deg);
+        const palette = CLASS_COLORS[cls.key];
 
-    function drawPrAngle(deg) {
-      currentDeg = deg;
-      const rad = degToRad(deg);
-      const len = 70;
-      const bx = 30, by = 110;
-      const ex = bx + len;
-      const ey = by;
-      const ax = bx + len * Math.cos(Math.PI - rad);
-      const ay = by - len * Math.sin(Math.PI - rad);
-      const arcR = 22;
-      const arx = bx + arcR * Math.cos(Math.PI - rad);
-      const ary = by - arcR * Math.sin(Math.PI - rad);
-      const large = deg > 90 ? 1 : 0;
-      document.getElementById('prSvg').innerHTML = `
-        <line x1="${bx}" y1="${by}" x2="${ex}" y2="${ey}" stroke="#0369a1" stroke-width="4" stroke-linecap="round"/>
-        <line x1="${bx}" y1="${by}" x2="${ax}" y2="${ay}" stroke="#ea580c" stroke-width="4" stroke-linecap="round"/>
-        <path d="M ${bx + arcR} ${by} A ${arcR} ${arcR} 0 ${large} 0 ${arx} ${ary}" fill="none" stroke="#ea580c" stroke-width="2.5"/>
-        <circle cx="${bx}" cy="${by}" r="4" fill="#0369a1"/>
-        <text x="100" y="30" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="16" font-weight="800" fill="#64748b">?</text>`;
-    }
+        $('expDegReadout').textContent = deg + '°';
+        $('expSymbolChip').textContent = '∠' + p1 + p2 + p3;
 
-    function nextQ() {
-      const deg = PR_ANGLES[Math.floor(Math.random() * PR_ANGLES.length)];
-      drawPrAngle(deg);
-      document.getElementById('fb').textContent = '';
-      document.querySelectorAll('.pick button').forEach(b => {
-        b.disabled = false;
-        b.classList.remove('ok', 'no');
-      });
-    }
+        const badge = $('expClassBadge');
+        badge.textContent = cls.label;
+        badge.className = 'class-badge ' + cls.key;
 
-    document.querySelectorAll('.pick button').forEach(btn => {
-      btn.onclick = () => {
-        const answer = classify(currentDeg).key;
-        const ok = btn.dataset.a === answer;
-        streak = ok ? streak + 1 : 0;
-        document.getElementById('streak').textContent = `🔥 ${streak} ติดต่อกัน`;
-        btn.classList.add(ok ? 'ok' : 'no');
-        document.querySelectorAll('.pick button').forEach(b => {
-          b.disabled = true;
-          if (b.dataset.a === answer) b.classList.add('ok');
+        $('expSlider').value = String(deg);
+        $('expSliderVal').textContent = String(deg);
+        $('partVertex').textContent = 'จุด ' + p2;
+        $('partArms').textContent = 'รังสี ' + p2 + p1 + ' และ รังสี ' + p2 + p3;
+        $('partSymbol').textContent = '∠' + p1 + p2 + p3 + ' หรือ ∠' + p3 + p2 + p1;
+
+        const exBox = $('expExplainBox');
+        exBox.className = 'explain-box ' + cls.key;
+        exBox.innerHTML =
+          '<strong>' + cls.label + ' (' + deg + '°)</strong> — ' + cls.explain +
+          '<br><span style="color:var(--muted);font-size:0.9rem;">จุดยอดมุมคือ <strong>จุด ' + p2 +
+          '</strong> แขนของมุมคือ <strong>รังสี ' + p2 + p1 + '</strong> และ <strong>รังสี ' + p2 + p3 + '</strong></span>';
+
+        // Sync preset chips
+        document.querySelectorAll('[data-exp-preset]').forEach(function (btn) {
+          const on = Number(btn.dataset.expPreset) === deg;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-pressed', String(on));
         });
-        const labels = { acute: 'มุมแหลม', right: 'มุมฉาก', obtuse: 'มุมป้าน' };
-        document.getElementById('fb').textContent = ok
-          ? '✓ ถูกต้อง!'
-          : `✗ คำตอบ: ${labels[answer]} (${currentDeg}°)`;
-        document.getElementById('fb').style.color = ok ? '#16a34a' : '#dc2626';
+
+        // Sync point triple chips
+        const ptsKey = pts.join(',');
+        document.querySelectorAll('[data-exp-pts]').forEach(function (btn) {
+          const on = btn.dataset.expPts === ptsKey;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+
+        // Sync base rotation toggle
+        const rotBtn = $('btnToggleBaseRot');
+        rotBtn.classList.toggle('active', base !== 0);
+        rotBtn.setAttribute('aria-pressed', String(base !== 0));
+        rotBtn.textContent = base === 0 ? '↻ เอียงแขนฐาน (0°)' : '↻ แขนฐานเอียง (' + base + '°)';
+
+        // Sync 5 class cards (keep full contrast on all cards!)
+        const defaultTags = { acute: '1°–89°', right: '90°', obtuse: '91°–179°', straight: '180°', reflex: '181°–359°' };
+        document.querySelectorAll('#classCardList .class-card').forEach(function (card) {
+          const key = card.dataset.classKey;
+          const isCurrent = key === cls.key;
+          card.classList.toggle('active', isCurrent);
+          card.setAttribute('aria-pressed', String(isCurrent));
+          const tag = card.querySelector('.class-card-tag');
+          if (tag) tag.textContent = isCurrent ? 'กำลังดู' : defaultTags[key];
+        });
+
+        // Build SVG
+        const rArc = deg > 180 ? 58 : 52;
+        const tipBase = polar(EXP_CX, EXP_CY, EXP_R, base);
+        const tipMove = polar(EXP_CX, EXP_CY, EXP_R, base + deg);
+        const lblBase = polar(EXP_CX, EXP_CY, EXP_R + 22, base);
+        const lblMove = polar(EXP_CX, EXP_CY, EXP_R + 22, base + deg);
+        const handlePos = polar(EXP_CX, EXP_CY, EXP_R - 22, base + deg);
+
+        // Place vertex label cleanly away from arc
+        const bisector = base + deg / 2;
+        const vertexLblAngle = deg === 180 ? base - 90 : (bisector + 180);
+        const lblVertex = polar(EXP_CX, EXP_CY, 28, vertexLblAngle);
+
+        // Place live degree pill inside/near arc bisector
+        const degLabelR = deg === 90 ? 48 : (deg > 180 ? 84 : 76);
+        const degPos = polar(EXP_CX, EXP_CY, degLabelR, bisector);
+
+        // Reference compass ticks around faint circle (0°, 90°, 180°, 270° relative to base)
+        let guides = '<circle cx="' + EXP_CX + '" cy="' + EXP_CY + '" r="' + EXP_R + '" fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5" />';
+        [0, 90, 180, 270].forEach(function (refDeg) {
+          const a = base + refDeg;
+          const pIn = polar(EXP_CX, EXP_CY, EXP_R - 7, a);
+          const pOut = polar(EXP_CX, EXP_CY, EXP_R + 5, a);
+          guides += '<line x1="' + fmt(pIn.x) + '" y1="' + fmt(pIn.y) + '" x2="' + fmt(pOut.x) + '" y2="' + fmt(pOut.y) + '" stroke="#94a3b8" stroke-width="1.6" />';
+        });
+
+        const { arcD, sectorD } = arcAndSector(EXP_CX, EXP_CY, rArc, base, deg);
+        const rightSq = deg === 90
+          ? '<path d="' + rightSquareD(EXP_CX, EXP_CY, 24, base) + '" fill="rgba(21,128,61,0.16)" stroke="#15803d" stroke-width="3.2" stroke-linejoin="miter" />'
+          : '';
+
+        // Non-overlapping arm labels (perpendicular offset away from ray & drag handle)
+        const arm1Anchor = polar(EXP_CX, EXP_CY, EXP_R * 0.56, base);
+        const arm1Perp = polar(0, 0, 22, base - 90);
+        const arm1Mid = { x: arm1Anchor.x + arm1Perp.x, y: arm1Anchor.y + arm1Perp.y };
+
+        const arm2Anchor = polar(EXP_CX, EXP_CY, EXP_R * 0.48, base + deg);
+        const arm2Perp = polar(0, 0, 24, base + deg + 90);
+        const arm2Mid = { x: arm2Anchor.x + arm2Perp.x, y: arm2Anchor.y + arm2Perp.y };
+
+        $('explorerSvg').innerHTML =
+          guides +
+          '<path d="' + sectorD + '" fill="' + palette.fill + '" />' +
+          '<path d="' + arcD + '" fill="none" stroke="' + palette.stroke + '" stroke-width="4" stroke-linecap="round" />' +
+          rightSq +
+          // Base ray (fixed arm)
+          '<line x1="' + EXP_CX + '" y1="' + EXP_CY + '" x2="' + fmt(tipBase.x) + '" y2="' + fmt(tipBase.y) + '" stroke="#17345f" stroke-width="5.5" stroke-linecap="round" />' +
+          '<polygon points="' + arrowPoints(tipBase, base, 15, 6.5) + '" fill="#17345f" />' +
+          // Movable ray
+          '<line x1="' + EXP_CX + '" y1="' + EXP_CY + '" x2="' + fmt(tipMove.x) + '" y2="' + fmt(tipMove.y) + '" stroke="' + palette.stroke + '" stroke-width="5.5" stroke-linecap="round" />' +
+          '<polygon points="' + arrowPoints(tipMove, base + deg, 15, 6.5) + '" fill="' + palette.stroke + '" />' +
+          // Drag handle on movable ray
+          '<circle cx="' + fmt(handlePos.x) + '" cy="' + fmt(handlePos.y) + '" r="11" fill="#ffffff" stroke="' + palette.stroke + '" stroke-width="3.5" />' +
+          '<circle cx="' + fmt(handlePos.x) + '" cy="' + fmt(handlePos.y) + '" r="4" fill="' + palette.stroke + '" />' +
+          // Vertex dot
+          '<circle cx="' + EXP_CX + '" cy="' + EXP_CY + '" r="8" fill="#0f2544" stroke="#f4b942" stroke-width="3" />' +
+          // Point labels
+          '<text x="' + fmt(lblBase.x) + '" y="' + fmt(lblBase.y + 7) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="22" font-weight="800" fill="#0f2544">' + p3 + '</text>' +
+          '<text x="' + fmt(lblMove.x) + '" y="' + fmt(lblMove.y + 7) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="22" font-weight="800" fill="' + palette.stroke + '">' + p1 + '</text>' +
+          '<text x="' + fmt(lblVertex.x) + '" y="' + fmt(lblVertex.y + 7) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="22" font-weight="800" fill="#0f2544">' + p2 + '</text>' +
+          // Arm & vertex role callouts
+          '<text x="' + fmt(arm1Mid.x) + '" y="' + fmt(arm1Mid.y + 4) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="13" font-weight="700" fill="#3f556e" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">แขนของมุม</text>' +
+          '<text x="' + fmt(arm2Mid.x) + '" y="' + fmt(arm2Mid.y + 4) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="13" font-weight="700" fill="' + palette.stroke + '" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">แขนของมุม</text>' +
+          // Live degree pill
+          '<rect x="' + fmt(degPos.x - 32) + '" y="' + fmt(degPos.y - 16) + '" width="64" height="30" rx="15" fill="#ffffff" stroke="' + palette.stroke + '" stroke-width="2.5" />' +
+          '<text x="' + fmt(degPos.x) + '" y="' + fmt(degPos.y + 6) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="17" font-weight="800" fill="' + palette.stroke + '">' + deg + '°</text>';
+      }
+
+      // ─── SHARED PROTRACTOR SVG BUILDER (MODE 2 & MODE 3) ───────────────────
+      const PCX = 320;
+      const PCY = 320;
+      const PR_OUT = 256;
+      const PR_IN = 128;
+
+      function buildProtractorSvgHtml(opts) {
+        const deg = Number(opts.deg);
+        const scale = opts.scale === 'outer' ? 'outer' : 'inner';
+        const showReadout = Boolean(opts.showReadout);
+        const highlightActiveScale = Boolean(opts.highlightActiveScale);
+        const guideStep = Number(opts.guideStep || 0);
+        const pts = opts.points || ['ก', 'ข', 'ค'];
+        const interactive = Boolean(opts.interactive);
+
+        const isOuter = scale === 'outer';
+        const activeColor = isOuter ? '#c2410c' : '#1d4ed8';
+        const activeBand = isOuter ? 'rgba(194, 65, 12, 0.11)' : 'rgba(29, 78, 216, 0.11)';
+
+        // Outer body semicircle ring
+        const bodyPath =
+          'M ' + fmt(PCX + PR_OUT) + ' ' + fmt(PCY) +
+          ' A ' + PR_OUT + ' ' + PR_OUT + ' 0 0 0 ' + fmt(PCX - PR_OUT) + ' ' + fmt(PCY) +
+          ' L ' + fmt(PCX - PR_IN) + ' ' + fmt(PCY) +
+          ' A ' + PR_IN + ' ' + PR_IN + ' 0 0 1 ' + fmt(PCX + PR_IN) + ' ' + fmt(PCY) + ' Z';
+
+        // Scale highlight band
+        let bandHtml = '';
+        if (highlightActiveScale) {
+          const bOut = isOuter ? PR_OUT - 16 : PR_OUT - 48;
+          const bIn = isOuter ? PR_OUT - 44 : PR_OUT - 78;
+          const bandD =
+            'M ' + fmt(PCX + bOut) + ' ' + fmt(PCY) +
+            ' A ' + bOut + ' ' + bOut + ' 0 0 0 ' + fmt(PCX - bOut) + ' ' + fmt(PCY) +
+            ' L ' + fmt(PCX - bIn) + ' ' + fmt(PCY) +
+            ' A ' + bIn + ' ' + bIn + ' 0 0 1 ' + fmt(PCX + bIn) + ' ' + fmt(PCY) + ' Z';
+          bandHtml = '<path d="' + bandD + '" fill="' + activeBand + '" />';
+        }
+
+        // Ticks (1°, 5°, 10°) and Dual Scale Numbers (Outer 0° left → 180° right; Inner 0° right → 180° left)
+        let ticksHtml = '';
+        let labelsHtml = '';
+        for (let m = 0; m <= 180; m += 1) {
+          const is10 = m % 10 === 0;
+          const is5 = m % 5 === 0;
+          const tickLen = is10 ? 15 : (is5 ? 9.5 : 5);
+          const p1 = polar(PCX, PCY, PR_OUT - tickLen, m);
+          const p2 = polar(PCX, PCY, PR_OUT, m);
+          const strokeCol = is10 ? '#1e293b' : (is5 ? '#334155' : '#64748b');
+          const strokeW = is10 ? 1.8 : (is5 ? 1.25 : 0.75);
+          ticksHtml += '<line x1="' + fmt(p1.x) + '" y1="' + fmt(p1.y) + '" x2="' + fmt(p2.x) + '" y2="' + fmt(p2.y) + '" stroke="' + strokeCol + '" stroke-width="' + strokeW + '" />';
+
+          if (is10) {
+            const innerVal = m;
+            const outerVal = 180 - m;
+            const pOuterLbl = polar(PCX, PCY, PR_OUT - 30, m);
+            const pInnerLbl = polar(PCX, PCY, PR_OUT - 62, m);
+            // Lift 0° and 180° labels cleanly above the horizontal baseline ray
+            const yShift = (m === 0 || m === 180) ? -14 : 0;
+            const oY = pOuterLbl.y + yShift;
+            const iY = pInnerLbl.y + yShift;
+
+            const outerColor = highlightActiveScale ? (isOuter ? '#c2410c' : '#475569') : '#334155';
+            const innerColor = highlightActiveScale ? (!isOuter ? '#1d4ed8' : '#475569') : '#17345f';
+            const outerWeight = (highlightActiveScale && isOuter) ? '800' : '700';
+            const innerWeight = (highlightActiveScale && !isOuter) ? '800' : '700';
+            const outerSize = (highlightActiveScale && isOuter) ? '13.5' : '11.5';
+            const innerSize = (highlightActiveScale && !isOuter) ? '13.5' : '11.5';
+
+            // Subtle 0° badge on starting end when highlighting active scale or guideStep 2
+            if ((highlightActiveScale || guideStep === 2) && isOuter && outerVal === 0) {
+              labelsHtml += '<circle cx="' + fmt(pOuterLbl.x) + '" cy="' + fmt(oY) + '" r="12" fill="#fff7ed" stroke="#c2410c" stroke-width="2.2" />';
+            }
+            if ((highlightActiveScale || guideStep === 2) && !isOuter && innerVal === 0) {
+              labelsHtml += '<circle cx="' + fmt(pInnerLbl.x) + '" cy="' + fmt(iY) + '" r="12" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.2" />';
+            }
+
+            labelsHtml += '<text x="' + fmt(pOuterLbl.x) + '" y="' + fmt(oY + 4) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="' + outerSize + '" font-weight="' + outerWeight + '" fill="' + outerColor + '" paint-order="stroke" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round">' + outerVal + '</text>';
+            labelsHtml += '<text x="' + fmt(pInnerLbl.x) + '" y="' + fmt(iY + 4) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="' + innerSize + '" font-weight="' + innerWeight + '" fill="' + innerColor + '" paint-order="stroke" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round">' + innerVal + '</text>';
+          }
+        }
+
+        // First arm & second arm positions
+        const firstArmMathDeg = isOuter ? 180 : 0;
+        const secondArmMathDeg = isOuter ? (180 - deg) : deg;
+        const firstTip = polar(PCX, PCY, PR_OUT + 14, firstArmMathDeg);
+        const secondTip = polar(PCX, PCY, PR_OUT + 18, secondArmMathDeg);
+        const handlePos = polar(PCX, PCY, PR_OUT - 92, secondArmMathDeg);
+
+        // Angle sector & right-angle square
+        let angleVisualHtml = '';
+        if (deg > 0) {
+          const startM = isOuter ? (180 - deg) : 0;
+          const { arcD, sectorD } = arcAndSector(PCX, PCY, 96, startM, deg);
+          angleVisualHtml += '<path d="' + sectorD + '" fill="' + (isOuter ? 'rgba(194,65,12,0.14)' : 'rgba(29,78,216,0.14)') + '" />';
+          angleVisualHtml += '<path d="' + arcD + '" fill="none" stroke="' + activeColor + '" stroke-width="3.5" />';
+          if (deg === 90 && showReadout) {
+            angleVisualHtml += '<path d="' + rightSquareD(PCX, PCY, 22, isOuter ? 90 : 0) + '" fill="rgba(21,128,61,0.16)" stroke="#15803d" stroke-width="3" />';
+          }
+        }
+
+        // Reading indicator & callout on active scale (ONLY when showReadout === true)
+        let readoutHtml = '';
+        if (showReadout) {
+          const ringR = isOuter ? PR_OUT - 30 : PR_OUT - 62;
+          const ringPos = polar(PCX, PCY, ringR, secondArmMathDeg);
+          const pillPos = polar(PCX, PCY, PR_OUT + 34, secondArmMathDeg);
+          const clampedX = Math.max(40, Math.min(600, pillPos.x));
+          const clampedY = Math.max(24, Math.min(340, pillPos.y));
+          readoutHtml +=
+            '<circle cx="' + fmt(ringPos.x) + '" cy="' + fmt(ringPos.y) + '" r="15" fill="none" stroke="' + activeColor + '" stroke-width="3" />' +
+            '<rect x="' + fmt(clampedX - 30) + '" y="' + fmt(clampedY - 15) + '" width="60" height="28" rx="14" fill="' + activeColor + '" />' +
+            '<text x="' + fmt(clampedX) + '" y="' + fmt(clampedY + 5) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="16" font-weight="800" fill="#ffffff">' + deg + '°</text>';
+        }
+
+        // Interactive guide step visual focus
+        let guideFocusHtml = '';
+        if (guideStep === 1) {
+          guideFocusHtml +=
+            '<circle cx="' + PCX + '" cy="' + PCY + '" r="22" fill="rgba(244,185,66,0.28)" stroke="#b45309" stroke-width="3.5" />' +
+            '<rect x="' + (PCX - 92) + '" y="' + (PCY + 22) + '" width="184" height="28" rx="14" fill="#0f2544" />' +
+            '<text x="' + PCX + '" y="' + (PCY + 41) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="13.5" font-weight="800" fill="#ffffff">① วางจุดกึ่งกลางที่จุดยอด</text>';
+        } else if (guideStep === 2) {
+          guideFocusHtml +=
+            '<line x1="' + PCX + '" y1="' + PCY + '" x2="' + fmt(firstTip.x) + '" y2="' + fmt(firstTip.y) + '" stroke="#f4b942" stroke-width="11" stroke-linecap="round" opacity="0.55" />' +
+            '<rect x="' + (isOuter ? 68 : 374) + '" y="' + (PCY + 22) + '" width="198" height="28" rx="14" fill="#0f2544" />' +
+            '<text x="' + (isOuter ? 167 : 473) + '" y="' + (PCY + 41) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="13.5" font-weight="800" fill="#ffffff">② ทาบเส้น 0° กับแขนแรก</text>';
+        } else if (guideStep === 3) {
+          const gPos = polar(PCX, PCY, PR_OUT - 4, secondArmMathDeg);
+          guideFocusHtml +=
+            '<circle cx="' + fmt(gPos.x) + '" cy="' + fmt(gPos.y) + '" r="18" fill="rgba(244,185,66,0.32)" stroke="#b45309" stroke-width="3.5" />' +
+            '<rect x="' + (PCX - 96) + '" y="' + (PCY + 22) + '" width="192" height="28" rx="14" fill="#0f2544" />' +
+            '<text x="' + PCX + '" y="' + (PCY + 41) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="13.5" font-weight="800" fill="#ffffff">③ อ่านค่าที่แขนที่สอง</text>';
+        }
+
+        // Point labels
+        const pt3X = isOuter ? (PCX - PR_IN + 12) : (PCX + PR_IN - 12);
+        const pt1Angle = secondArmMathDeg <= 90 ? (secondArmMathDeg + 11) : (secondArmMathDeg - 11);
+        const pt1Pos = polar(PCX, PCY, 114, pt1Angle);
+
+        // Scale legend labels at bottom of protractor cutout
+        const legendHtml =
+          '<text x="72" y="362" text-anchor="start" font-family="Sarabun,sans-serif" font-size="13" font-weight="800" fill="' + (highlightActiveScale && isOuter ? '#c2410c' : '#3f556e') + '">สเกลนอก: 0° ซ้าย →</text>' +
+          '<text x="568" y="362" text-anchor="end" font-family="Sarabun,sans-serif" font-size="13" font-weight="800" fill="' + (highlightActiveScale && !isOuter ? '#1d4ed8' : '#3f556e') + '">← สเกลใน: 0° ขวา</text>';
+
+        const dragHandleHtml = interactive
+          ? '<circle cx="' + fmt(handlePos.x) + '" cy="' + fmt(handlePos.y) + '" r="12" fill="#ffffff" stroke="' + activeColor + '" stroke-width="3.5" />' +
+            '<circle cx="' + fmt(handlePos.x) + '" cy="' + fmt(handlePos.y) + '" r="4.5" fill="' + activeColor + '" />'
+          : '';
+
+        return (
+          '<path d="' + bodyPath + '" fill="rgba(224,242,254,0.42)" stroke="#1d5ba3" stroke-width="2.5" />' +
+          bandHtml +
+          '<line x1="' + (PCX - PR_OUT - 12) + '" y1="' + PCY + '" x2="' + (PCX + PR_OUT + 12) + '" y2="' + PCY + '" stroke="#17345f" stroke-width="2.2" />' +
+          '<line x1="' + PCX + '" y1="' + PCY + '" x2="' + PCX + '" y2="' + (PCY - PR_IN) + '" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 4" />' +
+          ticksHtml +
+          angleVisualHtml +
+          guideFocusHtml +
+          // First arm (0° baseline arm)
+          '<line x1="' + PCX + '" y1="' + PCY + '" x2="' + fmt(firstTip.x) + '" y2="' + fmt(firstTip.y) + '" stroke="#0f2544" stroke-width="5" stroke-linecap="round" />' +
+          '<polygon points="' + arrowPoints(firstTip, firstArmMathDeg, 14, 6) + '" fill="#0f2544" />' +
+          // Second arm
+          '<line x1="' + PCX + '" y1="' + PCY + '" x2="' + fmt(secondTip.x) + '" y2="' + fmt(secondTip.y) + '" stroke="' + activeColor + '" stroke-width="5" stroke-linecap="round" />' +
+          '<polygon points="' + arrowPoints(secondTip, secondArmMathDeg, 14, 6) + '" fill="' + activeColor + '" />' +
+          // Draw scale numbers above rays with crisp white halo so reading values stay razor-sharp
+          labelsHtml +
+          dragHandleHtml +
+          // Center crosshair & vertex dot
+          '<line x1="' + (PCX - 11) + '" y1="' + PCY + '" x2="' + (PCX + 11) + '" y2="' + PCY + '" stroke="#f4b942" stroke-width="2.2" />' +
+          '<line x1="' + PCX + '" y1="' + (PCY - 11) + '" x2="' + PCX + '" y2="' + (PCY + 11) + '" stroke="#f4b942" stroke-width="2.2" />' +
+          '<circle cx="' + PCX + '" cy="' + PCY + '" r="6.5" fill="#0f2544" stroke="#f4b942" stroke-width="2.5" />' +
+          // Point labels
+          '<text x="' + fmt(pt1Pos.x) + '" y="' + fmt(pt1Pos.y + 6) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="18" font-weight="800" fill="' + activeColor + '">' + pts[0] + '</text>' +
+          '<text x="' + PCX + '" y="' + (PCY + 20) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="18" font-weight="800" fill="#0f2544">' + pts[1] + '</text>' +
+          '<text x="' + fmt(pt3X) + '" y="' + (PCY + 20) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="18" font-weight="800" fill="#0f2544">' + pts[2] + '</text>' +
+          readoutHtml +
+          legendHtml
+        );
+      }
+
+      // ─── MODE 2 RENDERER: INTERACTIVE PROTRACTOR LAB ───────────────────────
+      function renderProtractor() {
+        const deg = state.protDeg;
+        const scale = state.protScale;
+        const isOuter = scale === 'outer';
+        const cls = classifyAngle(deg);
+
+        $('protractorSvg').innerHTML = buildProtractorSvgHtml({
+          deg: deg,
+          scale: scale,
+          showReadout: true,
+          highlightActiveScale: true,
+          guideStep: state.protGuideStep,
+          points: ['ก', 'ข', 'ค'],
+          interactive: true
+        });
+
+        $('protDegReadout').textContent = deg + '°';
+        const badge = $('protClassBadge');
+        badge.textContent = cls.label;
+        badge.className = 'class-badge ' + cls.key;
+
+        const slider = $('protSlider');
+        slider.step = String(state.protStep);
+        slider.value = String(deg);
+        $('protSliderVal').textContent = String(deg);
+
+        // Sync scale buttons
+        document.querySelectorAll('[data-prot-scale]').forEach(function (btn) {
+          const on = btn.dataset.protScale === scale;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+
+        // Sync step buttons
+        document.querySelectorAll('[data-prot-step]').forEach(function (btn) {
+          const on = Number(btn.dataset.protStep) === state.protStep;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+
+        // Sync preset buttons
+        document.querySelectorAll('[data-prot-preset]').forEach(function (btn) {
+          const on = Number(btn.dataset.protPreset) === deg;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+
+        // Sync guide step buttons
+        document.querySelectorAll('[data-guide-step]').forEach(function (btn) {
+          const on = Number(btn.dataset.guideStep) === state.protGuideStep;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+
+        // Scale explanation & anti-mistake readout
+        const otherDeg = 180 - deg;
+        const scaleNote = $('protScaleNote');
+        scaleNote.className = 'scale-note' + (isOuter ? ' outer' : '');
+        const scaleLabel = isOuter ? 'สเกลนอก (เริ่มจาก 0° ทางซ้าย)' : 'สเกลใน (เริ่มจาก 0° ทางขวา)';
+        const caution = deg === 90
+          ? 'ทั้งสเกลในและสเกลนอกตรงกันที่ 90° พอดี (มุมฉาก)'
+          : (deg === 0 || deg === 180)
+            ? 'แขนที่สองอยู่บนเส้นฐาน 0°–180° — นับจาก 0° บนแขนแรกจึงได้ ' + deg + '°'
+            : 'ระวังอย่าอ่านสเกลอีกฝั่ง (' + otherDeg + '°) — แขนแรกทาบ 0° ทาง' + (isOuter ? 'ซ้าย' : 'ขวา') + ' จึงอ่านค่า ' + deg + '°';
+        scaleNote.innerHTML =
+          '<div><strong>กำลังใช้:</strong> ' + scaleLabel + '</div>' +
+          '<div style="margin-top:4px;font-weight:600;">' + caution + '</div>';
+
+        // Target Angle Builder feedback
+        const tBox = $('protTargetBox');
+        const tMsg = $('protTargetMsg');
+        if (state.protTargetDeg === null) {
+          tBox.classList.remove('matched');
+          tMsg.textContent = 'โหมดวัดอิสระ — กด "สุ่มเป้าหมาย" เพื่อฝึกสร้างมุมตามองศาที่กำหนด';
+        } else {
+          const diff = deg - state.protTargetDeg;
+          const targetCls = classifyAngle(state.protTargetDeg).label;
+          if (diff === 0) {
+            tBox.classList.add('matched');
+            tMsg.textContent = '✓ เยี่ยมมาก! สร้างมุม ' + state.protTargetDeg + '° (' + targetCls + ') ได้ตรงเป้าหมายพอดี';
+          } else if (diff < 0) {
+            tBox.classList.remove('matched');
+            tMsg.textContent = 'เป้าหมาย: สร้างมุม ' + state.protTargetDeg + '° (ตอนนี้ ' + deg + '° — เพิ่มอีก ' + Math.abs(diff) + '°)';
+          } else {
+            tBox.classList.remove('matched');
+            tMsg.textContent = 'เป้าหมาย: สร้างมุม ' + state.protTargetDeg + '° (ตอนนี้ ' + deg + '° — ลดลงอีก ' + diff + '°)';
+          }
+        }
+      }
+
+      // ─── MODE 3: NON-COMPETITIVE PRACTICE (ZERO SPOILERS) ──────────────────
+      const CLASSIFY_BANK = [
+        { deg: 30, base: 0, pts: ['ก', 'ข', 'ค'] },
+        { deg: 50, base: 20, pts: ['จ', 'ฉ', 'ช'] },
+        { deg: 65, base: -15, pts: ['ด', 'ต', 'ถ'] },
+        { deg: 90, base: 0, pts: ['บ', 'ป', 'พ'] },
+        { deg: 90, base: 180, pts: ['ม', 'ย', 'ร'] },
+        { deg: 120, base: 0, pts: ['ล', 'ว', 'ส'] },
+        { deg: 145, base: 15, pts: ['A', 'B', 'C'] },
+        { deg: 180, base: 0, pts: ['D', 'E', 'F'] },
+        { deg: 180, base: 20, pts: ['K', 'L', 'M'] },
+        { deg: 225, base: 0, pts: ['P', 'Q', 'R'] },
+        { deg: 270, base: 15, pts: ['ท', 'ธ', 'น'] },
+        { deg: 310, base: 0, pts: ['ส', 'ห', 'อ'] }
+      ];
+
+      const PROTRACTOR_BANK = [
+        { deg: 30, scale: 'inner', pts: ['ก', 'ข', 'ค'] },
+        { deg: 45, scale: 'outer', pts: ['จ', 'ฉ', 'ช'] },
+        { deg: 55, scale: 'inner', pts: ['ด', 'ต', 'ถ'] },
+        { deg: 70, scale: 'outer', pts: ['บ', 'ป', 'พ'] },
+        { deg: 90, scale: 'inner', pts: ['ม', 'ย', 'ร'] },
+        { deg: 110, scale: 'outer', pts: ['ล', 'ว', 'ส'] },
+        { deg: 125, scale: 'inner', pts: ['A', 'B', 'C'] },
+        { deg: 140, scale: 'outer', pts: ['D', 'E', 'F'] },
+        { deg: 155, scale: 'inner', pts: ['K', 'L', 'M'] },
+        { deg: 135, scale: 'outer', pts: ['P', 'Q', 'R'] }
+      ];
+
+      let practiceDeckIdx = 0;
+
+      function buildPracticeChoicesForProtractor(deg) {
+        const set = new Set([deg]);
+        if (deg !== 90) set.add(180 - deg); // classic wrong-scale distractor for teaching moment!
+        const candidates = [deg + 10, deg - 10, deg + 15, deg - 15, deg + 20, deg - 20, 90, 45, 135];
+        for (let i = 0; i < candidates.length && set.size < 4; i++) {
+          const v = candidates[i];
+          if (v >= 15 && v <= 165 && v !== deg) set.add(v);
+        }
+        return Array.from(set).sort(function (a, b) { return a - b; }).map(function (val) {
+          return { value: String(val), label: val + '°' };
+        });
+      }
+
+      function buildPracticeAngleSvg(q, reveal) {
+        const W = 460, H = 270;
+        const rArc = q.deg > 180 ? 44 : 38;
+        let r = 104;
+
+        function bounds(rayLen) {
+          const pts = [
+            { x: 0, y: 0 },
+            polar(0, 0, rayLen + 24, q.base),
+            polar(0, 0, rayLen + 24, q.base + q.deg),
+            polar(0, 0, 26, q.base + q.deg / 2 + 180)
+          ];
+          const steps = Math.max(6, Math.ceil(q.deg / 25));
+          for (let s = 0; s <= steps; s++) {
+            pts.push(polar(0, 0, rArc + 10, q.base + (q.deg * s) / steps));
+          }
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+          pts.forEach(function (pt) {
+            if (pt.x < minX) minX = pt.x;
+            if (pt.x > maxX) maxX = pt.x;
+            if (pt.y < minY) minY = pt.y;
+            if (pt.y > maxY) maxY = pt.y;
+          });
+          return { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+        }
+
+        let b = bounds(r);
+        const spanX = b.maxX - b.minX;
+        const spanY = b.maxY - b.minY;
+        if (spanX > W - 36 || spanY > H - 28) {
+          const scale = Math.min((W - 36) / spanX, (H - 28) / spanY);
+          r = Math.max(64, Math.floor(r * scale));
+          b = bounds(r);
+        }
+
+        const cx = W / 2 - (b.minX + b.maxX) / 2;
+        const cy = H / 2 - (b.minY + b.maxY) / 2;
+        const tip1 = polar(cx, cy, r, q.base);
+        const tip2 = polar(cx, cy, r, q.base + q.deg);
+        const lbl1 = polar(cx, cy, r + 18, q.base);
+        const lbl2 = polar(cx, cy, r + 18, q.base + q.deg);
+        const vAng = q.deg === 180 ? (q.base - 90) : (q.base + q.deg / 2 + 180);
+        const lblV = polar(cx, cy, 24, vAng);
+
+        const { arcD, sectorD } = arcAndSector(cx, cy, rArc, q.base, q.deg);
+        // Zero spoilers before reveal: neutral navy arc, NO degree number, NO right-angle square!
+        const accent = reveal ? CLASS_COLORS[q.classKey].stroke : '#1d5ba3';
+        const fill = reveal ? CLASS_COLORS[q.classKey].fill : 'rgba(29, 91, 163, 0.13)';
+
+        let revealHtml = '';
+        if (reveal) {
+          const degPos = polar(cx, cy, q.deg > 180 ? rArc + 24 : rArc + 22, q.base + q.deg / 2);
+          if (q.deg === 90) {
+            revealHtml += '<path d="' + rightSquareD(cx, cy, 20, q.base) + '" fill="rgba(21,128,61,0.16)" stroke="#15803d" stroke-width="3" />';
+          }
+          revealHtml +=
+            '<rect x="' + fmt(degPos.x - 28) + '" y="' + fmt(degPos.y - 14) + '" width="56" height="26" rx="13" fill="#ffffff" stroke="' + accent + '" stroke-width="2.2" />' +
+            '<text x="' + fmt(degPos.x) + '" y="' + fmt(degPos.y + 5) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="15" font-weight="800" fill="' + accent + '">' + q.deg + '°</text>';
+        }
+
+        return (
+          '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="แผนภาพมุม ' + q.symbol + ' สำหรับฝึกจำแนกชนิดมุม">' +
+            '<path d="' + sectorD + '" fill="' + fill + '" />' +
+            '<path d="' + arcD + '" fill="none" stroke="' + accent + '" stroke-width="3.6" stroke-linecap="round" />' +
+            '<line x1="' + fmt(cx) + '" y1="' + fmt(cy) + '" x2="' + fmt(tip1.x) + '" y2="' + fmt(tip1.y) + '" stroke="#0f2544" stroke-width="5" stroke-linecap="round" />' +
+            '<polygon points="' + arrowPoints(tip1, q.base, 14, 6) + '" fill="#0f2544" />' +
+            '<line x1="' + fmt(cx) + '" y1="' + fmt(cy) + '" x2="' + fmt(tip2.x) + '" y2="' + fmt(tip2.y) + '" stroke="' + accent + '" stroke-width="5" stroke-linecap="round" />' +
+            '<polygon points="' + arrowPoints(tip2, q.base + q.deg, 14, 6) + '" fill="' + accent + '" />' +
+            '<circle cx="' + fmt(cx) + '" cy="' + fmt(cy) + '" r="6.5" fill="#0f2544" stroke="#f4b942" stroke-width="2.5" />' +
+            '<text x="' + fmt(lbl1.x) + '" y="' + fmt(lbl1.y + 6) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="20" font-weight="800" fill="#0f2544">' + q.pts[2] + '</text>' +
+            '<text x="' + fmt(lbl2.x) + '" y="' + fmt(lbl2.y + 6) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="20" font-weight="800" fill="' + accent + '">' + q.pts[0] + '</text>' +
+            '<text x="' + fmt(lblV.x) + '" y="' + fmt(lblV.y + 6) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="20" font-weight="800" fill="#0f2544">' + q.pts[1] + '</text>' +
+            revealHtml +
+          '</svg>'
+        );
+      }
+
+      function createNextPracticeQuestion() {
+        stopSpeech('next-question');
+        let qType = state.practiceFilter;
+        if (qType === 'mixed') {
+          qType = practiceDeckIdx % 2 === 0 ? 'classify' : 'protractor';
+        }
+        practiceDeckIdx += 1;
+
+        if (qType === 'classify') {
+          const item = CLASSIFY_BANK[(practiceDeckIdx - 1) % CLASSIFY_BANK.length];
+          const cls = classifyAngle(item.deg);
+          const sym = '∠' + item.pts[0] + item.pts[1] + item.pts[2];
+          state.practiceQuestion = {
+            type: 'classify',
+            deg: item.deg,
+            base: item.base,
+            pts: item.pts.slice(),
+            symbol: sym,
+            classKey: cls.key,
+            classLabel: cls.label,
+            correctValue: cls.key,
+            prompt: 'สังเกตส่วนโค้งและแขนของมุม ' + sym + ' แล้วเลือกว่าเป็นมุมชนิดใด',
+            hint: item.deg > 180
+              ? 'สังเกตส่วนโค้งของมุมนี้ กางกว้างเกินเส้นตรง (เกินครึ่งวงกลม 180°)'
+              : item.deg === 180
+                ? 'สังเกตแขนทั้งสองข้างของมุม กางออกตรงเป็นแนวเส้นตรงเดียวกัน'
+                : 'ลองเทียบช่องว่างของมุมนี้กับมุมฉาก (มุมหนังสือ 90°) ว่าแคบกว่า เท่ากัน หรือกว้างกว่า',
+            speakPrompt: 'สังเกตแผนภาพมุม ' + item.pts.join(' ') + ' แล้วเลือกว่าเป็นมุมแหลม มุมฉาก มุมป้าน มุมตรง หรือมุมกลับครับ',
+            okExplain: '✓ ถูกต้อง! มุม ' + sym + ' มีขนาด ' + item.deg + '° จึงเป็น' + cls.label + ' (' + cls.rangeText + ')',
+            choices: [
+              { value: 'acute', label: 'มุมแหลม' },
+              { value: 'right', label: 'มุมฉาก' },
+              { value: 'obtuse', label: 'มุมป้าน' },
+              { value: 'straight', label: 'มุมตรง' },
+              { value: 'reflex', label: 'มุมกลับ' }
+            ]
+          };
+        } else {
+          const item = PROTRACTOR_BANK[(practiceDeckIdx - 1) % PROTRACTOR_BANK.length];
+          const cls = classifyAngle(item.deg);
+          const sym = '∠' + item.pts[0] + item.pts[1] + item.pts[2];
+          const sideText = item.scale === 'outer' ? 'ทางซ้าย จึงต้องเริ่มนับจาก 0° บนสเกลนอก' : 'ทางขวา จึงต้องเริ่มนับจาก 0° บนสเกลใน';
+          state.practiceQuestion = {
+            type: 'protractor',
+            deg: item.deg,
+            scale: item.scale,
+            pts: item.pts.slice(),
+            symbol: sym,
+            classKey: cls.key,
+            classLabel: cls.label,
+            correctValue: String(item.deg),
+            prompt: 'อ่านขนาดของมุม ' + sym + ' จากโพรแทรกเตอร์ (ดูเส้น 0° บนแขนแรกให้ดี)',
+            hint: 'แขนแรกชี้ไป' + sideText + ' แล้วไล่ดูตัวเลขตรงแขนที่สอง',
+            speakPrompt: 'อ่านขนาดของมุม ' + item.pts.join(' ') + ' จากโพรแทรกเตอร์ โดยเริ่มนับจากศูนย์องศาบนแขนแรกครับ',
+            okExplain: '✓ ถูกต้อง! แขนแรกทาบเส้น 0° ' + sideText + ' แขนที่สองชี้ตรง ' + item.deg + '° (' + cls.label + ')',
+            choices: buildPracticeChoicesForProtractor(item.deg)
+          };
+        }
+
+        state.practiceSolved = false;
+        state.practiceHintOpen = false;
+        state.practiceTried = [];
+        state.practiceFeedback = '';
+        state.practiceFeedbackKind = '';
+        renderPractice();
+      }
+
+      function renderPractice() {
+        const q = state.practiceQuestion;
+        if (!q) return;
+
+        // Sync filter chips
+        document.querySelectorAll('[data-pr-filter]').forEach(function (btn) {
+          const on = btn.dataset.prFilter === state.practiceFilter;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+
+        $('prCounter').textContent = 'ข้อที่ ' + state.practiceNumber + ' · ไม่จับเวลา ไม่หักคะแนน';
+        $('prPrompt').textContent = q.prompt;
+
+        if (q.type === 'classify') {
+          $('prSvgWrap').innerHTML = buildPracticeAngleSvg(q, state.practiceSolved);
+        } else {
+          $('prSvgWrap').innerHTML =
+            '<svg viewBox="0 0 640 375" role="img" aria-label="โพรแทรกเตอร์แสดงมุม ' + q.symbol + ' สำหรับฝึกอ่านขนาดมุม">' +
+              buildProtractorSvgHtml({
+                deg: q.deg,
+                scale: q.scale,
+                showReadout: state.practiceSolved,
+                highlightActiveScale: state.practiceSolved,
+                guideStep: 0,
+                points: q.pts,
+                interactive: false
+              }) +
+            '</svg>';
+        }
+
+        // Render choices
+        let choicesHtml = '';
+        q.choices.forEach(function (ch) {
+          const isTriedWrong = state.practiceTried.indexOf(ch.value) !== -1;
+          const isCorrectNow = state.practiceSolved && ch.value === q.correctValue;
+          let cls = 'choice-btn';
+          if (isCorrectNow) cls += ' is-correct';
+          else if (isTriedWrong) cls += ' tried-wrong';
+          const disabled = state.practiceSolved || isTriedWrong;
+          choicesHtml += '<button type="button" class="' + cls + '" data-pr-choice="' + ch.value + '"' + (disabled ? ' disabled' : '') + '>' +
+            (isCorrectNow ? '✓ ' : (isTriedWrong ? '✗ ' : '')) + ch.label + '</button>';
+        });
+        $('prChoices').innerHTML = choicesHtml;
+
+        // Hint box
+        const hintEl = $('prHintBox');
+        hintEl.classList.toggle('hidden', !state.practiceHintOpen);
+        hintEl.textContent = '💡 คำใบ้: ' + q.hint;
+        $('btnPrHint').textContent = state.practiceHintOpen ? '💡 ซ่อนคำใบ้' : '💡 ดูคำใบ้';
+
+        // Feedback box
+        const fbEl = $('prFeedback');
+        if (state.practiceFeedback) {
+          fbEl.className = 'feedback-box ' + state.practiceFeedbackKind;
+          fbEl.textContent = state.practiceFeedback;
+          fbEl.classList.remove('hidden');
+        } else {
+          fbEl.classList.add('hidden');
+          fbEl.textContent = '';
+        }
+
+        // Show retry button when user has tried wrong at least once and hasn't solved yet
+        $('btnPrRetry').classList.toggle('hidden', state.practiceSolved || state.practiceTried.length === 0);
+      }
+
+      function handlePracticeAnswer(val) {
+        const q = state.practiceQuestion;
+        if (!q || state.practiceSolved) return;
+        stopSpeech('answer');
+
+        if (val === q.correctValue) {
+          state.practiceSolved = true;
+          state.practiceFeedback = q.okExplain;
+          state.practiceFeedbackKind = 'ok';
+          renderPractice();
+          return;
+        }
+
+        if (state.practiceTried.indexOf(val) === -1) {
+          state.practiceTried.push(val);
+        }
+
+        // Constructive, non-stigmatizing retry explanation (no spoiler!)
+        if (q.type === 'protractor') {
+          const chosenNum = Number(val);
+          const wrongScaleVal = 180 - q.deg;
+          if (q.deg !== 90 && chosenNum === wrongScaleVal) {
+            state.practiceFeedback = 'ใกล้แล้วครับ! ' + chosenNum + '° เป็นตัวเลขของสเกลอีกฝั่ง ลองดูแขนแรกที่ทาบเส้น 0° ทาง' +
+              (q.scale === 'outer' ? 'ซ้าย (สเกลนอก)' : 'ขวา (สเกลใน)') + ' แล้วลองเลือกใหม่อีกครั้งนะ';
+          } else {
+            state.practiceFeedback = 'ยังไม่ตรงครับ ลองเริ่มนับจาก 0° บนแขนแรก แล้วไล่ดูขีดที่แขนที่สองชี้ตรง (หรือกด "ดูคำใบ้") แล้วลองตอบใหม่ได้เลย';
+          }
+        } else {
+          const chosenName = (q.choices.find(function (c) { return c.value === val; }) || {}).label || val;
+          state.practiceFeedback = 'ยังไม่ใช่' + chosenName + 'ครับ ลองสังเกตส่วนโค้งและเทียบกับมุมฉาก (90°) กับมุมตรง (180°) แล้วลองตอบใหม่อีกครั้งได้เลย';
+        }
+        state.practiceFeedbackKind = 'retry';
+        renderPractice();
+      }
+
+      // ─── MODE SWITCHING ────────────────────────────────────────────────────
+      function setMode(nextMode) {
+        if (nextMode !== 'learn' && nextMode !== 'protractor' && nextMode !== 'practice') return;
+        stopSpeech('mode-change');
+        state.mode = nextMode;
+
+        document.querySelectorAll('#modeTabs .mode-tab').forEach(function (btn) {
+          const active = btn.dataset.mode === nextMode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        $('panelLearn').classList.toggle('hidden', nextMode !== 'learn');
+        $('panelProtractor').classList.toggle('hidden', nextMode !== 'protractor');
+        $('panelPractice').classList.toggle('hidden', nextMode !== 'practice');
+
+        if (nextMode === 'learn') renderExplorer();
+        else if (nextMode === 'protractor') renderProtractor();
+        else if (nextMode === 'practice') {
+          if (!state.practiceQuestion) createNextPracticeQuestion();
+          else renderPractice();
+        }
+      }
+
+      // ─── POINTER DRAG ON SVG BOARDS ────────────────────────────────────────
+      function getSvgPoint(svgEl, clientX, clientY, vbW, vbH) {
+        const rect = svgEl.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        return {
+          x: ((clientX - rect.left) / rect.width) * vbW,
+          y: ((clientY - rect.top) / rect.height) * vbH
+        };
+      }
+
+      function attachSvgDrag(svgEl, vbW, vbH, onPoint) {
+        let dragging = false;
+        const handleMove = function (e) {
+          const pt = getSvgPoint(svgEl, e.clientX, e.clientY, vbW, vbH);
+          if (pt) onPoint(pt);
+        };
+        svgEl.addEventListener('pointerdown', function (e) {
+          dragging = true;
+          if (svgEl.setPointerCapture) {
+            try { svgEl.setPointerCapture(e.pointerId); } catch (_err) { /* ignore */ }
+          }
+          handleMove(e);
+        });
+        svgEl.addEventListener('pointermove', function (e) {
+          if (!dragging) return;
+          handleMove(e);
+        });
+        const stopDrag = function () { dragging = false; };
+        svgEl.addEventListener('pointerup', stopDrag);
+        svgEl.addEventListener('pointercancel', stopDrag);
+      }
+
+      attachSvgDrag($('explorerSvg'), 560, 400, function (pt) {
+        const dx = pt.x - EXP_CX;
+        const dy = EXP_CY - pt.y;
+        if (Math.hypot(dx, dy) < 12) return;
+        const raw = (Math.atan2(dy, dx) * 180) / Math.PI;
+        const rel = ((raw - state.explorerBaseAngle) % 360 + 360) % 360;
+        const nextDeg = Math.max(1, Math.min(359, Math.round(rel)));
+        if (nextDeg !== state.explorerDeg) {
+          stopSpeech('angle-change');
+          state.explorerDeg = nextDeg;
+          renderExplorer();
+        }
+      });
+
+      attachSvgDrag($('protractorSvg'), 640, 375, function (pt) {
+        const dx = pt.x - PCX;
+        const dy = Math.max(0, PCY - pt.y);
+        if (Math.hypot(dx, dy) < 14) return;
+        const mathDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        const rawVal = state.protScale === 'outer' ? (180 - mathDeg) : mathDeg;
+        const step = state.protStep;
+        const snapped = Math.max(0, Math.min(180, Math.round(rawVal / step) * step));
+        if (snapped !== state.protDeg) {
+          stopSpeech('protractor-change');
+          state.protDeg = snapped;
+          renderProtractor();
+        }
+      });
+
+      // ─── EVENT WIRING ──────────────────────────────────────────────────────
+      $('btnBack').addEventListener('click', function () {
+        stopSpeech('navigate-back');
+        if (window.KAMPAI && typeof window.KAMPAI.goHome === 'function') {
+          window.KAMPAI.goHome();
+        } else {
+          window.location.href = '/educational-hub';
+        }
+      });
+
+      $('btnFullscreen').addEventListener('click', function () {
+        if (!document.fullscreenElement) {
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          }
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(function () {});
+        }
+      });
+
+      document.addEventListener('fullscreenchange', function () {
+        const lbl = $('btnFsLabel');
+        if (lbl) lbl.textContent = document.fullscreenElement ? 'ออกเต็มจอ' : 'เต็มจอ';
+      });
+
+      document.querySelectorAll('#modeTabs .mode-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMode(btn.dataset.mode);
+        });
+      });
+
+      // Mode 1 controls
+      $('expSlider').addEventListener('input', function (e) {
+        stopSpeech('angle-change');
+        state.explorerDeg = Math.max(1, Math.min(359, Number(e.target.value) || 45));
+        renderExplorer();
+      });
+
+      document.querySelectorAll('[data-exp-delta]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech('angle-change');
+          const next = state.explorerDeg + Number(btn.dataset.expDelta);
+          state.explorerDeg = Math.max(1, Math.min(359, next));
+          renderExplorer();
+        });
+      });
+
+      document.querySelectorAll('[data-exp-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech('angle-change');
+          state.explorerDeg = Number(btn.dataset.expPreset);
+          renderExplorer();
+        });
+      });
+
+      document.querySelectorAll('[data-exp-pts]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech('angle-change');
+          state.explorerPoints = btn.dataset.expPts.split(',');
+          renderExplorer();
+        });
+      });
+
+      $('btnToggleBaseRot').addEventListener('click', function () {
+        stopSpeech('angle-change');
+        state.explorerBaseAngle = state.explorerBaseAngle === 0 ? 25 : 0;
+        renderExplorer();
+      });
+
+      document.querySelectorAll('#classCardList .class-card').forEach(function (card) {
+        card.addEventListener('click', function () {
+          stopSpeech('angle-change');
+          state.explorerDeg = Number(card.dataset.classJump);
+          renderExplorer();
+        });
+      });
+
+      $('btnSpeakLearn').addEventListener('click', function () {
+        const deg = state.explorerDeg;
+        const pts = state.explorerPoints;
+        const cls = classifyAngle(deg);
+        const text = 'มุม ' + pts.join(' ') + ' มีจุดยอดมุมคือจุด ' + pts[1] +
+          ' และแขนของมุมคือรังสี ' + pts[1] + pts[0] + ' กับรังสี ' + pts[1] + pts[2] +
+          ' ขนาดของมุมนี้คือ ' + deg + ' องศา เป็น' + cls.label + ' เพราะ' + cls.rangeText + 'ครับ';
+        speakThai(text);
+      });
+
+      $('btnStopLearn').addEventListener('click', function () { stopSpeech('user-stop'); });
+
+      // Mode 2 controls
+      $('protSlider').addEventListener('input', function (e) {
+        stopSpeech('protractor-change');
+        state.protDeg = Math.max(0, Math.min(180, Number(e.target.value) || 0));
+        renderProtractor();
+      });
+
+      document.querySelectorAll('[data-prot-scale]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech('protractor-change');
+          state.protScale = btn.dataset.protScale;
+          renderProtractor();
+        });
+      });
+
+      document.querySelectorAll('[data-prot-step]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech('protractor-change');
+          state.protStep = Number(btn.dataset.protStep) === 1 ? 1 : 5;
+          if (state.protStep === 5) {
+            state.protDeg = Math.round(state.protDeg / 5) * 5;
+          }
+          renderProtractor();
+        });
+      });
+
+      document.querySelectorAll('[data-prot-delta]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech('protractor-change');
+          const next = state.protDeg + Number(btn.dataset.protDelta);
+          state.protDeg = Math.max(0, Math.min(180, next));
+          if (Math.abs(Number(btn.dataset.protDelta)) === 1 && state.protStep !== 1) {
+            state.protStep = 1;
+          }
+          renderProtractor();
+        });
+      });
+
+      document.querySelectorAll('[data-prot-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech('protractor-change');
+          state.protDeg = Number(btn.dataset.protPreset);
+          renderProtractor();
+        });
+      });
+
+      document.querySelectorAll('[data-guide-step]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech('protractor-change');
+          const s = Number(btn.dataset.guideStep);
+          state.protGuideStep = state.protGuideStep === s ? 0 : s;
+          renderProtractor();
+        });
+      });
+
+      const TARGET_POOL = [25, 35, 45, 55, 65, 75, 90, 105, 115, 125, 135, 145, 160];
+      let targetIdx = 0;
+
+      $('btnNewTarget').addEventListener('click', function () {
+        stopSpeech('protractor-change');
+        let nextT = TARGET_POOL[targetIdx % TARGET_POOL.length];
+        targetIdx += 1;
+        if (nextT === state.protDeg) {
+          nextT = TARGET_POOL[targetIdx % TARGET_POOL.length];
+          targetIdx += 1;
+        }
+        state.protTargetDeg = nextT;
+        renderProtractor();
+      });
+
+      $('btnClearTarget').addEventListener('click', function () {
+        stopSpeech('protractor-change');
+        state.protTargetDeg = null;
+        renderProtractor();
+      });
+
+      $('btnSpeakProt').addEventListener('click', function () {
+        const deg = state.protDeg;
+        const cls = classifyAngle(deg);
+        const sideDesc = state.protScale === 'outer'
+          ? 'แขนแรกทาบเส้นศูนย์องศาทางซ้าย จึงอ่านตัวเลขบนสเกลนอก'
+          : 'แขนแรกทาบเส้นศูนย์องศาทางขวา จึงอ่านตัวเลขบนสเกลใน';
+        const text = 'วิธีวัดมุมด้วยโพรแทรกเตอร์ หนึ่ง วางจุดกึ่งกลางที่จุดยอด สอง ทาบเส้นศูนย์องศากับแขนแรก สาม อ่านค่าที่แขนที่สอง ' +
+          sideDesc + ' ตอนนี้แขนที่สองชี้ตรง ' + deg + ' องศา เป็น' + cls.label + 'ครับ';
+        speakThai(text);
+      });
+
+      $('btnStopProt').addEventListener('click', function () { stopSpeech('user-stop'); });
+
+      // Mode 3 controls
+      document.querySelectorAll('[data-pr-filter]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.practiceFilter = btn.dataset.prFilter;
+          state.practiceNumber = 1;
+          createNextPracticeQuestion();
+        });
+      });
+
+      $('prChoices').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-pr-choice]');
+        if (!btn || btn.disabled) return;
+        handlePracticeAnswer(btn.dataset.prChoice);
+      });
+
+      $('btnPrHint').addEventListener('click', function () {
+        stopSpeech('hint-toggle');
+        state.practiceHintOpen = !state.practiceHintOpen;
+        renderPractice();
+      });
+
+      $('btnPrRetry').addEventListener('click', function () {
+        stopSpeech('retry');
+        state.practiceTried = [];
+        state.practiceFeedback = '';
+        state.practiceFeedbackKind = '';
+        renderPractice();
+      });
+
+      $('btnPrNext').addEventListener('click', function () {
+        state.practiceNumber += 1;
+        createNextPracticeQuestion();
+      });
+
+      $('btnSpeakPractice').addEventListener('click', function () {
+        const q = state.practiceQuestion;
+        if (!q) return;
+        if (state.practiceSolved) {
+          speakThai(q.okExplain.replace('✓ ', ''));
+        } else if (state.practiceHintOpen) {
+          speakThai(q.speakPrompt + ' คำใบ้ ' + q.hint);
+        } else {
+          speakThai(q.speakPrompt);
+        }
+      });
+
+      $('btnStopPractice').addEventListener('click', function () { stopSpeech('user-stop'); });
+
+      // ─── LIFECYCLE TTS CANCELLATION (MEDIA.md) ─────────────────────────────
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) stopSpeech('visibilitychange');
+      });
+      window.addEventListener('pagehide', function () {
+        stopSpeech('pagehide');
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') stopSpeech('escape');
+      });
+
+      // ─── READ-ONLY QA STATE HOOK (MEDIA.md) ────────────────────────────────
+      window.getState = function () {
+        const expCls = classifyAngle(state.explorerDeg);
+        const protCls = classifyAngle(state.protDeg);
+        const pts = state.explorerPoints;
+        const q = state.practiceQuestion;
+        const reduced = Boolean(
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        );
+
+        return Object.freeze({
+          slug: MEDIA_SLUG,
+          mode: state.mode,
+          explorer: Object.freeze({
+            deg: state.explorerDeg,
+            baseAngle: state.explorerBaseAngle,
+            points: Object.freeze(pts.slice()),
+            symbol: '∠' + pts[0] + pts[1] + pts[2],
+            vertex: pts[1],
+            arms: Object.freeze(['รังสี ' + pts[1] + pts[0], 'รังสี ' + pts[1] + pts[2]]),
+            classification: Object.freeze({
+              key: expCls.key,
+              label: expCls.label,
+              rangeText: expCls.rangeText
+            })
+          }),
+          protractor: Object.freeze({
+            deg: state.protDeg,
+            scale: state.protScale,
+            step: state.protStep,
+            guideStep: state.protGuideStep,
+            targetDeg: state.protTargetDeg,
+            targetMatched: Boolean(state.protTargetDeg !== null && state.protDeg === state.protTargetDeg),
+            classification: Object.freeze({
+              key: protCls.key,
+              label: protCls.label
+            })
+          }),
+          practice: Object.freeze({
+            filter: state.practiceFilter,
+            number: state.practiceNumber,
+            questionType: q ? q.type : null,
+            solved: state.practiceSolved,
+            hintOpen: state.practiceHintOpen,
+            triedCount: state.practiceTried.length,
+            answerRevealed: state.practiceSolved,
+            correctDeg: q ? q.deg : null,
+            correctClass: q ? q.classKey : null
+          }),
+          speaking: state.speaking,
+          lastCancelReason: state.lastCancelReason,
+          ttsSupported: isSpeechSupported(),
+          reducedMotion: reduced
+        });
       };
-    });
-    document.getElementById('btnNext').onclick = nextQ;
 
-    document.getElementById('modeSeg').querySelectorAll('button').forEach(btn => {
-      btn.onclick = () => {
-        const pr = btn.dataset.mode === 'practice';
-        document.getElementById('modeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
-        document.getElementById('demo').classList.toggle('hide', pr);
-        document.getElementById('detail').classList.toggle('hide', pr);
-        document.getElementById('practice').classList.toggle('on', pr);
-        if (pr) nextQ();
-      };
-    });
-
-    document.getElementById('btnFs').onclick = () => {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-      else document.exitFullscreen?.();
-    };
-
-    updateAngle(45);
+      // Boot
+      updateSpeechBadges();
+      renderExplorer();
+      renderProtractor();
+    })();
   </script>
 </body>
 </html>
