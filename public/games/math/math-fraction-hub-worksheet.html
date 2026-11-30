@@ -1165,6 +1165,7 @@
     let setsUi = null;
     let revealCount = 0;
     let freshOpenSeed = true;
+    let lastTopic = document.getElementById('selTopic')?.value || 'mixed';
     const usedProblems = new Set();
 
     function ensureRng() {
@@ -2464,6 +2465,8 @@
         const el = document.getElementById(id);
         if (el && config[key] != null) el.value = String(config[key]);
       });
+      const topicEl = document.getElementById('selTopic');
+      if (topicEl) lastTopic = topicEl.value;
     }
 
     function getQuestions() {
@@ -2540,7 +2543,7 @@
       freshOpenSeed = true;
       window.KampaiWorksheetSets?.writeUrl({ clearSeed: true, clearSet: true });
       setsUi?.setCurrentSetId?.('');
-      triggerRender();
+      render();
       setsUi?.refreshSuggestedTitle?.(true);
     }
 
@@ -2561,6 +2564,7 @@
         const topicEl = document.getElementById('selTopic');
         if (requestedTopic && topicEl && Object.prototype.hasOwnProperty.call(TOPIC_LABELS, requestedTopic)) {
           topicEl.value = requestedTopic;
+          lastTopic = requestedTopic;
           const countEl = document.getElementById('selCount');
           if (countEl && requestedTopic === 'word_frac') {
             countEl.value = '5';
@@ -2627,8 +2631,7 @@
     document.getElementById('btnPrint').onclick = () => window.KampaiWorksheet.printA4();
 
     const topicEl = document.getElementById('selTopic');
-    let lastTopic = topicEl.value;
-    topicEl.onchange = () => {
+    topicEl?.addEventListener?.('change', () => {
       const nextTopic = topicEl.value;
       const countEl = document.getElementById('selCount');
       const modeEl = document.getElementById('selUseMode');
@@ -2640,18 +2643,21 @@
         }
       }
       lastTopic = nextTopic;
+      if (!modeEl) render();
+      setsUi?.refreshSuggestedTitle?.(true);
+    });
+
+    ['selStyle', 'selPageCount', 'selCount', 'selTeacher'].forEach((id) => {
+      const el = document.getElementById(id);
+      el?.addEventListener?.('change', () => {
+        if (!document.getElementById('selUseMode')) render();
+        setsUi?.refreshSuggestedTitle?.(true);
+      });
+    });
+
+    document.getElementById('selLevel')?.addEventListener?.('change', () => {
       triggerRender();
       setsUi?.refreshSuggestedTitle?.(true);
-    };
-
-    ['selStyle', 'selPageCount', 'selLevel', 'selCount', 'selTeacher'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.onchange = () => {
-          triggerRender();
-          setsUi?.refreshSuggestedTitle?.(true);
-        };
-      }
     });
     document.getElementById('inpSchool').oninput = triggerRender;
 
