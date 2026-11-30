@@ -132,6 +132,7 @@ test('WORKSHEET_KEY_PATHS entries all resolve to existing files on disk', () => 
   assert.equal(keyPaths['math/fraction-pieces'], '/games/math/fraction-pieces-worksheet.html');
   assert.equal(keyPaths['large-numbers-p4'], '/games/math/large-numbers-p4-worksheet.html');
   assert.equal(keyPaths['rounding'], '/games/math/rounding-worksheet.html');
+  assert.equal(keyPaths['add-sub-p4'], '/games/math/add-sub-p4-worksheet.html');
 
   const missing = Object.entries(keyPaths)
     .filter(([, p]) => !fs.existsSync(publicUrlToDiskPath(p)))
@@ -555,4 +556,205 @@ test('RoundingWorksheet renders inline SVG number line for rounding questions an
   const htmlEst = elements.get('pages').innerHTML;
   assert.match(htmlEst, /ประมาณแต่ละจำนวน/);
   assert.match(htmlEst, /ผลลัพธ์โดยประมาณ/);
+});
+
+function loadAddSubP4WorksheetContext() {
+  const htmlPath = path.join(MATH_DIR, 'add-sub-p4-worksheet.html');
+  assert.ok(fs.existsSync(htmlPath), `Missing worksheet file: ${htmlPath}`);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const scriptMatches = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  const inlineScript = scriptMatches
+    .map((m) => m[1])
+    .find((code) => code.includes('AddSubP4Worksheet'));
+  assert.ok(inlineScript, 'Could not find inline script exporting AddSubP4Worksheet');
+
+  const elements = new Map();
+  const makeEl = (id, defaults = {}) => {
+    const el = {
+      id,
+      value: defaults.value ?? '',
+      innerHTML: '',
+      textContent: '',
+      hidden: false,
+      disabled: false,
+      dataset: { ...(defaults.dataset || {}) },
+      classList: {
+        add() {},
+        remove() {},
+        toggle() {},
+      },
+      onclick: null,
+      onchange: null,
+      oninput: null,
+    };
+    elements.set(id, el);
+    return el;
+  };
+  makeEl('selStyle', { value: 'standard' });
+  makeEl('selPageCount', { value: '1' });
+  makeEl('selTopic', { value: 'mixed' });
+  makeEl('selCount', { value: '6', dataset: { standardCount: '6' } });
+  makeEl('inpSchool', { value: 'โรงเรียนบ้านคำไผ่' });
+  makeEl('selTeacher', { value: '' });
+  makeEl('btnRandom');
+  makeEl('answerStepLabel');
+  makeEl('btnAnswerPrev');
+  makeEl('btnAnswerNext');
+  makeEl('btnAnswers');
+  makeEl('btnPrint');
+  makeEl('pages');
+
+  const sandbox = {
+    console: { log() {}, warn() {}, error: console.error },
+    Math,
+    Date,
+    Number,
+    String,
+    Array,
+    Object,
+    Set,
+    Map,
+    Error,
+    encodeURIComponent,
+    location: { origin: 'http://localhost', href: 'http://localhost/games/math/add-sub-p4-worksheet.html', search: '' },
+    document: {
+      getElementById: (id) => elements.get(id) || null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      body: { classList: { add() {}, remove() {}, toggle() {} } },
+    },
+    KampaiWorksheet: {
+      loadTeachers: () => Promise.resolve([]),
+      loadSetsModule: () => Promise.reject(new Error('offline unit test')),
+      printA4: () => {},
+    },
+    KampaiQR: {
+      toDataUrl: () => 'data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E',
+    },
+  };
+  sandbox.window = sandbox;
+
+  vm.runInNewContext(inlineScript, sandbox, { filename: 'add-sub-p4-worksheet.html' });
+  assert.ok(sandbox.window.AddSubP4Worksheet, 'window.AddSubP4Worksheet must be exported');
+  return { api: sandbox.window.AddSubP4Worksheet, elements, render: sandbox.window.render };
+}
+
+test('AddSubP4Worksheet traceVerticalSub traces borrow across all zeros accurately', () => {
+  const { api } = loadAddSubP4WorksheetContext();
+  assert.equal(Object.isFrozen(api), true);
+
+  const sub = api.traceVerticalSub(500000, 184325);
+  assert.equal(sub.result, 315675);
+  assert.deepEqual(Array.from(sub.topDigits), [5, 0, 0, 0, 0, 0]);
+  assert.deepEqual(Array.from(sub.bottomDigits), [1, 8, 4, 3, 2, 5]);
+  assert.deepEqual(Array.from(sub.topAdjusted), [4, 9, 9, 9, 9, 10]);
+  assert.deepEqual(Array.from(sub.borrowed), [true, true, true, true, true, false]);
+  assert.deepEqual(Array.from(sub.receivedBorrow), [false, true, true, true, true, true]);
+  assert.deepEqual(Array.from(sub.resultDigits), [3, 1, 5, 6, 7, 5]);
+  assert.equal(sub.borrowAcrossZero, true);
+  assert.equal(sub.result + 184325, 500000);
+
+  const subMixed = api.traceVerticalSub(402150, 168425);
+  assert.equal(subMixed.result, 233725);
+  assert.deepEqual(Array.from(subMixed.topAdjusted), [3, 9, 11, 11, 4, 10]);
+  assert.deepEqual(Array.from(subMixed.borrowed), [true, true, true, false, true, false]);
+  assert.equal(subMixed.borrowAcrossZero, true);
+});
+
+test('AddSubP4Worksheet traceVerticalAdd traces multi-column carry overflow accurately', () => {
+  const { api } = loadAddSubP4WorksheetContext();
+
+  const add = api.traceVerticalAdd(999999, 123456);
+  assert.equal(add.result, 1123455);
+  assert.deepEqual(Array.from(add.resultDigits), [1, 1, 2, 3, 4, 5, 5]);
+  assert.deepEqual(Array.from(add.carryOut), [0, 1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(Array.from(add.carryIn), [1, 1, 1, 1, 1, 1, 0]);
+  assert.equal(add.carryCount, 6);
+
+  const add2 = api.traceVerticalAdd(245680, 178540);
+  assert.equal(add2.result, 424220);
+  assert.deepEqual(Array.from(add2.resultDigits), [4, 2, 4, 2, 2, 0]);
+  assert.deepEqual(Array.from(add2.carryOut), [0, 1, 1, 1, 1, 0]);
+  assert.deepEqual(Array.from(add2.carryIn), [1, 1, 1, 1, 0, 0]);
+});
+
+test('AddSubP4Worksheet generateProblem covers add, sub, and all 4 unknown-box bar model forms', () => {
+  const { api } = loadAddSubP4WorksheetContext();
+  let seed = 8802569;
+  const detRng = {
+    randomInt(min, max) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return min + (seed % (max - min + 1));
+    },
+  };
+
+  const usedAdd = new Set();
+  for (let i = 0; i < 12; i++) {
+    const p = api.generateProblem('add', { rng: detRng, usedKeys: usedAdd, index: i });
+    assert.equal(p.topic, 'add');
+    assert.ok(p.a > 100000 || p.b > 100000, 'add operands must include > 100,000');
+    assert.equal(p.trace.result, p.a + p.b);
+    assert.ok(p.trace.carryCount >= 1, 'add problems must require carrying');
+  }
+  assert.equal(usedAdd.size, 12);
+
+  const usedSub = new Set();
+  let acrossZeroCount = 0;
+  for (let i = 0; i < 12; i++) {
+    const p = api.generateProblem('sub', { rng: detRng, usedKeys: usedSub, index: i });
+    assert.equal(p.topic, 'sub');
+    assert.ok(p.a > 100000 && p.a > p.b, 'sub must have a > 100,000 and a > b');
+    assert.equal(p.trace.result, p.a - p.b);
+    assert.ok(p.trace.borrowCount >= 1, 'sub problems must require borrowing');
+    if (p.trace.borrowAcrossZero) acrossZeroCount++;
+  }
+  assert.equal(usedSub.size, 12);
+  assert.ok(acrossZeroCount >= 3, 'sub problems should regularly include borrow-across-zero');
+
+  const usedUnk = new Set();
+  const seenForms = new Set();
+  for (let i = 0; i < 16; i++) {
+    const p = api.generateProblem('unknown', { rng: detRng, usedKeys: usedUnk, index: i });
+    assert.equal(p.topic, 'unknown');
+    seenForms.add(p.form);
+    assert.ok(Number.isInteger(p.unknownValue) && p.unknownValue > 0, `unknownValue must be positive integer: ${p.unknownValue}`);
+    if (p.form === 'add_left') {
+      assert.equal(p.unknownValue + p.b, p.c);
+      assert.equal(p.solveOp, '-');
+    } else if (p.form === 'add_right') {
+      assert.equal(p.a + p.unknownValue, p.c);
+      assert.equal(p.solveOp, '-');
+    } else if (p.form === 'sub_left') {
+      assert.equal(p.unknownValue - p.b, p.c);
+      assert.equal(p.solveOp, '+');
+    } else if (p.form === 'sub_right') {
+      assert.equal(p.a - p.unknownValue, p.c);
+      assert.equal(p.solveOp, '-');
+    } else {
+      assert.fail(`Unexpected unknown form: ${p.form}`);
+    }
+  }
+  assert.deepEqual([...seenForms].sort(), ['add_left', 'add_right', 'sub_left', 'sub_right']);
+  assert.equal(usedUnk.size, 16);
+});
+
+test('AddSubP4Worksheet renders vertical column grid for add/sub and inline SVG bar model for unknown', () => {
+  const { elements, render } = loadAddSubP4WorksheetContext();
+
+  elements.get('selTopic').value = 'sub';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlSub = elements.get('pages').innerHTML;
+  assert.match(htmlSub, /class="[^"]*va-grid[^"]*"/);
+  assert.match(htmlSub, /class="[^"]*va-carry-row[^"]*"/);
+  assert.match(htmlSub, /ตรวจ:/);
+
+  elements.get('selTopic').value = 'unknown';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlUnk = elements.get('pages').innerHTML;
+  const svgMatches = htmlUnk.match(/<svg\b[^>]*class="[^"]*bm-svg[^"]*"/g) || [];
+  assert.equal(svgMatches.length, 6, 'expected 6 inline SVG bar models for 6 unknown questions');
+  assert.match(htmlUnk, /class="[^"]*bm-eq-line[^"]*"/);
+  assert.match(htmlUnk.replace(/<[^>]+>/g, ''), /□\s*=/);
 });

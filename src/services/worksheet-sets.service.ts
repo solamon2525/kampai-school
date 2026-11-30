@@ -37,6 +37,7 @@ export const WORKSHEET_KEY_PATHS: Record<string, string> = {
   'math/fraction-pieces': '/games/math/fraction-pieces-worksheet.html',
   'large-numbers-p4': '/games/math/large-numbers-p4-worksheet.html',
   'rounding': '/games/math/rounding-worksheet.html',
+  'add-sub-p4': '/games/math/add-sub-p4-worksheet.html',
 };
 
 export function worksheetOpenUrl(set: Pick<WorksheetSet, 'id' | 'worksheet_key' | 'seed'>): string {
