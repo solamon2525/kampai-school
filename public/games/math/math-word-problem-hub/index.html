@@ -1,267 +1,2957 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <script src="/games/kampai-sdk.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>สื่อโจทย์ปัญหา ป.4-5 — คณิตศาสตร์</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700;800&display=swap" rel="stylesheet">
-    <style>
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: 'Sarabun', sans-serif;
-            background: linear-gradient(135deg, #93c5fd 0%, #dbeafe 50%, #bfdbfe 100%);
-            min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 16px;
-        }
-        .main-container {
-            width: 100%; max-width: 1152px; background: rgba(255,255,255,0.97);
-            border-radius: 2rem; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
-            display: flex; flex-direction: column; overflow: hidden;
-            height: 90vh; min-height: 600px; border: 1px solid rgba(255,255,255,0.6);
-        }
-        @media (min-width: 768px) { .main-container { flex-direction: row; height: 85vh; } }
-        .sidebar {
-            background: #1e40af; color: #fff; padding: 24px; width: 100%;
-            display: flex; flex-direction: column; flex-shrink: 0;
-        }
-        @media (min-width: 768px) { .sidebar { width: 300px; padding: 28px; } }
-        .sidebar h2 { font-size: 1.35rem; font-weight: 800; margin-bottom: 20px; }
-        .field-label { font-size: 0.85rem; color: #bfdbfe; margin-bottom: 6px; display: block; font-weight: 600; }
-        .field-group { margin-bottom: 14px; }
-        .select-field {
-            width: 100%; background: rgba(255,255,255,0.12); border: 1px solid rgba(191,219,254,0.4);
-            border-radius: 12px; padding: 12px; font-family: inherit; font-size: 1rem; color: #fff;
-        }
-        .select-field option { color: #1e293b; }
-        .btn {
-            width: 100%; font-family: inherit; font-weight: 700; padding: 14px; border-radius: 12px;
-            border: none; cursor: pointer; font-size: 1.1rem; margin-bottom: 10px;
-        }
-        .btn-random { background: #f59e0b; color: #fff; }
-        .btn-answer { background: #10b981; color: #fff; }
-        .btn-back { background: rgba(255,255,255,0.15); color: #dbeafe; font-size: 0.95rem; }
-        .display-area { flex: 1; display: flex; flex-direction: column; padding: 20px 24px; overflow: auto; }
-        .main-title { font-size: 1.25rem; font-weight: 800; color: #1e3a8a; margin-bottom: 16px; }
-        .question-text {
-            font-size: 1.35rem; font-weight: 700; line-height: 1.65; color: #0f172a;
-            padding: 20px; background: #eff6ff; border-radius: 16px; border: 2px dashed #93c5fd;
-            margin-bottom: 16px;
-        }
-        .keyword { background: #fef08a; padding: 0 4px; border-radius: 4px; font-weight: 800; }
-        .answer-container { display: none; }
-        .answer-container.show { display: block; }
-        .result-text { font-size: 2rem; font-weight: 800; color: #059669; text-align: center; margin: 12px 0; }
-        .steps-box {
-            background: #f0fdf4; border: 2px solid #86efac; border-radius: 14px;
-            padding: 16px; font-size: 1.05rem; line-height: 1.7; color: #14532d;
-        }
-        .steps-box ol { margin: 8px 0 0 20px; }
-        .placeholder { text-align: center; color: #64748b; font-weight: 600; padding: 24px; }
-        .footer { text-align: center; font-size: 0.8rem; color: #64748b; padding-top: 12px; margin-top: auto; }
-    </style>
+  <script src="/games/kampai-sdk.js?v=1.181.0"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="kampai-content-kind" content="teaching-media">
+  <meta name="curriculum-indicators" content="ค 1.1 ป.4/10, ค 1.1 ป.4/11, ค 1.1 ป.4/12">
+  <title>สื่อการสอนบวก ลบ คูณ หารระคน และโจทย์ปัญหา 2 ขั้นตอน ป.4 — โรงเรียนบ้านคำไผ่</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --navy: #17345f;
+      --navy-deep: #0f2544;
+      --blue: #1d5ba3;
+      --sky-bg: #eef6ff;
+      --cream: #fffaf0;
+      --paper: #ffffff;
+      --surface: #f8fafc;
+      --ink: #14263d;
+      --muted: #475d75;
+      --line: #c4d4e5;
+      --gold: #f4b942;
+      --gold-hover: #f8ca62;
+      --gold-deep: #7c4d00;
+      --gold-soft: #fff6db;
+      --green: #15803d;
+      --green-hover: #166534;
+      --green-soft: #ecfdf5;
+      --green-line: #86efac;
+      --given-ink: #075985;
+      --given-bg: #e0f2fe;
+      --given-border: #0284c7;
+      --ask-ink: #9a3412;
+      --ask-bg: #ffedd5;
+      --ask-border: #ea580c;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --purple-line: #c4b5fd;
+      --rose: #be123c;
+      --rose-soft: #fff1f2;
+      --rose-line: #fda4af;
+      --amber: #92400e;
+      --amber-soft: #fffbeb;
+      --amber-line: #f59e0b;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --teal-line: #5eead4;
+      --shadow: rgba(23, 52, 95, 0.14);
+      --white-alpha: rgba(255, 255, 255, 0.16);
+      --white-alpha-hover: rgba(255, 255, 255, 0.28);
+      --white-border: rgba(255, 255, 255, 0.36);
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: 'Sarabun', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(155deg, var(--sky-bg) 0%, var(--cream) 100%);
+      overflow-x: clip;
+    }
+
+    body {
+      padding: 12px;
+      line-height: 1.5;
+    }
+
+    button, input, a {
+      font: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .app {
+      max-width: 1240px;
+      min-height: calc(100vh - 24px);
+      margin: 0 auto;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 22px;
+      box-shadow: 0 18px 42px var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── TOP HEADER ──────────────────────────────────────────────────────── */
+    .topbar {
+      background: linear-gradient(115deg, var(--navy-deep), var(--navy) 55%, var(--blue));
+      color: var(--paper);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-title-wrap {
+      flex: 1 1 240px;
+      min-width: 0;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: clamp(1.08rem, 2.2vw, 1.5rem);
+      font-weight: 800;
+      line-height: 1.24;
+      color: var(--paper);
+    }
+
+    .topbar-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--white-alpha);
+      color: var(--paper);
+      border: 1px solid var(--white-border);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ─── BUTTONS (>= 44x44px touch targets) ──────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-back {
+      background: var(--white-alpha);
+      border-color: var(--white-border);
+      color: var(--paper);
+    }
+
+    .btn-back:hover:not(:disabled) {
+      background: var(--white-alpha-hover);
+      border-color: var(--paper);
+    }
+
+    .btn-worksheet {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--navy-deep);
+      font-weight: 800;
+    }
+
+    .btn-worksheet:hover:not(:disabled) {
+      background: var(--gold-hover);
+      border-color: var(--paper);
+      color: var(--navy-deep);
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .btn-speak {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: var(--paper);
+    }
+
+    .btn-speak:hover:not(:disabled) {
+      background: var(--navy);
+      border-color: var(--navy);
+    }
+
+    .btn-stop {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+      color: var(--rose);
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: var(--rose);
+      color: var(--paper);
+    }
+
+    .btn-success {
+      background: var(--green);
+      border-color: var(--green);
+      color: var(--paper);
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: var(--green-hover);
+      border-color: var(--green-hover);
+    }
+
+    .btn-preset.active,
+    .btn-filter.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    /* ─── MODE TABS ───────────────────────────────────────────────────────── */
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      background: var(--cream);
+      border-bottom: 2px solid var(--line);
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1 1 auto;
+    }
+
+    .mode-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 9px 16px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.96rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mode-tab:hover {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .mode-tab.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+
+    /* ─── MAIN LAYOUT ─────────────────────────────────────────────────────── */
+    main {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .mode-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .mode-panel.hidden,
+    .hidden {
+      display: none !important;
+    }
+
+    .goal-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--sky-bg);
+      border: 1px solid var(--line);
+    }
+
+    .goal-text {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .row-label {
+      font-weight: 800;
+      color: var(--navy);
+      font-size: 0.92rem;
+    }
+
+    /* ─── AUDIO BAR ───────────────────────────────────────────────────────── */
+    .audio-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .tts-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+
+    .tts-badge.speaking {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold-deep);
+    }
+
+    .tts-badge.unavailable {
+      background: var(--amber-soft);
+      border-color: var(--amber-line);
+      color: var(--amber);
+    }
+
+    /* ─── MODE 1: ORDER OF OPERATIONS FUNNEL ──────────────────────────────── */
+    .rules-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .rule-card {
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .rule-num {
+      flex: 0 0 34px;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--paper);
+      background: var(--navy);
+    }
+
+    .rule-card[data-rule="paren"] .rule-num { background: var(--purple); }
+    .rule-card[data-rule="muldiv"] .rule-num { background: var(--blue); }
+    .rule-card[data-rule="addsub"] .rule-num { background: var(--teal); }
+
+    .rule-card.active {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+      box-shadow: 0 0 0 3px var(--gold-soft);
+    }
+
+    .rule-card.active[data-rule="paren"] {
+      border-color: var(--purple);
+      background: var(--purple-soft);
+    }
+
+    .rule-card.active[data-rule="muldiv"] {
+      border-color: var(--blue);
+      background: var(--sky-bg);
+    }
+
+    .rule-card.active[data-rule="addsub"] {
+      border-color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    .rule-title {
+      font-weight: 800;
+      font-size: 0.94rem;
+      color: var(--navy-deep);
+      line-height: 1.25;
+    }
+
+    .rule-desc {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      line-height: 1.25;
+    }
+
+    .board-shell {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .board-header {
+      background: linear-gradient(90deg, var(--navy), var(--blue));
+      color: var(--paper);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .board-title-pill {
+      font-size: clamp(1.06rem, 2.2vw, 1.38rem);
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    .board-step-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--white-alpha);
+      border: 1px solid var(--white-border);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .funnel-stage {
+      padding: 18px 16px 20px;
+      background: var(--cream);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .funnel-layer {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .funnel-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      font-size: clamp(1.3rem, 3.2vw, 2.15rem);
+      font-weight: 800;
+      color: var(--ink);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .funnel-row.is-current {
+      border-color: var(--navy);
+      box-shadow: 0 6px 18px var(--shadow);
+    }
+
+    .funnel-row.is-past {
+      background: var(--surface);
+      opacity: 0.92;
+    }
+
+    .funnel-row.is-answer {
+      max-width: 380px;
+      background: var(--green-soft);
+      border: 3px solid var(--green);
+      color: var(--green);
+      font-size: clamp(1.7rem, 4vw, 2.6rem);
+      padding: 14px 20px;
+    }
+
+    .tok {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      border-radius: 8px;
+    }
+
+    .tok-op {
+      color: var(--navy);
+      padding: 2px 4px;
+    }
+
+    .tok-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 12px;
+      border-radius: 12px;
+      border: 3px solid var(--gold);
+      background: var(--gold-soft);
+      color: var(--navy-deep);
+      position: relative;
+    }
+
+    .tok-group[data-rule="paren"] {
+      border-color: var(--purple);
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+
+    .tok-group[data-rule="muldiv"] {
+      border-color: var(--blue);
+      background: var(--sky-bg);
+      color: var(--navy-deep);
+    }
+
+    .tok-group[data-rule="addsub"] {
+      border-color: var(--teal);
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .tok-group.past-done {
+      border-style: dashed;
+      border-width: 2px;
+    }
+
+    .tok-result-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 10px;
+      background: var(--green-soft);
+      border: 2px solid var(--green);
+      color: var(--green);
+    }
+
+    .funnel-arrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: var(--sky-bg);
+      border: 1.5px solid var(--blue);
+      color: var(--navy);
+      font-size: 0.92rem;
+      font-weight: 800;
+      text-align: center;
+      max-width: 100%;
+    }
+
+    .funnel-arrow.rule-paren {
+      background: var(--purple-soft);
+      border-color: var(--purple);
+      color: var(--purple);
+    }
+
+    .funnel-arrow.rule-addsub {
+      background: var(--teal-soft);
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .compare-callout {
+      width: 100%;
+      max-width: 820px;
+      border-radius: 14px;
+      border: 2px solid var(--amber-line);
+      background: var(--amber-soft);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .compare-text {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--amber);
+      margin: 0;
+    }
+
+    .explain-card {
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: var(--cream);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .explain-card.done {
+      border-color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .explain-main {
+      margin: 0;
+      font-size: clamp(1rem, 1.8vw, 1.2rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      line-height: 1.45;
+    }
+
+    .explain-sub {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* ─── MODE 2: 2-STEP 4-STEP + BAR MODEL ───────────────────────────────── */
+    .step-nav {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .step-pill-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      min-height: 54px;
+      min-width: 44px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--navy);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .step-pill-btn:hover {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .step-pill-btn.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+
+    .step-pill-btn.done-step {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .step-pill-num {
+      font-size: 0.8rem;
+      font-weight: 800;
+      opacity: 0.9;
+    }
+
+    .step-pill-label {
+      font-size: 0.94rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .story-card {
+      border: 2px solid var(--blue);
+      border-radius: 16px;
+      background: var(--paper);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .story-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .story-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--sky-bg);
+      border: 1px solid var(--line);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.86rem;
+    }
+
+    .story-legend {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .legend-given {
+      background: var(--given-bg);
+      color: var(--given-ink);
+      border: 1.5px solid var(--given-border);
+    }
+
+    .legend-ask {
+      background: var(--ask-bg);
+      color: var(--ask-ink);
+      border: 1.5px solid var(--ask-border);
+    }
+
+    .story-text {
+      margin: 0;
+      font-size: clamp(1.12rem, 2.3vw, 1.48rem);
+      font-weight: 700;
+      line-height: 1.75;
+      color: var(--ink);
+    }
+
+    .hl-given {
+      background: var(--given-bg);
+      color: var(--given-ink);
+      border-bottom: 3px solid var(--given-border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-weight: 800;
+    }
+
+    .hl-ask {
+      background: var(--ask-bg);
+      color: var(--ask-ink);
+      border-bottom: 3px dashed var(--ask-border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-weight: 800;
+    }
+
+    .step-stage-box {
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      background: var(--cream);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-stage-title {
+      margin: 0;
+      font-size: clamp(1.05rem, 2vw, 1.28rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+    }
+
+    .understand-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .u-card {
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: var(--paper);
+      border: 2px solid var(--line);
+    }
+
+    .u-card.given {
+      border-color: var(--given-border);
+      background: var(--given-bg);
+    }
+
+    .u-card.ask {
+      border-color: var(--ask-border);
+      background: var(--ask-bg);
+    }
+
+    .u-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .u-card.given h3 { color: var(--given-ink); }
+    .u-card.ask h3 { color: var(--ask-ink); }
+
+    .u-card ul {
+      margin: 0;
+      padding-left: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    .bar-svg-wrap {
+      width: 100%;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bar-svg-wrap svg {
+      width: 100%;
+      max-width: 780px;
+      height: auto;
+      display: block;
+    }
+
+    .sentence-box {
+      border-radius: 14px;
+      background: var(--sky-bg);
+      border: 2px solid var(--blue);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sentence-label {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--blue);
+    }
+
+    .sentence-expr {
+      font-size: clamp(1.22rem, 2.7vw, 1.75rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      overflow-wrap: anywhere;
+    }
+
+    .calc-two-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .calc-step-card {
+      border-radius: 14px;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .calc-step-card.s1 {
+      border-color: var(--given-border);
+    }
+
+    .calc-step-card.s2 {
+      border-color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .calc-step-head {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .calc-step-card.s2 .calc-step-head {
+      color: var(--green);
+    }
+
+    .calc-step-math {
+      font-size: clamp(1.15rem, 2.3vw, 1.55rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      overflow-wrap: anywhere;
+    }
+
+    .calc-step-note {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .answer-banner {
+      border-radius: 14px;
+      background: var(--green);
+      color: var(--paper);
+      padding: 12px 16px;
+      font-size: clamp(1.18rem, 2.4vw, 1.52rem);
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .check-card {
+      border-radius: 14px;
+      background: var(--green-soft);
+      border: 2px solid var(--green);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .check-line {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    .check-verdict {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--green);
+      color: var(--paper);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    /* ─── MODE 3: NON-COMPETITIVE PRACTICE ────────────────────────────────── */
+    .practice-card {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--paper);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .practice-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .practice-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--sky-bg);
+      border: 1px solid var(--line);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .practice-prompt {
+      margin: 0;
+      font-size: clamp(1.06rem, 2.1vw, 1.3rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+    }
+
+    .practice-visual {
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--cream);
+      border: 2px dashed var(--line);
+      text-align: center;
+    }
+
+    .practice-expr-hero {
+      font-size: clamp(1.45rem, 3.6vw, 2.35rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      letter-spacing: 0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .practice-story-hero {
+      font-size: clamp(1.05rem, 2.1vw, 1.32rem);
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.65;
+      text-align: left;
+    }
+
+    .practice-choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .choice-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 56px;
+      min-width: 44px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--navy-deep);
+      font-size: clamp(1rem, 2vw, 1.22rem);
+      font-weight: 800;
+      cursor: pointer;
+      overflow-wrap: anywhere;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .choice-btn.correct {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .choice-btn.try-again {
+      background: var(--amber-soft);
+      border-color: var(--amber-line);
+      color: var(--amber);
+    }
+
+    .hint-box {
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--amber-soft);
+      border: 2px solid var(--amber-line);
+      color: var(--amber);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .feedback-box {
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.98rem;
+      line-height: 1.5;
+    }
+
+    .feedback-box.ok {
+      border-color: var(--green);
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .feedback-box.guide {
+      border-color: var(--amber-line);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    footer {
+      padding: 10px 16px;
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+    }
+
+    @keyframes fadeStep {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── RESPONSIVE ──────────────────────────────────────────────────────── */
+    @media (max-width: 780px) {
+      .rules-strip {
+        grid-template-columns: 1fr;
+      }
+      .step-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .understand-grid,
+      .calc-two-grid,
+      .practice-choices {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 6px;
+      }
+      .app {
+        border-radius: 14px;
+      }
+      .topbar {
+        padding: 10px 12px;
+      }
+      .mode-bar {
+        padding: 8px 10px;
+      }
+      .mode-tab {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+      }
+      main {
+        padding: 10px;
+      }
+      .btn {
+        font-size: 0.9rem;
+        padding: 8px 11px;
+      }
+      .funnel-stage {
+        padding: 12px 10px;
+      }
+      .funnel-row {
+        padding: 10px 8px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .btn:active {
+        transform: none !important;
+      }
+    }
+  </style>
 </head>
 <body>
-    <div class="main-container">
-        <div class="sidebar">
-            <button type="button" class="btn btn-back" id="btnBack">← กลับคลังสื่อ</button>
-            <h2>🧮 โจทย์ปัญหา</h2>
-            <div class="field-group">
-                <label class="field-label" for="topic">ประเภทโจทย์</label>
-                <select id="topic" class="select-field">
-                    <option value="add_sub">➕➖ บวกลบ 1 ขั้นตอน</option>
-                    <option value="mul_div">✖️➗ คูณหาร 1 ขั้นตอน</option>
-                    <option value="two_step">🔢 สองขั้นตอน (บวกแล้วลบ)</option>
-                </select>
-            </div>
-            <div class="field-group">
-                <label class="field-label" for="level">ระดับ</label>
-                <select id="level" class="select-field">
-                    <option value="p4">ป.4 (ตัวเลขไม่เกิน 100)</option>
-                    <option value="p5">ป.5 (ตัวเลขไม่เกิน 500)</option>
-                </select>
-            </div>
-            <button type="button" class="btn btn-random" onclick="randomProblem()">🎲 สุ่มโจทย์</button>
-            <button type="button" class="btn btn-answer" onclick="showAnswer()">✅ แสดงเฉลย + ขั้นตอน</button>
+  <div class="app">
+    <header class="topbar">
+      <button type="button" class="btn btn-back" id="btnBack" aria-label="กลับหน้าหลักคลังสื่อ">← กลับ</button>
+      <div class="topbar-title-wrap">
+        <h1>บวก ลบ คูณ หารระคน &amp; โจทย์ปัญหา 2 ขั้นตอน ป.4</h1>
+        <div class="topbar-sub">
+          <span class="pill">ชั้น ป.4–ป.5</span>
+          <span class="pill">ค 1.1 ป.4/10 · 4/11 · 4/12</span>
+          <span class="pill">สื่อการสอนห้องเรียน</span>
         </div>
-        <div class="display-area">
-            <h1 id="mainTitle" class="main-title">โจทย์ปัญหา — บวกลบ 1 ขั้นตอน</h1>
-            <div id="questionText" class="question-text">กดสุ่มโจทย์เพื่อเริ่ม</div>
-            <div id="answerContainer" class="answer-container">
-                <div id="result" class="result-text"></div>
-                <div id="steps" class="steps-box"></div>
-            </div>
-            <div id="placeholder" class="placeholder">อ่านโจทย์ → คิดเอง → กดแสดงเฉลยดูคำสำคัญและขั้นตอน</div>
-            <div class="footer">🏫 สื่อโจทย์ปัญหา ป.4-5 — ไม่เก็บคะแนน</div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-worksheet" id="btnWorksheet" href="/games/math/word-problem-hub-worksheet.html" target="_blank" rel="noopener">📝 เปิดใบงานระคน &amp; โจทย์ปัญหา ป.4</a>
+        <button type="button" class="btn btn-back" id="btnFullscreen" aria-label="สลับโหมดเต็มจอ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg> เต็มจอ</button>
+      </div>
+    </header>
+
+    <nav class="mode-bar" aria-label="เลือกโหมดการเรียนรู้">
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab active" data-mode="learn" id="tabLearn" aria-pressed="true">📖 ลำดับการคำนวณระคน</button>
+        <button type="button" class="mode-tab" data-mode="twostep" id="tabTwoStep" aria-pressed="false">🧩 โจทย์ปัญหา 2 ขั้นตอน (4 ขั้น)</button>
+        <button type="button" class="mode-tab" data-mode="practice" id="tabPractice" aria-pressed="false">✏️ ฝึกคิดสั้น</button>
+      </div>
+    </nav>
+
+    <main>
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- MODE 1: ORDER OF OPERATIONS STEPPER (ค 1.1 ป.4/10)                -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <section class="mode-panel" id="panelLearn" aria-labelledby="tabLearn">
+        <div class="goal-strip">
+          <p class="goal-text">เป้าหมาย: เข้าใจลำดับการคำนวณระคน — ทำในวงเล็บก่อน → คูณ/หาร จากซ้ายไปขวา → บวก/ลบ จากซ้ายไปขวา</p>
+          <div class="control-row">
+            <button type="button" class="btn" id="btnOpsRandom">🎲 สุ่มโจทย์ระคน</button>
+          </div>
         </div>
-    </div>
-    <script>
-        const GAME_SLUG = 'math-word-problem-hub';
-        if (window.KAMPAI) window.KAMPAI.setSlug(GAME_SLUG);
 
-        document.getElementById('btnBack').onclick = function () {
-            if (window.KAMPAI && KAMPAI.goHome) KAMPAI.goHome();
-            else location.href = '/h/nattapong';
+        <div class="rules-strip" id="rulesStrip" aria-label="กฎลำดับการคำนวณ 3 ขั้น">
+          <div class="rule-card" data-rule="paren">
+            <div class="rule-num" aria-hidden="true">1</div>
+            <div>
+              <div class="rule-title">วงเล็บ ( ... ) ก่อนเสมอ</div>
+              <div class="rule-desc">เห็นวงเล็บที่ไหน ให้คำนวณข้างในก่อน</div>
+            </div>
+          </div>
+          <div class="rule-card" data-rule="muldiv">
+            <div class="rule-num" aria-hidden="true">2</div>
+            <div>
+              <div class="rule-title">คูณ × หรือ หาร ÷</div>
+              <div class="rule-desc">ทำก่อน + − โดยไล่จากซ้ายไปขวา</div>
+            </div>
+          </div>
+          <div class="rule-card" data-rule="addsub">
+            <div class="rule-num" aria-hidden="true">3</div>
+            <div>
+              <div class="rule-title">บวก + หรือ ลบ −</div>
+              <div class="rule-desc">ทำเป็นลำดับสุดท้าย จากซ้ายไปขวา</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-row" id="opsPresetRow" aria-label="เลือกโจทย์ตัวอย่างระคน">
+          <span class="row-label">ตัวอย่างเปรียบเทียบ:</span>
+          <button type="button" class="btn btn-preset active" data-ops-preset="pair_no_paren">20 + 15 × 4</button>
+          <button type="button" class="btn btn-preset" data-ops-preset="pair_with_paren">(20 + 15) × 4</button>
+          <button type="button" class="btn btn-preset" data-ops-preset="div_before_sub">100 − 48 ÷ 6</button>
+          <button type="button" class="btn btn-preset" data-ops-preset="sub_in_paren">(100 − 48) ÷ 4</button>
+          <button type="button" class="btn btn-preset" data-ops-preset="left_to_right_3">120 ÷ 6 × 4 + 15</button>
+        </div>
+
+        <div class="board-shell">
+          <div class="board-header">
+            <span class="board-title-pill" id="opsHeaderExpr">20 + 15 × 4</span>
+            <span class="board-step-pill" id="opsStepPill">ขั้น 0 / 2</span>
+          </div>
+          <div class="funnel-stage" id="opsFunnelStage" aria-live="polite"></div>
+        </div>
+
+        <div class="control-row">
+          <button type="button" class="btn" id="btnOpsPrev">← ย้อนกลับ</button>
+          <button type="button" class="btn btn-primary" id="btnOpsNext">ขั้นถัดไป →</button>
+          <button type="button" class="btn" id="btnOpsReset">↺ เริ่มใหม่</button>
+          <button type="button" class="btn btn-success" id="btnOpsShowAll">✨ แสดงครบทุกขั้น</button>
+        </div>
+
+        <div class="explain-card" id="opsExplainCard" aria-live="polite">
+          <p class="explain-main" id="opsExplainMain"></p>
+          <p class="explain-sub" id="opsExplainSub"></p>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakOps">🔊 ฟังโจทย์ / อธิบาย</button>
+          <button type="button" class="btn btn-stop" id="btnStopOps">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- MODE 2: 2-STEP WORD PROBLEMS (4-STEP + BAR MODEL) (ค 1.1 ป.4/11-12)-->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <section class="mode-panel hidden" id="panelTwoStep" aria-labelledby="tabTwoStep">
+        <div class="goal-strip">
+          <p class="goal-text">เป้าหมาย: วิเคราะห์โจทย์ปัญหา 2 ขั้นตอนด้วย 4 ขั้น (เข้าใจโจทย์ → บาร์โมเดลและประโยคสัญลักษณ์ → คำนวณ → ตรวจความสมเหตุสมผล)</p>
+          <div class="control-row">
+            <button type="button" class="btn" id="btnTwoStepRandom">🎲 สุ่มโจทย์ 2 ขั้นตอน</button>
+          </div>
+        </div>
+
+        <div class="control-row" id="twoStepPresetRow" aria-label="เลือกโจทย์ปัญหา 2 ขั้นตอน">
+          <span class="row-label">เลือกสถานการณ์:</span>
+          <button type="button" class="btn btn-preset active" data-wp-preset="wp_library">📚 งบห้องสมุด (× แล้ว −)</button>
+          <button type="button" class="btn btn-preset" data-wp-preset="wp_orange">🍊 สวนส้ม (+ แล้ว ÷)</button>
+          <button type="button" class="btn btn-preset" data-wp-preset="wp_rice">🌾 ขายข้าวสาร (+ แล้ว −)</button>
+          <button type="button" class="btn btn-preset" data-wp-preset="wp_pencil">✏️ โรงงานดินสอ (÷ แล้ว ×)</button>
+        </div>
+
+        <div class="story-card">
+          <div class="story-top">
+            <span class="story-badge" id="wpTypeBadge">โจทย์ปัญหา 2 ขั้นตอน</span>
+            <div class="story-legend" aria-label="คำอธิบายสีไฮไลต์">
+              <span class="legend-chip legend-given">● สีฟ้า (เส้นทึบ) = สิ่งที่โจทย์กำหนด</span>
+              <span class="legend-chip legend-ask">● สีส้ม (เส้นประ) = สิ่งที่โจทย์ถาม</span>
+            </div>
+          </div>
+          <p class="story-text" id="wpStoryText"></p>
+        </div>
+
+        <div class="step-nav" role="tablist" aria-label="4 ขั้นตอนแก้โจทย์ปัญหา">
+          <button type="button" class="step-pill-btn active" data-wp-step="1" id="wpStepBtn1" aria-pressed="true">
+            <span class="step-pill-num">ขั้นที่ ①</span>
+            <span class="step-pill-label">ทำความเข้าใจโจทย์</span>
+          </button>
+          <button type="button" class="step-pill-btn" data-wp-step="2" id="wpStepBtn2" aria-pressed="false">
+            <span class="step-pill-num">ขั้นที่ ②</span>
+            <span class="step-pill-label">บาร์โมเดล &amp; ประโยคสัญลักษณ์</span>
+          </button>
+          <button type="button" class="step-pill-btn" data-wp-step="3" id="wpStepBtn3" aria-pressed="false">
+            <span class="step-pill-num">ขั้นที่ ③</span>
+            <span class="step-pill-label">คำนวณขั้นที่ 1 และ 2</span>
+          </button>
+          <button type="button" class="step-pill-btn" data-wp-step="4" id="wpStepBtn4" aria-pressed="false">
+            <span class="step-pill-num">ขั้นที่ ④</span>
+            <span class="step-pill-label">ตรวจความสมเหตุสมผล</span>
+          </button>
+        </div>
+
+        <div class="step-stage-box" id="wpStageBox" aria-live="polite"></div>
+
+        <div class="control-row">
+          <button type="button" class="btn" id="btnWpPrev">← ขั้นก่อนหน้า</button>
+          <button type="button" class="btn btn-primary" id="btnWpNext">ขั้นถัดไป →</button>
+          <button type="button" class="btn" id="btnWpReset">↺ กลับขั้น ①</button>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakWp">🔊 ฟังโจทย์ / อธิบาย</button>
+          <button type="button" class="btn btn-stop" id="btnStopWp">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- MODE 3: NON-COMPETITIVE PRACTICE                                   -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <section class="mode-panel hidden" id="panelPractice" aria-labelledby="tabPractice">
+        <div class="goal-strip">
+          <p class="goal-text">เป้าหมาย: ฝึกเลือกขั้นที่ต้องทำก่อน และจับคู่ประโยคสัญลักษณ์ 2 ขั้นตอน — ไม่มีจับเวลา ไม่มีหักชีวิต ลองใหม่ได้ทันที</p>
+          <div class="control-row">
+            <button type="button" class="btn" id="btnNewPractice">🎲 สุ่มข้อใหม่</button>
+          </div>
+        </div>
+
+        <div class="control-row" aria-label="เลือกแนวข้อฝึก">
+          <span class="row-label">แนวฝึกคิด:</span>
+          <button type="button" class="btn btn-filter active" data-practice-filter="mixed">คละทั้ง 2 แบบ</button>
+          <button type="button" class="btn btn-filter" data-practice-filter="first_op">เลือกขั้นที่ทำก่อน (ระคน)</button>
+          <button type="button" class="btn btn-filter" data-practice-filter="match_sentence">จับคู่ประโยคสัญลักษณ์ 2 ขั้น</button>
+        </div>
+
+        <div class="practice-card">
+          <div class="practice-meta">
+            <span class="practice-badge" id="practiceBadge">ข้อฝึกที่ 1</span>
+            <span class="practice-badge" id="practiceKindBadge">ลำดับการคำนวณระคน</span>
+          </div>
+
+          <p class="practice-prompt" id="practicePrompt"></p>
+          <div class="practice-visual" id="practiceVisual"></div>
+          <div class="practice-choices" id="practiceChoices"></div>
+
+          <div class="control-row">
+            <button type="button" class="btn" id="btnToggleHint">💡 ดูคำใบ้</button>
+            <button type="button" class="btn btn-success" id="btnNextPractice" disabled>ข้อถัดไป →</button>
+          </div>
+
+          <div class="hint-box hidden" id="practiceHint"></div>
+          <div class="feedback-box" id="practiceFeedback" aria-live="polite"></div>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakPractice">🔊 ฟังโจทย์ / อธิบาย</button>
+          <button type="button" class="btn btn-stop" id="btnStopPractice">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      สื่อการสอนคณิตศาสตร์ ป.4–ป.5 (ค 1.1 ป.4/10, 4/11, 4/12) · ใช้เพื่อการเรียนรู้ในห้องเรียน ไม่มีคะแนนแข่งขัน · โรงเรียนบ้านคำไผ่
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MEDIA_SLUG = 'math-word-problem-hub';
+      if (window.KAMPAI && typeof window.KAMPAI.setSlug === 'function') {
+        window.KAMPAI.setSlug('math-word-problem-hub');
+      }
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function fmt(n) {
+        const val = Math.round(Number(n) || 0);
+        return val.toLocaleString('en-US');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function mathToThaiSpeech(text) {
+        return String(text || '')
+          .replace(/\(/g, ' วงเล็บเปิด ')
+          .replace(/\)/g, ' วงเล็บปิด ')
+          .replace(/\+/g, ' บวก ')
+          .replace(/[−-]/g, ' ลบ ')
+          .replace(/×/g, ' คูณ ')
+          .replace(/÷/g, ' หารด้วย ')
+          .replace(/=/g, ' เท่ากับ ')
+          .replace(/□/g, ' ช่องสี่เหลี่ยม ')
+          .replace(/[✓✅💡●→▼]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      // Deterministic RNG (supports ?seed= for reproducible tests)
+      function mulberry32(seed) {
+        return function () {
+          seed |= 0;
+          seed = (seed + 0x6D2B79F5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
         };
+      }
+      const urlParams = new URLSearchParams(window.location.search);
+      const rng = mulberry32(Number(urlParams.get('seed')) || 4102569);
 
-        const topicSelect = document.getElementById('topic');
-        const levelSelect = document.getElementById('level');
-        const mainTitle = document.getElementById('mainTitle');
-        const questionText = document.getElementById('questionText');
-        const answerContainer = document.getElementById('answerContainer');
-        const placeholder = document.getElementById('placeholder');
-        const resultEl = document.getElementById('result');
-        const stepsEl = document.getElementById('steps');
+      function randInt(min, max) {
+        return min + Math.floor(rng() * (max - min + 1));
+      }
+      function pick(arr) {
+        return arr[Math.floor(rng() * arr.length)];
+      }
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
 
-        const TITLES = {
-            add_sub: 'โจทย์ปัญหา — บวกลบ 1 ขั้นตอน',
-            mul_div: 'โจทย์ปัญหา — คูณหาร 1 ขั้นตอน',
-            two_step: 'โจทย์ปัญหา — สองขั้นตอน',
-        };
+      // ─── TTS ENGINE (User-Triggered Only, Zero Autoplay) ────────────────────
+      const state = {
+        mode: 'learn',
+        opsPresetId: 'pair_no_paren',
+        opsTokens: [20, '+', 15, '×', 4],
+        opsStep: 0,
+        wpId: 'wp_library',
+        wpProblem: null,
+        wpStep: 1,
+        practiceFilter: 'mixed',
+        practiceNumber: 1,
+        practiceQuestion: null,
+        practiceSolved: false,
+        practiceHintOpen: false,
+        practiceAttempts: 0,
+        speaking: false,
+        speechToken: 0,
+        speechWatchTimer: null,
+        speechCancelledCount: 0
+      };
 
-        const NAMES = ['สมชาย', 'สมหญิง', 'นักเรียน', 'แม่', 'ครู', 'เพื่อน'];
-        const ITEMS = ['ดินสอ', 'สมุด', 'ลูกบอล', 'ขนม', 'สติกเกอร์', 'ผลไม้'];
-        const UNITS = ['แท่ง', 'เล่ม', 'ลูก', 'ชิ้น', 'แผ่น', 'ผล'];
+      function isSpeechSupported() {
+        const hasNative = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+        const hasSdk = Boolean(window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.speak === 'function');
+        return hasNative || hasSdk;
+      }
 
-        let state = { problem: null };
+      function updateSpeechBadges() {
+        const supported = isSpeechSupported();
+        document.querySelectorAll('[data-tts-status]').forEach(function (el) {
+          el.classList.remove('speaking', 'unavailable');
+          if (!supported) {
+            el.classList.add('unavailable');
+            el.textContent = 'อุปกรณ์นี้ไม่รองรับเสียงอ่าน — อ่านคำอธิบายบนหน้าจอได้ครบถ้วน';
+          } else if (state.speaking) {
+            el.classList.add('speaking');
+            el.textContent = '🔊 กำลังอ่านออกเสียงภาษาไทย...';
+          } else {
+            el.textContent = 'พร้อมอ่านออกเสียง (กดปุ่มเมื่อต้องการฟัง)';
+          }
+        });
+      }
 
-        function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-        function pick(a) { return a[rand(0, a.length - 1)]; }
+      function stopSpeech() {
+        state.speechToken += 1;
+        if (state.speaking) {
+          state.speechCancelledCount += 1;
+        }
+        if (state.speechWatchTimer) {
+          clearTimeout(state.speechWatchTimer);
+          state.speechWatchTimer = null;
+        }
+        state.speaking = false;
+        try {
+          if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_e) { /* ignore */ }
+        updateSpeechBadges();
+      }
 
-        function hideAnswer() {
-            answerContainer.classList.remove('show');
-            placeholder.style.display = 'block';
+      function speakThai(rawText) {
+        const text = mathToThaiSpeech(rawText);
+        if (!text) return;
+        stopSpeech();
+        if (!isSpeechSupported()) {
+          updateSpeechBadges();
+          return;
         }
 
-        function genAddSub(max) {
-            const name = pick(NAMES);
-            const item = pick(ITEMS);
-            const unit = pick(UNITS);
-            const has = rand(5, Math.min(40, max));
-            const buy = rand(2, 15);
-            const isAdd = Math.random() > 0.45;
-            if (isAdd) {
-                const ans = has + buy;
-                return {
-                    topic: 'add_sub',
-                    text: `${name}มี${item} ${has} ${unit} ซื้อเพิ่มอีก ${buy} ${unit} ถามว่ามี${item}ทั้งหมดกี่${unit}`,
-                    keywords: ['ซื้อเพิ่ม', 'ทั้งหมด'],
-                    answer: ans,
-                    unit,
-                    item,
-                    steps: [
-                        `อ่านคำสำคัญ: <span class="keyword">ซื้อเพิ่ม</span> = บวก · <span class="keyword">ทั้งหมด</span> = ผลลัพธ์สุดท้าย`,
-                        `เขียน: ${has} + ${buy} = ${ans}`,
-                        `ตอบ: ${ans} ${unit}`,
-                    ],
-                };
+        const token = ++state.speechToken;
+        state.speaking = true;
+        updateSpeechBadges();
+
+        try {
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.speak === 'function') {
+            if (typeof window.KAMPAI.sound.unlock === 'function') {
+              window.KAMPAI.sound.unlock();
             }
-            const give = rand(2, Math.min(buy, has - 1));
-            const ans = has - give;
-            return {
-                topic: 'add_sub',
-                text: `${name}มี${item} ${has} ${unit} ให้เพื่อนไป ${give} ${unit} ถามว่าเหลือ${item}กี่${unit}`,
-                keywords: ['ให้ไป', 'เหลือ'],
-                answer: ans,
-                unit,
-                item,
-                steps: [
-                    `อ่านคำสำคัญ: <span class="keyword">ให้ไป</span> = ลบ · <span class="keyword">เหลือ</span> = ผลลัพธ์`,
-                    `เขียน: ${has} − ${give} = ${ans}`,
-                    `ตอบ: ${ans} ${unit}`,
-                ],
-            };
-        }
-
-        function genMulDiv(max) {
-            const name = pick(NAMES);
-            const item = pick(ITEMS);
-            const unit = pick(UNITS);
-            const groups = rand(2, 6);
-            const each = rand(2, Math.min(12, Math.floor(max / groups)));
-            const isMul = Math.random() > 0.4;
-            if (isMul) {
-                const ans = groups * each;
-                return {
-                    topic: 'mul_div',
-                    text: `มี${item}วางเป็น ${groups} กลุ่ม กลุ่มละ ${each} ${unit} ถามว่ามี${item}ทั้งหมดกี่${unit}`,
-                    keywords: ['กลุ่มละ', 'ทั้งหมด'],
-                    answer: ans,
-                    unit,
-                    steps: [
-                        `คำสำคัญ: <span class="keyword">กลุ่มละ</span> × จำนวนกลุ่ม = <span class="keyword">ทั้งหมด</span>`,
-                        `เขียน: ${groups} × ${each} = ${ans}`,
-                        `ตอบ: ${ans} ${unit}`,
-                    ],
-                };
+            if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+              window.speechSynthesis.cancel();
             }
-            const total = groups * each;
-            return {
-                topic: 'mul_div',
-                text: `มี${item} ${total} ${unit} แบ่งให้เท่าๆ กัน ${groups} กลุ่ม ถามว่ากลุ่มละได้กี่${unit}`,
-                keywords: ['แบ่งให้เท่าๆ กัน', 'กลุ่มละ'],
-                answer: each,
-                unit,
-                steps: [
-                    `คำสำคัญ: <span class="keyword">แบ่งเท่าๆ กัน</span> = หาร`,
-                    `เขียน: ${total} ÷ ${groups} = ${each}`,
-                    `ตอบ: กลุ่มละ ${each} ${unit}`,
-                ],
+            window.KAMPAI.sound.speak(text, 'th-TH', false);
+            const watchEnd = function (elapsed) {
+              if (token !== state.speechToken) return;
+              const stillTalking = Boolean(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending));
+              if (!stillTalking || elapsed > 24000) {
+                state.speaking = false;
+                state.speechWatchTimer = null;
+                updateSpeechBadges();
+                return;
+              }
+              state.speechWatchTimer = setTimeout(function () { watchEnd(elapsed + 250); }, 250);
             };
+            state.speechWatchTimer = setTimeout(function () { watchEnd(350); }, 350);
+            return;
+          }
+        } catch (_e) { /* fallback to SpeechSynthesis */ }
+
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'th-TH';
+          u.rate = 0.94;
+          u.onend = function () {
+            if (token !== state.speechToken) return;
+            state.speaking = false;
+            updateSpeechBadges();
+          };
+          u.onerror = function () {
+            if (token !== state.speechToken) return;
+            state.speaking = false;
+            updateSpeechBadges();
+          };
+          window.speechSynthesis.speak(u);
+        } catch (_e) {
+          state.speaking = false;
+          updateSpeechBadges();
+        }
+      }
+
+      // ─── MODE 1 ENGINE: ORDER OF OPERATIONS STEPPER ────────────────────────
+      const OPS_PRESETS = {
+        pair_no_paren: {
+          id: 'pair_no_paren',
+          tokens: [20, '+', 15, '×', 4],
+          pairId: 'pair_with_paren',
+          pairLabel: 'เทียบกับ (20 + 15) × 4 = 140'
+        },
+        pair_with_paren: {
+          id: 'pair_with_paren',
+          tokens: ['(', 20, '+', 15, ')', '×', 4],
+          pairId: 'pair_no_paren',
+          pairLabel: 'เทียบกับ 20 + 15 × 4 = 80'
+        },
+        div_before_sub: {
+          id: 'div_before_sub',
+          tokens: [100, '−', 48, '÷', 6],
+          pairId: null,
+          pairLabel: null
+        },
+        sub_in_paren: {
+          id: 'sub_in_paren',
+          tokens: ['(', 100, '−', 48, ')', '÷', 4],
+          pairId: null,
+          pairLabel: null
+        },
+        left_to_right_3: {
+          id: 'left_to_right_3',
+          tokens: [120, '÷', 6, '×', 4, '+', 15],
+          pairId: null,
+          pairLabel: null
+        }
+      };
+
+      function tokensToString(tokens) {
+        let out = '';
+        for (let i = 0; i < tokens.length; i++) {
+          const tok = tokens[i];
+          const prev = i > 0 ? tokens[i - 1] : null;
+          const valStr = typeof tok === 'number' ? fmt(tok) : tok;
+          if (i === 0) {
+            out += valStr;
+          } else if (prev === '(' || tok === ')') {
+            out += valStr;
+          } else {
+            out += ' ' + valStr;
+          }
+        }
+        return out;
+      }
+
+      function evalOp(a, op, b) {
+        if (op === '+') return a + b;
+        if (op === '−') return a - b;
+        if (op === '×') return a * b;
+        if (op === '÷') return Math.round(a / b);
+        return 0;
+      }
+
+      function opThaiName(op) {
+        if (op === '+') return 'บวก (+)';
+        if (op === '−') return 'ลบ (−)';
+        if (op === '×') return 'คูณ (×)';
+        if (op === '÷') return 'หาร (÷)';
+        return op;
+      }
+
+      function buildOrderOpsTrace(initialTokens) {
+        let cur = initialTokens.slice();
+        const steps = [];
+        let guard = 0;
+
+        while (cur.length > 1 && guard < 10) {
+          guard += 1;
+
+          // 1. Find innermost parentheses
+          let openIdx = -1;
+          let closeIdx = -1;
+          for (let i = 0; i < cur.length; i++) {
+            if (cur[i] === '(') openIdx = i;
+            else if (cur[i] === ')' && openIdx !== -1) {
+              closeIdx = i;
+              break;
+            }
+          }
+
+          let searchStart = 0;
+          let searchEnd = cur.length - 1;
+          let inParen = false;
+          if (openIdx !== -1 && closeIdx !== -1) {
+            if (closeIdx - openIdx === 2) {
+              // Single value inside parens — unwrap safely
+              cur = cur.slice(0, openIdx).concat([cur[openIdx + 1]], cur.slice(closeIdx + 1));
+              continue;
+            }
+            searchStart = openIdx + 1;
+            searchEnd = closeIdx - 1;
+            inParen = true;
+          }
+
+          // 2. Find highest-precedence operator in [searchStart..searchEnd]
+          let opIdx = -1;
+          let mulDivCount = 0;
+          let addSubCount = 0;
+          for (let i = searchStart; i <= searchEnd; i++) {
+            if (cur[i] === '×' || cur[i] === '÷') {
+              mulDivCount += 1;
+              if (opIdx === -1) opIdx = i;
+            } else if (cur[i] === '+' || cur[i] === '−') {
+              addSubCount += 1;
+            }
+          }
+          const pickedMulDiv = opIdx !== -1;
+          if (opIdx === -1) {
+            for (let i = searchStart; i <= searchEnd; i++) {
+              if (cur[i] === '+' || cur[i] === '−') {
+                opIdx = i;
+                break;
+              }
+            }
+          }
+
+          if (opIdx === -1) break;
+
+          const left = Number(cur[opIdx - 1]);
+          const op = cur[opIdx];
+          const right = Number(cur[opIdx + 1]);
+          const result = evalOp(left, op, right);
+
+          const collapseParens = inParen && (opIdx - 1 === openIdx + 1) && (opIdx + 1 === closeIdx - 1);
+          const hlStart = collapseParens ? openIdx : opIdx - 1;
+          const hlEnd = collapseParens ? closeIdx : opIdx + 1;
+
+          const subTokens = cur.slice(hlStart, hlEnd + 1);
+          const subExpr = tokensToString(subTokens);
+
+          let ruleKey = 'addsub';
+          let ruleBadge = '';
+          let explainSub = '';
+          if (inParen) {
+            ruleKey = 'paren';
+            ruleBadge = 'กฎข้อ 1: ทำในวงเล็บก่อนเสมอ';
+            explainSub = 'เพราะ ' + subExpr + ' อยู่ในวงเล็บ จึงต้องคำนวณส่วนนี้ก่อนเครื่องหมายนอกวงเล็บ';
+          } else if (pickedMulDiv) {
+            ruleKey = 'muldiv';
+            if (mulDivCount > 1) {
+              ruleBadge = 'กฎข้อ 2: คูณ–หาร จากซ้ายไปขวา';
+              explainSub = 'มีทั้งการคูณและหารที่ลำดับเท่ากัน จึงเลือกทำ ' + subExpr + ' ที่อยู่ด้านซ้ายก่อน';
+            } else {
+              ruleBadge = 'กฎข้อ 2: ' + opThaiName(op) + ' ทำก่อน + −';
+              explainSub = 'ไม่มีวงเล็บ จึงต้องทำ' + opThaiName(op) + ' ก่อนการบวกหรือลบ';
+            }
+          } else {
+            ruleKey = 'addsub';
+            if (addSubCount > 1) {
+              ruleBadge = 'กฎข้อ 3: บวก–ลบ จากซ้ายไปขวา';
+              explainSub = 'เหลือเฉพาะบวกและลบ จึงทำจากซ้ายไปขวา เริ่มที่ ' + subExpr;
+            } else {
+              ruleBadge = 'กฎข้อ 3: คำนวณขั้นสุดท้าย';
+              explainSub = 'เหลือเครื่องหมาย' + opThaiName(op) + ' เป็นขั้นสุดท้ายเพื่อหาคำตอบ';
+            }
+          }
+
+          const nextTokens = cur.slice(0, hlStart).concat([result], cur.slice(hlEnd + 1));
+          const stepNo = steps.length + 1;
+          const explainMain = 'ขั้นที่ ' + stepNo + ': คำนวณ ' + fmt(left) + ' ' + op + ' ' + fmt(right) + ' = ' + fmt(result) +
+            (nextTokens.length > 1 ? (' → ได้ประโยคใหม่เป็น ' + tokensToString(nextTokens)) : (' → ได้คำตอบสุดท้ายคือ ' + fmt(result)));
+
+          steps.push({
+            stepNo: stepNo,
+            tokensBefore: cur.slice(),
+            tokensAfter: nextTokens.slice(),
+            hlStart: hlStart,
+            hlEnd: hlEnd,
+            resultIndexInAfter: hlStart,
+            subExpr: subExpr,
+            left: left,
+            op: op,
+            right: right,
+            result: result,
+            ruleKey: ruleKey,
+            ruleBadge: ruleBadge,
+            explainMain: explainMain,
+            explainSub: explainSub
+          });
+
+          cur = nextTokens;
         }
 
-        function genTwoStep(max) {
-            const name = pick(NAMES);
-            const item = pick(ITEMS);
-            const unit = pick(UNITS);
-            const start = rand(20, Math.min(80, max));
-            const add = rand(5, 25);
-            const sub = rand(3, Math.min(add, start + add - 5));
-            const mid = start + add;
-            const ans = mid - sub;
-            return {
-                topic: 'two_step',
-                text: `${name}มีเงิน ${start} บาท ได้รับเพิ่ม ${add} บาท แล้วซื้อ${item} ${sub} บาท ถามว่าเหลือเงินกี่บาท`,
-                keywords: ['ได้รับเพิ่ม', 'ซื้อ', 'เหลือ'],
-                answer: ans,
-                unit: 'บาท',
-                steps: [
-                    `ขั้น 1: <span class="keyword">ได้รับเพิ่ม</span> → ${start} + ${add} = ${mid} บาท`,
-                    `ขั้น 2: <span class="keyword">ซื้อ</span> (ลบ) → ${mid} − ${sub} = ${ans} บาท`,
-                    `ตอบ: เหลือ ${ans} บาท`,
-                ],
-            };
-        }
-
-        function randomProblem() {
-            hideAnswer();
-            const topic = topicSelect.value;
-            const max = levelSelect.value === 'p5' ? 500 : 100;
-            let p;
-            if (topic === 'add_sub') p = genAddSub(max);
-            else if (topic === 'mul_div') p = genMulDiv(max);
-            else p = genTwoStep(max);
-            state.problem = p;
-            questionText.textContent = p.text;
-        }
-
-        function showAnswer() {
-            const p = state.problem;
-            if (!p) { randomProblem(); return showAnswer(); }
-            resultEl.textContent = `คำตอบ: ${p.answer}${p.unit ? ' ' + p.unit : ''}`;
-            stepsEl.innerHTML = '<strong>ขั้นตอนคิด:</strong><ol>' + p.steps.map((s) => `<li>${s}</li>`).join('') + '</ol>';
-            answerContainer.classList.add('show');
-            placeholder.style.display = 'none';
-        }
-
-        topicSelect.onchange = function () {
-            mainTitle.textContent = TITLES[topicSelect.value] || '';
-            hideAnswer();
-            randomProblem();
+        return {
+          initialExpr: tokensToString(initialTokens),
+          steps: steps,
+          answer: Number(cur[0])
         };
-        levelSelect.onchange = function () { hideAnswer(); randomProblem(); };
+      }
 
-        mainTitle.textContent = TITLES.add_sub;
-        randomProblem();
-    </script>
+      function generateRandomOrderOps() {
+        const pattern = pick(['add_mul', 'paren_add_mul', 'sub_div', 'paren_sub_div', 'div_mul_add']);
+        if (pattern === 'add_mul') {
+          const a = randInt(12, 60);
+          const b = randInt(4, 18);
+          const c = randInt(3, 9);
+          return [a, '+', b, '×', c];
+        }
+        if (pattern === 'paren_add_mul') {
+          const a = randInt(10, 35);
+          const b = randInt(5, 25);
+          const c = randInt(2, 8);
+          return ['(', a, '+', b, ')', '×', c];
+        }
+        if (pattern === 'sub_div') {
+          const divisor = randInt(3, 9);
+          const quotient = randInt(4, 15);
+          const dividend = divisor * quotient;
+          const a = quotient + randInt(25, 120);
+          return [a, '−', dividend, '÷', divisor];
+        }
+        if (pattern === 'paren_sub_div') {
+          const divisor = randInt(3, 8);
+          const quotient = randInt(6, 20);
+          const diff = divisor * quotient;
+          const b = randInt(15, 60);
+          const a = diff + b;
+          return ['(', a, '−', b, ')', '÷', divisor];
+        }
+        // div_mul_add: 3 steps
+        const divisor = randInt(3, 9);
+        const q = randInt(5, 20);
+        const a = divisor * q;
+        const m = randInt(2, 7);
+        const add = randInt(10, 50);
+        return [a, '÷', divisor, '×', m, '+', add];
+      }
+
+      function renderTokensHtml(tokens, hlStart, hlEnd, ruleKey, isPast, freshResultIdx) {
+        let html = '';
+        for (let i = 0; i < tokens.length; i++) {
+          if (i === hlStart && hlStart !== -1) {
+            html += '<span class="tok-group' + (isPast ? ' past-done' : '') + '" data-rule="' + ruleKey + '">';
+          }
+          const tok = tokens[i];
+          const valStr = typeof tok === 'number' ? fmt(tok) : tok;
+          if (i === freshResultIdx && hlStart === -1) {
+            html += '<span class="tok-result-chip">' + escapeHtml(valStr) + '</span>';
+          } else if (tok === '+' || tok === '−' || tok === '×' || tok === '÷') {
+            html += '<span class="tok tok-op">' + escapeHtml(valStr) + '</span>';
+          } else {
+            html += '<span class="tok">' + escapeHtml(valStr) + '</span>';
+          }
+          if (i === hlEnd && hlStart !== -1) {
+            html += '</span>';
+          }
+        }
+        return html;
+      }
+
+      function renderOrderOps() {
+        const trace = buildOrderOpsTrace(state.opsTokens);
+        const total = trace.steps.length;
+        if (state.opsStep > total) state.opsStep = total;
+        if (state.opsStep < 0) state.opsStep = 0;
+
+        // Highlight active preset button
+        document.querySelectorAll('[data-ops-preset]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.opsPreset === state.opsPresetId);
+        });
+
+        $('opsHeaderExpr').textContent = trace.initialExpr + (state.opsStep >= total ? ' = ' + fmt(trace.answer) : '');
+        $('opsStepPill').textContent = 'ขั้น ' + state.opsStep + ' / ' + total;
+
+        // Highlight active rule card
+        const activeRuleKey = state.opsStep < total ? trace.steps[state.opsStep].ruleKey : '';
+        document.querySelectorAll('#rulesStrip .rule-card').forEach(function (card) {
+          card.classList.toggle('active', Boolean(activeRuleKey) && card.dataset.rule === activeRuleKey);
+        });
+
+        // Build funnel layers up to current step
+        let funnelHtml = '';
+        for (let s = 0; s <= state.opsStep; s++) {
+          if (s < total) {
+            const st = trace.steps[s];
+            const isPast = s < state.opsStep;
+            const isCurrent = s === state.opsStep;
+            const prevResultIdx = s > 0 ? trace.steps[s - 1].resultIndexInAfter : -1;
+            const rowClass = 'funnel-row' + (isCurrent ? ' is-current' : ' is-past');
+
+            funnelHtml += '<div class="funnel-layer">';
+            funnelHtml += '<div class="' + rowClass + '">' +
+              renderTokensHtml(st.tokensBefore, st.hlStart, st.hlEnd, st.ruleKey, isPast, -1) +
+              '</div>';
+
+            if (isPast) {
+              const arrowCls = 'funnel-arrow' + (st.ruleKey === 'paren' ? ' rule-paren' : (st.ruleKey === 'addsub' ? ' rule-addsub' : ''));
+              funnelHtml += '<div class="' + arrowCls + '">▼ ' + escapeHtml(st.subExpr) + ' = ' + fmt(st.result) + ' (' + escapeHtml(st.ruleBadge) + ')</div>';
+            } else {
+              const arrowCls = 'funnel-arrow' + (st.ruleKey === 'paren' ? ' rule-paren' : (st.ruleKey === 'addsub' ? ' rule-addsub' : ''));
+              funnelHtml += '<div class="' + arrowCls + '">🎯 ทำส่วนที่ไฮไลต์ก่อน: ' + escapeHtml(st.subExpr) + ' — ' + escapeHtml(st.ruleBadge) + '</div>';
+            }
+            funnelHtml += '</div>';
+          } else {
+            // Final answer layer
+            funnelHtml += '<div class="funnel-layer">';
+            funnelHtml += '<div class="funnel-row is-answer">คำตอบ = ' + fmt(trace.answer) + '</div>';
+            funnelHtml += '</div>';
+          }
+        }
+
+        // Pair comparison banner for 20 + 15 × 4 vs (20 + 15) × 4
+        const presetMeta = OPS_PRESETS[state.opsPresetId];
+        if (presetMeta && presetMeta.pairId) {
+          funnelHtml +=
+            '<div class="compare-callout">' +
+              '<p class="compare-text">🔍 สังเกตความต่างของวงเล็บ: <strong>20 + 15 × 4 = 80</strong> แต่ <strong>(20 + 15) × 4 = 140</strong> — วงเล็บเปลี่ยนลำดับและเปลี่ยนคำตอบ!</p>' +
+              '<button type="button" class="btn btn-primary" data-jump-preset="' + presetMeta.pairId + '">' + escapeHtml(presetMeta.pairLabel) + '</button>' +
+            '</div>';
+        }
+
+        $('opsFunnelStage').innerHTML = funnelHtml;
+
+        // Explanation card
+        const card = $('opsExplainCard');
+        const mainEl = $('opsExplainMain');
+        const subEl = $('opsExplainSub');
+        card.classList.toggle('done', state.opsStep >= total);
+
+        if (state.opsStep === 0) {
+          const first = trace.steps[0];
+          mainEl.textContent = 'เตรียมคำนวณ ' + trace.initialExpr + ' — ขั้นแรกต้องทำ ' + first.subExpr + ' ก่อน';
+          subEl.textContent = first.explainSub + ' (กด "ขั้นถัดไป →" เพื่อดูผลลัพธ์ทีละขั้น)';
+        } else if (state.opsStep < total) {
+          const done = trace.steps[state.opsStep - 1];
+          const next = trace.steps[state.opsStep];
+          mainEl.textContent = done.explainMain;
+          subEl.textContent = 'ขั้นต่อไป: ทำ ' + next.subExpr + ' (' + next.ruleBadge + ')';
+        } else {
+          const last = trace.steps[total - 1];
+          mainEl.textContent = '✅ สรุปผลลัพธ์: ' + trace.initialExpr + ' = ' + fmt(trace.answer);
+          subEl.textContent = last.explainMain + ' — ลำดับการคำนวณถูกต้องครบทุกขั้นแล้ว';
+        }
+
+        $('btnOpsPrev').disabled = state.opsStep <= 0;
+        $('btnOpsNext').disabled = state.opsStep >= total;
+        $('btnOpsReset').disabled = state.opsStep <= 0;
+        $('btnOpsShowAll').disabled = state.opsStep >= total;
+      }
+
+      // ─── MODE 2 ENGINE: 2-STEP WORD PROBLEMS (4-STEP + SVG BAR MODEL) ──────
+      const WP_PRESETS = {
+        wp_library: {
+          id: 'wp_library',
+          badge: 'แบบที่ 1: คูณแล้วลบ (งบประมาณกับค่าใช้จ่าย)',
+          segments: [
+            { kind: 'given', text: 'โรงเรียนมีงบประมาณห้องสมุด 125,000 บาท' },
+            { kind: 'plain', text: ' ' },
+            { kind: 'given', text: 'ซื้อหนังสือเรียนเสริม 120 เล่ม ราคาเล่มละ 250 บาท' },
+            { kind: 'plain', text: ' ' },
+            { kind: 'ask', text: 'โรงเรียนจะเหลืองบประมาณกี่บาท' }
+          ],
+          givenList: [
+            'งบประมาณห้องสมุดทั้งหมด 125,000 บาท',
+            'ซื้อหนังสือ 120 เล่ม ราคาเล่มละ 250 บาท'
+          ],
+          askText: 'โรงเรียนจะเหลืองบประมาณกี่บาท',
+          sentence: '125,000 − (120 × 250) = □',
+          step1Label: 'หาเงินค่าหนังสือทั้งหมด (120 เล่ม เล่มละ 250 บาท)',
+          step1Math: '120 × 250 = 30,000 บาท',
+          step1Result: 30000,
+          step2Label: 'หางบประมาณที่เหลือ (งบทั้งหมด ลบ ค่าหนังสือ)',
+          step2Math: '125,000 − 30,000 = 95,000 บาท',
+          finalAnswer: 95000,
+          unit: 'บาท',
+          barKind: 'mul_sub',
+          barData: {
+            totalLabel: 'งบทั้งหมด 125,000 บาท',
+            part1Label: 'ค่าหนังสือ (120 × 250)',
+            part1Val: '30,000 บาท',
+            part2Label: 'เงินที่เหลือ (?)',
+            part2Val: '95,000 บาท',
+            ratio1: 0.30
+          },
+          checkEstimate: 'ประมาณค่าหนังสือ: 100 × 250 = 25,000 บาท ดังนั้น 125,000 − 25,000 ≈ 100,000 บาท ซึ่งใกล้เคียงกับ 95,000 บาท',
+          checkInverse: 'ตรวจย้อนกลับ: เงินเหลือ 95,000 + ค่าหนังสือ 30,000 = 125,000 บาท ตรงกับงบเริ่มต้นพอดี'
+        },
+        wp_orange: {
+          id: 'wp_orange',
+          badge: 'แบบที่ 2: บวกแล้วหาร (รวมผลผลิตแล้วแบ่งเท่าๆ กัน)',
+          segments: [
+            { kind: 'given', text: 'ชาวสวนเก็บส้มวันแรกได้ 1,450 ผล วันที่สองเก็บได้ 950 ผล' },
+            { kind: 'plain', text: ' ' },
+            { kind: 'given', text: 'นำส้มทั้งหมดมาจัดใส่กล่อง กล่องละ 20 ผลเท่าๆ กัน' },
+            { kind: 'plain', text: ' ' },
+            { kind: 'ask', text: 'จะจัดส้มได้ทั้งหมดกี่กล่อง' }
+          ],
+          givenList: [
+            'วันแรกเก็บส้มได้ 1,450 ผล และวันที่สองเก็บได้ 950 ผล',
+            'จัดใส่กล่อง กล่องละ 20 ผลเท่าๆ กัน'
+          ],
+          askText: 'จะจัดส้มได้ทั้งหมดกี่กล่อง',
+          sentence: '(1,450 + 950) ÷ 20 = □',
+          step1Label: 'หาจำนวนส้มที่เก็บได้รวมทั้งสองวัน',
+          step1Math: '1,450 + 950 = 2,400 ผล',
+          step1Result: 2400,
+          step2Label: 'แบ่งใส่กล่อง กล่องละ 20 ผล เพื่อหาจำนวนกล่อง',
+          step2Math: '2,400 ÷ 20 = 120 กล่อง',
+          finalAnswer: 120,
+          unit: 'กล่อง',
+          barKind: 'add_div',
+          barData: {
+            part1Label: 'วันแรก 1,450 ผล',
+            part2Label: 'วันที่สอง 950 ผล',
+            sumLabel: 'รวมทั้งหมด 2,400 ผล',
+            groupLabel: 'แบ่งกล่องละ 20 ผล → ได้กี่กล่อง (?)',
+            groupAns: '120 กล่อง',
+            ratio1: 0.60
+          },
+          checkEstimate: 'ประมาณรวม: 1,500 + 1,000 = 2,500 ผล แบ่งกล่องละ 20 ผล ได้ประมาณ 125 กล่อง ใกล้เคียงกับ 120 กล่อง',
+          checkInverse: 'ตรวจย้อนกลับ: 120 กล่อง × กล่องละ 20 ผล = 2,400 ผล ตรงกับผลรวม 1,450 + 950 พอดี'
+        },
+        wp_rice: {
+          id: 'wp_rice',
+          badge: 'แบบที่ 3: บวกแล้วลบ (รวมรายได้แล้วหักค่าใช้จ่าย)',
+          segments: [
+            { kind: 'given', text: 'กลุ่มเกษตรกรขายข้าวสารเดือนมกราคมได้ 145,500 บาท เดือนกุมภาพันธ์ได้ 128,500 บาท' },
+            { kind: 'plain', text: ' ' },
+            { kind: 'given', text: 'จ่ายค่าขนส่งและบรรจุภัณฑ์ 34,000 บาท' },
+            { kind: 'plain', text: ' ' },
+            { kind: 'ask', text: 'กลุ่มเกษตรกรจะเหลือเงินสุทธิกี่บาท' }
+          ],
+          givenList: [
+            'ขายข้าวสารเดือน ม.ค. ได้ 145,500 บาท และเดือน ก.พ. ได้ 128,500 บาท',
+            'จ่ายค่าขนส่งและบรรจุภัณฑ์ 34,000 บาท'
+          ],
+          askText: 'กลุ่มเกษตรกรจะเหลือเงินสุทธิกี่บาท',
+          sentence: '(145,500 + 128,500) − 34,000 = □',
+          step1Label: 'หารายได้จากการขายข้าวสารรวม 2 เดือน',
+          step1Math: '145,500 + 128,500 = 274,000 บาท',
+          step1Result: 274000,
+          step2Label: 'หักค่าขนส่งออกเพื่อหาเงินสุทธิที่เหลือ',
+          step2Math: '274,000 − 34,000 = 240,000 บาท',
+          finalAnswer: 240000,
+          unit: 'บาท',
+          barKind: 'add_sub',
+          barData: {
+            part1Label: 'ม.ค. 145,500 บาท',
+            part2Label: 'ก.พ. 128,500 บาท',
+            sumLabel: 'รายได้รวม 274,000 บาท',
+            subLabel: 'ค่าขนส่ง 34,000 บาท',
+            remLabel: 'เงินสุทธิ (?)',
+            remAns: '240,000 บาท',
+            ratio1: 0.53,
+            subRatio: 0.18
+          },
+          checkEstimate: 'ประมาณ: 150,000 + 130,000 − 30,000 = 250,000 บาท ซึ่งใกล้เคียงกับ 240,000 บาท',
+          checkInverse: 'ตรวจย้อนกลับ: 240,000 + 34,000 = 274,000 บาท ตรงกับรายได้รวมทั้ง 2 เดือนพอดี'
+        },
+        wp_pencil: {
+          id: 'wp_pencil',
+          badge: 'แบบที่ 4: หารแล้วคูณ (จัดเป็นโหลแล้วคิดราคารวม)',
+          segments: [
+            { kind: 'given', text: 'โรงงานผลิตดินสอได้ 120,000 แท่ง นำมาจัดใส่กล่อง กล่องละ 12 แท่ง' },
+            { kind: 'plain', text: ' ' },
+            { kind: 'given', text: 'แล้วขายไปราคากล่องละ 45 บาท' },
+            { kind: 'plain', text: ' ' },
+            { kind: 'ask', text: 'โรงงานจะขายดินสอได้เงินทั้งหมดกี่บาท' }
+          ],
+          givenList: [
+            'ผลิตดินสอทั้งหมด 120,000 แท่ง จัดใส่กล่องละ 12 แท่ง',
+            'ขายราคากล่องละ 45 บาท'
+          ],
+          askText: 'โรงงานจะขายดินสอได้เงินทั้งหมดกี่บาท',
+          sentence: '(120,000 ÷ 12) × 45 = □',
+          step1Label: 'หาจำนวนกล่องดินสอทั้งหมด (แบ่งกล่องละ 12 แท่ง)',
+          step1Math: '120,000 ÷ 12 = 10,000 กล่อง',
+          step1Result: 10000,
+          step2Label: 'หาเงินที่ขายได้ทั้งหมด (จำนวนกล่อง × 45 บาท)',
+          step2Math: '10,000 × 45 = 450,000 บาท',
+          finalAnswer: 450000,
+          unit: 'บาท',
+          barKind: 'div_mul',
+          barData: {
+            totalLabel: 'ดินสอทั้งหมด 120,000 แท่ง',
+            unitBoxLabel: 'กล่องละ 12 แท่ง → 10,000 กล่อง',
+            priceLabel: 'แต่ละกล่องขาย 45 บาท × 10,000 กล่อง',
+            finalLabel: 'รายได้ทั้งหมด (?)',
+            finalAns: '450,000 บาท'
+          },
+          checkEstimate: 'ดินสอ 120,000 แท่ง แบ่งทีละ 12 ได้ 10,000 กล่อง ขายกล่องละประมาณ 50 บาท จะได้ประมาณ 500,000 บาท (450,000 บาท สมเหตุสมผล)',
+          checkInverse: 'ตรวจย้อนกลับ: 450,000 ÷ 45 = 10,000 กล่อง และ 10,000 × 12 = 120,000 แท่ง ถูกต้องตรงโจทย์'
+        }
+      };
+
+      function generateRandomTwoStepProblem() {
+        const template = pick(['mul_sub', 'add_div', 'add_sub']);
+        if (template === 'mul_sub') {
+          const items = [
+            { name: 'สมุดปกแข็ง', unit: 'เล่ม', price: pick([25, 30, 35, 40]) },
+            { name: 'เสื้อกีฬา', unit: 'ตัว', price: pick([120, 150, 180, 200]) },
+            { name: 'แฟ้มเอกสาร', unit: 'แฟ้ม', price: pick([45, 50, 60]) }
+          ];
+          const it = pick(items);
+          const qty = pick([10, 15, 20, 25, 30]);
+          const spent = qty * it.price;
+          const remain = randInt(3, 12) * 500;
+          const budget = spent + remain;
+          return {
+            id: 'wp_rand_' + budget + '_' + spent,
+            badge: 'โจทย์สุ่ม: คูณแล้วลบ',
+            segments: [
+              { kind: 'given', text: 'สหกรณ์โรงเรียนมีเงิน ' + fmt(budget) + ' บาท' },
+              { kind: 'plain', text: ' ' },
+              { kind: 'given', text: 'ซื้อ' + it.name + ' ' + fmt(qty) + ' ' + it.unit + ' ราคา' + it.unit + 'ละ ' + fmt(it.price) + ' บาท' },
+              { kind: 'plain', text: ' ' },
+              { kind: 'ask', text: 'สหกรณ์จะเหลือเงินกี่บาท' }
+            ],
+            givenList: [
+              'มีเงินเริ่มต้น ' + fmt(budget) + ' บาท',
+              'ซื้อ' + it.name + ' ' + fmt(qty) + ' ' + it.unit + ' ราคา' + it.unit + 'ละ ' + fmt(it.price) + ' บาท'
+            ],
+            askText: 'สหกรณ์จะเหลือเงินกี่บาท',
+            sentence: fmt(budget) + ' − (' + fmt(qty) + ' × ' + fmt(it.price) + ') = □',
+            step1Label: 'หาเงินค่า' + it.name + 'ทั้งหมด',
+            step1Math: fmt(qty) + ' × ' + fmt(it.price) + ' = ' + fmt(spent) + ' บาท',
+            step1Result: spent,
+            step2Label: 'หาเงินที่เหลือจากงบทั้งหมด',
+            step2Math: fmt(budget) + ' − ' + fmt(spent) + ' = ' + fmt(remain) + ' บาท',
+            finalAnswer: remain,
+            unit: 'บาท',
+            barKind: 'mul_sub',
+            barData: {
+              totalLabel: 'เงินทั้งหมด ' + fmt(budget) + ' บาท',
+              part1Label: 'ซื้อ' + it.name + ' (' + fmt(qty) + ' × ' + fmt(it.price) + ')',
+              part1Val: fmt(spent) + ' บาท',
+              part2Label: 'เงินที่เหลือ (?)',
+              part2Val: fmt(remain) + ' บาท',
+              ratio1: Math.max(0.24, Math.min(0.62, spent / budget))
+            },
+            checkEstimate: 'จ่ายค่า' + it.name + ' ' + fmt(spent) + ' บาท ซึ่งน้อยกว่าเงินที่มี ' + fmt(budget) + ' บาท ดังนั้นเงินที่เหลือต้องน้อยกว่า ' + fmt(budget) + ' บาท',
+            checkInverse: 'ตรวจย้อนกลับ: ' + fmt(remain) + ' + ' + fmt(spent) + ' = ' + fmt(budget) + ' บาท ตรงกับเงินเริ่มต้นพอดี'
+          };
+        }
+
+        if (template === 'add_div') {
+          const perBox = pick([10, 12, 15, 20]);
+          const boxes = randInt(15, 60);
+          const total = perBox * boxes;
+          const p1 = Math.floor(total * 0.55 / 10) * 10;
+          const p2 = total - p1;
+          return {
+            id: 'wp_rand_div_' + total + '_' + perBox,
+            badge: 'โจทย์สุ่ม: บวกแล้วหาร',
+            segments: [
+              { kind: 'given', text: 'สวนผลไม้เก็บมะม่วงช่วงเช้าได้ ' + fmt(p1) + ' ผล ช่วงบ่ายเก็บได้ ' + fmt(p2) + ' ผล' },
+              { kind: 'plain', text: ' ' },
+              { kind: 'given', text: 'นำมารวมกันแล้วจัดใส่ลัง ลังละ ' + fmt(perBox) + ' ผลเท่าๆ กัน' },
+              { kind: 'plain', text: ' ' },
+              { kind: 'ask', text: 'จะจัดมะม่วงได้ทั้งหมดกี่ลัง' }
+            ],
+            givenList: [
+              'ช่วงเช้าเก็บได้ ' + fmt(p1) + ' ผล และช่วงบ่ายได้ ' + fmt(p2) + ' ผล',
+              'จัดใส่ลัง ลังละ ' + fmt(perBox) + ' ผลเท่าๆ กัน'
+            ],
+            askText: 'จะจัดมะม่วงได้ทั้งหมดกี่ลัง',
+            sentence: '(' + fmt(p1) + ' + ' + fmt(p2) + ') ÷ ' + fmt(perBox) + ' = □',
+            step1Label: 'หาจำนวนมะม่วงที่เก็บได้รวมทั้งวัน',
+            step1Math: fmt(p1) + ' + ' + fmt(p2) + ' = ' + fmt(total) + ' ผล',
+            step1Result: total,
+            step2Label: 'แบ่งใส่ลัง ลังละ ' + fmt(perBox) + ' ผล เพื่อหาจำนวนลัง',
+            step2Math: fmt(total) + ' ÷ ' + fmt(perBox) + ' = ' + fmt(boxes) + ' ลัง',
+            finalAnswer: boxes,
+            unit: 'ลัง',
+            barKind: 'add_div',
+            barData: {
+              part1Label: 'ช่วงเช้า ' + fmt(p1) + ' ผล',
+              part2Label: 'ช่วงบ่าย ' + fmt(p2) + ' ผล',
+              sumLabel: 'รวมทั้งหมด ' + fmt(total) + ' ผล',
+              groupLabel: 'แบ่งลังละ ' + fmt(perBox) + ' ผล → ได้กี่ลัง (?)',
+              groupAns: fmt(boxes) + ' ลัง',
+              ratio1: Math.max(0.35, Math.min(0.65, p1 / total))
+            },
+            checkEstimate: 'ผลไม้รวม ' + fmt(total) + ' ผล แบ่งทีละ ' + fmt(perBox) + ' ผล จำนวนลังต้องน้อยกว่า ' + fmt(total) + ' มาก (' + fmt(boxes) + ' ลัง สมเหตุสมผล)',
+            checkInverse: 'ตรวจย้อนกลับ: ' + fmt(boxes) + ' ลัง × ' + fmt(perBox) + ' ผล = ' + fmt(total) + ' ผล ตรงกับ ' + fmt(p1) + ' + ' + fmt(p2) + ' พอดี'
+          };
+        }
+
+        // add_sub (> 100,000)
+        const m1 = randInt(110, 190) * 1000;
+        const m2 = randInt(80, 150) * 1000;
+        const sum = m1 + m2;
+        const cost = randInt(25, 65) * 1000;
+        const net = sum - cost;
+        return {
+          id: 'wp_rand_sub_' + sum + '_' + cost,
+          badge: 'โจทย์สุ่ม: บวกแล้วลบ (จำนวน > 100,000)',
+          segments: [
+            { kind: 'given', text: 'ร้านค้ามีรายได้สาขาที่หนึ่ง ' + fmt(m1) + ' บาท และสาขาที่สอง ' + fmt(m2) + ' บาท' },
+            { kind: 'plain', text: ' ' },
+            { kind: 'given', text: 'จ่ายค่าสินค้าและค่าจ้าง ' + fmt(cost) + ' บาท' },
+            { kind: 'plain', text: ' ' },
+            { kind: 'ask', text: 'ร้านค้าจะเหลือเงินกี่บาท' }
+          ],
+          givenList: [
+            'รายได้สาขาที่หนึ่ง ' + fmt(m1) + ' บาท และสาขาที่สอง ' + fmt(m2) + ' บาท',
+            'จ่ายค่าสินค้าและค่าจ้าง ' + fmt(cost) + ' บาท'
+          ],
+          askText: 'ร้านค้าจะเหลือเงินกี่บาท',
+          sentence: '(' + fmt(m1) + ' + ' + fmt(m2) + ') − ' + fmt(cost) + ' = □',
+          step1Label: 'หารายได้รวมทั้งสองสาขา',
+          step1Math: fmt(m1) + ' + ' + fmt(m2) + ' = ' + fmt(sum) + ' บาท',
+          step1Result: sum,
+          step2Label: 'หักค่าใช้จ่ายออกเพื่อหาเงินที่เหลือ',
+          step2Math: fmt(sum) + ' − ' + fmt(cost) + ' = ' + fmt(net) + ' บาท',
+          finalAnswer: net,
+          unit: 'บาท',
+          barKind: 'add_sub',
+          barData: {
+            part1Label: 'สาขา 1: ' + fmt(m1) + ' บาท',
+            part2Label: 'สาขา 2: ' + fmt(m2) + ' บาท',
+            sumLabel: 'รวม ' + fmt(sum) + ' บาท',
+            subLabel: 'รายจ่าย ' + fmt(cost) + ' บาท',
+            remLabel: 'เหลือเงิน (?)',
+            remAns: fmt(net) + ' บาท',
+            ratio1: Math.max(0.35, Math.min(0.65, m1 / sum)),
+            subRatio: Math.max(0.18, Math.min(0.4, cost / sum))
+          },
+          checkEstimate: 'รายได้รวม ' + fmt(sum) + ' บาท หักออก ' + fmt(cost) + ' บาท ต้องเหลือน้อยกว่า ' + fmt(sum) + ' บาท',
+          checkInverse: 'ตรวจย้อนกลับ: ' + fmt(net) + ' + ' + fmt(cost) + ' = ' + fmt(sum) + ' บาท ตรงกับรายได้รวมพอดี'
+        };
+      }
+
+      function renderTwoStepBarModelSvg(prob, revealAnswer) {
+        const d = prob.barData;
+        const W = 720;
+        const padX = 24;
+        const barW = W - padX * 2;
+
+        if (prob.barKind === 'mul_sub') {
+          const w1 = Math.round(barW * d.ratio1);
+          const w2 = barW - w1;
+          return (
+            '<svg viewBox="0 0 720 178" role="img" aria-label="แผนภาพบาร์โมเดลแสดงจำนวนทั้งหมด แบ่งเป็นส่วนที่ใช้ไปและส่วนที่เหลือ">' +
+              '<text x="360" y="24" text-anchor="middle" font-size="16" font-weight="800" fill="#17345f">' + escapeHtml(d.totalLabel) + '</text>' +
+              '<path d="M 24 44 L 24 34 L 696 34 L 696 44" fill="none" stroke="#17345f" stroke-width="2.5"/>' +
+              '<rect x="' + padX + '" y="52" width="' + w1 + '" height="62" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>' +
+              '<text x="' + (padX + w1 / 2) + '" y="78" text-anchor="middle" font-size="14" font-weight="800" fill="#075985">' + escapeHtml(d.part1Label) + '</text>' +
+              '<text x="' + (padX + w1 / 2) + '" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#075985">' + escapeHtml(revealAnswer ? d.part1Val : 'ขั้นที่ 1') + '</text>' +
+              '<rect x="' + (padX + w1 + 4) + '" y="52" width="' + (w2 - 4) + '" height="62" rx="10" fill="#ffedd5" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="' + (revealAnswer ? '0' : '6 4') + '"/>' +
+              '<text x="' + (padX + w1 + w2 / 2) + '" y="78" text-anchor="middle" font-size="15" font-weight="800" fill="#9a3412">' + escapeHtml(d.part2Label) + '</text>' +
+              '<text x="' + (padX + w1 + w2 / 2) + '" y="101" text-anchor="middle" font-size="15" font-weight="800" fill="#9a3412">' + escapeHtml(revealAnswer ? d.part2Val : 'ขั้นที่ 2: หาส่วนที่เหลือ') + '</text>' +
+              '<text x="360" y="148" text-anchor="middle" font-size="14" font-weight="700" fill="#475d75">ขั้นที่ 1 หาส่วนที่ใช้ไป (×) → ขั้นที่ 2 นำทั้งหมดลบออก (−)</text>' +
+            '</svg>'
+          );
+        }
+
+        if (prob.barKind === 'add_div') {
+          const w1 = Math.round(barW * d.ratio1);
+          const w2 = barW - w1;
+          return (
+            '<svg viewBox="0 0 720 198" role="img" aria-label="แผนภาพบาร์โมเดลรวมสองส่วนแล้วแบ่งเป็นกลุ่มเท่าๆ กัน">' +
+              '<text x="24" y="22" font-size="14" font-weight="800" fill="#075985">ขั้นที่ 1: นำมารวมกัน (+)</text>' +
+              '<rect x="24" y="30" width="' + w1 + '" height="48" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>' +
+              '<text x="' + (24 + w1 / 2) + '" y="59" text-anchor="middle" font-size="15" font-weight="800" fill="#075985">' + escapeHtml(d.part1Label) + '</text>' +
+              '<rect x="' + (24 + w1 + 4) + '" y="30" width="' + (w2 - 4) + '" height="48" rx="8" fill="#dbeafe" stroke="#1d5ba3" stroke-width="2.5"/>' +
+              '<text x="' + (24 + w1 + w2 / 2) + '" y="59" text-anchor="middle" font-size="15" font-weight="800" fill="#17345f">' + escapeHtml(d.part2Label) + '</text>' +
+              '<text x="360" y="100" text-anchor="middle" font-size="14" font-weight="800" fill="#17345f">▼ ' + escapeHtml(revealAnswer ? d.sumLabel : 'รวมทั้งหมด (ขั้นที่ 1)') + '</text>' +
+              '<text x="24" y="122" font-size="14" font-weight="800" fill="#9a3412">ขั้นที่ 2: แบ่งเป็นกลุ่มเท่าๆ กัน (÷)</text>' +
+              '<rect x="24" y="130" width="130" height="46" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="2.5"/>' +
+              '<text x="89" y="158" text-anchor="middle" font-size="14" font-weight="800" fill="#9a3412">กลุ่มที่ 1</text>' +
+              '<rect x="160" y="130" width="130" height="46" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="2.5"/>' +
+              '<text x="225" y="158" text-anchor="middle" font-size="14" font-weight="800" fill="#9a3412">กลุ่มที่ 2</text>' +
+              '<rect x="296" y="130" width="400" height="46" rx="8" fill="#fffbeb" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="6 4"/>' +
+              '<text x="496" y="158" text-anchor="middle" font-size="15" font-weight="800" fill="#9a3412">' + escapeHtml(revealAnswer ? ('ทั้งหมด ' + d.groupAns) : d.groupLabel) + '</text>' +
+            '</svg>'
+          );
+        }
+
+        if (prob.barKind === 'add_sub') {
+          const w1 = Math.round(barW * d.ratio1);
+          const w2 = barW - w1;
+          const ws = Math.round(barW * d.subRatio);
+          const wr = barW - ws;
+          return (
+            '<svg viewBox="0 0 720 198" role="img" aria-label="แผนภาพบาร์โมเดลรวมสองจำนวนแล้วหักรายจ่ายออก">' +
+              '<text x="24" y="22" font-size="14" font-weight="800" fill="#075985">ขั้นที่ 1: รวมรายได้ทั้งสองช่วง (+)</text>' +
+              '<rect x="24" y="30" width="' + w1 + '" height="48" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>' +
+              '<text x="' + (24 + w1 / 2) + '" y="59" text-anchor="middle" font-size="14" font-weight="800" fill="#075985">' + escapeHtml(d.part1Label) + '</text>' +
+              '<rect x="' + (24 + w1 + 4) + '" y="30" width="' + (w2 - 4) + '" height="48" rx="8" fill="#dbeafe" stroke="#1d5ba3" stroke-width="2.5"/>' +
+              '<text x="' + (24 + w1 + w2 / 2) + '" y="59" text-anchor="middle" font-size="14" font-weight="800" fill="#17345f">' + escapeHtml(d.part2Label) + '</text>' +
+              '<text x="360" y="102" text-anchor="middle" font-size="14" font-weight="800" fill="#17345f">▼ ' + escapeHtml(revealAnswer ? d.sumLabel : 'รวมทั้งหมด (ขั้นที่ 1)') + '</text>' +
+              '<text x="24" y="122" font-size="14" font-weight="800" fill="#9a3412">ขั้นที่ 2: หักรายจ่ายออก (−)</text>' +
+              '<rect x="24" y="130" width="' + ws + '" height="48" rx="8" fill="#fff1f2" stroke="#be123c" stroke-width="2.5"/>' +
+              '<text x="' + (24 + ws / 2) + '" y="159" text-anchor="middle" font-size="13" font-weight="800" fill="#be123c">' + escapeHtml(d.subLabel) + '</text>' +
+              '<rect x="' + (24 + ws + 4) + '" y="130" width="' + (wr - 4) + '" height="48" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="' + (revealAnswer ? '0' : '6 4') + '"/>' +
+              '<text x="' + (24 + ws + wr / 2) + '" y="159" text-anchor="middle" font-size="15" font-weight="800" fill="#9a3412">' + escapeHtml(revealAnswer ? (d.remLabel.replace('(?)', '') + ' ' + d.remAns) : d.remLabel) + '</text>' +
+            '</svg>'
+          );
+        }
+
+        // div_mul
+        return (
+          '<svg viewBox="0 0 720 198" role="img" aria-label="แผนภาพบาร์โมเดลแบ่งเป็นกล่องแล้วคูณด้วยราคาต่อกล่อง">' +
+            '<text x="24" y="22" font-size="14" font-weight="800" fill="#075985">ขั้นที่ 1: แบ่งทั้งหมดเป็นกล่องเท่าๆ กัน (÷)</text>' +
+            '<rect x="24" y="30" width="672" height="48" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>' +
+            '<text x="360" y="59" text-anchor="middle" font-size="15" font-weight="800" fill="#075985">' + escapeHtml(d.totalLabel) + '</text>' +
+            '<text x="360" y="100" text-anchor="middle" font-size="14" font-weight="800" fill="#17345f">▼ ' + escapeHtml(revealAnswer ? d.unitBoxLabel : 'หารด้วยจำนวนต่อกล่อง (ขั้นที่ 1)') + '</text>' +
+            '<text x="24" y="122" font-size="14" font-weight="800" fill="#9a3412">ขั้นที่ 2: คิดเงินรวมจากทุกกล่อง (×)</text>' +
+            '<rect x="24" y="130" width="672" height="48" rx="10" fill="#ffedd5" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="' + (revealAnswer ? '0' : '6 4') + '"/>' +
+            '<text x="360" y="159" text-anchor="middle" font-size="15" font-weight="800" fill="#9a3412">' + escapeHtml(revealAnswer ? (d.finalLabel.replace('(?)', '') + ' ' + d.finalAns) : d.priceLabel) + '</text>' +
+          '</svg>'
+        );
+      }
+
+      function renderTwoStep() {
+        const prob = state.wpProblem || WP_PRESETS.wp_library;
+        state.wpProblem = prob;
+
+        document.querySelectorAll('[data-wp-preset]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.wpPreset === state.wpId);
+        });
+
+        $('wpTypeBadge').textContent = prob.badge;
+
+        // Render story text with blue (given) & orange (ask) highlights
+        const storyHtml = prob.segments.map(function (seg) {
+          if (seg.kind === 'given') {
+            return '<span class="hl-given">' + escapeHtml(seg.text) + '</span>';
+          }
+          if (seg.kind === 'ask') {
+            return '<span class="hl-ask">' + escapeHtml(seg.text) + '</span>';
+          }
+          return escapeHtml(seg.text);
+        }).join('');
+        $('wpStoryText').innerHTML = storyHtml;
+
+        // Step pill states
+        for (let s = 1; s <= 4; s++) {
+          const btn = $('wpStepBtn' + s);
+          const isActive = s === state.wpStep;
+          const isDone = s < state.wpStep;
+          btn.classList.toggle('active', isActive);
+          btn.classList.toggle('done-step', isDone);
+          btn.setAttribute('aria-pressed', String(isActive));
+        }
+
+        // Render stage content
+        const stage = $('wpStageBox');
+        if (state.wpStep === 1) {
+          stage.innerHTML =
+            '<h2 class="step-stage-title">ขั้นที่ ① ทำความเข้าใจโจทย์ — แยกสิ่งที่รู้แล้วกับสิ่งที่ต้องหา</h2>' +
+            '<div class="understand-grid">' +
+              '<div class="u-card given">' +
+                '<h3>🔵 สิ่งที่โจทย์กำหนด (สีฟ้า)</h3>' +
+                '<ul>' + prob.givenList.map(function (item) { return '<li>' + escapeHtml(item) + '</li>'; }).join('') + '</ul>' +
+              '</div>' +
+              '<div class="u-card ask">' +
+                '<h3>🟠 สิ่งที่โจทย์ถาม (สีส้ม)</h3>' +
+                '<ul><li>' + escapeHtml(prob.askText) + '</li></ul>' +
+              '</div>' +
+            '</div>';
+        } else if (state.wpStep === 2) {
+          stage.innerHTML =
+            '<h2 class="step-stage-title">ขั้นที่ ② วางแผน — วาดบาร์โมเดลและเขียนประโยคสัญลักษณ์ 2 ขั้นตอน</h2>' +
+            '<div class="bar-svg-wrap">' + renderTwoStepBarModelSvg(prob, false) + '</div>' +
+            '<div class="sentence-box">' +
+              '<span class="sentence-label">ประโยคสัญลักษณ์ 2 ขั้นตอน (ใส่วงเล็บล้อมขั้นที่ 1 ให้ชัดเจน):</span>' +
+              '<div class="sentence-expr">' + escapeHtml(prob.sentence) + '</div>' +
+            '</div>';
+        } else if (state.wpStep === 3) {
+          stage.innerHTML =
+            '<h2 class="step-stage-title">ขั้นที่ ③ ลงมือทำ — คำนวณขั้นที่ 1 แล้วต่อยอดขั้นที่ 2</h2>' +
+            '<div class="bar-svg-wrap">' + renderTwoStepBarModelSvg(prob, true) + '</div>' +
+            '<div class="calc-two-grid">' +
+              '<div class="calc-step-card s1">' +
+                '<div class="calc-step-head">ขั้นที่ 1 (ในวงเล็บ)</div>' +
+                '<div class="calc-step-note">' + escapeHtml(prob.step1Label) + '</div>' +
+                '<div class="calc-step-math">' + escapeHtml(prob.step1Math) + '</div>' +
+              '</div>' +
+              '<div class="calc-step-card s2">' +
+                '<div class="calc-step-head">ขั้นที่ 2 (หาคำตอบสุดท้าย)</div>' +
+                '<div class="calc-step-note">' + escapeHtml(prob.step2Label) + '</div>' +
+                '<div class="calc-step-math">' + escapeHtml(prob.step2Math) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="answer-banner">✅ ตอบ: ' + fmt(prob.finalAnswer) + ' ' + escapeHtml(prob.unit) + '</div>';
+        } else {
+          stage.innerHTML =
+            '<h2 class="step-stage-title">ขั้นที่ ④ ตรวจความสมเหตุสมผลของคำตอบ</h2>' +
+            '<div class="check-card">' +
+              '<span class="check-verdict">✓ คำตอบ ' + fmt(prob.finalAnswer) + ' ' + escapeHtml(prob.unit) + ' สมเหตุสมผล</span>' +
+              '<p class="check-line"><strong>1. เช็กด้วยการประมาณค่า:</strong> ' + escapeHtml(prob.checkEstimate) + '</p>' +
+              '<p class="check-line"><strong>2. เช็กด้วยการคิดย้อนกลับ:</strong> ' + escapeHtml(prob.checkInverse) + '</p>' +
+            '</div>';
+        }
+
+        $('btnWpPrev').disabled = state.wpStep <= 1;
+        $('btnWpNext').disabled = state.wpStep >= 4;
+        $('btnWpReset').disabled = state.wpStep <= 1;
+      }
+
+      // ─── MODE 3 ENGINE: NON-COMPETITIVE PRACTICE ───────────────────────────
+      function buildFirstOpQuestion() {
+        const templates = [
+          function () {
+            const a = randInt(15, 60), b = randInt(4, 15), c = randInt(2, 8);
+            const expr = a + ' + ' + b + ' × ' + c;
+            const correct = b + ' × ' + c;
+            return {
+              kind: 'first_op',
+              kindLabel: 'เลือกขั้นที่ทำก่อน (ระคน)',
+              prompt: 'จากโจทย์ระคนนี้ ต้องคำนวณส่วนใดเป็น "ขั้นแรก" ?',
+              heroType: 'expr',
+              heroText: expr,
+              choices: shuffle([correct, a + ' + ' + b, a + ' × ' + c, b + ' + ' + c]),
+              correct: correct,
+              hint: 'ไม่มีวงเล็บ ต้องทำ "คูณ (×)" ก่อน "บวก (+)" เสมอ',
+              okReason: 'ถูกต้อง! ใน ' + expr + ' ไม่มีวงเล็บ จึงต้องทำ ' + correct + ' = ' + fmt(b * c) + ' ก่อน แล้วค่อยนำไปบวกกับ ' + a + ' ได้ ' + fmt(a + b * c),
+              wrongReason: function (chosen) {
+                return 'ยังไม่ใช่นะครับ คุณเลือก "' + chosen + '" — สังเกตว่าโจทย์ไม่มีวงเล็บ กฎลำดับการคำนวณให้ทำคูณ (×) ก่อนบวก (+) ลองเลือกใหม่ได้เลย';
+              },
+              speakText: 'จากโจทย์ ' + expr + ' ต้องคำนวณส่วนใดเป็นขั้นแรก'
+            };
+          },
+          function () {
+            const a = randInt(12, 40), b = randInt(8, 25), c = randInt(2, 7);
+            const expr = '(' + a + ' + ' + b + ') × ' + c;
+            const correct = '(' + a + ' + ' + b + ')';
+            return {
+              kind: 'first_op',
+              kindLabel: 'เลือกขั้นที่ทำก่อน (ระคน)',
+              prompt: 'จากโจทย์ระคนที่มีวงเล็บนี้ ต้องคำนวณส่วนใดเป็น "ขั้นแรก" ?',
+              heroType: 'expr',
+              heroText: expr,
+              choices: shuffle([correct, b + ' × ' + c, a + ' × ' + c, a + ' + ' + c]),
+              correct: correct,
+              hint: 'กฎข้อที่ 1: เมื่อมีวงเล็บ ให้คำนวณในวงเล็บก่อนเสมอ',
+              okReason: 'ยอดเยี่ยม! เพราะ ' + correct + ' อยู่ในวงเล็บ จึงต้องบวกกันได้ ' + fmt(a + b) + ' ก่อน แล้วค่อยคูณ ' + c + ' ได้ ' + fmt((a + b) * c),
+              wrongReason: function (chosen) {
+                return 'ยังไม่ใช่ครับ คุณเลือก "' + chosen + '" — ข้อนี้มีวงเล็บล้อมอยู่ กฎข้อ 1 คือต้องทำในวงเล็บก่อนเสมอ ลองเลือกใหม่อีกครั้งนะ';
+              },
+              speakText: 'จากโจทย์ ' + expr + ' ต้องคำนวณส่วนใดเป็นขั้นแรก'
+            };
+          },
+          function () {
+            const d = randInt(3, 9), q = randInt(4, 12);
+            const dividend = d * q;
+            const a = q + randInt(30, 90);
+            const expr = a + ' − ' + dividend + ' ÷ ' + d;
+            const correct = dividend + ' ÷ ' + d;
+            return {
+              kind: 'first_op',
+              kindLabel: 'เลือกขั้นที่ทำก่อน (ระคน)',
+              prompt: 'จากโจทย์ระคนนี้ ต้องคำนวณส่วนใดเป็น "ขั้นแรก" ?',
+              heroType: 'expr',
+              heroText: expr,
+              choices: shuffle([correct, a + ' − ' + dividend, a + ' ÷ ' + d, dividend + ' − ' + d]),
+              correct: correct,
+              hint: 'ไม่มีวงเล็บ ต้องทำ "หาร (÷)" ก่อน "ลบ (−)" เสมอ',
+              okReason: 'เก่งมาก! ทำการหาร ' + correct + ' = ' + q + ' ก่อน แล้วจึงนำ ' + a + ' − ' + q + ' = ' + fmt(a - q),
+              wrongReason: function (chosen) {
+                return 'ยังไม่ถูกครับ คุณเลือก "' + chosen + '" — จำไว้ว่าเมื่อไม่มีวงเล็บ การหาร (÷) ต้องทำก่อนการลบ (−) ลองเลือกใหม่ได้เลย';
+              },
+              speakText: 'จากโจทย์ ' + expr + ' ต้องคำนวณส่วนใดเป็นขั้นแรก'
+            };
+          },
+          function () {
+            const d = randInt(3, 8), q = randInt(6, 15);
+            const a = d * q;
+            const m = randInt(2, 6);
+            const expr = a + ' ÷ ' + d + ' × ' + m;
+            const correct = a + ' ÷ ' + d;
+            return {
+              kind: 'first_op',
+              kindLabel: 'เลือกขั้นที่ทำก่อน (ระคน)',
+              prompt: 'มีทั้งหารและคูณโดยไม่มีวงเล็บ ต้องทำส่วนใดเป็น "ขั้นแรก" ?',
+              heroType: 'expr',
+              heroText: expr,
+              choices: shuffle([correct, d + ' × ' + m, a + ' × ' + m, a + ' ÷ ' + m]),
+              correct: correct,
+              hint: 'คูณและหารอยู่ระดับเดียวกัน ให้ทำจาก "ซ้ายไปขวา"',
+              okReason: 'ถูกต้อง! คูณและหารมีศักดิ์เท่ากัน จึงทำจากซ้ายไปขวา เริ่มที่ ' + correct + ' = ' + q + ' แล้วคูณ ' + m + ' = ' + fmt(q * m),
+              wrongReason: function (chosen) {
+                return 'ยังไม่ใช่ครับ คุณเลือก "' + chosen + '" — เมื่อมีทั้งหาร (÷) และคูณ (×) ระดับเดียวกัน ต้องทำจากซ้ายไปขวา ลองเลือกตัวที่อยู่ซ้ายสุดนะ';
+              },
+              speakText: 'จากโจทย์ ' + expr + ' มีทั้งหารและคูณโดยไม่มีวงเล็บ ต้องทำส่วนใดเป็นขั้นแรก'
+            };
+          }
+        ];
+        return pick(templates)();
+      }
+
+      function buildMatchSentenceQuestion() {
+        const templates = [
+          function () {
+            const budget = pick([500, 1000, 2000]);
+            const qty = randInt(4, 12);
+            const price = pick([20, 25, 30, 35]);
+            const story = 'แม่มีเงิน ' + fmt(budget) + ' บาท ซื้อสมุด ' + qty + ' เล่ม ราคาเล่มละ ' + price + ' บาท แม่จะเหลือเงินกี่บาท';
+            const correct = fmt(budget) + ' − (' + qty + ' × ' + price + ') = □';
+            const d1 = '(' + fmt(budget) + ' − ' + qty + ') × ' + price + ' = □';
+            const d2 = fmt(budget) + ' + (' + qty + ' × ' + price + ') = □';
+            const d3 = '(' + fmt(budget) + ' ÷ ' + qty + ') − ' + price + ' = □';
+            return {
+              kind: 'match_sentence',
+              kindLabel: 'จับคู่ประโยคสัญลักษณ์ 2 ขั้น',
+              prompt: 'ประโยคสัญลักษณ์ข้อใดตรงกับโจทย์ปัญหานี้ ?',
+              heroType: 'story',
+              heroText: story,
+              choices: shuffle([correct, d1, d2, d3]),
+              correct: correct,
+              hint: 'ขั้น 1 หาเงินที่ซื้อสมุดทั้งหมดด้วย "คูณ" → ขั้น 2 หาเงินเหลือด้วย "ลบออกจากเงินที่มี"',
+              okReason: 'ถูกต้อง! ต้องหาค่าสมุด (' + qty + ' × ' + price + ' = ' + fmt(qty * price) + ' บาท) ก่อน แล้วนำไปลบออกจาก ' + fmt(budget) + ' บาท เหลือ ' + fmt(budget - qty * price) + ' บาท',
+              wrongReason: function (chosen) {
+                return 'ยังไม่ตรงกับความหมายโจทย์ครับ (' + chosen + ') — ลองดูว่าต้องหาค่าสมุดทั้งหมดก่อนด้วย × แล้วค่อยลบออกจากเงินที่มีนะ';
+              },
+              speakText: story + ' ประโยคสัญลักษณ์ข้อใดตรงกับโจทย์ปัญหานี้'
+            };
+          },
+          function () {
+            const a = randInt(120, 260);
+            const b = randInt(80, 180);
+            const perBag = pick([5, 10, 20]);
+            const story = 'ครูมีขนมถุงแรก ' + a + ' ชิ้น และถุงที่สอง ' + b + ' ชิ้น นำมารวมกันแล้วแบ่งใส่ถุง ถุงละ ' + perBag + ' ชิ้นเท่าๆ กัน จะได้กี่ถุง';
+            const correct = '(' + a + ' + ' + b + ') ÷ ' + perBag + ' = □';
+            const d1 = a + ' + (' + b + ' ÷ ' + perBag + ') = □';
+            const d2 = '(' + a + ' − ' + b + ') ÷ ' + perBag + ' = □';
+            const d3 = '(' + a + ' + ' + b + ') × ' + perBag + ' = □';
+            return {
+              kind: 'match_sentence',
+              kindLabel: 'จับคู่ประโยคสัญลักษณ์ 2 ขั้น',
+              prompt: 'ประโยคสัญลักษณ์ข้อใดตรงกับโจทย์ปัญหานี้ ?',
+              heroType: 'story',
+              heroText: story,
+              choices: shuffle([correct, d1, d2, d3]),
+              correct: correct,
+              hint: 'คำว่า "นำมารวมกัน" คือ บวกในวงเล็บก่อน แล้ว "แบ่งเท่าๆ กัน" คือ หาร',
+              okReason: 'ยอดเยี่ยม! ต้องรวมขนมทั้งสองถุงก่อนด้วยวงเล็บ (' + a + ' + ' + b + ') แล้วจึงหารด้วย ' + perBag + ' ชิ้นต่อถุง',
+              wrongReason: function (chosen) {
+                return 'ยังไม่ตรงครับ (' + chosen + ') — สังเกตว่าต้อง "รวมกันก่อน" (ใส่วงเล็บ +) แล้วจึง "แบ่งเท่าๆ กัน" (÷) ลองเลือกใหม่ได้เลย';
+              },
+              speakText: story + ' ประโยคสัญลักษณ์ข้อใดตรงกับโจทย์ปัญหานี้'
+            };
+          },
+          function () {
+            const p1 = randInt(15, 40) * 100;
+            const p2 = randInt(10, 30) * 100;
+            const spend = randInt(5, 12) * 100;
+            const story = 'สมชายออมเงินเดือนแรกได้ ' + fmt(p1) + ' บาท เดือนที่สองได้ ' + fmt(p2) + ' บาท แล้วซื้อรองเท้า ' + fmt(spend) + ' บาท สมชายจะเหลือเงินออมกี่บาท';
+            const correct = '(' + fmt(p1) + ' + ' + fmt(p2) + ') − ' + fmt(spend) + ' = □';
+            const d1 = fmt(p1) + ' − (' + fmt(p2) + ' + ' + fmt(spend) + ') = □';
+            const d2 = '(' + fmt(p1) + ' + ' + fmt(p2) + ') + ' + fmt(spend) + ' = □';
+            const d3 = '(' + fmt(p1) + ' × ' + fmt(p2) + ') − ' + fmt(spend) + ' = □';
+            return {
+              kind: 'match_sentence',
+              kindLabel: 'จับคู่ประโยคสัญลักษณ์ 2 ขั้น',
+              prompt: 'ประโยคสัญลักษณ์ข้อใดตรงกับโจทย์ปัญหานี้ ?',
+              heroType: 'story',
+              heroText: story,
+              choices: shuffle([correct, d1, d2, d3]),
+              correct: correct,
+              hint: 'ขั้น 1 รวมเงินออมทั้งสองเดือน (+) → ขั้น 2 ซื้อของออกไป (−)',
+              okReason: 'ถูกต้อง! รวมเงินออมสองเดือน (' + fmt(p1) + ' + ' + fmt(p2) + ') ก่อน แล้วลบค่ารองเท้า ' + fmt(spend) + ' บาท เหลือ ' + fmt(p1 + p2 - spend) + ' บาท',
+              wrongReason: function (chosen) {
+                return 'ยังไม่ถูกครับ (' + chosen + ') — ต้องรวมเงินออม 2 เดือนด้วยเครื่องหมาย + ก่อน แล้วค่อยหักค่ารองเท้าออกด้วย − ลองเลือกใหม่อีกครั้งนะ';
+              },
+              speakText: story + ' ประโยคสัญลักษณ์ข้อใดตรงกับโจทย์ปัญหานี้'
+            };
+          }
+        ];
+        return pick(templates)();
+      }
+
+      function buildNewPracticeQuestion() {
+        stopSpeech();
+        let kind = state.practiceFilter;
+        if (kind === 'mixed') {
+          kind = (state.practiceNumber % 2 === 1) ? 'first_op' : 'match_sentence';
+        }
+        state.practiceQuestion = kind === 'first_op' ? buildFirstOpQuestion() : buildMatchSentenceQuestion();
+        state.practiceSolved = false;
+        state.practiceHintOpen = false;
+        state.practiceAttempts = 0;
+        renderPractice();
+      }
+
+      function renderPractice() {
+        const q = state.practiceQuestion;
+        if (!q) {
+          buildNewPracticeQuestion();
+          return;
+        }
+
+        document.querySelectorAll('[data-practice-filter]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.practiceFilter === state.practiceFilter);
+        });
+
+        $('practiceBadge').textContent = 'ข้อฝึกที่ ' + state.practiceNumber;
+        $('practiceKindBadge').textContent = q.kindLabel;
+        $('practicePrompt').textContent = q.prompt;
+
+        if (q.heroType === 'expr') {
+          $('practiceVisual').innerHTML = '<div class="practice-expr-hero">' + escapeHtml(q.heroText) + '</div>';
+        } else {
+          $('practiceVisual').innerHTML = '<div class="practice-story-hero">' + escapeHtml(q.heroText) + '</div>';
+        }
+
+        $('practiceChoices').innerHTML = q.choices.map(function (choice, idx) {
+          return '<button type="button" class="choice-btn" data-choice-idx="' + idx + '">' + escapeHtml(choice) + '</button>';
+        }).join('');
+
+        $('practiceHint').textContent = '💡 คำใบ้: ' + q.hint;
+        $('practiceHint').classList.toggle('hidden', !state.practiceHintOpen);
+
+        const fb = $('practiceFeedback');
+        if (!state.practiceSolved) {
+          fb.className = 'feedback-box';
+          fb.textContent = 'เลือกคำตอบได้เลย — หากยังไม่ถูก ระบบจะอธิบายเหตุผลและให้ลองใหม่ได้ทันที';
+        }
+        $('btnNextPractice').disabled = !state.practiceSolved;
+      }
+
+      function handleChoiceClick(idx, btnEl) {
+        const q = state.practiceQuestion;
+        if (!q || state.practiceSolved) return;
+        stopSpeech();
+        state.practiceAttempts += 1;
+        const chosen = q.choices[idx];
+        const fb = $('practiceFeedback');
+
+        if (chosen === q.correct) {
+          state.practiceSolved = true;
+          btnEl.classList.add('correct');
+          fb.className = 'feedback-box ok';
+          fb.textContent = '✅ ' + q.okReason;
+          $('btnNextPractice').disabled = false;
+        } else {
+          btnEl.classList.add('try-again');
+          fb.className = 'feedback-box guide';
+          fb.textContent = '💡 ' + q.wrongReason(chosen);
+        }
+      }
+
+      // ─── MODE SWITCHING ────────────────────────────────────────────────────
+      function setMode(nextMode) {
+        if (nextMode !== 'learn' && nextMode !== 'twostep' && nextMode !== 'practice') return;
+        stopSpeech();
+        state.mode = nextMode;
+
+        document.querySelectorAll('.mode-tab[data-mode]').forEach(function (btn) {
+          const active = btn.dataset.mode === nextMode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        $('panelLearn').classList.toggle('hidden', nextMode !== 'learn');
+        $('panelTwoStep').classList.toggle('hidden', nextMode !== 'twostep');
+        $('panelPractice').classList.toggle('hidden', nextMode !== 'practice');
+
+        if (nextMode === 'learn') renderOrderOps();
+        else if (nextMode === 'twostep') renderTwoStep();
+        else if (nextMode === 'practice') {
+          if (!state.practiceQuestion) buildNewPracticeQuestion();
+          else renderPractice();
+        }
+      }
+
+      // ─── EVENT WIRING ──────────────────────────────────────────────────────
+      $('btnBack').addEventListener('click', function () {
+        stopSpeech();
+        if (window.KAMPAI && typeof window.KAMPAI.goHome === 'function') {
+          window.KAMPAI.goHome();
+        } else {
+          window.location.href = '/educational-hub';
+        }
+      });
+
+      $('btnFullscreen').addEventListener('click', function () {
+        if (!document.fullscreenElement) {
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          }
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(function () {});
+        }
+      });
+
+      document.querySelectorAll('.mode-tab[data-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMode(btn.dataset.mode);
+        });
+      });
+
+      // Mode 1 events
+      function selectOpsPreset(presetId) {
+        const preset = OPS_PRESETS[presetId];
+        if (!preset) return;
+        stopSpeech();
+        state.opsPresetId = preset.id;
+        state.opsTokens = preset.tokens.slice();
+        state.opsStep = 0;
+        renderOrderOps();
+      }
+
+      document.querySelectorAll('[data-ops-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectOpsPreset(btn.dataset.opsPreset);
+        });
+      });
+
+      $('opsFunnelStage').addEventListener('click', function (e) {
+        const jumpBtn = e.target.closest('[data-jump-preset]');
+        if (jumpBtn) selectOpsPreset(jumpBtn.dataset.jumpPreset);
+      });
+
+      $('btnOpsRandom').addEventListener('click', function () {
+        stopSpeech();
+        state.opsPresetId = 'random';
+        state.opsTokens = generateRandomOrderOps();
+        state.opsStep = 0;
+        renderOrderOps();
+      });
+
+      $('btnOpsNext').addEventListener('click', function () {
+        stopSpeech();
+        const trace = buildOrderOpsTrace(state.opsTokens);
+        if (state.opsStep < trace.steps.length) {
+          state.opsStep += 1;
+          renderOrderOps();
+        }
+      });
+
+      $('btnOpsPrev').addEventListener('click', function () {
+        stopSpeech();
+        if (state.opsStep > 0) {
+          state.opsStep -= 1;
+          renderOrderOps();
+        }
+      });
+
+      $('btnOpsReset').addEventListener('click', function () {
+        stopSpeech();
+        state.opsStep = 0;
+        renderOrderOps();
+      });
+
+      $('btnOpsShowAll').addEventListener('click', function () {
+        stopSpeech();
+        const trace = buildOrderOpsTrace(state.opsTokens);
+        state.opsStep = trace.steps.length;
+        renderOrderOps();
+      });
+
+      $('btnSpeakOps').addEventListener('click', function () {
+        const text = $('opsExplainMain').textContent + ' ' + $('opsExplainSub').textContent;
+        speakThai(text);
+      });
+
+      $('btnStopOps').addEventListener('click', stopSpeech);
+
+      // Mode 2 events
+      document.querySelectorAll('[data-wp-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const id = btn.dataset.wpPreset;
+          if (!WP_PRESETS[id]) return;
+          stopSpeech();
+          state.wpId = id;
+          state.wpProblem = WP_PRESETS[id];
+          state.wpStep = 1;
+          renderTwoStep();
+        });
+      });
+
+      $('btnTwoStepRandom').addEventListener('click', function () {
+        stopSpeech();
+        const p = generateRandomTwoStepProblem();
+        state.wpId = 'random';
+        state.wpProblem = p;
+        state.wpStep = 1;
+        renderTwoStep();
+      });
+
+      document.querySelectorAll('[data-wp-step]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech();
+          state.wpStep = Number(btn.dataset.wpStep) || 1;
+          renderTwoStep();
+        });
+      });
+
+      $('btnWpPrev').addEventListener('click', function () {
+        stopSpeech();
+        if (state.wpStep > 1) {
+          state.wpStep -= 1;
+          renderTwoStep();
+        }
+      });
+
+      $('btnWpNext').addEventListener('click', function () {
+        stopSpeech();
+        if (state.wpStep < 4) {
+          state.wpStep += 1;
+          renderTwoStep();
+        }
+      });
+
+      $('btnWpReset').addEventListener('click', function () {
+        stopSpeech();
+        state.wpStep = 1;
+        renderTwoStep();
+      });
+
+      $('btnSpeakWp').addEventListener('click', function () {
+        const prob = state.wpProblem || WP_PRESETS.wp_library;
+        const storyText = prob.segments.map(function (s) { return s.text; }).join('');
+        let detail = '';
+        if (state.wpStep === 1) {
+          detail = 'ขั้นที่ 1 ทำความเข้าใจโจทย์ สิ่งที่โจทย์กำหนดคือ ' + prob.givenList.join(' และ ') + ' สิ่งที่โจทย์ถามคือ ' + prob.askText;
+        } else if (state.wpStep === 2) {
+          detail = 'ขั้นที่ 2 วางแผน ประโยคสัญลักษณ์คือ ' + prob.sentence;
+        } else if (state.wpStep === 3) {
+          detail = 'ขั้นที่ 3 คำนวณ ขั้นที่ 1 ' + prob.step1Label + ' ' + prob.step1Math + ' ขั้นที่ 2 ' + prob.step2Label + ' ' + prob.step2Math + ' คำตอบคือ ' + fmt(prob.finalAnswer) + ' ' + prob.unit;
+        } else {
+          detail = 'ขั้นที่ 4 ตรวจความสมเหตุสมผล ' + prob.checkEstimate + ' และ ' + prob.checkInverse;
+        }
+        speakThai(storyText + ' ' + detail);
+      });
+
+      $('btnStopWp').addEventListener('click', stopSpeech);
+
+      // Mode 3 events
+      document.querySelectorAll('[data-practice-filter]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.practiceFilter = btn.dataset.practiceFilter;
+          state.practiceNumber = 1;
+          buildNewPracticeQuestion();
+        });
+      });
+
+      $('btnNewPractice').addEventListener('click', function () {
+        state.practiceNumber += 1;
+        buildNewPracticeQuestion();
+      });
+
+      $('btnNextPractice').addEventListener('click', function () {
+        state.practiceNumber += 1;
+        buildNewPracticeQuestion();
+      });
+
+      $('btnToggleHint').addEventListener('click', function () {
+        state.practiceHintOpen = !state.practiceHintOpen;
+        $('practiceHint').classList.toggle('hidden', !state.practiceHintOpen);
+      });
+
+      $('practiceChoices').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-choice-idx]');
+        if (btn) handleChoiceClick(Number(btn.dataset.choiceIdx), btn);
+      });
+
+      $('btnSpeakPractice').addEventListener('click', function () {
+        const q = state.practiceQuestion;
+        if (!q) return;
+        const fbText = $('practiceFeedback').textContent.replace(/^[✅💡]\s*/, '');
+        const text = state.practiceSolved ? fbText : q.speakText;
+        speakThai(text);
+      });
+
+      $('btnStopPractice').addEventListener('click', stopSpeech);
+
+      // Lifecycle cancellation (MEDIA.md)
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) stopSpeech();
+      });
+      window.addEventListener('pagehide', stopSpeech);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') stopSpeech();
+      });
+
+      // Read-only QA inspection hook (MEDIA.md)
+      window.getState = function () {
+        const trace = buildOrderOpsTrace(state.opsTokens);
+        const prob = state.wpProblem || WP_PRESETS.wp_library;
+        const activeStepObj = state.opsStep < trace.steps.length ? trace.steps[state.opsStep] : null;
+        return Object.freeze({
+          slug: MEDIA_SLUG,
+          mode: state.mode,
+          orderOps: Object.freeze({
+            presetId: state.opsPresetId,
+            expression: trace.initialExpr,
+            step: state.opsStep,
+            totalSteps: trace.steps.length,
+            completed: state.opsStep >= trace.steps.length,
+            currentHighlight: activeStepObj ? activeStepObj.subExpr : null,
+            currentRule: activeStepObj ? activeStepObj.ruleKey : null,
+            answer: trace.answer
+          }),
+          twoStep: Object.freeze({
+            problemId: prob.id,
+            step: state.wpStep,
+            totalSteps: 4,
+            sentence: prob.sentence,
+            step1Result: prob.step1Result,
+            finalAnswer: prob.finalAnswer,
+            unit: prob.unit
+          }),
+          practice: Object.freeze({
+            filter: state.practiceFilter,
+            number: state.practiceNumber,
+            kind: state.practiceQuestion ? state.practiceQuestion.kind : null,
+            solved: state.practiceSolved,
+            attempts: state.practiceAttempts
+          }),
+          speaking: state.speaking,
+          ttsSupported: isSpeechSupported(),
+          speechCancelledCount: state.speechCancelledCount
+        });
+      };
+
+      // Boot
+      state.wpProblem = WP_PRESETS.wp_library;
+      updateSpeechBadges();
+      renderOrderOps();
+      renderTwoStep();
+    })();
+  </script>
 </body>
 </html>
