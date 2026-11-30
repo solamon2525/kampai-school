@@ -972,3 +972,77 @@ test('WordProblemP4Worksheet renders calculation funnel, 4-step word scaffold, a
   assert.match(htmlCreate, /class="[^"]*cp-eq[^"]*"/);
   assert.match(htmlCreate, /class="[^"]*cp-story-lines[^"]*"/);
 });
+
+test('WordProblemP4Worksheet pairs Thai item classifiers accurately across 100 word_2step items and keeps create_mul_sub answers positive', () => {
+  const { api } = loadWordProblemP4WorksheetContext();
+  let seed = 4202569;
+  const detRng = {
+    randomInt(min, max) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return min + (seed % (max - min + 1));
+    },
+  };
+
+  const expectedClassifiers = [
+    { templateId: 'budget_remaining_buy', item: 'สมุดกราฟ', unit: 'เล่ม' },
+    { templateId: 'budget_remaining_buy', item: 'แฟ้มเอกสาร', unit: 'อัน' },
+    { templateId: 'budget_remaining_buy', item: 'ปากกาเจล', unit: 'ด้าม' },
+    { templateId: 'budget_remaining_buy', item: 'ยางลบ', unit: 'ก้อน' },
+    { templateId: 'market_buy_change', item: 'เสื้อนักเรียน', unit: 'ตัว' },
+    { templateId: 'market_buy_change', item: 'รองเท้านักเรียน', unit: 'คู่' },
+    { templateId: 'market_buy_change', item: 'กระเป๋านักเรียน', unit: 'ใบ' },
+    { templateId: 'market_buy_change', item: 'ชุดพละ', unit: 'ชุด' },
+    { templateId: 'market_buy_change', item: 'ผ้าห่ม', unit: 'ผืน' },
+  ];
+
+  const usedWord = new Set();
+  let marketCount = 0;
+  let budgetCount = 0;
+
+  for (let i = 0; i < 100; i++) {
+    const p = api.generateTwoStepWordProblem(detRng, usedWord);
+    assert.equal(p.kind, 'word_2step');
+
+    if (p.templateId === 'market_buy_change') {
+      marketCount++;
+      const matched = expectedClassifiers.filter((c) => c.templateId === 'market_buy_change' && p.story.includes(c.item));
+      assert.equal(matched.length, 1, `Expected exactly one known market item in story: ${p.story}`);
+      const { item, unit } = matched[0];
+      assert.match(
+        p.story,
+        new RegExp(`${item} \\d+ ${unit} ราคา${unit}ละ`),
+        `Mismatched Thai classifier for ${item} in market_buy_change: ${p.story}`,
+      );
+    }
+
+    if (p.templateId === 'budget_remaining_buy') {
+      budgetCount++;
+      const matched = expectedClassifiers.filter((c) => c.templateId === 'budget_remaining_buy' && p.story.includes(c.item));
+      assert.equal(matched.length, 1, `Expected exactly one known budget item in story: ${p.story}`);
+      const { item, unit } = matched[0];
+      assert.equal(p.unit, unit, `Expected unit "${unit}" for "${item}", got "${p.unit}"`);
+      assert.match(
+        p.story,
+        new RegExp(`${item}ราคา${unit}ละ \\d+ บาท ได้กี่${unit}$`),
+        `Mismatched Thai classifier for ${item} in budget_remaining_buy: ${p.story}`,
+      );
+    }
+  }
+
+  assert.ok(marketCount >= 1, `Expected market_buy_change to appear in 100 items, got ${marketCount}`);
+  assert.ok(budgetCount >= 1, `Expected budget_remaining_buy to appear in 100 items, got ${budgetCount}`);
+
+  // Also explicitly verify every create_mul_sub draw (including min-bound rng) produces a positive integer answer
+  const minBoundRng = { randomInt: (min) => min };
+  const minCreateMulSub = api.generateProblem('create_problem', { rng: minBoundRng, index: 0 });
+  assert.ok(minCreateMulSub.answer > 0, `Expected positive answer at min bounds, got ${minCreateMulSub.answer}`);
+  assert.equal(api.evaluateOrderOfOps(minCreateMulSub.expr), minCreateMulSub.answer);
+
+  const usedCreateMulSub = new Set();
+  for (let i = 0; i < 30; i++) {
+    const p = api.generateProblem('create_problem', { rng: detRng, usedKeys: usedCreateMulSub, index: i * 5 });
+    assert.ok(Number.isInteger(p.answer) && p.answer > 0, `Expected positive integer answer, got ${p.answer}`);
+    assert.ok(p.step1Result > p.answer, `Expected step1Result (${p.step1Result}) > answer (${p.answer}) for ${p.expr}`);
+    assert.equal(api.evaluateOrderOfOps(p.expr), p.answer);
+  }
+});

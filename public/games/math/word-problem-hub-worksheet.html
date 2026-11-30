@@ -1423,14 +1423,20 @@
         id: 'market_buy_change',
         build(randInt) {
           const buyer = pick(THAI_ADULTS, randInt);
-          const item = pick(['เสื้อนักเรียน', 'รองเท้านักเรียน', 'กระเป๋านักเรียน', 'ชุดพละ', 'ผ้าห่ม'], randInt);
+          const chosen = pick([
+            { item: 'เสื้อนักเรียน', unit: 'ตัว' },
+            { item: 'รองเท้านักเรียน', unit: 'คู่' },
+            { item: 'กระเป๋านักเรียน', unit: 'ใบ' },
+            { item: 'ชุดพละ', unit: 'ชุด' },
+            { item: 'ผ้าห่ม', unit: 'ผืน' },
+          ], randInt);
           const qty = randInt(3, 8);
           const price = randInt(14, 38) * 10;
           const totalCost = price * qty;
           const paid = (Math.ceil((totalCost + 100) / 500) * 500);
           const ans = paid - totalCost;
           return {
-            story: buyer + 'ซื้อ' + item + ' ' + qty + ' ชุด ราคาชุดละ ' + fmt(price) + ' บาท จ่ายเงิน ' + fmt(paid) + ' บาท จะได้รับเงินทอนกี่บาท',
+            story: buyer + 'ซื้อ' + chosen.item + ' ' + qty + ' ' + chosen.unit + ' ราคา' + chosen.unit + 'ละ ' + fmt(price) + ' บาท จ่ายเงิน ' + fmt(paid) + ' บาท จะได้รับเงินทอนกี่บาท',
             expr: fmt(paid) + ' − (' + fmt(price) + ' × ' + qty + ')',
             step1Expr: fmt(price) + ' × ' + qty,
             step1Result: totalCost,
@@ -1566,23 +1572,27 @@
         build(randInt) {
           const kid = pick(THAI_KIDS, randInt);
           const firstItem = pick(['กระเป๋าผ้า', 'กล่องดินสอ', 'ขวดน้ำพกพา', 'ร่มพับ'], randInt);
-          const unitItem = pick(['สมุดกราฟ', 'แฟ้มเอกสาร', 'ปากกาเจล', 'ยางลบ'], randInt);
-          const unitName = pick(['เล่ม', 'อัน', 'ด้าม', 'ก้อน'], randInt);
+          const chosen = pick([
+            { item: 'สมุดกราฟ', unit: 'เล่ม' },
+            { item: 'แฟ้มเอกสาร', unit: 'อัน' },
+            { item: 'ปากกาเจล', unit: 'ด้าม' },
+            { item: 'ยางลบ', unit: 'ก้อน' },
+          ], randInt);
           const unitPrice = randInt(12, 35);
           const count = randInt(6, 18);
           const remain = unitPrice * count;
           const firstCost = randInt(12, 35) * 10;
           const budget = firstCost + remain;
           return {
-            story: kid + 'มีเงิน ' + fmt(budget) + ' บาท ซื้อ' + firstItem + 'ไป ' + fmt(firstCost) + ' บาท เงินที่เหลือนำไปซื้อ' + unitItem + 'ราคา' + unitName + 'ละ ' + unitPrice + ' บาท ได้กี่' + unitName,
+            story: kid + 'มีเงิน ' + fmt(budget) + ' บาท ซื้อ' + firstItem + 'ไป ' + fmt(firstCost) + ' บาท เงินที่เหลือนำไปซื้อ' + chosen.item + 'ราคา' + chosen.unit + 'ละ ' + unitPrice + ' บาท ได้กี่' + chosen.unit,
             expr: '(' + fmt(budget) + ' − ' + fmt(firstCost) + ') ÷ ' + unitPrice,
             step1Expr: fmt(budget) + ' − ' + fmt(firstCost),
             step1Result: remain,
             step1Text: fmt(budget) + ' − ' + fmt(firstCost) + ' = ' + fmt(remain) + ' บาท (เงินที่เหลือ)',
             step2Expr: fmt(remain) + ' ÷ ' + unitPrice,
-            step2Text: fmt(remain) + ' ÷ ' + unitPrice + ' = ' + fmt(count) + ' ' + unitName,
+            step2Text: fmt(remain) + ' ÷ ' + unitPrice + ' = ' + fmt(count) + ' ' + chosen.unit,
             answer: count,
-            unit: unitName,
+            unit: chosen.unit,
           };
         },
       },
@@ -1813,10 +1823,11 @@
       {
         id: 'create_mul_sub',
         build(randInt) {
-          const price = randInt(12, 48) * 10;
+          const price = randInt(20, 48) * 10;
           const qty = randInt(3, 8);
           const step1 = price * qty;
-          const sub = randInt(4, Math.max(5, Math.floor((step1 - 100) / 100))) * 100;
+          const maxSubHundred = Math.max(2, Math.floor((step1 - 100) / 100));
+          const sub = randInt(Math.min(2, maxSubHundred), maxSubHundred) * 100;
           const ans = step1 - sub;
           const item = pick(['เสื้อกีฬา', 'กระเป๋าเป้', 'รองเท้าผ้าใบ', 'ชุดนักเรียน'], randInt);
           const person = pick(THAI_ADULTS, randInt);
