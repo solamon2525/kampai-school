@@ -134,6 +134,7 @@ test('WORKSHEET_KEY_PATHS entries all resolve to existing files on disk', () => 
   assert.equal(keyPaths['rounding'], '/games/math/rounding-worksheet.html');
   assert.equal(keyPaths['add-sub-p4'], '/games/math/add-sub-p4-worksheet.html');
   assert.equal(keyPaths['math-word-problem-p4'], '/games/math/word-problem-hub-worksheet.html');
+  assert.equal(keyPaths['math/math-fraction-hub'], '/games/math/math-fraction-hub-worksheet.html');
 
   const missing = Object.entries(keyPaths)
     .filter(([, p]) => !fs.existsSync(publicUrlToDiskPath(p)))
@@ -1045,4 +1046,326 @@ test('WordProblemP4Worksheet pairs Thai item classifiers accurately across 100 w
     assert.ok(p.step1Result > p.answer, `Expected step1Result (${p.step1Result}) > answer (${p.answer}) for ${p.expr}`);
     assert.equal(api.evaluateOrderOfOps(p.expr), p.answer);
   }
+});
+
+function loadFractionHubWorksheetContext() {
+  const htmlPath = path.join(MATH_DIR, 'math-fraction-hub-worksheet.html');
+  assert.ok(fs.existsSync(htmlPath), `Missing worksheet file: ${htmlPath}`);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const scriptMatches = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  const inlineScript = scriptMatches
+    .map((m) => m[1])
+    .find((code) => code.includes('__FRACTION_HUB_TEST__'));
+  assert.ok(inlineScript, 'Could not find inline script exporting __FRACTION_HUB_TEST__');
+
+  const elements = new Map();
+  const makeEl = (id, defaults = {}) => {
+    const el = {
+      id,
+      value: defaults.value ?? '',
+      innerHTML: '',
+      textContent: '',
+      hidden: false,
+      disabled: false,
+      dataset: { ...(defaults.dataset || {}) },
+      classList: {
+        add() {},
+        remove() {},
+        toggle() {},
+      },
+      querySelector() { return null; },
+      onclick: null,
+      onchange: null,
+      oninput: null,
+    };
+    elements.set(id, el);
+    return el;
+  };
+  makeEl('selStyle', { value: 'standard' });
+  makeEl('selPageCount', { value: '1' });
+  makeEl('selLevel', { value: 'mid' });
+  makeEl('selTopic', { value: 'mixed' });
+  makeEl('selCount', { value: '6', dataset: { standardCount: '6' } });
+  makeEl('inpSchool', { value: 'โรงเรียนบ้านคำไผ่' });
+  makeEl('selTeacher', { value: '' });
+  makeEl('btnRandom');
+  makeEl('answerStepLabel');
+  makeEl('btnAnswerPrev');
+  makeEl('btnAnswerNext');
+  makeEl('btnAnswers');
+  makeEl('btnPrint');
+  makeEl('pages');
+
+  const sandbox = {
+    console: { log() {}, warn() {}, error: console.error },
+    Math,
+    Date,
+    Number,
+    String,
+    Array,
+    Object,
+    Set,
+    Map,
+    Error,
+    RangeError,
+    URLSearchParams,
+    encodeURIComponent,
+    location: { origin: 'http://localhost', href: 'http://localhost/games/math/math-fraction-hub-worksheet.html', search: '' },
+    document: {
+      getElementById: (id) => elements.get(id) || null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      body: { classList: { add() {}, remove() {}, toggle() {} } },
+    },
+    KampaiWorksheet: {
+      loadTeachers: () => Promise.resolve([]),
+      loadSetsModule: () => Promise.reject(new Error('offline unit test')),
+      printA4: () => {},
+    },
+    KampaiQR: {
+      toDataUrl: () => 'data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E',
+    },
+  };
+  sandbox.window = sandbox;
+
+  vm.runInNewContext(inlineScript, sandbox, { filename: 'math-fraction-hub-worksheet.html' });
+  assert.ok(sandbox.window.__FRACTION_HUB_TEST__, 'window.__FRACTION_HUB_TEST__ must be exported');
+  return { api: sandbox.window.__FRACTION_HUB_TEST__, elements, render: sandbox.window.render, html };
+}
+
+test('math-fraction-hub-worksheet.html has Grade 4 fraction indicators and standalone A4 assets', () => {
+  const htmlPath = path.join(MATH_DIR, 'math-fraction-hub-worksheet.html');
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.match(html, /worksheet-source-media"\s+content="\/games\/math\/math-fraction-hub\/index\.html"/);
+  assert.match(html, /ค 1\.1 ป\.4\/3/);
+  assert.match(html, /ค 1\.1 ป\.4\/4/);
+  assert.match(html, /ค 1\.1 ป\.4\/13/);
+  assert.match(html, /ค 1\.1 ป\.4\/14/);
+  assert.match(html, /worksheet-modes\.js\?v=2\.0\.0/);
+  assert.match(html, /worksheet-runtime\.js\?v=2\.0\.0/);
+});
+
+test('FractionHub __FRACTION_HUB_TEST__ exports frozen API with exact simplify, toMixed, and solveFractionAddSub', () => {
+  const { api } = loadFractionHubWorksheetContext();
+  assert.equal(Object.isFrozen(api), true);
+  assert.equal(typeof api.simplifyFraction, 'function');
+  assert.equal(typeof api.toMixed, 'function');
+  assert.equal(typeof api.makeMultiplePair, 'function');
+  assert.equal(typeof api.solveFractionAddSub, 'function');
+  assert.equal(typeof api.generateProblem, 'function');
+
+  assert.deepEqual({ ...api.simplifyFraction(6, 8) }, { num: 3, den: 4, gcd: 2 });
+  assert.deepEqual({ ...api.simplifyFraction(0, 5) }, { num: 0, den: 1, gcd: 5 });
+  assert.deepEqual({ ...api.toMixed(5, 4) }, { whole: 1, num: 1, den: 4 });
+  assert.deepEqual({ ...api.toMixed(9, 6) }, { whole: 1, num: 1, den: 2 });
+  assert.deepEqual({ ...api.toMixed(8, 4) }, { whole: 2, num: 0, den: 1 });
+
+  // Exact brief assertions
+  assert.deepEqual(
+    { ...api.solveFractionAddSub({ w1: 0, n1: 1, d1: 2, w2: 0, n2: 3, d2: 4, op: '+' }) },
+    { whole: 1, num: 1, den: 4 },
+  );
+  assert.deepEqual(
+    { ...api.solveFractionAddSub({ w1: 2, n1: 1, d1: 3, w2: 0, n2: 5, d2: 6, op: '-' }) },
+    { whole: 1, num: 1, den: 2 },
+  );
+  assert.deepEqual(
+    { ...api.solveFractionAddSub({ w1: 1, n1: 3, d1: 4, w2: 1, n2: 1, d2: 4, op: '+' }) },
+    { whole: 3, num: 0, den: 1 },
+  );
+  assert.deepEqual(
+    { ...api.solveFractionAddSub({ w1: 3, n1: 1, d1: 4, w2: 1, n2: 5, d2: 8, op: '-' }) },
+    { whole: 1, num: 5, den: 8 },
+  );
+  assert.throws(
+    () => api.solveFractionAddSub({ w1: 0, n1: 1, d1: 4, w2: 0, n2: 3, d2: 4, op: '-' }),
+    /ติดลบ|negative/i,
+  );
+});
+
+test('FractionHub makeMultiplePair strictly satisfies max(d1,d2) % min(d1,d2) === 0 && d1 !== d2 across levels', () => {
+  const { api } = loadFractionHubWorksheetContext();
+  let seed = 1102569;
+  const detRng = {
+    randomInt(min, max) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return min + ((seed >>> 16) % (max - min + 1));
+    },
+  };
+
+  for (const level of ['easy', 'mid', 'hard']) {
+    let sawSmallFirst = false;
+    let sawLargeFirst = false;
+    for (let i = 0; i < 30; i++) {
+      const pair = api.makeMultiplePair(level, { rng: detRng });
+      assert.notEqual(pair.d1, pair.d2, `denominators must differ in ${level}: ${pair.d1}, ${pair.d2}`);
+      const hi = Math.max(pair.d1, pair.d2);
+      const lo = Math.min(pair.d1, pair.d2);
+      assert.equal(hi % lo, 0, `max(${pair.d1},${pair.d2}) must be a multiple of min`);
+      assert.equal(pair.smallDen, lo);
+      assert.equal(pair.largeDen, hi);
+      assert.equal(pair.factor, hi / lo);
+      assert.ok(pair.factor >= 2);
+      if (pair.d1 < pair.d2) sawSmallFirst = true;
+      if (pair.d1 > pair.d2) sawLargeFirst = true;
+    }
+    assert.ok(sawSmallFirst && sawLargeFirst, `expected both d1 < d2 and d1 > d2 orderings in ${level}`);
+  }
+});
+
+test('FractionHub generateProblem validates compare_mult, order_mult, add_mult, sub_mult, word_frac, and preserved topics', () => {
+  const { api } = loadFractionHubWorksheetContext();
+  let seed = 3302569;
+  const detRng = {
+    randomInt(min, max) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return min + ((seed >>> 16) % (max - min + 1));
+    },
+  };
+
+  const assertMultPair = (d1, d2, label) => {
+    assert.notEqual(d1, d2, `${label}: d1 and d2 must differ (${d1}, ${d2})`);
+    assert.equal(Math.max(d1, d2) % Math.min(d1, d2), 0, `${label}: max must be multiple of min (${d1}, ${d2})`);
+  };
+
+  // compare_mult
+  const usedCmp = new Set();
+  const seenSymbols = new Set();
+  for (let i = 0; i < 30; i++) {
+    const p = api.generateProblem('compare_mult', { level: 'mid', rng: detRng, usedKeys: usedCmp, index: i });
+    assert.equal(p.topic, 'compare_mult');
+    assertMultPair(p.d1, p.d2, 'compare_mult');
+    const lhs = (p.w1 * p.d1 + p.n1) * p.d2;
+    const rhs = (p.w2 * p.d2 + p.n2) * p.d1;
+    const expectedSym = lhs < rhs ? '<' : lhs > rhs ? '>' : '=';
+    assert.equal(p.symbol, expectedSym);
+    seenSymbols.add(p.symbol);
+  }
+  assert.equal(usedCmp.size, 30);
+  assert.ok(seenSymbols.has('<') && seenSymbols.has('>') && seenSymbols.has('='), `expected <, >, = in compare_mult, got ${[...seenSymbols]}`);
+
+  // order_mult
+  const usedOrd = new Set();
+  for (let i = 0; i < 20; i++) {
+    const p = api.generateProblem('order_mult', { level: 'mid', rng: detRng, usedKeys: usedOrd, index: i });
+    assert.equal(p.topic, 'order_mult');
+    assert.ok(p.items.length >= 3 && p.items.length <= 4, `expected 3–4 items in order_mult, got ${p.items.length}`);
+    const dens = new Set(p.items.map((it) => it.d));
+    assert.ok(dens.size >= 2, 'order_mult must contain at least 2 distinct denominators');
+    for (const it of p.items) {
+      assert.equal(p.commonDen % it.d, 0, `commonDen ${p.commonDen} must be multiple of ${it.d}`);
+    }
+    const vals = p.items.map((it) => (it.w * it.d + it.n) * (p.commonDen / it.d));
+    assert.equal(new Set(vals).size, p.items.length, 'order_mult values must be distinct');
+    const expectedSorted = [...p.items].sort((a, b) => {
+      const va = (a.w * a.d + a.n) * (p.commonDen / a.d);
+      const vb = (b.w * b.d + b.n) * (p.commonDen / b.d);
+      return p.direction === 'asc' ? va - vb : vb - va;
+    });
+    assert.deepEqual(
+      Array.from(p.sorted, (it) => `${it.w}:${it.n}/${it.d}`),
+      Array.from(expectedSorted, (it) => `${it.w}:${it.n}/${it.d}`),
+    );
+    assert.notDeepEqual(
+      Array.from(p.items, (it) => `${it.w}:${it.n}/${it.d}`),
+      Array.from(p.sorted, (it) => `${it.w}:${it.n}/${it.d}`),
+      'order_mult items must not already be sorted',
+    );
+  }
+  assert.equal(usedOrd.size, 20);
+
+  // add_mult
+  const usedAdd = new Set();
+  for (let i = 0; i < 30; i++) {
+    const p = api.generateProblem('add_mult', { level: 'mid', rng: detRng, usedKeys: usedAdd, index: i });
+    assert.equal(p.topic, 'add_mult');
+    assert.equal(p.op, '+');
+    assertMultPair(p.d1, p.d2, 'add_mult');
+    const expected = api.solveFractionAddSub({ w1: p.w1, n1: p.n1, d1: p.d1, w2: p.w2, n2: p.n2, d2: p.d2, op: '+' });
+    assert.deepEqual({ ...p.answer }, { ...expected });
+  }
+  assert.equal(usedAdd.size, 30);
+
+  // sub_mult (always positive + includes regrouping/borrowing)
+  const usedSub = new Set();
+  let borrowCount = 0;
+  for (let i = 0; i < 30; i++) {
+    const p = api.generateProblem('sub_mult', { level: 'mid', rng: detRng, usedKeys: usedSub, index: i });
+    assert.equal(p.topic, 'sub_mult');
+    assert.equal(p.op, '-');
+    assertMultPair(p.d1, p.d2, 'sub_mult');
+    const expected = api.solveFractionAddSub({ w1: p.w1, n1: p.n1, d1: p.d1, w2: p.w2, n2: p.n2, d2: p.d2, op: '-' });
+    assert.deepEqual({ ...p.answer }, { ...expected });
+    assert.ok(p.answer.whole > 0 || p.answer.num > 0, 'sub_mult result must be strictly positive');
+    if (p.borrowed) borrowCount++;
+  }
+  assert.equal(usedSub.size, 30);
+  assert.ok(borrowCount >= 8, `expected >= 8 regrouping subtraction cases, got ${borrowCount}`);
+
+  // word_frac (10+ distinct Thai templates, multiple-denominator, positive answers, valid Thai units)
+  const usedWord = new Set();
+  const seenTemplates = new Set();
+  const seenOps = new Set();
+  const thaiUnitRe = /^[\u0E00-\u0E7F]+(?:\s+[\u0E00-\u0E7F]+)*$/;
+  for (let i = 0; i < 40; i++) {
+    const p = api.generateProblem('word_frac', { level: 'mid', rng: detRng, usedKeys: usedWord, index: i });
+    assert.equal(p.topic, 'word_frac');
+    assertMultPair(p.d1, p.d2, 'word_frac');
+    assert.ok(p.op === '+' || p.op === '-', `word_frac op must be + or -, got ${p.op}`);
+    const expected = api.solveFractionAddSub({ w1: p.w1, n1: p.n1, d1: p.d1, w2: p.w2, n2: p.n2, d2: p.d2, op: p.op });
+    assert.deepEqual({ ...p.answer }, { ...expected });
+    assert.ok(p.answer.whole > 0 || p.answer.num > 0, 'word_frac answer must be positive');
+    assert.ok(p.story && p.story.length >= 24, `word_frac story too short: ${p.story}`);
+    assert.ok(p.unit && thaiUnitRe.test(p.unit), `expected Thai unit, got "${p.unit}"`);
+    assert.ok(p.item && p.story.includes(p.item), `expected item "${p.item}" in story: ${p.story}`);
+    assert.ok(p.story.endsWith(`กี่${p.unit}`), `expected story to end with classifier "กี่${p.unit}": ${p.story}`);
+    seenTemplates.add(p.templateId);
+    seenOps.add(p.op);
+  }
+  assert.equal(usedWord.size, 40);
+  assert.ok(seenTemplates.size >= 10, `expected >= 10 Thai word_frac templates, got ${seenTemplates.size}`);
+  assert.ok(seenOps.has('+') && seenOps.has('-'), 'word_frac must generate both addition and subtraction');
+
+  // Default mixed page 1 covers compare_mult, add_mult, sub_mult, word_frac, read, shade
+  const mixedTypes = [];
+  const usedMixed = new Set();
+  for (let i = 0; i < 6; i++) {
+    const p = api.generateProblem('mixed', { level: 'mid', rng: detRng, usedKeys: usedMixed, index: i });
+    mixedTypes.push(p.topic);
+  }
+  for (const required of ['compare_mult', 'add_mult', 'sub_mult', 'word_frac', 'read', 'shade']) {
+    assert.ok(mixedTypes.includes(required), `default mixed page 1 must include ${required}, got ${mixedTypes.join(', ')}`);
+  }
+
+  // Preserved topics
+  for (const preserved of ['improper_mixed', 'shade', 'read', 'compare', 'add', 'subtract', 'whole', 'mixed_add', 'mixed_sub']) {
+    const used = new Set();
+    for (let i = 0; i < 6; i++) {
+      const p = api.generateProblem(preserved, { level: 'mid', rng: detRng, usedKeys: used, index: i });
+      assert.equal(p.topic, preserved);
+    }
+    assert.equal(used.size, 6, `preserved topic ${preserved} should produce 6 unique items`);
+  }
+});
+
+test('FractionHub renders stacked fraction typography and Grade 4 multiple-denominator scaffolds', () => {
+  const { elements, render } = loadFractionHubWorksheetContext();
+
+  elements.get('selTopic').value = 'add_mult';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlAdd = elements.get('pages').innerHTML;
+  assert.match(htmlAdd, /class="[^"]*frac-stack[^"]*"/);
+  assert.match(htmlAdd, /class="[^"]*frac-num[^"]*"/);
+  assert.match(htmlAdd, /class="[^"]*frac-den[^"]*"/);
+  assert.match(htmlAdd, /class="[^"]*fh-steps[^"]*"/);
+  assert.match(htmlAdd, /ทำตัวส่วน/);
+
+  elements.get('selTopic').value = 'word_frac';
+  elements.get('selCount').value = '5';
+  render();
+  const htmlWord = elements.get('pages').innerHTML;
+  assert.match(htmlWord, /class="[^"]*fh-word-steps[^"]*"/);
+  assert.match(htmlWord, /ประโยคสัญลักษณ์/);
+  assert.match(htmlWord, /frac-stack/);
 });

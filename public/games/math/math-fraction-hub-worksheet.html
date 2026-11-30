@@ -1,30 +1,2686 @@
-<!DOCTYPE html><html lang="th"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="worksheet-source-media" content="/games/math/math-fraction-hub/index.html"><meta name="curriculum-indicators" content="ค 1.1 ป.4/3,ค 1.1 ป.4/13,ค 1.1 ป.4/14">
-<title>ใบงานคลังเศษส่วน ป.4 — โรงเรียนบ้านคำไผ่</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet"><link href="/games/worksheet-topic.css?v=1.199.4" rel="stylesheet"><link href="/games/worksheet-modes.css?v=1.199.4" rel="stylesheet">
-<style>
-:root{--fh-ink:#0f5132;--fh-line:#64748b;--fh-soft:#ecfdf5;--fh-given:#d1fae5;--fh-answer:#dc2626;--fh-paper:#fff}
-.questions.count-6{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:2mm}.questions.count-8{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:1.6mm 2mm}.questions.count-6 .q{min-height:0;padding:2.5mm 2.2mm 2mm}.questions.count-8 .q{min-height:0;padding:1.8mm 1.8mm 1.4mm;gap:.8mm}
-.fraction-task{width:100%;height:100%;display:flex;flex-direction:column;gap:1.2mm;min-height:0}.fraction-prompt{font-size:10pt;font-weight:800;color:var(--fh-ink);padding-left:6mm;line-height:1.25}.count-8 .fraction-prompt{font-size:9.2pt}.fraction-visuals{display:grid;gap:1mm;width:100%;align-items:center}.fraction-visuals.two{grid-template-columns:1fr 1fr;gap:2mm}.fraction-visual{width:100%;display:grid;gap:.6mm}.fraction-svg{display:block;width:100%;height:12mm;overflow:visible}.fraction-svg.compact{height:8.5mm}.fraction-segment{fill:var(--fh-paper);stroke:var(--fh-line);stroke-width:1.4}.given-fill{fill:var(--fh-given)}.solution-fill{fill:transparent}.q.reveal-answer .solution-fill,.show-answers .solution-fill{fill:url(#fh-hatch)}.fraction-equation{font-size:13pt;font-weight:800;color:var(--fh-ink);font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;gap:1.5mm}.frac-stack{display:inline-grid;grid-template-rows:auto auto;min-width:7mm;text-align:center;vertical-align:middle;line-height:1}.frac-num{padding:0 .8mm .5mm;border-bottom:1.2px solid currentColor}.frac-den{padding:.5mm .8mm 0}.mixed-number{display:inline-flex;align-items:center;column-gap:1.8mm;white-space:nowrap;direction:ltr}.mixed-number .whole-num{display:inline-block;line-height:1;font-size:1.08em}.fraction-blanks{display:flex;align-items:center;justify-content:center;gap:2mm;font-size:9pt;font-weight:700;color:var(--fh-ink);flex-wrap:wrap}.fraction-blank,.answer-slot{display:inline-flex;min-width:15mm;min-height:5mm;border-bottom:1px solid var(--fh-line);align-items:center;justify-content:center;color:transparent}.fraction-blank.short,.answer-slot.short{min-width:8mm}.q.reveal-answer .fraction-blank,.show-answers .fraction-blank,.q.reveal-answer .answer-slot,.show-answers .answer-slot{color:var(--fh-answer);font-weight:800}.fraction-work{display:grid;grid-template-columns:1fr 1fr;gap:1.5mm;margin-top:auto}.fraction-work>span{min-height:6mm;border-bottom:1px dotted var(--fh-line);font-size:7.4pt;color:var(--fh-line);display:flex;align-items:center;gap:1mm}.calc-steps{display:grid;gap:.5mm;margin-top:auto;color:var(--fh-ink);font-size:7.8pt}.calc-step{display:flex;align-items:center;gap:.8mm;min-height:4.8mm;border-bottom:1px dotted var(--fh-line);white-space:nowrap}.calc-step .answer-slot{min-height:4mm;min-width:10mm}.calc-step .answer-slot.short{min-width:6mm}.step-no{font-weight:800;color:var(--fh-ink)}.fraction-final{font-size:8.5pt;font-weight:700;color:var(--fh-ink);margin-top:auto;display:flex;align-items:center;gap:1.5mm}.fraction-final .answer-fill{min-width:20mm;display:inline-flex;align-items:center}.count-8 .fraction-work>span{min-height:5mm}.count-8 .fraction-final{font-size:8pt}@media print{.fraction-segment{stroke:#334155}.given-fill{fill:#d1d5db}.q.reveal-answer .solution-fill,.show-answers .solution-fill{fill:url(#fh-hatch)}}
-.fraction-visual.convert-visual{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5mm 1.5mm}.convert-visual .fraction-svg.compact{height:6.5mm}
-</style></head><body>
-<header class="toolbar"><h1>🍕 ใบงานคลังเศษส่วน</h1><div class="toolbar-ctrls"><select class="t-select" id="selStyle" aria-label="รูปแบบใบงาน"><option value="standard">มาตรฐาน</option><option value="progressive">บันไดระดับ</option><option value="booklet">รวมเล่ม</option></select><select class="t-select" id="selPageCount" aria-label="จำนวนหน้า"><option value="1">1 หน้า</option><option value="2">2 หน้า</option><option value="3">3 หน้า</option></select><select class="t-select" id="selGrade" aria-label="ระดับชั้น"><option value="4">ป.4</option></select><select class="t-select" id="selLevel" aria-label="ระดับความยาก"><option value="easy">ง่าย · ส่วน 2–5</option><option value="mid" selected>มาตรฐาน · ส่วน 2–8</option><option value="hard">ท้าทาย · ส่วน 2–12</option></select><select class="t-select" id="selTopic" aria-label="ทักษะ"><option value="mixed">ผสมครบทุกทักษะ</option><option value="shade">ระบายตามเศษส่วน</option><option value="read">อ่านภาพเติมคำตอบ</option><option value="compare">เปรียบเทียบ</option><option value="add">บวกเศษส่วน</option><option value="subtract">ลบเศษส่วน</option><option value="whole">จำนวนเต็มกับเศษส่วน</option><option value="mixed_add">บวกจำนวนคละ</option><option value="mixed_sub">ลบจำนวนคละ</option></select><select class="t-select" id="selCount" aria-label="จำนวนข้ออัตโนมัติ" disabled><option value="6">6 ข้อ/หน้า · ภาพใหญ่</option><option value="8">8 ข้อ/หน้า · แบบคำนวณ</option></select><input class="t-input" id="inpSchool" value="โรงเรียนบ้านคำไผ่" aria-label="ชื่อโรงเรียน"><select class="t-select" id="selTeacher" aria-label="ครูผู้สอน"><option value="">-- เลือกครูผู้สอน --</option></select><button class="btn primary" id="btnRandom">🎲 สุ่มใหม่</button><button class="btn" id="btnAnswers">👁 เฉลยครู</button><button class="btn green" id="btnPrint">🖨 พิมพ์ A4</button></div></header><main class="pages" id="pages"><section class="sheet"><div class="questions"><article class="q">กำลังสร้างใบงาน</article></div></section></main>
-<script src="/games/worksheet-runtime.js?v=1.199.4"></script><script>
-const FH_TOPICS=['improper_mixed','shade','read','compare','add','subtract','whole','mixed_add','mixed_sub'],FH_VISUAL_TOPICS=new Set(['improper_mixed','shade','read','compare']),FH_LEVEL_DENOMS={easy:[2,3,4,5],mid:[2,3,4,5,6,8],hard:[2,3,4,5,6,7,8,10,12]};
-function fhGcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const next=a%b;a=b;b=next}return a||1}function fhSimplify(n,d){const g=fhGcd(n,d);return[n/g,d/g]}function fhMixed(total,d){const whole=Math.floor(total/d),remainder=total%d;if(!remainder)return String(whole);const simple=fhSimplify(remainder,d);return(whole?whole+' ':'')+simple[0]+'/'+simple[1]}function fhHash(text){let hash=2166136261;for(let i=0;i<text.length;i++){hash^=text.charCodeAt(i);hash=Math.imul(hash,16777619)}return hash>>>0}function fhItem(type,params){return{type,key:type+'|'+params.join('|'),...params.reduce((out,value,index)=>(out['p'+index]=value,out),{})}}
-function fhBuildTopic(type,level){const denoms=FH_LEVEL_DENOMS[level]||FH_LEVEL_DENOMS.mid,items=[];for(const d of denoms){if(type==='shade'||type==='read'){for(let n=1;n<2*d;n++)items.push(fhItem(type,[n,d]));continue}if(type==='compare'){for(let a=1;a<2*d;a++)for(let b=a+1;b<2*d;b++)items.push(fhItem(type,[a,b,d]));continue}if(type==='add'){for(let a=1;a<d;a++)for(let b=1;b<d;b++)items.push(fhItem(type,[a,b,d]));continue}if(type==='subtract'){for(let a=2;a<2*d;a++)for(let b=1;b<a;b++)items.push(fhItem(type,[a,b,d]));continue}if(type==='whole'){for(let whole=1;whole<=4;whole++)for(let n=1;n<d;n++)items.push(fhItem(type,[whole,n,d]));continue}if(type==='mixed_add'){for(let w1=1;w1<=3;w1++)for(let w2=1;w2<=2;w2++)for(let n1=1;n1<d;n1++)for(let n2=n1;n2<d;n2++)items.push(fhItem(type,[w1,n1,w2,n2,d]));continue}for(let w1=2;w1<=5;w1++)for(let w2=1;w2<w1;w2++)for(let n1=0;n1<d;n1++)for(let n2=1;n2<d;n2++){const left=w1*d+n1,right=w2*d+n2;if(left>right)items.push(fhItem(type,[w1,n1,w2,n2,d]))}}return items.sort((a,b)=>fhHash(a.key+'|'+level)-fhHash(b.key+'|'+level)).slice(0,144)}
-function fhBuildPool(topic){const level=document.getElementById('selLevel')?.value||'mid';return(topic==='mixed'?FH_TOPICS:[topic]).flatMap(type=>fhBuildTopic(type,level))}
-function fhBarSvg(n,d,mode,compact){const bars=Math.max(1,Math.ceil(n/d)),parts=[];for(let bar=0;bar<bars;bar++){const cells=[];for(let i=0;i<d;i++){const active=bar*d+i<n,klass='fraction-segment'+(active&&mode==='given'?' given-fill':'')+(active&&mode==='solution'?' solution-fill':'');cells.push('<rect class="'+klass+'" x="'+(i*360/d)+'" y="2" width="'+(360/d)+'" height="38"/>')}parts.push('<svg class="fraction-svg'+(compact?' compact':'')+'" viewBox="0 0 360 42" role="img" aria-label="แท่งเศษส่วน '+n+' ส่วนจากส่วนละ '+d+'"><defs><pattern id="fh-hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M-2 2 L2 -2 M0 8 L8 0 M6 10 L10 6" stroke="#475569" stroke-width="1.4"/></pattern></defs>'+cells.join('')+'</svg>')}return'<div class="fraction-visual">'+parts.join('')+'</div>'}function fhFrac(n,d){return n+'/'+d}
-function fhAnswer(p){if(p.type==='shade'||p.type==='read')return fhFrac(p.p0,p.p1);if(p.type==='compare')return p.p0+'/'+p.p2+' < '+p.p1+'/'+p.p2;if(p.type==='add')return fhMixed(p.p0+p.p1,p.p2);if(p.type==='subtract')return fhMixed(p.p0-p.p1,p.p2);if(p.type==='whole')return p.p0+' '+p.p1+'/'+p.p2;const d=p.p4,left=p.p0*d+p.p1,right=p.p2*d+p.p3,total=p.type==='mixed_add'?left+right:left-right;return fhMixed(total,d)}
-function fhFracHtml(n,d){return'<span class="frac-stack" data-fraction="'+n+'/'+d+'"><span class="frac-num">'+n+'</span><span class="frac-den">'+d+'</span></span>'}function fhMixedHtml(whole,n,d){if(!whole)return fhFracHtml(n,d);return'<span class="mixed-number" data-mixed-number="'+whole+' '+n+'/'+d+'" aria-label="'+whole+' เศษ '+n+' ส่วน '+d+'"><span class="whole-num">'+whole+'</span>'+fhFracHtml(n,d)+'</span>'}function fhValueHtml(value){const text=String(value),parts=text.split(' '),fraction=parts.at(-1);if(fraction.includes('/')){const[n,d]=fraction.split('/');return fhMixedHtml(parts.length>1?parts[0]:'',n,d)}return'<span class="whole-num">'+text+'</span>'}function fhSlot(value,short=false){return'<span class="answer-slot'+(short?' short':'')+'">'+fhValueHtml(value)+'</span>'}function fhFinal(item){return'<div class="fraction-final">ตอบ <span class="answer-fill">'+fhValueHtml(fhAnswer(item))+'</span></div>'}function fhOperand(whole,n,d){return n?fhMixedHtml(whole,n,d):fhValueHtml(whole)}function fhArithmeticSteps(a,b,d,op,raw){const simple=fhSimplify(raw,d),g=fhGcd(raw,d),rows=['<div class="calc-step"><span class="step-no">①</span> รวมตัวเศษ '+a+' '+op+' '+b+' = '+fhSlot(raw,true)+' · คงตัวส่วน '+fhSlot(d,true)+'</div>','<div class="calc-step"><span class="step-no">②</span> จึงได้ '+fhSlot(fhFrac(raw,d))+'</div>'];if(g>1){const reduced=simple[0]===simple[1]?1:fhFrac(simple[0],simple[1]);rows.push('<div class="calc-step"><span class="step-no">③</span> หารทั้งเศษและส่วนด้วย '+fhSlot(g,true)+' ได้ '+fhSlot(reduced)+'</div>')}else rows.push('<div class="calc-step"><span class="step-no">③</span> เป็นเศษส่วนอย่างต่ำแล้ว</div>');if(simple[0]>simple[1]){const whole=Math.floor(simple[0]/simple[1]),remainder=simple[0]%simple[1];rows.push('<div class="calc-step"><span class="step-no">④</span> '+simple[0]+' ÷ '+simple[1]+' = '+fhSlot(whole,true)+' เศษ '+fhSlot(remainder,true)+'</div>')}else if(simple[0]===simple[1])rows.push('<div class="calc-step"><span class="step-no">④</span> แปลงเป็นจำนวนเต็ม '+fhSlot(1,true)+'</div>');return'<div class="calc-steps">'+rows.join('')+'</div>'}
-function fhRenderQuestion(item){const final=fhFinal(item);if(item.type==='shade')return'<div class="fraction-task"><div class="fraction-prompt">ระบาย '+fhFracHtml(item.p0,item.p1)+' ของแท่งให้ถูกต้อง</div>'+fhBarSvg(item.p0,item.p1,'solution',false)+'<div class="fraction-blanks">ระบาย '+fhSlot(item.p0,true)+' ส่วน จาก '+fhSlot(item.p1,true)+' ส่วนต่อหนึ่งหน่วย</div>'+final+'</div>';if(item.type==='read')return'<div class="fraction-task"><div class="fraction-prompt">ดูภาพแล้วเติมคำตอบ</div>'+fhBarSvg(item.p0,item.p1,'given',false)+'<div class="fraction-blanks">ตัวเศษ '+fhSlot(item.p0,true)+' ตัวส่วน '+fhSlot(item.p1,true)+'</div>'+final+'</div>';if(item.type==='compare')return'<div class="fraction-task"><div class="fraction-prompt">เติม &gt; &lt; หรือ =</div><div class="fraction-visuals two">'+fhBarSvg(item.p0,item.p2,'given',true)+fhBarSvg(item.p1,item.p2,'given',true)+'</div><div class="fraction-equation">'+fhFracHtml(item.p0,item.p2)+fhSlot('&lt;',true)+fhFracHtml(item.p1,item.p2)+'</div>'+final+'</div>';if(item.type==='whole')return'<div class="fraction-task"><div class="fraction-prompt">เติมจำนวนคละจากจำนวนเต็มและเศษส่วน</div><div class="fraction-equation">'+item.p0+' + '+fhFracHtml(item.p1,item.p2)+' = ?</div>'+fhBarSvg(item.p1,item.p2,'given',true)+'<div class="fraction-work"><span>จำนวนเต็ม '+fhSlot(item.p0,true)+'</span><span>ส่วนเศษ '+fhSlot(fhFrac(item.p1,item.p2))+'</span></div>'+final+'</div>';if(item.type==='add'||item.type==='subtract'){const op=item.type==='add'?'+':'−',raw=item.type==='add'?item.p0+item.p1:item.p0-item.p1;return'<div class="fraction-task"><div class="fraction-prompt">'+(item.type==='add'?'บวก':'ลบ')+'เศษส่วนตัวส่วนเท่ากัน</div><div class="fraction-equation">'+fhFracHtml(item.p0,item.p2)+' '+op+' '+fhFracHtml(item.p1,item.p2)+' = ?</div>'+fhArithmeticSteps(item.p0,item.p1,item.p2,op,raw)+final+'</div>'}const d=item.p4,op=item.type==='mixed_add'?'+':'−',isAdd=item.type==='mixed_add',borrow=!isAdd&&item.p1<item.p3?1:0,whole=isAdd?item.p0+item.p2:item.p0-item.p2-borrow,numerator=isAdd?item.p1+item.p3:item.p1+borrow*d-item.p3,carry=isAdd?Math.floor(numerator/d):borrow;return'<div class="fraction-task"><div class="fraction-prompt">'+(isAdd?'บวก':'ลบ')+'จำนวนคละ</div><div class="fraction-equation">'+fhOperand(item.p0,item.p1,d)+' '+op+' '+fhOperand(item.p2,item.p3,d)+' = ?</div><div class="fraction-work"><span>จำนวนเต็ม = '+fhSlot(whole,true)+'</span><span>ส่วนเศษ = '+fhSlot(fhFrac(numerator,d))+'</span></div><div class="fraction-blanks">'+(isAdd?'ทด':'ยืม')+' '+fhSlot(carry,true)+' หน่วย</div>'+final+'</div>'}
-function fhSelectPages({fullPool,selectedPool,count,pageCount,shuffle,nextRandom}){const topic=document.getElementById('selTopic')?.value||'mixed',used=new Set(),pages=[];if(topic==='mixed'){const groups=Object.fromEntries(FH_TOPICS.map(type=>[type,shuffle(fullPool.filter(item=>item.type===type))])),cursors=Object.fromEntries(FH_TOPICS.map(type=>[type,0])),start=Math.floor(nextRandom()*FH_TOPICS.length);for(let page=0;page<pageCount;page++){const items=[];for(let i=0;i<count;i++){const type=FH_TOPICS[(start+page*count+i)%FH_TOPICS.length],item=groups[type][cursors[type]++];if(!item||used.has(item.key))throw new Error('คลังโจทย์เศษส่วนผสมไม่พอสำหรับชุดที่เลือก');used.add(item.key);items.push(item)}pages.push(shuffle(items))}return pages}const selectedKeys=new Set(selectedPool.map(item=>item.key)),pool=[...shuffle(selectedPool),...shuffle(fullPool.filter(item=>!selectedKeys.has(item.key)))];for(let page=0;page<pageCount;page++){const items=[];for(const item of pool){if(items.length>=count)break;if(used.has(item.key))continue;used.add(item.key);items.push(item)}if(items.length!==count)throw new Error('คลังโจทย์เศษส่วนไม่พอสำหรับชุดที่เลือก');pages.push(items)}return pages}function fhSyncCount(){const topic=document.getElementById('selTopic')?.value||'mixed',count=topic==='mixed'||FH_VISUAL_TOPICS.has(topic)?6:8,select=document.getElementById('selCount');select.value=String(count);select.dataset.fixedCount=String(count);return count}
-const fhBuildTopicBase=fhBuildTopic,fhAnswerBase=fhAnswer,fhRenderQuestionBase=fhRenderQuestion;
-function fhImproperData(item){const numerator=item.p0,denominator=item.p1,whole=Math.floor(numerator/denominator),remainder=numerator%denominator,simple=fhSimplify(remainder,denominator);return{numerator,denominator,whole,remainder,divisor:fhGcd(remainder,denominator),simpleNumerator:simple[0],simpleDenominator:simple[1],answer:whole+' '+simple[0]+'/'+simple[1]}}
-fhBuildTopic=function(type,level){if(type!=='improper_mixed')return fhBuildTopicBase(type,level);const denoms=FH_LEVEL_DENOMS[level]||FH_LEVEL_DENOMS.mid,items=[],minWhole=level==='hard'?2:1,maxWhole=level==='easy'?2:level==='hard'?5:3;for(const d of denoms)for(let whole=minWhole;whole<=maxWhole;whole++)for(let remainder=1;remainder<d;remainder++){const divisor=fhGcd(remainder,d);if(level==='easy'&&divisor!==1)continue;items.push(fhItem(type,[whole*d+remainder,d]))}return items.sort((a,b)=>fhHash(a.key+'|'+level)-fhHash(b.key+'|'+level)).slice(0,144)};
-fhAnswer=function(item){return item.type==='improper_mixed'?fhImproperData(item).answer:fhAnswerBase(item)};
-fhRenderQuestion=function(item){if(item.type!=='improper_mixed')return fhRenderQuestionBase(item);const data=fhImproperData(item),visual=fhBarSvg(data.numerator,data.denominator,'given',true).replace('class="fraction-visual"','class="fraction-visual convert-visual"'),rows=['<div class="calc-step"><span class="step-no">①</span> '+data.numerator+' ÷ '+data.denominator+' = '+fhSlot(data.whole,true)+' เศษ '+fhSlot(data.remainder,true)+'</div>','<div class="calc-step"><span class="step-no">②</span> จำนวนเต็ม '+fhSlot(data.whole,true)+' · ตัวเศษ '+fhSlot(data.remainder,true)+' · ตัวส่วน '+fhSlot(data.denominator,true)+'</div>'];if(data.divisor>1)rows.push('<div class="calc-step"><span class="step-no">③</span> ย่อ '+fhFracHtml(data.remainder,data.denominator)+' ÷ '+fhSlot(data.divisor,true)+' = '+fhSlot(fhFrac(data.simpleNumerator,data.simpleDenominator))+'</div>');else rows.push('<div class="calc-step"><span class="step-no">③</span> ส่วนเศษเป็นเศษส่วนอย่างต่ำแล้ว</div>');rows.push('<div class="calc-step"><span class="step-no">④</span> เขียนจำนวนคละ '+fhSlot(data.answer)+'</div>');return'<div class="fraction-task"><div class="fraction-prompt">แปลงเศษเกินเป็นจำนวนคละ</div><div class="fraction-equation">'+fhFracHtml(data.numerator,data.denominator)+' = ?</div>'+visual+'<div class="calc-steps">'+rows.join('')+'</div>'+fhFinal(item)+'</div>'};
-document.getElementById('selTopic')?.querySelector?.('option[value="mixed"]')?.insertAdjacentHTML('afterend','<option value="improper_mixed">แปลงเศษเกินเป็นจำนวนคละ</option>');
-try{const requestedTopic=new URLSearchParams(window.location.search).get('topic'),topicSelect=document.getElementById('selTopic');if(requestedTopic&&topicSelect?.querySelector?.('option[value="'+requestedTopic+'"]'))topicSelect.value=requestedTopic}catch(_){/* ใช้ค่าหัวข้อเริ่มต้นเมื่อ URL ไม่ถูกต้อง */}
-window.__FRACTION_HUB_TEST__={topics:FH_TOPICS,levels:FH_LEVEL_DENOMS,buildTopic:fhBuildTopic,answer:fhAnswer,improperData:fhImproperData};window.WORKSHEET_CONFIG={worksheetKey:'math/math-fraction-hub',icon:'🍕',title:'ใบงานคลังเศษส่วน',subject:'คณิตศาสตร์',gradeLabel:'ป.4',mediaLabel:'คลังเศษส่วน',sourceMediaUrl:'/games/math/math-fraction-hub/index.html',indicators:['ค 1.1 ป.4/3','ค 1.1 ป.4/13','ค 1.1 ป.4/14'],directions:'แปลงเศษเกิน ระบาย อ่านภาพ เปรียบเทียบ และคำนวณเศษส่วนให้ครบ พร้อมเติมคำตอบ',topicLabels:{mixed:'ผสมครบทุกทักษะ',improper_mixed:'แปลงเศษเกินเป็นจำนวนคละ',shade:'ระบายตามเศษส่วน',read:'อ่านภาพเติมคำตอบ',compare:'เปรียบเทียบ',add:'บวกเศษส่วน',subtract:'ลบเศษส่วน',whole:'จำนวนเต็มกับเศษส่วน',mixed_add:'บวกจำนวนคละ',mixed_sub:'ลบจำนวนคละ'},getItems:fhBuildPool,selectAllPageItems:fhSelectPages,renderQuestion:fhRenderQuestion,readExtraControls(){return{level:document.getElementById('selLevel')?.value||'mid',useMode:document.getElementById('selUseMode')?.value||'standard'}},applyExtraControls(cfg){if(cfg.level)document.getElementById('selLevel').value=String(cfg.level);const mode=document.getElementById('selUseMode');if(cfg.useMode&&mode){mode.value=String(cfg.useMode);if(cfg.useMode!=='standard')setTimeout(()=>mode.onchange?.(),0)}fhSyncCount()}};
-</script><script src="/games/worksheet-topic.js?v=1.199.4"></script><script>function render(){fhSyncCount();window.KampaiTopicWorksheet.render()}document.getElementById('btnRandom').onclick=window.KampaiTopicWorksheet.randomize;document.getElementById('btnPrint').onclick=()=>window.KampaiWorksheet.printA4();window.KampaiWorksheet.loadTeachers();render();</script><script src="/games/worksheet-modes.js?v=1.199.4"></script><script>document.getElementById('selLevel').onchange=()=>document.getElementById('selTopic').onchange()</script></body></html>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="worksheet-source-media" content="/games/math/math-fraction-hub/index.html" />
+  <meta name="curriculum-indicators" content="ค 1.1 ป.4/3, ค 1.1 ป.4/4, ค 1.1 ป.4/13, ค 1.1 ป.4/14" />
+  <title>ใบงานคลังเศษส่วนและจำนวนคละ ตัวส่วนพหุคูณ ป.4 — โรงเรียนบ้านคำไผ่</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="/games/worksheet-modes.css?v=2.0.0" rel="stylesheet" />
+  <style>
+    :root {
+      --fh-bg: #eef7f4;
+      --fh-paper: #ffffff;
+      --fh-ink: #0f172a;
+      --fh-navy: #17345f;
+      --fh-accent: #047857;
+      --fh-accent-dark: #065f46;
+      --fh-accent-soft: #ecfdf5;
+      --fh-border: #a7f3d0;
+      --fh-border-strong: #34d399;
+      --fh-blue: #1d5ba3;
+      --fh-gold: #f59e0b;
+      --fh-gold-ink: #451a03;
+      --fh-red: #b91c1c;
+      --fh-muted: #475569;
+      --fh-line: #334155;
+      --fh-given: #a7f3d0;
+      --fh-given-part: #fde68a;
+      --fh-answer-bg: #fef2f2;
+      --fh-box-bg: #fffbeb;
+      --fh-print-fill: #d1d5db;
+      --fh-print-part: #e5e7eb;
+      --fh-shadow: rgba(23, 52, 95, 0.16);
+      --fh-shadow-bar: rgba(23, 52, 95, 0.34);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--fh-bg);
+      color: var(--fh-ink);
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--fh-navy);
+      color: var(--fh-paper);
+      box-shadow: 0 3px 12px var(--fh-shadow-bar);
+      max-width: 100%;
+    }
+    .toolbar h1 {
+      font-size: 1rem;
+      flex: 1;
+      margin: 0;
+      min-width: 0;
+    }
+    .toolbar-ctrls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .toolbar-ctrls > *,
+    .toolbar-ctrls select,
+    .toolbar-ctrls input,
+    .toolbar-ctrls button {
+      max-width: 100%;
+      min-width: 0;
+    }
+    .t-select, .t-input {
+      font: 700 .84rem 'Sarabun', sans-serif;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--fh-border-strong);
+      background: var(--fh-paper);
+      color: var(--fh-navy);
+      max-width: 100%;
+    }
+    .t-input { width: 132px; }
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font: 700 .86rem 'Sarabun', sans-serif;
+      cursor: pointer;
+      background: var(--fh-paper);
+      color: var(--fh-navy);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn:focus-visible, .t-select:focus-visible, .t-input:focus-visible {
+      outline: 3px solid var(--fh-gold);
+      outline-offset: 2px;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.primary { background: var(--fh-gold); color: var(--fh-gold-ink); }
+    .btn.green { background: var(--fh-accent); color: var(--fh-paper); }
+    .btn.accent { background: var(--fh-blue); color: var(--fh-paper); }
+
+    /* Pages & Fixed A4 Sheet */
+    .pages { padding: 14px; overflow-x: auto; }
+    .sheet {
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+      max-height: 297mm;
+      margin: 0 auto 16px;
+      background: var(--fh-paper);
+      padding: 4.8mm 6mm;
+      box-shadow: 0 5px 24px var(--fh-shadow);
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5mm;
+      position: relative;
+      overflow: hidden;
+    }
+    .sheet:last-child { page-break-after: auto; }
+
+    /* Sheet Header */
+    .sheet-head {
+      border-bottom: 2px solid var(--fh-navy);
+      padding-bottom: 1.5mm;
+      padding-right: 26mm;
+      position: relative;
+      min-height: 25.5mm;
+    }
+    .sheet-title { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .sheet-title h2 {
+      margin: 0;
+      flex: 1;
+      color: var(--fh-navy);
+      font-size: 13pt;
+      line-height: 1.15;
+    }
+    .level {
+      border: 1.5px solid var(--fh-accent);
+      border-radius: 999px;
+      padding: 1.5px 7px;
+      font-weight: 800;
+      color: var(--fh-accent-dark);
+      background: var(--fh-accent-soft);
+      font-size: 7.8pt;
+      white-space: nowrap;
+    }
+    .school-name {
+      font-size: 8.6pt;
+      font-weight: 700;
+      color: var(--fh-accent-dark);
+      margin-top: .35mm;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .school-logo-mini { width: 17px; height: 17px; object-fit: contain; }
+    .student {
+      margin-top: 1.2mm;
+      font-size: 9.8pt;
+      font-weight: 700;
+      color: var(--fh-navy);
+      display: flex;
+      align-items: baseline;
+      gap: 4mm;
+    }
+    .student-name { flex: 1; display: flex; align-items: baseline; gap: 1.5mm; }
+    .student-no { width: 32mm; display: flex; align-items: baseline; gap: 1.5mm; }
+    .student .lbl { white-space: nowrap; }
+    .student .blank { flex: 1; border-bottom: 1px dotted var(--fh-line); height: 4mm; }
+    .directions {
+      font-size: 8pt;
+      font-weight: 700;
+      color: var(--fh-line);
+      margin-top: 1mm;
+      line-height: 1.24;
+    }
+    .directions strong { color: var(--fh-navy); }
+    .condition-summary {
+      display: block;
+      margin-top: .6mm;
+      padding: .6mm 2mm;
+      border: 1px solid var(--fh-border);
+      border-radius: 5px;
+      background: var(--fh-accent-soft);
+      color: var(--fh-accent-dark);
+      font-size: 7.5pt;
+      font-weight: 800;
+    }
+    .qr-box {
+      position: absolute;
+      right: 0;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 24mm;
+    }
+    .qr-img {
+      width: 20.5mm;
+      height: 20.5mm;
+      border: 1px solid var(--fh-navy);
+      border-radius: 4px;
+      padding: 1px;
+      background: var(--fh-paper);
+    }
+    .qr-label {
+      font-size: 6.1pt;
+      font-weight: 700;
+      color: var(--fh-navy);
+      margin-top: 1px;
+      line-height: 1.1;
+    }
+
+    /* Step Strip */
+    .step-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.2mm;
+      color: var(--fh-accent-dark);
+      font-size: 7.1pt;
+      font-weight: 800;
+    }
+    .step-strip span {
+      border: 1px solid var(--fh-border);
+      border-radius: 5px;
+      background: var(--fh-accent-soft);
+      padding: .65mm 1mm;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Question Grids */
+    .questions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2mm;
+      flex: 1;
+      min-height: 0;
+    }
+    .questions.count-6 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+    }
+    .questions.count-5,
+    .questions.worksheet-mode-five {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+      gap: 1.5mm;
+    }
+
+    /* Question Card */
+    .q {
+      border: 1.3px solid var(--fh-border-strong);
+      border-radius: 2.5mm;
+      padding: 1.5mm 2.2mm 1.3mm 8.4mm;
+      display: flex;
+      flex-direction: column;
+      gap: 1mm;
+      position: relative;
+      break-inside: avoid;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .q-num {
+      position: absolute;
+      left: 1.6mm;
+      top: 1.4mm;
+      width: 5.6mm;
+      height: 5.6mm;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--fh-navy);
+      color: var(--fh-paper);
+      font-weight: 800;
+      font-size: 8.6pt;
+    }
+    .q-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      min-height: 4.2mm;
+    }
+    .q-tag {
+      display: inline-block;
+      font-size: 6.9pt;
+      font-weight: 800;
+      color: var(--fh-accent-dark);
+      background: var(--fh-accent-soft);
+      border: 1px solid var(--fh-border);
+      border-radius: 999px;
+      padding: 0 5px;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .q-rating {
+      font-size: 6.5pt;
+      color: var(--fh-muted);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .q-prompt {
+      font-size: 8.5pt;
+      font-weight: 800;
+      color: var(--fh-ink);
+      line-height: 1.2;
+    }
+
+    /* Stacked Fraction Typography */
+    .frac-stack {
+      display: inline-grid;
+      grid-template-rows: auto auto;
+      min-width: 5.2mm;
+      text-align: center;
+      vertical-align: middle;
+      line-height: 1.02;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.92em;
+    }
+    .frac-num {
+      padding: 0 0.7mm 0.3mm;
+      border-bottom: 1.35px solid currentColor;
+    }
+    .frac-den {
+      padding: 0.3mm 0.7mm 0;
+    }
+    .mixed-number {
+      display: inline-flex;
+      align-items: center;
+      column-gap: 1mm;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-weight: 800;
+    }
+    .mixed-number .whole-num {
+      display: inline-block;
+      line-height: 1;
+      font-size: 1.15em;
+      font-variant-numeric: tabular-nums;
+    }
+    .whole-only {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .sym-box {
+      display: inline-block;
+      width: 0.92em;
+      height: 0.92em;
+      border: 1.3px solid var(--fh-navy);
+      border-radius: 1.5px;
+      background: var(--fh-box-bg);
+      vertical-align: -0.12em;
+      color: transparent;
+      overflow: hidden;
+      line-height: 1;
+      margin: 0 0.08em;
+    }
+
+    /* Zero-Shift Answer Reveal */
+    .fh-ans {
+      visibility: hidden;
+      color: var(--fh-red);
+      font-weight: 800;
+    }
+    .show-answers .fh-ans,
+    .q.reveal-answer .fh-ans {
+      visibility: visible;
+    }
+    .show-answers .fh-slot,
+    .q.reveal-answer .fh-slot {
+      background: var(--fh-answer-bg);
+      border-color: var(--fh-red);
+    }
+    .q.reveal-current {
+      outline: 2px solid var(--fh-blue);
+      outline-offset: 1px;
+    }
+
+    /* Card Bodies */
+    .fh-body {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2mm;
+      flex: 1;
+      min-height: 0;
+    }
+    .fh-eq {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 2mm;
+      padding: 1.1mm 2mm;
+      border: 1px solid var(--fh-border);
+      border-radius: 1.8mm;
+      background: var(--fh-accent-soft);
+      color: var(--fh-navy);
+      font-size: 11.4pt;
+      font-weight: 800;
+      min-height: 11.5mm;
+    }
+    .fh-op {
+      font-size: 12pt;
+      font-weight: 800;
+      color: var(--fh-accent-dark);
+    }
+    .fh-compare-box {
+      display: inline-grid;
+      place-items: center;
+      width: 8.4mm;
+      height: 8.4mm;
+      border: 1.6px solid var(--fh-navy);
+      border-radius: 50%;
+      background: var(--fh-box-bg);
+      font-size: 11.5pt;
+      line-height: 1;
+    }
+
+    /* Order Pills & Slots */
+    .fh-order-given {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2mm;
+      flex-wrap: wrap;
+      padding: 1mm 1.5mm;
+      border: 1px solid var(--fh-border);
+      border-radius: 1.8mm;
+      background: var(--fh-accent-soft);
+      min-height: 11mm;
+    }
+    .fh-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.7mm 2.2mm;
+      border: 1.2px solid var(--fh-navy);
+      border-radius: 1.6mm;
+      background: var(--fh-paper);
+      color: var(--fh-navy);
+      font-size: 9.8pt;
+    }
+    .fh-order-slots {
+      display: flex;
+      align-items: center;
+      gap: 1.2mm;
+      flex-wrap: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+    .fh-order-slot {
+      flex: 1;
+      min-width: 0;
+      min-height: 8.6mm;
+      border: 1.2px solid var(--fh-line);
+      border-radius: 1.3mm;
+      background: var(--fh-paper);
+      display: grid;
+      place-items: center;
+      font-size: 8.4pt;
+      padding: 0.4mm;
+    }
+    .fh-order-sep {
+      font-weight: 800;
+      color: var(--fh-muted);
+      font-size: 9pt;
+      flex: 0 0 auto;
+    }
+
+    /* Step Scaffolding */
+    .fh-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 1mm;
+      flex: 1;
+      min-height: 0;
+      justify-content: space-between;
+    }
+    .fh-step {
+      display: flex;
+      align-items: center;
+      gap: 1.2mm;
+      font-size: 7.8pt;
+      font-weight: 700;
+      color: var(--fh-ink);
+      min-height: 8.6mm;
+      border-bottom: 1px dotted var(--fh-line);
+      padding-bottom: 0.4mm;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+    .fh-step .frac-stack {
+      font-size: 7.4pt;
+      min-width: 4.3mm;
+    }
+    .fh-step-no {
+      font-weight: 800;
+      color: var(--fh-accent-dark);
+      flex: 0 0 auto;
+    }
+    .fh-step-lbl {
+      white-space: nowrap;
+      color: var(--fh-muted);
+      flex: 0 0 auto;
+    }
+    .fh-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1mm;
+      min-width: 11mm;
+      min-height: 7.4mm;
+      border: 1px dashed var(--fh-line);
+      border-radius: 1.2mm;
+      background: var(--fh-paper);
+      padding: 0.3mm 1.4mm;
+      font-size: 8pt;
+      white-space: nowrap;
+    }
+    .fh-slot.wide {
+      flex: 1;
+      min-width: 20mm;
+    }
+    .fh-slot.short {
+      min-width: 7mm;
+    }
+    .fh-slot.fh-compare-box {
+      width: 8.6mm;
+      min-width: 8.6mm;
+      height: 8.6mm;
+      min-height: 8.6mm;
+      border: 1.6px solid var(--fh-navy);
+      border-radius: 50%;
+      background: var(--fh-box-bg);
+      padding: 0;
+      font-size: 11.5pt;
+    }
+    .fh-final {
+      display: flex;
+      align-items: center;
+      gap: 1.6mm;
+      margin-top: auto;
+      font-size: 8.6pt;
+      font-weight: 800;
+      color: var(--fh-navy);
+      min-height: 9mm;
+    }
+    .fh-ans-box {
+      flex: 1;
+      min-height: 8.6mm;
+      border: 1.3px solid var(--fh-navy);
+      border-radius: 1.4mm;
+      background: var(--fh-paper);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.2mm;
+      padding: 0.4mm 2mm;
+      font-size: 9pt;
+    }
+    .fh-ans-box .frac-stack {
+      font-size: 8.2pt;
+      min-width: 4.6mm;
+    }
+
+    /* Word Problem Card */
+    .fh-story {
+      font-size: 8.3pt;
+      font-weight: 700;
+      color: var(--fh-ink);
+      line-height: 1.42;
+      background: var(--fh-accent-soft);
+      border: 1px solid var(--fh-border);
+      border-radius: 1.6mm;
+      padding: 1.1mm 2mm;
+    }
+    .fh-story .frac-stack {
+      font-size: 7.3pt;
+      min-width: 4.2mm;
+      margin: 0 0.4mm;
+    }
+    .fh-word-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8mm;
+      flex: 1;
+      min-height: 0;
+      justify-content: space-between;
+    }
+    .fh-wrow {
+      display: flex;
+      align-items: center;
+      gap: 1.2mm;
+      font-size: 7.6pt;
+      font-weight: 700;
+      min-height: 7.8mm;
+    }
+    .fh-wrow .frac-stack {
+      font-size: 7.2pt;
+      min-width: 4.1mm;
+    }
+    .fh-wlbl {
+      font-weight: 800;
+      color: var(--fh-accent-dark);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    /* Visual Fraction Bar SVGs */
+    .fh-visual-wrap {
+      display: grid;
+      gap: 1mm;
+      width: 100%;
+    }
+    .fh-visual-wrap.two {
+      grid-template-columns: 1fr 1fr;
+      gap: 2mm;
+    }
+    .fh-bar-stack {
+      display: grid;
+      gap: 0.8mm;
+    }
+    .fh-bar-stack.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.8mm 1.5mm;
+    }
+    .fh-bar-svg {
+      display: block;
+      width: 100%;
+      height: 10.5mm;
+    }
+    .fh-bar-svg.compact {
+      height: 7.6mm;
+    }
+    .fh-seg {
+      fill: var(--fh-paper);
+      stroke: var(--fh-line);
+      stroke-width: 1.4;
+    }
+    .fh-seg-given {
+      fill: var(--fh-given);
+      stroke: var(--fh-accent-dark);
+    }
+    .fh-seg-part {
+      fill: var(--fh-given-part);
+      stroke: var(--fh-gold-ink);
+    }
+    .fh-seg-sol {
+      fill: transparent;
+      stroke: var(--fh-line);
+    }
+    .q.reveal-answer .fh-seg-sol,
+    .show-answers .fh-seg-sol {
+      fill: var(--fh-answer-bg);
+      stroke: var(--fh-red);
+      stroke-width: 1.8;
+    }
+    .fh-seg-mark {
+      visibility: hidden;
+      stroke: var(--fh-red);
+      stroke-width: 1.6;
+    }
+    .q.reveal-answer .fh-seg-mark,
+    .show-answers .fh-seg-mark {
+      visibility: visible;
+    }
+
+    /* Wide 5-Question Mode (1×5 + exit/diagnostic/remedial) */
+    .count-5 .q,
+    .worksheet-mode-five .q {
+      padding: 1.1mm 2.2mm 1mm 8.2mm;
+      gap: 0.5mm;
+    }
+    .count-5 .q-num,
+    .worksheet-mode-five .q-num {
+      top: 1mm;
+      width: 5.2mm;
+      height: 5.2mm;
+      font-size: 8.2pt;
+    }
+    .count-5 .q-head,
+    .worksheet-mode-five .q-head {
+      min-height: 3.5mm;
+    }
+    .count-5 .q-prompt,
+    .worksheet-mode-five .q-prompt {
+      font-size: 8pt;
+      line-height: 1.15;
+    }
+    .count-5 .fh-body.fh-split,
+    .worksheet-mode-five .fh-body.fh-split {
+      flex-direction: row;
+      align-items: stretch;
+      gap: 2.5mm;
+    }
+    .count-5 .fh-left,
+    .worksheet-mode-five .fh-left {
+      flex: 0 0 42%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1mm;
+      min-width: 0;
+    }
+    .count-5 .fh-right,
+    .worksheet-mode-five .fh-right {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7mm;
+      min-width: 0;
+      justify-content: space-between;
+    }
+    .count-5 .fh-eq,
+    .worksheet-mode-five .fh-eq {
+      font-size: 10.4pt;
+      min-height: 10mm;
+      padding: 0.8mm 1.5mm;
+    }
+    .count-5 .fh-steps,
+    .worksheet-mode-five .fh-steps {
+      gap: 0.5mm;
+    }
+    .count-5 .fh-step,
+    .worksheet-mode-five .fh-step {
+      min-height: 6.8mm;
+      font-size: 7.4pt;
+      padding-bottom: 0.25mm;
+    }
+    .count-5 .fh-slot,
+    .worksheet-mode-five .fh-slot {
+      min-height: 6.2mm;
+      font-size: 7.5pt;
+      padding: 0.2mm 1mm;
+    }
+    .count-5 .fh-final,
+    .worksheet-mode-five .fh-final {
+      min-height: 7.4mm;
+      font-size: 8pt;
+    }
+    .count-5 .fh-ans-box,
+    .worksheet-mode-five .fh-ans-box {
+      min-height: 7mm;
+      font-size: 8.2pt;
+    }
+    .count-5 .fh-order-slot,
+    .worksheet-mode-five .fh-order-slot {
+      min-height: 7mm;
+      font-size: 7.8pt;
+    }
+    .count-5 .fh-bar-svg,
+    .worksheet-mode-five .fh-bar-svg {
+      height: 8.5mm;
+    }
+    .count-5 .fh-bar-svg.compact,
+    .worksheet-mode-five .fh-bar-svg.compact {
+      height: 6.4mm;
+    }
+    .count-5 .fh-story,
+    .worksheet-mode-five .fh-story {
+      font-size: 8.2pt;
+      line-height: 1.32;
+      padding: 0.9mm 1.8mm;
+    }
+    .count-5 .fh-word-steps,
+    .worksheet-mode-five .fh-word-steps {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.8mm 2.2mm;
+      align-content: center;
+    }
+    .count-5 .fh-wrow,
+    .worksheet-mode-five .fh-wrow {
+      min-height: 7mm;
+      font-size: 7.5pt;
+    }
+
+    /* Compact mode overrides for diagnostic / remedial so QR never overlaps and 5 rows never clip on A4 */
+    .worksheet-mode-diagnostic .sheet-head,
+    .worksheet-mode-remedial .sheet-head {
+      padding-right: 26mm;
+      min-height: 24.5mm;
+    }
+    .worksheet-mode-diagnostic .step-strip,
+    .worksheet-mode-remedial .step-strip {
+      display: none;
+    }
+    .worksheet-mode-diagnostic .q,
+    .worksheet-mode-remedial .q {
+      padding: 0.8mm 2mm 0.8mm 8mm;
+      gap: 0.35mm;
+    }
+    .worksheet-mode-diagnostic .q-prompt,
+    .worksheet-mode-remedial .q-prompt {
+      font-size: 7.5pt;
+    }
+    .worksheet-mode-diagnostic .fh-eq,
+    .worksheet-mode-remedial .fh-eq {
+      min-height: 8.8mm;
+      font-size: 9.6pt;
+      padding: 0.5mm 1.2mm;
+    }
+    .worksheet-mode-diagnostic .fh-step,
+    .worksheet-mode-remedial .fh-step {
+      min-height: 5.8mm;
+      font-size: 7pt;
+    }
+    .worksheet-mode-diagnostic .fh-slot,
+    .worksheet-mode-remedial .fh-slot {
+      min-height: 5.4mm;
+      font-size: 7.1pt;
+    }
+    .worksheet-mode-diagnostic .fh-final,
+    .worksheet-mode-remedial .fh-final {
+      min-height: 6.4mm;
+      font-size: 7.5pt;
+    }
+    .worksheet-mode-diagnostic .fh-ans-box,
+    .worksheet-mode-remedial .fh-ans-box {
+      min-height: 6.2mm;
+      font-size: 7.6pt;
+    }
+    .worksheet-mode-diagnostic .fh-story,
+    .worksheet-mode-remedial .fh-story {
+      font-size: 7.4pt;
+      line-height: 1.22;
+      padding: 0.6mm 1.5mm;
+    }
+    .worksheet-mode-diagnostic .fh-wrow,
+    .worksheet-mode-remedial .fh-wrow {
+      min-height: 5.8mm;
+      font-size: 7pt;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-summary {
+      padding: 1.2mm 2mm;
+      font-size: 7.4pt;
+      line-height: 1.2;
+      margin-top: .7mm;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-summary-grid {
+      margin-top: .7mm;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-remedial-actions {
+      margin-top: 3px !important;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .worksheet-mode-remedial .worksheet-mode-guide,
+    .worksheet-mode-remedial .worksheet-mode-sample {
+      padding: 1.1mm 2mm;
+      font-size: 7.4pt;
+      line-height: 1.2;
+      margin-top: .7mm;
+    }
+
+    /* Footer & Parent Slip */
+    .parent-slip {
+      border-top: 1.8px dashed var(--fh-navy);
+      margin-top: auto;
+      padding-top: 1.1mm;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.7pt;
+      color: var(--fh-line);
+    }
+    .parent-slip .cut-label { font-weight: 800; color: var(--fh-navy); }
+    .parent-slip .teacher-label {
+      font-weight: 700;
+      color: var(--fh-navy);
+      background: var(--fh-accent-soft);
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--fh-border);
+    }
+    .sheet-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--fh-muted);
+      font-size: 7.3pt;
+      margin-top: .35mm;
+    }
+    .sheet-foot-teacher { font-weight: 700; color: var(--fh-navy); }
+
+    /* Booklet Cover Sheet */
+    .cover-sheet {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 4px double var(--fh-navy);
+      padding: 12mm;
+    }
+    .cover-logo-img {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      margin-bottom: 4mm;
+    }
+    .cover-title { font-size: 23pt; font-weight: 800; color: var(--fh-navy); margin: 0 0 2mm; }
+    .cover-sub { font-size: 13pt; font-weight: 700; color: var(--fh-accent-dark); margin-bottom: 8mm; }
+    .cover-box {
+      border: 2px solid var(--fh-border-strong);
+      background: var(--fh-accent-soft);
+      border-radius: 12px;
+      padding: 6mm;
+      width: 82%;
+      margin-bottom: 8mm;
+    }
+    .cover-fields {
+      text-align: left;
+      font-size: 11pt;
+      font-weight: 700;
+      margin-top: 3mm;
+      display: grid;
+      gap: 3mm;
+    }
+    .cover-blank {
+      display: inline-block;
+      border-bottom: 1.2px solid var(--fh-line);
+      height: 5mm;
+      min-width: 96mm;
+    }
+    .cover-blank.short { min-width: 30mm; }
+    .stamp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4mm;
+      width: 100%;
+      margin-top: 6mm;
+    }
+    .stamp-card {
+      border: 1.5px dashed var(--fh-navy);
+      border-radius: 8px;
+      padding: 4mm;
+      min-height: 22mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: var(--fh-navy);
+      background: var(--fh-paper);
+    }
+    .cover-foot {
+      position: absolute;
+      bottom: 8mm;
+      right: 8mm;
+    }
+
+    @media (max-width: 980px) {
+      .toolbar { align-items: flex-start; }
+      .toolbar h1 { flex-basis: 100%; }
+      .pages { padding: 6px; }
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: var(--fh-paper); }
+      .toolbar { display: none !important; }
+      .pages { padding: 0; overflow: visible; }
+      .sheet {
+        margin: 0;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        max-height: 297mm;
+        padding: 4.8mm 6mm;
+      }
+      .q { min-height: 0; }
+      .q.reveal-current { outline: none; }
+      .fh-seg { stroke: var(--fh-line); }
+      .fh-seg-given { fill: var(--fh-print-fill); stroke: var(--fh-line); }
+      .fh-seg-part { fill: var(--fh-print-part); stroke: var(--fh-line); }
+      .worksheet-mode-remedial-actions { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <h1>🍕 ใบงานคลังเศษส่วนและจำนวนคละ ป.4 (ตัวส่วนพหุคูณ)</h1>
+    <div class="toolbar-ctrls">
+      <select class="t-select" id="selStyle" aria-label="รูปแบบใบงาน">
+        <option value="standard">รูปแบบ: มาตรฐาน</option>
+        <option value="progressive">รูปแบบ: บันไดระดับ</option>
+        <option value="booklet">รูปแบบ: รวมเล่ม</option>
+      </select>
+      <select class="t-select" id="selPageCount" aria-label="จำนวนหน้า">
+        <option value="1">1 หน้า</option>
+        <option value="2">2 หน้า</option>
+        <option value="3">3 หน้า</option>
+        <option value="5">5 หน้า</option>
+      </select>
+      <select class="t-select" id="selLevel" aria-label="ระดับความยาก">
+        <option value="easy">ระดับ: ง่าย · ส่วน 2–10</option>
+        <option value="mid" selected>ระดับ: มาตรฐาน · ส่วน 2–12</option>
+        <option value="hard">ระดับ: ท้าทาย · ส่วน 2–20</option>
+      </select>
+      <select class="t-select" id="selTopic" aria-label="ทักษะที่ฝึก">
+        <option value="mixed" selected>ทักษะ: ผสมครบ ป.4 (พหุคูณ + โจทย์ปัญหา + ภาพ)</option>
+        <option value="compare_mult">ทักษะ: เปรียบเทียบตัวส่วนพหุคูณ (ป.4/4)</option>
+        <option value="order_mult">ทักษะ: เรียงลำดับตัวส่วนพหุคูณ (ป.4/4)</option>
+        <option value="add_mult">ทักษะ: บวกเศษส่วน/จำนวนคละตัวส่วนพหุคูณ (ป.4/13)</option>
+        <option value="sub_mult">ทักษะ: ลบเศษส่วน/จำนวนคละตัวส่วนพหุคูณ (ป.4/13)</option>
+        <option value="word_frac">ทักษะ: โจทย์ปัญหาเศษส่วนตัวส่วนพหุคูณ (ป.4/14)</option>
+        <option value="improper_mixed">ทักษะ: แปลงเศษเกินเป็นจำนวนคละ (ป.4/3)</option>
+        <option value="shade">ทักษะ: ระบายแถบตามเศษส่วน (ป.4/3)</option>
+        <option value="read">ทักษะ: อ่านภาพเติมเศษส่วน (ป.4/3)</option>
+        <option value="compare">ทักษะ: เปรียบเทียบส่วนเท่ากัน + ภาพ</option>
+        <option value="add">ทักษะ: บวกเศษส่วน (ส่วนเท่ากัน)</option>
+        <option value="subtract">ทักษะ: ลบเศษส่วน (ส่วนเท่ากัน)</option>
+        <option value="whole">ทักษะ: จำนวนเต็มกับเศษส่วน</option>
+        <option value="mixed_add">ทักษะ: บวกจำนวนคละ (ส่วนเท่ากัน)</option>
+        <option value="mixed_sub">ทักษะ: ลบจำนวนคละ (ส่วนเท่ากัน)</option>
+      </select>
+      <select class="t-select" id="selCount" data-standard-count="6" aria-label="จำนวนข้อต่อหน้า">
+        <option value="6" selected>6 ข้อ/หน้า (2×3)</option>
+        <option value="5">5 ข้อ/หน้า (1×5 โจทย์ปัญหา/พื้นที่กว้าง)</option>
+      </select>
+      <input class="t-input" id="inpSchool" value="โรงเรียนบ้านคำไผ่" aria-label="ชื่อโรงเรียน" />
+      <select class="t-select" id="selTeacher" aria-label="ครูผู้สอน">
+        <option value="">-- เลือกครูผู้สอน --</option>
+      </select>
+      <button class="btn primary" id="btnRandom" type="button">🎲 สุ่มชุดใหม่</button>
+      <span class="btn accent" id="answerStepLabel" aria-live="polite">เฉลย: ปิด</span>
+      <button class="btn" id="btnAnswerPrev" type="button">◀ ข้อก่อน</button>
+      <button class="btn" id="btnAnswerNext" type="button">▶ เฉลยข้อถัดไป</button>
+      <button class="btn" id="btnAnswers" type="button">👁 ทั้งหมด</button>
+      <button class="btn green" id="btnPrint" type="button">🖨 พิมพ์ A4</button>
+    </div>
+  </header>
+
+  <main class="pages" id="pages"></main>
+
+  <script src="/games/worksheet-runtime.js?v=2.0.0"></script>
+  <script src="/games/qrcode-generator.min.js?v=1.196.0"></script>
+  <script src="/games/kampai-qr.js?v=1.196.0"></script>
+  <script>
+    const WORKSHEET_KEY = 'math/math-fraction-hub';
+    const SET_TITLE_PREFIX = 'ใบงานคลังเศษส่วน ป.4';
+    const SCHOOL_LOGO_URL = 'https://lkpqssbqxxpasidfqhpb.supabase.co/storage/v1/object/public/school-images/logo/1778157862905_c2swwm.webp';
+    const MEDIA_PATH = '/games/math/math-fraction-hub/index.html';
+
+    const TOPIC_LABELS = {
+      mixed: 'ผสมครบ ป.4 (พหุคูณ + โจทย์ปัญหา + ภาพ)',
+      compare_mult: 'เปรียบเทียบตัวส่วนพหุคูณ (ป.4/4)',
+      order_mult: 'เรียงลำดับตัวส่วนพหุคูณ (ป.4/4)',
+      add_mult: 'บวกเศษส่วน/จำนวนคละตัวส่วนพหุคูณ (ป.4/13)',
+      sub_mult: 'ลบเศษส่วน/จำนวนคละตัวส่วนพหุคูณ (ป.4/13)',
+      word_frac: 'โจทย์ปัญหาเศษส่วนตัวส่วนพหุคูณ (ป.4/14)',
+      improper_mixed: 'แปลงเศษเกินเป็นจำนวนคละ (ป.4/3)',
+      shade: 'ระบายแถบตามเศษส่วน (ป.4/3)',
+      read: 'อ่านภาพเติมเศษส่วน (ป.4/3)',
+      compare: 'เปรียบเทียบส่วนเท่ากัน + ภาพ',
+      add: 'บวกเศษส่วน (ส่วนเท่ากัน)',
+      subtract: 'ลบเศษส่วน (ส่วนเท่ากัน)',
+      whole: 'จำนวนเต็มกับเศษส่วน',
+      mixed_add: 'บวกจำนวนคละ (ส่วนเท่ากัน)',
+      mixed_sub: 'ลบจำนวนคละ (ส่วนเท่ากัน)',
+    };
+
+    const LEVEL_LABELS = {
+      easy: 'ง่าย (ส่วน 2–10)',
+      mid: 'มาตรฐาน (ส่วน 2–12)',
+      hard: 'ท้าทาย (ส่วน 2–20)',
+    };
+
+    const MIXED_SEQUENCE = [
+      'compare_mult',
+      'add_mult',
+      'sub_mult',
+      'word_frac',
+      'read',
+      'shade',
+      'order_mult',
+      'add_mult',
+      'sub_mult',
+      'word_frac',
+      'compare_mult',
+      'improper_mixed',
+    ];
+
+    const MULTIPLE_PAIRS = {
+      easy: [
+        [2, 4], [2, 6], [2, 8], [3, 6], [4, 8], [5, 10],
+      ],
+      mid: [
+        [2, 4], [2, 6], [2, 8], [2, 10], [2, 12],
+        [3, 6], [3, 9], [3, 12],
+        [4, 8], [4, 12],
+        [5, 10], [6, 12],
+      ],
+      hard: [
+        [2, 8], [2, 10], [2, 12], [2, 14], [2, 16],
+        [3, 9], [3, 12], [3, 15], [3, 18],
+        [4, 8], [4, 12], [4, 16], [4, 20],
+        [5, 10], [5, 15], [5, 20],
+        [6, 12], [6, 18],
+        [7, 14], [8, 16], [9, 18], [10, 20],
+      ],
+    };
+
+    const ORDER_MASTER_DENS = {
+      easy: [
+        { D: 6, divs: [2, 3, 6] },
+        { D: 8, divs: [2, 4, 8] },
+        { D: 10, divs: [2, 5, 10] },
+      ],
+      mid: [
+        { D: 6, divs: [2, 3, 6] },
+        { D: 8, divs: [2, 4, 8] },
+        { D: 10, divs: [2, 5, 10] },
+        { D: 12, divs: [2, 3, 4, 6, 12] },
+      ],
+      hard: [
+        { D: 12, divs: [2, 3, 4, 6, 12] },
+        { D: 16, divs: [2, 4, 8, 16] },
+        { D: 18, divs: [2, 3, 6, 9, 18] },
+        { D: 20, divs: [2, 4, 5, 10, 20] },
+      ],
+    };
+
+    const SAME_DENOMS = {
+      easy: [2, 3, 4, 5, 6],
+      mid: [3, 4, 5, 6, 8, 10],
+      hard: [4, 5, 6, 7, 8, 9, 10, 12],
+    };
+
+    const THAI_PEOPLE = [
+      'ต้นกล้า', 'ใบบัว', 'มะลิ', 'ภูผา', 'น้ำใส', 'ข้าวปั้น',
+      'ปั้นหยา', 'ใบเตย', 'คุณแม่', 'คุณป้า', 'ลุงสมบัติ', 'พี่ฟ้า',
+    ];
+
+    let renderSeed = Date.now();
+    let rng = null;
+    let setsUi = null;
+    let revealCount = 0;
+    let freshOpenSeed = true;
+    const usedProblems = new Set();
+
+    function ensureRng() {
+      rng = window.KampaiWorksheetSets ? window.KampaiWorksheetSets.createRng(renderSeed) : null;
+    }
+
+    function makeRandInt(customRng) {
+      if (customRng && typeof customRng.randomInt === 'function') {
+        return (a, b) => customRng.randomInt(a, b);
+      }
+      if (typeof customRng === 'function') {
+        return (a, b) => a + Math.floor(customRng() * (b - a + 1));
+      }
+      return (a, b) => (rng ? rng.randomInt(a, b) : a + Math.floor(Math.random() * (b - a + 1)));
+    }
+
+    function pick(arr, randInt) {
+      return arr[randInt(0, arr.length - 1)];
+    }
+
+    function shuffleWith(arr, randInt) {
+      const out = arr.slice();
+      for (let i = out.length - 1; i > 0; i--) {
+        const j = randInt(0, i);
+        const tmp = out[i];
+        out[i] = out[j];
+        out[j] = tmp;
+      }
+      return out;
+    }
+
+    const esc = (value) => String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+
+    /* ── Pure Fraction Math Helpers ── */
+    function gcd(a, b) {
+      a = Math.abs(Math.trunc(a));
+      b = Math.abs(Math.trunc(b));
+      while (b) {
+        const t = a % b;
+        a = b;
+        b = t;
+      }
+      return a || 1;
+    }
+
+    function lcm(a, b) {
+      return Math.abs(a * b) / gcd(a, b);
+    }
+
+    function simplifyFraction(num, den) {
+      if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) {
+        throw new RangeError('ตัวส่วนต้องไม่เป็นศูนย์');
+      }
+      if (den < 0) {
+        num = -num;
+        den = -den;
+      }
+      if (num === 0) {
+        return { num: 0, den: 1, gcd: Math.abs(den) };
+      }
+      const g = gcd(num, den);
+      return { num: num / g, den: den / g, gcd: g };
+    }
+
+    function toMixed(num, den) {
+      if (!Number.isFinite(num) || !Number.isFinite(den) || den <= 0 || num < 0) {
+        throw new RangeError('ต้องเป็นเศษส่วนไม่ติดลบและตัวส่วนมากกว่า 0');
+      }
+      if (num === 0) return { whole: 0, num: 0, den: 1 };
+      const sim = simplifyFraction(num, den);
+      const whole = Math.floor(sim.num / sim.den);
+      const rem = sim.num % sim.den;
+      return { whole, num: rem, den: rem === 0 ? 1 : sim.den };
+    }
+
+    function makeMultiplePair(level = 'mid', options = {}) {
+      const randInt = makeRandInt(options.rng);
+      const list = MULTIPLE_PAIRS[level] || MULTIPLE_PAIRS.mid;
+      const pair = pick(list, randInt);
+      const smallDen = pair[0];
+      const largeDen = pair[1];
+      const swap = randInt(0, 1) === 1;
+      return {
+        d1: swap ? largeDen : smallDen,
+        d2: swap ? smallDen : largeDen,
+        smallDen,
+        largeDen,
+        factor: largeDen / smallDen,
+      };
+    }
+
+    function analyzeFractionAddSub({ w1 = 0, n1 = 0, d1, w2 = 0, n2 = 0, d2, op }) {
+      if (!d1 || !d2 || d1 <= 0 || d2 <= 0) {
+        throw new RangeError('ตัวส่วนต้องมากกว่า 0');
+      }
+      const isAdd = op === '+';
+      const isSub = op === '-' || op === '−';
+      if (!isAdd && !isSub) {
+        throw new RangeError('เครื่องหมายต้องเป็น + หรือ -');
+      }
+      const commonDen = lcm(d1, d2);
+      const mult1 = commonDen / d1;
+      const mult2 = commonDen / d2;
+      const sn1 = n1 * mult1;
+      const sn2 = n2 * mult2;
+      const imp1 = w1 * commonDen + sn1;
+      const imp2 = w2 * commonDen + sn2;
+      const rawNum = isAdd ? imp1 + imp2 : imp1 - imp2;
+      if (rawNum < 0) {
+        throw new RangeError('ผลลบเศษส่วนต้องไม่ติดลบ');
+      }
+      const mixed = toMixed(rawNum, commonDen);
+      const borrowed = isSub && sn1 < sn2 && w1 > 0;
+      const rawRem = rawNum % commonDen;
+      const simplifiedGcd = rawRem === 0 ? commonDen : gcd(rawRem, commonDen);
+      return {
+        whole: mixed.whole,
+        num: mixed.num,
+        den: mixed.den,
+        commonDen,
+        mult1,
+        mult2,
+        sn1,
+        sn2,
+        imp1,
+        imp2,
+        rawNum,
+        borrowed,
+        simplifiedGcd,
+      };
+    }
+
+    function solveFractionAddSub(input) {
+      const res = analyzeFractionAddSub(input);
+      return { whole: res.whole, num: res.num, den: res.den };
+    }
+
+    function formatPlainFrac(w, n, d) {
+      if (!n) return String(w || 0);
+      return (w ? w + ' ' : '') + n + '/' + d;
+    }
+
+    /* ── Stacked Fraction HTML Helpers ── */
+    function fracStackHtml(n, d) {
+      return (
+        '<span class="frac-stack" data-fraction="' + n + '/' + d + '" aria-label="เศษ ' + n + ' ส่วน ' + d + '">' +
+          '<span class="frac-num">' + n + '</span>' +
+          '<span class="frac-den">' + d + '</span>' +
+        '</span>'
+      );
+    }
+
+    function mixedFracHtml(w, n, d) {
+      if (!n || n === 0) {
+        return '<span class="whole-only">' + (w || 0) + '</span>';
+      }
+      if (!w || w === 0) {
+        return fracStackHtml(n, d);
+      }
+      return (
+        '<span class="mixed-number" data-mixed-number="' + w + ' ' + n + '/' + d + '" aria-label="' + w + ' เศษ ' + n + ' ส่วน ' + d + '">' +
+          '<span class="whole-num">' + w + '</span>' +
+          fracStackHtml(n, d) +
+        '</span>'
+      );
+    }
+
+    function ansWrap(innerHtml) {
+      return '<span class="fh-ans">' + innerHtml + '</span>';
+    }
+
+    /* ── 12 Thai Word Problem Templates (Paired { item, unit } Classifiers) ── */
+    const WORD_FRAC_TEMPLATES = [
+      {
+        id: 'cake_share_add',
+        op: '+',
+        items: [
+          { item: 'เค้กใบเตย', unit: 'ถาด' },
+          { item: 'ขนมหม้อแกง', unit: 'ถาด' },
+          { item: 'พิซซ่าหน้าชีส', unit: 'ถาด' },
+          { item: 'ขนมชั้น', unit: 'ถาด' },
+        ],
+        build(person, chosen, f1Text, f2Text, f1Html, f2Html) {
+          return {
+            story: person + 'มี' + chosen.item + ' ' + f1Text + ' ' + chosen.unit + ' ซื้อเพิ่มอีก ' + f2Text + ' ' + chosen.unit + ' รวมมี' + chosen.item + 'ทั้งหมดกี่' + chosen.unit,
+            storyHtml: esc(person + 'มี' + chosen.item + ' ') + f1Html + esc(' ' + chosen.unit + ' ซื้อเพิ่มอีก ') + f2Html + esc(' ' + chosen.unit + ' รวมมี' + chosen.item + 'ทั้งหมดกี่' + chosen.unit),
+          };
+        },
+      },
+      {
+        id: 'ribbon_join_add',
+        op: '+',
+        items: [
+          { item: 'ริบบิ้นสีฟ้า', unit: 'เมตร' },
+          { item: 'เชือกลูกเสือ', unit: 'เมตร' },
+          { item: 'ผ้าฝ้ายทอมือ', unit: 'เมตร' },
+          { item: 'เทปตกแต่ง', unit: 'เมตร' },
+        ],
+        build(person, chosen, f1Text, f2Text, f1Html, f2Html) {
+          return {
+            story: person + 'มี' + chosen.item + 'ยาว ' + f1Text + ' ' + chosen.unit + ' นำมาต่อเพิ่มอีก ' + f2Text + ' ' + chosen.unit + ' จะได้' + chosen.item + 'ยาวรวมกี่' + chosen.unit,
+            storyHtml: esc(person + 'มี' + chosen.item + 'ยาว ') + f1Html + esc(' ' + chosen.unit + ' นำมาต่อเพิ่มอีก ') + f2Html + esc(' ' + chosen.unit + ' จะได้' + chosen.item + 'ยาวรวมกี่' + chosen.unit),
+          };
+        },
+      },
+      {
+        id: 'juice_mix_add',
+        op: '+',
+        items: [
+          { item: 'น้ำส้มคั้น', unit: 'ลิตร' },
+          { item: 'น้ำฝรั่งสด', unit: 'ลิตร' },
+          { item: 'น้ำอัญชันมะนาว', unit: 'ลิตร' },
+          { item: 'นมสดรสจืด', unit: 'ลิตร' },
+        ],
+        build(person, chosen, f1Text, f2Text, f1Html, f2Html) {
+          return {
+            story: person + 'เท' + chosen.item + 'ใส่เหยือก ' + f1Text + ' ' + chosen.unit + ' และเทเพิ่มอีก ' + f2Text + ' ' + chosen.unit + ' รวมมี' + chosen.item + 'กี่' + chosen.unit,
+            storyHtml: esc(person + 'เท' + chosen.item + 'ใส่เหยือก ') + f1Html + esc(' ' + chosen.unit + ' และเทเพิ่มอีก ') + f2Html + esc(' ' + chosen.unit + ' รวมมี' + chosen.item + 'กี่' + chosen.unit),
+          };
+        },
+      },
+      {
+        id: 'garden_plant_add',
+        op: '+',
+        items: [
+          { item: 'ผักคะน้า', unit: 'ไร่' },
+          { item: 'ผักบุ้งจีน', unit: 'ไร่' },
+          { item: 'ต้นหอม', unit: 'ไร่' },
+          { item: 'ผักกาดขาว', unit: 'ไร่' },
+        ],
+        build(person, chosen, f1Text, f2Text, f1Html, f2Html) {
+          return {
+            story: person + 'ปลูก' + chosen.item + 'ในแปลงแรก ' + f1Text + ' ' + chosen.unit + ' และปลูกเพิ่มในแปลงที่สองอีก ' + f2Text + ' ' + chosen.unit + ' รวมปลูก' + chosen.item + 'กี่' + chosen.unit,
+            storyHtml: esc(person + 'ปลูก' + chosen.item + 'ในแปลงแรก ') + f1Html + esc(' ' + chosen.unit + ' และปลูกเพิ่มในแปลงที่สองอีก ') + f2Html + esc(' ' + chosen.unit + ' รวมปลูก' + chosen.item + 'กี่' + chosen.unit),
+          };
+        },
+      },
+      {
+        id: 'walk_distance_add',
+        op: '+',
+        items: [
+          { item: 'เดินออกกำลังกาย', unit: 'กิโลเมตร' },
+          { item: 'ปั่นจักรยาน', unit: 'กิโลเมตร' },
+          { item: 'วิ่งรอบสวนสาธารณะ', unit: 'กิโลเมตร' },
+        ],
+        build(person, chosen, f1Text, f2Text, f1Html, f2Html) {
+          return {
+            story: 'ตอนเช้า' + person + chosen.item + 'ได้ระยะทาง ' + f1Text + ' ' + chosen.unit + ' ตอนเย็นทำเพิ่มอีก ' + f2Text + ' ' + chosen.unit + ' รวมระยะทางกี่' + chosen.unit,
+            storyHtml: esc('ตอนเช้า' + person + chosen.item + 'ได้ระยะทาง ') + f1Html + esc(' ' + chosen.unit + ' ตอนเย็นทำเพิ่มอีก ') + f2Html + esc(' ' + chosen.unit + ' รวมระยะทางกี่' + chosen.unit),
+          };
+        },
+      },
+      {
+        id: 'flour_baking_add',
+        op: '+',
+        items: [
+          { item: 'แป้งข้าวเหนียว', unit: 'กิโลกรัม' },
+          { item: 'น้ำตาลทรายแดง', unit: 'กิโลกรัม' },
+          { item: 'ถั่วเขียวซีก', unit: 'กิโลกรัม' },
+          { item: 'ข้าวสารหอมมะลิ', unit: 'กิโลกรัม' },
+        ],
+        build(person, chosen, f1Text, f2Text, f1Html, f2Html) {
+          return {
+            story: person + 'ซื้อ' + chosen.item + 'ถุงแรกหนัก ' + f1Text + ' ' + chosen.unit + ' และซื้อถุงที่สองหนัก ' + f2Text + ' ' + chosen.unit + ' รวมหนักกี่' + chosen.unit,
+            storyHtml: esc(person + 'ซื้อ' + chosen.item + 'ถุงแรกหนัก ') + f1Html + esc(' ' + chosen.unit + ' และซื้อถุงที่สองหนัก ') + f2Html + esc(' ' + chosen.unit + ' รวมหนักกี่' + chosen.unit),
+          };
+        },
+      },
+      {
+        id: 'cake_eat_sub',
+        op: '-',
+        items: [
+          { item: 'เค้กช็อกโกแลต', unit: 'ก้อน' },
+          { item: 'ขนมปังปอนด์', unit: 'ก้อน' },
+          { item: 'เค้กส้มสด', unit: 'ก้อน' },
+          { item: 'พายสับปะรด', unit: 'ถาด' },
+        ],
+        build(person, chosen, f1Text, f2Text, f1Html, f2Html) {
+          return {
+            story: person + 'มี' + chosen.item + ' ' + f1Text + ' ' + chosen.unit + ' แบ่งให้เพื่อนไป ' + f2Text + ' ' + chosen.unit + ' จะเหลือ' + chosen.item + 'กี่' + chosen.unit,
+            storyHtml: esc(person + 'มี' + chosen.item + ' ') + f1Html + esc(' ' + chosen.unit + ' แบ่งให้เพื่อนไป ') + f2Html + esc(' ' + chosen.unit + ' จะเหลือ' + chosen.item + 'กี่' + chosen.unit),
+          };
+        },
+      },
+      {
+        id: 'ribbon_cut_sub',
+        op: '-',
+        items: [
+          { item: 'ริบบิ้นสีทอง', unit: 'เมตร' },
+          { item: 'เชือกฟาง', unit: 'เมตร' },
+          { item: 'ผ้าลายไทย', unit: 'เมตร' },
+          { item: 'สายยางรดน้ำ', unit: 'เมตร' },
+        ],
+        build(person, chosen, f1Text, f2Text, f1Html, f2Html) {
+          return {
+            story: person + 'มี' + chosen.item + 'ยาว ' + f1Text + ' ' + chosen.unit + ' ตัดนำไปทำงานประดิษฐ์ ' + f2Text + ' ' + chosen.unit + ' จะเหลือ' + chosen.item + 'ยาวกี่' + chosen.unit,
+            storyHtml: esc(person + 'มี' + chosen.item + 'ยาว ') + f1Html + esc(' ' + chosen.unit + ' ตัดนำไปทำงานประดิษฐ์ ') + f2Html + esc(' ' + chosen.unit + ' จะเหลือ' + chosen.item + 'ยาวกี่' + chosen.unit),
+          };
+        },
+      },
+      {
+        id: 'juice_drink_sub',
+        op: '-',
+        items: [
+          { item: 'น้ำลำไย', unit: 'ลิตร' },
+          { item: 'น้ำมะตูม', unit: 'ลิตร' },
+          { item: 'น้ำกระเจี๊ยบ', unit: 'ลิตร' },
+          { item: 'น้ำดื่มสะอาด', unit: 'ลิตร' },
+        ],
+        build(person, chosen, f1Text, f2Text, f1Html, f2Html) {
+          return {
+            story: person + 'เตรียม' + chosen.item + 'ไว้ ' + f1Text + ' ' + chosen.unit + ' รินแจกเพื่อนไป ' + f2Text + ' ' + chosen.unit + ' จะเหลือ' + chosen.item + 'กี่' + chosen.unit,
+            storyHtml: esc(person + 'เตรียม' + chosen.item + 'ไว้ ') + f1Html + esc(' ' + chosen.unit + ' รินแจกเพื่อนไป ') + f2Html + esc(' ' + chosen.unit + ' จะเหลือ' + chosen.item + 'กี่' + chosen.unit),
+          };
+        },
+      },
+      {
+        id: 'garden_diff_sub',
+        op: '-',
+        items: [
+          { item: 'แปลงผักกาด', unit: 'ไร่' },
+          { item: 'แปลงแตงกวา', unit: 'ไร่' },
+          { item: 'แปลงถั่วฝักยาว', unit: 'ไร่' },
+          { item: 'แปลงมะเขือเทศ', unit: 'ไร่' },
+        ],
+        build(person, chosen, f1Text, f2Text, f1Html, f2Html) {
+          return {
+            story: person + 'มี' + chosen.item + 'พื้นที่ ' + f1Text + ' ' + chosen.unit + ' เก็บเกี่ยวไปแล้ว ' + f2Text + ' ' + chosen.unit + ' เหลือพื้นที่ที่ยังไม่เก็บเกี่ยวกี่' + chosen.unit,
+            storyHtml: esc(person + 'มี' + chosen.item + 'พื้นที่ ') + f1Html + esc(' ' + chosen.unit + ' เก็บเกี่ยวไปแล้ว ') + f2Html + esc(' ' + chosen.unit + ' เหลือพื้นที่ที่ยังไม่เก็บเกี่ยวกี่' + chosen.unit),
+          };
+        },
+      },
+      {
+        id: 'distance_remain_sub',
+        op: '-',
+        items: [
+          { item: 'โรงเรียน', unit: 'กิโลเมตร' },
+          { item: 'ห้องสมุดชุมชน', unit: 'กิโลเมตร' },
+          { item: 'ตลาดสด', unit: 'กิโลเมตร' },
+          { item: 'สวนสาธารณะ', unit: 'กิโลเมตร' },
+        ],
+        build(person, chosen, f1Text, f2Text, f1Html, f2Html) {
+          return {
+            story: 'ระยะทางจากบ้าน' + person + 'ไป' + chosen.item + 'ยาว ' + f1Text + ' ' + chosen.unit + ' เดินทางไปแล้ว ' + f2Text + ' ' + chosen.unit + ' เหลือระยะทางอีกกี่' + chosen.unit,
+            storyHtml: esc('ระยะทางจากบ้าน' + person + 'ไป' + chosen.item + 'ยาว ') + f1Html + esc(' ' + chosen.unit + ' เดินทางไปแล้ว ') + f2Html + esc(' ' + chosen.unit + ' เหลือระยะทางอีกกี่' + chosen.unit),
+          };
+        },
+      },
+      {
+        id: 'grocery_use_sub',
+        op: '-',
+        items: [
+          { item: 'ข้าวสาร', unit: 'กิโลกรัม' },
+          { item: 'แป้งสาลี', unit: 'กิโลกรัม' },
+          { item: 'น้ำตาลปี๊บ', unit: 'กิโลกรัม' },
+          { item: 'มันฝรั่ง', unit: 'กิโลกรัม' },
+        ],
+        build(person, chosen, f1Text, f2Text, f1Html, f2Html) {
+          return {
+            story: person + 'มี' + chosen.item + ' ' + f1Text + ' ' + chosen.unit + ' ตักไปทำอาหาร ' + f2Text + ' ' + chosen.unit + ' จะเหลือ' + chosen.item + 'กี่' + chosen.unit,
+            storyHtml: esc(person + 'มี' + chosen.item + ' ') + f1Html + esc(' ' + chosen.unit + ' ตักไปทำอาหาร ') + f2Html + esc(' ' + chosen.unit + ' จะเหลือ' + chosen.item + 'กี่' + chosen.unit),
+          };
+        },
+      },
+    ];
+
+    /* ── Problem Generators ── */
+    function generateCompareMult(level, randInt, usedKeys, index) {
+      for (let tries = 0; tries < 220; tries++) {
+        const pair = makeMultiplePair(level, { rng: { randomInt: randInt } });
+        const { d1, d2, smallDen, largeDen, factor } = pair;
+        const useMixed = randInt(0, 2) === 0;
+        const sharedWhole = useMixed ? randInt(1, 3) : 0;
+        const wantEqual = (index % 5 === 4 && tries < 40) || randInt(0, 5) === 0;
+
+        let n1, n2;
+        if (wantEqual) {
+          const smallNum = randInt(1, smallDen - 1);
+          const scaled = smallNum * factor;
+          if (d1 === smallDen) {
+            n1 = smallNum;
+            n2 = scaled;
+          } else {
+            n1 = scaled;
+            n2 = smallNum;
+          }
+        } else {
+          n1 = randInt(1, d1 - 1);
+          n2 = randInt(1, d2 - 1);
+        }
+
+        const mult1 = largeDen / d1;
+        const mult2 = largeDen / d2;
+        const sn1 = n1 * mult1;
+        const sn2 = n2 * mult2;
+        const symbol = sn1 < sn2 ? '<' : sn1 > sn2 ? '>' : '=';
+        const key = 'compare_mult:' + sharedWhole + ':' + n1 + '/' + d1 + '|' + n2 + '/' + d2;
+        if (usedKeys && usedKeys.has(key)) continue;
+        if (usedKeys) usedKeys.add(key);
+
+        return {
+          topic: 'compare_mult',
+          type: 'compare_mult',
+          key,
+          tag: 'เปรียบเทียบพหุคูณ (ป.4/4)',
+          w1: sharedWhole,
+          n1,
+          d1,
+          w2: sharedWhole,
+          n2,
+          d2,
+          commonDen: largeDen,
+          smallDen,
+          factor,
+          mult1,
+          mult2,
+          sn1,
+          sn2,
+          symbol,
+          answerText: formatPlainFrac(sharedWhole, n1, d1) + ' ' + symbol + ' ' + formatPlainFrac(sharedWhole, n2, d2),
+        };
+      }
+      throw new Error('ไม่สามารถสร้างโจทย์เปรียบเทียบเศษส่วนพหุคูณที่ไม่ซ้ำได้');
+    }
+
+    function generateOrderMult(level, randInt, usedKeys, index) {
+      const sets = ORDER_MASTER_DENS[level] || ORDER_MASTER_DENS.mid;
+      for (let tries = 0; tries < 220; tries++) {
+        const master = pick(sets, randInt);
+        const D = master.D;
+        const count = index % 2 === 0 ? 3 : 4;
+        const useMixed = randInt(0, 2) === 0;
+        const sharedWhole = useMixed ? randInt(1, 2) : 0;
+
+        // Build candidate distinct fractions whose denominators divide D
+        const candidates = [];
+        for (const d of master.divs) {
+          const factor = D / d;
+          for (let n = 1; n < d; n++) {
+            // prefer irreducible or directly targeting d so denominator stays authentic
+            if (d === D || gcd(n, d) === 1 || randInt(0, 2) === 0) {
+              candidates.push({ w: sharedWhole, n, d, factor, scaledNum: n * factor, commonDen: D });
+            }
+          }
+        }
+        const shuffled = shuffleWith(candidates, randInt);
+        const picked = [];
+        const seenVals = new Set();
+        for (const c of shuffled) {
+          if (seenVals.has(c.scaledNum)) continue;
+          seenVals.add(c.scaledNum);
+          picked.push(c);
+          if (picked.length === count) break;
+        }
+        if (picked.length < count) continue;
+        if (new Set(picked.map((x) => x.d)).size < 2) continue;
+
+        const direction = index % 2 === 0 ? 'asc' : 'desc';
+        const sorted = picked.slice().sort((a, b) => (direction === 'asc' ? a.scaledNum - b.scaledNum : b.scaledNum - a.scaledNum));
+
+        // Ensure prompt order is not already sorted
+        let promptItems = shuffleWith(picked, randInt);
+        const sameOrder = (a, b) => a.every((it, idx) => it.scaledNum === b[idx].scaledNum);
+        if (sameOrder(promptItems, sorted)) {
+          promptItems = sorted.slice().reverse();
+        }
+        if (sameOrder(promptItems, sorted)) continue;
+
+        const key = 'order_mult:' + direction + ':' + D + ':' + sorted.map((x) => x.w + '_' + x.n + '/' + x.d).join(',');
+        if (usedKeys && usedKeys.has(key)) continue;
+        if (usedKeys) usedKeys.add(key);
+
+        return {
+          topic: 'order_mult',
+          type: 'order_mult',
+          key,
+          tag: 'เรียงลำดับพหุคูณ (ป.4/4)',
+          direction,
+          commonDen: D,
+          items: promptItems,
+          sorted,
+          answerText: sorted.map((x) => formatPlainFrac(x.w, x.n, x.d)).join(', '),
+        };
+      }
+      throw new Error('ไม่สามารถสร้างโจทย์เรียงลำดับเศษส่วนพหุคูณที่ไม่ซ้ำได้');
+    }
+
+    function generateAddMult(level, randInt, usedKeys, index) {
+      for (let tries = 0; tries < 240; tries++) {
+        const pair = makeMultiplePair(level, { rng: { randomInt: randInt } });
+        const { d1, d2 } = pair;
+        const mode = (index + tries) % 3;
+        const w1 = mode === 0 ? 0 : randInt(1, 3);
+        const w2 = mode === 2 ? randInt(1, 2) : 0;
+        const n1 = randInt(1, d1 - 1);
+        const n2 = randInt(1, d2 - 1);
+
+        const calc = analyzeFractionAddSub({ w1, n1, d1, w2, n2, d2, op: '+' });
+        const key = 'add_mult:' + w1 + '_' + n1 + '/' + d1 + '+' + w2 + '_' + n2 + '/' + d2;
+        if (usedKeys && usedKeys.has(key)) continue;
+        if (usedKeys) usedKeys.add(key);
+
+        return {
+          topic: 'add_mult',
+          type: 'add_mult',
+          key,
+          tag: 'บวกเศษส่วนพหุคูณ (ป.4/13)',
+          op: '+',
+          w1, n1, d1,
+          w2, n2, d2,
+          commonDen: calc.commonDen,
+          mult1: calc.mult1,
+          mult2: calc.mult2,
+          sn1: calc.sn1,
+          sn2: calc.sn2,
+          rawNum: calc.rawNum,
+          borrowed: false,
+          simplifiedGcd: calc.simplifiedGcd,
+          answer: { whole: calc.whole, num: calc.num, den: calc.den },
+          answerText: formatPlainFrac(calc.whole, calc.num, calc.den),
+        };
+      }
+      throw new Error('ไม่สามารถสร้างโจทย์บวกเศษส่วนพหุคูณที่ไม่ซ้ำได้');
+    }
+
+    function generateSubMult(level, randInt, usedKeys, index) {
+      for (let tries = 0; tries < 280; tries++) {
+        const pair = makeMultiplePair(level, { rng: { randomInt: randInt } });
+        const { d1, d2, largeDen } = pair;
+        const wantBorrow = index % 2 === 1;
+        let w1, w2, n1, n2;
+
+        if (wantBorrow) {
+          // Ensure mixed number regrouping: w1 > w2 and scaled n1 < scaled n2
+          w1 = randInt(2, 4);
+          w2 = randInt(0, w1 - 1);
+          n1 = randInt(1, d1 - 1);
+          n2 = randInt(1, d2 - 1);
+          const sn1 = n1 * (largeDen / d1);
+          const sn2 = n2 * (largeDen / d2);
+          if (sn1 >= sn2) continue;
+        } else {
+          const useMixed = randInt(0, 1) === 1;
+          w1 = useMixed ? randInt(1, 4) : 0;
+          w2 = useMixed ? randInt(0, w1) : 0;
+          n1 = randInt(1, d1 - 1);
+          n2 = randInt(1, d2 - 1);
+          const imp1 = w1 * largeDen + n1 * (largeDen / d1);
+          const imp2 = w2 * largeDen + n2 * (largeDen / d2);
+          if (imp1 <= imp2) continue;
+        }
+
+        const calc = analyzeFractionAddSub({ w1, n1, d1, w2, n2, d2, op: '-' });
+        if (calc.whole === 0 && calc.num === 0) continue;
+
+        const key = 'sub_mult:' + w1 + '_' + n1 + '/' + d1 + '-' + w2 + '_' + n2 + '/' + d2;
+        if (usedKeys && usedKeys.has(key)) continue;
+        if (usedKeys) usedKeys.add(key);
+
+        return {
+          topic: 'sub_mult',
+          type: 'sub_mult',
+          key,
+          tag: calc.borrowed ? 'ลบพหุคูณ (กระจาย 1 หน่วย · ป.4/13)' : 'ลบเศษส่วนพหุคูณ (ป.4/13)',
+          op: '-',
+          w1, n1, d1,
+          w2, n2, d2,
+          commonDen: calc.commonDen,
+          mult1: calc.mult1,
+          mult2: calc.mult2,
+          sn1: calc.sn1,
+          sn2: calc.sn2,
+          rawNum: calc.rawNum,
+          borrowed: calc.borrowed,
+          simplifiedGcd: calc.simplifiedGcd,
+          answer: { whole: calc.whole, num: calc.num, den: calc.den },
+          answerText: formatPlainFrac(calc.whole, calc.num, calc.den),
+        };
+      }
+      throw new Error('ไม่สามารถสร้างโจทย์ลบเศษส่วนพหุคูณที่ไม่ซ้ำได้');
+    }
+
+    function generateWordFrac(level, randInt, usedKeys, index) {
+      for (let tries = 0; tries < 280; tries++) {
+        const tmplIdx = tries < 12 ? (index + tries) % WORD_FRAC_TEMPLATES.length : randInt(0, WORD_FRAC_TEMPLATES.length - 1);
+        const tmpl = WORD_FRAC_TEMPLATES[tmplIdx];
+        const pair = makeMultiplePair(level, { rng: { randomInt: randInt } });
+        const { d1, d2, largeDen } = pair;
+        let w1, w2, n1, n2;
+
+        if (tmpl.op === '+') {
+          const useMixed = randInt(0, 1) === 1;
+          w1 = useMixed ? randInt(1, 2) : 0;
+          w2 = randInt(0, 1);
+          n1 = randInt(1, d1 - 1);
+          n2 = randInt(1, d2 - 1);
+        } else {
+          w1 = randInt(1, 3);
+          w2 = randInt(0, w1);
+          n1 = randInt(1, d1 - 1);
+          n2 = randInt(1, d2 - 1);
+          const imp1 = w1 * largeDen + n1 * (largeDen / d1);
+          const imp2 = w2 * largeDen + n2 * (largeDen / d2);
+          if (imp1 <= imp2) continue;
+        }
+
+        const calc = analyzeFractionAddSub({ w1, n1, d1, w2, n2, d2, op: tmpl.op });
+        if (calc.whole === 0 && calc.num === 0) continue;
+
+        const person = pick(THAI_PEOPLE, randInt);
+        const chosen = pick(tmpl.items, randInt);
+        const f1Text = formatPlainFrac(w1, n1, d1);
+        const f2Text = formatPlainFrac(w2, n2, d2);
+        const f1Html = mixedFracHtml(w1, n1, d1);
+        const f2Html = mixedFracHtml(w2, n2, d2);
+        const built = tmpl.build(person, chosen, f1Text, f2Text, f1Html, f2Html);
+
+        const key = 'word_frac:' + tmpl.id + ':' + chosen.item + ':' + f1Text + tmpl.op + f2Text;
+        if (usedKeys && usedKeys.has(key)) continue;
+        if (usedKeys) usedKeys.add(key);
+
+        return {
+          topic: 'word_frac',
+          type: 'word_frac',
+          key,
+          templateId: tmpl.id,
+          tag: 'โจทย์ปัญหาเศษส่วน (ป.4/14)',
+          op: tmpl.op,
+          w1, n1, d1,
+          w2, n2, d2,
+          commonDen: calc.commonDen,
+          mult1: calc.mult1,
+          mult2: calc.mult2,
+          sn1: calc.sn1,
+          sn2: calc.sn2,
+          rawNum: calc.rawNum,
+          borrowed: calc.borrowed,
+          simplifiedGcd: calc.simplifiedGcd,
+          answer: { whole: calc.whole, num: calc.num, den: calc.den },
+          answerText: formatPlainFrac(calc.whole, calc.num, calc.den),
+          story: built.story,
+          storyHtml: built.storyHtml,
+          item: chosen.item,
+          unit: chosen.unit,
+        };
+      }
+      throw new Error('ไม่สามารถสร้างโจทย์ปัญหาเศษส่วนที่ไม่ซ้ำได้');
+    }
+
+    function generatePreservedTopic(topic, level, randInt, usedKeys) {
+      const denoms = SAME_DENOMS[level] || SAME_DENOMS.mid;
+      for (let tries = 0; tries < 240; tries++) {
+        const d = pick(denoms, randInt);
+
+        if (topic === 'shade' || topic === 'read') {
+          const maxN = Math.min(2 * d - 1, d + Math.max(2, d - 1));
+          const n = randInt(1, maxN);
+          if (n === d) continue;
+          const key = topic + ':' + n + '/' + d;
+          if (usedKeys && usedKeys.has(key)) continue;
+          if (usedKeys) usedKeys.add(key);
+          return {
+            topic,
+            type: topic,
+            key,
+            tag: topic === 'shade' ? 'ระบายแถบเศษส่วน (ป.4/3)' : 'อ่านภาพเศษส่วน (ป.4/3)',
+            n,
+            d,
+            answerText: n + '/' + d,
+          };
+        }
+
+        if (topic === 'improper_mixed') {
+          const w = randInt(1, level === 'easy' ? 2 : 4);
+          const rem = randInt(1, d - 1);
+          const n = w * d + rem;
+          const sim = simplifyFraction(rem, d);
+          const key = 'improper_mixed:' + n + '/' + d;
+          if (usedKeys && usedKeys.has(key)) continue;
+          if (usedKeys) usedKeys.add(key);
+          return {
+            topic,
+            type: topic,
+            key,
+            tag: 'แปลงเศษเกินเป็นจำนวนคละ (ป.4/3)',
+            n,
+            d,
+            whole: w,
+            rem,
+            divisor: sim.gcd,
+            simpleNum: sim.num,
+            simpleDen: sim.den,
+            answer: { whole: w, num: sim.num, den: sim.den },
+            answerText: formatPlainFrac(w, sim.num, sim.den),
+          };
+        }
+
+        if (topic === 'compare') {
+          const n1 = randInt(1, d - 1);
+          const n2 = randInt(1, d - 1);
+          if (n1 === n2) continue;
+          const symbol = n1 < n2 ? '<' : '>';
+          const key = 'compare:' + n1 + '/' + d + '|' + n2 + '/' + d;
+          if (usedKeys && usedKeys.has(key)) continue;
+          if (usedKeys) usedKeys.add(key);
+          return {
+            topic,
+            type: topic,
+            key,
+            tag: 'เปรียบเทียบส่วนเท่ากัน (ป.4/4)',
+            n1,
+            n2,
+            d,
+            symbol,
+            answerText: n1 + '/' + d + ' ' + symbol + ' ' + n2 + '/' + d,
+          };
+        }
+
+        if (topic === 'whole') {
+          const w = randInt(1, 5);
+          const n = randInt(1, d - 1);
+          const key = 'whole:' + w + '+' + n + '/' + d;
+          if (usedKeys && usedKeys.has(key)) continue;
+          if (usedKeys) usedKeys.add(key);
+          return {
+            topic,
+            type: topic,
+            key,
+            tag: 'จำนวนเต็มกับเศษส่วน (ป.4/3)',
+            w,
+            n,
+            d,
+            answer: { whole: w, num: n, den: d },
+            answerText: formatPlainFrac(w, n, d),
+          };
+        }
+
+        if (topic === 'add' || topic === 'subtract') {
+          const isAdd = topic === 'add';
+          const n1 = isAdd ? randInt(1, d - 1) : randInt(2, 2 * d - 1);
+          const n2 = isAdd ? randInt(1, d - 1) : randInt(1, n1 - 1);
+          const calc = analyzeFractionAddSub({ w1: 0, n1, d1: d, w2: 0, n2, d2: d, op: isAdd ? '+' : '-' });
+          if (calc.whole === 0 && calc.num === 0) continue;
+          const key = topic + ':' + n1 + '/' + d + (isAdd ? '+' : '-') + n2 + '/' + d;
+          if (usedKeys && usedKeys.has(key)) continue;
+          if (usedKeys) usedKeys.add(key);
+          return {
+            topic,
+            type: topic,
+            key,
+            tag: isAdd ? 'บวกส่วนเท่ากัน (ป.4/13)' : 'ลบส่วนเท่ากัน (ป.4/13)',
+            op: isAdd ? '+' : '-',
+            w1: 0, n1, d1: d,
+            w2: 0, n2, d2: d,
+            commonDen: d,
+            rawNum: calc.rawNum,
+            simplifiedGcd: calc.simplifiedGcd,
+            answer: { whole: calc.whole, num: calc.num, den: calc.den },
+            answerText: formatPlainFrac(calc.whole, calc.num, calc.den),
+          };
+        }
+
+        if (topic === 'mixed_add' || topic === 'mixed_sub') {
+          const isAdd = topic === 'mixed_add';
+          const w1 = isAdd ? randInt(1, 3) : randInt(2, 5);
+          const w2 = isAdd ? randInt(1, 2) : randInt(1, w1 - 1);
+          const n1 = randInt(1, d - 1);
+          const n2 = randInt(1, d - 1);
+          const calc = analyzeFractionAddSub({ w1, n1, d1: d, w2, n2, d2: d, op: isAdd ? '+' : '-' });
+          if (calc.whole === 0 && calc.num === 0) continue;
+          const key = topic + ':' + w1 + '_' + n1 + '/' + d + (isAdd ? '+' : '-') + w2 + '_' + n2 + '/' + d;
+          if (usedKeys && usedKeys.has(key)) continue;
+          if (usedKeys) usedKeys.add(key);
+          return {
+            topic,
+            type: topic,
+            key,
+            tag: isAdd ? 'บวกจำนวนคละส่วนเท่ากัน (ป.4/13)' : 'ลบจำนวนคละส่วนเท่ากัน (ป.4/13)',
+            op: isAdd ? '+' : '-',
+            w1, n1, d1: d,
+            w2, n2, d2: d,
+            commonDen: d,
+            rawNum: calc.rawNum,
+            borrowed: calc.borrowed,
+            simplifiedGcd: calc.simplifiedGcd,
+            answer: { whole: calc.whole, num: calc.num, den: calc.den },
+            answerText: formatPlainFrac(calc.whole, calc.num, calc.den),
+          };
+        }
+      }
+      throw new Error('ไม่สามารถสร้างโจทย์หัวข้อ ' + topic + ' ที่ไม่ซ้ำได้');
+    }
+
+    function generateProblem(topic, levelOrOpts, maybeOpts) {
+      let opts = {};
+      if (typeof levelOrOpts === 'string') {
+        opts = { ...(maybeOpts || {}), level: levelOrOpts };
+      } else {
+        opts = levelOrOpts || {};
+      }
+      const level = opts.level || document.getElementById('selLevel')?.value || 'mid';
+      const randInt = makeRandInt(opts.rng);
+      const usedKeys = opts.usedKeys || null;
+      const index = Number.isFinite(opts.index) ? opts.index : 0;
+
+      const resolvedTopic = topic === 'mixed'
+        ? MIXED_SEQUENCE[index % MIXED_SEQUENCE.length]
+        : topic;
+
+      if (resolvedTopic === 'compare_mult') return generateCompareMult(level, randInt, usedKeys, index);
+      if (resolvedTopic === 'order_mult') return generateOrderMult(level, randInt, usedKeys, index);
+      if (resolvedTopic === 'add_mult') return generateAddMult(level, randInt, usedKeys, index);
+      if (resolvedTopic === 'sub_mult') return generateSubMult(level, randInt, usedKeys, index);
+      if (resolvedTopic === 'word_frac') return generateWordFrac(level, randInt, usedKeys, index);
+      return generatePreservedTopic(resolvedTopic, level, randInt, usedKeys);
+    }
+
+    /* ── SVG Fraction Bar Renderer ── */
+    function renderBarSvg(n, d, mode, compact) {
+      const bars = Math.max(1, Math.ceil(n / d));
+      const parts = [];
+      for (let bar = 0; bar < bars; bar++) {
+        const cells = [];
+        const cellW = 320 / d;
+        for (let i = 0; i < d; i++) {
+          const active = bar * d + i < n;
+          let cls = 'fh-seg';
+          let mark = '';
+          if (active && mode === 'given') {
+            cls = bar < Math.floor(n / d) && n > d ? 'fh-seg fh-seg-given' : (n > d ? 'fh-seg fh-seg-part' : 'fh-seg fh-seg-given');
+          } else if (active && mode === 'solution') {
+            cls = 'fh-seg fh-seg-sol';
+            const x = i * cellW;
+            mark =
+              '<line class="fh-seg-mark" x1="' + (x + 4).toFixed(1) + '" y1="6" x2="' + (x + cellW - 4).toFixed(1) + '" y2="28" />' +
+              '<line class="fh-seg-mark" x1="' + (x + cellW - 4).toFixed(1) + '" y1="6" x2="' + (x + 4).toFixed(1) + '" y2="28" />';
+          }
+          cells.push(
+            '<rect class="' + cls + '" x="' + (i * cellW).toFixed(2) + '" y="2" width="' + cellW.toFixed(2) + '" height="30" rx="1.5" />' +
+            mark
+          );
+        }
+        parts.push(
+          '<svg class="fh-bar-svg' + (compact ? ' compact' : '') + '" viewBox="0 0 320 34" role="img" aria-label="แถบเศษส่วน ' + n + ' ส่วน จากส่วนละ ' + d + '">' +
+            cells.join('') +
+          '</svg>'
+        );
+      }
+      const stackCls = bars > 2 ? 'fh-bar-stack cols-2' : 'fh-bar-stack';
+      return '<div class="' + stackCls + '">' + parts.join('') + '</div>';
+    }
+
+    /* ── Question Card Renderers ── */
+    function cardShell(problem, number, showRating, promptHtml, bodyHtml) {
+      return (
+        '<article class="q" data-topic="' + esc(problem.topic) + '">' +
+          '<span class="q-num">' + number + '</span>' +
+          '<div class="q-head">' +
+            '<span class="q-tag">' + esc(problem.tag) + '</span>' +
+            (showRating ? '<span class="q-rating">[ ] ⭐3 [ ] ⭐2 [ ] ⭐1</span>' : '') +
+          '</div>' +
+          '<div class="q-prompt">' + promptHtml + '</div>' +
+          bodyHtml +
+        '</article>'
+      );
+    }
+
+    function renderCompareMultCard(p, number, showRating) {
+      const f1 = mixedFracHtml(p.w1, p.n1, p.d1);
+      const f2 = mixedFracHtml(p.w2, p.n2, p.d2);
+      const convertFirst = p.mult1 > 1;
+      const origNum = convertFirst ? p.n1 : p.n2;
+      const origDen = convertFirst ? p.d1 : p.d2;
+      const factor = convertFirst ? p.mult1 : p.mult2;
+      const scaledNum = convertFirst ? p.sn1 : p.sn2;
+
+      const eqHtml =
+        '<div class="fh-eq">' +
+          f1 +
+          '<span class="fh-compare-box fh-slot">' + ansWrap(esc(p.symbol)) + '</span>' +
+          f2 +
+        '</div>';
+
+      const stepsHtml =
+        '<div class="fh-steps">' +
+          '<div class="fh-step">' +
+            '<span class="fh-step-no">①</span>' +
+            '<span class="fh-step-lbl">ทำตัวส่วนให้เท่ากัน (×' + factor + '):</span>' +
+            fracStackHtml(origNum, origDen) + ' =' +
+            '<span class="fh-slot">' + ansWrap(fracStackHtml(scaledNum, p.commonDen)) + '</span>' +
+          '</div>' +
+          '<div class="fh-step">' +
+            '<span class="fh-step-no">②</span>' +
+            '<span class="fh-step-lbl">เทียบตัวเศษ (ส่วน ' + p.commonDen + '):</span>' +
+            '<span class="fh-slot wide">' +
+              ansWrap(fracStackHtml(p.sn1, p.commonDen) + ' ' + esc(p.symbol) + ' ' + fracStackHtml(p.sn2, p.commonDen)) +
+            '</span>' +
+          '</div>' +
+        '</div>';
+
+      const finalHtml =
+        '<div class="fh-final">' +
+          '<span>ตอบ</span>' +
+          '<span class="fh-ans-box fh-slot">' + ansWrap(f1 + ' ' + esc(p.symbol) + ' ' + f2) + '</span>' +
+        '</div>';
+
+      const body =
+        '<div class="fh-body fh-split">' +
+          '<div class="fh-left">' + eqHtml + '</div>' +
+          '<div class="fh-right">' + stepsHtml + finalHtml + '</div>' +
+        '</div>';
+
+      return cardShell(p, number, showRating, 'เติมเครื่องหมาย &gt; &lt; หรือ = โดยทำตัวส่วนให้เท่ากัน', body);
+    }
+
+    function renderOrderMultCard(p, number, showRating) {
+      const dirLabel = p.direction === 'asc' ? 'น้อยไปมาก' : 'มากไปน้อย';
+      const givenHtml =
+        '<div class="fh-order-given">' +
+          p.items.map((it) => '<span class="fh-pill">' + mixedFracHtml(it.w, it.n, it.d) + '</span>').join('') +
+        '</div>';
+
+      const convSlots = p.items.map((it) => (
+        '<span class="fh-slot short">' + ansWrap(mixedFracHtml(it.w, it.scaledNum, p.commonDen)) + '</span>'
+      )).join('');
+
+      const orderSlots = p.sorted.map((it, idx) => (
+        (idx > 0 ? '<span class="fh-order-sep">,</span>' : '') +
+        '<span class="fh-order-slot fh-slot">' + ansWrap(mixedFracHtml(it.w, it.n, it.d)) + '</span>'
+      )).join('');
+
+      const stepsHtml =
+        '<div class="fh-steps">' +
+          '<div class="fh-step">' +
+            '<span class="fh-step-no">①</span>' +
+            '<span class="fh-step-lbl">ทำส่วนเป็น ' + p.commonDen + ':</span>' +
+            convSlots +
+          '</div>' +
+          '<div class="fh-step">' +
+            '<span class="fh-step-no">②</span>' +
+            '<span class="fh-step-lbl">เรียง' + dirLabel + ':</span>' +
+            '<div class="fh-order-slots">' + orderSlots + '</div>' +
+          '</div>' +
+        '</div>';
+
+      const body =
+        '<div class="fh-body fh-split">' +
+          '<div class="fh-left">' + givenHtml + '</div>' +
+          '<div class="fh-right">' + stepsHtml + '</div>' +
+        '</div>';
+
+      return cardShell(p, number, showRating, 'เรียงลำดับเศษส่วนจาก<strong>' + dirLabel + '</strong>', body);
+    }
+
+    function renderAddSubMultCard(p, number, showRating) {
+      const isAdd = p.op === '+';
+      const opSym = isAdd ? '+' : '−';
+      const f1 = mixedFracHtml(p.w1, p.n1, p.d1);
+      const f2 = mixedFracHtml(p.w2, p.n2, p.d2);
+      const f1Conv = mixedFracHtml(p.w1, p.sn1, p.commonDen);
+      const f2Conv = mixedFracHtml(p.w2, p.sn2, p.commonDen);
+      const factor = Math.max(p.mult1, p.mult2);
+
+      let step2Html = '';
+      if (isAdd) {
+        const wSum = p.w1 + p.w2;
+        const nSum = p.sn1 + p.sn2;
+        step2Html =
+          '<span class="fh-step-lbl">บวกตัวเศษ:</span>' +
+          '<span class="fh-slot wide">' + ansWrap(mixedFracHtml(wSum, nSum, p.commonDen)) + '</span>';
+      } else if (p.borrowed) {
+        const wAdj = p.w1 - 1;
+        const nAdj = p.sn1 + p.commonDen;
+        const wDiff = wAdj - p.w2;
+        const nDiff = nAdj - p.sn2;
+        step2Html =
+          '<span class="fh-step-lbl">กระจาย 1 หน่วย:</span>' +
+          '<span class="fh-slot wide">' +
+            ansWrap(mixedFracHtml(wAdj, nAdj, p.commonDen) + ' − ' + f2Conv + ' = ' + mixedFracHtml(wDiff, nDiff, p.commonDen)) +
+          '</span>';
+      } else {
+        const wDiff = p.w1 - p.w2;
+        const nDiff = p.sn1 - p.sn2;
+        step2Html =
+          '<span class="fh-step-lbl">ลบตัวเศษ:</span>' +
+          '<span class="fh-slot wide">' + ansWrap(mixedFracHtml(wDiff, nDiff, p.commonDen)) + '</span>';
+      }
+
+      const ansHtml = mixedFracHtml(p.answer.whole, p.answer.num, p.answer.den);
+      const eqHtml =
+        '<div class="fh-eq">' +
+          f1 + ' <span class="fh-op">' + opSym + '</span> ' + f2 + ' <span class="fh-op">=</span> ?' +
+        '</div>';
+
+      const stepsHtml =
+        '<div class="fh-steps">' +
+          '<div class="fh-step">' +
+            '<span class="fh-step-no">①</span>' +
+            '<span class="fh-step-lbl">ทำตัวส่วนเป็น ' + p.commonDen + ' (×' + factor + '):</span>' +
+            '<span class="fh-slot wide">' + ansWrap(f1Conv + ' ' + opSym + ' ' + f2Conv) + '</span>' +
+          '</div>' +
+          '<div class="fh-step">' +
+            '<span class="fh-step-no">②</span>' +
+            step2Html +
+          '</div>' +
+          '<div class="fh-step">' +
+            '<span class="fh-step-no">③</span>' +
+            '<span class="fh-step-lbl">ทอนอย่างต่ำ/จำนวนคละ:</span>' +
+            '<span class="fh-slot wide">' + ansWrap(ansHtml) + '</span>' +
+          '</div>' +
+        '</div>';
+
+      const finalHtml =
+        '<div class="fh-final">' +
+          '<span>ตอบ</span>' +
+          '<span class="fh-ans-box fh-slot">' + ansWrap(ansHtml) + '</span>' +
+        '</div>';
+
+      const body =
+        '<div class="fh-body fh-split">' +
+          '<div class="fh-left">' + eqHtml + '</div>' +
+          '<div class="fh-right">' + stepsHtml + finalHtml + '</div>' +
+        '</div>';
+
+      return cardShell(
+        p,
+        number,
+        showRating,
+        (isAdd ? 'หาผลบวก' : 'หาผลลบ') + 'เศษส่วนตัวส่วนพหุคูณแล้วตอบเป็นรูปอย่างต่ำ',
+        body,
+      );
+    }
+
+    function renderWordFracCard(p, number, showRating) {
+      const opSym = p.op === '+' ? '+' : '−';
+      const f1 = mixedFracHtml(p.w1, p.n1, p.d1);
+      const f2 = mixedFracHtml(p.w2, p.n2, p.d2);
+      const f1Conv = mixedFracHtml(p.w1, p.sn1, p.commonDen);
+      const f2Conv = mixedFracHtml(p.w2, p.sn2, p.commonDen);
+      const ansHtml = mixedFracHtml(p.answer.whole, p.answer.num, p.answer.den);
+      const rawStep = fracStackHtml(p.rawNum, p.commonDen);
+
+      const body =
+        '<div class="fh-body">' +
+          '<div class="fh-story">' + p.storyHtml + '</div>' +
+          '<div class="fh-word-steps">' +
+            '<div class="fh-wrow">' +
+              '<span class="fh-wlbl">① ประโยคสัญลักษณ์:</span>' +
+              '<span class="fh-slot wide">' + ansWrap(f1 + ' ' + opSym + ' ' + f2 + ' = <span class="sym-box">□</span>') + '</span>' +
+            '</div>' +
+            '<div class="fh-wrow">' +
+              '<span class="fh-wlbl">② ทำส่วนเป็น ' + p.commonDen + ':</span>' +
+              '<span class="fh-slot wide">' + ansWrap(f1Conv + ' ' + opSym + ' ' + f2Conv) + '</span>' +
+            '</div>' +
+            '<div class="fh-wrow">' +
+              '<span class="fh-wlbl">③ คำนวณและทอน:</span>' +
+              '<span class="fh-slot wide">' + ansWrap(rawStep + ' = ' + ansHtml) + '</span>' +
+            '</div>' +
+            '<div class="fh-wrow">' +
+              '<span class="fh-wlbl">④ ตอบ:</span>' +
+              '<span class="fh-ans-box fh-slot">' + ansWrap(ansHtml + ' ' + esc(p.unit)) + '</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      return cardShell(p, number, showRating, 'อ่านโจทย์ เขียนประโยคสัญลักษณ์ และแสดงวิธีทำ', body);
+    }
+
+    function renderPreservedCard(p, number, showRating) {
+      if (p.topic === 'shade' || p.topic === 'read') {
+        const isShade = p.topic === 'shade';
+        const svgHtml = renderBarSvg(p.n, p.d, isShade ? 'solution' : 'given', p.n > p.d);
+        const prompt = isShade
+          ? 'ระบายแถบแสดง ' + fracStackHtml(p.n, p.d) + ' ให้ถูกต้อง'
+          : 'อ่านแถบเศษส่วนแล้วเติมตัวเศษและตัวส่วน';
+        const body =
+          '<div class="fh-body fh-split">' +
+            '<div class="fh-left"><div class="fh-visual-wrap">' + svgHtml + '</div></div>' +
+            '<div class="fh-right">' +
+              '<div class="fh-steps">' +
+                '<div class="fh-step"><span class="fh-step-no">①</span><span class="fh-step-lbl">' + (isShade ? 'ระบาย' : 'ตัวเศษ') + ':</span><span class="fh-slot short">' + ansWrap(p.n) + '</span><span class="fh-step-lbl">ส่วนจาก</span><span class="fh-slot short">' + ansWrap(p.d) + '</span></div>' +
+              '</div>' +
+              '<div class="fh-final"><span>ตอบ</span><span class="fh-ans-box fh-slot">' + ansWrap(fracStackHtml(p.n, p.d)) + '</span></div>' +
+            '</div>' +
+          '</div>';
+        return cardShell(p, number, showRating, prompt, body);
+      }
+
+      if (p.topic === 'improper_mixed') {
+        const ansHtml = mixedFracHtml(p.whole, p.simpleNum, p.simpleDen);
+        const eqHtml = '<div class="fh-eq">' + fracStackHtml(p.n, p.d) + ' <span class="fh-op">=</span> ?</div>';
+        const stepsHtml =
+          '<div class="fh-steps">' +
+            '<div class="fh-step"><span class="fh-step-no">①</span><span class="fh-step-lbl">ตั้งหาร:</span>' + p.n + ' ÷ ' + p.d + ' = <span class="fh-slot short">' + ansWrap(p.whole) + '</span> เศษ <span class="fh-slot short">' + ansWrap(p.rem) + '</span></div>' +
+            '<div class="fh-step"><span class="fh-step-no">②</span><span class="fh-step-lbl">' + (p.divisor > 1 ? 'ทอนด้วย ' + p.divisor + ':' : 'รูปอย่างต่ำ:') + '</span><span class="fh-slot wide">' + ansWrap(fracStackHtml(p.simpleNum, p.simpleDen)) + '</span></div>' +
+          '</div>';
+        const finalHtml = '<div class="fh-final"><span>ตอบ</span><span class="fh-ans-box fh-slot">' + ansWrap(ansHtml) + '</span></div>';
+        const body =
+          '<div class="fh-body fh-split">' +
+            '<div class="fh-left">' + eqHtml + renderBarSvg(p.n, p.d, 'given', true) + '</div>' +
+            '<div class="fh-right">' + stepsHtml + finalHtml + '</div>' +
+          '</div>';
+        return cardShell(p, number, showRating, 'แปลงเศษเกินเป็นจำนวนคละในรูปอย่างต่ำ', body);
+      }
+
+      if (p.topic === 'compare') {
+        const f1 = fracStackHtml(p.n1, p.d);
+        const f2 = fracStackHtml(p.n2, p.d);
+        const body =
+          '<div class="fh-body fh-split">' +
+            '<div class="fh-left"><div class="fh-visual-wrap two">' + renderBarSvg(p.n1, p.d, 'given', true) + renderBarSvg(p.n2, p.d, 'given', true) + '</div></div>' +
+            '<div class="fh-right">' +
+              '<div class="fh-eq">' + f1 + '<span class="fh-compare-box fh-slot">' + ansWrap(esc(p.symbol)) + '</span>' + f2 + '</div>' +
+              '<div class="fh-final"><span>ตอบ</span><span class="fh-ans-box fh-slot">' + ansWrap(f1 + ' ' + esc(p.symbol) + ' ' + f2) + '</span></div>' +
+            '</div>' +
+          '</div>';
+        return cardShell(p, number, showRating, 'ดูภาพแล้วเติมเครื่องหมาย &gt; &lt; หรือ =', body);
+      }
+
+      if (p.topic === 'whole') {
+        const eqHtml = '<div class="fh-eq"><span class="whole-only">' + p.w + '</span> <span class="fh-op">+</span> ' + fracStackHtml(p.n, p.d) + ' <span class="fh-op">=</span> ?</div>';
+        const body =
+          '<div class="fh-body fh-split">' +
+            '<div class="fh-left">' + eqHtml + renderBarSvg(p.n, p.d, 'given', true) + '</div>' +
+            '<div class="fh-right">' +
+              '<div class="fh-steps"><div class="fh-step"><span class="fh-step-no">①</span><span class="fh-step-lbl">จำนวนเต็ม</span><span class="fh-slot short">' + ansWrap(p.w) + '</span><span class="fh-step-lbl">ส่วนเศษ</span><span class="fh-slot">' + ansWrap(fracStackHtml(p.n, p.d)) + '</span></div></div>' +
+              '<div class="fh-final"><span>ตอบ</span><span class="fh-ans-box fh-slot">' + ansWrap(mixedFracHtml(p.w, p.n, p.d)) + '</span></div>' +
+            '</div>' +
+          '</div>';
+        return cardShell(p, number, showRating, 'เขียนจำนวนคละจากจำนวนเต็มและเศษส่วน', body);
+      }
+
+      // Same-denominator add, subtract, mixed_add, mixed_sub
+      const isAdd = p.op === '+';
+      const opSym = isAdd ? '+' : '−';
+      const f1 = mixedFracHtml(p.w1, p.n1, p.d1);
+      const f2 = mixedFracHtml(p.w2, p.n2, p.d2);
+      const ansHtml = mixedFracHtml(p.answer.whole, p.answer.num, p.answer.den);
+      const eqHtml = '<div class="fh-eq">' + f1 + ' <span class="fh-op">' + opSym + '</span> ' + f2 + ' <span class="fh-op">=</span> ?</div>';
+      const step1Content = p.borrowed
+        ? mixedFracHtml(p.w1 - 1, p.n1 + p.commonDen, p.commonDen) + ' − ' + f2
+        : fracStackHtml(p.rawNum, p.commonDen);
+      const stepsHtml =
+        '<div class="fh-steps">' +
+          '<div class="fh-step"><span class="fh-step-no">①</span><span class="fh-step-lbl">' + (p.borrowed ? 'กระจาย 1 หน่วย:' : 'รวมตัวเศษ (ส่วน ' + p.commonDen + '):') + '</span><span class="fh-slot wide">' + ansWrap(step1Content) + '</span></div>' +
+          '<div class="fh-step"><span class="fh-step-no">②</span><span class="fh-step-lbl">รูปอย่างต่ำ/จำนวนคละ:</span><span class="fh-slot wide">' + ansWrap(ansHtml) + '</span></div>' +
+        '</div>';
+      const finalHtml = '<div class="fh-final"><span>ตอบ</span><span class="fh-ans-box fh-slot">' + ansWrap(ansHtml) + '</span></div>';
+      const body =
+        '<div class="fh-body fh-split">' +
+          '<div class="fh-left">' + eqHtml + '</div>' +
+          '<div class="fh-right">' + stepsHtml + finalHtml + '</div>' +
+        '</div>';
+      return cardShell(p, number, showRating, (isAdd ? 'หาผลบวก' : 'หาผลลบ') + 'เศษส่วนตัวส่วนเท่ากัน', body);
+    }
+
+    function renderQuestion(problem, number, showRating) {
+      if (problem.topic === 'compare_mult') return renderCompareMultCard(problem, number, showRating);
+      if (problem.topic === 'order_mult') return renderOrderMultCard(problem, number, showRating);
+      if (problem.topic === 'add_mult' || problem.topic === 'sub_mult') return renderAddSubMultCard(problem, number, showRating);
+      if (problem.topic === 'word_frac') return renderWordFracCard(problem, number, showRating);
+      return renderPreservedCard(problem, number, showRating);
+    }
+
+    /* ── Sheet Chrome & Booklet Cover ── */
+    function renderParentSlip(teacher) {
+      return (
+        '<div class="parent-slip">' +
+          '<span class="cut-label">✂️ แถบส่งผู้ปกครอง</span>' +
+          (teacher ? '<span class="teacher-label">ครูผู้สอน: ' + esc(teacher) + '</span>' : '') +
+          '<span>ผลการทำแบบฝึกหัด: [ ] ผ่านเกณฑ์ [ ] ควรทบทวน</span>' +
+          '<span>ลงชื่อผู้ปกครอง: .......................................</span>' +
+        '</div>'
+      );
+    }
+
+    function renderBookletCover(school, teacher) {
+      return (
+        '<section class="sheet cover-sheet">' +
+          '<img class="cover-logo-img" src="' + SCHOOL_LOGO_URL + '" alt="ตราโรงเรียน" />' +
+          '<h1 class="cover-title">' + esc(school || 'โรงเรียนบ้านคำไผ่') + '</h1>' +
+          '<div class="cover-sub">แบบฝึกทักษะเศษส่วนและจำนวนคละ ตัวส่วนพหุคูณ ป.4</div>' +
+          '<div class="cover-box"><strong>ข้อมูลนักเรียน</strong>' +
+            '<div class="cover-fields">' +
+              '<div>ชื่อ–นามสกุล: <span class="cover-blank"></span></div>' +
+              '<div>เลขที่: <span class="cover-blank short"></span></div>' +
+              '<div>ครูผู้สอน: ' + esc(teacher || '....................................') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="stamp-grid">' +
+            Array.from({ length: 8 }, (_, i) => '<div class="stamp-card">ชุดที่ ' + (i + 1) + '<br>⭐ ⭐ ⭐</div>').join('') +
+          '</div>' +
+          '<footer class="sheet-foot cover-foot">กลุ่มสาระการเรียนรู้คณิตศาสตร์ · ค 1.1 ป.4/3, ป.4/4, ป.4/13, ป.4/14</footer>' +
+        '</section>'
+      );
+    }
+
+    function buildQrDataUrl() {
+      const targetUrl = (location.origin || 'https://kampai-school.vercel.app') + MEDIA_PATH;
+      return window.KampaiQR ? window.KampaiQR.toDataUrl(targetUrl, 150) : '';
+    }
+
+    function conditionSummary(topicKey, level) {
+      return (
+        'ทักษะ: ' + (TOPIC_LABELS[topicKey] || TOPIC_LABELS.mixed) +
+        ' · ระดับ: ' + (LEVEL_LABELS[level] || LEVEL_LABELS.mid) +
+        ' · seed ' + renderSeed
+      );
+    }
+
+    function chooseLevelForProgressive(baseLevel, idx, count) {
+      if (idx < Math.ceil(count / 3)) return 'easy';
+      if (idx < Math.ceil((2 * count) / 3)) return baseLevel === 'hard' ? 'mid' : 'mid';
+      return 'hard';
+    }
+
+    function renderSheet(page, total, count, topicKey, level, style, school, teacher, globalStart, qrUrl) {
+      let questionsHtml = '';
+      for (let idx = 0; idx < count; idx++) {
+        const globalIdx = globalStart + idx;
+        const itemLevel = style === 'progressive' ? chooseLevelForProgressive(level, idx, count) : level;
+        const problem = generateProblem(topicKey, {
+          level: itemLevel,
+          usedKeys: usedProblems,
+          index: globalIdx,
+        });
+        questionsHtml += renderQuestion(problem, idx + 1, style === 'progressive');
+      }
+
+      return (
+        '<section class="sheet">' +
+          '<header class="sheet-head">' +
+            '<div class="qr-box">' +
+              '<img class="qr-img" src="' + qrUrl + '" alt="QR สื่อคลังเศษส่วน" />' +
+              '<span class="qr-label">สแกนดูสื่อบทเรียน</span>' +
+            '</div>' +
+            '<div class="sheet-title">' +
+              '<h2>🍕 ใบงานคลังเศษส่วนและจำนวนคละ ตัวส่วนพหุคูณ — ป.4</h2>' +
+              '<span class="level">ค 1.1 ป.4/3, 4, 13, 14</span>' +
+            '</div>' +
+            '<div class="school-name"><img src="' + SCHOOL_LOGO_URL + '" class="school-logo-mini" alt="" /> ' + esc(school || 'โรงเรียนบ้านคำไผ่') + '</div>' +
+            '<div class="student">' +
+              '<div class="student-name"><span class="lbl">ชื่อ–นามสกุล</span><span class="blank"></span></div>' +
+              '<div class="student-no"><span class="lbl">เลขที่</span><span class="blank"></span></div>' +
+            '</div>' +
+            '<div class="directions"><strong>คำชี้แจง:</strong> ทำตัวส่วนให้เท่ากันก่อนเปรียบเทียบ เรียงลำดับ หรือบวก–ลบเศษส่วนและจำนวนคละ แสดงวิธีทำทุกขั้น แล้วตอบเป็นเศษส่วนอย่างต่ำหรือจำนวนคละ</div>' +
+            '<span class="condition-summary">' + esc(conditionSummary(topicKey, level)) + '</span>' +
+          '</header>' +
+          '<div class="step-strip">' +
+            '<span>1 ดูตัวส่วนที่เป็นพหุคูณ</span>' +
+            '<span>2 คูณทั้งเศษและส่วนให้เท่ากัน</span>' +
+            '<span>3 เทียบ / บวก–ลบ / กระจาย 1 หน่วย</span>' +
+            '<span>4 ทอนอย่างต่ำหรือจำนวนคละ</span>' +
+          '</div>' +
+          '<div class="questions count-' + count + '">' + questionsHtml + '</div>' +
+          renderParentSlip(teacher) +
+          '<footer class="sheet-foot">' +
+            '<span>หน้า ' + page + ' / ' + total + ' · ค 1.1 ป.4/3, ป.4/4, ป.4/13, ป.4/14</span>' +
+            (teacher ? '<span class="sheet-foot-teacher">ครูผู้สอน: ' + esc(teacher) + '</span>' : '') +
+          '</footer>' +
+        '</section>'
+      );
+    }
+
+    /* ── Config, Reveal, Sets, & Event Lifecycle ── */
+    function currentConfig() {
+      return {
+        style: document.getElementById('selStyle').value,
+        pageCount: document.getElementById('selPageCount').value,
+        level: document.getElementById('selLevel').value,
+        topic: document.getElementById('selTopic').value,
+        count: Number(document.getElementById('selCount').value) || 6,
+        schoolName: document.getElementById('inpSchool').value,
+        teacherName: document.getElementById('selTeacher').value,
+        useMode: document.getElementById('selUseMode')?.value || 'standard',
+      };
+    }
+
+    function applyConfig(config) {
+      if (!config) return;
+      const map = {
+        style: 'selStyle',
+        pageCount: 'selPageCount',
+        level: 'selLevel',
+        topic: 'selTopic',
+        count: 'selCount',
+        schoolName: 'inpSchool',
+        teacherName: 'selTeacher',
+        useMode: 'selUseMode',
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (el && config[key] != null) el.value = String(config[key]);
+      });
+    }
+
+    function getQuestions() {
+      return Array.from(document.querySelectorAll('#pages .q'));
+    }
+
+    function syncAnswerReveal() {
+      document.body.classList.remove('show-answers');
+      const questions = getQuestions();
+      const total = questions.length;
+      if (revealCount > total) revealCount = total;
+      if (revealCount < 0) revealCount = 0;
+      questions.forEach((q, index) => {
+        q.classList.toggle('reveal-answer', index < revealCount);
+        q.classList.toggle('reveal-current', revealCount > 0 && index === revealCount - 1);
+      });
+      const label = document.getElementById('answerStepLabel');
+      const all = document.getElementById('btnAnswers');
+      if (!total || revealCount <= 0) {
+        label.textContent = 'เฉลย: ปิด';
+        all.textContent = '👁 ทั้งหมด';
+      } else if (revealCount >= total) {
+        label.textContent = 'เฉลย: ครบ ' + total + ' ข้อ';
+        all.textContent = '🙈 ซ่อนทั้งหมด';
+      } else {
+        label.textContent = 'เฉลยข้อ ' + revealCount + ' / ' + total;
+        all.textContent = '👁 ทั้งหมด';
+      }
+      document.getElementById('btnAnswerPrev').disabled = revealCount <= 0;
+      document.getElementById('btnAnswerNext').disabled = revealCount >= total;
+    }
+
+    function render() {
+      ensureRng();
+      usedProblems.clear();
+      const style = document.getElementById('selStyle').value || 'standard';
+      const pageCount = Math.max(1, Number(document.getElementById('selPageCount').value) || 1);
+      const level = document.getElementById('selLevel').value || 'mid';
+      const topicKey = document.getElementById('selTopic').value || 'mixed';
+      const count = Number(document.getElementById('selCount').value) === 5 ? 5 : 6;
+      const school = (document.getElementById('inpSchool').value || '').trim();
+      const teacher = document.getElementById('selTeacher').value || '';
+      const qrUrl = buildQrDataUrl();
+
+      let html = style === 'booklet' ? renderBookletCover(school, teacher) : '';
+      for (let page = 1; page <= pageCount; page++) {
+        html += renderSheet(page, pageCount, count, topicKey, level, style, school, teacher, (page - 1) * count, qrUrl);
+      }
+      document.getElementById('pages').innerHTML = html;
+      revealCount = 0;
+      syncAnswerReveal();
+
+      if (window.KampaiWorksheetSets && (freshOpenSeed === false || setsUi?.getCurrentSetId?.())) {
+        window.KampaiWorksheetSets.writeUrl({
+          seed: renderSeed,
+          setId: setsUi?.getCurrentSetId?.() || undefined,
+        });
+      }
+    }
+
+    function triggerRender() {
+      const modeEl = document.getElementById('selUseMode');
+      if (modeEl && typeof modeEl.onchange === 'function' && modeEl.value !== 'standard') {
+        modeEl.onchange();
+      } else {
+        render();
+      }
+    }
+
+    function randomize() {
+      renderSeed = window.KampaiWorksheetSets
+        ? window.KampaiWorksheetSets.newSeed()
+        : Date.now() + Math.floor(Math.random() * 100000);
+      freshOpenSeed = true;
+      window.KampaiWorksheetSets?.writeUrl({ clearSeed: true, clearSet: true });
+      setsUi?.setCurrentSetId?.('');
+      triggerRender();
+      setsUi?.refreshSuggestedTitle?.(true);
+    }
+
+    function applySetState(state) {
+      if (state?.config) applyConfig(state.config);
+      if (state?.seed != null) {
+        renderSeed = Number(state.seed);
+        freshOpenSeed = false;
+      }
+      if (state?.setId) setsUi?.setCurrentSetId?.(state.setId);
+      triggerRender();
+    }
+
+    function applyUrlTopicDefault() {
+      try {
+        const params = new URLSearchParams(location.search);
+        const requestedTopic = params.get('topic');
+        const topicEl = document.getElementById('selTopic');
+        if (requestedTopic && topicEl && Object.prototype.hasOwnProperty.call(TOPIC_LABELS, requestedTopic)) {
+          topicEl.value = requestedTopic;
+          const countEl = document.getElementById('selCount');
+          if (countEl && requestedTopic === 'word_frac') {
+            countEl.value = '5';
+          }
+        }
+      } catch (_) {
+        /* ignore malformed query params */
+      }
+    }
+
+    async function bootSets() {
+      applyUrlTopicDefault();
+      try {
+        const Sets = await window.KampaiWorksheet.loadSetsModule();
+        const fromUrl = Sets.getConfigFromUrl();
+        freshOpenSeed = fromUrl.seed == null && !fromUrl.setId;
+        renderSeed = fromUrl.seed != null ? Number(fromUrl.seed) : Sets.newSeed();
+        setsUi = Sets.mountToolbar({
+          worksheetKey: WORKSHEET_KEY,
+          titlePrefix: SET_TITLE_PREFIX,
+          initialSetId: fromUrl.setId || '',
+          getState: () => ({
+            seed: renderSeed,
+            config: currentConfig(),
+            title: document.getElementById('kampaiSetTitle')?.value || '',
+          }),
+          applyState: applySetState,
+        });
+        if (fromUrl.setId) {
+          const row = await Sets.load(fromUrl.setId);
+          if (row) {
+            applyConfig(row.config || {});
+            renderSeed = Number(row.seed);
+            freshOpenSeed = false;
+            setsUi?.markTitleLoaded?.(row.title || '');
+            setsUi?.setCurrentSetId?.(row.id);
+            triggerRender();
+            setsUi?.setMessage?.('โหลดชุด: ' + (row.title || row.id.slice(0, 8)));
+            return;
+          }
+        }
+        triggerRender();
+        setsUi?.refreshSuggestedTitle?.(false);
+      } catch (error) {
+        console.warn('worksheet sets unavailable', error);
+        triggerRender();
+      }
+    }
+
+    document.getElementById('btnRandom').onclick = randomize;
+    document.getElementById('btnAnswerNext').onclick = () => {
+      if (revealCount < getQuestions().length) revealCount++;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnAnswerPrev').onclick = () => {
+      if (revealCount > 0) revealCount--;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnAnswers').onclick = () => {
+      const total = getQuestions().length;
+      revealCount = revealCount >= total ? 0 : total;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnPrint').onclick = () => window.KampaiWorksheet.printA4();
+
+    const topicEl = document.getElementById('selTopic');
+    let lastTopic = topicEl.value;
+    topicEl.onchange = () => {
+      const nextTopic = topicEl.value;
+      const countEl = document.getElementById('selCount');
+      const modeEl = document.getElementById('selUseMode');
+      if (countEl && (!modeEl || modeEl.value === 'standard')) {
+        if (nextTopic === 'word_frac') {
+          countEl.value = '5';
+        } else if (lastTopic === 'word_frac') {
+          countEl.value = '6';
+        }
+      }
+      lastTopic = nextTopic;
+      triggerRender();
+      setsUi?.refreshSuggestedTitle?.(true);
+    };
+
+    ['selStyle', 'selPageCount', 'selLevel', 'selCount', 'selTeacher'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.onchange = () => {
+          triggerRender();
+          setsUi?.refreshSuggestedTitle?.(true);
+        };
+      }
+    });
+    document.getElementById('inpSchool').oninput = triggerRender;
+
+    document.addEventListener('keydown', (event) => {
+      if (event.target.matches('input,textarea,select')) return;
+      if (event.key === 'ArrowRight' || event.key === 'n' || event.key === 'N') {
+        event.preventDefault();
+        if (revealCount < getQuestions().length) revealCount++;
+        syncAnswerReveal();
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'b' || event.key === 'B') {
+        event.preventDefault();
+        if (revealCount > 0) revealCount--;
+        syncAnswerReveal();
+      }
+    });
+
+    window.__FRACTION_HUB_TEST__ = Object.freeze({
+      simplifyFraction,
+      toMixed,
+      makeMultiplePair,
+      solveFractionAddSub,
+      generateProblem,
+    });
+    window.render = render;
+    window.randomize = randomize;
+    window.KampaiWorksheet.loadTeachers();
+    bootSets();
+  </script>
+  <script src="/games/worksheet-modes.js?v=2.0.0"></script>
+</body>
+</html>

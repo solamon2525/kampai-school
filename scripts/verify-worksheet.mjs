@@ -100,6 +100,7 @@ function verifyFile(file) {
         'public/games/math/rounding-worksheet.html',
         'public/games/math/add-sub-p4-worksheet.html',
         'public/games/math/word-problem-hub-worksheet.html',
+        'public/games/math/math-fraction-hub-worksheet.html',
     ]);
     if (freshOpenTargets.has(relative)) {
         check(
@@ -280,6 +281,7 @@ function verifyFile(file) {
         ['rounding-worksheet.html', ['nl-svg', 'rd-steps', 'rd-check-box', 'est-scaffold'], 'ค่าประมาณต้องมีเส้นจำนวน SVG ช่องตัดสินปัดขึ้น/ปัดลง และขั้นประมาณผลลัพธ์'],
         ['add-sub-p4-worksheet.html', ['va-grid', 'va-carry-row', 'bm-svg', 'bm-eq-line'], 'การบวกลบมากกว่าแสนต้องมีตารางตั้งบวกลบพร้อมช่องทด/กระจาย และบาร์โมเดล SVG สำหรับหาตัวไม่ทราบค่า □'],
         ['word-problem-hub-worksheet.html', ['ops-funnel', 'wp-steps', 'cp-story-lines', 'cp-eq'], 'ระคนและโจทย์ปัญหา ป.4 ต้องมีขั้นคำนวณ 2 ชั้น วิธีทำ 4 ขั้น และช่องสร้างโจทย์จากประโยคสัญลักษณ์'],
+        ['math-fraction-hub-worksheet.html', ['frac-stack', 'fh-steps', 'fh-compare-box', 'fh-order-slots', 'fh-word-steps'], 'เศษส่วน ป.4 ต้องมีรูปเศษส่วนซ้อน ขั้นทำตัวส่วนพหุคูณ เปรียบเทียบ เรียงลำดับ และวิธีทำโจทย์ปัญหา'],
     ];
     for (const [suffix, tokens, detail] of scaffoldRules) {
         if (relative.endsWith('/' + suffix)) {
