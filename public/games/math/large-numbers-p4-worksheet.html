@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="worksheet-source-media" content="/games/math/large-numbers-p4-media.html" />
+  <meta name="curriculum-indicators" content="ค 1.1 ป.4/1, ค 1.1 ป.4/2" />
+  <title>ใบงานจำนวนนับมากกว่า 100,000 ป.4 — โรงเรียนบ้านคำไผ่</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="/games/worksheet-modes.css?v=2.0.0" rel="stylesheet" />
+  <style>
+    :root {
+      --ln-bg: #eef6ff;
+      --ln-paper: #ffffff;
+      --ln-ink: #0f172a;
+      --ln-navy: #17345f;
+      --ln-blue: #1d5ba3;
+      --ln-accent: #1e40af;
+      --ln-border: #bfdbfe;
+      --ln-border-strong: #60a5fa;
+      --ln-soft: #f0f7ff;
+      --ln-gold: #f59e0b;
+      --ln-gold-ink: #451a03;
+      --ln-green: #047857;
+      --ln-red: #b91c1c;
+      --ln-muted: #475569;
+      --ln-line: #334155;
+      --ln-answer-bg: #fef2f2;
+      --ln-hl-bg: #fef9c3;
+      --ln-hl-border: #ca8a04;
+      --ln-shadow: rgba(23, 52, 95, 0.16);
+      --ln-shadow-bar: rgba(23, 52, 95, 0.34);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--ln-bg);
+      color: var(--ln-ink);
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--ln-navy);
+      color: var(--ln-paper);
+      box-shadow: 0 3px 12px var(--ln-shadow-bar);
+      max-width: 100%;
+    }
+    .toolbar h1 {
+      font-size: 1rem;
+      flex: 1;
+      margin: 0;
+      min-width: 0;
+    }
+    .toolbar-ctrls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .toolbar-ctrls > *,
+    .toolbar-ctrls select,
+    .toolbar-ctrls input,
+    .toolbar-ctrls button {
+      max-width: 100%;
+      min-width: 0;
+    }
+    .t-select, .t-input {
+      font: 700 .84rem 'Sarabun', sans-serif;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--ln-border-strong);
+      background: var(--ln-paper);
+      color: var(--ln-navy);
+      max-width: 100%;
+    }
+    .t-input { width: 132px; }
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font: 700 .86rem 'Sarabun', sans-serif;
+      cursor: pointer;
+      background: var(--ln-paper);
+      color: var(--ln-navy);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn:focus-visible, .t-select:focus-visible, .t-input:focus-visible {
+      outline: 3px solid var(--ln-gold);
+      outline-offset: 2px;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.primary { background: var(--ln-gold); color: var(--ln-gold-ink); }
+    .btn.green { background: var(--ln-green); color: var(--ln-paper); }
+    .btn.accent { background: var(--ln-blue); color: var(--ln-paper); }
+
+    /* Pages & A4 Sheet */
+    .pages { padding: 14px; overflow-x: auto; }
+    .sheet {
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+      max-height: 297mm;
+      margin: 0 auto 16px;
+      background: var(--ln-paper);
+      padding: 5mm 6mm;
+      box-shadow: 0 5px 24px var(--ln-shadow);
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+      gap: 1.6mm;
+      position: relative;
+      overflow: hidden;
+    }
+    .sheet:last-child { page-break-after: auto; }
+
+    /* Sheet Header */
+    .sheet-head {
+      border-bottom: 2px solid var(--ln-navy);
+      padding-bottom: 1.6mm;
+      padding-right: 26mm;
+      position: relative;
+      min-height: 26mm;
+    }
+    .sheet-title { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .sheet-title h2 {
+      margin: 0;
+      flex: 1;
+      color: var(--ln-navy);
+      font-size: 14pt;
+      line-height: 1.15;
+    }
+    .level {
+      border: 1.5px solid var(--ln-border-strong);
+      border-radius: 999px;
+      padding: 1.5px 8px;
+      font-weight: 800;
+      color: var(--ln-navy);
+      font-size: 8.2pt;
+      white-space: nowrap;
+    }
+    .school-name {
+      font-size: 8.8pt;
+      font-weight: 700;
+      color: var(--ln-blue);
+      margin-top: .4mm;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .school-logo-mini { width: 17px; height: 17px; object-fit: contain; }
+    .student {
+      margin-top: 1.5mm;
+      font-size: 10pt;
+      font-weight: 700;
+      color: var(--ln-navy);
+    }
+    .directions {
+      font-size: 8.2pt;
+      font-weight: 700;
+      color: var(--ln-line);
+      margin-top: 1.2mm;
+      line-height: 1.25;
+    }
+    .directions strong { color: var(--ln-navy); }
+    .condition-summary {
+      display: block;
+      margin-top: .8mm;
+      padding: .8mm 2mm;
+      border: 1px solid var(--ln-border);
+      border-radius: 5px;
+      background: var(--ln-soft);
+      color: var(--ln-navy);
+      font-size: 7.8pt;
+      font-weight: 800;
+    }
+    .qr-box {
+      position: absolute;
+      right: 0;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 24mm;
+    }
+    .qr-img {
+      width: 21mm;
+      height: 21mm;
+      border: 1px solid var(--ln-navy);
+      border-radius: 4px;
+      padding: 1px;
+      background: var(--ln-paper);
+    }
+    .qr-label {
+      font-size: 6.2pt;
+      font-weight: 700;
+      color: var(--ln-navy);
+      margin-top: 1px;
+      line-height: 1.1;
+    }
+
+    /* Step Strip */
+    .step-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.2mm;
+      color: var(--ln-navy);
+      font-size: 7.2pt;
+      font-weight: 800;
+    }
+    .step-strip span {
+      border: 1px solid var(--ln-border);
+      border-radius: 5px;
+      background: var(--ln-soft);
+      padding: .7mm 1mm;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Question Grids */
+    .questions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.2mm;
+      flex: 1;
+      min-height: 0;
+    }
+    .questions.count-6 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+    }
+    .questions.count-5,
+    .questions.worksheet-mode-five {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+      gap: 1.8mm;
+    }
+
+    /* Question Card */
+    .q {
+      border: 1.3px solid var(--ln-border-strong);
+      border-radius: 2.5mm;
+      padding: 1.6mm 2.2mm 1.4mm 8.8mm;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1mm;
+      position: relative;
+      break-inside: avoid;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .q-num {
+      position: absolute;
+      left: 1.8mm;
+      top: 1.4mm;
+      width: 6mm;
+      height: 6mm;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--ln-navy);
+      color: var(--ln-paper);
+      font-weight: 800;
+      font-size: 9pt;
+    }
+    .q-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      min-height: 4.8mm;
+    }
+    .q-tag {
+      display: inline-block;
+      font-size: 7.2pt;
+      font-weight: 800;
+      color: var(--ln-navy);
+      background: var(--ln-soft);
+      border: 1px solid var(--ln-border);
+      border-radius: 999px;
+      padding: 0 5px;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .q-rating {
+      font-size: 6.6pt;
+      color: var(--ln-muted);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .q-prompt {
+      font-size: 9.2pt;
+      font-weight: 800;
+      color: var(--ln-ink);
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+    .q-hero-num {
+      font-size: 12pt;
+      font-weight: 800;
+      color: var(--ln-navy);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .02em;
+    }
+    .q-hero-words {
+      font-size: 8.6pt;
+      font-weight: 800;
+      color: var(--ln-navy);
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+    .pv-mark {
+      display: inline-block;
+      padding: 0 2.5px;
+      margin: 0 .5px;
+      border-bottom: 2px solid var(--ln-navy);
+      background: var(--ln-hl-bg);
+      border-radius: 2px;
+      text-decoration: none;
+      color: var(--ln-ink);
+    }
+
+    /* Zero-Shift Answer Reveal */
+    .ln-ans {
+      visibility: hidden;
+      color: var(--ln-red);
+      font-weight: 800;
+    }
+    .show-answers .ln-ans,
+    .q.reveal-answer .ln-ans {
+      visibility: visible;
+    }
+    .show-answers .ln-slot,
+    .q.reveal-answer .ln-slot {
+      background: var(--ln-answer-bg);
+    }
+    .q.reveal-current {
+      outline: 2px solid var(--ln-blue);
+      outline-offset: 1px;
+    }
+
+    /* Scaffold 1: Read & Write (.rw-lines) */
+    .rw-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 1.4mm;
+      flex: 1;
+      min-height: 0;
+    }
+    .rw-row {
+      display: flex;
+      align-items: baseline;
+      gap: 1.6mm;
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: var(--ln-ink);
+      min-width: 0;
+    }
+    .rw-row.multiline {
+      flex-direction: column;
+      align-items: stretch;
+      gap: .6mm;
+    }
+    .rw-lbl {
+      flex: 0 0 auto;
+      font-weight: 800;
+      color: var(--ln-navy);
+      white-space: nowrap;
+    }
+    .rw-fill {
+      flex: 1;
+      min-width: 0;
+      min-height: 5.8mm;
+      height: 5.8mm;
+      border-bottom: 1.1px solid var(--ln-line);
+      padding: 0 1.5mm;
+      display: flex;
+      align-items: flex-end;
+      font-size: 9.8pt;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+    }
+    .rw-fill-words {
+      width: 100%;
+      height: 11.4mm;
+      min-height: 11.4mm;
+      line-height: 5.7mm;
+      font-size: 8.2pt;
+      padding: 0 1mm;
+      border-bottom: 1.1px solid var(--ln-line);
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(5.7mm - 1px),
+        var(--ln-border-strong) calc(5.7mm - 1px),
+        var(--ln-border-strong) 5.7mm
+      );
+      overflow-wrap: anywhere;
+      overflow: hidden;
+    }
+    .rw-tip {
+      margin-top: auto;
+      font-size: 7pt;
+      color: var(--ln-muted);
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    /* Scaffold 2: Place Value & Expanded Form (.pv-grid) */
+    .pv-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1mm;
+      flex: 1;
+      min-height: 0;
+    }
+    .pv-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--pv-cols, 7), minmax(0, 1fr));
+      border: 1.1px solid var(--ln-line);
+      border-radius: 1.5mm;
+      overflow: hidden;
+      width: 100%;
+    }
+    .pv-cell-head {
+      background: var(--ln-soft);
+      color: var(--ln-navy);
+      font-size: 7pt;
+      font-weight: 800;
+      text-align: center;
+      padding: .5mm .3mm;
+      border-right: 1px solid var(--ln-border-strong);
+      border-bottom: 1px solid var(--ln-line);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .pv-cell-head:last-child { border-right: 0; }
+    .pv-cell-val {
+      height: 5.8mm;
+      display: grid;
+      place-items: center;
+      font-size: 9.8pt;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      border-right: 1px dashed var(--ln-border-strong);
+      background: var(--ln-paper);
+    }
+    .pv-cell-val:last-child { border-right: 0; }
+    .pv-cell-head.is-target {
+      background: var(--ln-hl-bg);
+      color: var(--ln-ink);
+    }
+    .pv-cell-val.is-target {
+      background: var(--ln-hl-bg);
+      box-shadow: inset 0 0 0 1.4px var(--ln-hl-border);
+    }
+    .pv-fact-line {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: baseline;
+      gap: 1mm;
+      font-size: 8.1pt;
+      font-weight: 700;
+      color: var(--ln-ink);
+      white-space: nowrap;
+    }
+    .pv-slot {
+      display: inline-grid;
+      place-items: center;
+      height: 5mm;
+      border-bottom: 1.1px solid var(--ln-line);
+      padding: 0 1mm;
+      font-variant-numeric: tabular-nums;
+    }
+    .pv-slot.s-digit { min-width: 6.5mm; }
+    .pv-slot.s-place { min-width: 14mm; }
+    .pv-slot.s-val { flex: 1; min-width: 18mm; }
+    .pv-exp-row {
+      display: flex;
+      flex-direction: column;
+      gap: .4mm;
+      font-size: 7.8pt;
+      font-weight: 700;
+      color: var(--ln-navy);
+    }
+    .pv-exp-fill {
+      width: 100%;
+      height: 10mm;
+      min-height: 10mm;
+      line-height: 5mm;
+      font-size: 7.4pt;
+      font-variant-numeric: tabular-nums;
+      padding: 0 1mm;
+      border-bottom: 1.1px solid var(--ln-line);
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(5mm - 1px),
+        var(--ln-border-strong) calc(5mm - 1px),
+        var(--ln-border-strong) 5mm
+      );
+      overflow-wrap: anywhere;
+      overflow: hidden;
+    }
+
+    /* Scaffold 3: Compare (.cmp-box) */
+    .cmp-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 1.4mm;
+      flex: 1;
+      min-height: 0;
+      justify-content: space-between;
+    }
+    .cmp-main {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.5mm;
+      padding: .8mm 0;
+    }
+    .cmp-num {
+      font-size: 11.8pt;
+      font-weight: 800;
+      color: var(--ln-navy);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .cmp-box {
+      width: 9mm;
+      height: 8mm;
+      border: 1.6px solid var(--ln-navy);
+      border-radius: 1.8mm;
+      display: grid;
+      place-items: center;
+      font-size: 13pt;
+      font-weight: 800;
+      flex: 0 0 auto;
+      background: var(--ln-paper);
+    }
+    .cmp-align {
+      border: 1px dashed var(--ln-border-strong);
+      border-radius: 1.5mm;
+      background: var(--ln-soft);
+      padding: 1mm 2.2mm;
+      display: flex;
+      flex-direction: column;
+      gap: .4mm;
+    }
+    .cmp-align-title {
+      font-size: 6.9pt;
+      font-weight: 800;
+      color: var(--ln-muted);
+    }
+    .cmp-align-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.6pt;
+      font-weight: 700;
+      color: var(--ln-ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .cmp-align-val {
+      font-family: 'Sarabun', monospace;
+      letter-spacing: .08em;
+      font-weight: 800;
+      color: var(--ln-navy);
+      text-align: right;
+    }
+    .cmp-reason {
+      display: flex;
+      align-items: baseline;
+      gap: 1.2mm;
+      font-size: 8.2pt;
+      font-weight: 700;
+      color: var(--ln-ink);
+      white-space: nowrap;
+    }
+    .cmp-reason-slot {
+      display: inline-grid;
+      place-items: center;
+      min-width: 15mm;
+      height: 5.2mm;
+      border-bottom: 1.1px solid var(--ln-line);
+      padding: 0 1.2mm;
+    }
+    .cmp-reason-detail {
+      display: inline-grid;
+      place-items: center;
+      flex: 1;
+      min-width: 14mm;
+      height: 5.2mm;
+      border-bottom: 1px dotted var(--ln-line);
+      padding: 0 1mm;
+      font-size: 7.8pt;
+    }
+
+    /* Scaffold 4: Order 4 Numbers (.order-slots) */
+    .order-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5mm;
+      flex: 1;
+      min-height: 0;
+      justify-content: space-between;
+    }
+    .order-badges {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.4mm;
+    }
+    .order-badge {
+      border: 1.2px solid var(--ln-navy);
+      border-radius: 1.8mm;
+      background: var(--ln-soft);
+      padding: .9mm 1.5mm;
+      text-align: center;
+      font-size: 9.8pt;
+      font-weight: 800;
+      color: var(--ln-navy);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .order-dir-badge {
+      display: inline-block;
+      border: 1.2px solid var(--ln-navy);
+      border-radius: 4px;
+      padding: 0 4px;
+      background: var(--ln-hl-bg);
+      color: var(--ln-ink);
+      font-weight: 800;
+    }
+    .order-slots {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.6mm 2.2mm;
+    }
+    .order-slot-item {
+      display: flex;
+      align-items: baseline;
+      gap: 1.2mm;
+      font-size: 8.4pt;
+      font-weight: 800;
+      color: var(--ln-navy);
+      min-width: 0;
+    }
+    .order-slot-fill {
+      flex: 1;
+      min-width: 0;
+      height: 5.8mm;
+      border-bottom: 1.2px solid var(--ln-line);
+      display: grid;
+      place-items: center;
+      font-size: 9.2pt;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Compact Wide Layout for 5-question mode (1×5 & A/C, exit, diagnostic, remedial) */
+    .count-5 .q,
+    .worksheet-mode-five .q {
+      padding: 1.1mm 2.4mm 1mm 8.6mm;
+      gap: .6mm;
+    }
+    .count-5 .q-num,
+    .worksheet-mode-five .q-num {
+      top: 1.1mm;
+      width: 5.6mm;
+      height: 5.6mm;
+      font-size: 8.6pt;
+    }
+    .count-5 .q-head,
+    .worksheet-mode-five .q-head {
+      min-height: 4mm;
+    }
+    .count-5 .q-prompt,
+    .worksheet-mode-five .q-prompt {
+      font-size: 8.8pt;
+      line-height: 1.2;
+    }
+    .count-5 .q-hero-num,
+    .worksheet-mode-five .q-hero-num {
+      font-size: 10.6pt;
+    }
+    .count-5 .rw-lines,
+    .worksheet-mode-five .rw-lines {
+      gap: .9mm;
+    }
+    .count-5 .rw-row.multiline,
+    .worksheet-mode-five .rw-row.multiline {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 1.6mm;
+    }
+    .count-5 .rw-fill,
+    .worksheet-mode-five .rw-fill {
+      height: 5.4mm;
+      min-height: 5.4mm;
+      font-size: 9.4pt;
+    }
+    .count-5 .rw-fill-words,
+    .worksheet-mode-five .rw-fill-words {
+      flex: 1;
+      height: 5.6mm;
+      min-height: 5.6mm;
+      line-height: 5.6mm;
+      font-size: 8.6pt;
+      background-image: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .count-5 .rw-tip,
+    .worksheet-mode-five .rw-tip { display: none; }
+
+    .count-5 .pv-wrap,
+    .worksheet-mode-five .pv-wrap {
+      gap: .6mm;
+    }
+    .count-5 .pv-cell-head,
+    .worksheet-mode-five .pv-cell-head {
+      padding: .3mm;
+      font-size: 6.8pt;
+    }
+    .count-5 .pv-cell-val,
+    .worksheet-mode-five .pv-cell-val {
+      height: 4.8mm;
+      font-size: 9pt;
+    }
+    .count-5 .pv-fact-line,
+    .worksheet-mode-five .pv-fact-line {
+      font-size: 8pt;
+    }
+    .count-5 .pv-slot,
+    .worksheet-mode-five .pv-slot {
+      height: 4.5mm;
+    }
+    .count-5 .pv-exp-row,
+    .worksheet-mode-five .pv-exp-row {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 1.5mm;
+    }
+    .count-5 .pv-exp-fill,
+    .worksheet-mode-five .pv-exp-fill {
+      flex: 1;
+      height: 4.8mm;
+      min-height: 4.8mm;
+      line-height: 4.8mm;
+      font-size: 8pt;
+      background-image: none;
+      white-space: nowrap;
+    }
+
+    .count-5 .cmp-wrap,
+    .worksheet-mode-five .cmp-wrap {
+      gap: .8mm;
+    }
+    .count-5 .cmp-top-row,
+    .worksheet-mode-five .cmp-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4mm;
+    }
+    .count-5 .cmp-main,
+    .worksheet-mode-five .cmp-main {
+      padding: 0;
+      justify-content: flex-start;
+    }
+    .count-5 .cmp-box,
+    .worksheet-mode-five .cmp-box {
+      width: 8mm;
+      height: 6.8mm;
+      font-size: 11.5pt;
+    }
+    .count-5 .cmp-align,
+    .worksheet-mode-five .cmp-align {
+      flex-direction: column;
+      align-items: stretch;
+      gap: .2mm;
+      padding: .6mm 2.2mm;
+      min-width: 56mm;
+    }
+    .count-5 .cmp-align-row,
+    .worksheet-mode-five .cmp-align-row {
+      gap: 2mm;
+      font-size: 7.8pt;
+    }
+
+    .count-5 .order-wrap,
+    .worksheet-mode-five .order-wrap {
+      gap: 1mm;
+    }
+    .count-5 .order-badges,
+    .worksheet-mode-five .order-badges {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 2mm;
+    }
+    .count-5 .order-badge,
+    .worksheet-mode-five .order-badge {
+      padding: .6mm 1mm;
+      font-size: 9.2pt;
+    }
+    .count-5 .order-slots,
+    .worksheet-mode-five .order-slots {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 2mm;
+    }
+    .count-5 .order-slot-fill,
+    .worksheet-mode-five .order-slot-fill {
+      height: 5.2mm;
+      font-size: 8.8pt;
+    }
+
+    /* Compact mode overrides for diagnostic / remedial to ensure QR never overlaps badge/student row and 5 rows never clip on A4 */
+    .worksheet-mode-diagnostic .sheet-head,
+    .worksheet-mode-remedial .sheet-head {
+      padding-right: 26mm;
+      min-height: 26mm;
+    }
+    .worksheet-mode-diagnostic .step-strip,
+    .worksheet-mode-remedial .step-strip {
+      display: none;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-summary {
+      padding: 1.4mm 2mm;
+      font-size: 7.6pt;
+      line-height: 1.25;
+      margin-top: 1mm;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-summary-grid {
+      margin-top: 1mm;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-remedial-actions {
+      margin-top: 4px !important;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .worksheet-mode-remedial .worksheet-mode-guide,
+    .worksheet-mode-remedial .worksheet-mode-sample {
+      padding: 1.3mm 2mm;
+      font-size: 7.8pt;
+      line-height: 1.25;
+      margin-top: 1mm;
+    }
+
+    /* Footer & Parent Slip */
+    .parent-slip {
+      border-top: 1.8px dashed var(--ln-navy);
+      margin-top: auto;
+      padding-top: 1.3mm;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.8pt;
+      color: var(--ln-line);
+    }
+    .parent-slip .cut-label { font-weight: 800; color: var(--ln-navy); }
+    .parent-slip .teacher-label {
+      font-weight: 700;
+      color: var(--ln-navy);
+      background: var(--ln-soft);
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--ln-border);
+    }
+    .sheet-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--ln-muted);
+      font-size: 7.4pt;
+      margin-top: .4mm;
+    }
+    .sheet-foot-teacher { font-weight: 700; color: var(--ln-navy); }
+
+    /* Booklet Cover Sheet */
+    .cover-sheet {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 4px double var(--ln-navy);
+      padding: 12mm;
+    }
+    .cover-logo-img {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      margin-bottom: 4mm;
+    }
+    .cover-title { font-size: 23pt; font-weight: 800; color: var(--ln-navy); margin: 0 0 2mm; }
+    .cover-sub { font-size: 13.5pt; font-weight: 700; color: var(--ln-blue); margin-bottom: 8mm; }
+    .cover-box {
+      border: 2px solid var(--ln-border-strong);
+      background: var(--ln-soft);
+      border-radius: 12px;
+      padding: 6mm;
+      width: 82%;
+      margin-bottom: 8mm;
+    }
+    .cover-fields {
+      text-align: left;
+      font-size: 11pt;
+      font-weight: 700;
+      margin-top: 3mm;
+      display: grid;
+      gap: 3mm;
+    }
+    .cover-blank {
+      display: inline-block;
+      border-bottom: 1.2px solid var(--ln-line);
+      height: 5mm;
+      min-width: 96mm;
+    }
+    .cover-blank.short { min-width: 30mm; }
+    .stamp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4mm;
+      width: 100%;
+      margin-top: 6mm;
+    }
+    .stamp-card {
+      border: 1.5px dashed var(--ln-navy);
+      border-radius: 8px;
+      padding: 4mm;
+      min-height: 22mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: var(--ln-navy);
+      background: var(--ln-paper);
+    }
+    .cover-foot {
+      position: absolute;
+      bottom: 8mm;
+      right: 8mm;
+    }
+
+    @media (max-width: 980px) {
+      .toolbar { align-items: flex-start; }
+      .toolbar h1 { flex-basis: 100%; }
+      .pages { padding: 6px; }
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: var(--ln-paper); }
+      .toolbar { display: none !important; }
+      .pages { padding: 0; overflow: visible; }
+      .sheet {
+        margin: 0;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        max-height: 297mm;
+        padding: 5mm 6mm;
+      }
+      .q { min-height: 0; }
+      .q.reveal-current { outline: none; }
+      .worksheet-mode-remedial-actions { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <h1>🔢 ใบงานจำนวนนับมากกว่า 100,000 ป.4</h1>
+    <div class="toolbar-ctrls">
+      <select class="t-select" id="selStyle" aria-label="รูปแบบใบงาน">
+        <option value="standard">รูปแบบ: มาตรฐาน</option>
+        <option value="progressive">รูปแบบ: บันไดระดับ</option>
+        <option value="booklet">รูปแบบ: รวมเล่ม</option>
+      </select>
+      <select class="t-select" id="selPageCount" aria-label="จำนวนหน้า">
+        <option value="1">1 หน้า</option>
+        <option value="2">2 หน้า</option>
+        <option value="3">3 หน้า</option>
+        <option value="5">5 หน้า</option>
+      </select>
+      <select class="t-select" id="selRange" aria-label="ช่วงจำนวน">
+        <option value="100k_1m">ช่วง: แสน–ล้าน</option>
+        <option value="1m_10m" selected>ช่วง: ล้าน–สิบล้าน</option>
+        <option value="over_10m">ช่วง: เกินสิบล้าน</option>
+      </select>
+      <select class="t-select" id="selTopic" aria-label="ทักษะที่ฝึก">
+        <option value="mixed" selected>ทักษะ: ผสมทุกทักษะ</option>
+        <option value="read_write">ทักษะ: อ่าน–เขียนเลขไทย/ตัวหนังสือ</option>
+        <option value="place_value">ทักษะ: ค่าประจำหลักและรูปกระจาย</option>
+        <option value="compare">ทักษะ: เปรียบเทียบ &gt; &lt; =</option>
+        <option value="order">ทักษะ: เรียงลำดับ 4 จำนวน</option>
+      </select>
+      <select class="t-select" id="selCount" data-standard-count="6" aria-label="จำนวนข้อต่อหน้า">
+        <option value="6" selected>6 ข้อ/หน้า (2×3)</option>
+        <option value="5">5 ข้อ/หน้า (1×5 ช่องเขียนกว้าง)</option>
+      </select>
+      <input class="t-input" id="inpSchool" value="โรงเรียนบ้านคำไผ่" aria-label="ชื่อโรงเรียน" />
+      <select class="t-select" id="selTeacher" aria-label="ครูผู้สอน">
+        <option value="">-- เลือกครูผู้สอน --</option>
+      </select>
+      <button class="btn primary" id="btnRandom" type="button">🎲 สุ่มชุดใหม่</button>
+      <span class="btn accent" id="answerStepLabel" aria-live="polite">เฉลย: ปิด</span>
+      <button class="btn" id="btnAnswerPrev" type="button">◀ ข้อก่อน</button>
+      <button class="btn" id="btnAnswerNext" type="button">▶ เฉลยข้อถัดไป</button>
+      <button class="btn" id="btnAnswers" type="button">👁 ทั้งหมด</button>
+      <button class="btn green" id="btnPrint" type="button">🖨 พิมพ์ A4</button>
+    </div>
+  </header>
+  <main class="pages" id="pages"></main>
+  <script src="/games/worksheet-runtime.js?v=2.0.0"></script>
+  <script src="/games/qrcode-generator.min.js?v=1.196.0"></script>
+  <script src="/games/kampai-qr.js?v=1.196.0"></script>
+  <script>
+    const WORKSHEET_KEY = 'large-numbers-p4';
+    const SET_TITLE_PREFIX = 'ใบงานจำนวนนับมากกว่าแสน';
+    const SCHOOL_LOGO_URL = 'https://lkpqssbqxxpasidfqhpb.supabase.co/storage/v1/object/public/school-images/logo/1778157862905_c2swwm.webp';
+    const MEDIA_PATH = '/games/math/large-numbers-p4-media.html';
+
+    const PLACES_7 = [
+      { name: 'ล้าน', value: 1000000 },
+      { name: 'แสน', value: 100000 },
+      { name: 'หมื่น', value: 10000 },
+      { name: 'พัน', value: 1000 },
+      { name: 'ร้อย', value: 100 },
+      { name: 'สิบ', value: 10 },
+      { name: 'หน่วย', value: 1 },
+    ];
+    const PLACES_8 = [{ name: 'สิบล้าน', value: 10000000 }, ...PLACES_7];
+
+    const THAI_DIGIT_WORDS = ['', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+    const THAI_PLACE_WORDS_6 = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน'];
+    const THAI_NUMERALS = ['๐', '๑', '๒', '๓', '๔', '๕', '๖', '๗', '๘', '๙'];
+
+    const RANGE_SPECS = {
+      '100k_1m': { min: 100001, max: 999999, label: 'แสน–ล้าน (100,001–999,999)' },
+      '1m_10m': { min: 1000001, max: 9999999, label: 'ล้าน–สิบล้าน (1,000,001–9,999,999)' },
+      'over_10m': { min: 10000001, max: 99999999, label: 'เกินสิบล้าน (10,000,001–99,999,999)' },
+    };
+
+    const TOPIC_LABELS = {
+      mixed: 'ผสมทุกทักษะ',
+      read_write: 'อ่าน–เขียนเลขไทย/ตัวหนังสือ',
+      place_value: 'ค่าประจำหลักและรูปกระจาย',
+      compare: 'เปรียบเทียบ > < =',
+      order: 'เรียงลำดับ 4 จำนวน',
+    };
+
+    const TOPIC_ORDER = ['read_write', 'place_value', 'compare', 'order'];
+
+    let renderSeed = Date.now();
+    let rng = null;
+    let setsUi = null;
+    let revealCount = 0;
+    let freshOpenSeed = true;
+    const usedProblems = new Set();
+
+    function ensureRng() {
+      rng = window.KampaiWorksheetSets ? window.KampaiWorksheetSets.createRng(renderSeed) : null;
+    }
+
+    function makeRandInt(customRng) {
+      if (customRng && typeof customRng.randomInt === 'function') {
+        return (a, b) => customRng.randomInt(a, b);
+      }
+      if (typeof customRng === 'function') {
+        return (a, b) => a + Math.floor(customRng() * (b - a + 1));
+      }
+      return (a, b) => (rng ? rng.randomInt(a, b) : a + Math.floor(Math.random() * (b - a + 1)));
+    }
+
+    const esc = (value) => String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+
+    function formatArabic(num) {
+      return Math.max(0, Math.floor(Number(num) || 0)).toLocaleString('en-US');
+    }
+
+    function readThaiSixDigits(num, hasHigherGroup) {
+      let out = '';
+      let seenHigher = Boolean(hasHigherGroup);
+      for (let p = 5; p >= 0; p--) {
+        const divisor = Math.pow(10, p);
+        const d = Math.floor(num / divisor) % 10;
+        if (d === 0) continue;
+        if (p === 1) {
+          if (d === 1) out += 'สิบ';
+          else if (d === 2) out += 'ยี่สิบ';
+          else out += THAI_DIGIT_WORDS[d] + 'สิบ';
+        } else if (p === 0) {
+          if (d === 1 && seenHigher) out += 'เอ็ด';
+          else out += THAI_DIGIT_WORDS[d];
+        } else {
+          out += THAI_DIGIT_WORDS[d] + THAI_PLACE_WORDS_6[p];
+        }
+        seenHigher = true;
+      }
+      return out;
+    }
+
+    function toThaiWords(n) {
+      const val = Math.max(0, Math.floor(Number(n) || 0));
+      if (val === 0) return 'ศูนย์';
+      const millions = Math.floor(val / 1000000);
+      const rest = val % 1000000;
+      let out = '';
+      if (millions > 0) {
+        out += toThaiWords(millions) + 'ล้าน';
+      }
+      if (rest > 0) {
+        out += readThaiSixDigits(rest, millions > 0);
+      }
+      return out;
+    }
+
+    function toThaiDigits(value) {
+      let text;
+      if (typeof value === 'number') {
+        text = formatArabic(value);
+      } else {
+        const raw = String(value ?? '');
+        text = /^\d+$/.test(raw) ? formatArabic(Number(raw)) : raw;
+      }
+      return text.replace(/[0-9]/g, (ch) => THAI_NUMERALS[Number(ch)]);
+    }
+
+    function formatPlaceValue(num) {
+      const value = Math.max(0, Math.floor(Number(num) || 0));
+      const places = value >= 10000000 ? PLACES_8 : PLACES_7;
+      const padded = String(value).padStart(places.length, '0');
+      const offset = padded.length - places.length;
+      const columns = places.map((place, idx) => {
+        const digit = Number(padded[offset + idx]) || 0;
+        const placeValue = digit * place.value;
+        return {
+          name: place.name,
+          base: place.value,
+          digit,
+          value: placeValue,
+          formattedValue: formatArabic(placeValue),
+        };
+      });
+      const expandedTerms = columns.filter((col) => col.digit > 0).map((col) => col.formattedValue);
+      const expandedForm = expandedTerms.length ? expandedTerms.join(' + ') : '0';
+      const sumCheck = columns.reduce((acc, col) => acc + col.value, 0);
+      return {
+        number: value,
+        arabic: formatArabic(value),
+        thaiDigits: toThaiDigits(value),
+        thaiWords: toThaiWords(value),
+        columns,
+        expandedTerms,
+        expandedForm,
+        sumCheck,
+      };
+    }
+
+    function rangeSpec(rangeKey) {
+      return RANGE_SPECS[rangeKey] || RANGE_SPECS['1m_10m'];
+    }
+
+    function sampleRangeNumber(rangeKey, randInt, includeTrap) {
+      const spec = rangeSpec(rangeKey);
+      if (includeTrap && randInt(0, 2) === 0) {
+        // Construct a pedagogically rich number testing 0-skipping, ยี่สิบ, and เอ็ด
+        if (rangeKey === '100k_1m') {
+          const d5 = randInt(1, 9);
+          const d4 = randInt(0, 1) === 0 ? 0 : randInt(1, 9);
+          const d3 = randInt(0, 9);
+          const d2 = randInt(0, 1) === 0 ? 0 : randInt(1, 9);
+          const d1 = randInt(0, 2) === 0 ? 2 : (randInt(0, 1) === 0 ? 0 : 1);
+          const d0 = randInt(0, 1) === 0 ? 1 : randInt(0, 9);
+          const candidate = d5 * 100000 + d4 * 10000 + d3 * 1000 + d2 * 100 + d1 * 10 + d0;
+          if (candidate >= spec.min && candidate <= spec.max) return candidate;
+        } else if (rangeKey === '1m_10m') {
+          const d6 = randInt(1, 9);
+          const d5 = randInt(0, 1) === 0 ? 0 : randInt(1, 9);
+          const d4 = randInt(0, 9);
+          const d3 = randInt(0, 1) === 0 ? 0 : randInt(1, 9);
+          const d2 = randInt(0, 9);
+          const d1 = randInt(0, 2) === 0 ? 2 : (randInt(0, 1) === 0 ? 0 : 1);
+          const d0 = randInt(0, 1) === 0 ? 1 : randInt(0, 9);
+          const candidate = d6 * 1000000 + d5 * 100000 + d4 * 10000 + d3 * 1000 + d2 * 100 + d1 * 10 + d0;
+          if (candidate >= spec.min && candidate <= spec.max) return candidate;
+        } else {
+          const d7 = randInt(1, 9);
+          const d6 = randInt(0, 2) === 0 ? 1 : randInt(0, 9);
+          const d5 = randInt(0, 1) === 0 ? 0 : randInt(1, 9);
+          const d4 = randInt(0, 9);
+          const d3 = randInt(0, 1) === 0 ? 0 : randInt(1, 9);
+          const d2 = randInt(0, 9);
+          const d1 = randInt(0, 1) === 0 ? 2 : randInt(0, 9);
+          const d0 = randInt(0, 1) === 0 ? 1 : randInt(0, 9);
+          const candidate = d7 * 10000000 + d6 * 1000000 + d5 * 100000 + d4 * 10000 + d3 * 1000 + d2 * 100 + d1 * 10 + d0;
+          if (candidate >= spec.min && candidate <= spec.max) return candidate;
+        }
+      }
+      return randInt(spec.min, spec.max);
+    }
+
+    function firstDifferenceInfo(a, b) {
+      const use8 = Math.max(a, b) >= 10000000;
+      const places = use8 ? PLACES_8 : PLACES_7;
+      const sA = String(a).padStart(places.length, '0');
+      const sB = String(b).padStart(places.length, '0');
+      for (let i = 0; i < places.length; i++) {
+        const dA = Number(sA[i]);
+        const dB = Number(sB[i]);
+        if (dA !== dB) {
+          return {
+            index: i,
+            placeName: places[i].name,
+            digitA: dA,
+            digitB: dB,
+          };
+        }
+      }
+      return { index: -1, placeName: 'เท่ากันทุกหลัก', digitA: 0, digitB: 0 };
+    }
+
+    function shuffleWith(arr, randInt) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = randInt(0, i);
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    function generateProblem(topic, rangeKey = '1m_10m', options = {}) {
+      const randInt = makeRandInt(options.rng);
+      const usedKeys = options.usedKeys || null;
+      const spec = rangeSpec(rangeKey);
+      const actualTopic = topic === 'mixed'
+        ? TOPIC_ORDER[(options.index != null ? options.index : randInt(0, TOPIC_ORDER.length - 1)) % TOPIC_ORDER.length]
+        : topic;
+
+      if (actualTopic === 'read_write') {
+        for (let attempt = 0; attempt < 200; attempt++) {
+          const number = sampleRangeNumber(rangeKey, randInt, true);
+          const variant = (options.index != null ? options.index % 2 === 0 : randInt(0, 1) === 0)
+            ? 'from_arabic'
+            : 'from_words';
+          const key = 'rw:' + variant + ':' + number;
+          if (usedKeys && usedKeys.has(key)) continue;
+          if (usedKeys) usedKeys.add(key);
+          return {
+            type: 'read_write',
+            variant,
+            number,
+            arabic: formatArabic(number),
+            thaiDigits: toThaiDigits(number),
+            thaiWords: toThaiWords(number),
+            key,
+          };
+        }
+      }
+
+      if (actualTopic === 'place_value') {
+        for (let attempt = 0; attempt < 200; attempt++) {
+          const number = sampleRangeNumber(rangeKey, randInt, true);
+          const breakdown = formatPlaceValue(number);
+          const nonZeroIndices = breakdown.columns
+            .map((col, idx) => (col.digit > 0 ? idx : -1))
+            .filter((idx) => idx >= 0);
+          if (nonZeroIndices.length < 3) continue;
+          const targetIndex = nonZeroIndices[randInt(0, nonZeroIndices.length - 1)];
+          const targetCol = breakdown.columns[targetIndex];
+          const key = 'pv:' + number + ':' + targetIndex;
+          if (usedKeys && usedKeys.has(key)) continue;
+          if (usedKeys) usedKeys.add(key);
+          return {
+            type: 'place_value',
+            number,
+            arabic: breakdown.arabic,
+            breakdown,
+            targetIndex,
+            targetDigit: targetCol.digit,
+            targetPlaceName: targetCol.name,
+            targetValue: targetCol.value,
+            targetValueFormatted: targetCol.formattedValue,
+            expandedForm: breakdown.expandedForm,
+            key,
+          };
+        }
+      }
+
+      if (actualTopic === 'compare') {
+        for (let attempt = 0; attempt < 250; attempt++) {
+          let a = sampleRangeNumber(rangeKey, randInt, false);
+          let b;
+          const mode = randInt(0, 2);
+          if (mode < 2) {
+            // Share high-order digits so students must compare place-by-place from left to right
+            const powChoices = rangeKey === '100k_1m'
+              ? [10000, 1000, 100]
+              : rangeKey === '1m_10m'
+                ? [100000, 10000, 1000]
+                : [1000000, 100000, 10000];
+            const split = powChoices[randInt(0, powChoices.length - 1)];
+            const prefix = Math.floor(a / split) * split;
+            b = prefix + randInt(1, split - 1);
+            if (b < spec.min || b > spec.max) b = sampleRangeNumber(rangeKey, randInt, false);
+          } else {
+            b = sampleRangeNumber(rangeKey, randInt, false);
+          }
+          if (a === b) continue;
+          const key = 'cmp:' + Math.min(a, b) + ':' + Math.max(a, b);
+          if (usedKeys && usedKeys.has(key)) continue;
+          if (usedKeys) usedKeys.add(key);
+          const diff = firstDifferenceInfo(a, b);
+          return {
+            type: 'compare',
+            a,
+            b,
+            aFormatted: formatArabic(a),
+            bFormatted: formatArabic(b),
+            symbol: a > b ? '>' : '<',
+            firstDiffIndex: diff.index,
+            firstDiffPlace: diff.placeName,
+            digitA: diff.digitA,
+            digitB: diff.digitB,
+            key,
+          };
+        }
+      }
+
+      // Default: 'order' (4 strictly distinct numbers)
+      for (let attempt = 0; attempt < 250; attempt++) {
+        const direction = (options.index != null ? options.index % 2 === 0 : randInt(0, 1) === 0) ? 'asc' : 'desc';
+        const picked = new Set();
+        const anchor = sampleRangeNumber(rangeKey, randInt, false);
+        picked.add(anchor);
+        const closeStep = rangeKey === '100k_1m' ? 10000 : rangeKey === '1m_10m' ? 100000 : 1000000;
+        const anchorPrefix = Math.floor(anchor / closeStep) * closeStep;
+        let guard = 0;
+        while (picked.size < 4 && guard < 80) {
+          guard++;
+          const candidate = picked.size < 3
+            ? anchorPrefix + randInt(1, closeStep - 1)
+            : sampleRangeNumber(rangeKey, randInt, false);
+          if (candidate >= spec.min && candidate <= spec.max) {
+            picked.add(candidate);
+          }
+        }
+        if (picked.size < 4) continue;
+        const baseArr = Array.from(picked);
+        const sorted = baseArr.slice().sort((x, y) => (direction === 'asc' ? x - y : y - x));
+        let shuffled = shuffleWith(baseArr, randInt);
+        if (shuffled.every((v, i) => v === sorted[i])) {
+          shuffled = [shuffled[1], shuffled[0], shuffled[3], shuffled[2]];
+        }
+        const key = 'ord:' + direction + ':' + sorted.join(',');
+        if (usedKeys && usedKeys.has(key)) continue;
+        if (usedKeys) usedKeys.add(key);
+        return {
+          type: 'order',
+          numbers: shuffled,
+          numbersFormatted: shuffled.map(formatArabic),
+          direction,
+          directionLabel: direction === 'asc' ? 'จากน้อยไปมาก' : 'จากมากไปน้อย',
+          sorted,
+          sortedFormatted: sorted.map(formatArabic),
+          key,
+        };
+      }
+      throw new Error('ไม่สามารถสร้างโจทย์จำนวนนับมากกว่าแสนที่ไม่ซ้ำได้');
+    }
+
+    function answerSpan(value) {
+      return '<span class="ln-ans">' + esc(value) + '</span>';
+    }
+
+    function formatHighlightedArabic(breakdown, targetIndex) {
+      const cols = breakdown.columns;
+      const firstNonZero = cols.findIndex((c) => c.digit > 0);
+      const start = firstNonZero >= 0 ? firstNonZero : cols.length - 1;
+      let html = '';
+      for (let i = start; i < cols.length; i++) {
+        if (i > start && (cols.length - i) % 3 === 0) html += ',';
+        if (i === targetIndex) {
+          html += '<u class="pv-mark">' + cols[i].digit + '</u>';
+        } else {
+          html += String(cols[i].digit);
+        }
+      }
+      return html;
+    }
+
+    function renderReadWriteCard(problem, number, showRating) {
+      const isFromArabic = problem.variant === 'from_arabic';
+      const promptHtml = isFromArabic
+        ? 'เขียนเป็นเลขไทยและตัวหนังสือ: <span class="q-hero-num">' + esc(problem.arabic) + '</span>'
+        : 'เขียนเป็นเลขฮินดูอารบิกและเลขไทย: <span class="q-hero-words">' + esc(problem.thaiWords) + '</span>';
+
+      const rowsHtml = isFromArabic
+        ? (
+          '<div class="rw-row"><span class="rw-lbl">เลขไทย:</span><span class="rw-fill ln-slot">' + answerSpan(problem.thaiDigits) + '</span></div>' +
+          '<div class="rw-row multiline"><span class="rw-lbl">ตัวหนังสือ:</span><div class="rw-fill-words ln-slot">' + answerSpan(problem.thaiWords) + '</div></div>'
+        )
+        : (
+          '<div class="rw-row"><span class="rw-lbl">ฮินดูอารบิก:</span><span class="rw-fill ln-slot">' + answerSpan(problem.arabic) + '</span></div>' +
+          '<div class="rw-row"><span class="rw-lbl">เลขไทย:</span><span class="rw-fill ln-slot">' + answerSpan(problem.thaiDigits) + '</span></div>'
+        );
+
+      return (
+        '<article class="q" data-topic="read_write" data-number="' + problem.number + '">' +
+          '<span class="q-num">' + number + '</span>' +
+          '<div class="q-head"><span class="q-tag">อ่าน–เขียนจำนวน</span>' +
+            (showRating ? '<span class="q-rating">[ ] ⭐3 [ ] ⭐2 [ ] ⭐1</span>' : '') +
+          '</div>' +
+          '<div class="q-prompt">' + promptHtml + '</div>' +
+          '<div class="rw-lines">' + rowsHtml +
+            '<div class="rw-tip">💡 กฎอ่าน: สิบ=2 "ยี่สิบ" · หน่วย=1 "เอ็ด" · ข้ามหลัก 0</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    function renderPlaceValueCard(problem, number, showRating) {
+      const cols = problem.breakdown.columns;
+      const headCells = cols.map((col, idx) =>
+        '<div class="pv-cell-head' + (idx === problem.targetIndex ? ' is-target' : '') + '">' + esc(col.name) + '</div>'
+      ).join('');
+      const firstNonZero = cols.findIndex((c) => c.digit > 0);
+      const digitCells = cols.map((col, idx) => {
+        const displayDigit = idx < firstNonZero ? '—' : String(col.digit);
+        return '<div class="pv-cell-val ln-slot' + (idx === problem.targetIndex ? ' is-target' : '') + '">' + answerSpan(displayDigit) + '</div>';
+      }).join('');
+
+      return (
+        '<article class="q" data-topic="place_value" data-number="' + problem.number + '">' +
+          '<span class="q-num">' + number + '</span>' +
+          '<div class="q-head"><span class="q-tag">ค่าประจำหลักและรูปกระจาย</span>' +
+            (showRating ? '<span class="q-rating">[ ] ⭐3 [ ] ⭐2 [ ] ⭐1</span>' : '') +
+          '</div>' +
+          '<div class="q-prompt">ใส่เลขโดดลงตาราง บอกค่าตัวที่ขีดเส้นใต้ และเขียนรูปกระจาย: <span class="q-hero-num">' + formatHighlightedArabic(problem.breakdown, problem.targetIndex) + '</span></div>' +
+          '<div class="pv-wrap">' +
+            '<div class="pv-grid" style="--pv-cols:' + cols.length + '">' + headCells + digitCells + '</div>' +
+            '<div class="pv-fact-line">' +
+              '<span>เลขโดด</span><span class="pv-slot s-digit ln-slot">' + answerSpan(problem.targetDigit) + '</span>' +
+              '<span>อยู่ในหลัก</span><span class="pv-slot s-place ln-slot">' + answerSpan(problem.targetPlaceName) + '</span>' +
+              '<span>มีค่า</span><span class="pv-slot s-val ln-slot">' + answerSpan(problem.targetValueFormatted) + '</span>' +
+            '</div>' +
+            '<div class="pv-exp-row">' +
+              '<span>รูปกระจาย:</span>' +
+              '<div class="pv-exp-fill ln-slot">' + answerSpan(problem.expandedForm) + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    function renderCompareCard(problem, number, showRating) {
+      const detail = problem.digitA + ' ' + problem.symbol + ' ' + problem.digitB;
+      return (
+        '<article class="q" data-topic="compare" data-a="' + problem.a + '" data-b="' + problem.b + '" data-symbol="' + esc(problem.symbol) + '">' +
+          '<span class="q-num">' + number + '</span>' +
+          '<div class="q-head"><span class="q-tag">เปรียบเทียบ &gt; &lt; =</span>' +
+            (showRating ? '<span class="q-rating">[ ] ⭐3 [ ] ⭐2 [ ] ⭐1</span>' : '') +
+          '</div>' +
+          '<div class="q-prompt">เติมเครื่องหมาย &gt; , &lt; หรือ = และระบุหลักแรกที่ต่างกัน</div>' +
+          '<div class="cmp-wrap">' +
+            '<div class="cmp-top-row">' +
+              '<div class="cmp-main">' +
+                '<span class="cmp-num">' + esc(problem.aFormatted) + '</span>' +
+                '<span class="cmp-box ln-slot" aria-label="ช่องเติมเครื่องหมาย">' + answerSpan(problem.symbol) + '</span>' +
+                '<span class="cmp-num">' + esc(problem.bFormatted) + '</span>' +
+              '</div>' +
+              '<div class="cmp-align">' +
+                '<div class="cmp-align-title">แนวเทียบตรงหลัก (ซ้าย → ขวา)</div>' +
+                '<div class="cmp-align-row"><span>จำนวนที่ 1:</span><span class="cmp-align-val">' + esc(problem.aFormatted) + '</span></div>' +
+                '<div class="cmp-align-row"><span>จำนวนที่ 2:</span><span class="cmp-align-val">' + esc(problem.bFormatted) + '</span></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="cmp-reason">' +
+              '<span>หลักที่ต่างกันแรกคือหลัก</span>' +
+              '<span class="cmp-reason-slot ln-slot">' + answerSpan(problem.firstDiffPlace) + '</span>' +
+              '<span>เพราะ</span>' +
+              '<span class="cmp-reason-detail ln-slot">' + answerSpan(detail) + '</span>' +
+            '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    function renderOrderCard(problem, number, showRating) {
+      const badges = problem.numbersFormatted.map((txt) => '<span class="order-badge">' + esc(txt) + '</span>').join('');
+      const slots = problem.sortedFormatted.map((txt, idx) =>
+        '<div class="order-slot-item"><span>' + (idx + 1) + '.</span><span class="order-slot-fill ln-slot">' + answerSpan(txt) + '</span></div>'
+      ).join('');
+      return (
+        '<article class="q" data-topic="order" data-direction="' + esc(problem.direction) + '">' +
+          '<span class="q-num">' + number + '</span>' +
+          '<div class="q-head"><span class="q-tag">เรียงลำดับ 4 จำนวน</span>' +
+            (showRating ? '<span class="q-rating">[ ] ⭐3 [ ] ⭐2 [ ] ⭐1</span>' : '') +
+          '</div>' +
+          '<div class="q-prompt">เรียงลำดับจำนวนต่อไปนี้ <span class="order-dir-badge">' + esc(problem.directionLabel) + '</span></div>' +
+          '<div class="order-wrap">' +
+            '<div class="order-badges">' + badges + '</div>' +
+            '<div class="order-slots">' + slots + '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    function renderQuestion(problem, number, showRating) {
+      if (problem.type === 'read_write') return renderReadWriteCard(problem, number, showRating);
+      if (problem.type === 'place_value') return renderPlaceValueCard(problem, number, showRating);
+      if (problem.type === 'compare') return renderCompareCard(problem, number, showRating);
+      return renderOrderCard(problem, number, showRating);
+    }
+
+    function renderParentSlip(teacher) {
+      return (
+        '<div class="parent-slip">' +
+          '<span class="cut-label">✂️ แถบส่งผู้ปกครอง</span>' +
+          (teacher ? '<span class="teacher-label">ครูผู้สอน: ' + esc(teacher) + '</span>' : '') +
+          '<span>ผลการทำแบบฝึกหัด: [ ] ผ่านเกณฑ์ [ ] ควรทบทวน</span>' +
+          '<span>ลงชื่อผู้ปกครอง: .......................................</span>' +
+        '</div>'
+      );
+    }
+
+    function renderBookletCover(school, teacher) {
+      return (
+        '<section class="sheet cover-sheet">' +
+          '<img class="cover-logo-img" src="' + SCHOOL_LOGO_URL + '" alt="ตราโรงเรียน" />' +
+          '<h1 class="cover-title">' + esc(school || 'โรงเรียนบ้านคำไผ่') + '</h1>' +
+          '<div class="cover-sub">แบบฝึกทักษะจำนวนนับมากกว่า 100,000 ชั้นประถมศึกษาปีที่ 4</div>' +
+          '<div class="cover-box"><strong>ข้อมูลนักเรียน</strong>' +
+            '<div class="cover-fields">' +
+              '<div>ชื่อ–นามสกุล: <span class="cover-blank"></span></div>' +
+              '<div>เลขที่: <span class="cover-blank short"></span></div>' +
+              '<div>ครูผู้สอน: ' + esc(teacher || '....................................') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="stamp-grid">' +
+            Array.from({ length: 8 }, (_, i) => '<div class="stamp-card">ชุดที่ ' + (i + 1) + '<br>⭐ ⭐ ⭐</div>').join('') +
+          '</div>' +
+          '<footer class="sheet-foot cover-foot">กลุ่มสาระการเรียนรู้คณิตศาสตร์ · ค 1.1 ป.4/1–2</footer>' +
+        '</section>'
+      );
+    }
+
+    function buildQrDataUrl() {
+      const targetUrl = (location.origin || 'https://kampai-school.vercel.app') + MEDIA_PATH;
+      return window.KampaiQR ? window.KampaiQR.toDataUrl(targetUrl, 150) : '';
+    }
+
+    function conditionSummary(rangeKey, topicKey) {
+      return (
+        'ช่วง: ' + rangeSpec(rangeKey).label +
+        ' · ทักษะ: ' + (TOPIC_LABELS[topicKey] || TOPIC_LABELS.mixed) +
+        ' · seed ' + renderSeed
+      );
+    }
+
+    function chooseRangeForProgressive(baseRange, index, count) {
+      if (index < Math.ceil(count / 3)) return '100k_1m';
+      if (index < Math.ceil((count * 2) / 3)) return baseRange === '100k_1m' ? '100k_1m' : '1m_10m';
+      return baseRange;
+    }
+
+    function renderSheet(page, total, count, rangeKey, topicKey, style, school, teacher, globalStart, qrUrl) {
+      let questionsHtml = '';
+      for (let idx = 0; idx < count; idx++) {
+        const globalIdx = globalStart + idx;
+        const activeRange = style === 'progressive'
+          ? chooseRangeForProgressive(rangeKey, idx, count)
+          : rangeKey;
+        const problem = generateProblem(topicKey, activeRange, { usedKeys: usedProblems, index: globalIdx });
+        questionsHtml += renderQuestion(problem, idx + 1, style === 'progressive');
+      }
+
+      return (
+        '<section class="sheet">' +
+          '<header class="sheet-head">' +
+            '<div class="qr-box">' +
+              '<img class="qr-img" src="' + qrUrl + '" alt="QR สื่อจำนวนนับมากกว่า 100,000" />' +
+              '<span class="qr-label">สแกนดูสื่อบทเรียน</span>' +
+            '</div>' +
+            '<div class="sheet-title">' +
+              '<h2>🔢 ใบงานจำนวนนับมากกว่า 100,000 — ป.4</h2>' +
+              '<span class="level">ค 1.1 ป.4/1–2</span>' +
+            '</div>' +
+            '<div class="school-name"><img src="' + SCHOOL_LOGO_URL + '" class="school-logo-mini" alt="" /> ' + esc(school || 'โรงเรียนบ้านคำไผ่') + '</div>' +
+            '<div class="student">' +
+              '<div class="student-name"><span class="lbl">ชื่อ–นามสกุล</span><span class="blank"></span></div>' +
+              '<div class="student-no"><span class="lbl">เลขที่</span><span class="blank"></span></div>' +
+            '</div>' +
+            '<div class="directions"><strong>คำชี้แจง:</strong> แสดงวิธีคิดตามตารางค่าประจำหลัก เขียนเลขไทย ตัวหนังสือ รูปกระจาย เปรียบเทียบ และเรียงลำดับให้ถูกต้อง</div>' +
+            '<span class="condition-summary">' + esc(conditionSummary(rangeKey, topicKey)) + '</span>' +
+          '</header>' +
+          '<div class="step-strip">' +
+            '<span>1 อ่านตามค่าประจำหลัก</span>' +
+            '<span>2 กฎ ยี่สิบ / เอ็ด / ข้าม 0</span>' +
+            '<span>3 เทียบหลักจากซ้ายไปขวา</span>' +
+            '<span>4 เรียงลำดับแล้วตรวจซ้ำ</span>' +
+          '</div>' +
+          '<div class="questions count-' + count + '">' + questionsHtml + '</div>' +
+          renderParentSlip(teacher) +
+          '<footer class="sheet-foot">' +
+            '<span>หน้า ' + page + ' / ' + total + ' · ค 1.1 ป.4/1, ค 1.1 ป.4/2</span>' +
+            (teacher ? '<span class="sheet-foot-teacher">ครูผู้สอน: ' + esc(teacher) + '</span>' : '') +
+          '</footer>' +
+        '</section>'
+      );
+    }
+
+    function currentConfig() {
+      return {
+        style: document.getElementById('selStyle').value,
+        pageCount: document.getElementById('selPageCount').value,
+        range: document.getElementById('selRange').value,
+        topic: document.getElementById('selTopic').value,
+        count: Number(document.getElementById('selCount').value) || 6,
+        schoolName: document.getElementById('inpSchool').value,
+        teacherName: document.getElementById('selTeacher').value,
+        useMode: document.getElementById('selUseMode')?.value || 'standard',
+      };
+    }
+
+    function applyConfig(config) {
+      if (!config) return;
+      const map = {
+        style: 'selStyle',
+        pageCount: 'selPageCount',
+        range: 'selRange',
+        topic: 'selTopic',
+        count: 'selCount',
+        schoolName: 'inpSchool',
+        teacherName: 'selTeacher',
+        useMode: 'selUseMode',
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (el && config[key] != null) el.value = String(config[key]);
+      });
+    }
+
+    function getQuestions() {
+      return Array.from(document.querySelectorAll('#pages .q'));
+    }
+
+    function syncAnswerReveal() {
+      document.body.classList.remove('show-answers');
+      const questions = getQuestions();
+      const total = questions.length;
+      if (revealCount > total) revealCount = total;
+      if (revealCount < 0) revealCount = 0;
+      questions.forEach((q, index) => {
+        q.classList.toggle('reveal-answer', index < revealCount);
+        q.classList.toggle('reveal-current', revealCount > 0 && index === revealCount - 1);
+      });
+      const label = document.getElementById('answerStepLabel');
+      const all = document.getElementById('btnAnswers');
+      if (!total || revealCount <= 0) {
+        label.textContent = 'เฉลย: ปิด';
+        all.textContent = '👁 ทั้งหมด';
+      } else if (revealCount >= total) {
+        label.textContent = 'เฉลย: ครบ ' + total + ' ข้อ';
+        all.textContent = '🙈 ซ่อนทั้งหมด';
+      } else {
+        label.textContent = 'เฉลยข้อ ' + revealCount + ' / ' + total;
+        all.textContent = '👁 ทั้งหมด';
+      }
+      document.getElementById('btnAnswerPrev').disabled = revealCount <= 0;
+      document.getElementById('btnAnswerNext').disabled = revealCount >= total;
+    }
+
+    function render() {
+      ensureRng();
+      usedProblems.clear();
+      const style = document.getElementById('selStyle').value || 'standard';
+      const pageCount = Math.max(1, Number(document.getElementById('selPageCount').value) || 1);
+      const rangeKey = document.getElementById('selRange').value || '1m_10m';
+      const topicKey = document.getElementById('selTopic').value || 'mixed';
+      const count = Number(document.getElementById('selCount').value) === 5 ? 5 : 6;
+      const school = (document.getElementById('inpSchool').value || '').trim();
+      const teacher = document.getElementById('selTeacher').value || '';
+      const qrUrl = buildQrDataUrl();
+
+      let html = style === 'booklet' ? renderBookletCover(school, teacher) : '';
+      for (let page = 1; page <= pageCount; page++) {
+        html += renderSheet(page, pageCount, count, rangeKey, topicKey, style, school, teacher, (page - 1) * count, qrUrl);
+      }
+      document.getElementById('pages').innerHTML = html;
+      revealCount = 0;
+      syncAnswerReveal();
+
+      if (window.KampaiWorksheetSets && (freshOpenSeed === false || setsUi?.getCurrentSetId?.())) {
+        window.KampaiWorksheetSets.writeUrl({
+          seed: renderSeed,
+          setId: setsUi?.getCurrentSetId?.() || undefined,
+        });
+      }
+    }
+
+    function triggerRender() {
+      const modeEl = document.getElementById('selUseMode');
+      if (modeEl && typeof modeEl.onchange === 'function' && modeEl.value !== 'standard') {
+        modeEl.onchange();
+      } else {
+        render();
+      }
+    }
+
+    function randomize() {
+      renderSeed = window.KampaiWorksheetSets
+        ? window.KampaiWorksheetSets.newSeed()
+        : Date.now() + Math.floor(Math.random() * 100000);
+      freshOpenSeed = true;
+      window.KampaiWorksheetSets?.writeUrl({ clearSeed: true, clearSet: true });
+      setsUi?.setCurrentSetId?.('');
+      render();
+      setsUi?.refreshSuggestedTitle?.(true);
+    }
+
+    function applySetState(state) {
+      if (state?.config) applyConfig(state.config);
+      if (state?.seed != null) {
+        renderSeed = Number(state.seed);
+        freshOpenSeed = false;
+      }
+      if (state?.setId) setsUi?.setCurrentSetId?.(state.setId);
+      triggerRender();
+    }
+
+    async function bootSets() {
+      try {
+        const Sets = await window.KampaiWorksheet.loadSetsModule();
+        const fromUrl = Sets.getConfigFromUrl();
+        freshOpenSeed = fromUrl.seed == null && !fromUrl.setId;
+        renderSeed = fromUrl.seed != null ? Number(fromUrl.seed) : Sets.newSeed();
+        setsUi = Sets.mountToolbar({
+          worksheetKey: WORKSHEET_KEY,
+          titlePrefix: SET_TITLE_PREFIX,
+          initialSetId: fromUrl.setId || '',
+          getState: () => ({
+            seed: renderSeed,
+            config: currentConfig(),
+            title: document.getElementById('kampaiSetTitle')?.value || '',
+          }),
+          applyState: applySetState,
+        });
+        if (fromUrl.setId) {
+          const row = await Sets.load(fromUrl.setId);
+          if (row) {
+            applyConfig(row.config || {});
+            renderSeed = Number(row.seed);
+            freshOpenSeed = false;
+            setsUi?.markTitleLoaded?.(row.title || '');
+            setsUi?.setCurrentSetId?.(row.id);
+            triggerRender();
+            setsUi?.setMessage?.('โหลดชุด: ' + (row.title || row.id.slice(0, 8)));
+            return;
+          }
+        }
+        triggerRender();
+        setsUi?.refreshSuggestedTitle?.(false);
+      } catch (error) {
+        console.warn('worksheet sets unavailable', error);
+        triggerRender();
+      }
+    }
+
+    document.getElementById('btnRandom').onclick = randomize;
+    document.getElementById('btnAnswerNext').onclick = () => {
+      if (revealCount < getQuestions().length) revealCount++;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnAnswerPrev').onclick = () => {
+      if (revealCount > 0) revealCount--;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnAnswers').onclick = () => {
+      const total = getQuestions().length;
+      revealCount = revealCount >= total ? 0 : total;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnPrint').onclick = () => window.KampaiWorksheet.printA4();
+
+    ['selStyle', 'selPageCount', 'selRange', 'selTopic', 'selCount', 'selTeacher'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.onchange = () => {
+          triggerRender();
+          setsUi?.refreshSuggestedTitle?.(true);
+        };
+      }
+    });
+    document.getElementById('inpSchool').oninput = triggerRender;
+
+    document.addEventListener('keydown', (event) => {
+      if (event.target.matches('input,textarea,select')) return;
+      if (event.key === 'ArrowRight' || event.key === 'n' || event.key === 'N') {
+        event.preventDefault();
+        if (revealCount < getQuestions().length) revealCount++;
+        syncAnswerReveal();
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'b' || event.key === 'B') {
+        event.preventDefault();
+        if (revealCount > 0) revealCount--;
+        syncAnswerReveal();
+      }
+    });
+
+    window.LargeNumbersP4Worksheet = Object.freeze({
+      toThaiWords,
+      toThaiDigits,
+      formatPlaceValue,
+      generateProblem,
+    });
+    window.render = render;
+    window.randomize = randomize;
+    window.KampaiWorksheet.loadTeachers();
+    bootSets();
+  </script>
+  <script src="/games/worksheet-modes.js?v=2.0.0"></script>
+</body>
+</html>

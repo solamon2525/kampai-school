@@ -96,6 +96,7 @@ function verifyFile(file) {
         'public/games/math/division-worksheet.html',
         'public/games/math/short-division-worksheet.html',
         'public/games/math/improper-to-mixed-worksheet.html',
+        'public/games/math/large-numbers-p4-worksheet.html',
     ]);
     if (freshOpenTargets.has(relative)) {
         check(
@@ -272,6 +273,7 @@ function verifyFile(file) {
         ['phonics-worksheet.html', ['sound-row', 'sound-box', 'word-bank'], 'ต้องมีธนาคารคำและกล่องแยกเสียง'],
         ['water-cycle-worksheet.html', ['cycle-flow', 'cycle-step', 'reason-line'], 'ต้องมีลำดับวัฏจักรและช่องอธิบายเหตุผล'],
         ['food-label-worksheet.html', ['nutrition-label', 'calc-line', 'decision-box'], 'ต้องมีฉลาก ช่องคำนวณ และการตัดสินใจ'],
+        ['large-numbers-p4-worksheet.html', ['pv-grid', 'rw-lines', 'cmp-box', 'order-slots'], 'จำนวนนับมากกว่าแสนต้องมีตารางค่าประจำหลัก ช่องอ่าน-เขียน ช่องเปรียบเทียบ และช่องเรียงลำดับ'],
     ];
     for (const [suffix, tokens, detail] of scaffoldRules) {
         if (relative.endsWith('/' + suffix)) {

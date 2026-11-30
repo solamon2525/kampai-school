@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -130,6 +131,7 @@ test('WORKSHEET_KEY_PATHS entries all resolve to existing files on disk', () => 
   assert.equal(keyPaths['math/math-decimal-hub'], '/games/math/math-decimal-hub-worksheet.html');
   assert.equal(keyPaths['math/angle'], '/games/math/angle-worksheet.html');
   assert.equal(keyPaths['math/fraction-pieces'], '/games/math/fraction-pieces-worksheet.html');
+  assert.equal(keyPaths['large-numbers-p4'], '/games/math/large-numbers-p4-worksheet.html');
 
   const missing = Object.entries(keyPaths)
     .filter(([, p]) => !fs.existsSync(publicUrlToDiskPath(p)))
@@ -159,4 +161,183 @@ test('zero references to the 8 retired filenames remain in math HTML files', () 
     }
   }
   assert.deepEqual(hits, [], `Found references to retired worksheets: ${hits.join('; ')}`);
+});
+
+function loadLargeNumbersWorksheetApi() {
+  const htmlPath = path.join(MATH_DIR, 'large-numbers-p4-worksheet.html');
+  assert.ok(fs.existsSync(htmlPath), `Missing worksheet file: ${htmlPath}`);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const scriptMatches = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  const inlineScript = scriptMatches
+    .map((m) => m[1])
+    .find((code) => code.includes('LargeNumbersP4Worksheet'));
+  assert.ok(inlineScript, 'Could not find inline script exporting LargeNumbersP4Worksheet');
+
+  const elements = new Map();
+  const makeEl = (id, defaults = {}) => {
+    const el = {
+      id,
+      value: defaults.value ?? '',
+      innerHTML: '',
+      textContent: '',
+      hidden: false,
+      disabled: false,
+      dataset: { ...(defaults.dataset || {}) },
+      classList: {
+        add() {},
+        remove() {},
+        toggle() {},
+      },
+      onclick: null,
+      onchange: null,
+      oninput: null,
+    };
+    elements.set(id, el);
+    return el;
+  };
+  makeEl('selStyle', { value: 'standard' });
+  makeEl('selPageCount', { value: '1' });
+  makeEl('selRange', { value: '1m_10m' });
+  makeEl('selTopic', { value: 'mixed' });
+  makeEl('selCount', { value: '6', dataset: { standardCount: '6' } });
+  makeEl('inpSchool', { value: 'โรงเรียนบ้านคำไผ่' });
+  makeEl('selTeacher', { value: '' });
+  makeEl('btnRandom');
+  makeEl('answerStepLabel');
+  makeEl('btnAnswerPrev');
+  makeEl('btnAnswerNext');
+  makeEl('btnAnswers');
+  makeEl('btnPrint');
+  makeEl('pages');
+
+  const sandbox = {
+    console: { log() {}, warn() {}, error: console.error },
+    Math,
+    Date,
+    Number,
+    String,
+    Array,
+    Object,
+    Set,
+    Map,
+    Error,
+    encodeURIComponent,
+    location: { origin: 'http://localhost', href: 'http://localhost/games/math/large-numbers-p4-worksheet.html', search: '' },
+    document: {
+      getElementById: (id) => elements.get(id) || null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      body: { classList: { add() {}, remove() {}, toggle() {} } },
+    },
+    KampaiWorksheet: {
+      loadTeachers: () => Promise.resolve([]),
+      loadSetsModule: () => Promise.reject(new Error('offline unit test')),
+      printA4: () => {},
+    },
+    KampaiQR: {
+      toDataUrl: () => 'data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E',
+    },
+  };
+  sandbox.window = sandbox;
+
+  vm.runInNewContext(inlineScript, sandbox, { filename: 'large-numbers-p4-worksheet.html' });
+  assert.ok(sandbox.window.LargeNumbersP4Worksheet, 'window.LargeNumbersP4Worksheet must be exported');
+  return sandbox.window.LargeNumbersP4Worksheet;
+}
+
+test('LargeNumbersP4Worksheet toThaiWords and toThaiDigits follow Thai reading rules', () => {
+  const api = loadLargeNumbersWorksheetApi();
+  assert.equal(Object.isFrozen(api), true);
+  assert.equal(api.toThaiWords(101001), 'หนึ่งแสนหนึ่งพันเอ็ด');
+  assert.equal(api.toThaiWords(2120001), 'สองล้านหนึ่งแสนสองหมื่นเอ็ด');
+  assert.equal(api.toThaiWords(9876543), 'เก้าล้านแปดแสนเจ็ดหมื่นหกพันห้าร้อยสี่สิบสาม');
+  assert.equal(api.toThaiWords(0), 'ศูนย์');
+  assert.equal(api.toThaiWords(200021), 'สองแสนยี่สิบเอ็ด');
+  assert.equal(api.toThaiWords(11000001), 'สิบเอ็ดล้านเอ็ด');
+  assert.equal(api.toThaiWords(21000000), 'ยี่สิบเอ็ดล้าน');
+
+  assert.equal(api.toThaiDigits(250430), '๒๕๐,๔๓๐');
+  assert.equal(api.toThaiDigits(9876543), '๙,๘๗๖,๕๔๓');
+});
+
+test('LargeNumbersP4Worksheet formatPlaceValue returns accurate place-value breakdown', () => {
+  const api = loadLargeNumbersWorksheetApi();
+
+  const pv6 = api.formatPlaceValue(250430);
+  assert.deepEqual(
+    Array.from(pv6.columns, (c) => c.name),
+    ['ล้าน', 'แสน', 'หมื่น', 'พัน', 'ร้อย', 'สิบ', 'หน่วย'],
+  );
+  assert.deepEqual(
+    Array.from(pv6.columns, (c) => c.digit),
+    [0, 2, 5, 0, 4, 3, 0],
+  );
+  assert.equal(pv6.expandedForm, '200,000 + 50,000 + 400 + 30');
+  assert.equal(pv6.sumCheck, 250430);
+
+  const pv7 = api.formatPlaceValue(9876543);
+  assert.equal(pv7.columns.length, 7);
+  assert.equal(pv7.expandedForm, '9,000,000 + 800,000 + 70,000 + 6,000 + 500 + 40 + 3');
+  assert.equal(pv7.sumCheck, 9876543);
+
+  const pv8 = api.formatPlaceValue(24508310);
+  assert.equal(pv8.columns.length, 8);
+  assert.equal(pv8.columns[0].name, 'สิบล้าน');
+  assert.equal(pv8.columns[0].value, 20000000);
+  assert.equal(pv8.sumCheck, 24508310);
+});
+
+test('LargeNumbersP4Worksheet generateProblem produces non-duplicate compare/order and valid place_value/read_write', () => {
+  const api = loadLargeNumbersWorksheetApi();
+  let seed = 4202569;
+  const detRng = {
+    randomInt(min, max) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return min + (seed % (max - min + 1));
+    },
+  };
+
+  for (const range of ['100k_1m', '1m_10m', 'over_10m']) {
+    const usedCompare = new Set();
+    for (let i = 0; i < 15; i++) {
+      const p = api.generateProblem('compare', range, { rng: detRng, usedKeys: usedCompare });
+      assert.equal(p.type, 'compare');
+      assert.notEqual(p.a, p.b, `compare pair must not be equal (${p.a} vs ${p.b})`);
+      assert.equal(p.symbol, p.a > p.b ? '>' : '<');
+      assert.ok(p.firstDiffPlace && p.firstDiffIndex >= 0);
+      assert.notEqual(p.digitA, p.digitB);
+    }
+    assert.equal(usedCompare.size, 15, `expected 15 unique compare keys in ${range}`);
+
+    const usedOrder = new Set();
+    for (let i = 0; i < 15; i++) {
+      const p = api.generateProblem('order', range, { rng: detRng, usedKeys: usedOrder });
+      assert.equal(p.type, 'order');
+      assert.equal(p.numbers.length, 4);
+      assert.equal(new Set(p.numbers).size, 4, `order must contain 4 distinct numbers: ${p.numbers}`);
+      const expectedSorted = [...p.numbers].sort((x, y) => (p.direction === 'asc' ? x - y : y - x));
+      assert.deepEqual(Array.from(p.sorted), expectedSorted);
+      assert.notDeepEqual(Array.from(p.numbers), Array.from(p.sorted), 'order prompt numbers must be shuffled, not pre-sorted');
+    }
+    assert.equal(usedOrder.size, 15, `expected 15 unique order keys in ${range}`);
+
+    const usedPV = new Set();
+    for (let i = 0; i < 10; i++) {
+      const p = api.generateProblem('place_value', range, { rng: detRng, usedKeys: usedPV });
+      assert.equal(p.type, 'place_value');
+      assert.equal(p.breakdown.sumCheck, p.number);
+      const col = p.breakdown.columns[p.targetIndex];
+      assert.equal(p.targetDigit, col.digit);
+      assert.equal(p.targetPlaceName, col.name);
+      assert.equal(p.targetValue, col.value);
+    }
+
+    const usedRW = new Set();
+    for (let i = 0; i < 10; i++) {
+      const p = api.generateProblem('read_write', range, { rng: detRng, usedKeys: usedRW });
+      assert.equal(p.type, 'read_write');
+      assert.equal(p.thaiDigits, api.toThaiDigits(p.number));
+      assert.equal(p.thaiWords, api.toThaiWords(p.number));
+    }
+  }
 });
