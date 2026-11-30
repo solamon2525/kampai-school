@@ -1,0 +1,2531 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <script src="/games/kampai-sdk.js?v=1.181.0"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="kampai-content-kind" content="teaching-media">
+  <meta name="curriculum-indicators" content="ค 1.1 ป.4/1, ค 1.1 ป.4/2">
+  <title>สื่อการสอนจำนวนนับ &gt; 100,000 ป.4 — โรงเรียนบ้านคำไผ่</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --navy: #17345f;
+      --navy-deep: #0f2544;
+      --blue: #1d5ba3;
+      --sky-bg: #eef6ff;
+      --cream: #fffaf0;
+      --paper: #ffffff;
+      --surface: #f8fafc;
+      --ink: #14263d;
+      --muted: #4b6077;
+      --line: #c4d4e5;
+      --gold: #f4b942;
+      --gold-deep: #9a6700;
+      --gold-soft: #fff6db;
+      --green: #15803d;
+      --green-soft: #ecfdf5;
+      --green-line: #86efac;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --amber-line: #fcd34d;
+      --rose: #be123c;
+      --rose-soft: #fff1f2;
+      --shadow: rgba(23, 52, 95, 0.14);
+      --white-alpha: rgba(255, 255, 255, 0.16);
+      --white-border: rgba(255, 255, 255, 0.36);
+
+      /* 7 Place-Value Column Colors (All headers WCAG AA >= 4.9:1 with white text) */
+      --pv0-head: #b91c1c; --pv0-tint: #fef2f2; --pv0-line: #fca5a5; --pv0-ink: #7f1d1d;
+      --pv1-head: #c2410c; --pv1-tint: #fff7ed; --pv1-line: #fdba74; --pv1-ink: #7c2d12;
+      --pv2-head: #a16207; --pv2-tint: #fefce8; --pv2-line: #fde047; --pv2-ink: #713f12;
+      --pv3-head: #15803d; --pv3-tint: #f0fdf4; --pv3-line: #86efac; --pv3-ink: #14532d;
+      --pv4-head: #0f766e; --pv4-tint: #f0fdfa; --pv4-line: #5eead4; --pv4-ink: #134e4a;
+      --pv5-head: #1d4ed8; --pv5-tint: #eff6ff; --pv5-line: #93c5fd; --pv5-ink: #1e3a8a;
+      --pv6-head: #6d28d9; --pv6-tint: #f5f3ff; --pv6-line: #c4b5fd; --pv6-ink: #4c1d95;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: 'Sarabun', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(155deg, var(--sky-bg) 0%, var(--cream) 100%);
+      overflow-x: clip;
+    }
+
+    body {
+      padding: 12px;
+      line-height: 1.45;
+    }
+
+    button, input, a {
+      font: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .app {
+      max-width: 1240px;
+      min-height: calc(100vh - 24px);
+      margin: 0 auto;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 22px;
+      box-shadow: 0 18px 42px var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(115deg, var(--navy-deep), var(--navy) 55%, var(--blue));
+      color: var(--paper);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-title-wrap {
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: clamp(1.1rem, 2.2vw, 1.55rem);
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--paper);
+    }
+
+    .topbar-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 3px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--white-alpha);
+      color: var(--paper);
+      border: 1px solid var(--white-border);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons (Guaranteed >= 44x44px touch targets) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-back {
+      background: var(--white-alpha);
+      border-color: var(--white-border);
+      color: var(--paper);
+    }
+
+    .btn-back:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.26);
+      border-color: var(--paper);
+    }
+
+    .btn-worksheet {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--navy-deep);
+      font-weight: 800;
+    }
+
+    .btn-worksheet:hover:not(:disabled) {
+      background: #f8ca62;
+      border-color: var(--paper);
+      color: var(--navy-deep);
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .btn-speak {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: var(--paper);
+    }
+
+    .btn-speak:hover:not(:disabled) {
+      background: var(--navy);
+      border-color: var(--navy);
+    }
+
+    .btn-stop {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+      color: var(--rose);
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: var(--rose);
+      color: var(--paper);
+    }
+
+    .btn-success {
+      background: var(--green);
+      border-color: var(--green);
+      color: var(--paper);
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #166534;
+      border-color: #166534;
+    }
+
+    .btn-preset.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    /* Mode Tabs Bar */
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      background: var(--cream);
+      border-bottom: 2px solid var(--line);
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1 1 auto;
+    }
+
+    .mode-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 9px 16px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mode-tab:hover {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .mode-tab.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+
+    /* Main Content */
+    main {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .mode-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .mode-panel.hidden {
+      display: none;
+    }
+
+    .goal-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--sky-bg);
+      border: 1px solid var(--line);
+    }
+
+    .goal-text {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    /* Audio Bar */
+    .audio-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .tts-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+
+    .tts-badge.speaking {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold-deep);
+    }
+
+    .tts-badge.unavailable {
+      background: var(--amber-soft);
+      border-color: var(--amber-line);
+      color: var(--amber);
+    }
+
+    /* Preset Bar */
+    .preset-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preset-label {
+      font-weight: 800;
+      color: var(--navy);
+      font-size: 0.94rem;
+    }
+
+    /* Mode 1: Place-Value House */
+    .house-shell {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--cream);
+      overflow: hidden;
+    }
+
+    .house-roof {
+      background: linear-gradient(90deg, var(--navy), var(--blue));
+      color: var(--paper);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .house-roof-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+
+    .house-roof-tip {
+      font-size: 0.86rem;
+      font-weight: 600;
+      opacity: 0.95;
+    }
+
+    .house-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+      padding: 12px;
+    }
+
+    .pv-col {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      border-radius: 14px;
+      border: 2px solid var(--pv-line);
+      background: var(--pv-tint);
+      overflow: hidden;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+
+    .pv-col.selected {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px var(--gold);
+      transform: translateY(-2px);
+    }
+
+    .pv-col[data-col="0"] { --pv-head: var(--pv0-head); --pv-tint: var(--pv0-tint); --pv-line: var(--pv0-line); --pv-ink: var(--pv0-ink); }
+    .pv-col[data-col="1"] { --pv-head: var(--pv1-head); --pv-tint: var(--pv1-tint); --pv-line: var(--pv1-line); --pv-ink: var(--pv1-ink); }
+    .pv-col[data-col="2"] { --pv-head: var(--pv2-head); --pv-tint: var(--pv2-tint); --pv-line: var(--pv2-line); --pv-ink: var(--pv2-ink); }
+    .pv-col[data-col="3"] { --pv-head: var(--pv3-head); --pv-tint: var(--pv3-tint); --pv-line: var(--pv3-line); --pv-ink: var(--pv3-ink); }
+    .pv-col[data-col="4"] { --pv-head: var(--pv4-head); --pv-tint: var(--pv4-tint); --pv-line: var(--pv4-line); --pv-ink: var(--pv4-ink); }
+    .pv-col[data-col="5"] { --pv-head: var(--pv5-head); --pv-tint: var(--pv5-tint); --pv-line: var(--pv5-line); --pv-ink: var(--pv5-ink); }
+    .pv-col[data-col="6"] { --pv-head: var(--pv6-head); --pv-tint: var(--pv6-tint); --pv-line: var(--pv6-line); --pv-ink: var(--pv6-ink); }
+
+    .pv-head {
+      background: var(--pv-head);
+      color: var(--paper);
+      text-align: center;
+      padding: 7px 4px;
+    }
+
+    .pv-name {
+      display: block;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .pv-base {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      opacity: 0.95;
+    }
+
+    .pv-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 6px;
+      flex: 1;
+    }
+
+    .pv-step-btn {
+      width: 100%;
+      max-width: 64px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 2px solid var(--pv-line);
+      background: var(--paper);
+      color: var(--pv-ink);
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.12s ease, transform 0.1s ease;
+    }
+
+    .pv-step-btn:hover:not(:disabled) {
+      background: var(--pv-head);
+      border-color: var(--pv-head);
+      color: var(--paper);
+    }
+
+    .pv-step-btn:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+    }
+
+    .pv-digit-btn {
+      width: 100%;
+      min-width: 44px;
+      min-height: 56px;
+      border-radius: 12px;
+      border: 2px dashed transparent;
+      background: var(--paper);
+      color: var(--pv-ink);
+      font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 2px;
+    }
+
+    .pv-col.selected .pv-digit-btn {
+      border-color: var(--pv-head);
+      background: var(--gold-soft);
+    }
+
+    .pv-col.is-zero .pv-digit-btn {
+      color: var(--muted);
+    }
+
+    .pv-dots {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 3px;
+      min-height: 18px;
+      max-width: 60px;
+      margin-top: 2px;
+    }
+
+    .pv-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--pv-head);
+    }
+
+    .pv-dot-empty {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* Spotlight Banner */
+    .spotlight-card {
+      border: 2px solid var(--gold);
+      background: var(--gold-soft);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .spotlight-text {
+      font-size: clamp(1.02rem, 1.8vw, 1.24rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      margin: 0;
+    }
+
+    .spotlight-sub {
+      margin: 3px 0 0;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Readout Grid */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .readout-card {
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      background: var(--paper);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .readout-card.wide {
+      grid-column: 1 / -1;
+    }
+
+    .readout-label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .readout-num {
+      font-size: clamp(1.55rem, 3.2vw, 2.5rem);
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: 0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .readout-words {
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .readout-expanded {
+      font-size: clamp(1.02rem, 1.7vw, 1.28rem);
+      font-weight: 700;
+      color: var(--blue);
+      overflow-wrap: anywhere;
+    }
+
+    .rule-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .rule-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--sky-bg);
+      color: var(--navy);
+      border: 1px solid var(--line);
+    }
+
+    /* Mode 2: Compare Step-by-Step */
+    .compare-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .custom-pair-box {
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: var(--cream);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .custom-pair-box.hidden {
+      display: none;
+    }
+
+    .custom-inputs {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1 1 140px;
+      min-width: 0;
+    }
+
+    .field-group label {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .field-group input {
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 1rem;
+      width: 100%;
+    }
+
+    .custom-error {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--rose);
+    }
+
+    .compare-board {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .compare-summary-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: var(--cream);
+      border-bottom: 2px solid var(--line);
+    }
+
+    .compare-num-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--navy);
+    }
+
+    .compare-num-pill.pill-a {
+      border-color: var(--blue);
+    }
+
+    .compare-num-pill.pill-b {
+      border-color: var(--pv6-head);
+    }
+
+    .compare-grid-wrap {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cmp-row-label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .cmp-7grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .cmp-head-cell {
+      border-radius: 10px;
+      color: var(--paper);
+      text-align: center;
+      padding: 7px 2px;
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .cmp-head-cell[data-col="0"] { background: var(--pv0-head); }
+    .cmp-head-cell[data-col="1"] { background: var(--pv1-head); }
+    .cmp-head-cell[data-col="2"] { background: var(--pv2-head); }
+    .cmp-head-cell[data-col="3"] { background: var(--pv3-head); }
+    .cmp-head-cell[data-col="4"] { background: var(--pv4-head); }
+    .cmp-head-cell[data-col="5"] { background: var(--pv5-head); }
+    .cmp-head-cell[data-col="6"] { background: var(--pv6-head); }
+
+    .cmp-cell {
+      min-height: 52px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.15rem, 2.6vw, 1.9rem);
+      font-weight: 800;
+      color: var(--ink);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .cmp-cell.leading-zero {
+      color: var(--muted);
+      font-weight: 600;
+      opacity: 0.55;
+    }
+
+    .cmp-cell.checked-eq {
+      background: var(--sky-bg);
+      border-color: var(--blue);
+      color: var(--navy);
+    }
+
+    .cmp-cell.deciding {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px var(--gold);
+      color: var(--navy-deep);
+      transform: scale(1.03);
+    }
+
+    .cmp-status-cell {
+      min-height: 44px;
+      border-radius: 10px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--muted);
+      padding: 2px;
+    }
+
+    .cmp-status-cell.checked-eq {
+      background: var(--sky-bg);
+      border-color: var(--blue);
+      color: var(--navy);
+    }
+
+    .cmp-status-cell.deciding {
+      background: var(--green);
+      border-color: var(--green);
+      color: var(--paper);
+    }
+
+    .compare-explain {
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: var(--cream);
+      padding: 14px 16px;
+      font-size: clamp(1rem, 1.7vw, 1.18rem);
+      font-weight: 700;
+      color: var(--navy-deep);
+    }
+
+    .compare-explain.resolved {
+      border-color: var(--green);
+      background: var(--green-soft);
+      color: var(--ink);
+    }
+
+    .compare-verdict {
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--paper);
+      border: 2px solid var(--green);
+      text-align: center;
+      font-size: clamp(1.3rem, 2.6vw, 1.9rem);
+      font-weight: 800;
+      color: var(--green);
+    }
+
+    .compare-verdict.hidden {
+      display: none;
+    }
+
+    /* Mode 3: Guided Practice (No Competitive Score) */
+    .practice-type-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .practice-card {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--cream);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .practice-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .practice-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--navy);
+      color: var(--paper);
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .practice-prompt {
+      font-size: clamp(1.12rem, 2.2vw, 1.48rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .practice-hero-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 2px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      font-size: clamp(1.5rem, 3.4vw, 2.4rem);
+      font-weight: 800;
+      color: var(--navy);
+      align-self: center;
+      max-width: 100%;
+    }
+
+    .hl-digit {
+      display: inline-block;
+      padding: 0 7px;
+      margin: 0 1px;
+      border-radius: 8px;
+      background: var(--gold);
+      color: var(--navy-deep);
+      border-bottom: 3px solid var(--navy);
+    }
+
+    .practice-choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .practice-choices.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .choice-btn {
+      min-height: 54px;
+      min-width: 44px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: clamp(1rem, 1.8vw, 1.18rem);
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      overflow-wrap: anywhere;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .choice-btn.correct {
+      border-color: var(--green);
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .choice-btn.try-again {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    /* Tap-to-Order Activity */
+    .order-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .order-pool, .order-slots {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .order-card-btn {
+      min-height: 54px;
+      min-width: 44px;
+      padding: 10px 8px;
+      border-radius: 14px;
+      border: 2px solid var(--blue);
+      background: var(--paper);
+      color: var(--navy);
+      font-size: clamp(1rem, 2.2vw, 1.35rem);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .order-card-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      border-style: dashed;
+    }
+
+    .order-slot-btn {
+      min-height: 60px;
+      min-width: 44px;
+      padding: 8px 6px;
+      border-radius: 14px;
+      border: 2px dashed var(--navy);
+      background: var(--paper);
+      color: var(--navy);
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .order-slot-btn.filled {
+      border-style: solid;
+      background: var(--sky-bg);
+    }
+
+    .order-slot-rank {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .order-slot-val {
+      font-size: clamp(0.98rem, 2vw, 1.28rem);
+      color: var(--navy-deep);
+    }
+
+    .practice-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hint-box {
+      border: 2px solid var(--blue);
+      background: var(--sky-bg);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .hint-box.hidden {
+      display: none;
+    }
+
+    .feedback-box {
+      border: 2px solid var(--line);
+      background: var(--paper);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .feedback-box.ok {
+      border-color: var(--green);
+      background: var(--green-soft);
+      color: var(--ink);
+    }
+
+    .feedback-box.guide {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--ink);
+    }
+
+    footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Tablet breakpoint */
+    @media (max-width: 900px) {
+      .house-grid {
+        gap: 6px;
+        padding: 10px;
+      }
+      .pv-name {
+        font-size: 0.9rem;
+      }
+      .pv-base {
+        font-size: 0.66rem;
+      }
+    }
+
+    /* Mobile breakpoint (360x800 zero horizontal overflow + >= 44px touch targets) */
+    @media (max-width: 680px) {
+      body {
+        padding: 6px;
+      }
+      .app {
+        border-radius: 16px;
+        min-height: calc(100vh - 12px);
+      }
+      .topbar {
+        padding: 10px 12px;
+      }
+      .mode-bar {
+        padding: 8px 10px;
+      }
+      .mode-tab {
+        flex: 1 1 auto;
+        padding: 8px 10px;
+        font-size: 0.9rem;
+      }
+      main {
+        padding: 10px;
+        gap: 12px;
+      }
+      .house-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        padding: 8px;
+      }
+      .pv-col[data-col="6"] {
+        grid-column: 1 / -1;
+      }
+      .pv-col[data-col="6"] .pv-body {
+        flex-direction: row;
+        justify-content: center;
+        gap: 12px;
+      }
+      .pv-col[data-col="6"] [data-dec] {
+        order: -1;
+      }
+      .pv-col[data-col="6"] [data-inc] {
+        order: 1;
+      }
+      .pv-col[data-col="6"] .pv-digit-btn {
+        max-width: 120px;
+      }
+      .readout-grid {
+        grid-template-columns: 1fr;
+      }
+      .compare-grid-wrap {
+        padding: 8px;
+      }
+      .cmp-7grid {
+        gap: 3px;
+      }
+      .cmp-head-cell {
+        font-size: 0.72rem;
+        padding: 6px 1px;
+      }
+      .cmp-cell {
+        min-height: 44px;
+        font-size: 1.05rem;
+        border-radius: 8px;
+      }
+      .cmp-status-cell {
+        min-height: 44px;
+        font-size: 0.86rem;
+        border-radius: 8px;
+      }
+      .practice-choices,
+      .order-pool,
+      .order-slots {
+        grid-template-columns: 1fr;
+      }
+      .practice-choices.cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .pv-col.selected,
+      .cmp-cell.deciding,
+      .btn:active {
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button type="button" class="btn btn-back" id="btnBack" aria-label="กลับหน้าหลักคลังสื่อ">← กลับ</button>
+      <div class="topbar-title-wrap">
+        <h1>จำนวนนับที่มากกว่า 100,000</h1>
+        <div class="topbar-sub">
+          <span class="pill">ชั้น ป.4</span>
+          <span class="pill">ค 1.1 ป.4/1–2</span>
+          <span class="pill">สื่อการสอน</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-worksheet" id="btnWorksheet" href="/games/math/large-numbers-p4-worksheet.html" target="_blank" rel="noopener">📝 เปิดใบงาน</a>
+        <button type="button" class="btn btn-back" id="btnFullscreen" aria-label="สลับโหมดเต็มจอ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg> เต็มจอ</button>
+      </div>
+    </header>
+
+    <nav class="mode-bar" aria-label="เลือกโหมดการเรียนรู้">
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab active" data-mode="learn" id="tabLearn" aria-pressed="true">🏠 สำรวจค่าประจำหลัก</button>
+        <button type="button" class="mode-tab" data-mode="compare" id="tabCompare" aria-pressed="false">⚖️ เปรียบเทียบทีละหลัก</button>
+        <button type="button" class="mode-tab" data-mode="practice" id="tabPractice" aria-pressed="false">✏️ ฝึกคิดสั้น</button>
+      </div>
+    </nav>
+
+    <main>
+      <!-- MODE 1: EXPLORE / LEARN -->
+      <section class="mode-panel" id="panelLearn" aria-labelledby="tabLearn">
+        <div class="goal-strip">
+          <p class="goal-text">เป้าหมาย: อ่านและเขียนตัวเลขฮินดูอารบิก ตัวเลขไทย ตัวหนังสือ และบอกค่าประจำหลักของจำนวนที่มากกว่า 100,000</p>
+        </div>
+
+        <div class="preset-row" aria-label="ตัวอย่างจำนวนด่วน">
+          <span class="preset-label">ตัวอย่างด่วน:</span>
+          <button type="button" class="btn btn-preset active" data-preset="250430">250,430</button>
+          <button type="button" class="btn btn-preset" data-preset="1040501">1,040,501</button>
+          <button type="button" class="btn btn-preset" data-preset="2120021">2,120,021</button>
+          <button type="button" class="btn btn-preset" data-preset="9876543">9,876,543</button>
+          <button type="button" class="btn" id="btnRandomLearn">🎲 สุ่มโจทย์</button>
+        </div>
+
+        <div class="house-shell">
+          <div class="house-roof">
+            <span class="house-roof-title">🏠 บ้านค่าประจำหลัก (ล้าน ถึง หน่วย)</span>
+            <span class="house-roof-tip">กด + / − เพื่อเปลี่ยนเลขโดด หรือแตะตัวเลขเพื่อดูค่าประจำหลัก</span>
+          </div>
+          <div class="house-grid" id="houseGrid" role="group" aria-label="ตารางบ้านค่าประจำหลัก 7 หลัก"></div>
+        </div>
+
+        <div class="spotlight-card" id="spotlightCard" aria-live="polite">
+          <div>
+            <p class="spotlight-text" id="spotlightText"></p>
+            <p class="spotlight-sub" id="spotlightSub"></p>
+          </div>
+        </div>
+
+        <div class="readout-grid" aria-live="polite">
+          <div class="readout-card">
+            <span class="readout-label">ตัวเลขฮินดูอารบิก</span>
+            <span class="readout-num" id="outArabic"></span>
+          </div>
+          <div class="readout-card">
+            <span class="readout-label">ตัวเลขไทย</span>
+            <span class="readout-num" id="outThaiDigits"></span>
+          </div>
+          <div class="readout-card wide">
+            <span class="readout-label">คำอ่านตัวหนังสือภาษาไทย</span>
+            <span class="readout-words" id="outThaiWords"></span>
+            <div class="rule-tags" id="outRuleTags"></div>
+          </div>
+          <div class="readout-card wide">
+            <span class="readout-label">รูปกระจาย</span>
+            <span class="readout-expanded" id="outExpanded"></span>
+          </div>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakLearn">🔊 ฟังคำอ่าน</button>
+          <button type="button" class="btn" id="btnSpeakSpotlight">🔊 ฟังอธิบายหลักที่เลือก</button>
+          <button type="button" class="btn btn-stop" id="btnStopLearn">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- MODE 2: COMPARE STEP-BY-STEP -->
+      <section class="mode-panel hidden" id="panelCompare" aria-labelledby="tabCompare">
+        <div class="goal-strip">
+          <p class="goal-text">เป้าหมาย: เปรียบเทียบจำนวนนับ 2 จำนวน โดยเทียบทีละหลักจากซ้ายไปขวา (หลักล้าน → แสน → หมื่น → พัน → ร้อย → สิบ → หน่วย)</p>
+        </div>
+
+        <div class="compare-controls">
+          <button type="button" class="btn btn-primary" id="btnCompareNext">▶ ขั้นถัดไป (เทียบจากซ้าย)</button>
+          <button type="button" class="btn" id="btnCompareReset">↺ เริ่มเทียบใหม่</button>
+          <button type="button" class="btn" id="btnCompareRandom">🎲 สุ่มคู่จำนวน</button>
+          <button type="button" class="btn" id="btnToggleCustom" aria-expanded="false">✏️ กำหนดตัวเลขเอง</button>
+        </div>
+
+        <div class="custom-pair-box hidden" id="customPairBox">
+          <div class="preset-row">
+            <span class="preset-label">คู่ตัวอย่าง:</span>
+            <button type="button" class="btn" data-cmp-preset="250430,258100">250,430 กับ 258,100</button>
+            <button type="button" class="btn" data-cmp-preset="3410200,2980500">3,410,200 กับ 2,980,500</button>
+            <button type="button" class="btn" data-cmp-preset="1040501,1040501">1,040,501 กับ 1,040,501</button>
+          </div>
+          <div class="custom-inputs">
+            <div class="field-group">
+              <label for="inputCompareA">จำนวน A (100,000 – 9,999,999)</label>
+              <input type="number" id="inputCompareA" min="100000" max="9999999" step="1" value="250430">
+            </div>
+            <div class="field-group">
+              <label for="inputCompareB">จำนวน B (100,000 – 9,999,999)</label>
+              <input type="number" id="inputCompareB" min="100000" max="9999999" step="1" value="258100">
+            </div>
+            <button type="button" class="btn btn-primary" id="btnApplyCustom">ใช้คู่นี้</button>
+          </div>
+          <p class="custom-error" id="customError" role="alert"></p>
+        </div>
+
+        <div class="compare-board">
+          <div class="compare-summary-strip">
+            <span class="compare-num-pill pill-a" id="cmpLabelA">จำนวน A: 250,430</span>
+            <span class="compare-num-pill pill-b" id="cmpLabelB">จำนวน B: 258,100</span>
+            <span class="preset-label" id="cmpStepCounter">ยังไม่เริ่มเทียบ</span>
+          </div>
+          <div class="compare-grid-wrap">
+            <div class="cmp-7grid" id="cmpHeadRow" aria-hidden="true"></div>
+            <div class="cmp-row-label"><span>จำนวน A</span><span id="cmpWordA"></span></div>
+            <div class="cmp-7grid" id="cmpRowA" aria-label="เลขโดดของจำนวน A ตามหลัก"></div>
+            <div class="cmp-row-label"><span>จำนวน B</span><span id="cmpWordB"></span></div>
+            <div class="cmp-7grid" id="cmpRowB" aria-label="เลขโดดของจำนวน B ตามหลัก"></div>
+            <div class="cmp-row-label"><span>ผลเทียบทีละหลัก</span></div>
+            <div class="cmp-7grid" id="cmpStatusRow" aria-label="ผลการเปรียบเทียบทีละหลัก"></div>
+          </div>
+        </div>
+
+        <div class="compare-explain" id="compareExplain" aria-live="polite">
+          <div id="compareExplainText"></div>
+          <div class="compare-verdict hidden" id="compareVerdict"></div>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakCompare">🔊 ฟังอธิบายขั้นนี้</button>
+          <button type="button" class="btn btn-stop" id="btnStopCompare">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- MODE 3: GUIDED PRACTICE (NO COMPETITIVE SCORE) -->
+      <section class="mode-panel hidden" id="panelPractice" aria-labelledby="tabPractice">
+        <div class="goal-strip">
+          <p class="goal-text">ฝึกคิดทีละขั้น ไม่มีคะแนนแข่งขันหรือจับเวลา — ตอบผิดมีคำอธิบายเหตุผลตามค่าประจำหลักและลองใหม่ได้ทันที</p>
+        </div>
+
+        <div class="practice-type-bar" role="group" aria-label="เลือกหัวข้อฝึกคิด">
+          <span class="preset-label">รูปแบบฝึกคิด:</span>
+          <button type="button" class="btn btn-preset active" data-practice-type="place" aria-pressed="true">1. อ่านค่าประจำหลัก</button>
+          <button type="button" class="btn btn-preset" data-practice-type="compare" aria-pressed="false">2. เปรียบเทียบ &gt; &lt; =</button>
+          <button type="button" class="btn btn-preset" data-practice-type="order" aria-pressed="false">3. เรียงลำดับ 3 จำนวน</button>
+        </div>
+
+        <div class="practice-card">
+          <div class="practice-meta">
+            <span class="practice-tag" id="practiceCounter">ข้อที่ 1 · อ่านค่าประจำหลัก</span>
+            <button type="button" class="btn" id="btnNewPractice">🎲 โจทย์ใหม่</button>
+          </div>
+
+          <p class="practice-prompt" id="practicePrompt"></p>
+          <div class="practice-hero-num" id="practiceHero"></div>
+
+          <div id="practiceInteraction"></div>
+
+          <div class="practice-actions">
+            <button type="button" class="btn" id="btnToggleHint">💡 ดูคำใบ้</button>
+            <button type="button" class="btn btn-success" id="btnNextPractice" disabled>ข้อถัดไป →</button>
+          </div>
+
+          <div class="hint-box hidden" id="practiceHint"></div>
+          <div class="feedback-box" id="practiceFeedback" aria-live="polite"></div>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakPractice">🔊 ฟังโจทย์ / อธิบาย</button>
+          <button type="button" class="btn btn-stop" id="btnStopPractice">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      สื่อการสอนคณิตศาสตร์ ป.4 (ค 1.1 ป.4/1–2) · ใช้เพื่อการเรียนรู้ในห้องเรียน ไม่มีคะแนนแข่งขัน · โรงเรียนบ้านคำไผ่
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MEDIA_SLUG = 'large-numbers-p4-media';
+      if (window.KAMPAI && typeof window.KAMPAI.setSlug === 'function') {
+        window.KAMPAI.setSlug('large-numbers-p4-media');
+      }
+
+      const PLACES = [
+        { name: 'ล้าน', value: 1000000, shortBase: '1,000,000' },
+        { name: 'แสน', value: 100000, shortBase: '100,000' },
+        { name: 'หมื่น', value: 10000, shortBase: '10,000' },
+        { name: 'พัน', value: 1000, shortBase: '1,000' },
+        { name: 'ร้อย', value: 100, shortBase: '100' },
+        { name: 'สิบ', value: 10, shortBase: '10' },
+        { name: 'หน่วย', value: 1, shortBase: '1' }
+      ];
+
+      const THAI_DIGIT_WORDS = ['', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+      const THAI_PLACE_WORDS_6 = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน'];
+      const THAI_NUMERALS = ['๐', '๑', '๒', '๓', '๔', '๕', '๖', '๗', '๘', '๙'];
+
+      function formatComma(num) {
+        return Math.max(0, Math.floor(Number(num) || 0)).toLocaleString('en-US');
+      }
+
+      function toThaiDigits(strOrNum) {
+        return String(strOrNum).replace(/[0-9]/g, function (ch) {
+          return THAI_NUMERALS[Number(ch)];
+        });
+      }
+
+      function valueToDigits(num) {
+        const clamped = Math.max(0, Math.min(9999999, Math.floor(Number(num) || 0)));
+        const s = String(clamped).padStart(7, '0');
+        return s.split('').map(function (c) { return Number(c); });
+      }
+
+      function digitsToValue(digits) {
+        let total = 0;
+        for (let i = 0; i < 7; i++) {
+          total += (digits[i] || 0) * PLACES[i].value;
+        }
+        return total;
+      }
+
+      function readThaiSixDigits(num, hasHigherGroup) {
+        let out = '';
+        let seenHigher = Boolean(hasHigherGroup);
+        for (let p = 5; p >= 0; p--) {
+          const divisor = Math.pow(10, p);
+          const d = Math.floor(num / divisor) % 10;
+          if (d === 0) continue;
+          if (p === 1) {
+            if (d === 1) out += 'สิบ';
+            else if (d === 2) out += 'ยี่สิบ';
+            else out += THAI_DIGIT_WORDS[d] + 'สิบ';
+          } else if (p === 0) {
+            if (d === 1 && seenHigher) out += 'เอ็ด';
+            else out += THAI_DIGIT_WORDS[d];
+          } else {
+            out += THAI_DIGIT_WORDS[d] + THAI_PLACE_WORDS_6[p];
+          }
+          seenHigher = true;
+        }
+        return out;
+      }
+
+      function numberToThaiWords(n) {
+        const val = Math.max(0, Math.floor(Number(n) || 0));
+        if (val === 0) return 'ศูนย์';
+        const millions = Math.floor(val / 1000000);
+        const rest = val % 1000000;
+        let out = '';
+        if (millions > 0) {
+          out += numberToThaiWords(millions) + 'ล้าน';
+        }
+        if (rest > 0) {
+          out += readThaiSixDigits(rest, millions > 0);
+        }
+        return out;
+      }
+
+      function toExpandedForm(digits) {
+        const terms = [];
+        for (let i = 0; i < 7; i++) {
+          if (digits[i] > 0) {
+            terms.push(formatComma(digits[i] * PLACES[i].value));
+          }
+        }
+        return terms.length ? terms.join(' + ') : '0';
+      }
+
+      function firstDiffIndex(digitsA, digitsB) {
+        for (let i = 0; i < 7; i++) {
+          if (digitsA[i] !== digitsB[i]) return i;
+        }
+        return -1;
+      }
+
+      function compareNumbers(a, b) {
+        if (a > b) return '>';
+        if (a < b) return '<';
+        return '=';
+      }
+
+      window.LargeNumbersCore = Object.freeze({
+        numberToThaiWords: numberToThaiWords,
+        toThaiDigits: toThaiDigits,
+        formatComma: formatComma,
+        toExpandedForm: toExpandedForm,
+        valueToDigits: valueToDigits,
+        digitsToValue: digitsToValue,
+        compareNumbers: compareNumbers
+      });
+
+      // Deterministic-friendly RNG helper (supports ?seed= for reproducible checks)
+      function mulberry32(seed) {
+        return function () {
+          seed |= 0;
+          seed = (seed + 0x6D2B79F5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const initialSeed = Number(urlParams.get('seed')) || 402569;
+      const rng = mulberry32(initialSeed);
+      function randInt(min, max) {
+        return min + Math.floor(rng() * (max - min + 1));
+      }
+      function pick(arr) {
+        return arr[Math.floor(rng() * arr.length)];
+      }
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      // Application State
+      const state = {
+        mode: 'learn',
+        digits: valueToDigits(250430),
+        selectedCol: 1, // หลักแสน default spotlight for 250,430
+        compareA: 250430,
+        compareB: 258100,
+        compareStep: 0, // 0 = not started, 1..7 = checked up to col index (compareStep - 1)
+        practiceType: 'place', // 'place' | 'compare' | 'order'
+        practiceNumber: 1,
+        practiceQuestion: null,
+        practiceSolved: false,
+        practiceHintOpen: false,
+        orderSelected: [], // indices into question.items
+        speaking: false,
+        speechToken: 0,
+        speechWatchTimer: null
+      };
+
+      const $ = function (id) { return document.getElementById(id); };
+
+      // ─── Speech / Thai TTS (User-triggered only, strict cancellation) ──────────
+      function isSpeechSupported() {
+        return typeof window !== 'undefined' &&
+          Boolean(window.speechSynthesis) &&
+          typeof window.speechSynthesis.speak === 'function' &&
+          typeof window.SpeechSynthesisUtterance === 'function';
+      }
+
+      function updateSpeechBadges() {
+        const supported = isSpeechSupported();
+        const badges = document.querySelectorAll('[data-tts-status]');
+        badges.forEach(function (el) {
+          el.classList.remove('speaking', 'unavailable');
+          if (!supported) {
+            el.classList.add('unavailable');
+            el.textContent = 'ไม่มีเสียงพูดในอุปกรณ์นี้ (อ่านข้อความบนจอแทนได้)';
+          } else if (state.speaking) {
+            el.classList.add('speaking');
+            el.textContent = '🔊 กำลังอ่านออกเสียง...';
+          } else {
+            el.textContent = 'พร้อมอ่านออกเสียง (กดปุ่มเพื่อฟัง)';
+          }
+        });
+      }
+
+      function stopSpeech() {
+        state.speechToken += 1;
+        if (state.speechWatchTimer) {
+          clearTimeout(state.speechWatchTimer);
+          state.speechWatchTimer = null;
+        }
+        try {
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.stopSpeak === 'function') {
+            window.KAMPAI.sound.stopSpeak();
+          }
+        } catch (_e) { /* ignore */ }
+        try {
+          if (isSpeechSupported()) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_e) { /* ignore */ }
+        state.speaking = false;
+        updateSpeechBadges();
+      }
+
+      function speakThai(text) {
+        if (!text) return;
+        stopSpeech();
+        if (!isSpeechSupported()) {
+          updateSpeechBadges();
+          return;
+        }
+        const token = ++state.speechToken;
+        state.speaking = true;
+        updateSpeechBadges();
+
+        try {
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.speak === 'function') {
+            if (typeof window.KAMPAI.sound.unlock === 'function') {
+              window.KAMPAI.sound.unlock();
+            }
+            // Cancel synchronously first so KAMPAI.sound.speak executes immediately without deferred 90ms timer race
+            window.speechSynthesis.cancel();
+            window.KAMPAI.sound.speak(text, 'th-TH', false);
+            const watchEnd = function (elapsed) {
+              if (token !== state.speechToken) return;
+              const stillTalking = Boolean(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending));
+              if (!stillTalking || elapsed > 20000) {
+                state.speaking = false;
+                state.speechWatchTimer = null;
+                updateSpeechBadges();
+                return;
+              }
+              state.speechWatchTimer = setTimeout(function () { watchEnd(elapsed + 250); }, 250);
+            };
+            state.speechWatchTimer = setTimeout(function () { watchEnd(350); }, 350);
+            return;
+          }
+        } catch (_e) { /* fall through to direct SpeechSynthesis */ }
+
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'th-TH';
+          u.rate = 0.92;
+          u.pitch = 1.04;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const thVoice = voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('th') === 0; });
+          if (thVoice) u.voice = thVoice;
+          const finish = function () {
+            if (token !== state.speechToken) return;
+            state.speaking = false;
+            updateSpeechBadges();
+          };
+          u.onend = finish;
+          u.onerror = finish;
+          window.speechSynthesis.speak(u);
+        } catch (_e) {
+          state.speaking = false;
+          updateSpeechBadges();
+        }
+      }
+
+      // ─── Mode 1: Explore / Learn ───────────────────────────────────────────────
+      function buildHouseDom() {
+        const grid = $('houseGrid');
+        grid.innerHTML = PLACES.map(function (p, i) {
+          return (
+            '<div class="pv-col" data-col="' + i + '">' +
+              '<div class="pv-head">' +
+                '<span class="pv-name">' + p.name + '</span>' +
+                '<span class="pv-base">' + p.shortBase + '</span>' +
+              '</div>' +
+              '<div class="pv-body">' +
+                '<button type="button" class="pv-step-btn" data-inc="' + i + '" aria-label="เพิ่มหลัก' + p.name + '">+</button>' +
+                '<button type="button" class="pv-digit-btn" data-select-col="' + i + '" aria-pressed="false">' +
+                  '<span class="pv-digit-val" id="pvVal' + i + '">0</span>' +
+                  '<span class="pv-dots" id="pvDots' + i + '" aria-hidden="true"></span>' +
+                '</button>' +
+                '<button type="button" class="pv-step-btn" data-dec="' + i + '" aria-label="ลดหลัก' + p.name + '">−</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderLearn() {
+        const val = digitsToValue(state.digits);
+        const arabic = formatComma(val);
+        const thaiDigits = toThaiDigits(arabic);
+        const thaiWords = numberToThaiWords(val);
+        const expanded = toExpandedForm(state.digits);
+
+        // Update columns
+        for (let i = 0; i < 7; i++) {
+          const colEl = document.querySelector('#houseGrid .pv-col[data-col="' + i + '"]');
+          if (!colEl) continue;
+          const d = state.digits[i];
+          const isSelected = i === state.selectedCol;
+          colEl.classList.toggle('selected', isSelected);
+          colEl.classList.toggle('is-zero', d === 0);
+
+          const valEl = $('pvVal' + i);
+          if (valEl) valEl.textContent = String(d);
+
+          const dotsEl = $('pvDots' + i);
+          if (dotsEl) {
+            if (d === 0) {
+              dotsEl.innerHTML = '<span class="pv-dot-empty">ว่าง</span>';
+            } else {
+              let dotsHtml = '';
+              for (let k = 0; k < d; k++) dotsHtml += '<span class="pv-dot"></span>';
+              dotsEl.innerHTML = dotsHtml;
+            }
+          }
+
+          const digitBtn = colEl.querySelector('[data-select-col]');
+          if (digitBtn) {
+            digitBtn.setAttribute('aria-pressed', String(isSelected));
+            digitBtn.setAttribute('aria-label', 'หลัก' + PLACES[i].name + ' เลขโดด ' + d + ' มีค่า ' + formatComma(d * PLACES[i].value));
+          }
+          const incBtn = colEl.querySelector('[data-inc]');
+          const decBtn = colEl.querySelector('[data-dec]');
+          if (incBtn) incBtn.disabled = d >= 9;
+          if (decBtn) decBtn.disabled = d <= 0;
+        }
+
+        // Update preset active highlight
+        document.querySelectorAll('[data-preset]').forEach(function (btn) {
+          btn.classList.toggle('active', Number(btn.dataset.preset) === val);
+        });
+
+        // Update spotlight
+        const colIdx = state.selectedCol;
+        const p = PLACES[colIdx];
+        const d = state.digits[colIdx];
+        const placeVal = d * p.value;
+        $('spotlightText').textContent = 'เลขโดด ' + d + ' อยู่ในหลัก' + p.name + ' มีค่า ' + formatComma(placeVal);
+        if (d === 0) {
+          $('spotlightSub').textContent = 'เลข 0 ใช้ยึดตำแหน่งหลัก' + p.name + ' มีค่า 0 และไม่ออกเสียงเมื่ออ่านคำ';
+        } else {
+          $('spotlightSub').textContent = 'คิดจาก ' + d + ' × ' + p.shortBase + ' = ' + formatComma(placeVal) + ' (' + numberToThaiWords(placeVal) + ')';
+        }
+
+        // Readouts
+        $('outArabic').textContent = arabic;
+        $('outThaiDigits').textContent = thaiDigits;
+        $('outThaiWords').textContent = thaiWords;
+        $('outExpanded').textContent = expanded;
+
+        // Reading rule tags
+        const tags = [];
+        if (thaiWords.indexOf('เอ็ด') !== -1) tags.push('กฎ "เอ็ด": เลข 1 ในหลักหน่วยเมื่อมีหลักหน้า อ่านว่า เอ็ด');
+        if (thaiWords.indexOf('ยี่สิบ') !== -1) tags.push('กฎ "ยี่สิบ": เลข 2 ในหลักสิบ อ่านว่า ยี่สิบ');
+        if (val > 0 && String(val).indexOf('0') !== -1) tags.push('กฎข้ามศูนย์: หลักที่เป็น 0 ไม่ออกเสียง');
+        if (val >= 1000000) tags.push('จำนวนถึงหลักล้าน (7 หลัก)');
+        $('outRuleTags').innerHTML = tags.map(function (t) {
+          return '<span class="rule-tag">' + t + '</span>';
+        }).join('');
+      }
+
+      function setLearnValue(num, autoSpotlight) {
+        stopSpeech();
+        state.digits = valueToDigits(num);
+        if (autoSpotlight) {
+          const firstNonZero = state.digits.findIndex(function (d) { return d > 0; });
+          state.selectedCol = firstNonZero >= 0 ? firstNonZero : 6;
+        }
+        renderLearn();
+      }
+
+      // ─── Mode 2: Compare Step-by-Step ──────────────────────────────────────────
+      function buildCompareHeaders() {
+        $('cmpHeadRow').innerHTML = PLACES.map(function (p, i) {
+          return '<div class="cmp-head-cell" data-col="' + i + '">' + p.name + '</div>';
+        }).join('');
+      }
+
+      function firstNonZeroIndex(digits) {
+        const idx = digits.findIndex(function (d) { return d > 0; });
+        return idx === -1 ? 6 : idx;
+      }
+
+      function getCompareDecision() {
+        const dA = valueToDigits(state.compareA);
+        const dB = valueToDigits(state.compareB);
+        const diff = firstDiffIndex(dA, dB);
+        return { dA: dA, dB: dB, diff: diff };
+      }
+
+      function getCompareExplanation() {
+        const info = getCompareDecision();
+        const aStr = formatComma(state.compareA);
+        const bStr = formatComma(state.compareB);
+        if (state.compareStep === 0) {
+          return {
+            resolved: false,
+            text: 'กดปุ่ม "ขั้นถัดไป (เทียบจากซ้าย)" เพื่อเริ่มเทียบทีละหลักจากหลักล้านไปทางขวา',
+            verdict: ''
+          };
+        }
+        const col = state.compareStep - 1;
+        const pName = PLACES[col].name;
+        const valA = info.dA[col];
+        const valB = info.dB[col];
+
+        if (info.diff !== -1 && col >= info.diff) {
+          const dc = info.diff;
+          const dpName = PLACES[dc].name;
+          const aD = info.dA[dc];
+          const bD = info.dB[dc];
+          const sym = aD > bD ? '>' : '<';
+          const word = aD > bD ? 'มากกว่า' : 'น้อยกว่า';
+          return {
+            resolved: true,
+            text: 'พบความต่างแรกที่หลัก' + dpName + ': จำนวน A มีเลขโดด ' + aD + ' (' + formatComma(aD * PLACES[dc].value) + ') ซึ่ง' + word + 'จำนวน B ที่มีเลขโดด ' + bD + ' (' + formatComma(bD * PLACES[dc].value) + ') จึงสรุปได้ทันทีโดยไม่ต้องเทียบหลักถัดไป',
+            verdict: aStr + '  ' + sym + '  ' + bStr
+          };
+        }
+
+        if (info.diff === -1 && col === 6) {
+          return {
+            resolved: true,
+            text: 'เทียบครบทุกหลักตั้งแต่หลักล้านจนถึงหลักหน่วย เลขโดดทุกหลักเท่ากันทั้งหมด',
+            verdict: aStr + '  =  ' + bStr
+          };
+        }
+
+        const nextName = PLACES[col + 1] ? PLACES[col + 1].name : '';
+        const eqNote = (valA === 0 && valB === 0)
+          ? 'หลัก' + pName + ': ทั้งสองจำนวนเป็น 0 เท่ากัน → ขยับไปเทียบหลัก' + nextName + 'ต่อ'
+          : 'หลัก' + pName + ': ' + valA + ' เท่ากับ ' + valB + ' (ยังเท่ากัน) → ขยับไปเทียบหลัก' + nextName + 'ต่อ';
+        return {
+          resolved: false,
+          text: eqNote,
+          verdict: ''
+        };
+      }
+
+      function renderCompare() {
+        const info = getCompareDecision();
+        const leadA = firstNonZeroIndex(info.dA);
+        const leadB = firstNonZeroIndex(info.dB);
+        const resolvedCol = info.diff !== -1 ? info.diff : 6;
+        const maxReachableStep = info.diff !== -1 ? info.diff + 1 : 7;
+        if (state.compareStep > maxReachableStep) state.compareStep = maxReachableStep;
+
+        $('cmpLabelA').textContent = 'จำนวน A: ' + formatComma(state.compareA);
+        $('cmpLabelB').textContent = 'จำนวน B: ' + formatComma(state.compareB);
+        $('cmpWordA').textContent = numberToThaiWords(state.compareA);
+        $('cmpWordB').textContent = numberToThaiWords(state.compareB);
+
+        const isDone = state.compareStep > 0 && ((info.diff !== -1 && state.compareStep - 1 >= info.diff) || (info.diff === -1 && state.compareStep >= 7));
+        $('cmpStepCounter').textContent = state.compareStep === 0
+          ? 'พร้อมเทียบจากซ้าย'
+          : isDone
+            ? 'สรุปผลที่หลัก' + PLACES[resolvedCol].name
+            : 'กำลังเทียบขั้นที่ ' + state.compareStep + ' (หลัก' + PLACES[state.compareStep - 1].name + ')';
+
+        let rowAHtml = '';
+        let rowBHtml = '';
+        let statusHtml = '';
+
+        for (let i = 0; i < 7; i++) {
+          const checked = i < state.compareStep;
+          const isDeciding = checked && info.diff === i;
+          const isEqualChecked = checked && (info.diff === -1 || i < info.diff);
+
+          const cellStateCls = isDeciding ? ' deciding' : isEqualChecked ? ' checked-eq' : '';
+          const aLeading = i < leadA;
+          const bLeading = i < leadB;
+
+          rowAHtml += '<div class="cmp-cell' + (aLeading ? ' leading-zero' : '') + cellStateCls + '">' + (aLeading ? '—' : info.dA[i]) + '</div>';
+          rowBHtml += '<div class="cmp-cell' + (bLeading ? ' leading-zero' : '') + cellStateCls + '">' + (bLeading ? '—' : info.dB[i]) + '</div>';
+
+          let symText = '?';
+          if (isDeciding) symText = info.dA[i] > info.dB[i] ? '>' : '<';
+          else if (isEqualChecked) symText = '=';
+
+          statusHtml += '<div class="cmp-status-cell' + cellStateCls + '" data-cmp-col="' + i + '" aria-label="ผลเทียบหลัก' + PLACES[i].name + ': ' + symText + '">' + symText + '</div>';
+        }
+
+        $('cmpRowA').innerHTML = rowAHtml;
+        $('cmpRowB').innerHTML = rowBHtml;
+        $('cmpStatusRow').innerHTML = statusHtml;
+
+        const exp = getCompareExplanation();
+        $('compareExplain').classList.toggle('resolved', exp.resolved);
+        $('compareExplainText').textContent = exp.text;
+        $('compareVerdict').classList.toggle('hidden', !exp.verdict);
+        $('compareVerdict').textContent = exp.verdict;
+
+        const nextBtn = $('btnCompareNext');
+        nextBtn.disabled = isDone;
+        nextBtn.textContent = isDone ? 'สรุปผลแล้ว ✓' : '▶ ขั้นถัดไป (เทียบจากซ้าย)';
+      }
+
+      function generateRandomComparePair() {
+        const pattern = randInt(1, 4);
+        let a, b;
+        if (pattern === 1) {
+          // Differ in ล้าน
+          a = randInt(1, 8) * 1000000 + randInt(10000, 999999);
+          b = randInt(1, 9) * 1000000 + randInt(10000, 999999);
+          if (Math.floor(a / 1000000) === Math.floor(b / 1000000)) b = ((Math.floor(b / 1000000) % 9) + 1) * 1000000 + (b % 1000000);
+        } else if (pattern === 2) {
+          // Same ล้าน & แสน, differ in หมื่น or พัน
+          const prefix = randInt(1, 6) * 1000000 + randInt(1, 9) * 100000;
+          a = prefix + randInt(10000, 89999);
+          b = prefix + randInt(10000, 89999);
+          if (a === b) b += 2000;
+        } else if (pattern === 3) {
+          // 6-digit pair (100,000 - 999,999) sharing high digits
+          const hi = randInt(2, 9) * 100000 + randInt(0, 9) * 10000;
+          a = hi + randInt(100, 9999);
+          b = hi + randInt(100, 9999);
+          if (a === b) b += 300;
+        } else {
+          // Equal pair (occasionally teaches '=')
+          a = randInt(100001, 4999999);
+          b = a;
+        }
+        return [a, b];
+      }
+
+      // ─── Mode 3: Guided Practice (No Competitive Score) ────────────────────────
+      function createPlaceQuestion() {
+        const subType = randInt(0, 1);
+        if (subType === 0) {
+          // Identify place & value of a highlighted digit
+          const num = randInt(100001, 9899999);
+          const digits = valueToDigits(num);
+          const nonZeroCols = [];
+          for (let i = 0; i < 7; i++) {
+            if (digits[i] > 0) nonZeroCols.push(i);
+          }
+          const targetCol = pick(nonZeroCols);
+          const d = digits[targetCol];
+          const correctVal = d * PLACES[targetCol].value;
+          const correctLabel = 'หลัก' + PLACES[targetCol].name + ' มีค่า ' + formatComma(correctVal);
+
+          const distractors = new Set([correctLabel]);
+          const candidateCols = shuffle([0, 1, 2, 3, 4, 5, 6].filter(function (c) { return c !== targetCol; }));
+          for (let i = 0; i < candidateCols.length && distractors.size < 4; i++) {
+            const c = candidateCols[i];
+            distractors.add('หลัก' + PLACES[c].name + ' มีค่า ' + formatComma(d * PLACES[c].value));
+          }
+
+          return {
+            type: 'place',
+            prompt: 'เลขโดดที่เน้นสีเหลืองอยู่ในหลักใด และมีค่าเท่าใด?',
+            num: num,
+            highlightCol: targetCol,
+            correct: correctLabel,
+            choices: shuffle(Array.from(distractors)),
+            hint: 'ลองนับจากหลักหน่วยทางขวาสุดไปทางซ้าย: หน่วย → สิบ → ร้อย → พัน → หมื่น → แสน → ล้าน',
+            okReason: 'ถูกต้อง! เลขโดด ' + d + ' อยู่ในหลัก' + PLACES[targetCol].name + ' จึงมีค่า ' + d + ' × ' + PLACES[targetCol].shortBase + ' = ' + formatComma(correctVal),
+            wrongReason: function (chosen) {
+              return 'ยังไม่ตรงกับ "' + chosen + '" ลองนับหลักจากขวาสุด (หน่วย) ไปทางซ้ายทีละหลักดูนะ เลขโดด ' + d + ' อยู่ในหลัก' + PLACES[targetCol].name + ' (คูณ ' + PLACES[targetCol].shortBase + ') — ลองเลือกคำตอบใหม่ได้เลย';
+            },
+            speakText: 'เลขโดด ' + d + ' ในจำนวน ' + numberToThaiWords(num) + ' อยู่ในหลักใด และมีค่าเท่าใด'
+          };
+        }
+
+        // Thai reading question (highlights เอ็ด / ยี่สิบ / 0 skipping)
+        const curated = [101001, 2120021, 1040501, 250430, 3021010, 4500021, 6080101, 7200311];
+        const num = pick(curated);
+        const correct = numberToThaiWords(num);
+        const altSet = new Set([correct]);
+
+        // Craft plausible reading misconceptions (e.g. สองสิบ instead of ยี่สิบ, หนึ่ง instead of เอ็ด, missing place)
+        if (correct.indexOf('เอ็ด') !== -1) altSet.add(correct.replace('เอ็ด', 'หนึ่ง'));
+        if (correct.indexOf('ยี่สิบ') !== -1) altSet.add(correct.replace('ยี่สิบ', 'สองสิบ'));
+        if (num >= 1000000) altSet.add(numberToThaiWords(num + 10000));
+        altSet.add(numberToThaiWords(Math.max(100001, num + 100)));
+        altSet.add(numberToThaiWords(Math.max(100001, num - 10)));
+        altSet.add(numberToThaiWords(num + 1000));
+
+        const choices = shuffle(Array.from(altSet).slice(0, 4));
+        return {
+          type: 'place',
+          prompt: 'จำนวนนี้เขียนเป็นตัวหนังสือ (คำอ่าน) ได้ตรงกับข้อใด?',
+          num: num,
+          highlightCol: -1,
+          correct: correct,
+          choices: choices,
+          hint: 'จำกฎสำคัญ: เลข 2 ในหลักสิบอ่านว่า "ยี่สิบ", เลข 1 ในหลักหน่วยที่มีหลักหน้าอ่านว่า "เอ็ด" และหลักที่เป็น 0 ข้ามไปเลย',
+          okReason: 'ถูกต้อง! ' + formatComma(num) + ' อ่านว่า "' + correct + '"',
+          wrongReason: function () {
+            return 'ลองตรวจแต่ละหลักจากซ้ายไปขวาอีกครั้งนะ สังเกตหลักที่เป็น 0 (ไม่ออกเสียง) รวมถึงกฎ "ยี่สิบ" และ "เอ็ด" แล้วลองเลือกใหม่ได้เลย';
+          },
+          speakText: 'จำนวน ' + formatComma(num) + ' อ่านเป็นตัวหนังสือได้ตรงกับข้อใด'
+        };
+      }
+
+      function createCompareQuestion() {
+        const pair = generateRandomComparePair();
+        const a = pair[0];
+        const b = pair[1];
+        const dA = valueToDigits(a);
+        const dB = valueToDigits(b);
+        const diff = firstDiffIndex(dA, dB);
+        const correct = compareNumbers(a, b);
+        const reasonDetail = diff === -1
+          ? 'เลขโดดเหมือนกันทุกหลักตั้งแต่หลักล้านถึงหลักหน่วย ดังนั้น ' + formatComma(a) + ' = ' + formatComma(b)
+          : 'เทียบจากซ้ายไปขวา พบความต่างแรกที่หลัก' + PLACES[diff].name + ': ' + dA[diff] + ' ' + correct + ' ' + dB[diff] + ' ดังนั้น ' + formatComma(a) + ' ' + correct + ' ' + formatComma(b);
+
+        return {
+          type: 'compare',
+          prompt: 'เลือกเครื่องหมายที่ถูกต้องเพื่อเปรียบเทียบจำนวนทั้งสอง',
+          a: a,
+          b: b,
+          correct: correct,
+          choices: ['>', '<', '='],
+          hint: 'เทียบจำนวนหลักก่อน ถ้าหลักเท่ากันให้เทียบเลขโดดทีละหลักจากซ้ายไปขวา',
+          okReason: 'ถูกต้อง! ' + reasonDetail,
+          wrongReason: function () {
+            if (diff === -1) {
+              return 'ลองตรวจเลขโดดทีละหลักของทั้งสองจำนวนดูอีกครั้งนะ ทั้งสองจำนวนมีเลขโดดเหมือนกันทุกหลักเลย — ลองเลือกใหม่ได้เลย';
+            }
+            return 'ลองเทียบจากซ้ายไปขวาดูที่หลัก' + PLACES[diff].name + 'นะ จำนวนแรกมีเลขโดด ' + dA[diff] + ' ส่วนจำนวนที่สองมีเลขโดด ' + dB[diff] + ' — ลองเลือกเครื่องหมายใหม่อีกครั้ง';
+          },
+          speakText: 'เปรียบเทียบ ' + numberToThaiWords(a) + ' กับ ' + numberToThaiWords(b) + ' ควรเติมเครื่องหมายมากกว่า น้อยกว่า หรือเท่ากับ'
+        };
+      }
+
+      function createOrderQuestion() {
+        const asc = rng() < 0.5;
+        const baseMillion = randInt(1, 6) * 1000000;
+        const set = new Set();
+        while (set.size < 3) {
+          const modeVariant = rng() < 0.5
+            ? baseMillion + randInt(10000, 899999)
+            : randInt(120000, 980000);
+          set.add(modeVariant);
+        }
+        const items = shuffle(Array.from(set));
+        const sorted = items.slice().sort(function (x, y) { return asc ? x - y : y - x; });
+        const dirText = asc ? 'น้อยไปมาก' : 'มากไปน้อย';
+
+        return {
+          type: 'order',
+          prompt: 'เรียงลำดับจำนวนต่อไปนี้จาก ' + dirText + ' (แตะบัตรตัวเลขตามลำดับที่ 1, 2, 3)',
+          asc: asc,
+          dirText: dirText,
+          items: items,
+          correctOrder: sorted,
+          hint: 'ดูจำนวนหลักก่อน (6 หลักน้อยกว่า 7 หลักเสมอ) ถ้าจำนวนหลักเท่ากันให้เทียบเลขโดดหลักซ้ายสุดก่อน',
+          okReason: 'เยี่ยมมาก! เรียงจาก' + dirText + 'ได้ถูกต้องคือ ' + sorted.map(formatComma).join(asc ? ' < ' : ' > '),
+          wrongReason: function () {
+            const firstNum = sorted[0];
+            return 'ยังเรียงไม่ตรงลำดับ' + dirText + ' ลองเทียบหลักซ้ายสุดของทั้ง 3 จำนวนดูก่อนนะ จำนวนที่ควรอยู่ลำดับที่ 1 คือ ' + formatComma(firstNum) + ' — กด "ล้างลำดับ" หรือแตะช่องเพื่อปรับใหม่ได้เลย';
+          },
+          speakText: 'เรียงลำดับจำนวนต่อไปนี้จาก' + dirText
+        };
+      }
+
+      function buildNewPracticeQuestion() {
+        stopSpeech();
+        state.practiceSolved = false;
+        state.practiceHintOpen = false;
+        state.orderSelected = [];
+        if (state.practiceType === 'place') state.practiceQuestion = createPlaceQuestion();
+        else if (state.practiceType === 'compare') state.practiceQuestion = createCompareQuestion();
+        else state.practiceQuestion = createOrderQuestion();
+        renderPractice();
+      }
+
+      function formatHighlightedNumber(num, highlightCol) {
+        const digits = valueToDigits(num);
+        const start = firstNonZeroIndex(digits);
+        let html = '';
+        for (let i = start; i < 7; i++) {
+          if (i > start && (7 - i) % 3 === 0) html += '<span>,</span>';
+          if (i === highlightCol) {
+            html += '<span class="hl-digit">' + digits[i] + '</span>';
+          } else {
+            html += '<span>' + digits[i] + '</span>';
+          }
+        }
+        return html;
+      }
+
+      function renderPractice() {
+        const q = state.practiceQuestion;
+        if (!q) return;
+
+        const typeNames = {
+          place: 'อ่านค่าประจำหลัก',
+          compare: 'เปรียบเทียบ > < =',
+          order: 'เรียงลำดับ 3 จำนวน'
+        };
+
+        document.querySelectorAll('[data-practice-type]').forEach(function (btn) {
+          const active = btn.dataset.practiceType === state.practiceType;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        $('practiceCounter').textContent = 'ข้อที่ ' + state.practiceNumber + ' · ' + typeNames[state.practiceType];
+        $('practicePrompt').textContent = q.prompt;
+
+        const hero = $('practiceHero');
+        const interaction = $('practiceInteraction');
+
+        if (q.type === 'place') {
+          hero.style.display = 'inline-flex';
+          hero.innerHTML = formatHighlightedNumber(q.num, q.highlightCol);
+          interaction.innerHTML =
+            '<div class="practice-choices">' +
+              q.choices.map(function (c, idx) {
+                return '<button type="button" class="choice-btn" data-choice-idx="' + idx + '">' + c + '</button>';
+              }).join('') +
+            '</div>';
+        } else if (q.type === 'compare') {
+          hero.style.display = 'inline-flex';
+          hero.innerHTML = '<span>' + formatComma(q.a) + '</span><span class="hl-digit" aria-label="ช่องเติมเครื่องหมาย">?</span><span>' + formatComma(q.b) + '</span>';
+          interaction.innerHTML =
+            '<div class="practice-choices cols-3">' +
+              q.choices.map(function (c, idx) {
+                const labelMap = { '>': '> (มากกว่า)', '<': '< (น้อยกว่า)', '=': '= (เท่ากับ)' };
+                return '<button type="button" class="choice-btn" data-choice-idx="' + idx + '">' + labelMap[c] + '</button>';
+              }).join('') +
+            '</div>';
+        } else {
+          hero.style.display = 'none';
+          hero.innerHTML = '';
+          renderOrderInteraction(q, interaction);
+        }
+
+        const hintEl = $('practiceHint');
+        hintEl.textContent = '💡 คำใบ้: ' + q.hint;
+        hintEl.classList.toggle('hidden', !state.practiceHintOpen);
+
+        const fb = $('practiceFeedback');
+        if (!state.practiceSolved) {
+          fb.className = 'feedback-box';
+          fb.textContent = 'เลือกคำตอบได้เลย หากยังไม่ถูก ระบบจะอธิบายเหตุผลตามค่าประจำหลักให้ลองคิดใหม่';
+        }
+        $('btnNextPractice').disabled = !state.practiceSolved;
+      }
+
+      function renderOrderInteraction(q, container) {
+        const poolHtml = q.items.map(function (val, idx) {
+          const used = state.orderSelected.indexOf(idx) !== -1;
+          return '<button type="button" class="order-card-btn" data-order-pick="' + idx + '"' + (used || state.practiceSolved ? ' disabled' : '') + '>' + formatComma(val) + '</button>';
+        }).join('');
+
+        const slotsHtml = [0, 1, 2].map(function (slotIdx) {
+          const itemIdx = state.orderSelected[slotIdx];
+          const filled = itemIdx !== undefined;
+          return (
+            '<button type="button" class="order-slot-btn' + (filled ? ' filled' : '') + '" data-order-slot="' + slotIdx + '"' + (!filled || state.practiceSolved ? ' disabled' : '') + ' aria-label="ลำดับที่ ' + (slotIdx + 1) + '">' +
+              '<span class="order-slot-rank">อันดับที่ ' + (slotIdx + 1) + '</span>' +
+              '<span class="order-slot-val">' + (filled ? formatComma(q.items[itemIdx]) : 'แตะเลือก') + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        container.innerHTML =
+          '<div class="order-wrap">' +
+            '<div class="order-pool" aria-label="บัตรจำนวนให้เลือก">' + poolHtml + '</div>' +
+            '<div class="order-slots" aria-label="ช่องเรียงลำดับ">' + slotsHtml + '</div>' +
+            '<div class="practice-actions">' +
+              '<button type="button" class="btn btn-primary" id="btnCheckOrder"' + (state.orderSelected.length < 3 || state.practiceSolved ? ' disabled' : '') + '>✓ ตรวจคำตอบ</button>' +
+              '<button type="button" class="btn" id="btnClearOrder"' + (state.orderSelected.length === 0 || state.practiceSolved ? ' disabled' : '') + '>↺ ล้างลำดับ</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function handleChoiceAnswer(choiceIdx, btnEl) {
+        const q = state.practiceQuestion;
+        if (!q || state.practiceSolved) return;
+        stopSpeech();
+        const chosen = q.choices[choiceIdx];
+        const isCorrect = chosen === q.correct;
+        const fb = $('practiceFeedback');
+
+        if (isCorrect) {
+          state.practiceSolved = true;
+          btnEl.classList.add('correct');
+          if (q.type === 'compare') {
+            $('practiceHero').innerHTML = '<span>' + formatComma(q.a) + '</span><span class="hl-digit">' + q.correct + '</span><span>' + formatComma(q.b) + '</span>';
+          }
+          fb.className = 'feedback-box ok';
+          fb.textContent = '✅ ' + q.okReason;
+          $('btnNextPractice').disabled = false;
+        } else {
+          btnEl.classList.add('try-again');
+          fb.className = 'feedback-box guide';
+          fb.textContent = '💡 ' + q.wrongReason(chosen);
+        }
+      }
+
+      function handleCheckOrder() {
+        const q = state.practiceQuestion;
+        if (!q || q.type !== 'order' || state.orderSelected.length < 3 || state.practiceSolved) return;
+        stopSpeech();
+        const pickedValues = state.orderSelected.map(function (i) { return q.items[i]; });
+        const isCorrect = pickedValues.every(function (v, idx) { return v === q.correctOrder[idx]; });
+        const fb = $('practiceFeedback');
+
+        if (isCorrect) {
+          state.practiceSolved = true;
+          fb.className = 'feedback-box ok';
+          fb.textContent = '✅ ' + q.okReason;
+          $('btnNextPractice').disabled = false;
+          renderOrderInteraction(q, $('practiceInteraction'));
+        } else {
+          fb.className = 'feedback-box guide';
+          fb.textContent = '💡 ' + q.wrongReason();
+        }
+      }
+
+      // ─── Mode Switching ────────────────────────────────────────────────────────
+      function setMode(nextMode) {
+        if (nextMode !== 'learn' && nextMode !== 'compare' && nextMode !== 'practice') return;
+        stopSpeech();
+        state.mode = nextMode;
+
+        document.querySelectorAll('.mode-tab[data-mode]').forEach(function (btn) {
+          const active = btn.dataset.mode === nextMode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        $('panelLearn').classList.toggle('hidden', nextMode !== 'learn');
+        $('panelCompare').classList.toggle('hidden', nextMode !== 'compare');
+        $('panelPractice').classList.toggle('hidden', nextMode !== 'practice');
+
+        if (nextMode === 'learn') renderLearn();
+        else if (nextMode === 'compare') renderCompare();
+        else if (nextMode === 'practice') {
+          if (!state.practiceQuestion) buildNewPracticeQuestion();
+          else renderPractice();
+        }
+      }
+
+      // ─── Event Wiring ──────────────────────────────────────────────────────────
+      $('btnBack').addEventListener('click', function () {
+        stopSpeech();
+        if (window.KAMPAI && typeof window.KAMPAI.goHome === 'function') {
+          window.KAMPAI.goHome();
+        } else {
+          window.location.href = '/educational-hub';
+        }
+      });
+
+      $('btnFullscreen').addEventListener('click', function () {
+        if (!document.fullscreenElement) {
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          }
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(function () {});
+        }
+      });
+
+      document.querySelectorAll('.mode-tab[data-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMode(btn.dataset.mode);
+        });
+      });
+
+      // Mode 1 events
+      document.querySelectorAll('[data-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setLearnValue(Number(btn.dataset.preset), true);
+        });
+      });
+
+      $('btnRandomLearn').addEventListener('click', function () {
+        setLearnValue(randInt(100001, 9999999), true);
+      });
+
+      $('houseGrid').addEventListener('click', function (e) {
+        const inc = e.target.closest('[data-inc]');
+        if (inc) {
+          const i = Number(inc.dataset.inc);
+          if (state.digits[i] < 9) {
+            stopSpeech();
+            state.digits[i] += 1;
+            state.selectedCol = i;
+            renderLearn();
+          }
+          return;
+        }
+        const dec = e.target.closest('[data-dec]');
+        if (dec) {
+          const i = Number(dec.dataset.dec);
+          if (state.digits[i] > 0) {
+            stopSpeech();
+            state.digits[i] -= 1;
+            state.selectedCol = i;
+            renderLearn();
+          }
+          return;
+        }
+        const sel = e.target.closest('[data-select-col]');
+        if (sel) {
+          stopSpeech();
+          state.selectedCol = Number(sel.dataset.selectCol);
+          renderLearn();
+        }
+      });
+
+      $('btnSpeakLearn').addEventListener('click', function () {
+        const val = digitsToValue(state.digits);
+        speakThai('จำนวนนี้อ่านว่า ' + numberToThaiWords(val));
+      });
+
+      $('btnSpeakSpotlight').addEventListener('click', function () {
+        const col = state.selectedCol;
+        const d = state.digits[col];
+        const p = PLACES[col];
+        const valWord = d === 0 ? 'ศูนย์' : numberToThaiWords(d * p.value);
+        speakThai('เลขโดด ' + d + ' อยู่ในหลัก' + p.name + ' มีค่า ' + valWord);
+      });
+
+      $('btnStopLearn').addEventListener('click', stopSpeech);
+
+      // Mode 2 events
+      $('btnCompareNext').addEventListener('click', function () {
+        stopSpeech();
+        const info = getCompareDecision();
+        const maxStep = info.diff !== -1 ? info.diff + 1 : 7;
+        if (state.compareStep < maxStep) {
+          state.compareStep += 1;
+          renderCompare();
+        }
+      });
+
+      $('btnCompareReset').addEventListener('click', function () {
+        stopSpeech();
+        state.compareStep = 0;
+        renderCompare();
+      });
+
+      $('btnCompareRandom').addEventListener('click', function () {
+        stopSpeech();
+        const pair = generateRandomComparePair();
+        state.compareA = pair[0];
+        state.compareB = pair[1];
+        state.compareStep = 0;
+        $('inputCompareA').value = String(pair[0]);
+        $('inputCompareB').value = String(pair[1]);
+        $('customError').textContent = '';
+        renderCompare();
+      });
+
+      $('btnToggleCustom').addEventListener('click', function () {
+        const box = $('customPairBox');
+        const opening = box.classList.contains('hidden');
+        box.classList.toggle('hidden', !opening);
+        $('btnToggleCustom').setAttribute('aria-expanded', String(opening));
+      });
+
+      document.querySelectorAll('[data-cmp-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech();
+          const parts = btn.dataset.cmpPreset.split(',').map(Number);
+          state.compareA = parts[0];
+          state.compareB = parts[1];
+          state.compareStep = 0;
+          $('inputCompareA').value = String(parts[0]);
+          $('inputCompareB').value = String(parts[1]);
+          $('customError').textContent = '';
+          renderCompare();
+        });
+      });
+
+      $('btnApplyCustom').addEventListener('click', function () {
+        stopSpeech();
+        const a = Math.floor(Number($('inputCompareA').value));
+        const b = Math.floor(Number($('inputCompareB').value));
+        if (!Number.isFinite(a) || !Number.isFinite(b) || a < 100000 || a > 9999999 || b < 100000 || b > 9999999) {
+          $('customError').textContent = 'กรุณาใส่จำนวนเต็มระหว่าง 100,000 ถึง 9,999,999 ทั้งสองช่อง';
+          return;
+        }
+        $('customError').textContent = '';
+        state.compareA = a;
+        state.compareB = b;
+        state.compareStep = 0;
+        renderCompare();
+      });
+
+      $('btnSpeakCompare').addEventListener('click', function () {
+        const exp = getCompareExplanation();
+        speakThai(exp.text);
+      });
+
+      $('btnStopCompare').addEventListener('click', stopSpeech);
+
+      // Mode 3 events
+      document.querySelectorAll('[data-practice-type]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.practiceType = btn.dataset.practiceType;
+          state.practiceNumber = 1;
+          buildNewPracticeQuestion();
+        });
+      });
+
+      $('btnNewPractice').addEventListener('click', function () {
+        state.practiceNumber += 1;
+        buildNewPracticeQuestion();
+      });
+
+      $('btnNextPractice').addEventListener('click', function () {
+        state.practiceNumber += 1;
+        buildNewPracticeQuestion();
+      });
+
+      $('btnToggleHint').addEventListener('click', function () {
+        state.practiceHintOpen = !state.practiceHintOpen;
+        $('practiceHint').classList.toggle('hidden', !state.practiceHintOpen);
+      });
+
+      $('practiceInteraction').addEventListener('click', function (e) {
+        const choiceBtn = e.target.closest('[data-choice-idx]');
+        if (choiceBtn) {
+          handleChoiceAnswer(Number(choiceBtn.dataset.choiceIdx), choiceBtn);
+          return;
+        }
+        const pickBtn = e.target.closest('[data-order-pick]');
+        if (pickBtn) {
+          const idx = Number(pickBtn.dataset.orderPick);
+          if (state.orderSelected.indexOf(idx) === -1 && state.orderSelected.length < 3) {
+            state.orderSelected.push(idx);
+            renderOrderInteraction(state.practiceQuestion, $('practiceInteraction'));
+          }
+          return;
+        }
+        const slotBtn = e.target.closest('[data-order-slot]');
+        if (slotBtn) {
+          const slotIdx = Number(slotBtn.dataset.orderSlot);
+          state.orderSelected.splice(slotIdx, 1);
+          renderOrderInteraction(state.practiceQuestion, $('practiceInteraction'));
+          return;
+        }
+        if (e.target.closest('#btnClearOrder')) {
+          state.orderSelected = [];
+          renderOrderInteraction(state.practiceQuestion, $('practiceInteraction'));
+          return;
+        }
+        if (e.target.closest('#btnCheckOrder')) {
+          handleCheckOrder();
+        }
+      });
+
+      $('btnSpeakPractice').addEventListener('click', function () {
+        const q = state.practiceQuestion;
+        if (!q) return;
+        const fbText = $('practiceFeedback').textContent;
+        const text = state.practiceSolved ? fbText.replace(/^[✅💡]\s*/, '') : q.speakText;
+        speakThai(text);
+      });
+
+      $('btnStopPractice').addEventListener('click', stopSpeech);
+
+      // Lifecycle cancellation
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) stopSpeech();
+      });
+      window.addEventListener('pagehide', stopSpeech);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') stopSpeech();
+      });
+
+      // Read-only QA & state inspection hook (MEDIA.md)
+      window.getState = function () {
+        const val = digitsToValue(state.digits);
+        return Object.freeze({
+          mode: state.mode,
+          digits: Object.freeze(state.digits.slice()),
+          value: val,
+          thaiWords: numberToThaiWords(val),
+          thaiDigits: toThaiDigits(formatComma(val)),
+          compareStep: state.compareStep,
+          practiceType: state.practiceType,
+          speaking: state.speaking
+        });
+      };
+
+      // Boot
+      buildHouseDom();
+      buildCompareHeaders();
+      updateSpeechBadges();
+      renderLearn();
+      renderCompare();
+    })();
+  </script>
+</body>
+</html>

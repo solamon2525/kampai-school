@@ -75,6 +75,8 @@ const EXTRA_PAIRS: Record<string, string> = {
   '/games/career/agriculture-basics-media.html': '/games/career/agriculture-basics-worksheet.html',
   '/games/career/cooking-basics-media.html': '/games/career/cooking-basics-worksheet.html',
   '/games/career/housework-craft-media.html': '/games/career/housework-craft-worksheet.html',
+  // Math P.4 Wave 1
+  '/games/math/large-numbers-p4-media.html': '/games/math/large-numbers-p4-worksheet.html',
 };
 
 function conventionPair(url: string): string | null {
