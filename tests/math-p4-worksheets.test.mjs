@@ -133,6 +133,7 @@ test('WORKSHEET_KEY_PATHS entries all resolve to existing files on disk', () => 
   assert.equal(keyPaths['large-numbers-p4'], '/games/math/large-numbers-p4-worksheet.html');
   assert.equal(keyPaths['rounding'], '/games/math/rounding-worksheet.html');
   assert.equal(keyPaths['add-sub-p4'], '/games/math/add-sub-p4-worksheet.html');
+  assert.equal(keyPaths['math-word-problem-p4'], '/games/math/word-problem-hub-worksheet.html');
 
   const missing = Object.entries(keyPaths)
     .filter(([, p]) => !fs.existsSync(publicUrlToDiskPath(p)))
@@ -757,4 +758,217 @@ test('AddSubP4Worksheet renders vertical column grid for add/sub and inline SVG 
   assert.equal(svgMatches.length, 6, 'expected 6 inline SVG bar models for 6 unknown questions');
   assert.match(htmlUnk, /class="[^"]*bm-eq-line[^"]*"/);
   assert.match(htmlUnk.replace(/<[^>]+>/g, ''), /□\s*=/);
+});
+
+function loadWordProblemP4WorksheetContext() {
+  const htmlPath = path.join(MATH_DIR, 'word-problem-hub-worksheet.html');
+  assert.ok(fs.existsSync(htmlPath), `Missing worksheet file: ${htmlPath}`);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const scriptMatches = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  const inlineScript = scriptMatches
+    .map((m) => m[1])
+    .find((code) => code.includes('WordProblemP4Worksheet'));
+  assert.ok(inlineScript, 'Could not find inline script exporting WordProblemP4Worksheet');
+
+  const elements = new Map();
+  const makeEl = (id, defaults = {}) => {
+    const el = {
+      id,
+      value: defaults.value ?? '',
+      innerHTML: '',
+      textContent: '',
+      hidden: false,
+      disabled: false,
+      dataset: { ...(defaults.dataset || {}) },
+      classList: {
+        add() {},
+        remove() {},
+        toggle() {},
+      },
+      onclick: null,
+      onchange: null,
+      oninput: null,
+    };
+    elements.set(id, el);
+    return el;
+  };
+  makeEl('selStyle', { value: 'standard' });
+  makeEl('selPageCount', { value: '1' });
+  makeEl('selTopic', { value: 'mixed' });
+  makeEl('selCount', { value: '5', dataset: { standardCount: '5' } });
+  makeEl('inpSchool', { value: 'โรงเรียนบ้านคำไผ่' });
+  makeEl('selTeacher', { value: '' });
+  makeEl('btnRandom');
+  makeEl('answerStepLabel');
+  makeEl('btnAnswerPrev');
+  makeEl('btnAnswerNext');
+  makeEl('btnAnswers');
+  makeEl('btnPrint');
+  makeEl('pages');
+
+  const sandbox = {
+    console: { log() {}, warn() {}, error: console.error },
+    Math,
+    Date,
+    Number,
+    String,
+    Array,
+    Object,
+    Set,
+    Map,
+    Error,
+    RangeError,
+    encodeURIComponent,
+    location: { origin: 'http://localhost', href: 'http://localhost/games/math/word-problem-hub-worksheet.html', search: '' },
+    document: {
+      getElementById: (id) => elements.get(id) || null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      body: { classList: { add() {}, remove() {}, toggle() {} } },
+    },
+    KampaiWorksheet: {
+      loadTeachers: () => Promise.resolve([]),
+      loadSetsModule: () => Promise.reject(new Error('offline unit test')),
+      printA4: () => {},
+    },
+    KampaiQR: {
+      toDataUrl: () => 'data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E',
+    },
+  };
+  sandbox.window = sandbox;
+
+  vm.runInNewContext(inlineScript, sandbox, { filename: 'word-problem-hub-worksheet.html' });
+  assert.ok(sandbox.window.WordProblemP4Worksheet, 'window.WordProblemP4Worksheet must be exported');
+  return { api: sandbox.window.WordProblemP4Worksheet, elements, render: sandbox.window.render, html };
+}
+
+test('word-problem-hub-worksheet.html has zero garbled text or invalid Grade 4 indicator', () => {
+  const htmlPath = path.join(MATH_DIR, 'word-problem-hub-worksheet.html');
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.equal(html.includes('แอปple'), false, 'Found mixed-language typo แอปple');
+  assert.equal(html.includes('ط'), false, 'Found garbled Arabic character ط');
+  assert.equal(html.includes('ค 1.2 ป.4/1'), false, 'Found invalid indicator ค 1.2 ป.4/1');
+  assert.match(html, /ค 1\.1 ป\.4\/10/);
+  assert.match(html, /ค 1\.1 ป\.4\/11/);
+  assert.match(html, /ค 1\.1 ป\.4\/12/);
+});
+
+test('WordProblemP4Worksheet evaluateOrderOfOps strictly follows PEMDAS and rejects invalid steps', () => {
+  const { api } = loadWordProblemP4WorksheetContext();
+  assert.equal(Object.isFrozen(api), true);
+
+  assert.equal(api.evaluateOrderOfOps('20 + 15 × 4'), 80);
+  assert.equal(api.evaluateOrderOfOps('(20 + 15) × 4'), 140);
+  assert.equal(api.evaluateOrderOfOps('100 − 48 ÷ 6'), 92);
+  assert.equal(api.evaluateOrderOfOps('120 ÷ 6 × 4'), 80);
+  assert.equal(api.evaluateOrderOfOps('100 − 30 − 20'), 50);
+  assert.equal(api.evaluateOrderOfOps('(1,200 + 800) ÷ 4'), 500);
+  assert.equal(api.evaluateOrderOfOps('450 × 4 − 1,200'), 600);
+
+  assert.throws(() => api.evaluateOrderOfOps('10 ÷ 3'), /integer|ลงตัว|หาร/i);
+  assert.throws(() => api.evaluateOrderOfOps('20 − 35 + 50'), /negative|ติดลบ/i);
+  assert.throws(() => api.evaluateOrderOfOps('100 ÷ 0'), /zero|ศูนย์|0/i);
+  assert.throws(() => api.evaluateOrderOfOps('(20 + 15 × 4'));
+});
+
+test('WordProblemP4Worksheet generates 50 valid order_paren, 50 order_noparen, and 50 word_2step items', () => {
+  const { api } = loadWordProblemP4WorksheetContext();
+  let seed = 9902569;
+  const detRng = {
+    randomInt(min, max) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return min + (seed % (max - min + 1));
+    },
+  };
+
+  const usedParen = new Set();
+  for (let i = 0; i < 50; i++) {
+    const p = api.generateMixedOps('order_paren', detRng, usedParen);
+    assert.equal(p.kind, 'order_paren');
+    assert.ok(p.expr.includes('(') && p.expr.includes(')'), `order_paren must contain parentheses: ${p.expr}`);
+    assert.ok(Number.isInteger(p.answer) && p.answer > 0, `answer must be positive integer: ${p.answer}`);
+    assert.ok(Number.isInteger(p.step1Result) && p.step1Result >= 0, `step1Result invalid: ${p.step1Result}`);
+    assert.equal(api.evaluateOrderOfOps(p.expr), p.answer, `evaluateOrderOfOps mismatch for ${p.expr}`);
+    assert.equal(api.evaluateOrderOfOps(p.step1Expr), p.step1Result, `step1Expr mismatch for ${p.step1Expr}`);
+    assert.equal(api.evaluateOrderOfOps(p.step2Expr), p.answer, `step2Expr mismatch for ${p.step2Expr}`);
+  }
+  assert.equal(usedParen.size, 50);
+
+  const usedNoParen = new Set();
+  let rightPrecedenceCount = 0;
+  for (let i = 0; i < 50; i++) {
+    const p = api.generateMixedOps('order_noparen', detRng, usedNoParen);
+    assert.equal(p.kind, 'order_noparen');
+    assert.equal(p.expr.includes('(') || p.expr.includes(')'), false, `order_noparen must not have parentheses: ${p.expr}`);
+    assert.match(p.expr, /[×÷]/, `order_noparen must include × or ÷: ${p.expr}`);
+    assert.match(p.expr, /[+−]/, `order_noparen must include + or −: ${p.expr}`);
+    if (/^[0-9,]+\s*[+−]\s*[0-9,]+\s*[×÷]/.test(p.expr)) rightPrecedenceCount++;
+    assert.ok(Number.isInteger(p.answer) && p.answer > 0, `answer must be positive integer: ${p.answer}`);
+    assert.ok(Number.isInteger(p.step1Result) && p.step1Result >= 0, `step1Result invalid: ${p.step1Result}`);
+    assert.equal(api.evaluateOrderOfOps(p.expr), p.answer, `evaluateOrderOfOps mismatch for ${p.expr}`);
+    assert.equal(api.evaluateOrderOfOps(p.step1Expr), p.step1Result, `step1Expr mismatch for ${p.step1Expr}`);
+    assert.equal(api.evaluateOrderOfOps(p.step2Expr), p.answer, `step2Expr mismatch for ${p.step2Expr}`);
+  }
+  assert.equal(usedNoParen.size, 50);
+  assert.ok(rightPrecedenceCount >= 20, `expected >=20 right-side ×/÷ precedence items, got ${rightPrecedenceCount}`);
+
+  const usedWord = new Set();
+  const seenTemplates = new Set();
+  const seenStories = new Set();
+  const allowedThaiUnitRe = /^[\u0E00-\u0E7F]+(?:\s+[\u0E00-\u0E7F]+)*$/;
+  for (let i = 0; i < 50; i++) {
+    const p = api.generateTwoStepWordProblem(detRng, usedWord);
+    assert.equal(p.kind, 'word_2step');
+    assert.ok(p.story && p.story.length >= 25, `story too short: ${p.story}`);
+    assert.equal(p.story.includes('แอปple') || p.story.includes('ط'), false);
+    assert.ok(Number.isInteger(p.answer) && p.answer > 0, `word_2step answer must be positive integer: ${p.answer}`);
+    assert.ok(p.unit && allowedThaiUnitRe.test(p.unit), `expected realistic Thai unit, got: "${p.unit}"`);
+    assert.equal(api.evaluateOrderOfOps(p.expr), p.answer, `word_2step expr mismatch: ${p.expr} !== ${p.answer}`);
+    assert.equal(api.evaluateOrderOfOps(p.step1Expr), p.step1Result, `word_2step step1 mismatch: ${p.step1Expr}`);
+    assert.equal(api.evaluateOrderOfOps(p.step2Expr), p.answer, `word_2step step2 mismatch: ${p.step2Expr}`);
+    seenTemplates.add(p.templateId);
+    seenStories.add(p.story);
+  }
+  assert.equal(seenStories.size, 50, 'expected 50 non-repeating stories');
+  assert.ok(seenTemplates.size >= 12, `expected >= 12 distinct story templates, got ${seenTemplates.size}`);
+
+  const usedCreate = new Set();
+  for (let i = 0; i < 15; i++) {
+    const p = api.generateProblem('create_problem', { rng: detRng, usedKeys: usedCreate, index: i });
+    assert.equal(p.kind, 'create_problem');
+    assert.ok(p.equation.includes('= □'), `create_problem equation must include = □: ${p.equation}`);
+    assert.equal(api.evaluateOrderOfOps(p.expr), p.answer);
+    assert.ok(p.sampleStory && p.sampleStory.length >= 25);
+    assert.ok(p.unit && allowedThaiUnitRe.test(p.unit));
+  }
+  assert.equal(usedCreate.size, 15);
+});
+
+test('WordProblemP4Worksheet renders calculation funnel, 4-step word scaffold, and create-problem scaffold', () => {
+  const { elements, render } = loadWordProblemP4WorksheetContext();
+
+  elements.get('selTopic').value = 'order_noparen';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlOps = elements.get('pages').innerHTML;
+  assert.match(htmlOps, /class="[^"]*ops-funnel[^"]*"/);
+  assert.match(htmlOps, /ขั้นที่ 1/);
+  assert.match(htmlOps, /ขั้นที่ 2/);
+
+  elements.get('selTopic').value = 'word_2step';
+  elements.get('selCount').value = '5';
+  render();
+  const htmlWord = elements.get('pages').innerHTML;
+  assert.match(htmlWord, /class="[^"]*wp-steps[^"]*"/);
+  assert.match(htmlWord, /① ประโยคสัญลักษณ์/);
+  assert.match(htmlWord, /② ขั้นที่ 1/);
+  assert.match(htmlWord, /③ ขั้นที่ 2/);
+  assert.match(htmlWord, /④ ตอบ/);
+
+  elements.get('selTopic').value = 'create_problem';
+  elements.get('selCount').value = '5';
+  render();
+  const htmlCreate = elements.get('pages').innerHTML;
+  assert.match(htmlCreate, /class="[^"]*cp-eq[^"]*"/);
+  assert.match(htmlCreate, /class="[^"]*cp-story-lines[^"]*"/);
 });
