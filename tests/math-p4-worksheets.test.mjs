@@ -1624,3 +1624,246 @@ test('DecimalP4Worksheet renders vertical dot-aligned grid DOM, place-value tabl
   assert.match(htmlWord, /③ ขั้นที่ 2/);
   assert.match(htmlWord, /④ ตอบ/);
 });
+
+function loadAngleWorksheetContext() {
+  const htmlPath = path.join(MATH_DIR, 'angle-worksheet.html');
+  assert.ok(fs.existsSync(htmlPath), `Missing worksheet file: ${htmlPath}`);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const scriptMatches = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  const inlineScript = scriptMatches
+    .map((m) => m[1])
+    .find((code) => code.includes('AngleWorksheet'));
+  assert.ok(inlineScript, 'Could not find inline script exporting AngleWorksheet');
+
+  const elements = new Map();
+  const makeEl = (id, defaults = {}) => {
+    const el = {
+      id,
+      value: defaults.value ?? '',
+      innerHTML: '',
+      textContent: '',
+      hidden: false,
+      disabled: false,
+      dataset: { ...(defaults.dataset || {}) },
+      classList: {
+        add() {},
+        remove() {},
+        toggle() {},
+      },
+      addEventListener() {},
+      onclick: null,
+      onchange: null,
+      oninput: null,
+    };
+    elements.set(id, el);
+    return el;
+  };
+  makeEl('selStyle', { value: 'standard' });
+  makeEl('selPageCount', { value: '1' });
+  makeEl('selTopic', { value: 'mixed' });
+  makeEl('selCount', { value: '6', dataset: { standardCount: '6' } });
+  makeEl('inpSchool', { value: 'โรงเรียนบ้านคำไผ่' });
+  makeEl('selTeacher', { value: '' });
+  makeEl('btnRandom');
+  makeEl('answerStepLabel');
+  makeEl('btnAnswerPrev');
+  makeEl('btnAnswerNext');
+  makeEl('btnAnswers');
+  makeEl('btnPrint');
+  makeEl('pages');
+
+  const sandbox = {
+    console: { log() {}, warn() {}, error: console.error },
+    Math,
+    Date,
+    Number,
+    String,
+    Array,
+    Object,
+    Set,
+    Map,
+    Error,
+    RangeError,
+    URLSearchParams,
+    encodeURIComponent,
+    location: { origin: 'http://localhost', href: 'http://localhost/games/math/angle-worksheet.html', search: '' },
+    document: {
+      getElementById: (id) => elements.get(id) || null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      body: { classList: { add() {}, remove() {}, toggle() {} } },
+    },
+    KampaiWorksheet: {
+      loadTeachers: () => Promise.resolve([]),
+      loadSetsModule: () => Promise.reject(new Error('offline unit test')),
+      printA4: () => {},
+    },
+    KampaiQR: {
+      toDataUrl: () => 'data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E',
+    },
+  };
+  sandbox.window = sandbox;
+
+  vm.runInNewContext(inlineScript, sandbox, { filename: 'angle-worksheet.html' });
+  assert.ok(sandbox.window.AngleWorksheet, 'window.AngleWorksheet must be exported');
+  return { api: sandbox.window.AngleWorksheet, elements, render: sandbox.window.render, html };
+}
+
+function stripHiddenAngleAnswers(html) {
+  let out = html;
+  let prev;
+  do {
+    prev = out;
+    out = out
+      .replace(/<g\b[^>]*class="[^"]*\bang-ans\b[^"]*"[^>]*>[\s\S]*?<\/g>/gi, '')
+      .replace(/<(span|text|div)\b[^>]*class="[^"]*\bang-ans\b[^"]*"[^>]*>[\s\S]*?<\/\1>/gi, '');
+  } while (out !== prev);
+  return out;
+}
+
+test('angle-worksheet.html has Grade 4 angle metadata (ค 2.1 ป.4/2, ค 2.2 ป.4/1) and standalone A4 assets', () => {
+  const htmlPath = path.join(MATH_DIR, 'angle-worksheet.html');
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.match(html, /worksheet-source-media"\s+content="\/games\/math\/angle-media\.html"/);
+  assert.match(html, /ค 2\.1 ป\.4\/2/);
+  assert.match(html, /ค 2\.2 ป\.4\/1/);
+  assert.match(html, /worksheet-modes\.js\?v=2\.0\.0/);
+  assert.match(html, /worksheet-runtime\.js\?v=2\.0\.0/);
+  assert.equal(html.includes('worksheet-topic.js'), false, 'must be standalone A4 Gold-Standard, not legacy worksheet-topic.js');
+});
+
+test('AngleWorksheet classifyAngle classifies all 5 angle types and angleRayPoint computes SVG coordinates', () => {
+  const { api } = loadAngleWorksheetContext();
+  assert.equal(Object.isFrozen(api), true);
+  assert.equal(typeof api.classifyAngle, 'function');
+  assert.equal(typeof api.angleRayPoint, 'function');
+  assert.equal(typeof api.renderAngleSvg, 'function');
+  assert.equal(typeof api.renderProtractorSvg, 'function');
+  assert.equal(typeof api.generateAngleProblem, 'function');
+
+  assert.equal(api.classifyAngle(35), 'มุมแหลม');
+  assert.equal(api.classifyAngle(90), 'มุมฉาก');
+  assert.equal(api.classifyAngle(135), 'มุมป้าน');
+  assert.equal(api.classifyAngle(180), 'มุมตรง');
+  assert.equal(api.classifyAngle(240), 'มุมกลับ');
+
+  const p0 = api.angleRayPoint(100, 100, 50, 0);
+  assert.ok(Math.abs(p0.x - 150) < 1e-6 && Math.abs(p0.y - 100) < 1e-6, `0° point mismatch: ${JSON.stringify(p0)}`);
+
+  const p90 = api.angleRayPoint(100, 100, 50, 90);
+  assert.ok(Math.abs(p90.x - 100) < 1e-6 && Math.abs(p90.y - 50) < 1e-6, `90° point mismatch: ${JSON.stringify(p90)}`);
+
+  const p180 = api.angleRayPoint(100, 100, 50, 180);
+  assert.ok(Math.abs(p180.x - 50) < 1e-6 && Math.abs(p180.y - 100) < 1e-6, `180° point mismatch: ${JSON.stringify(p180)}`);
+});
+
+test('AngleWorksheet generateAngleProblem produces valid non-duplicate items and protractor SVG ticks', () => {
+  const { api } = loadAngleWorksheetContext();
+  let seed = 20260422;
+  const detRng = {
+    randomInt(min, max) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return min + ((seed >>> 16) % (max - min + 1));
+    },
+  };
+
+  const usedClassify = new Set();
+  const seenTypes = new Set();
+  for (let i = 0; i < 15; i++) {
+    const p = api.generateAngleProblem('name_classify', { rng: detRng, usedKeys: usedClassify, index: i });
+    assert.equal(p.topic, 'name_classify');
+    assert.equal(p.angleType, api.classifyAngle(p.deg));
+    assert.equal(p.points.length, 3);
+    assert.equal(p.vertex, p.points[1]);
+    seenTypes.add(p.angleType);
+  }
+  assert.equal(usedClassify.size, 15);
+  assert.deepEqual(
+    [...seenTypes].sort(),
+    ['มุมกลับ', 'มุมฉาก', 'มุมตรง', 'มุมป้าน', 'มุมแหลม'].sort(),
+  );
+
+  const usedProt = new Set();
+  for (let i = 0; i < 15; i++) {
+    const p = api.generateAngleProblem('read_protractor', { rng: detRng, usedKeys: usedProt, index: i });
+    assert.equal(p.topic, 'read_protractor');
+    assert.equal(p.deg % 5, 0, `protractor degree must be multiple of 5°: ${p.deg}`);
+    assert.ok(p.deg >= 15 && p.deg <= 165, `protractor degree out of range [15, 165]: ${p.deg}`);
+    assert.equal(p.angleType, api.classifyAngle(p.deg));
+  }
+  assert.equal(usedProt.size, 15);
+
+  const usedMD = new Set();
+  const subTypes = [];
+  for (let i = 0; i < 12; i++) {
+    const p = api.generateAngleProblem('measure_draw', { rng: detRng, usedKeys: usedMD, index: i });
+    assert.equal(p.topic, 'measure_draw');
+    assert.ok(p.subType === 'measure' || p.subType === 'draw');
+    assert.ok(p.rayMm >= 35, `physical ray must be >= 35mm, got ${p.rayMm}`);
+    assert.equal(p.deg % 5, 0);
+    subTypes.push(p.subType);
+  }
+  assert.equal(usedMD.size, 12);
+  assert.ok(subTypes.includes('measure') && subTypes.includes('draw'));
+
+  const protSvg = api.renderProtractorSvg({ deg: 65, points: ['ก', 'ข', 'ค'] });
+  assert.match(protSvg, /<svg\b[^>]*class="[^"]*ang-protractor-svg[^"]*"/);
+  const ticks10 = protSvg.match(/class="[^"]*pt-tick-10[^"]*"/g) || [];
+  const ticks5 = protSvg.match(/class="[^"]*pt-tick-5[^"]*"/g) || [];
+  assert.equal(ticks10.length, 19, `expected 19 major 10° ticks (0°–180°), got ${ticks10.length}`);
+  assert.equal(ticks5.length, 18, `expected 18 medium 5° ticks (5°–175°), got ${ticks5.length}`);
+  for (const degMark of [0, 20, 40, 60, 80, 100, 120, 140, 160, 180]) {
+    assert.ok(protSvg.includes(`>${degMark}<`), `protractor missing scale label ${degMark}`);
+  }
+});
+
+test('AngleWorksheet enforces strict zero-spoiler rule on name_classify, read_protractor, and measure cards', () => {
+  const { elements, render } = loadAngleWorksheetContext();
+
+  // 1. name_classify
+  elements.get('selTopic').value = 'name_classify';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlClassify = elements.get('pages').innerHTML;
+  const classifySvgs = htmlClassify.match(/<svg\b[^>]*class="[^"]*ang-classify-svg[^"]*"/g) || [];
+  assert.equal(classifySvgs.length, 6, 'expected 6 angle SVGs for name_classify');
+  const visibleClassifyText = stripHiddenAngleAnswers(htmlClassify).replace(/<[^>]+>/g, ' ');
+  assert.equal(/\d+\s*°/.test(visibleClassifyText), false, `name_classify leaked numeric degree outside .ang-ans: ${visibleClassifyText.match(/\d+\s*°/)}`);
+
+  // 2. read_protractor
+  elements.get('selTopic').value = 'read_protractor';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlProt = elements.get('pages').innerHTML;
+  const protSvgs = htmlProt.match(/<svg\b[^>]*class="[^"]*ang-protractor-svg[^"]*"/g) || [];
+  assert.equal(protSvgs.length, 6, 'expected 6 protractor SVGs for read_protractor');
+  const visibleProtText = stripHiddenAngleAnswers(htmlProt).replace(/<[^>]+>/g, ' ');
+  assert.equal(/\d+\s*°/.test(visibleProtText), false, `read_protractor leaked numeric degree outside .ang-ans: ${visibleProtText.match(/\d+\s*°/)}`);
+
+  // 3. measure_draw
+  elements.get('selTopic').value = 'measure_draw';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlMD = elements.get('pages').innerHTML;
+  const measureSvgs = htmlMD.match(/<svg\b[^>]*class="[^"]*ang-measure-svg[^"]*"/g) || [];
+  const drawSvgs = htmlMD.match(/<svg\b[^>]*class="[^"]*ang-draw-svg[^"]*"/g) || [];
+  assert.equal(measureSvgs.length, 3, 'expected 3 measure SVGs in 6-item measure_draw');
+  assert.equal(drawSvgs.length, 3, 'expected 3 draw SVGs in 6-item measure_draw');
+
+  // Verify every measure card (data-angle-sub="measure") leaks NO numeric degree outside .ang-ans
+  const cards = htmlMD.match(/<article\b[^>]*class="[^"]*\bq\b[^"]*"[\s\S]*?<\/article>/g) || [];
+  assert.equal(cards.length, 6);
+  const measureCards = cards.filter((c) => c.includes('data-angle-sub="measure"'));
+  assert.equal(measureCards.length, 3);
+  for (const mc of measureCards) {
+    const visibleMeasureText = stripHiddenAngleAnswers(mc).replace(/<[^>]+>/g, ' ');
+    assert.equal(/\d+\s*°/.test(visibleMeasureText), false, `measure card leaked numeric degree outside .ang-ans: ${visibleMeasureText.match(/\d+\s*°/)}`);
+    const rayMatch = mc.match(/data-ray-mm="(\d+(?:\.\d+)?)"/);
+    assert.ok(rayMatch && Number(rayMatch[1]) >= 35, 'measure SVG must declare physical ray >= 35mm');
+  }
+  const drawCards = cards.filter((c) => c.includes('data-angle-sub="draw"'));
+  assert.equal(drawCards.length, 3);
+  for (const dc of drawCards) {
+    assert.match(dc, /class="[^"]*ang-ans[^"]*"[^>]*>[\s\S]*ang-draw-ans-ray/, 'draw card must hide dashed answer ray inside .ang-ans');
+  }
+});

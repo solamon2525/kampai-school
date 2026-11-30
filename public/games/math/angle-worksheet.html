@@ -1,20 +1,2015 @@
-<!DOCTYPE html><html lang="th"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="worksheet-source-media" content="/games/math/angle-media.html"><meta name="curriculum-indicators" content="ค 2.2 ป.4/1, ค 2.2 ป.4/2"><title>ใบงานมุม ป.4–6 — โรงเรียนบ้านคำไผ่</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet"><link href="/games/worksheet-topic.css?v=1.199.1" rel="stylesheet"><link href="/games/worksheet-modes.css?v=1.199.1" rel="stylesheet"></head><body>
-<header class="toolbar"><h1>📐 ใบงานมุม</h1><div class="toolbar-ctrls"><select class="t-select" id="selStyle" aria-label="รูปแบบใบงาน"><option value="standard">มาตรฐาน</option><option value="progressive">บันไดระดับ</option><option value="booklet">รวมเล่ม</option></select><select class="t-select" id="selPageCount" aria-label="จำนวนหน้า"><option value="1">1 หน้า</option><option value="2">2 หน้า</option><option value="3">3 หน้า</option></select><select class="t-select" id="selGrade" aria-label="ระดับชั้น"><option value="4">ป.4</option><option value="5">ป.5</option><option value="6">ป.6</option></select><select class="t-select" id="selTopic" aria-label="ทักษะ"><option value="mixed">ผสมทุกทักษะ</option><option value="classify">จำแนกชนิดมุม</option><option value="measure">วัด/อ่านค่า</option><option value="apply">ประยุกต์ใช้</option></select><select class="t-select" id="selCount" aria-label="จำนวนข้อ"><option value="10">10 ข้อ</option><option value="5">5 ข้อ</option></select><input class="t-input" id="inpSchool" value="โรงเรียนบ้านคำไผ่" aria-label="ชื่อโรงเรียน"><select class="t-select" id="selTeacher" aria-label="ครูผู้สอน"><option value="">-- เลือกครูผู้สอน --</option></select><button class="btn primary" id="btnRandom">🎲 สุ่มใหม่</button><button class="btn" id="btnAnswers">👁 เฉลยครู</button><button class="btn green" id="btnPrint">🖨 พิมพ์ A4</button></div></header><main class="pages" id="pages"><section class="sheet"><div class="questions"><article class="q">กำลังสร้างใบงาน</article></div></section></main>
-<script src="/games/worksheet-runtime.js?v=1.199.1"></script><script>
-const ANGLE_ITEMS=[
- {type:'classify',prompt:'จำแนกชนิดมุม',deg:35,answer:'มุมแหลม (< 90°)'},
- {type:'classify',prompt:'จำแนกชนิดมุม',deg:90,answer:'มุมฉาก (= 90°)'},
- {type:'classify',prompt:'จำแนกชนิดมุม',deg:110,answer:'มุมป้าน (> 90° แต่ < 180°)'},
- {type:'classify',prompt:'จำแนกชนิดมุม',deg:180,answer:'มุมตรง (= 180°)'},
- {type:'measure',prompt:'อ่านขนาดมุมจากโพรแทรกเตอร์',deg:45,answer:'45°'},
- {type:'measure',prompt:'มุมนี้มีขนาดเท่าไร',deg:120,answer:'120°'},
- {type:'measure',prompt:'มุมที่โคจรเคลื่อนที่จาก 0° ไปถึงเส้นนี้',deg:75,answer:'75°'},
- {type:'apply',prompt:'มุมใดเป็นมุมฉากในห้องเรียน',deg:90,answer:'มุมหน้าต่าง/มุมโต๊ะ'},
- {type:'apply',prompt:'ถ้ามุม A = 30° และมุม B = 60° รวมเป็นมุมฉากหรือไม่',deg:90,answer:'ใช่ 30°+60°=90°'},
- {type:'apply',prompt:'มุม 95° ควรจำแนกเป็น',deg:95,answer:'มุมป้าน'},
- {type:'apply',prompt:'เขียนเหตุผลว่าทำไม 89° จึงเป็นมุมแหลม',deg:89,answer:'เพราะน้อยกว่า 90°'},
- {type:'apply',prompt:'มุมสามเหลี่ยมหนึ่งมุม 40° อีกมุม 50° มุมที่สามเท่าไร',deg:90,answer:'90° (180°−40°−50°)'}
-];
-window.WORKSHEET_CONFIG={icon:'📐',title:'ใบงานมุม',subject:'คณิตศาสตร์',gradeLabel:'ป.4–6',mediaLabel:'มุม',sourceMediaUrl:'/games/math/angle-media.html',indicators:['ค 2.2 ป.4/1','ค 2.2 ป.4/2'],directions:'จำแนกมุมแหลม ฉาก ป้าน อ่านค่า และใช้เหตุผล',getItems(topic){return topic==='mixed'?ANGLE_ITEMS:ANGLE_ITEMS.filter(i=>i.type===topic);},buildAngleWork(item){if(item.type==='classify'){const d=item.deg;if(d<90)return{line1:''+d+'° < 90° → มุมแหลม',line2:item.answer};if(d===90)return{line1:d+'° = 90° → มุมฉาก',line2:item.answer};if(d<180)return{line1:d+'° > 90° และ < 180° → มุมป้าน',line2:item.answer};return{line1:d+'° = 180° → มุมตรง',line2:item.answer};}if(item.type==='measure')return{line1:'อ่านจากโพรแทรกเตอร์ที่ '+item.deg+'°',line2:'ตอบ: '+item.answer};return{line1:'ใช้ความรู้มุม '+item.deg+'°',line2:item.answer};},renderQuestion(item){const e=window.KampaiTopicWorksheet.escapeHtml;const w=this.buildAngleWork(item);return '<div class="q-stem"><div class="q-prompt">'+e(item.prompt)+'</div><div class="classify-grid"><div class="classify-box">มุม '+item.deg+'°</div><div class="classify-box">แหลม / ฉาก / ป้าน / ตรง</div></div><div>ลงเหตุผล</div></div><div class="q-work-block"><div class="calc-line"><span class="work-fill">'+e(w.line1)+'</span></div><div class="calc-line"><span class="work-fill">'+e(w.line2)+'</span></div></div><div class="q-foot"><div class="answer-line">ตอบ <span class="answer-fill">'+e(item.answer)+'</span></div></div>';}};
-</script><script src="/games/worksheet-topic.js?v=1.199.1"></script><script>function render(){window.KampaiTopicWorksheet.render();}document.getElementById('btnRandom').onclick=window.KampaiTopicWorksheet.randomize;document.getElementById('btnAnswers').onclick=()=>document.body.classList.toggle('show-answers');document.getElementById('btnPrint').onclick=()=>window.KampaiWorksheet.printA4();window.KampaiWorksheet.loadTeachers();render();</script><script src="/games/worksheet-modes.js?v=1.199.1"></script></body></html>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="worksheet-source-media" content="/games/math/angle-media.html" />
+  <meta name="curriculum-indicators" content="ค 2.1 ป.4/2, ค 2.2 ป.4/1" />
+  <title>ใบงานมุมและโพรแทรกเตอร์ ป.4 — โรงเรียนบ้านคำไผ่</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="/games/worksheet-modes.css?v=2.0.0" rel="stylesheet" />
+  <style>
+    :root {
+      --ang-bg: #eef2f9;
+      --ang-paper: #ffffff;
+      --ang-ink: #0f172a;
+      --ang-navy: #17345f;
+      --ang-accent: #1e40af;
+      --ang-accent-dark: #1e3a8a;
+      --ang-accent-soft: #eff6ff;
+      --ang-border: #bfdbfe;
+      --ang-border-strong: #60a5fa;
+      --ang-blue: #1d5ba3;
+      --ang-gold: #f59e0b;
+      --ang-gold-ink: #451a03;
+      --ang-green: #0f766e;
+      --ang-red: #b91c1c;
+      --ang-muted: #475569;
+      --ang-line: #334155;
+      --ang-tick-soft: #64748b;
+      --ang-arc-fill: rgba(30, 64, 175, 0.11);
+      --ang-prot-band: rgba(23, 52, 95, 0.06);
+      --ang-answer-bg: #fef2f2;
+      --ang-box-bg: #fffbeb;
+      --ang-shadow: rgba(23, 52, 95, 0.16);
+      --ang-shadow-bar: rgba(23, 52, 95, 0.34);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--ang-bg);
+      color: var(--ang-ink);
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--ang-navy);
+      color: var(--ang-paper);
+      box-shadow: 0 3px 12px var(--ang-shadow-bar);
+      max-width: 100%;
+    }
+    .toolbar h1 {
+      font-size: 1rem;
+      flex: 1;
+      margin: 0;
+      min-width: 0;
+    }
+    .toolbar-ctrls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .toolbar-ctrls > *,
+    .toolbar-ctrls select,
+    .toolbar-ctrls input,
+    .toolbar-ctrls button {
+      max-width: 100%;
+      min-width: 0;
+    }
+    .t-select, .t-input {
+      font: 700 .84rem 'Sarabun', sans-serif;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--ang-border-strong);
+      background: var(--ang-paper);
+      color: var(--ang-navy);
+      max-width: 100%;
+    }
+    .t-input { width: 132px; }
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font: 700 .86rem 'Sarabun', sans-serif;
+      cursor: pointer;
+      background: var(--ang-paper);
+      color: var(--ang-navy);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn:focus-visible, .t-select:focus-visible, .t-input:focus-visible {
+      outline: 3px solid var(--ang-gold);
+      outline-offset: 2px;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.primary { background: var(--ang-gold); color: var(--ang-gold-ink); }
+    .btn.green { background: var(--ang-green); color: var(--ang-paper); }
+    .btn.accent { background: var(--ang-blue); color: var(--ang-paper); }
+
+    /* Pages & Fixed A4 Sheet */
+    .pages { padding: 14px; overflow-x: auto; }
+    .sheet {
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+      max-height: 297mm;
+      margin: 0 auto 16px;
+      background: var(--ang-paper);
+      padding: 4.8mm 6mm;
+      box-shadow: 0 5px 24px var(--ang-shadow);
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+      gap: 1.3mm;
+      position: relative;
+      overflow: hidden;
+    }
+    .sheet:last-child { page-break-after: auto; }
+
+    /* Sheet Header */
+    .sheet-head {
+      border-bottom: 2px solid var(--ang-navy);
+      padding-bottom: 1.3mm;
+      padding-right: 26mm;
+      position: relative;
+      min-height: 25mm;
+    }
+    .sheet-title { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .sheet-title h2 {
+      margin: 0;
+      flex: 1;
+      color: var(--ang-navy);
+      font-size: 12.6pt;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .level {
+      border: 1.5px solid var(--ang-accent);
+      border-radius: 999px;
+      padding: 1.5px 7px;
+      font-weight: 800;
+      color: var(--ang-accent-dark);
+      background: var(--ang-accent-soft);
+      font-size: 7.4pt;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .school-name {
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: var(--ang-accent-dark);
+      margin-top: .3mm;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .school-logo-mini { width: 17px; height: 17px; object-fit: contain; }
+    .student {
+      margin-top: 1mm;
+      font-size: 9.6pt;
+      font-weight: 700;
+      color: var(--ang-navy);
+      display: flex;
+      align-items: baseline;
+      gap: 4mm;
+    }
+    .student-name { flex: 1; display: flex; align-items: baseline; gap: 1.5mm; }
+    .student-no { width: 32mm; display: flex; align-items: baseline; gap: 1.5mm; }
+    .student .lbl { white-space: nowrap; }
+    .student .blank { flex: 1; border-bottom: 1px dotted var(--ang-line); height: 4mm; }
+    .directions {
+      font-size: 7.9pt;
+      font-weight: 700;
+      color: var(--ang-line);
+      margin-top: 0.8mm;
+      line-height: 1.2;
+    }
+    .directions strong { color: var(--ang-navy); }
+    .condition-summary {
+      display: block;
+      margin-top: .5mm;
+      padding: .5mm 2mm;
+      border: 1px solid var(--ang-border);
+      border-radius: 5px;
+      background: var(--ang-accent-soft);
+      color: var(--ang-accent-dark);
+      font-size: 7.3pt;
+      font-weight: 800;
+    }
+    .qr-box {
+      position: absolute;
+      right: 0;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 24mm;
+    }
+    .qr-img {
+      width: 20.5mm;
+      height: 20.5mm;
+      border: 1px solid var(--ang-navy);
+      border-radius: 4px;
+      padding: 1px;
+      background: var(--ang-paper);
+    }
+    .qr-label {
+      font-size: 6.1pt;
+      font-weight: 700;
+      color: var(--ang-navy);
+      margin-top: 1px;
+      line-height: 1.1;
+    }
+
+    /* Step Strip */
+    .step-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.2mm;
+      color: var(--ang-accent-dark);
+      font-size: 7pt;
+      font-weight: 800;
+    }
+    .step-strip span {
+      border: 1px solid var(--ang-border);
+      border-radius: 5px;
+      background: var(--ang-accent-soft);
+      padding: .55mm 1mm;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Question Grids */
+    .questions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2mm;
+      flex: 1;
+      min-height: 0;
+    }
+    .questions.count-6 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+    }
+    .questions.count-5,
+    .questions.worksheet-mode-five {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+      gap: 1.3mm;
+    }
+
+    /* Question Card */
+    .q {
+      border: 1.3px solid var(--ang-border-strong);
+      border-radius: 2.5mm;
+      padding: 1.2mm 2mm 1.1mm 8mm;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      break-inside: avoid;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .q-num {
+      position: absolute;
+      left: 1.4mm;
+      top: 1.2mm;
+      width: 5.4mm;
+      height: 5.4mm;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--ang-navy);
+      color: var(--ang-paper);
+      font-weight: 800;
+      font-size: 8.4pt;
+    }
+    .ang-card-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7mm;
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+    }
+    .ang-top-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35mm;
+      min-width: 0;
+    }
+    .q-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      min-height: 3.6mm;
+    }
+    .q-tag {
+      display: inline-block;
+      font-size: 6.7pt;
+      font-weight: 800;
+      color: var(--ang-accent-dark);
+      background: var(--ang-accent-soft);
+      border: 1px solid var(--ang-border);
+      border-radius: 999px;
+      padding: 0 5px;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .q-rating {
+      font-size: 6.3pt;
+      color: var(--ang-muted);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .q-prompt {
+      font-size: 8.1pt;
+      font-weight: 800;
+      color: var(--ang-ink);
+      line-height: 1.18;
+    }
+
+    /* Zero-Shift Answer Reveal */
+    .ang-ans {
+      visibility: hidden;
+      color: var(--ang-red);
+      font-weight: 800;
+    }
+    .show-answers .ang-ans,
+    .q.reveal-answer .ang-ans {
+      visibility: visible;
+    }
+    .show-answers .ang-slot,
+    .q.reveal-answer .ang-slot {
+      background: var(--ang-answer-bg);
+      border-color: var(--ang-red);
+    }
+    .show-answers .ang-chk.is-correct,
+    .q.reveal-answer .ang-chk.is-correct {
+      color: var(--ang-red);
+      font-weight: 800;
+    }
+    .show-answers .ang-chk.is-correct .ang-chk-box,
+    .q.reveal-answer .ang-chk.is-correct .ang-chk-box {
+      border-color: var(--ang-red);
+      background: var(--ang-answer-bg);
+    }
+    .q.reveal-current {
+      outline: 2px solid var(--ang-blue);
+      outline-offset: 1px;
+    }
+
+    /* Visual SVG Stage */
+    .ang-visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .ang-svg {
+      display: block;
+      max-width: 100%;
+      overflow: visible;
+    }
+    .ang-classify-svg {
+      width: 100%;
+      height: 31mm;
+      max-height: 33mm;
+    }
+    .ang-protractor-svg {
+      width: 100%;
+      height: 40.5mm;
+      max-height: 41.5mm;
+    }
+    .ang-measure-svg,
+    .ang-draw-svg {
+      width: 84mm;
+      height: 42.5mm;
+      flex: 0 0 auto;
+    }
+
+    /* Monochrome-Safe SVG Styles */
+    .ang-frame {
+      fill: var(--ang-paper);
+      stroke: var(--ang-border);
+      stroke-width: 0.45;
+      stroke-dasharray: 2 1.6;
+    }
+    .ang-ray {
+      stroke: var(--ang-ink);
+      stroke-width: 2.3;
+      stroke-linecap: round;
+      fill: none;
+    }
+    .ang-ray-mm {
+      stroke: var(--ang-ink);
+      stroke-width: 0.65;
+      stroke-linecap: round;
+      fill: none;
+    }
+    .ang-arrow {
+      fill: var(--ang-ink);
+    }
+    .ang-vertex {
+      fill: var(--ang-ink);
+    }
+    .ang-arc-fill {
+      fill: var(--ang-arc-fill);
+      stroke: none;
+    }
+    .ang-arc {
+      fill: none;
+      stroke: var(--ang-navy);
+      stroke-width: 1.35;
+    }
+    .ang-arc-mm {
+      fill: none;
+      stroke: var(--ang-navy);
+      stroke-width: 0.42;
+    }
+    .ang-right-sq {
+      fill: none;
+      stroke: var(--ang-red);
+      stroke-width: 1.5;
+    }
+    .ang-right-sq-mm {
+      fill: none;
+      stroke: var(--ang-red);
+      stroke-width: 0.45;
+    }
+    .ang-label {
+      fill: var(--ang-ink);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .ang-label-mm {
+      fill: var(--ang-ink);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 3.4px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .ang-deg-ans {
+      fill: var(--ang-red);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .ang-deg-ans-mm {
+      fill: var(--ang-red);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 3.3px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .ang-draw-ans-ray {
+      stroke: var(--ang-red);
+      stroke-width: 0.65;
+      stroke-dasharray: 2.1 1.2;
+      stroke-linecap: round;
+      fill: none;
+    }
+    .ang-draw-ans-arrow {
+      fill: var(--ang-red);
+    }
+    .ang-draw-ans-arc {
+      fill: none;
+      stroke: var(--ang-red);
+      stroke-width: 0.42;
+      stroke-dasharray: 1.2 0.8;
+    }
+    .ang-draw-ans-lbl {
+      fill: var(--ang-red);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 3.4px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    /* Protractor SVG Styles */
+    .pt-body {
+      fill: var(--ang-prot-band);
+      stroke: var(--ang-navy);
+      stroke-width: 1.25;
+    }
+    .pt-inner-arc {
+      fill: none;
+      stroke: var(--ang-tick-soft);
+      stroke-width: 0.8;
+    }
+    .pt-baseline {
+      stroke: var(--ang-navy);
+      stroke-width: 1.15;
+    }
+    .pt-guide-90 {
+      stroke: var(--ang-tick-soft);
+      stroke-width: 0.7;
+      stroke-dasharray: 2.2 2;
+    }
+    .pt-tick-10 {
+      stroke: var(--ang-ink);
+      stroke-width: 1.15;
+    }
+    .pt-tick-5 {
+      stroke: var(--ang-line);
+      stroke-width: 0.75;
+    }
+    .pt-label {
+      fill: var(--ang-ink);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 9px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+      font-variant-numeric: tabular-nums;
+    }
+    .pt-ray {
+      stroke: var(--ang-ink);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+    }
+    .pt-pt-label {
+      fill: var(--ang-navy);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    /* Student Answer Fields */
+    .ang-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8mm;
+      margin-top: auto;
+      min-width: 0;
+    }
+    .ang-row {
+      display: flex;
+      align-items: center;
+      gap: 1.2mm;
+      font-size: 7.7pt;
+      font-weight: 700;
+      color: var(--ang-ink);
+      min-height: 6.2mm;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+    .ang-lbl {
+      white-space: nowrap;
+      color: var(--ang-muted);
+      flex: 0 0 auto;
+    }
+    .ang-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6mm;
+      min-width: 13mm;
+      min-height: 5.8mm;
+      border: 1px dashed var(--ang-line);
+      border-radius: 1.2mm;
+      background: var(--ang-paper);
+      padding: 0.15mm 1.2mm;
+      font-size: 7.9pt;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ang-slot.wide {
+      flex: 1;
+      min-width: 16mm;
+    }
+    .ang-slot.deg-box {
+      min-width: 16mm;
+      border: 1.3px solid var(--ang-navy);
+      background: var(--ang-box-bg);
+      font-size: 8.6pt;
+    }
+    .ang-unit {
+      font-weight: 800;
+      color: var(--ang-navy);
+      flex: 0 0 auto;
+    }
+    .ang-type-checks {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1mm 1.8mm;
+      font-size: 7.4pt;
+      font-weight: 700;
+      color: var(--ang-ink);
+      min-height: 5.6mm;
+    }
+    .ang-chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7mm;
+      white-space: nowrap;
+    }
+    .ang-chk-box {
+      display: inline-grid;
+      place-items: center;
+      width: 3.4mm;
+      height: 3.4mm;
+      border: 1.2px solid var(--ang-navy);
+      border-radius: 0.6mm;
+      background: var(--ang-paper);
+      font-size: 7pt;
+      line-height: 1;
+    }
+    .ang-draw-note {
+      font-size: 7.1pt;
+      font-weight: 700;
+      color: var(--ang-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2mm;
+    }
+
+    /* Wide 5-Question Mode (1×5 + exit/diagnostic/remedial) */
+    .count-5 .q,
+    .worksheet-mode-five .q {
+      padding: 0.8mm 2mm 0.8mm 7.8mm;
+    }
+    .count-5 .q-num,
+    .worksheet-mode-five .q-num {
+      top: 0.9mm;
+      width: 5mm;
+      height: 5mm;
+      font-size: 8pt;
+    }
+    .count-5 .ang-card-layout,
+    .worksheet-mode-five .ang-card-layout {
+      display: grid;
+      grid-template-columns: 86mm minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 2.4mm;
+      row-gap: 0.6mm;
+      align-items: stretch;
+    }
+    .count-5 .ang-visual,
+    .worksheet-mode-five .ang-visual {
+      grid-column: 1;
+      grid-row: 1 / -1;
+      border-right: 1px dotted var(--ang-border);
+      padding-right: 1mm;
+    }
+    .count-5 .ang-top-meta,
+    .worksheet-mode-five .ang-top-meta {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .count-5 .ang-fields,
+    .worksheet-mode-five .ang-fields {
+      grid-column: 2;
+      grid-row: 2;
+      margin-top: 0;
+      justify-content: center;
+      gap: 1.1mm;
+    }
+    .count-5 .ang-classify-svg,
+    .worksheet-mode-five .ang-classify-svg {
+      height: 100%;
+      max-height: 42mm;
+      width: auto;
+      max-width: 100%;
+    }
+    .count-5 .ang-protractor-svg,
+    .worksheet-mode-five .ang-protractor-svg {
+      height: 100%;
+      max-height: 42.5mm;
+      width: auto;
+      max-width: 100%;
+    }
+    .count-5 .q-prompt,
+    .worksheet-mode-five .q-prompt {
+      font-size: 8pt;
+      line-height: 1.16;
+    }
+
+    /* Compact overrides for differentiated / exit / diagnostic / remedial so QR never overlaps and 5 rows never clip on A4 */
+    .worksheet-mode-differentiated .step-strip,
+    .worksheet-mode-exit .step-strip,
+    .worksheet-mode-diagnostic .step-strip,
+    .worksheet-mode-remedial .step-strip {
+      display: none;
+    }
+    .worksheet-mode-differentiated .worksheet-mode-note,
+    .worksheet-mode-exit .worksheet-mode-note,
+    .worksheet-mode-diagnostic .worksheet-mode-note,
+    .worksheet-mode-remedial .worksheet-mode-note {
+      margin-top: 0.4mm;
+      font-size: 7.2pt;
+      line-height: 1.16;
+    }
+    .worksheet-mode-exit .worksheet-mode-reflection {
+      margin-top: 0.6mm;
+      padding: 0.9mm 2mm;
+      font-size: 7.3pt;
+      line-height: 1.18;
+    }
+    .worksheet-mode-diagnostic .sheet-head,
+    .worksheet-mode-remedial .sheet-head {
+      padding-right: 26mm;
+      min-height: 24mm;
+    }
+    .worksheet-mode-diagnostic .q,
+    .worksheet-mode-remedial .q {
+      padding: 0.65mm 1.8mm 0.65mm 7.6mm;
+    }
+    .worksheet-mode-diagnostic .ang-card-layout,
+    .worksheet-mode-remedial .ang-card-layout {
+      grid-template-columns: 74mm minmax(0, 1fr);
+      column-gap: 2mm;
+      row-gap: 0.35mm;
+    }
+    .worksheet-mode-diagnostic .ang-svg,
+    .worksheet-mode-remedial .ang-svg {
+      max-height: 100%;
+      height: 100%;
+      width: auto;
+      max-width: 100%;
+    }
+    .worksheet-mode-diagnostic .q-prompt,
+    .worksheet-mode-remedial .q-prompt {
+      font-size: 7.3pt;
+      line-height: 1.12;
+    }
+    .worksheet-mode-diagnostic .ang-row,
+    .worksheet-mode-remedial .ang-row {
+      min-height: 5.2mm;
+      font-size: 7pt;
+    }
+    .worksheet-mode-diagnostic .ang-slot,
+    .worksheet-mode-remedial .ang-slot {
+      min-height: 4.8mm;
+      font-size: 7pt;
+    }
+    .worksheet-mode-diagnostic .ang-type-checks,
+    .worksheet-mode-remedial .ang-type-checks {
+      font-size: 6.8pt;
+      min-height: 4.6mm;
+      gap: 0.6mm 1.4mm;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-summary {
+      padding: 1mm 2mm;
+      font-size: 7.2pt;
+      line-height: 1.16;
+      margin-top: .5mm;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-summary-grid {
+      margin-top: .5mm;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-remedial-actions {
+      margin-top: 3px !important;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .worksheet-mode-remedial .worksheet-mode-guide,
+    .worksheet-mode-remedial .worksheet-mode-sample {
+      padding: .9mm 2mm;
+      font-size: 7.2pt;
+      line-height: 1.16;
+      margin-top: .5mm;
+    }
+    .worksheet-mode-differentiated .ang-svg,
+    .worksheet-mode-exit .ang-svg {
+      max-height: 100%;
+      width: auto;
+      max-width: 100%;
+    }
+
+    /* Footer & Parent Slip */
+    .parent-slip {
+      border-top: 1.8px dashed var(--ang-navy);
+      margin-top: auto;
+      padding-top: 1mm;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.5pt;
+      color: var(--ang-line);
+    }
+    .parent-slip .cut-label { font-weight: 800; color: var(--ang-navy); }
+    .parent-slip .teacher-label {
+      font-weight: 700;
+      color: var(--ang-navy);
+      background: var(--ang-accent-soft);
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--ang-border);
+    }
+    .sheet-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--ang-muted);
+      font-size: 7.1pt;
+      margin-top: .25mm;
+    }
+    .sheet-foot-teacher { font-weight: 700; color: var(--ang-navy); }
+
+    /* Booklet Cover Sheet */
+    .cover-sheet {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 4px double var(--ang-navy);
+      padding: 12mm;
+    }
+    .cover-logo-img {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      margin-bottom: 4mm;
+    }
+    .cover-title { font-size: 23pt; font-weight: 800; color: var(--ang-navy); margin: 0 0 2mm; }
+    .cover-sub { font-size: 13pt; font-weight: 700; color: var(--ang-accent-dark); margin-bottom: 8mm; }
+    .cover-box {
+      border: 2px solid var(--ang-border-strong);
+      background: var(--ang-accent-soft);
+      border-radius: 12px;
+      padding: 6mm;
+      width: 82%;
+      margin-bottom: 8mm;
+    }
+    .cover-fields {
+      text-align: left;
+      font-size: 11pt;
+      font-weight: 700;
+      margin-top: 3mm;
+      display: grid;
+      gap: 3mm;
+    }
+    .cover-blank {
+      display: inline-block;
+      border-bottom: 1.2px solid var(--ang-line);
+      height: 5mm;
+      min-width: 96mm;
+    }
+    .cover-blank.short { min-width: 30mm; }
+    .stamp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4mm;
+      width: 100%;
+      margin-top: 6mm;
+    }
+    .stamp-card {
+      border: 1.5px dashed var(--ang-navy);
+      border-radius: 8px;
+      padding: 4mm;
+      min-height: 22mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: var(--ang-navy);
+      background: var(--ang-paper);
+    }
+    .cover-foot {
+      position: absolute;
+      bottom: 8mm;
+      right: 8mm;
+    }
+
+    @media (max-width: 980px) {
+      .toolbar { align-items: flex-start; }
+      .toolbar h1 { flex-basis: 100%; }
+      .pages { padding: 6px; }
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: var(--ang-paper); }
+      .toolbar { display: none !important; }
+      .pages { padding: 0; overflow: visible; }
+      .sheet {
+        margin: 0;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        max-height: 297mm;
+        padding: 4.8mm 6mm;
+      }
+      .q { min-height: 0; }
+      .q.reveal-current { outline: none; }
+      .worksheet-mode-remedial-actions { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <h1>📐 ใบงานมุมและโพรแทรกเตอร์ ป.4</h1>
+    <div class="toolbar-ctrls">
+      <select class="t-select" id="selStyle" aria-label="รูปแบบใบงาน">
+        <option value="standard" selected>รูปแบบ: มาตรฐาน</option>
+        <option value="progressive">รูปแบบ: บันไดระดับ</option>
+        <option value="booklet">รูปแบบ: รวมเล่ม</option>
+      </select>
+      <select class="t-select" id="selPageCount" aria-label="จำนวนหน้า">
+        <option value="1" selected>1 หน้า</option>
+        <option value="2">2 หน้า</option>
+        <option value="3">3 หน้า</option>
+        <option value="5">5 หน้า</option>
+      </select>
+      <select class="t-select" id="selTopic" aria-label="ทักษะที่ฝึก">
+        <option value="mixed" selected>ทักษะ: ผสมทุกทักษะ (ชื่อมุม · โพรแทรกเตอร์ · วัดและสร้างมุม)</option>
+        <option value="name_classify">ทักษะ: ชื่อมุม ส่วนประกอบ &amp; จำแนกชนิด</option>
+        <option value="read_protractor">ทักษะ: อ่านขนาดมุมจากโพรแทรกเตอร์</option>
+        <option value="measure_draw">ทักษะ: วัดมุมด้วยไม้โปร &amp; สร้างมุม</option>
+      </select>
+      <select class="t-select" id="selCount" data-standard-count="6" aria-label="จำนวนข้อต่อหน้า">
+        <option value="6" selected>6 ข้อ/หน้า (2×3)</option>
+        <option value="5">5 ข้อ/หน้า (1×5 รูปใหญ่สำหรับวางไม้โพรแทรกเตอร์จริง)</option>
+      </select>
+      <input class="t-input" id="inpSchool" value="โรงเรียนบ้านคำไผ่" aria-label="ชื่อโรงเรียน" />
+      <select class="t-select" id="selTeacher" aria-label="ครูผู้สอน">
+        <option value="">-- เลือกครูผู้สอน --</option>
+      </select>
+      <button class="btn primary" id="btnRandom" type="button">🎲 สุ่มชุดใหม่</button>
+      <span class="btn accent" id="answerStepLabel" aria-live="polite">เฉลย: ปิด</span>
+      <button class="btn" id="btnAnswerPrev" type="button">◀ ข้อก่อน</button>
+      <button class="btn" id="btnAnswerNext" type="button">▶ เฉลยข้อถัดไป</button>
+      <button class="btn" id="btnAnswers" type="button">👁 ทั้งหมด</button>
+      <button class="btn green" id="btnPrint" type="button">🖨 พิมพ์ A4</button>
+    </div>
+  </header>
+
+  <main class="pages" id="pages"></main>
+
+  <script src="/games/worksheet-runtime.js?v=2.0.0"></script>
+  <script src="/games/qrcode-generator.min.js?v=1.196.0"></script>
+  <script src="/games/kampai-qr.js?v=1.196.0"></script>
+  <script>
+    const WORKSHEET_KEY = 'math/angle';
+    const SET_TITLE_PREFIX = 'ใบงานมุมและโพรแทรกเตอร์ ป.4';
+    const SCHOOL_LOGO_URL = 'https://lkpqssbqxxpasidfqhpb.supabase.co/storage/v1/object/public/school-images/logo/1778157862905_c2swwm.webp';
+    const MEDIA_PATH = '/games/math/angle-media.html';
+
+    const TOPIC_LABELS = {
+      mixed: 'ผสมทุกทักษะ (ชื่อมุม · โพรแทรกเตอร์ · วัดและสร้างมุม)',
+      name_classify: 'ชื่อมุม ส่วนประกอบ & จำแนกชนิด',
+      read_protractor: 'อ่านขนาดมุมจากโพรแทรกเตอร์',
+      measure_draw: 'วัดมุมด้วยไม้โปร & สร้างมุม',
+    };
+
+    const POINT_TRIPLES = [
+      ['ก', 'ข', 'ค'],
+      ['จ', 'ฉ', 'ช'],
+      ['ด', 'ต', 'ถ'],
+      ['ท', 'ธ', 'น'],
+      ['บ', 'ป', 'พ'],
+      ['ผ', 'ฝ', 'พ'],
+      ['ม', 'ย', 'ร'],
+      ['ร', 'ล', 'ว'],
+      ['ล', 'ว', 'ส'],
+      ['ส', 'ห', 'อ'],
+      ['A', 'B', 'C'],
+      ['D', 'E', 'F'],
+      ['K', 'L', 'M'],
+      ['M', 'N', 'O'],
+      ['P', 'Q', 'R'],
+      ['X', 'Y', 'Z'],
+    ];
+
+    const CLASSIFY_BUCKETS = [
+      { type: 'มุมแหลม', degs: [25, 30, 35, 40, 45, 50, 55, 60, 65, 70], baseAngles: [0, 15, 25, -20, 35, 140, -15] },
+      { type: 'มุมฉาก', degs: [90], baseAngles: [0, 15, 25, 35, 45, -15, -25, 180] },
+      { type: 'มุมป้าน', degs: [110, 115, 120, 125, 130, 135, 140, 145, 150, 155], baseAngles: [0, 10, 20, -15, -25, 30] },
+      { type: 'มุมตรง', degs: [180], baseAngles: [0, 15, 25, -15, -20, 30] },
+      { type: 'มุมกลับ', degs: [215, 225, 235, 240, 250, 260, 270, 285, 300, 315], baseAngles: [0, 15, -15, 25, 35] },
+    ];
+
+    const PROTRACTOR_DEGS = [
+      15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85,
+      90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160, 165,
+    ];
+
+    const MEASURE_DRAW_DEGS = [
+      20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80,
+      90, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160,
+    ];
+
+    const MIXED_SEQUENCE = [
+      { topic: 'name_classify' },
+      { topic: 'read_protractor' },
+      { topic: 'measure_draw', subType: 'measure' },
+      { topic: 'measure_draw', subType: 'draw' },
+      { topic: 'name_classify' },
+      { topic: 'read_protractor' },
+    ];
+
+    const ALL_FIVE_TYPES = [
+      { short: 'แหลม', full: 'มุมแหลม' },
+      { short: 'ฉาก', full: 'มุมฉาก' },
+      { short: 'ป้าน', full: 'มุมป้าน' },
+      { short: 'ตรง', full: 'มุมตรง' },
+      { short: 'กลับ', full: 'มุมกลับ' },
+    ];
+
+    const THREE_BASIC_TYPES = [
+      { short: 'แหลม', full: 'มุมแหลม' },
+      { short: 'ฉาก', full: 'มุมฉาก' },
+      { short: 'ป้าน', full: 'มุมป้าน' },
+    ];
+
+    let renderSeed = Date.now();
+    let rng = null;
+    let setsUi = null;
+    let revealCount = 0;
+    let freshOpenSeed = true;
+    const usedProblems = new Set();
+
+    function ensureRng() {
+      rng = window.KampaiWorksheetSets ? window.KampaiWorksheetSets.createRng(renderSeed) : null;
+    }
+
+    function makeRandInt(customRng) {
+      if (customRng && typeof customRng.randomInt === 'function') {
+        return (a, b) => customRng.randomInt(a, b);
+      }
+      if (typeof customRng === 'function') {
+        return (a, b) => a + Math.floor(customRng() * (b - a + 1));
+      }
+      return (a, b) => (rng ? rng.randomInt(a, b) : a + Math.floor(Math.random() * (b - a + 1)));
+    }
+
+    function pick(arr, randInt) {
+      return arr[randInt(0, arr.length - 1)];
+    }
+
+    const esc = (value) => String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+
+    function ansWrap(innerHtml) {
+      return '<span class="ang-ans">' + innerHtml + '</span>';
+    }
+
+    function fmtNum(n) {
+      return Number(n).toFixed(2);
+    }
+
+    /* ── Pure Geometry Engine ── */
+    function classifyAngle(deg) {
+      const value = Number(deg);
+      if (!Number.isFinite(value) || value <= 0 || value >= 360) {
+        throw new RangeError('ขนาดมุมต้องอยู่ระหว่าง 0° ถึง 360°: ' + deg);
+      }
+      if (value < 90) return 'มุมแหลม';
+      if (value === 90) return 'มุมฉาก';
+      if (value < 180) return 'มุมป้าน';
+      if (value === 180) return 'มุมตรง';
+      return 'มุมกลับ';
+    }
+
+    function angleRayPoint(cx, cy, r, deg) {
+      const rad = (-deg * Math.PI) / 180;
+      const rawCos = Math.cos(rad);
+      const rawSin = Math.sin(rad);
+      const cos = Math.abs(rawCos) < 1e-12 ? 0 : rawCos;
+      const sin = Math.abs(rawSin) < 1e-12 ? 0 : rawSin;
+      return {
+        x: cx + r * cos,
+        y: cy + r * sin,
+      };
+    }
+
+    function arrowPolygonPoints(tip, angleDeg, len, halfW) {
+      const rad = (-angleDeg * Math.PI) / 180;
+      const dx = Math.cos(rad);
+      const dy = Math.sin(rad);
+      const px = -dy;
+      const py = dx;
+      const bx = tip.x - dx * len;
+      const by = tip.y - dy * len;
+      return (
+        fmtNum(tip.x) + ',' + fmtNum(tip.y) + ' ' +
+        fmtNum(bx + px * halfW) + ',' + fmtNum(by + py * halfW) + ' ' +
+        fmtNum(bx - px * halfW) + ',' + fmtNum(by - py * halfW)
+      );
+    }
+
+    function sectorAndArcPaths(cx, cy, rArc, baseAngle, deg) {
+      const start = angleRayPoint(cx, cy, rArc, baseAngle);
+      const end = angleRayPoint(cx, cy, rArc, baseAngle + deg);
+      const largeArc = deg > 180 ? 1 : 0;
+      const arcPath =
+        'M ' + fmtNum(start.x) + ' ' + fmtNum(start.y) +
+        ' A ' + fmtNum(rArc) + ' ' + fmtNum(rArc) + ' 0 ' + largeArc + ' 0 ' +
+        fmtNum(end.x) + ' ' + fmtNum(end.y);
+      const sectorPath =
+        'M ' + fmtNum(cx) + ' ' + fmtNum(cy) +
+        ' L ' + fmtNum(start.x) + ' ' + fmtNum(start.y) +
+        ' A ' + fmtNum(rArc) + ' ' + fmtNum(rArc) + ' 0 ' + largeArc + ' 0 ' +
+        fmtNum(end.x) + ' ' + fmtNum(end.y) + ' Z';
+      return { arcPath, sectorPath };
+    }
+
+    function rightAngleSquarePath(cx, cy, size, baseAngle) {
+      const u1 = angleRayPoint(0, 0, size, baseAngle);
+      const u2 = angleRayPoint(0, 0, size, baseAngle + 90);
+      return (
+        'M ' + fmtNum(cx + u1.x) + ' ' + fmtNum(cy + u1.y) +
+        ' L ' + fmtNum(cx + u1.x + u2.x) + ' ' + fmtNum(cy + u1.y + u2.y) +
+        ' L ' + fmtNum(cx + u2.x) + ' ' + fmtNum(cy + u2.y)
+      );
+    }
+
+    /* ── Inline SVG Renderers (Monochrome-Safe, Strict Zero-Spoiler) ── */
+    function renderClassifySvg(opts) {
+      const deg = Number(opts.deg);
+      const baseAngle = Number(opts.baseAngle || 0);
+      const pts = opts.points || ['ก', 'ข', 'ค'];
+      const p1 = pts[0];
+      const p2 = pts[1];
+      const p3 = pts[2];
+      const W = 220;
+      const H = 112;
+      const rArc = deg > 180 ? 21 : 19;
+
+      // Auto-center & fit within W x H so rotated and reflex angles never clip
+      let r = 49;
+      const computeBounds = (rayLen) => {
+        const samples = [
+          { x: 0, y: 0 },
+          angleRayPoint(0, 0, rayLen, baseAngle),
+          angleRayPoint(0, 0, rayLen, baseAngle + deg),
+          angleRayPoint(0, 0, rayLen + 11, baseAngle),
+          angleRayPoint(0, 0, rayLen + 11, baseAngle + deg),
+          angleRayPoint(0, 0, 15, baseAngle + deg / 2 + 180),
+        ];
+        const steps = Math.max(4, Math.ceil(deg / 30));
+        for (let s = 0; s <= steps; s++) {
+          samples.push(angleRayPoint(0, 0, rArc + 4, baseAngle + (deg * s) / steps));
+        }
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const pt of samples) {
+          if (pt.x < minX) minX = pt.x;
+          if (pt.x > maxX) maxX = pt.x;
+          if (pt.y < minY) minY = pt.y;
+          if (pt.y > maxY) maxY = pt.y;
+        }
+        return { minX, maxX, minY, maxY };
+      };
+
+      let b = computeBounds(r);
+      const spanY = b.maxY - b.minY;
+      const spanX = b.maxX - b.minX;
+      if (spanY > H - 16 || spanX > W - 24) {
+        const scale = Math.min((H - 16) / spanY, (W - 24) / spanX);
+        r = Math.max(30, Math.floor(r * scale));
+        b = computeBounds(r);
+      }
+
+      const cx = W / 2 - (b.minX + b.maxX) / 2;
+      const cy = H / 2 - (b.minY + b.maxY) / 2;
+      const tip1 = angleRayPoint(cx, cy, r, baseAngle);
+      const tip3 = angleRayPoint(cx, cy, r, baseAngle + deg);
+      const lbl1 = angleRayPoint(cx, cy, r + 10.5, baseAngle);
+      const lbl3 = angleRayPoint(cx, cy, r + 10.5, baseAngle + deg);
+      const lblVertex = angleRayPoint(cx, cy, 14.5, baseAngle + deg / 2 + 180);
+      const { arcPath, sectorPath } = sectorAndArcPaths(cx, cy, rArc, baseAngle, deg);
+      const ansPos = angleRayPoint(cx, cy, rArc + 13, baseAngle + deg / 2);
+
+      const rightSqHtml = deg === 90
+        ? '<path class="ang-right-sq" d="' + rightAngleSquarePath(cx, cy, 12, baseAngle) + '" />'
+        : '';
+
+      return (
+        '<svg class="ang-svg ang-classify-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="แผนภาพมุม ' + esc(p1 + p2 + p3) + '">' +
+          '<path class="ang-arc-fill" d="' + sectorPath + '" />' +
+          '<path class="ang-arc" d="' + arcPath + '" />' +
+          '<line class="ang-ray" x1="' + fmtNum(cx) + '" y1="' + fmtNum(cy) + '" x2="' + fmtNum(tip1.x) + '" y2="' + fmtNum(tip1.y) + '" />' +
+          '<polygon class="ang-arrow" points="' + arrowPolygonPoints(tip1, baseAngle, 8, 3.2) + '" />' +
+          '<line class="ang-ray" x1="' + fmtNum(cx) + '" y1="' + fmtNum(cy) + '" x2="' + fmtNum(tip3.x) + '" y2="' + fmtNum(tip3.y) + '" />' +
+          '<polygon class="ang-arrow" points="' + arrowPolygonPoints(tip3, baseAngle + deg, 8, 3.2) + '" />' +
+          '<circle class="ang-vertex" cx="' + fmtNum(cx) + '" cy="' + fmtNum(cy) + '" r="3.1" />' +
+          '<text class="ang-label" x="' + fmtNum(lbl1.x) + '" y="' + fmtNum(lbl1.y) + '">' + esc(p1) + '</text>' +
+          '<text class="ang-label" x="' + fmtNum(lblVertex.x) + '" y="' + fmtNum(lblVertex.y) + '">' + esc(p2) + '</text>' +
+          '<text class="ang-label" x="' + fmtNum(lbl3.x) + '" y="' + fmtNum(lbl3.y) + '">' + esc(p3) + '</text>' +
+          '<g class="ang-ans">' +
+            rightSqHtml +
+            '<text class="ang-deg-ans" x="' + fmtNum(ansPos.x) + '" y="' + fmtNum(ansPos.y) + '">' + deg + '°</text>' +
+          '</g>' +
+        '</svg>'
+      );
+    }
+
+    function renderPhysicalMeasureDrawSvg(opts) {
+      const deg = Number(opts.deg);
+      const isDraw = opts.subType === 'draw' || opts.mode === 'draw';
+      const pts = opts.points || ['ก', 'ข', 'ค'];
+      const p1 = pts[0];
+      const p2 = pts[1];
+      const p3 = pts[2];
+      const rayMm = Math.max(35, Number(opts.rayMm) || 36);
+      // 1 SVG user unit = 1 mm on printed A4 page
+      const W = 84;
+      const H = 42.5;
+      const cx = 42;
+      const cy = 37.5;
+
+      const baseTip = angleRayPoint(cx, cy, rayMm, 0);
+      const targetTip = angleRayPoint(cx, cy, rayMm, deg);
+      const { arcPath, sectorPath } = sectorAndArcPaths(cx, cy, 8.2, 0, deg);
+      const ansPos = angleRayPoint(cx, cy, 14.5, deg / 2);
+
+      // Keep endpoint label inside [2, W-2] x [3, H-2] even at 90°
+      let targetLbl;
+      if (deg >= 65 && deg <= 115) {
+        const sideOffset = deg <= 90 ? 4.4 : -4.4;
+        targetLbl = { x: targetTip.x + sideOffset, y: Math.max(4.5, targetTip.y + 2.8) };
+      } else {
+        targetLbl = angleRayPoint(cx, cy, Math.min(rayMm + 3.2, 39), deg);
+        targetLbl.x = Math.max(3.2, Math.min(W - 3.2, targetLbl.x));
+        targetLbl.y = Math.max(3.8, Math.min(H - 3.2, targetLbl.y));
+      }
+
+      const baseRayHtml =
+        '<line class="ang-ray-mm" x1="' + fmtNum(cx) + '" y1="' + fmtNum(cy) + '" x2="' + fmtNum(baseTip.x) + '" y2="' + fmtNum(baseTip.y) + '" />' +
+        '<polygon class="ang-arrow" points="' + arrowPolygonPoints(baseTip, 0, 2.5, 1.05) + '" />' +
+        '<circle class="ang-vertex" cx="' + fmtNum(cx) + '" cy="' + fmtNum(cy) + '" r="0.9" />' +
+        '<text class="ang-label-mm" x="' + fmtNum(cx) + '" y="' + fmtNum(cy + 3.4) + '">' + esc(p2) + '</text>' +
+        '<text class="ang-label-mm" x="' + fmtNum(Math.min(W - 2.4, baseTip.x + 2.5)) + '" y="' + fmtNum(cy - 1.2) + '">' + esc(p3) + '</text>';
+
+      if (isDraw) {
+        return (
+          '<svg class="ang-svg ang-draw-svg" viewBox="0 0 ' + W + ' ' + H + '" data-ray-mm="' + rayMm + '" role="img" aria-label="พื้นที่สร้างมุม ' + esc(p1 + p2 + p3) + '">' +
+            '<rect class="ang-frame" x="0.6" y="0.6" width="' + fmtNum(W - 1.2) + '" height="' + fmtNum(H - 1.2) + '" rx="1.6" />' +
+            baseRayHtml +
+            '<g class="ang-ans">' +
+              '<path class="ang-draw-ans-arc" d="' + arcPath + '" />' +
+              '<line class="ang-draw-ans-ray" x1="' + fmtNum(cx) + '" y1="' + fmtNum(cy) + '" x2="' + fmtNum(targetTip.x) + '" y2="' + fmtNum(targetTip.y) + '" />' +
+              '<polygon class="ang-draw-ans-arrow" points="' + arrowPolygonPoints(targetTip, deg, 2.5, 1.05) + '" />' +
+              '<text class="ang-draw-ans-lbl" x="' + fmtNum(targetLbl.x) + '" y="' + fmtNum(targetLbl.y) + '">' + esc(p1) + '</text>' +
+              '<text class="ang-deg-ans-mm" x="' + fmtNum(ansPos.x) + '" y="' + fmtNum(ansPos.y) + '">' + deg + '°</text>' +
+            '</g>' +
+          '</svg>'
+        );
+      }
+
+      const rightSqHtml = deg === 90
+        ? '<path class="ang-right-sq-mm" d="' + rightAngleSquarePath(cx, cy, 3.8, 0) + '" />'
+        : '';
+
+      return (
+        '<svg class="ang-svg ang-measure-svg" viewBox="0 0 ' + W + ' ' + H + '" data-ray-mm="' + rayMm + '" role="img" aria-label="แผนภาพวัดมุมจริง ' + esc(p1 + p2 + p3) + '">' +
+          '<path class="ang-arc-fill" d="' + sectorPath + '" />' +
+          '<path class="ang-arc-mm" d="' + arcPath + '" />' +
+          baseRayHtml +
+          '<line class="ang-ray-mm" x1="' + fmtNum(cx) + '" y1="' + fmtNum(cy) + '" x2="' + fmtNum(targetTip.x) + '" y2="' + fmtNum(targetTip.y) + '" />' +
+          '<polygon class="ang-arrow" points="' + arrowPolygonPoints(targetTip, deg, 2.5, 1.05) + '" />' +
+          '<text class="ang-label-mm" x="' + fmtNum(targetLbl.x) + '" y="' + fmtNum(targetLbl.y) + '">' + esc(p1) + '</text>' +
+          '<g class="ang-ans">' +
+            rightSqHtml +
+            '<text class="ang-deg-ans-mm" x="' + fmtNum(ansPos.x) + '" y="' + fmtNum(ansPos.y) + '">' + deg + '°</text>' +
+          '</g>' +
+        '</svg>'
+      );
+    }
+
+    function renderAngleSvg(opts) {
+      const cfg = opts || {};
+      if (cfg.subType === 'measure' || cfg.subType === 'draw' || cfg.mode === 'measure' || cfg.mode === 'draw') {
+        return renderPhysicalMeasureDrawSvg(cfg);
+      }
+      return renderClassifySvg(cfg);
+    }
+
+    function renderProtractorSvg(opts) {
+      const cfg = opts || {};
+      const deg = Number(cfg.deg);
+      const pts = cfg.points || ['ก', 'ข', 'ค'];
+      const p1 = pts[0];
+      const p2 = pts[1];
+      const p3 = pts[2];
+      const W = 240;
+      const H = 132;
+      const cx = 120;
+      const cy = 114;
+      const rOut = 93;
+      const rIn = 62;
+      const rLabel = 104.5;
+
+      const bodyPath =
+        'M ' + fmtNum(cx + rOut) + ' ' + fmtNum(cy) +
+        ' A ' + rOut + ' ' + rOut + ' 0 0 0 ' + fmtNum(cx - rOut) + ' ' + fmtNum(cy) +
+        ' L ' + fmtNum(cx - rIn) + ' ' + fmtNum(cy) +
+        ' A ' + rIn + ' ' + rIn + ' 0 0 1 ' + fmtNum(cx + rIn) + ' ' + fmtNum(cy) + ' Z';
+
+      let ticksHtml = '';
+      let labelsHtml = '';
+      for (let d = 0; d <= 180; d += 5) {
+        const isMajor = d % 10 === 0;
+        const is90 = d === 90;
+        const rStart = is90 ? rOut - 13 : (isMajor ? rOut - 10 : rOut - 5.8);
+        const pStart = angleRayPoint(cx, cy, rStart, d);
+        const pEnd = angleRayPoint(cx, cy, rOut, d);
+        ticksHtml +=
+          '<line class="pt-tick ' + (isMajor ? 'pt-tick-10' : 'pt-tick-5') + '" ' +
+          'x1="' + fmtNum(pStart.x) + '" y1="' + fmtNum(pStart.y) + '" ' +
+          'x2="' + fmtNum(pEnd.x) + '" y2="' + fmtNum(pEnd.y) + '" />';
+        if (d % 20 === 0) {
+          const lp = angleRayPoint(cx, cy, rLabel, d);
+          labelsHtml += '<text class="pt-label" x="' + fmtNum(lp.x) + '" y="' + fmtNum(lp.y) + '">' + d + '</text>';
+        }
+      }
+
+      const { sectorPath } = sectorAndArcPaths(cx, cy, 42, 0, deg);
+      const baseTip = angleRayPoint(cx, cy, rOut - 1, 0);
+      const targetTip = angleRayPoint(cx, cy, rOut - 1, deg);
+      const p1Angle = deg <= 90 ? deg + 13 : deg - 13;
+      const p1Pos = angleRayPoint(cx, cy, 50, p1Angle);
+      const ansPos = angleRayPoint(cx, cy, 30, deg / 2);
+
+      return (
+        '<svg class="ang-svg ang-protractor-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="ไม้โพรแทรกเตอร์แสดงมุม ' + esc(p1 + p2 + p3) + '">' +
+          '<path class="pt-body" d="' + bodyPath + '" />' +
+          '<line class="pt-baseline" x1="' + fmtNum(cx - rOut - 4) + '" y1="' + fmtNum(cy) + '" x2="' + fmtNum(cx + rOut + 4) + '" y2="' + fmtNum(cy) + '" />' +
+          '<line class="pt-guide-90" x1="' + fmtNum(cx) + '" y1="' + fmtNum(cy) + '" x2="' + fmtNum(cx) + '" y2="' + fmtNum(cy - rIn) + '" />' +
+          ticksHtml +
+          labelsHtml +
+          '<path class="ang-arc-fill" d="' + sectorPath + '" />' +
+          '<line class="pt-ray" x1="' + fmtNum(cx) + '" y1="' + fmtNum(cy) + '" x2="' + fmtNum(baseTip.x) + '" y2="' + fmtNum(baseTip.y) + '" />' +
+          '<polygon class="ang-arrow" points="' + arrowPolygonPoints(baseTip, 0, 7.5, 3.1) + '" />' +
+          '<line class="pt-ray" x1="' + fmtNum(cx) + '" y1="' + fmtNum(cy) + '" x2="' + fmtNum(targetTip.x) + '" y2="' + fmtNum(targetTip.y) + '" />' +
+          '<polygon class="ang-arrow" points="' + arrowPolygonPoints(targetTip, deg, 7.5, 3.1) + '" />' +
+          '<circle class="ang-vertex" cx="' + fmtNum(cx) + '" cy="' + fmtNum(cy) + '" r="3.4" />' +
+          '<text class="pt-pt-label" x="' + fmtNum(p1Pos.x) + '" y="' + fmtNum(p1Pos.y) + '">' + esc(p1) + '</text>' +
+          '<text class="pt-pt-label" x="' + fmtNum(cx) + '" y="' + fmtNum(cy + 11.5) + '">' + esc(p2) + '</text>' +
+          '<text class="pt-pt-label" x="' + fmtNum(cx + 48) + '" y="' + fmtNum(cy + 11.5) + '">' + esc(p3) + '</text>' +
+          '<g class="ang-ans">' +
+            '<text class="ang-deg-ans" x="' + fmtNum(ansPos.x) + '" y="' + fmtNum(ansPos.y) + '">' + deg + '°</text>' +
+          '</g>' +
+        '</svg>'
+      );
+    }
+
+    /* ── Procedural Problem Generator ── */
+    function normalizeTopic(topic) {
+      if (topic === 'classify') return 'name_classify';
+      if (topic === 'measure') return 'read_protractor';
+      if (topic === 'apply') return 'measure_draw';
+      if (Object.prototype.hasOwnProperty.call(TOPIC_LABELS, topic)) return topic;
+      return 'mixed';
+    }
+
+    function pickUniquePoints(randInt, index) {
+      const idx = (randInt(0, POINT_TRIPLES.length - 1) + (index || 0)) % POINT_TRIPLES.length;
+      return POINT_TRIPLES[idx].slice();
+    }
+
+    function buildNameClassifyProblem(randInt, usedKeys, index) {
+      const bucket = CLASSIFY_BUCKETS[(index || 0) % CLASSIFY_BUCKETS.length];
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const deg = pick(bucket.degs, randInt);
+        const baseAngle = pick(bucket.baseAngles, randInt);
+        const points = pickUniquePoints(randInt, (index || 0) + attempt);
+        const key = 'nc:' + deg + ':' + baseAngle + ':' + points.join('');
+        if (usedKeys && usedKeys.has(key) && attempt < 55) continue;
+        if (usedKeys) usedKeys.add(key);
+        const [p1, p2, p3] = points;
+        return {
+          topic: 'name_classify',
+          subType: 'name_classify',
+          deg,
+          angleType: classifyAngle(deg),
+          baseAngle,
+          points,
+          symbol: '∠' + p1 + p2 + p3,
+          vertex: p2,
+          arms: ['รังสี ' + p2 + p1, 'รังสี ' + p2 + p3],
+          armsText: p2 + p1 + ', ' + p2 + p3,
+          difficulty: deg > 180 ? 3 : (deg === 90 || deg === 180 ? 2 : 1),
+          key,
+        };
+      }
+      const fallbackPts = ['ก', 'ข', 'ค'];
+      return {
+        topic: 'name_classify',
+        subType: 'name_classify',
+        deg: 45,
+        angleType: 'มุมแหลม',
+        baseAngle: 15,
+        points: fallbackPts,
+        symbol: '∠กขค',
+        vertex: 'ข',
+        arms: ['รังสี ขก', 'รังสี ขค'],
+        armsText: 'ขก, ขค',
+        difficulty: 1,
+        key: 'nc:fallback:' + index,
+      };
+    }
+
+    function buildReadProtractorProblem(randInt, usedKeys, index) {
+      // Encourage variety across acute, right, obtuse and 5°-ending vs 10°-ending degrees
+      const bands = [
+        PROTRACTOR_DEGS.filter((d) => d < 90 && d % 10 === 5),
+        PROTRACTOR_DEGS.filter((d) => d > 90 && d % 10 === 0),
+        PROTRACTOR_DEGS.filter((d) => d < 90 && d % 10 === 0),
+        PROTRACTOR_DEGS.filter((d) => d > 90 && d % 10 === 5),
+        [90, 45, 135, 65, 115],
+      ];
+      const pool = bands[(index || 0) % bands.length];
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const deg = attempt < 30 ? pick(pool, randInt) : pick(PROTRACTOR_DEGS, randInt);
+        const points = pickUniquePoints(randInt, (index || 0) + attempt);
+        const key = 'rp:' + deg + ':' + points.join('');
+        const degUsed = usedKeys && attempt < 25 && Array.from(usedKeys).some((k) => k.startsWith('rp:' + deg + ':'));
+        if (usedKeys && (usedKeys.has(key) || degUsed)) continue;
+        if (usedKeys) usedKeys.add(key);
+        const [p1, p2, p3] = points;
+        return {
+          topic: 'read_protractor',
+          subType: 'read_protractor',
+          deg,
+          angleType: classifyAngle(deg),
+          baseAngle: 0,
+          points,
+          symbol: '∠' + p1 + p2 + p3,
+          vertex: p2,
+          arms: ['รังสี ' + p2 + p1, 'รังสี ' + p2 + p3],
+          difficulty: deg % 10 === 5 ? 2 : 1,
+          key,
+        };
+      }
+      return {
+        topic: 'read_protractor',
+        subType: 'read_protractor',
+        deg: 65,
+        angleType: 'มุมแหลม',
+        baseAngle: 0,
+        points: ['ก', 'ข', 'ค'],
+        symbol: '∠กขค',
+        vertex: 'ข',
+        arms: ['รังสี ขก', 'รังสี ขค'],
+        difficulty: 2,
+        key: 'rp:fallback:' + index,
+      };
+    }
+
+    function buildMeasureDrawProblem(randInt, usedKeys, index, forcedSubType) {
+      const subType = forcedSubType === 'measure' || forcedSubType === 'draw'
+        ? forcedSubType
+        : ((index || 0) % 2 === 0 ? 'measure' : 'draw');
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const deg = pick(MEASURE_DRAW_DEGS, randInt);
+        const points = pickUniquePoints(randInt, (index || 0) + attempt);
+        const key = 'md:' + subType + ':' + deg + ':' + points.join('');
+        const degUsed = usedKeys && attempt < 25 && Array.from(usedKeys).some((k) => k.startsWith('md:' + subType + ':' + deg + ':'));
+        if (usedKeys && (usedKeys.has(key) || degUsed)) continue;
+        if (usedKeys) usedKeys.add(key);
+        const [p1, p2, p3] = points;
+        return {
+          topic: 'measure_draw',
+          subType,
+          deg,
+          angleType: classifyAngle(deg),
+          baseAngle: 0,
+          rayMm: 36,
+          points,
+          symbol: '∠' + p1 + p2 + p3,
+          vertex: p2,
+          arms: ['รังสี ' + p2 + p1, 'รังสี ' + p2 + p3],
+          difficulty: subType === 'draw' ? 3 : 2,
+          key,
+        };
+      }
+      return {
+        topic: 'measure_draw',
+        subType,
+        deg: 55,
+        angleType: 'มุมแหลม',
+        baseAngle: 0,
+        rayMm: 36,
+        points: ['ก', 'ข', 'ค'],
+        symbol: '∠กขค',
+        vertex: 'ข',
+        arms: ['รังสี ขก', 'รังสี ขค'],
+        difficulty: 2,
+        key: 'md:fallback:' + subType + ':' + index,
+      };
+    }
+
+    function generateAngleProblem(topic, opts = {}) {
+      const randInt = makeRandInt(opts.rng);
+      const usedKeys = opts.usedKeys || null;
+      const index = Number.isFinite(opts.index) ? opts.index : 0;
+      const norm = normalizeTopic(topic);
+
+      if (norm === 'name_classify') {
+        return buildNameClassifyProblem(randInt, usedKeys, index);
+      }
+      if (norm === 'read_protractor') {
+        return buildReadProtractorProblem(randInt, usedKeys, index);
+      }
+      if (norm === 'measure_draw') {
+        return buildMeasureDrawProblem(randInt, usedKeys, index, opts.subType);
+      }
+      // mixed
+      const plan = MIXED_SEQUENCE[index % MIXED_SEQUENCE.length];
+      if (plan.topic === 'name_classify') {
+        return buildNameClassifyProblem(randInt, usedKeys, Math.floor(index / 2));
+      }
+      if (plan.topic === 'read_protractor') {
+        return buildReadProtractorProblem(randInt, usedKeys, index);
+      }
+      return buildMeasureDrawProblem(randInt, usedKeys, index, plan.subType);
+    }
+
+    /* ── Card Renderers ── */
+    function renderTypeCheckboxes(correctType, list) {
+      return (
+        '<div class="ang-type-checks">' +
+          '<span class="ang-lbl">ชนิดมุม:</span>' +
+          list.map((item) => {
+            const isCorrect = item.full === correctType;
+            return (
+              '<span class="ang-chk' + (isCorrect ? ' is-correct' : '') + '">' +
+                '<span class="ang-chk-box">' + (isCorrect ? ansWrap('✓') : '&nbsp;') + '</span>' +
+                esc(item.short) +
+              '</span>'
+            );
+          }).join('') +
+        '</div>'
+      );
+    }
+
+    function cardShell(problem, number, showRating, tagText, promptHtml, visualHtml, fieldsHtml) {
+      const stars = '⭐'.repeat(Math.max(1, Math.min(3, problem.difficulty || 1)));
+      return (
+        '<article class="q" data-angle-topic="' + esc(problem.topic) + '" data-angle-sub="' + esc(problem.subType) + '">' +
+          '<div class="q-num">' + number + '</div>' +
+          '<div class="ang-card-layout">' +
+            '<div class="ang-top-meta">' +
+              '<div class="q-head">' +
+                '<span class="q-tag">' + esc(tagText) + '</span>' +
+                (showRating ? '<span class="q-rating">' + stars + '</span>' : '') +
+              '</div>' +
+              '<div class="q-prompt">' + promptHtml + '</div>' +
+            '</div>' +
+            '<div class="ang-visual">' + visualHtml + '</div>' +
+            '<div class="ang-fields">' + fieldsHtml + '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    function renderNameClassifyCard(p, number, showRating) {
+      const visual = renderAngleSvg(p);
+      const fields =
+        '<div class="ang-row">' +
+          '<span class="ang-lbl">ชื่อมุม:</span>' +
+          '<span class="ang-slot wide">' + ansWrap(esc(p.symbol)) + '</span>' +
+          '<span class="ang-lbl">จุดยอดมุม:</span>' +
+          '<span class="ang-slot">' + ansWrap(esc(p.vertex)) + '</span>' +
+        '</div>' +
+        '<div class="ang-row">' +
+          '<span class="ang-lbl">แขนของมุม:</span>' +
+          '<span class="ang-slot wide">' + ansWrap(esc('รังสี ' + p.armsText)) + '</span>' +
+        '</div>' +
+        renderTypeCheckboxes(p.angleType, ALL_FIVE_TYPES);
+
+      return cardShell(
+        p,
+        number,
+        showRating,
+        'ชื่อมุมและส่วนประกอบ · ค 2.2 ป.4/1',
+        'บอกชื่อมุม จุดยอดมุม แขนของมุม และจำแนกชนิดของมุม',
+        visual,
+        fields,
+      );
+    }
+
+    function renderReadProtractorCard(p, number, showRating) {
+      const visual = renderProtractorSvg(p);
+      const fields =
+        '<div class="ang-row">' +
+          '<span class="ang-lbl">ขนาดของ ' + esc(p.symbol) + ' =</span>' +
+          '<span class="ang-slot deg-box">' + ansWrap(esc(String(p.deg))) + '</span>' +
+          '<span class="ang-unit">องศา (°)</span>' +
+        '</div>' +
+        renderTypeCheckboxes(p.angleType, THREE_BASIC_TYPES);
+
+      return cardShell(
+        p,
+        number,
+        showRating,
+        'อ่านไม้โพรแทรกเตอร์ · ค 2.1 ป.4/2',
+        'อ่านขนาดของมุม <strong>' + esc(p.symbol) + '</strong> จากไม้โพรแทรกเตอร์ แล้วจำแนกชนิด',
+        visual,
+        fields,
+      );
+    }
+
+    function renderMeasureCard(p, number, showRating) {
+      const visual = renderAngleSvg(p);
+      const fields =
+        '<div class="ang-row">' +
+          '<span class="ang-lbl">วัดขนาด ' + esc(p.symbol) + ' ได้</span>' +
+          '<span class="ang-slot deg-box">' + ansWrap(esc(String(p.deg))) + '</span>' +
+          '<span class="ang-unit">องศา (°)</span>' +
+        '</div>' +
+        renderTypeCheckboxes(p.angleType, THREE_BASIC_TYPES);
+
+      return cardShell(
+        p,
+        number,
+        showRating,
+        'วัดมุมด้วยไม้โปรจริง · ค 2.1 ป.4/2',
+        'วางไม้โพรแทรกเตอร์วัดขนาดของมุม <strong>' + esc(p.symbol) + '</strong> บนกระดาษ',
+        visual,
+        fields,
+      );
+    }
+
+    function renderDrawCard(p, number, showRating) {
+      const visual = renderAngleSvg(p);
+      const fields =
+        renderTypeCheckboxes(p.angleType, THREE_BASIC_TYPES) +
+        '<div class="ang-draw-note">' +
+          '<span>วางจุดกึ่งกลางไม้โปรที่จุด <strong>' + esc(p.vertex) + '</strong> แล้วลากรังสี ' + esc(p.vertex + p.points[0]) + '</span>' +
+          '<span class="ang-ans">เส้นประ = ' + p.deg + '°</span>' +
+        '</div>';
+
+      return cardShell(
+        p,
+        number,
+        showRating,
+        'สร้างมุมด้วยไม้โปร · ค 2.2 ป.4/1',
+        'สร้างมุม <strong>' + esc(p.symbol) + '</strong> ขนาด <strong>' + p.deg + '°</strong> จากแขนมุมที่กำหนด',
+        visual,
+        fields,
+      );
+    }
+
+    function renderQuestion(problem, number, showRating) {
+      if (problem.topic === 'name_classify') return renderNameClassifyCard(problem, number, showRating);
+      if (problem.topic === 'read_protractor') return renderReadProtractorCard(problem, number, showRating);
+      if (problem.subType === 'draw') return renderDrawCard(problem, number, showRating);
+      return renderMeasureCard(problem, number, showRating);
+    }
+
+    /* ── Sheet Chrome & Booklet Cover ── */
+    function renderParentSlip(teacher) {
+      return (
+        '<div class="parent-slip">' +
+          '<span class="cut-label">✂️ แถบส่งผู้ปกครอง</span>' +
+          (teacher ? '<span class="teacher-label">ครูผู้สอน: ' + esc(teacher) + '</span>' : '') +
+          '<span>ผลการทำแบบฝึกหัด: [ ] ผ่านเกณฑ์ [ ] ควรทบทวน</span>' +
+          '<span>ลงชื่อผู้ปกครอง: .......................................</span>' +
+        '</div>'
+      );
+    }
+
+    function renderBookletCover(school, teacher) {
+      return (
+        '<section class="sheet cover-sheet">' +
+          '<img class="cover-logo-img" src="' + SCHOOL_LOGO_URL + '" alt="ตราโรงเรียน" />' +
+          '<h1 class="cover-title">' + esc(school || 'โรงเรียนบ้านคำไผ่') + '</h1>' +
+          '<div class="cover-sub">แบบฝึกทักษะมุมและการใช้ไม้โพรแทรกเตอร์ ป.4</div>' +
+          '<div class="cover-box"><strong>ข้อมูลนักเรียน</strong>' +
+            '<div class="cover-fields">' +
+              '<div>ชื่อ–นามสกุล: <span class="cover-blank"></span></div>' +
+              '<div>เลขที่: <span class="cover-blank short"></span></div>' +
+              '<div>ครูผู้สอน: ' + esc(teacher || '....................................') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="stamp-grid">' +
+            Array.from({ length: 8 }, (_, i) => '<div class="stamp-card">ชุดที่ ' + (i + 1) + '<br>⭐ ⭐ ⭐</div>').join('') +
+          '</div>' +
+          '<footer class="sheet-foot cover-foot">กลุ่มสาระการเรียนรู้คณิตศาสตร์ · ค 2.1 ป.4/2, ค 2.2 ป.4/1</footer>' +
+        '</section>'
+      );
+    }
+
+    function buildQrDataUrl() {
+      const targetUrl = (location.origin || 'https://kampai-school.vercel.app') + MEDIA_PATH;
+      return window.KampaiQR ? window.KampaiQR.toDataUrl(targetUrl, 150) : '';
+    }
+
+    function conditionSummary(topicKey) {
+      return (
+        'ทักษะ: ' + (TOPIC_LABELS[topicKey] || TOPIC_LABELS.mixed) +
+        ' · seed ' + renderSeed
+      );
+    }
+
+    function renderSheet(page, total, count, topicKey, style, school, teacher, globalStart, qrUrl) {
+      let questionsHtml = '';
+      for (let idx = 0; idx < count; idx++) {
+        const globalIdx = globalStart + idx;
+        const problem = generateAngleProblem(topicKey, {
+          usedKeys: usedProblems,
+          index: globalIdx,
+        });
+        questionsHtml += renderQuestion(problem, idx + 1, style === 'progressive');
+      }
+
+      return (
+        '<section class="sheet">' +
+          '<header class="sheet-head">' +
+            '<div class="qr-box">' +
+              '<img class="qr-img" src="' + qrUrl + '" alt="QR สื่อเรื่องมุมและโพรแทรกเตอร์" />' +
+              '<span class="qr-label">สแกนดูสื่อบทเรียน</span>' +
+            '</div>' +
+            '<div class="sheet-title">' +
+              '<h2>📐 ใบงานมุมและโพรแทรกเตอร์ ป.4</h2>' +
+              '<span class="level">ค 2.1 ป.4/2 · ค 2.2 ป.4/1</span>' +
+            '</div>' +
+            '<div class="school-name"><img src="' + SCHOOL_LOGO_URL + '" class="school-logo-mini" alt="" /> ' + esc(school || 'โรงเรียนบ้านคำไผ่') + '</div>' +
+            '<div class="student">' +
+              '<div class="student-name"><span class="lbl">ชื่อ–นามสกุล</span><span class="blank"></span></div>' +
+              '<div class="student-no"><span class="lbl">เลขที่</span><span class="blank"></span></div>' +
+            '</div>' +
+            '<div class="directions"><strong>คำชี้แจง:</strong> บอกชื่อมุม ส่วนประกอบของมุม จำแนกชนิดมุม อ่านขนาดจากโพรแทรกเตอร์ และใช้ไม้โพรแทรกเตอร์จริงวัดและสร้างมุมให้ถูกต้อง</div>' +
+            '<span class="condition-summary">' + esc(conditionSummary(topicKey)) + '</span>' +
+          '</header>' +
+          '<div class="step-strip">' +
+            '<span>1 จุดยอดมุมอยู่ตรงกลางชื่อมุม</span>' +
+            '<span>2 เทียบกับมุมฉากเพื่อจำแนกชนิด</span>' +
+            '<span>3 วางกึ่งกลางไม้โปรทับจุดยอดมุม</span>' +
+            '<span>4 นับสเกลจากแขนตั้งต้นให้ตรงเส้น</span>' +
+          '</div>' +
+          '<div class="questions count-' + count + '">' + questionsHtml + '</div>' +
+          renderParentSlip(teacher) +
+          '<footer class="sheet-foot">' +
+            '<span>หน้า ' + page + ' / ' + total + ' · ค 2.1 ป.4/2, ค 2.2 ป.4/1</span>' +
+            (teacher ? '<span class="sheet-foot-teacher">ครูผู้สอน: ' + esc(teacher) + '</span>' : '') +
+          '</footer>' +
+        '</section>'
+      );
+    }
+
+    /* ── Config, Reveal, Sets, & Event Lifecycle ── */
+    function currentConfig() {
+      return {
+        style: document.getElementById('selStyle').value,
+        pageCount: document.getElementById('selPageCount').value,
+        topic: document.getElementById('selTopic').value,
+        count: Number(document.getElementById('selCount').value) || 6,
+        schoolName: document.getElementById('inpSchool').value,
+        teacherName: document.getElementById('selTeacher').value,
+        useMode: document.getElementById('selUseMode')?.value || 'standard',
+      };
+    }
+
+    function applyConfig(config) {
+      if (!config) return;
+      const normalized = { ...config };
+      if (normalized.topic != null) {
+        normalized.topic = normalizeTopic(String(normalized.topic));
+      }
+      if (normalized.count != null && Number(normalized.count) !== 5) {
+        normalized.count = 6;
+      }
+      const map = {
+        style: 'selStyle',
+        pageCount: 'selPageCount',
+        topic: 'selTopic',
+        count: 'selCount',
+        schoolName: 'inpSchool',
+        teacherName: 'selTeacher',
+        useMode: 'selUseMode',
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (el && normalized[key] != null) el.value = String(normalized[key]);
+      });
+    }
+
+    function getQuestions() {
+      return Array.from(document.querySelectorAll('#pages .q'));
+    }
+
+    function syncAnswerReveal() {
+      document.body.classList.remove('show-answers');
+      const questions = getQuestions();
+      const total = questions.length;
+      if (revealCount > total) revealCount = total;
+      if (revealCount < 0) revealCount = 0;
+      questions.forEach((q, index) => {
+        q.classList.toggle('reveal-answer', index < revealCount);
+        q.classList.toggle('reveal-current', revealCount > 0 && index === revealCount - 1);
+      });
+      const label = document.getElementById('answerStepLabel');
+      const all = document.getElementById('btnAnswers');
+      if (!total || revealCount <= 0) {
+        label.textContent = 'เฉลย: ปิด';
+        all.textContent = '👁 ทั้งหมด';
+      } else if (revealCount >= total) {
+        label.textContent = 'เฉลย: ครบ ' + total + ' ข้อ';
+        all.textContent = '🙈 ซ่อนทั้งหมด';
+      } else {
+        label.textContent = 'เฉลยข้อ ' + revealCount + ' / ' + total;
+        all.textContent = '👁 ทั้งหมด';
+      }
+      document.getElementById('btnAnswerPrev').disabled = revealCount <= 0;
+      document.getElementById('btnAnswerNext').disabled = revealCount >= total;
+    }
+
+    function render() {
+      ensureRng();
+      usedProblems.clear();
+      const style = document.getElementById('selStyle').value || 'standard';
+      const pageCount = Math.max(1, Number(document.getElementById('selPageCount').value) || 1);
+      const topicKey = normalizeTopic(document.getElementById('selTopic').value || 'mixed');
+      const count = Number(document.getElementById('selCount').value) === 5 ? 5 : 6;
+      const school = (document.getElementById('inpSchool').value || '').trim();
+      const teacher = document.getElementById('selTeacher').value || '';
+      const qrUrl = buildQrDataUrl();
+
+      let html = style === 'booklet' ? renderBookletCover(school, teacher) : '';
+      for (let page = 1; page <= pageCount; page++) {
+        html += renderSheet(page, pageCount, count, topicKey, style, school, teacher, (page - 1) * count, qrUrl);
+      }
+      document.getElementById('pages').innerHTML = html;
+      revealCount = 0;
+      syncAnswerReveal();
+
+      if (window.KampaiWorksheetSets && (freshOpenSeed === false || setsUi?.getCurrentSetId?.())) {
+        window.KampaiWorksheetSets.writeUrl({
+          seed: renderSeed,
+          setId: setsUi?.getCurrentSetId?.() || undefined,
+        });
+      }
+    }
+
+    function triggerRender() {
+      const modeEl = document.getElementById('selUseMode');
+      if (modeEl && typeof modeEl.onchange === 'function' && modeEl.value !== 'standard') {
+        modeEl.onchange();
+      } else {
+        render();
+      }
+    }
+
+    function randomize() {
+      renderSeed = window.KampaiWorksheetSets
+        ? window.KampaiWorksheetSets.newSeed()
+        : Date.now() + Math.floor(Math.random() * 100000);
+      freshOpenSeed = true;
+      window.KampaiWorksheetSets?.writeUrl({ clearSeed: true, clearSet: true });
+      setsUi?.setCurrentSetId?.('');
+      render();
+      setsUi?.refreshSuggestedTitle?.(true);
+    }
+
+    function applySetState(state) {
+      if (state?.config) applyConfig(state.config);
+      if (state?.seed != null) {
+        renderSeed = Number(state.seed);
+        freshOpenSeed = false;
+      }
+      if (state?.setId) setsUi?.setCurrentSetId?.(state.setId);
+      triggerRender();
+    }
+
+    function applyUrlTopicDefault() {
+      try {
+        const params = new URLSearchParams(location.search);
+        const requestedTopic = params.get('topic');
+        const topicEl = document.getElementById('selTopic');
+        if (requestedTopic && topicEl && Object.prototype.hasOwnProperty.call(TOPIC_LABELS, normalizeTopic(requestedTopic))) {
+          topicEl.value = normalizeTopic(requestedTopic);
+        }
+      } catch (_) {
+        /* ignore malformed query params */
+      }
+    }
+
+    async function bootSets() {
+      applyUrlTopicDefault();
+      try {
+        const Sets = await window.KampaiWorksheet.loadSetsModule();
+        const fromUrl = Sets.getConfigFromUrl();
+        freshOpenSeed = fromUrl.seed == null && !fromUrl.setId;
+        renderSeed = fromUrl.seed != null ? Number(fromUrl.seed) : Sets.newSeed();
+        setsUi = Sets.mountToolbar({
+          worksheetKey: WORKSHEET_KEY,
+          titlePrefix: SET_TITLE_PREFIX,
+          initialSetId: fromUrl.setId || '',
+          getState: () => ({
+            seed: renderSeed,
+            config: currentConfig(),
+            title: document.getElementById('kampaiSetTitle')?.value || '',
+          }),
+          applyState: applySetState,
+        });
+        if (fromUrl.setId) {
+          const row = await Sets.load(fromUrl.setId);
+          if (row) {
+            applyConfig(row.config || {});
+            renderSeed = Number(row.seed);
+            freshOpenSeed = false;
+            setsUi?.markTitleLoaded?.(row.title || '');
+            setsUi?.setCurrentSetId?.(row.id);
+            triggerRender();
+            setsUi?.setMessage?.('โหลดชุด: ' + (row.title || row.id.slice(0, 8)));
+            return;
+          }
+        }
+        triggerRender();
+        setsUi?.refreshSuggestedTitle?.(false);
+      } catch (error) {
+        console.warn('worksheet sets unavailable', error);
+        triggerRender();
+      }
+    }
+
+    document.getElementById('btnRandom').onclick = randomize;
+    document.getElementById('btnAnswerNext').onclick = () => {
+      if (revealCount < getQuestions().length) revealCount++;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnAnswerPrev').onclick = () => {
+      if (revealCount > 0) revealCount--;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnAnswers').onclick = () => {
+      const total = getQuestions().length;
+      revealCount = revealCount >= total ? 0 : total;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnPrint').onclick = () => window.KampaiWorksheet.printA4();
+
+    ['selStyle', 'selPageCount', 'selTopic', 'selCount', 'selTeacher'].forEach((id) => {
+      const el = document.getElementById(id);
+      el?.addEventListener?.('change', () => {
+        if (!document.getElementById('selUseMode')) render();
+        setsUi?.refreshSuggestedTitle?.(true);
+      });
+    });
+    document.getElementById('inpSchool').oninput = triggerRender;
+
+    document.addEventListener('keydown', (event) => {
+      if (event.target.matches('input,textarea,select')) return;
+      if (event.key === 'ArrowRight' || event.key === 'n' || event.key === 'N') {
+        event.preventDefault();
+        if (revealCount < getQuestions().length) revealCount++;
+        syncAnswerReveal();
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'b' || event.key === 'B') {
+        event.preventDefault();
+        if (revealCount > 0) revealCount--;
+        syncAnswerReveal();
+      }
+    });
+
+    window.AngleWorksheet = Object.freeze({
+      classifyAngle,
+      angleRayPoint,
+      renderAngleSvg,
+      renderProtractorSvg,
+      generateAngleProblem,
+    });
+    window.render = render;
+    window.randomize = randomize;
+    window.KampaiWorksheet.loadTeachers();
+    bootSets();
+  </script>
+  <script src="/games/worksheet-modes.js?v=2.0.0"></script>
+</body>
+</html>
