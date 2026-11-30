@@ -1,678 +1,2771 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <script src="/games/kampai-sdk.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>สื่อการสอนคณิตศาสตร์ — เศษส่วน ป.4</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-    <style>
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: 'Sarabun', sans-serif;
-            background: linear-gradient(135deg, #fdba74 0%, #fde68a 45%, #fed7aa 100%);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 16px;
-        }
-        .main-container {
-            width: 100%;
-            max-width: 1152px;
-            background: rgba(255,255,255,0.96);
-            backdrop-filter: blur(4px);
-            border-radius: 2rem;
-            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.5);
-            height: 90vh;
-            min-height: 600px;
-        }
-        @media (min-width: 768px) {
-            .main-container { flex-direction: row; height: 85vh; }
-        }
-        .sidebar {
-            background: #9a3412;
-            color: #fff;
-            padding: 24px;
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 4px 0 12px rgba(0,0,0,0.15);
-            z-index: 10;
-            flex-shrink: 0;
-        }
-        @media (min-width: 768px) {
-            .sidebar { width: 320px; padding: 32px; }
-        }
-        .sidebar h2 {
-            font-size: 1.5rem;
-            font-weight: 700;
-            margin-bottom: 24px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .field-label {
-            display: block;
-            font-size: 0.875rem;
-            font-weight: 500;
-            color: #fed7aa;
-            margin-bottom: 8px;
-        }
-        .field-group { margin-bottom: 16px; }
-        .field-group.grow { flex-grow: 1; }
-        .input-field, .select-field {
-            width: 100%;
-            background: rgba(255,255,255,0.1);
-            border: 1px solid rgba(253,186,116,0.35);
-            border-radius: 12px;
-            padding: 12px 16px;
-            font-family: 'Sarabun', sans-serif;
-            font-size: 1.125rem;
-            font-weight: 500;
-            color: #fff;
-            outline: none;
-            transition: all 0.2s;
-            appearance: none;
-        }
-        .input-field:focus, .select-field:focus {
-            box-shadow: 0 0 0 4px rgba(251,146,60,0.45);
-            background: rgba(255,255,255,0.18);
-        }
-        .select-field option { color: #1e293b; }
-        .frac-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-        .frac-row.hidden { display: none; }
-        input[type=number]::-webkit-inner-spin-button,
-        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-        input[type=number] { -moz-appearance: textfield; }
-        .btn-group { display: flex; flex-direction: column; gap: 12px; }
-        .btn {
-            width: 100%;
-            font-family: 'Sarabun', sans-serif;
-            font-weight: 700;
-            padding: 16px 24px;
-            border-radius: 12px;
-            font-size: 1.25rem;
-            border: none;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            transition: all 0.2s;
-        }
-        .btn:hover { transform: translateY(-3px); }
-        .btn:active { transform: translateY(0); }
-        .btn-random { background: #f59e0b; color: #fff; box-shadow: 0 8px 16px rgba(245,158,11,0.3); }
-        .btn-answer { background: #10b981; color: #fff; box-shadow: 0 8px 16px rgba(16,185,129,0.3); }
-        .btn-fullscreen { background: #334155; color: #fff; }
-        .btn-back {
-            background: rgba(255,255,255,0.1);
-            color: #fed7aa;
-            font-size: 1rem;
-            padding: 10px 16px;
-            border: 1px solid rgba(253,186,116,0.35);
-            text-decoration: none;
-            text-align: center;
-        }
-        .display-area {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            position: relative;
-            background: radial-gradient(ellipse at center, #fff7ed 0%, #ffffff 100%);
-            overflow-y: auto;
-        }
-        .main-title {
-            position: absolute;
-            top: 20px;
-            left: 0;
-            width: 100%;
-            text-align: center;
-            padding: 0 16px;
-            font-size: 1.6rem;
-            font-weight: 700;
-            color: #c2410c;
-        }
-        @media (min-width: 768px) { .main-title { font-size: 2.25rem; } }
-        .content-area {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            max-width: 640px;
-            margin-top: 56px;
-            gap: 16px;
-        }
-        .question-text {
-            font-size: 2.5rem;
-            font-weight: 700;
-            color: #ea580c;
-            text-align: center;
-            line-height: 1.2;
-        }
-        @media (min-width: 768px) { .question-text { font-size: 3.5rem; } }
-        .bar-wrap {
-            width: 100%;
-            max-width: 520px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            align-items: center;
-        }
-        .bar-label {
-            font-size: 1rem;
-            font-weight: 600;
-            color: #64748b;
-        }
-        .frac-bar {
-            display: flex;
-            width: 100%;
-            height: 48px;
-            border: 3px solid #fdba74;
-            border-radius: 12px;
-            overflow: hidden;
-            background: #fff;
-        }
-        .frac-seg {
-            flex: 1;
-            border-right: 2px solid #fdba74;
-            background: #fff7ed;
-            transition: background 0.3s;
-        }
-        .frac-seg:last-child { border-right: none; }
-        .frac-seg.filled { background: linear-gradient(180deg, #fb923c, #ea580c); }
-        .compare-bars {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            width: 100%;
-        }
-        .bounce-arrow {
-            font-size: 2.5rem;
-            color: #94a3b8;
-            animation: bounce 2s infinite;
-        }
-        @keyframes bounce {
-            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
-            40% { transform: translateY(-12px); }
-            60% { transform: translateY(-6px); }
-        }
-        .answer-container {
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            width: 100%;
-        }
-        .answer-container.show {
-            display: flex;
-            animation: fadeInUp 0.45s ease-out forwards;
-        }
-        @keyframes fadeInUp {
-            from { opacity: 0; transform: translateY(16px) scale(0.95); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        .result-text {
-            font-size: 2.75rem;
-            font-weight: 700;
-            color: #059669;
-            text-align: center;
-        }
-        @media (min-width: 768px) { .result-text { font-size: 3.5rem; } }
-        .explain-box {
-            font-size: 1.125rem;
-            margin-top: 16px;
-            color: #334155;
-            text-align: center;
-            font-weight: 500;
-            background: #ecfdf5;
-            padding: 16px 24px;
-            border-radius: 16px;
-            border: 1px solid #d1fae5;
-            line-height: 1.75;
-            width: 100%;
-        }
-        .placeholder-text {
-            font-size: 1.35rem;
-            color: #cbd5e1;
-            font-weight: 500;
-            padding: 24px 0;
-            text-align: center;
-            animation: pulse 2s infinite;
-        }
-        .placeholder-text.hidden { display: none; }
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-        .footer {
-            position: absolute;
-            bottom: 16px;
-            left: 0;
-            width: 100%;
-            text-align: center;
-        }
-        .footer span {
-            font-size: 0.95rem;
-            font-weight: 500;
-            color: #94a3b8;
-            background: rgba(255,255,255,0.85);
-            padding: 8px 20px;
-            border-radius: 9999px;
-            border: 1px solid #f1f5f9;
-        }
-        .c-orange { color: #ea580c; font-weight: 700; }
-        .c-emerald { color: #059669; font-weight: 700; }
-        .c-slate { color: #64748b; }
-    </style>
+  <script src="/games/kampai-sdk.js?v=1.181.0"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="kampai-content-kind" content="teaching-media">
+  <meta name="curriculum-indicators" content="ค 1.1 ป.4/3, ค 1.1 ป.4/4, ค 1.1 ป.4/13, ค 1.1 ป.4/14">
+  <title>สื่อการสอนเศษส่วนและจำนวนคละ ตัวส่วนพหุคูณ ป.4 — โรงเรียนบ้านคำไผ่</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --navy: #17345f;
+      --navy-deep: #0f2544;
+      --blue: #1d5ba3;
+      --blue-soft: #e0f2fe;
+      --sky-bg: #eef6ff;
+      --cream: #fffaf0;
+      --paper: #ffffff;
+      --surface: #f8fafc;
+      --ink: #14263d;
+      --muted: #475d75;
+      --line: #c4d4e5;
+      --line-strong: #64748b;
+      --gold: #f4b942;
+      --gold-hover: #f8ca62;
+      --gold-deep: #7c4d00;
+      --gold-soft: #fff6db;
+      --gold-bright: #fde047;
+      --green: #15803d;
+      --green-hover: #166534;
+      --green-soft: #ecfdf5;
+      --green-line: #86efac;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --teal-line: #5eead4;
+      --amber: #9a3412;
+      --amber-bright: #c2410c;
+      --amber-soft: #fffbeb;
+      --amber-line: #f59e0b;
+      --rose: #be123c;
+      --rose-soft: #fff1f2;
+      --rose-line: #fda4af;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --purple-line: #c4b5fd;
+      --shadow: rgba(23, 52, 95, 0.14);
+      --white-alpha: rgba(255, 255, 255, 0.16);
+      --white-alpha-hover: rgba(255, 255, 255, 0.28);
+      --white-border: rgba(255, 255, 255, 0.36);
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: 'Sarabun', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(155deg, var(--sky-bg) 0%, var(--cream) 100%);
+      overflow-x: clip;
+    }
+
+    body {
+      padding: 12px;
+      line-height: 1.48;
+    }
+
+    button, input, select, a {
+      font: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .app {
+      max-width: 1240px;
+      min-height: calc(100vh - 24px);
+      margin: 0 auto;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 22px;
+      box-shadow: 0 18px 42px var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── TOP HEADER ──────────────────────────────────────────────────────── */
+    .topbar {
+      background: linear-gradient(115deg, var(--navy-deep), var(--navy) 55%, var(--blue));
+      color: var(--paper);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-title-wrap {
+      flex: 1 1 240px;
+      min-width: 0;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: clamp(1.08rem, 2.2vw, 1.52rem);
+      font-weight: 800;
+      line-height: 1.22;
+      color: var(--paper);
+    }
+
+    .topbar-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--white-alpha);
+      color: var(--paper);
+      border: 1px solid var(--white-border);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ─── BUTTONS (>= 44x44px touch targets) ──────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-back {
+      background: var(--white-alpha);
+      border-color: var(--white-border);
+      color: var(--paper);
+    }
+
+    .btn-back:hover:not(:disabled) {
+      background: var(--white-alpha-hover);
+      border-color: var(--paper);
+    }
+
+    .btn-worksheet {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--navy-deep);
+      font-weight: 800;
+    }
+
+    .btn-worksheet:hover:not(:disabled) {
+      background: var(--gold-hover);
+      border-color: var(--paper);
+      color: var(--navy-deep);
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .btn-split {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: var(--paper);
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 10px 18px;
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+
+    .btn-split:hover:not(:disabled) {
+      background: var(--amber-bright);
+      border-color: var(--amber-bright);
+    }
+
+    .btn-success {
+      background: var(--green);
+      border-color: var(--green);
+      color: var(--paper);
+      font-weight: 800;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: var(--green-hover);
+      border-color: var(--green-hover);
+    }
+
+    .btn-speak {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: var(--paper);
+    }
+
+    .btn-speak:hover:not(:disabled) {
+      background: var(--navy);
+      border-color: var(--navy);
+    }
+
+    .btn-stop {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+      color: var(--rose);
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: var(--rose);
+      color: var(--paper);
+    }
+
+    .btn-op.active,
+    .btn-preset.active,
+    .btn-mult.active,
+    .btn-filter.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    /* ─── MODE TABS ───────────────────────────────────────────────────────── */
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      background: var(--cream);
+      border-bottom: 2px solid var(--line);
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1 1 auto;
+    }
+
+    .mode-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 9px 16px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.96rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mode-tab:hover {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .mode-tab.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+
+    /* ─── MAIN LAYOUT ─────────────────────────────────────────────────────── */
+    main {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mode-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .goal-strip {
+      background: var(--sky-bg);
+      border: 2px solid var(--line);
+      border-left: 6px solid var(--navy);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .goal-text {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--navy-deep);
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .row-label {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    /* ─── STACKED FRACTION TYPOGRAPHY ─────────────────────────────────────── */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      vertical-align: middle;
+      line-height: 1.05;
+      margin: 0 3px;
+      font-weight: 800;
+    }
+
+    .frac-n {
+      border-bottom: 2.4px solid currentColor;
+      padding: 0 5px 1px;
+      min-width: 1.3em;
+      text-align: center;
+    }
+
+    .frac-d {
+      padding: 2px 5px 0;
+      min-width: 1.3em;
+      text-align: center;
+    }
+
+    .mixed-num {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      vertical-align: middle;
+      font-weight: 800;
+    }
+
+    .mixed-w {
+      font-size: 1.25em;
+      line-height: 1;
+    }
+
+    /* ─── MODE 1: VISUAL SUBDIVISION LAB STAGE ────────────────────────────── */
+    .lab-stage {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--paper);
+      overflow: hidden;
+      box-shadow: 0 6px 18px var(--shadow);
+    }
+
+    .lab-header {
+      background: linear-gradient(90deg, var(--navy-deep), var(--navy) 60%, var(--blue));
+      color: var(--paper);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .lab-problem-eq {
+      font-size: clamp(1.35rem, 3vw, 2.05rem);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .eq-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 2px 12px;
+      border-radius: 12px;
+      background: var(--gold);
+      color: var(--navy-deep);
+      border: 2px solid var(--paper);
+      font-weight: 800;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--white-alpha);
+      border: 1px solid var(--white-border);
+      color: var(--paper);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .lab-action-bar {
+      padding: 12px 16px;
+      background: var(--cream);
+      border-bottom: 2px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .lab-steps-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ─── ALIGNED SVG FRACTION BARS BOARD ─────────────────────────────────── */
+    .bars-board {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: var(--paper);
+    }
+
+    .bar-card {
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .bar-card.bar-subdivided {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .bar-card.bar-result {
+      border-color: var(--green);
+      background: var(--green-soft);
+      animation: popIn 0.22s ease-out;
+    }
+
+    .bar-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bar-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: clamp(1rem, 2vw, 1.22rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      flex-wrap: wrap;
+    }
+
+    .bar-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      flex: 0 0 auto;
+    }
+
+    .bar-dot.b1 { background: var(--blue); }
+    .bar-dot.b2 { background: var(--teal); }
+    .bar-dot.res { background: var(--green); }
+
+    .convert-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      border: 2px solid var(--amber);
+      color: var(--amber);
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .same-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--teal-soft);
+      border: 2px solid var(--teal);
+      color: var(--teal);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .whole-bars-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .whole-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 72px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--paper);
+      border: 2px solid var(--navy-deep);
+    }
+
+    .whole-pill.b1 { background: var(--blue); }
+    .whole-pill.b2 { background: var(--teal); }
+    .whole-pill.res { background: var(--green); }
+    .whole-pill.borrowed {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 2px dashed var(--amber);
+    }
+    .whole-pill.crossed {
+      background: var(--rose-soft);
+      color: var(--rose);
+      border: 2px dashed var(--rose);
+      text-decoration: line-through;
+    }
+
+    .frac-svg {
+      display: block;
+      width: 100%;
+      max-width: 780px;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    /* SVG Bar Classes (all colors via CSS variables) */
+    .svg-frame {
+      fill: var(--paper);
+      stroke: var(--navy);
+      stroke-width: 2.8;
+    }
+
+    .svg-seg-b1 { fill: var(--blue); }
+    .svg-seg-b2 { fill: var(--teal); }
+    .svg-seg-empty { fill: var(--surface); }
+    .svg-seg-rem { fill: var(--green); }
+    .svg-seg-sub-out { fill: var(--rose-soft); }
+
+    .svg-main-div {
+      stroke: var(--navy-deep);
+      stroke-width: 2.6;
+    }
+
+    .svg-cut-filled {
+      stroke: var(--gold-bright);
+      stroke-width: 2.6;
+      stroke-dasharray: 6 3;
+      animation: cutReveal 0.25s ease-out;
+    }
+
+    .svg-cut-empty {
+      stroke: var(--amber-bright);
+      stroke-width: 2.2;
+      stroke-dasharray: 5 3;
+      animation: cutReveal 0.25s ease-out;
+    }
+
+    .svg-x-line {
+      stroke: var(--rose);
+      stroke-width: 2.8;
+      stroke-linecap: round;
+    }
+
+    .svg-align-guide {
+      stroke: var(--amber);
+      stroke-width: 2.2;
+      stroke-dasharray: 4 3;
+    }
+
+    .svg-txt-light {
+      fill: var(--paper);
+      font-family: 'Sarabun', sans-serif;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .svg-txt-dark {
+      fill: var(--muted);
+      font-family: 'Sarabun', sans-serif;
+      font-weight: 700;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .svg-txt-rose {
+      fill: var(--rose);
+      font-family: 'Sarabun', sans-serif;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .svg-tick-txt {
+      fill: var(--navy);
+      font-family: 'Sarabun', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    /* ─── RESULT & STEP CARDS ─────────────────────────────────────────────── */
+    .result-banner {
+      border: 2px solid var(--green);
+      background: var(--green-soft);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      animation: popIn 0.22s ease-out;
+    }
+
+    .result-banner-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--green);
+    }
+
+    .result-banner-eq {
+      font-size: clamp(1.2rem, 2.5vw, 1.7rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .steps-trio {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      padding: 0 16px 16px;
+    }
+
+    .step-card {
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      opacity: 0.55;
+      transition: opacity 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .step-card.active {
+      opacity: 1;
+      border-color: var(--navy);
+      background: var(--gold-soft);
+      box-shadow: 0 0 0 2px var(--gold);
+    }
+
+    .step-card.done {
+      opacity: 1;
+      border-color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .step-card-head {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .step-card-body {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .step-card-note {
+      margin: 0;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* ─── EXPLANATION & AUDIO BAR ─────────────────────────────────────────── */
+    .explain-card {
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: var(--cream);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .explain-card.done {
+      border-color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .explain-main {
+      margin: 0;
+      font-size: clamp(1rem, 1.8vw, 1.18rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      line-height: 1.5;
+    }
+
+    .explain-sub {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .audio-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--surface);
+    }
+
+    .tts-badge {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    /* ─── MODE 2: EQUIVALENT FRACTION WALL EXPLORER ───────────────────────── */
+    .explore-card {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--paper);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stepper-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stepper-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--surface);
+    }
+
+    .stepper-val {
+      min-width: 28px;
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--navy-deep);
+    }
+
+    .equiv-chain {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--gold-soft);
+      border: 2px solid var(--amber-line);
+      font-size: clamp(1.15rem, 2.3vw, 1.55rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+    }
+
+    .equiv-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 10px;
+      background: var(--paper);
+      border: 2px solid var(--line);
+    }
+
+    .equiv-pill.current {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    /* ─── MODE 3: GUIDED PRACTICE ─────────────────────────────────────────── */
+    .practice-card {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--paper);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .practice-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .practice-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--sky-bg);
+      border: 2px solid var(--blue);
+      color: var(--navy);
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .practice-prompt {
+      margin: 0;
+      font-size: clamp(1.12rem, 2.2vw, 1.45rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      line-height: 1.5;
+    }
+
+    .practice-visual {
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .practice-choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .choice-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 54px;
+      min-width: 44px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: clamp(1.05rem, 1.9vw, 1.25rem);
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      overflow-wrap: anywhere;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .choice-btn.correct {
+      border-color: var(--green);
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .choice-btn.try-again {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .hint-box {
+      border: 2px solid var(--blue);
+      background: var(--sky-bg);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--navy-deep);
+      line-height: 1.5;
+    }
+
+    .feedback-box {
+      border: 2px solid var(--line);
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .feedback-box.ok {
+      border-color: var(--green);
+      background: var(--green-soft);
+      color: var(--navy-deep);
+    }
+
+    .feedback-box.guide {
+      border-color: var(--amber-line);
+      background: var(--amber-soft);
+      color: var(--ink);
+    }
+
+    footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes cutReveal {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    /* Tablet breakpoint */
+    @media (max-width: 900px) {
+      .steps-trio {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Mobile breakpoint (360x800 zero overflow, >= 44px controls) */
+    @media (max-width: 680px) {
+      body {
+        padding: 6px;
+      }
+      .app {
+        border-radius: 16px;
+        min-height: calc(100vh - 12px);
+      }
+      .topbar {
+        padding: 10px 12px;
+      }
+      .mode-bar {
+        padding: 8px 10px;
+      }
+      .mode-tab {
+        flex: 1 1 auto;
+        padding: 8px 10px;
+        font-size: 0.9rem;
+      }
+      main {
+        padding: 10px;
+        gap: 12px;
+      }
+      .bars-board {
+        padding: 10px;
+      }
+      .bar-card {
+        padding: 10px;
+      }
+      .steps-trio {
+        padding: 0 10px 12px;
+      }
+      .practice-choices {
+        grid-template-columns: 1fr;
+      }
+      .btn-worksheet {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .btn:active,
+      .choice-btn:active {
+        transform: none !important;
+      }
+    }
+  </style>
 </head>
 <body>
-    <div class="main-container">
-        <div class="sidebar">
-            <a href="#" class="btn btn-back" id="btnBack" style="margin-bottom:16px;">← กลับคลังสื่อ</a>
-            <h2><span>🍕</span> แผงควบคุม</h2>
+  <div class="app">
+    <header class="topbar">
+      <button type="button" class="btn btn-back" id="btnBack" aria-label="กลับหน้าหลักคลังสื่อ">← กลับ</button>
+      <div class="topbar-title-wrap">
+        <h1>เศษส่วนและจำนวนคละ — ทำตัวส่วนให้เท่ากัน (ป.4)</h1>
+        <div class="topbar-sub">
+          <span class="pill">ชั้น ป.4</span>
+          <span class="pill">ค 1.1 ป.4/3, 4/4, 4/13, 4/14</span>
+          <span class="pill">สื่อการสอน</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-worksheet" id="btnWorksheet" href="/games/math/math-fraction-hub-worksheet.html" target="_blank" rel="noopener">📝 เปิดใบงานคลังเศษส่วน ป.4</a>
+        <button type="button" class="btn btn-back" id="btnFullscreen" aria-label="สลับโหมดเต็มจอ">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          เต็มจอ
+        </button>
+      </div>
+    </header>
 
-            <div class="field-group">
-                <label for="topic" class="field-label">เรื่องที่สอน</label>
-                <select id="topic" class="select-field">
-                    <option value="bar">📊 แท่งเศษส่วน</option>
-                    <option value="compare">⚖️ เทียบเศษส่วน</option>
-                    <option value="add">➕ บวกตัวสะดาด</option>
-                    <option value="subtract">➖ ลบตัวสะดาด</option>
-                    <option value="whole">🔢 จำนวนเต็ม + เศษส่วน</option>
-                    <option value="mixed_add">➕ บวกจำนวนคละ</option>
-                    <option value="mixed_sub">➖ ลบจำนวนคละ</option>
-                </select>
-            </div>
+    <nav class="mode-bar" aria-label="เลือกโหมดสื่อการสอน">
+      <div class="mode-tabs" role="tablist">
+        <button type="button" class="mode-tab active" id="tabLearn" data-mode="learn" aria-pressed="true">📖 ทำตัวส่วนให้เท่ากัน (แบ่งย่อยแท่ง)</button>
+        <button type="button" class="mode-tab" id="tabExplore" data-mode="explore" aria-pressed="false">🔍 สำรวจเศษส่วนที่เท่ากัน</button>
+        <button type="button" class="mode-tab" id="tabPractice" data-mode="practice" aria-pressed="false">✏️ ฝึกคิดทีละขั้น</button>
+      </div>
+    </nav>
 
-            <div class="field-group frac-row" id="manualBar">
-                <div>
-                    <label for="num" class="field-label">ตัวเศษ</label>
-                    <input type="number" id="num" min="0" max="20" value="3" class="input-field">
-                </div>
-                <div>
-                    <label for="den" class="field-label">ตัวส่วน</label>
-                    <input type="number" id="den" min="2" max="12" value="4" class="input-field">
-                </div>
-            </div>
-
-            <div class="field-group grow">
-                <label for="level" class="field-label">ระดับการสุ่ม</label>
-                <select id="level" class="select-field">
-                    <option value="easy">🌱 ง่าย (ตัวส่วน 2–5)</option>
-                    <option value="mid">📘 ป.4 (ตัวส่วน 2–8)</option>
-                    <option value="hard">🔥 ท้าทาย (ตัวส่วน 2–12)</option>
-                </select>
-            </div>
-
-            <div class="btn-group">
-                <button type="button" onclick="randomProblem()" class="btn btn-random">🎲 สุ่มโจทย์</button>
-                <button type="button" onclick="showAnswer()" class="btn btn-answer">✅ แสดงเฉลย</button>
-                <button type="button" onclick="toggleFullscreen()" class="btn btn-fullscreen">🖥️ เต็มจอ</button>
-            </div>
+    <main>
+      <!-- MODE 1: INTERACTIVE MULTIPLE-DENOMINATOR BAR SUBDIVISION LAB -->
+      <section class="mode-panel" id="panelLearn" aria-labelledby="tabLearn">
+        <div class="goal-strip">
+          <p class="goal-text">เป้าหมาย: เห็นภาพการแบ่งย่อยแท่งเศษส่วน (× k) ให้ตัวส่วนเท่ากันก่อนเปรียบเทียบ บวก หรือลบเศษส่วนและจำนวนคละ</p>
         </div>
 
-        <div class="display-area">
-            <h1 id="mainTitle" class="main-title">แท่งเศษส่วน — ส่วนที่แบ่งเท่า ๆ</h1>
-            <div class="content-area">
-                <div id="questionText" class="question-text">3/4</div>
-                <div id="visualArea" class="bar-wrap"></div>
-                <div class="bounce-arrow">↓</div>
-                <div id="answerContainer" class="answer-container">
-                    <div id="result" class="result-text">3/4</div>
-                    <div id="explain" class="explain-box"></div>
-                </div>
-                <div id="placeholder" class="placeholder-text">กด "แสดงเฉลย" เพื่อดูคำอธิบาย</div>
-            </div>
-            <div class="footer"><span>🏫 สื่อเศษส่วน ป.4 — คลังสื่อการสอน</span></div>
+        <div class="control-row" role="group" aria-label="เลือกหัวข้อการสอน">
+          <span class="row-label">หัวข้อ:</span>
+          <button type="button" class="btn btn-op active" data-op="compare" aria-pressed="true">⚖️ เปรียบเทียบ (&lt; &gt; =)</button>
+          <button type="button" class="btn btn-op" data-op="add" aria-pressed="false">➕ บวกเศษส่วน</button>
+          <button type="button" class="btn btn-op" data-op="subtract" aria-pressed="false">➖ ลบเศษส่วน</button>
+          <button type="button" class="btn btn-op" data-op="mixed" aria-pressed="false">🔢 จำนวนคละ</button>
         </div>
-    </div>
 
-    <script>
-        const GAME_SLUG = 'math-fraction-hub';
-        if (window.KAMPAI) {
-            window.KAMPAI.setSlug(GAME_SLUG);
-        }
+        <div class="control-row" id="labPresetRow" role="group" aria-label="เลือกโจทย์ตัวอย่าง"></div>
 
-        document.getElementById('btnBack').addEventListener('click', function (e) {
-            e.preventDefault();
-            if (window.KAMPAI && typeof window.KAMPAI.goHome === 'function') {
-                window.KAMPAI.goHome();
-            } else {
-                location.href = '/h/nattapong';
-            }
-        });
+        <div class="lab-stage">
+          <div class="lab-header">
+            <div class="lab-problem-eq" id="labProblemEq"></div>
+            <span class="step-badge" id="labStepBadge">ขั้นที่ 0 / 2</span>
+          </div>
 
-        const topicSelect = document.getElementById('topic');
-        const levelSelect = document.getElementById('level');
-        const numInput = document.getElementById('num');
-        const denInput = document.getElementById('den');
-        const manualBar = document.getElementById('manualBar');
-        const mainTitle = document.getElementById('mainTitle');
-        const questionText = document.getElementById('questionText');
-        const visualArea = document.getElementById('visualArea');
-        const answerContainer = document.getElementById('answerContainer');
-        const placeholder = document.getElementById('placeholder');
-        const explain = document.getElementById('explain');
-        const resultEl = document.getElementById('result');
+          <div class="lab-action-bar">
+            <div class="lab-steps-btns">
+              <button type="button" class="btn btn-split" id="btnSubdivide">✂️ แบ่งย่อยส่วน (× 2)</button>
+              <button type="button" class="btn btn-success" id="btnSolveLab">✅ เปรียบเทียบผลลัพธ์</button>
+              <button type="button" class="btn" id="btnResetLab">↺ ก่อนแบ่งย่อย</button>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnRandomLab">🎲 สุ่มโจทย์ใหม่</button>
+          </div>
 
-        let state = { topic: 'bar', problem: null };
+          <div class="bars-board" id="labBarsBoard"></div>
 
-        const TITLES = {
-            bar: 'แท่งเศษส่วน — ส่วนที่แบ่งเท่า ๆ',
-            compare: 'เทียบเศษส่วน (ส่วนเท่ากัน)',
-            add: 'บวกเศษส่วนตัวสะดาด',
-            subtract: 'ลบเศษส่วนตัวสะดาด',
-            whole: 'จำนวนเต็ม + เศษส่วน',
-            mixed_add: 'บวกจำนวนคละ (สองขั้น)',
-            mixed_sub: 'ลบจำนวนคละ (สองขั้น)',
+          <div class="steps-trio" aria-live="polite">
+            <div class="step-card" id="labStepCard1">
+              <span class="step-card-head">ขั้นที่ ① สังเกตตัวส่วน</span>
+              <p class="step-card-body" id="labStep1Body"></p>
+              <p class="step-card-note" id="labStep1Note"></p>
+            </div>
+            <div class="step-card" id="labStepCard2">
+              <span class="step-card-head">ขั้นที่ ② แบ่งย่อยส่วนให้เท่ากัน (× k)</span>
+              <p class="step-card-body" id="labStep2Body"></p>
+              <p class="step-card-note" id="labStep2Note"></p>
+            </div>
+            <div class="step-card" id="labStepCard3">
+              <span class="step-card-head" id="labStep3Head">ขั้นที่ ③ เปรียบเทียบตัวเศษ</span>
+              <p class="step-card-body" id="labStep3Body"></p>
+              <p class="step-card-note" id="labStep3Note"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="explain-card" id="labExplainCard" aria-live="polite">
+          <p class="explain-main" id="labExplainMain"></p>
+          <p class="explain-sub" id="labExplainSub"></p>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakLab">🔊 ฟังอธิบาย</button>
+          <button type="button" class="btn btn-stop" id="btnStopLab">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- MODE 2: EQUIVALENT FRACTION WALL EXPLORER -->
+      <section class="mode-panel hidden" id="panelExplore" aria-labelledby="tabExplore">
+        <div class="goal-strip">
+          <p class="goal-text">เป้าหมาย: ทดลองคูณทั้งตัวเศษและตัวส่วนด้วยจำนวนเดียวกัน (× 2, × 3, × 4) แล้วเห็นว่าแถบสีเท่าเดิมเสมอ</p>
+        </div>
+
+        <div class="explore-card">
+          <div class="control-row" role="group" aria-label="เลือกเศษส่วนตั้งต้น">
+            <span class="row-label">เศษส่วนตั้งต้น:</span>
+            <button type="button" class="btn btn-preset active" data-exp-base="1/2">1/2</button>
+            <button type="button" class="btn btn-preset" data-exp-base="1/3">1/3</button>
+            <button type="button" class="btn btn-preset" data-exp-base="2/3">2/3</button>
+            <button type="button" class="btn btn-preset" data-exp-base="1/4">1/4</button>
+            <button type="button" class="btn btn-preset" data-exp-base="3/4">3/4</button>
+            <button type="button" class="btn btn-preset" data-exp-base="2/5">2/5</button>
+          </div>
+
+          <div class="stepper-group">
+            <div class="stepper-box">
+              <span class="row-label">ตัวเศษ:</span>
+              <button type="button" class="btn" id="btnExpNMinus" aria-label="ลดตัวเศษ">−</button>
+              <span class="stepper-val" id="expNVal">1</span>
+              <button type="button" class="btn" id="btnExpNPlus" aria-label="เพิ่มตัวเศษ">+</button>
+            </div>
+            <div class="stepper-box">
+              <span class="row-label">ตัวส่วน:</span>
+              <button type="button" class="btn" id="btnExpDMinus" aria-label="ลดตัวส่วน">−</button>
+              <span class="stepper-val" id="expDVal">2</span>
+              <button type="button" class="btn" id="btnExpDPlus" aria-label="เพิ่มตัวส่วน">+</button>
+            </div>
+            <div class="control-row" role="group" aria-label="เลือกตัวคูณแบ่งย่อย">
+              <span class="row-label">แบ่งย่อยแต่ละชิ้นเป็น:</span>
+              <button type="button" class="btn btn-mult" data-exp-k="1" aria-pressed="false">× 1 (เดิม)</button>
+              <button type="button" class="btn btn-mult active" data-exp-k="2" aria-pressed="true">× 2 ชิ้น</button>
+              <button type="button" class="btn btn-mult" data-exp-k="3" aria-pressed="false">× 3 ชิ้น</button>
+              <button type="button" class="btn btn-mult" data-exp-k="4" aria-pressed="false">× 4 ชิ้น</button>
+            </div>
+          </div>
+
+          <div class="equiv-chain" id="exploreChain"></div>
+          <div id="exploreBarsWrap" class="bars-board" style="padding: 4px 0;"></div>
+        </div>
+
+        <div class="explain-card" id="exploreExplainCard" aria-live="polite">
+          <p class="explain-main" id="exploreExplainMain"></p>
+          <p class="explain-sub" id="exploreExplainSub"></p>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakExplore">🔊 ฟังอธิบาย</button>
+          <button type="button" class="btn btn-stop" id="btnStopExplore">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- MODE 3: GUIDED PRACTICE (NON-COMPETITIVE) -->
+      <section class="mode-panel hidden" id="panelPractice" aria-labelledby="tabPractice">
+        <div class="goal-strip">
+          <p class="goal-text">ฝึกคิดทีละขั้น ไม่มีคะแนนแข่งขันหรือจับเวลา — กดดูคำใบ้เพื่อแบ่งย่อยแท่งเศษส่วน และลองใหม่ได้ทุกเมื่อ</p>
+        </div>
+
+        <div class="control-row" role="group" aria-label="เลือกหัวข้อฝึกคิด">
+          <span class="row-label">รูปแบบฝึกคิด:</span>
+          <button type="button" class="btn btn-filter active" data-practice-topic="equiv" aria-pressed="true">1. แปลงส่วนเท่ากัน</button>
+          <button type="button" class="btn btn-filter" data-practice-topic="compare" aria-pressed="false">2. เปรียบเทียบ (&lt; &gt; =)</button>
+          <button type="button" class="btn btn-filter" data-practice-topic="calc" aria-pressed="false">3. บวก–ลบ &amp; จำนวนคละ</button>
+          <button type="button" class="btn btn-filter" data-practice-topic="word" aria-pressed="false">4. โจทย์ปัญหา ป.4</button>
+        </div>
+
+        <div class="practice-card">
+          <div class="practice-meta">
+            <span class="practice-tag" id="practiceCounter">ข้อที่ 1 · แปลงส่วนเท่ากัน</span>
+            <button type="button" class="btn" id="btnNewPractice">🎲 โจทย์ใหม่</button>
+          </div>
+
+          <p class="practice-prompt" id="practicePrompt"></p>
+          <div class="practice-visual" id="practiceVisual"></div>
+          <div class="practice-choices" id="practiceChoices"></div>
+
+          <div class="control-row">
+            <button type="button" class="btn" id="btnToggleHint">💡 ดูคำใบ้ (แบ่งย่อยส่วน)</button>
+            <button type="button" class="btn btn-success" id="btnNextPractice" disabled>ข้อถัดไป →</button>
+          </div>
+
+          <div class="hint-box hidden" id="practiceHint"></div>
+          <div class="feedback-box" id="practiceFeedback" aria-live="polite"></div>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakPractice">🔊 ฟังอธิบาย</button>
+          <button type="button" class="btn btn-stop" id="btnStopPractice">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      สื่อการสอนคณิตศาสตร์ ป.4 (ค 1.1 ป.4/3, ป.4/4, ป.4/13, ป.4/14) · ใช้เพื่อการเรียนรู้ในห้องเรียน ไม่มีคะแนนแข่งขัน · โรงเรียนบ้านคำไผ่
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MEDIA_SLUG = 'math-fraction-hub';
+      if (window.KAMPAI && typeof window.KAMPAI.setSlug === 'function') {
+        window.KAMPAI.setSlug('math-fraction-hub');
+      }
+
+      const $ = function (id) { return document.getElementById(id); };
+
+      // ─── DETERMINISTIC RNG (supports ?seed= for QA) ────────────────────────
+      function mulberry32(seed) {
+        return function () {
+          seed |= 0;
+          seed = (seed + 0x6D2B79F5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
         };
+      }
+      const urlParams = new URLSearchParams(window.location.search);
+      const rng = mulberry32(Number(urlParams.get('seed')) || 4042569);
 
-        function gcd(a, b) {
-            a = Math.abs(a);
-            b = Math.abs(b);
-            while (b) { const t = b; b = a % b; a = t; }
-            return a || 1;
+      function randInt(min, max) {
+        return min + Math.floor(rng() * (max - min + 1));
+      }
+
+      function pick(arr) {
+        return arr[Math.floor(rng() * arr.length)];
+      }
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
         }
+        return copy;
+      }
 
-        function simplify(n, d) {
-            const g = gcd(n, d);
-            return [n / g, d / g];
+      // ─── FRACTION MATH & FORMATTING HELPERS ────────────────────────────────
+      function gcd(a, b) {
+        a = Math.abs(a);
+        b = Math.abs(b);
+        while (b) {
+          const t = b;
+          b = a % b;
+          a = t;
         }
+        return a || 1;
+      }
 
-        function fracStr(n, d) {
-            return n + '/' + d;
+      function simplify(n, d) {
+        if (n === 0) return [0, d];
+        const g = gcd(n, d);
+        return [n / g, d / g];
+      }
+
+      function fracHtml(n, d) {
+        return '<span class="frac"><span class="frac-n">' + n + '</span><span class="frac-d">' + d + '</span></span>';
+      }
+
+      function mixedHtml(w, n, d) {
+        if (w > 0 && n > 0) {
+          return '<span class="mixed-num"><span class="mixed-w">' + w + '</span>' + fracHtml(n, d) + '</span>';
         }
+        if (w > 0 && n === 0) return '<span>' + w + '</span>';
+        return fracHtml(n, d);
+      }
 
-        function mixedStr(whole, n, d) {
-            if (n === 0) return String(whole);
-            return whole + ' ' + n + '/' + d;
-        }
+      function fracPlain(w, n, d) {
+        if (w > 0 && n > 0) return w + ' ' + n + '/' + d;
+        if (w > 0 && n === 0) return String(w);
+        return n + '/' + d;
+      }
 
-        function pickDenom(level) {
-            const pools = {
-                easy: [2, 3, 4, 5],
-                mid: [2, 3, 4, 5, 6, 8],
-                hard: [2, 3, 4, 5, 6, 7, 8, 10, 12],
-            };
-            const pool = pools[level] || pools.mid;
-            return pool[Math.floor(Math.random() * pool.length)];
-        }
+      const THAI_NUM_WORDS = [
+        'ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า', 'สิบ',
+        'สิบเอ็ด', 'สิบสอง', 'สิบสาม', 'สิบสี่', 'สิบห้า', 'สิบหก', 'สิบเจ็ด', 'สิบแปด', 'สิบเก้า', 'ยี่สิบ'
+      ];
 
-        function renderBar(n, d, label) {
-            const wrap = document.createElement('div');
-            wrap.className = 'bar-wrap';
-            if (label) {
-                const lb = document.createElement('div');
-                lb.className = 'bar-label';
-                lb.textContent = label;
-                wrap.appendChild(lb);
-            }
-            const bar = document.createElement('div');
-            bar.className = 'frac-bar';
-            bar.setAttribute('role', 'img');
-            bar.setAttribute('aria-label', 'แท่งเศษส่วน ' + n + ' ใน ' + d);
-            for (let i = 0; i < d; i++) {
-                const seg = document.createElement('div');
-                seg.className = 'frac-seg' + (i < n ? ' filled' : '');
-                bar.appendChild(seg);
-            }
-            wrap.appendChild(bar);
-            return wrap;
-        }
+      function thaiInt(n) {
+        if (n >= 0 && n < THAI_NUM_WORDS.length) return THAI_NUM_WORDS[n];
+        return String(n);
+      }
 
-        function hideAnswer() {
-            answerContainer.classList.remove('show');
-            placeholder.classList.remove('hidden');
-        }
+      function fracSpeak(w, n, d) {
+        if (w > 0 && n === 0) return thaiInt(w);
+        const fracPart = 'เศษ' + thaiInt(n) + 'ส่วน' + thaiInt(d);
+        return w > 0 ? (thaiInt(w) + ' ' + fracPart) : fracPart;
+      }
 
-        function setProblem(p) {
-            state.problem = p;
-            hideAnswer();
-            renderQuestion();
-        }
+      // ─── PRESETS (GRADE 4 MULTIPLE DENOMINATORS) ───────────────────────────
+      const LAB_PRESETS = {
+        compare: [
+          { id: 'cmp-1-2-1-4', label: '1/2 กับ 1/4', op: 'compare', w1: 0, n1: 1, d1: 2, w2: 0, n2: 1, d2: 4 },
+          { id: 'cmp-2-3-5-6', label: '2/3 กับ 5/6', op: 'compare', w1: 0, n1: 2, d1: 3, w2: 0, n2: 5, d2: 6 },
+          { id: 'cmp-3-4-5-8', label: '3/4 กับ 5/8', op: 'compare', w1: 0, n1: 3, d1: 4, w2: 0, n2: 5, d2: 8 },
+          { id: 'cmp-2-3-4-6', label: '2/3 กับ 4/6 (เท่ากัน)', op: 'compare', w1: 0, n1: 2, d1: 3, w2: 0, n2: 4, d2: 6 },
+          { id: 'cmp-2-5-3-10', label: '2/5 กับ 3/10', op: 'compare', w1: 0, n1: 2, d1: 5, w2: 0, n2: 3, d2: 10 }
+        ],
+        add: [
+          { id: 'add-1-2-1-4', label: '1/2 + 1/4', op: 'add', w1: 0, n1: 1, d1: 2, w2: 0, n2: 1, d2: 4 },
+          { id: 'add-2-3-1-6', label: '2/3 + 1/6', op: 'add', w1: 0, n1: 2, d1: 3, w2: 0, n2: 1, d2: 6 },
+          { id: 'add-3-4-3-8', label: '3/4 + 3/8 (เกิน 1)', op: 'add', w1: 0, n1: 3, d1: 4, w2: 0, n2: 3, d2: 8 },
+          { id: 'add-1-3-5-12', label: '1/3 + 5/12 (× 4)', op: 'add', w1: 0, n1: 1, d1: 3, w2: 0, n2: 5, d2: 12 }
+        ],
+        subtract: [
+          { id: 'sub-1-2-1-4', label: '1/2 − 1/4', op: 'subtract', w1: 0, n1: 1, d1: 2, w2: 0, n2: 1, d2: 4 },
+          { id: 'sub-5-6-1-3', label: '5/6 − 1/3', op: 'subtract', w1: 0, n1: 5, d1: 6, w2: 0, n2: 1, d2: 3 },
+          { id: 'sub-7-8-1-4', label: '7/8 − 1/4', op: 'subtract', w1: 0, n1: 7, d1: 8, w2: 0, n2: 1, d2: 4 },
+          { id: 'sub-4-5-3-10', label: '4/5 − 3/10', op: 'subtract', w1: 0, n1: 4, d1: 5, w2: 0, n2: 3, d2: 10 }
+        ],
+        mixed: [
+          { id: 'mix-add-1', label: '1 1/2 + 1 1/4', op: 'mixed', subOp: '+', w1: 1, n1: 1, d1: 2, w2: 1, n2: 1, d2: 4 },
+          { id: 'mix-add-2', label: '1 2/3 + 1 5/6 (ทดเต็ม)', op: 'mixed', subOp: '+', w1: 1, n1: 2, d1: 3, w2: 1, n2: 5, d2: 6 },
+          { id: 'mix-sub-1', label: '2 5/6 − 1 1/3', op: 'mixed', subOp: '-', w1: 2, n1: 5, d1: 6, w2: 1, n2: 1, d2: 3 },
+          { id: 'mix-sub-2', label: '3 1/4 − 1 5/8 (ยืม 1 เต็ม)', op: 'mixed', subOp: '-', w1: 3, n1: 1, d1: 4, w2: 1, n2: 5, d2: 8 }
+        ]
+      };
 
-        function renderQuestion() {
-            const p = state.problem;
-            if (!p) return;
-            visualArea.innerHTML = '';
-            mainTitle.textContent = TITLES[p.topic] || '';
+      const MULTIPLE_PAIRS = [
+        [2, 4], [2, 6], [2, 8], [2, 10], [2, 12],
+        [3, 6], [3, 9], [3, 12],
+        [4, 8], [4, 12],
+        [5, 10],
+        [6, 12]
+      ];
 
-            if (p.topic === 'bar') {
-                questionText.textContent = fracStr(p.n, p.d);
-                visualArea.appendChild(renderBar(p.n, p.d, 'เติม ' + p.n + ' ส่วนจาก ' + p.d + ' ส่วนเท่า ๆ'));
-            } else if (p.topic === 'compare') {
-                questionText.textContent = fracStr(p.n1, p.d) + '  กับ  ' + fracStr(p.n2, p.d);
-                const box = document.createElement('div');
-                box.className = 'compare-bars';
-                box.appendChild(renderBar(p.n1, p.d, 'เศษส่วนที่ 1'));
-                box.appendChild(renderBar(p.n2, p.d, 'เศษส่วนที่ 2'));
-                visualArea.appendChild(box);
-            } else if (p.topic === 'add') {
-                questionText.textContent = fracStr(p.n1, p.d) + ' + ' + fracStr(p.n2, p.d) + ' = ?';
-                visualArea.appendChild(renderBar(p.n1, p.d, 'เศษส่วนที่ 1'));
-                visualArea.appendChild(renderBar(p.n2, p.d, 'เศษส่วนที่ 2'));
-            } else if (p.topic === 'subtract') {
-                questionText.textContent = fracStr(p.n1, p.d) + ' − ' + fracStr(p.n2, p.d) + ' = ?';
-                visualArea.appendChild(renderBar(p.n1, p.d, 'เศษส่วนที่ 1'));
-                visualArea.appendChild(renderBar(p.n2, p.d, 'เศษส่วนที่ 2'));
-            } else if (p.topic === 'whole') {
-                questionText.textContent = p.whole + ' + ' + fracStr(p.n, p.d) + ' = ?';
-                const note = document.createElement('div');
-                note.className = 'bar-label';
-                note.textContent = 'จำนวนเต็ม ' + p.whole + ' ชิ้น + เศษส่วน ' + fracStr(p.n, p.d);
-                visualArea.appendChild(note);
-                for (let i = 0; i < p.whole; i++) {
-                    visualArea.appendChild(renderBar(p.d, p.d, 'เต็ม 1 ชิ้น'));
-                }
-                visualArea.appendChild(renderBar(p.n, p.d, 'เศษส่วนเพิ่ม'));
-            } else if (p.topic === 'mixed_add' || p.topic === 'mixed_sub') {
-                const op = p.topic === 'mixed_add' ? '+' : '−';
-                questionText.textContent = mixedStr(p.w1, p.n1, p.d) + ' ' + op + ' ' + mixedStr(p.w2, p.n2, p.d) + ' = ?';
-                const note = document.createElement('div');
-                note.className = 'bar-label';
-                note.textContent = 'จำนวนคละ — แปลงเป็นเศษส่วนเกินก่อนบวก/ลบ';
-                visualArea.appendChild(note);
-            }
-        }
+      // ─── APPLICATION STATE ─────────────────────────────────────────────────
+      const state = {
+        mode: 'learn',
+        labOp: 'compare',
+        labPresetId: 'cmp-1-2-1-4',
+        labProblem: Object.assign({}, LAB_PRESETS.compare[0]),
+        labStep: 0, // 0 = original bars, 1 = subdivided (x k), 2 = compared/calculated result
+        expN: 1,
+        expD: 2,
+        expK: 2,
+        practiceTopic: 'equiv',
+        practiceNumber: 1,
+        practiceQuestion: null,
+        practiceSolved: false,
+        practiceHintOpen: false,
+        speaking: false,
+        speechToken: 0,
+        speechWatchTimer: null
+      };
 
-        function buildBarProblem() {
-            const d = Math.max(2, Math.min(12, parseInt(denInput.value, 10) || 4));
-            let n = parseInt(numInput.value, 10);
-            if (Number.isNaN(n)) n = 1;
-            n = Math.max(0, Math.min(d, n));
-            numInput.value = n;
-            denInput.value = d;
-            return { topic: 'bar', n, d };
-        }
+      // ─── THAI TTS ENGINE (USER-TRIGGERED ONLY, STRICT CANCELLATION) ────────
+      function isSpeechSupported() {
+        return typeof window !== 'undefined' &&
+          'speechSynthesis' in window &&
+          typeof window.speechSynthesis !== 'undefined' &&
+          typeof window.SpeechSynthesisUtterance === 'function';
+      }
 
-        function randomProblem() {
-            const topic = topicSelect.value;
-            const level = levelSelect.value;
-            let p = null;
-
-            if (topic === 'bar') {
-                const d = pickDenom(level);
-                const n = Math.floor(Math.random() * (d + 1));
-                numInput.value = n;
-                denInput.value = d;
-                p = { topic: 'bar', n, d };
-            } else if (topic === 'compare') {
-                const d = pickDenom(level);
-                let n1 = Math.floor(Math.random() * d) + 1;
-                let n2 = Math.floor(Math.random() * d) + 1;
-                while (n1 === n2) n2 = Math.floor(Math.random() * d) + 1;
-                p = { topic: 'compare', n1, n2, d };
-            } else if (topic === 'add') {
-                const d = pickDenom(level);
-                const n1 = Math.floor(Math.random() * (d - 1)) + 1;
-                const n2 = Math.floor(Math.random() * (d - n1)) + 1;
-                p = { topic: 'add', n1, n2, d };
-            } else if (topic === 'subtract') {
-                const d = pickDenom(level);
-                const n1 = Math.floor(Math.random() * (d - 1)) + 2;
-                const n2 = Math.floor(Math.random() * (n1 - 1)) + 1;
-                p = { topic: 'subtract', n1, n2, d };
-            } else if (topic === 'whole') {
-                const d = pickDenom(level);
-                const n = Math.floor(Math.random() * (d - 1)) + 1;
-                const whole = Math.floor(Math.random() * 4) + 1;
-                p = { topic: 'whole', whole, n, d };
-            } else if (topic === 'mixed_add') {
-                const d = pickDenom(level);
-                const w1 = Math.floor(Math.random() * 3) + 1;
-                const w2 = Math.floor(Math.random() * 3) + 1;
-                const n1 = Math.floor(Math.random() * (d - 1)) + 1;
-                const n2 = Math.floor(Math.random() * (d - 1)) + 1;
-                p = { topic: 'mixed_add', w1, w2, n1, n2, d };
-            } else if (topic === 'mixed_sub') {
-                const d = pickDenom(level);
-                let w1, w2, n1, n2, imp1, imp2, tries = 0;
-                do {
-                    w1 = Math.floor(Math.random() * 3) + 2;
-                    w2 = Math.floor(Math.random() * 2) + 1;
-                    n1 = Math.floor(Math.random() * (d - 1)) + 1;
-                    n2 = Math.floor(Math.random() * (d - 1)) + 1;
-                    imp1 = w1 * d + n1;
-                    imp2 = w2 * d + n2;
-                    tries++;
-                } while (imp1 <= imp2 && tries < 40);
-                if (imp1 <= imp2) { w1 = w2 + 2; imp1 = w1 * d + n1; }
-                p = { topic: 'mixed_sub', w1, w2, n1, n2, d };
-            }
-
-            setProblem(p);
-        }
-
-        function showAnswer() {
-            const topic = topicSelect.value;
-            let p = state.problem;
-            if (topic === 'bar') p = buildBarProblem();
-            if (!p) return;
-
-            let resultText = '';
-            let explainHtml = '';
-
-            if (p.topic === 'bar') {
-                resultText = fracStr(p.n, p.d);
-                const pct = Math.round((p.n / p.d) * 100);
-                explainHtml = 'แบ่งเป็น <span class="c-orange">' + p.d + '</span> ส่วนเท่า ๆ เติมไป <span class="c-orange">' + p.n + '</span> ส่วน<br>อ่านว่า <span class="c-emerald">' + p.n + ' ส่วนใน ' + p.d + ' ส่วน</span> (' + pct + '% ของทั้งหมด)';
-            } else if (p.topic === 'compare') {
-                const bigger = p.n1 > p.n2 ? 1 : 2;
-                const bigN = bigger === 1 ? p.n1 : p.n2;
-                const smallN = bigger === 1 ? p.n2 : p.n1;
-                resultText = fracStr(bigN, p.d) + ' มากกว่า';
-                explainHtml = 'ส่วนเท่ากัน (<span class="c-slate">/' + p.d + '</span>) เปรียบเทียบตัวเศษ<br><span class="c-orange">' + p.n1 + '</span> กับ <span class="c-orange">' + p.n2 + '</span> → <span class="c-emerald">' + bigN + '/' + p.d + '</span> มากกว่า <span class="c-emerald">' + smallN + '/' + p.d + '</span>';
-            } else if (p.topic === 'add') {
-                const sum = p.n1 + p.n2;
-                const [sn, sd] = simplify(sum, p.d);
-                resultText = fracStr(sn, sd);
-                explainHtml = 'ตัวสะดาด → บวกเฉพาะตัวเศษ: <span class="c-orange">' + p.n1 + ' + ' + p.n2 + ' = ' + sum + '</span><br>ได้ <span class="c-emerald">' + sum + '/' + p.d + '</span>';
-                if (sum > p.d) {
-                    const whole = Math.floor(sum / p.d);
-                    const rem = sum % p.d;
-                    const [rn, rd] = simplify(rem, p.d);
-                    explainHtml += '<br>เกิน 1 เต็ม → <span class="c-emerald">' + mixedStr(whole, rn, rd) + '</span>';
-                } else if (sn !== sum || sd !== p.d) {
-                    explainHtml += '<br>ย่อส่วน → <span class="c-emerald">' + fracStr(sn, sd) + '</span>';
-                }
-            } else if (p.topic === 'subtract') {
-                const diff = p.n1 - p.n2;
-                const [dn, dd] = simplify(diff, p.d);
-                resultText = fracStr(dn, dd);
-                explainHtml = 'ตัวสะดาด → ลบตัวเศษ: <span class="c-orange">' + p.n1 + ' − ' + p.n2 + ' = ' + diff + '</span><br>ได้ <span class="c-emerald">' + diff + '/' + p.d + '</span>';
-                if (dn !== diff || dd !== p.d) {
-                    explainHtml += '<br>ย่อส่วน → <span class="c-emerald">' + fracStr(dn, dd) + '</span>';
-                }
-            } else if (p.topic === 'whole') {
-                const improper = p.whole * p.d + p.n;
-                const [mn, md] = simplify(improper, p.d);
-                resultText = mixedStr(p.whole, p.n, p.d) + ' = ' + fracStr(improper, p.d);
-                explainHtml = 'จำนวนคละ = จำนวนเต็ม + เศษส่วน<br><span class="c-orange">' + p.whole + ' + ' + fracStr(p.n, p.d) + '</span> = <span class="c-emerald">' + improper + '/' + p.d + '</span>';
-                if (mn !== improper || md !== p.d) {
-                    explainHtml += '<br>ย่อส่วน → <span class="c-emerald">' + fracStr(mn, md) + '</span>';
-                }
-            } else if (p.topic === 'mixed_add') {
-                const imp1 = p.w1 * p.d + p.n1;
-                const imp2 = p.w2 * p.d + p.n2;
-                const sum = imp1 + imp2;
-                const whole = Math.floor(sum / p.d);
-                const rem = sum % p.d;
-                const [rn, rd] = simplify(rem, p.d);
-                resultText = mixedStr(whole, rn, rd);
-                explainHtml = 'แปลงเป็นส่วนเกิน: <span class="c-orange">' + imp1 + '/' + p.d + ' + ' + imp2 + '/' + p.d + ' = ' + sum + '/' + p.d + '</span><br>ได้ <span class="c-emerald">' + mixedStr(whole, rn, rd) + '</span>';
-            } else if (p.topic === 'mixed_sub') {
-                const imp1 = p.w1 * p.d + p.n1;
-                const imp2 = p.w2 * p.d + p.n2;
-                const diff = imp1 - imp2;
-                const whole = Math.floor(diff / p.d);
-                const rem = diff % p.d;
-                const [rn, rd] = simplify(rem, p.d);
-                resultText = mixedStr(whole, rn, rd);
-                explainHtml = 'แปลงเป็นส่วนเกิน: <span class="c-orange">' + imp1 + '/' + p.d + ' − ' + imp2 + '/' + p.d + ' = ' + diff + '/' + p.d + '</span><br>ได้ <span class="c-emerald">' + mixedStr(whole, rn, rd) + '</span>';
-            }
-
-            resultEl.textContent = resultText;
-            explain.innerHTML = explainHtml;
-            placeholder.classList.add('hidden');
-            answerContainer.classList.add('show');
-            state.problem = p;
-        }
-
-        function onTopicChange() {
-            const topic = topicSelect.value;
-            state.topic = topic;
-            mainTitle.textContent = TITLES[topic] || '';
-            manualBar.classList.toggle('hidden', topic !== 'bar');
-            hideAnswer();
-            randomProblem();
-        }
-
-        function toggleFullscreen() {
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(function () {});
-            } else if (document.exitFullscreen) {
-                document.exitFullscreen();
-            }
-        }
-
-        topicSelect.addEventListener('change', onTopicChange);
-        numInput.addEventListener('input', function () {
-            if (topicSelect.value === 'bar') {
-                setProblem(buildBarProblem());
-            }
+      function updateSpeechBadges() {
+        const supported = isSpeechSupported();
+        const text = !supported
+          ? 'เบราว์เซอร์นี้ไม่รองรับเสียงอ่าน — อ่านคำอธิบายบนหน้าจอแทนได้'
+          : (state.speaking ? 'กำลังอ่านอธิบาย...' : 'พร้อมอ่านเสียง (กดปุ่มฟังอธิบาย)');
+        document.querySelectorAll('[data-tts-status]').forEach(function (el) {
+          el.textContent = text;
         });
-        denInput.addEventListener('input', function () {
-            if (topicSelect.value === 'bar') {
-                setProblem(buildBarProblem());
+      }
+
+      function stopSpeech() {
+        state.speechToken += 1;
+        if (state.speechWatchTimer) {
+          clearTimeout(state.speechWatchTimer);
+          state.speechWatchTimer = null;
+        }
+        try {
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.stopSpeak === 'function') {
+            window.KAMPAI.sound.stopSpeak();
+          }
+        } catch (_e) { /* ignore */ }
+        try {
+          if (isSpeechSupported() && typeof window.speechSynthesis.cancel === 'function') {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_e) { /* ignore */ }
+        state.speaking = false;
+        updateSpeechBadges();
+      }
+
+      function speakThai(text) {
+        if (!text) return;
+        stopSpeech();
+        if (!isSpeechSupported()) {
+          updateSpeechBadges();
+          return;
+        }
+        const token = ++state.speechToken;
+        state.speaking = true;
+        updateSpeechBadges();
+
+        try {
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.speak === 'function') {
+            if (typeof window.KAMPAI.sound.unlock === 'function') {
+              window.KAMPAI.sound.unlock();
             }
+            window.speechSynthesis.cancel();
+            window.KAMPAI.sound.speak(text, 'th-TH', false);
+            const watchEnd = function (elapsed) {
+              if (token !== state.speechToken) return;
+              const stillTalking = Boolean(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending));
+              if (!stillTalking || elapsed > 24000) {
+                state.speaking = false;
+                state.speechWatchTimer = null;
+                updateSpeechBadges();
+                return;
+              }
+              state.speechWatchTimer = setTimeout(function () { watchEnd(elapsed + 250); }, 250);
+            };
+            state.speechWatchTimer = setTimeout(function () { watchEnd(350); }, 350);
+            return;
+          }
+        } catch (_e) { /* fallback to SpeechSynthesis */ }
+
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'th-TH';
+          u.rate = 0.92;
+          u.pitch = 1.02;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const thVoice = voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('th') === 0; });
+          if (thVoice) u.voice = thVoice;
+          const finish = function () {
+            if (token !== state.speechToken) return;
+            state.speaking = false;
+            updateSpeechBadges();
+          };
+          u.onend = finish;
+          u.onerror = finish;
+          window.speechSynthesis.speak(u);
+        } catch (_e) {
+          state.speaking = false;
+          updateSpeechBadges();
+        }
+      }
+
+      // ─── ALIGNED SVG FRACTION BAR BUILDER ──────────────────────────────────
+      // All bars share identical horizontal unit geometry [x=12 .. x=588, W=576]
+      // so 1/2 aligns pixel-for-pixel with 2/4, 3/6, 4/8, 6/12!
+      function buildFractionBarSvg(opts) {
+        const origD = opts.origD;
+        const origN = opts.origN;
+        const splitK = opts.splitK || 1; // > 1 draws subdivision cut lines inside each original piece
+        const fillClass = opts.fillClass || 'svg-seg-b1';
+        const showTicks = Boolean(opts.showTicks);
+        const alignFraction = typeof opts.alignFraction === 'number' ? opts.alignFraction : null;
+
+        const W = 576;
+        const x0 = 12;
+        const y0 = 10;
+        const H = 48;
+        const totalD = origD * splitK;
+        const filledSub = origN * splitK;
+        const subW = W / totalD;
+        const mainW = W / origD;
+        const svgH = showTicks ? 84 : 66;
+        const fontSize = totalD >= 10 ? 12 : (totalD >= 8 ? 14 : 16);
+
+        let parts = '';
+        // Draw each sub-segment fill
+        for (let i = 0; i < totalD; i++) {
+          const rx = x0 + i * subW;
+          const isFilled = i < filledSub;
+          const cls = isFilled ? fillClass : 'svg-seg-empty';
+          parts += '<rect x="' + rx.toFixed(2) + '" y="' + y0 + '" width="' + subW.toFixed(2) + '" height="' + H + '" class="' + cls + '" />';
+        }
+
+        // Subdivision cut lines (dashed bright lines inside each original piece)
+        if (splitK > 1) {
+          for (let i = 1; i < totalD; i++) {
+            if (i % splitK === 0) continue; // main divider drawn thicker below
+            const lx = x0 + i * subW;
+            const insideFilled = i < filledSub;
+            const cutCls = insideFilled ? 'svg-cut-filled' : 'svg-cut-empty';
+            parts += '<line x1="' + lx.toFixed(2) + '" y1="' + (y0 + 1) + '" x2="' + lx.toFixed(2) + '" y2="' + (y0 + H - 1) + '" class="' + cutCls + '" data-subcut="true" />';
+          }
+        }
+
+        // Original main piece dividers (thick navy lines)
+        for (let m = 1; m < origD; m++) {
+          const mx = x0 + m * mainW;
+          parts += '<line x1="' + mx.toFixed(2) + '" y1="' + y0 + '" x2="' + mx.toFixed(2) + '" y2="' + (y0 + H) + '" class="svg-main-div" />';
+        }
+
+        // Unit labels inside segments
+        for (let i = 0; i < totalD; i++) {
+          const cx = x0 + (i + 0.5) * subW;
+          const isFilled = i < filledSub;
+          const txtCls = isFilled ? 'svg-txt-light' : 'svg-txt-dark';
+          const label = '1/' + totalD;
+          parts += '<text x="' + cx.toFixed(2) + '" y="' + (y0 + H / 2) + '" font-size="' + fontSize + '" class="' + txtCls + '">' + label + '</text>';
+        }
+
+        // Outer frame
+        parts += '<rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" rx="8" ry="8" class="svg-frame" fill-opacity="0" />';
+
+        // Alignment marker at shaded boundary
+        if (alignFraction !== null && alignFraction > 0 && alignFraction < 1) {
+          const ax = x0 + alignFraction * W;
+          parts += '<line x1="' + ax.toFixed(2) + '" y1="2" x2="' + ax.toFixed(2) + '" y2="' + (y0 + H + 8) + '" class="svg-align-guide" />';
+        }
+
+        // Optional bottom ruler ticks (0 ... 1)
+        if (showTicks) {
+          const ty = y0 + H + 20;
+          parts += '<text x="' + x0 + '" y="' + ty + '" class="svg-tick-txt" text-anchor="start">0</text>';
+          if (filledSub > 0 && filledSub < totalD) {
+            const fx = x0 + filledSub * subW;
+            parts += '<text x="' + fx.toFixed(2) + '" y="' + ty + '" class="svg-tick-txt" text-anchor="middle">' + filledSub + '/' + totalD + '</text>';
+          }
+          parts += '<text x="' + (x0 + W) + '" y="' + ty + '" class="svg-tick-txt" text-anchor="end">1 (' + totalD + '/' + totalD + ')</text>';
+        }
+
+        const ariaLabel = 'แท่งเศษส่วนแสดง ' + filledSub + ' ส่วน จาก ' + totalD + ' ส่วนเท่า ๆ กัน';
+        return '<svg class="frac-svg" viewBox="0 0 600 ' + svgH + '" role="img" aria-label="' + ariaLabel + '">' + parts + '</svg>';
+      }
+
+      // Result bar for addition (two colors joined, supports > 1 whole by stacking 2 unit bars)
+      function buildAddResultSvg(an1, an2, commonD) {
+        const total = an1 + an2;
+        const numBars = total > commonD ? 2 : 1;
+        let html = '';
+        for (let b = 0; b < numBars; b++) {
+          const offset = b * commonD;
+          const W = 576;
+          const x0 = 12;
+          const y0 = 10;
+          const H = 46;
+          const subW = W / commonD;
+          const fontSize = commonD >= 10 ? 12 : (commonD >= 8 ? 14 : 16);
+          let parts = '';
+          for (let i = 0; i < commonD; i++) {
+            const idx = offset + i;
+            const rx = x0 + i * subW;
+            let cls = 'svg-seg-empty';
+            let txtCls = 'svg-txt-dark';
+            if (idx < an1) {
+              cls = 'svg-seg-b1';
+              txtCls = 'svg-txt-light';
+            } else if (idx < total) {
+              cls = 'svg-seg-b2';
+              txtCls = 'svg-txt-light';
+            }
+            parts += '<rect x="' + rx.toFixed(2) + '" y="' + y0 + '" width="' + subW.toFixed(2) + '" height="' + H + '" class="' + cls + '" />';
+            if (i > 0) {
+              parts += '<line x1="' + rx.toFixed(2) + '" y1="' + y0 + '" x2="' + rx.toFixed(2) + '" y2="' + (y0 + H) + '" class="svg-main-div" />';
+            }
+            parts += '<text x="' + (rx + subW / 2).toFixed(2) + '" y="' + (y0 + H / 2) + '" font-size="' + fontSize + '" class="' + txtCls + '">1/' + commonD + '</text>';
+          }
+          parts += '<rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" rx="8" ry="8" class="svg-frame" fill-opacity="0" />';
+          const aria = 'แท่งผลบวกแท่งที่ ' + (b + 1) + ' แบ่ง ' + commonD + ' ส่วน';
+          html += '<svg class="frac-svg" viewBox="0 0 600 66" role="img" aria-label="' + aria + '">' + parts + '</svg>';
+        }
+        return html;
+      }
+
+      // Result bar for subtraction (shows remaining green + crossed-out rose segments)
+      function buildSubResultSvg(startN, takeN, commonD) {
+        const rem = startN - takeN;
+        const numBars = startN > commonD ? 2 : 1;
+        let html = '';
+        for (let b = 0; b < numBars; b++) {
+          const offset = b * commonD;
+          const W = 576;
+          const x0 = 12;
+          const y0 = 10;
+          const H = 46;
+          const subW = W / commonD;
+          const fontSize = commonD >= 10 ? 12 : (commonD >= 8 ? 14 : 16);
+          let parts = '';
+          for (let i = 0; i < commonD; i++) {
+            const idx = offset + i;
+            const rx = x0 + i * subW;
+            let cls = 'svg-seg-empty';
+            let txtCls = 'svg-txt-dark';
+            let crossed = false;
+            if (idx < rem) {
+              cls = 'svg-seg-rem';
+              txtCls = 'svg-txt-light';
+            } else if (idx < startN) {
+              cls = 'svg-seg-sub-out';
+              txtCls = 'svg-txt-rose';
+              crossed = true;
+            }
+            parts += '<rect x="' + rx.toFixed(2) + '" y="' + y0 + '" width="' + subW.toFixed(2) + '" height="' + H + '" class="' + cls + '" />';
+            if (crossed) {
+              parts += '<line x1="' + (rx + 4).toFixed(2) + '" y1="' + (y0 + 5) + '" x2="' + (rx + subW - 4).toFixed(2) + '" y2="' + (y0 + H - 5) + '" class="svg-x-line" />';
+              parts += '<line x1="' + (rx + subW - 4).toFixed(2) + '" y1="' + (y0 + 5) + '" x2="' + (rx + 4).toFixed(2) + '" y2="' + (y0 + H - 5) + '" class="svg-x-line" />';
+            }
+            if (i > 0) {
+              parts += '<line x1="' + rx.toFixed(2) + '" y1="' + y0 + '" x2="' + rx.toFixed(2) + '" y2="' + (y0 + H) + '" class="svg-main-div" />';
+            }
+            parts += '<text x="' + (rx + subW / 2).toFixed(2) + '" y="' + (y0 + H / 2) + '" font-size="' + fontSize + '" class="' + txtCls + '">1/' + commonD + '</text>';
+          }
+          parts += '<rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" rx="8" ry="8" class="svg-frame" fill-opacity="0" />';
+          const aria = 'แท่งผลลบแสดงส่วนที่เหลือ ' + rem + ' ส่วน จาก ' + startN + ' ส่วน (หักออก ' + takeN + ' ส่วน)';
+          html += '<svg class="frac-svg" viewBox="0 0 600 66" role="img" aria-label="' + aria + '">' + parts + '</svg>';
+        }
+        return html;
+      }
+
+      // ─── LAB COMPUTATION ENGINE ────────────────────────────────────────────
+      function analyzeLabProblem(p) {
+        const commonD = Math.max(p.d1, p.d2);
+        const smallD = Math.min(p.d1, p.d2);
+        const k = Math.round(commonD / smallD);
+        const targetBar = p.d1 < p.d2 ? 1 : 2;
+        const an1 = p.n1 * (commonD / p.d1);
+        const an2 = p.n2 * (commonD / p.d2);
+
+        const targetN = targetBar === 1 ? p.n1 : p.n2;
+        const targetD = targetBar === 1 ? p.d1 : p.d2;
+        const targetConvN = targetBar === 1 ? an1 : an2;
+
+        let opType = p.op;
+        if (p.op === 'mixed') opType = p.subOp === '-' ? 'mixed_sub' : 'mixed_add';
+
+        let cmpSymbol = '=';
+        let cmpWord = 'เท่ากับ';
+        if (an1 > an2) { cmpSymbol = '>'; cmpWord = 'มากกว่า'; }
+        else if (an1 < an2) { cmpSymbol = '<'; cmpWord = 'น้อยกว่า'; }
+
+        let resultPlain = '';
+        let resultHtml = '';
+        let resultSpeak = '';
+        let step3Head = 'ขั้นที่ ③ เปรียบเทียบตัวเศษ';
+        let step3Body = '';
+        let step3Note = '';
+        let borrowed = false;
+        let borrowStartN = an1;
+        let finalW = 0;
+        let finalN = 0;
+        let finalD = commonD;
+        let simpW = 0;
+        let simpN = 0;
+        let simpD = commonD;
+
+        if (opType === 'compare') {
+          resultPlain = fracPlain(0, p.n1, p.d1) + ' ' + cmpSymbol + ' ' + fracPlain(0, p.n2, p.d2);
+          resultHtml = fracHtml(p.n1, p.d1) + ' <span class="eq-chip">' + cmpSymbol + '</span> ' + fracHtml(p.n2, p.d2);
+          resultSpeak = fracSpeak(0, p.n1, p.d1) + ' ' + cmpWord + ' ' + fracSpeak(0, p.n2, p.d2);
+          step3Head = 'ขั้นที่ ③ เปรียบเทียบตัวเศษ';
+          step3Body = an1 + '/' + commonD + ' ' + cmpSymbol + ' ' + an2 + '/' + commonD + ' ดังนั้น ' + resultPlain;
+          step3Note = 'เมื่อตัวส่วนเป็น ' + commonD + ' เท่ากันแล้ว ดูตัวเศษ ' + an1 + ' กับ ' + an2 + ' ได้ทันที';
+        } else if (opType === 'add') {
+          const sumN = an1 + an2;
+          const extraW = Math.floor(sumN / commonD);
+          const remN = sumN % commonD;
+          const [sn, sd] = simplify(remN, commonD);
+          finalW = extraW;
+          finalN = remN;
+          finalD = commonD;
+          simpW = extraW;
+          simpN = sn;
+          simpD = sd;
+          const rawStr = sumN + '/' + commonD;
+          const niceStr = fracPlain(simpW, simpN, simpD);
+          resultPlain = niceStr !== rawStr ? (rawStr + ' = ' + niceStr) : rawStr;
+          resultHtml = fracHtml(sumN, commonD) + (niceStr !== rawStr ? (' = ' + mixedHtml(simpW, simpN, simpD)) : '');
+          resultSpeak = fracSpeak(0, sumN, commonD) + (niceStr !== rawStr ? (' หรือ ' + fracSpeak(simpW, simpN, simpD)) : '');
+          step3Head = 'ขั้นที่ ③ บวกตัวเศษ คงตัวส่วนเดิม';
+          step3Body = an1 + '/' + commonD + ' + ' + an2 + '/' + commonD + ' = ' + resultPlain;
+          step3Note = sumN > commonD
+            ? ('ได้เศษเกิน ' + sumN + '/' + commonD + ' แปลงเป็นจำนวนคละ ' + niceStr)
+            : (niceStr !== rawStr ? ('ทำเป็นเศษส่วนอย่างต่ำได้ ' + niceStr) : 'ตัวส่วนเท่ากันแล้ว บวกเฉพาะตัวเศษ');
+        } else if (opType === 'subtract') {
+          const diffN = an1 - an2;
+          const [sn, sd] = simplify(diffN, commonD);
+          finalN = diffN;
+          finalD = commonD;
+          simpN = sn;
+          simpD = sd;
+          const rawStr = diffN + '/' + commonD;
+          const niceStr = fracPlain(0, sn, sd);
+          resultPlain = niceStr !== rawStr ? (rawStr + ' = ' + niceStr) : rawStr;
+          resultHtml = fracHtml(diffN, commonD) + (niceStr !== rawStr ? (' = ' + fracHtml(sn, sd)) : '');
+          resultSpeak = fracSpeak(0, diffN, commonD) + (niceStr !== rawStr ? (' หรือ ' + fracSpeak(0, sn, sd)) : '');
+          step3Head = 'ขั้นที่ ③ ลบตัวเศษ คงตัวส่วนเดิม';
+          step3Body = an1 + '/' + commonD + ' − ' + an2 + '/' + commonD + ' = ' + resultPlain;
+          step3Note = niceStr !== rawStr
+            ? ('หักออก ' + an2 + ' ชิ้น เหลือ ' + diffN + '/' + commonD + ' ทำเป็นเศษส่วนอย่างต่ำได้ ' + niceStr)
+            : ('ตัวส่วนเป็น ' + commonD + ' เท่ากันแล้ว หักตัวเศษออก ' + an2 + ' ชิ้น');
+        } else if (opType === 'mixed_add') {
+          const baseW = p.w1 + p.w2;
+          const sumN = an1 + an2;
+          const carryW = Math.floor(sumN / commonD);
+          const remN = sumN % commonD;
+          const [sn, sd] = simplify(remN, commonD);
+          finalW = baseW + carryW;
+          finalN = remN;
+          finalD = commonD;
+          simpW = finalW;
+          simpN = sn;
+          simpD = sd;
+          const rawMixed = fracPlain(baseW, sumN, commonD);
+          const niceStr = fracPlain(simpW, simpN, simpD);
+          resultPlain = niceStr;
+          resultHtml = (carryW > 0 || sn !== remN)
+            ? (mixedHtml(baseW, sumN, commonD) + ' = ' + mixedHtml(simpW, simpN, simpD))
+            : mixedHtml(simpW, simpN, simpD);
+          resultSpeak = fracSpeak(simpW, simpN, simpD);
+          step3Head = 'ขั้นที่ ③ บวกจำนวนเต็มและเศษส่วน';
+          step3Body = 'เต็ม: ' + p.w1 + ' + ' + p.w2 + ' = ' + baseW + ' · เศษ: ' + an1 + '/' + commonD + ' + ' + an2 + '/' + commonD + ' = ' + sumN + '/' + commonD + ' → ' + niceStr;
+          step3Note = carryW > 0
+            ? ('เศษเกิน ' + sumN + '/' + commonD + ' ทดเพิ่มอีก ' + carryW + ' เต็ม เป็น ' + rawMixed + ' = ' + niceStr)
+            : 'รวมจำนวนเต็มกับเศษส่วนที่ตัวส่วนเท่ากัน';
+        } else if (opType === 'mixed_sub') {
+          let effW1 = p.w1;
+          let effN1 = an1;
+          if (effN1 < an2) {
+            borrowed = true;
+            effW1 -= 1;
+            effN1 += commonD;
+          }
+          borrowStartN = effN1;
+          const diffW = effW1 - p.w2;
+          const diffN = effN1 - an2;
+          const [sn, sd] = simplify(diffN, commonD);
+          finalW = diffW;
+          finalN = diffN;
+          finalD = commonD;
+          simpW = diffW;
+          simpN = sn;
+          simpD = sd;
+          const niceStr = fracPlain(simpW, simpN, simpD);
+          resultPlain = niceStr;
+          resultHtml = (sn !== diffN && diffN > 0)
+            ? (mixedHtml(diffW, diffN, commonD) + ' = ' + mixedHtml(simpW, simpN, simpD))
+            : mixedHtml(simpW, simpN, simpD);
+          resultSpeak = fracSpeak(simpW, simpN, simpD);
+          step3Head = borrowed ? 'ขั้นที่ ③ กระจาย 1 เต็มแล้วยืมมาลบ' : 'ขั้นที่ ③ ลบจำนวนเต็มและเศษส่วน';
+          step3Body = borrowed
+            ? ('ยืม 1 เต็ม (' + commonD + '/' + commonD + ') เป็น ' + effW1 + ' ' + effN1 + '/' + commonD + ' − ' + p.w2 + ' ' + an2 + '/' + commonD + ' = ' + niceStr)
+            : ('เต็ม: ' + p.w1 + ' − ' + p.w2 + ' = ' + diffW + ' · เศษ: ' + an1 + '/' + commonD + ' − ' + an2 + '/' + commonD + ' = ' + diffN + '/' + commonD + ' → ' + niceStr);
+          step3Note = borrowed
+            ? ('เพราะ ' + an1 + '/' + commonD + ' น้อยกว่า ' + an2 + '/' + commonD + ' จึงกระจาย 1 เต็ม = ' + commonD + '/' + commonD + ' มารวมก่อนลบ')
+            : 'ตัวส่วนเท่ากันและตัวเศษตัวตั้งพอให้ลบ จึงลบจำนวนเต็มและตัวเศษได้เลย';
+        }
+
+        return {
+          opType: opType,
+          commonD: commonD,
+          smallD: smallD,
+          k: k,
+          targetBar: targetBar,
+          targetN: targetN,
+          targetD: targetD,
+          targetConvN: targetConvN,
+          an1: an1,
+          an2: an2,
+          cmpSymbol: cmpSymbol,
+          cmpWord: cmpWord,
+          borrowed: borrowed,
+          borrowStartN: borrowStartN,
+          finalW: finalW,
+          finalN: finalN,
+          finalD: finalD,
+          simpW: simpW,
+          simpN: simpN,
+          simpD: simpD,
+          resultPlain: resultPlain,
+          resultHtml: resultHtml,
+          resultSpeak: resultSpeak,
+          step3Head: step3Head,
+          step3Body: step3Body,
+          step3Note: step3Note
+        };
+      }
+
+      function generateRandomLabProblem(op) {
+        const pair = pick(MULTIPLE_PAIRS);
+        const smallD = pair[0];
+        const bigD = pair[1];
+        const k = bigD / smallD;
+
+        if (op === 'compare') {
+          const swap = rng() < 0.35;
+          const d1 = swap ? bigD : smallD;
+          const d2 = swap ? smallD : bigD;
+          const n1 = randInt(1, d1 - 1);
+          const n2 = randInt(1, d2 - 1);
+          return { id: 'rand', op: 'compare', w1: 0, n1: n1, d1: d1, w2: 0, n2: n2, d2: d2 };
+        }
+        if (op === 'add') {
+          const swap = rng() < 0.35;
+          const d1 = swap ? bigD : smallD;
+          const d2 = swap ? smallD : bigD;
+          const n1 = randInt(1, d1 - 1);
+          const n2 = randInt(1, d2 - 1);
+          return { id: 'rand', op: 'add', w1: 0, n1: n1, d1: d1, w2: 0, n2: n2, d2: d2 };
+        }
+        if (op === 'subtract') {
+          const swap = rng() < 0.5;
+          const d1 = swap ? bigD : smallD;
+          const d2 = swap ? smallD : bigD;
+          for (let tries = 0; tries < 40; tries++) {
+            const n1 = randInt(1, d1 - 1);
+            const n2 = randInt(1, d2 - 1);
+            if (n1 * (bigD / d1) > n2 * (bigD / d2)) {
+              return { id: 'rand', op: 'subtract', w1: 0, n1: n1, d1: d1, w2: 0, n2: n2, d2: d2 };
+            }
+          }
+          return { id: 'rand', op: 'subtract', w1: 0, n1: k - 1 > 0 ? bigD - 1 : 1, d1: bigD, w2: 0, n2: 1, d2: smallD };
+        }
+        // mixed (randomly + or -)
+        const isAdd = rng() < 0.5;
+        const swap = rng() < 0.5;
+        const d1 = swap ? bigD : smallD;
+        const d2 = swap ? smallD : bigD;
+        const n1 = randInt(1, d1 - 1);
+        const n2 = randInt(1, d2 - 1);
+        if (isAdd) {
+          return { id: 'rand', op: 'mixed', subOp: '+', w1: randInt(1, 2), n1: n1, d1: d1, w2: randInt(1, 2), n2: n2, d2: d2 };
+        }
+        const w2 = randInt(1, 2);
+        const w1 = w2 + randInt(1, 2);
+        return { id: 'rand', op: 'mixed', subOp: '-', w1: w1, n1: n1, d1: d1, w2: w2, n2: n2, d2: d2 };
+      }
+
+      // ─── RENDER MODE 1: VISUAL SUBDIVISION LAB ─────────────────────────────
+      function renderLabPresets() {
+        const list = LAB_PRESETS[state.labOp] || [];
+        let html = '<span class="row-label">ตัวอย่าง:</span>';
+        list.forEach(function (item) {
+          const active = state.labPresetId === item.id;
+          html += '<button type="button" class="btn btn-preset' + (active ? ' active' : '') + '" data-lab-preset="' + item.id + '" aria-pressed="' + active + '">' + item.label + '</button>';
+        });
+        $('labPresetRow').innerHTML = html;
+      }
+
+      function renderLab() {
+        const p = state.labProblem;
+        const c = analyzeLabProblem(p);
+        const subdivided = state.labStep >= 1;
+        const solved = state.labStep >= 2;
+
+        // Sync operation buttons
+        document.querySelectorAll('.btn-op[data-op]').forEach(function (btn) {
+          const active = btn.dataset.op === state.labOp;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+        renderLabPresets();
+
+        // Top problem equation
+        const f1Html = mixedHtml(p.w1, p.n1, p.d1);
+        const f2Html = mixedHtml(p.w2, p.n2, p.d2);
+        if (c.opType === 'compare') {
+          const sym = solved ? c.cmpSymbol : '?';
+          $('labProblemEq').innerHTML = f1Html + ' <span class="eq-chip">' + sym + '</span> ' + f2Html;
+        } else {
+          const opSym = (c.opType === 'add' || c.opType === 'mixed_add') ? '+' : '−';
+          const rhs = solved ? c.resultHtml : '<span class="eq-chip">?</span>';
+          $('labProblemEq').innerHTML = f1Html + ' <span>' + opSym + '</span> ' + f2Html + ' <span>=</span> ' + rhs;
+        }
+
+        // Step badge & buttons
+        $('labStepBadge').textContent = state.labStep === 0
+          ? 'ขั้นที่ 0 / 2 · ยังไม่ได้แบ่งย่อยส่วน'
+          : state.labStep === 1
+            ? ('ขั้นที่ 1 / 2 · แบ่งย่อยส่วน (× ' + c.k + ') แล้ว ✓')
+            : 'ขั้นที่ 2 / 2 · แสดงคำตอบครบแล้ว ✓';
+
+        const btnSub = $('btnSubdivide');
+        btnSub.textContent = subdivided
+          ? ('✓ แบ่งย่อยส่วนแล้ว (× ' + c.k + ')')
+          : ('✂️ แบ่งย่อยส่วน (× ' + c.k + ')');
+        btnSub.disabled = subdivided;
+
+        const btnSolve = $('btnSolveLab');
+        if (c.opType === 'compare') btnSolve.textContent = '⚖️ เปรียบเทียบ (< > =)';
+        else if (c.opType === 'add' || c.opType === 'mixed_add') btnSolve.textContent = '➕ รวมแท่งหาคำตอบ';
+        else btnSolve.textContent = '➖ หักแท่งหาคำตอบ';
+        btnSolve.disabled = solved;
+
+        $('btnResetLab').disabled = state.labStep === 0;
+
+        // Build aligned SVG bars board
+        const bar1Split = (subdivided && c.targetBar === 1) ? c.k : 1;
+        const bar2Split = (subdivided && c.targetBar === 2) ? c.k : 1;
+        const alignGuide = subdivided ? (c.an1 / c.commonD) : null;
+
+        let boardHtml = '';
+
+        // Bar 1 Card
+        const b1Tag = c.targetBar === 1
+          ? (subdivided
+              ? ('<span class="convert-tag">แบ่งย่อย × ' + c.k + ': ' + p.n1 + '/' + p.d1 + ' = ' + c.an1 + '/' + c.commonD + '</span>')
+              : ('<span class="convert-tag">ตัวส่วน ' + p.d1 + ' (ต้องแบ่งย่อย × ' + c.k + ')</span>'))
+          : '<span class="same-tag">ตัวส่วน ' + p.d1 + ' (คงเดิม)</span>';
+
+        let b1Wholes = '';
+        if (p.w1 > 0) {
+          b1Wholes = '<div class="whole-bars-row"><span class="row-label">จำนวนเต็ม:</span>';
+          for (let i = 0; i < p.w1; i++) {
+            const isBorrowedPill = solved && c.borrowed && i === p.w1 - 1;
+            b1Wholes += '<span class="whole-pill ' + (isBorrowedPill ? 'borrowed' : 'b1') + '">' + (isBorrowedPill ? ('ยืม → ' + c.commonD + '/' + c.commonD) : 'เต็ม 1') + '</span>';
+          }
+          b1Wholes += '</div>';
+        }
+
+        boardHtml += '<div class="bar-card' + (subdivided && c.targetBar === 1 ? ' bar-subdivided' : '') + '" id="labBar1Card">' +
+          '<div class="bar-card-head">' +
+            '<div class="bar-title"><span class="bar-dot b1"></span> แท่งที่ 1: ' + mixedHtml(p.w1, p.n1, p.d1) +
+            (subdivided && c.targetBar === 1 ? (' = ' + mixedHtml(p.w1, c.an1, c.commonD)) : '') + '</div>' +
+            b1Tag +
+          '</div>' +
+          b1Wholes +
+          buildFractionBarSvg({
+            origD: p.d1,
+            origN: p.n1,
+            splitK: bar1Split,
+            fillClass: 'svg-seg-b1',
+            showTicks: true,
+            alignFraction: alignGuide
+          }) +
+        '</div>';
+
+        // Bar 2 Card
+        const b2Tag = c.targetBar === 2
+          ? (subdivided
+              ? ('<span class="convert-tag">แบ่งย่อย × ' + c.k + ': ' + p.n2 + '/' + p.d2 + ' = ' + c.an2 + '/' + c.commonD + '</span>')
+              : ('<span class="convert-tag">ตัวส่วน ' + p.d2 + ' (ต้องแบ่งย่อย × ' + c.k + ')</span>'))
+          : '<span class="same-tag">ตัวส่วน ' + p.d2 + ' (คงเดิม)</span>';
+
+        let b2Wholes = '';
+        if (p.w2 > 0) {
+          b2Wholes = '<div class="whole-bars-row"><span class="row-label">จำนวนเต็ม:</span>';
+          for (let i = 0; i < p.w2; i++) {
+            b2Wholes += '<span class="whole-pill b2">เต็ม 1</span>';
+          }
+          b2Wholes += '</div>';
+        }
+
+        boardHtml += '<div class="bar-card' + (subdivided && c.targetBar === 2 ? ' bar-subdivided' : '') + '" id="labBar2Card">' +
+          '<div class="bar-card-head">' +
+            '<div class="bar-title"><span class="bar-dot b2"></span> แท่งที่ 2: ' + mixedHtml(p.w2, p.n2, p.d2) +
+            (subdivided && c.targetBar === 2 ? (' = ' + mixedHtml(p.w2, c.an2, c.commonD)) : '') + '</div>' +
+            b2Tag +
+          '</div>' +
+          b2Wholes +
+          buildFractionBarSvg({
+            origD: p.d2,
+            origN: p.n2,
+            splitK: bar2Split,
+            fillClass: 'svg-seg-b2',
+            showTicks: true,
+            alignFraction: alignGuide
+          }) +
+        '</div>';
+
+        // Step 2 Result Card (when solved)
+        if (solved) {
+          if (c.opType === 'compare') {
+            boardHtml += '<div class="result-banner" id="labResultBanner">' +
+              '<span class="result-banner-title">✓ สรุปผลการเปรียบเทียบ (หลังแบ่งย่อยตัวส่วนเป็น ' + c.commonD + ' เท่ากัน)</span>' +
+              '<div class="result-banner-eq">' +
+                fracHtml(c.an1, c.commonD) + ' <span>' + c.cmpSymbol + '</span> ' + fracHtml(c.an2, c.commonD) +
+                ' <span>ดังนั้น</span> ' + c.resultHtml +
+              '</div>' +
+            '</div>';
+          } else if (c.opType === 'add' || c.opType === 'mixed_add') {
+            let resWholes = '';
+            if (p.w1 + p.w2 > 0) {
+              resWholes = '<div class="whole-bars-row"><span class="row-label">รวมจำนวนเต็ม (' + p.w1 + ' + ' + p.w2 + ' = ' + (p.w1 + p.w2) + '):</span>';
+              for (let i = 0; i < p.w1; i++) resWholes += '<span class="whole-pill b1">เต็ม 1</span>';
+              for (let i = 0; i < p.w2; i++) resWholes += '<span class="whole-pill b2">เต็ม 1</span>';
+              resWholes += '</div>';
+            }
+            boardHtml += '<div class="bar-card bar-result" id="labResultBanner">' +
+              '<div class="bar-card-head">' +
+                '<div class="bar-title"><span class="bar-dot res"></span> แท่งผลบวก: ' + fracHtml(c.an1, c.commonD) + ' + ' + fracHtml(c.an2, c.commonD) + ' → คำตอบ ' + c.resultHtml + '</div>' +
+              '</div>' +
+              resWholes +
+              buildAddResultSvg(c.an1, c.an2, c.commonD) +
+            '</div>';
+          } else {
+            let resWholes = '';
+            if (c.opType === 'mixed_sub') {
+              const effW1 = c.borrowed ? (p.w1 - 1) : p.w1;
+              resWholes = '<div class="whole-bars-row"><span class="row-label">จำนวนเต็ม (' + effW1 + ' − ' + p.w2 + ' = ' + c.finalW + '):</span>';
+              for (let i = 0; i < c.finalW; i++) resWholes += '<span class="whole-pill res">เหลือ 1</span>';
+              for (let i = 0; i < p.w2; i++) resWholes += '<span class="whole-pill crossed">หัก 1</span>';
+              resWholes += '</div>';
+            }
+            boardHtml += '<div class="bar-card bar-result" id="labResultBanner">' +
+              '<div class="bar-card-head">' +
+                '<div class="bar-title"><span class="bar-dot res"></span> แท่งผลลบ: ' + fracHtml(c.borrowStartN, c.commonD) + ' − ' + fracHtml(c.an2, c.commonD) + ' → คำตอบ ' + c.resultHtml + '</div>' +
+              '</div>' +
+              resWholes +
+              buildSubResultSvg(c.borrowStartN, c.an2, c.commonD) +
+            '</div>';
+          }
+        }
+
+        $('labBarsBoard').innerHTML = boardHtml;
+
+        // 3-Step Summary Cards
+        $('labStep1Body').textContent = 'ตัวส่วนคือ ' + p.d1 + ' กับ ' + p.d2 + ' ยังไม่เท่ากัน แต่ ' + c.smallD + ' × ' + c.k + ' = ' + c.commonD;
+        $('labStep1Note').textContent = 'จึงเลือกทำตัวส่วนของแท่งที่ ' + c.targetBar + ' (' + c.targetN + '/' + c.targetD + ') ให้เป็น ' + c.commonD;
+
+        $('labStep2Body').textContent = subdivided
+          ? (c.targetN + '/' + c.targetD + ' = (' + c.targetN + ' × ' + c.k + ')/(' + c.targetD + ' × ' + c.k + ') = ' + c.targetConvN + '/' + c.commonD)
+          : ('กดปุ่ม "แบ่งย่อยส่วน (× ' + c.k + ')" เพื่อแบ่งแต่ละชิ้นออกเป็น ' + c.k + ' ส่วนเท่ากัน');
+        $('labStep2Note').textContent = subdivided
+          ? ('แท่งที่ ' + c.targetBar + ' มีแถบสีเท่าเดิมเป๊ะ แต่แบ่งเป็น ' + c.targetConvN + ' ชิ้นใน ' + c.commonD + ' ส่วน')
+          : 'การคูณทั้งตัวเศษและตัวส่วนด้วย ' + c.k + ' จะไม่เปลี่ยนความยาวของแถบสี';
+
+        $('labStep3Head').textContent = c.step3Head;
+        $('labStep3Body').textContent = solved ? c.step3Body : 'กดปุ่มขั้นที่ 2 เพื่อดูผลลัพธ์หลังตัวส่วนเท่ากัน';
+        $('labStep3Note').textContent = solved ? c.step3Note : 'เมื่อตัวส่วนเป็น ' + c.commonD + ' เท่ากันแล้ว จึงเทียบ บวก หรือลบตัวเศษได้ตรง ๆ';
+
+        $('labStepCard1').className = 'step-card ' + (state.labStep === 0 ? 'active' : 'done');
+        $('labStepCard2').className = 'step-card ' + (state.labStep === 1 ? 'active' : (state.labStep >= 2 ? 'done' : ''));
+        $('labStepCard3').className = 'step-card ' + (state.labStep >= 2 ? 'done' : '');
+
+        // Main explanation card
+        const explainCard = $('labExplainCard');
+        explainCard.classList.toggle('done', solved);
+        if (state.labStep === 0) {
+          $('labExplainMain').textContent = 'สังเกตแท่งทั้งสอง: แท่งที่ 1 แบ่งเป็น ' + p.d1 + ' ส่วน และแท่งที่ 2 แบ่งเป็น ' + p.d2 + ' ส่วน — ขนาดแต่ละชิ้นยังไม่เท่ากัน';
+          $('labExplainSub').textContent = 'เนื่องจาก ' + c.smallD + ' × ' + c.k + ' = ' + c.commonD + ' ให้กด "แบ่งย่อยส่วน (× ' + c.k + ')" เพื่อดูว่า ' + c.targetN + '/' + c.targetD + ' เท่ากับ ' + c.targetConvN + '/' + c.commonD;
+        } else if (state.labStep === 1) {
+          $('labExplainMain').textContent = 'แบ่งย่อยสำเร็จ! แต่ละชิ้นของ ' + c.targetN + '/' + c.targetD + ' ถูกแบ่งเป็น ' + c.k + ' ชิ้นย่อย → เห็นชัดเจนว่า ' + c.targetN + '/' + c.targetD + ' = ' + c.targetConvN + '/' + c.commonD;
+          $('labExplainSub').textContent = 'ตอนนี้ทั้งสองแท่งแบ่งเป็น ' + c.commonD + ' ส่วนเท่ากันแล้ว (มี ' + c.an1 + ' ชิ้น กับ ' + c.an2 + ' ชิ้น) กดปุ่มสีเขียวเพื่อสรุปคำตอบได้เลย';
+        } else {
+          $('labExplainMain').textContent = 'คำตอบคือ ' + c.resultPlain + ' — ' + c.step3Body;
+          $('labExplainSub').textContent = c.step3Note;
+        }
+      }
+
+      function buildLabSpeechText() {
+        const p = state.labProblem;
+        const c = analyzeLabProblem(p);
+        const s1 = fracSpeak(p.w1, p.n1, p.d1);
+        const s2 = fracSpeak(p.w2, p.n2, p.d2);
+        const stOrig = fracSpeak(0, c.targetN, c.targetD);
+        const stConv = fracSpeak(0, c.targetConvN, c.commonD);
+
+        if (state.labStep === 0) {
+          return 'ดูแท่งเศษส่วนทั้งสองแท่ง ' + s1 + ' กับ ' + s2 +
+            ' ตัวส่วนยังไม่เท่ากัน แต่ ' + thaiInt(c.smallD) + ' คูณ ' + thaiInt(c.k) + ' เท่ากับ ' + thaiInt(c.commonD) +
+            ' ลองกดปุ่มแบ่งย่อยส่วน คูณ ' + thaiInt(c.k) + ' เพื่อทำตัวส่วนให้เท่ากันก่อนครับ';
+        }
+        if (state.labStep === 1) {
+          return 'เมื่อแบ่งย่อยแต่ละชิ้นออกเป็น ' + thaiInt(c.k) + ' ส่วนเท่ากัน จะเห็นชัดเจนบนแท่งเศษส่วนว่า ' +
+            stOrig + ' เท่ากับ ' + stConv + ' แถบสีมีความยาวเท่าเดิม ตอนนี้ทั้งสองแท่งมีตัวส่วนเป็น ' +
+            thaiInt(c.commonD) + ' เท่ากันแล้วครับ';
+        }
+        if (c.opType === 'compare') {
+          return 'เมื่อตัวส่วนเป็น ' + thaiInt(c.commonD) + ' เท่ากันแล้ว นำตัวเศษ ' + thaiInt(c.an1) + ' มาเปรียบเทียบกับ ' + thaiInt(c.an2) +
+            ' จะได้คำตอบคือ ' + c.resultSpeak + ' ครับ';
+        }
+        if (c.opType === 'add' || c.opType === 'mixed_add') {
+          return 'เมื่อแบ่งย่อยตัวส่วนเป็น ' + thaiInt(c.commonD) + ' เท่ากันแล้ว นำมาบวกกัน จะได้คำตอบคือ ' + c.resultSpeak + ' ครับ';
+        }
+        if (c.borrowed) {
+          return 'เพราะเศษ ' + thaiInt(c.an1) + ' ส่วน ' + thaiInt(c.commonD) + ' น้อยกว่าเศษ ' + thaiInt(c.an2) + ' ส่วน ' + thaiInt(c.commonD) +
+            ' จึงกระจายหนึ่งเต็มเป็นเศษ ' + thaiInt(c.commonD) + ' ส่วน ' + thaiInt(c.commonD) + ' มารวมก่อนลบ ได้คำตอบคือ ' + c.resultSpeak + ' ครับ';
+        }
+        return 'เมื่อตัวส่วนเป็น ' + thaiInt(c.commonD) + ' เท่ากันแล้ว ลบตัวเศษออก ได้คำตอบคือ ' + c.resultSpeak + ' ครับ';
+      }
+
+      // ─── MODE 2: EQUIVALENT FRACTION WALL EXPLORER ─────────────────────────
+      function renderExplore() {
+        const n = state.expN;
+        const d = state.expD;
+        const k = state.expK;
+        const eqN = n * k;
+        const eqD = d * k;
+
+        $('expNVal').textContent = String(n);
+        $('expDVal').textContent = String(d);
+        $('btnExpNMinus').disabled = n <= 1;
+        $('btnExpNPlus').disabled = n >= d - 1;
+        $('btnExpDMinus').disabled = d <= 2;
+        $('btnExpDPlus').disabled = d >= 6;
+
+        // Sync base preset highlights
+        const baseKey = n + '/' + d;
+        document.querySelectorAll('[data-exp-base]').forEach(function (btn) {
+          const active = btn.dataset.expBase === baseKey;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
         });
 
-        onTopicChange();
-    </script>
-    <script src="/games/kampai-match.js"></script>
-    <script>
-    window.KampaiMatch = window.KampaiMatch || {
-        create: function () {
-            return {
-                available: false,
-                openMenu: function () {},
-                report: function () {},
-                finish: function () { return false; },
-                leave: function () {},
-            };
+        // Sync multiplier buttons
+        document.querySelectorAll('[data-exp-k]').forEach(function (btn) {
+          const active = Number(btn.dataset.expK) === k;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        // Equivalence chain: 1/2 = 2/4 = 3/6 = 4/8
+        let chainHtml = '';
+        for (let m = 1; m <= 4; m++) {
+          if (m > 1) chainHtml += '<span>=</span>';
+          const isCur = m === k;
+          chainHtml += '<span class="equiv-pill' + (isCur ? ' current' : '') + '">' + fracHtml(n * m, d * m) + '</span>';
+        }
+        $('exploreChain').innerHTML = chainHtml;
+
+        // Aligned 2-bar SVG comparison (original on top, subdivided below)
+        const guide = n / d;
+        const barsHtml =
+          '<div class="bar-card">' +
+            '<div class="bar-card-head">' +
+              '<div class="bar-title"><span class="bar-dot b1"></span> แท่งตั้งต้น: ' + fracHtml(n, d) + '</div>' +
+              '<span class="same-tag">แบ่งเป็น ' + d + ' ส่วน ระบาย ' + n + ' ส่วน</span>' +
+            '</div>' +
+            buildFractionBarSvg({ origD: d, origN: n, splitK: 1, fillClass: 'svg-seg-b1', showTicks: true, alignFraction: guide }) +
+          '</div>' +
+          '<div class="bar-card' + (k > 1 ? ' bar-subdivided' : '') + '">' +
+            '<div class="bar-card-head">' +
+              '<div class="bar-title"><span class="bar-dot b2"></span> หลังแบ่งย่อย (× ' + k + '): ' + fracHtml(eqN, eqD) + '</div>' +
+              '<span class="convert-tag">(' + n + ' × ' + k + ') / (' + d + ' × ' + k + ') = ' + eqN + '/' + eqD + '</span>' +
+            '</div>' +
+            buildFractionBarSvg({ origD: d, origN: n, splitK: k, fillClass: 'svg-seg-b2', showTicks: true, alignFraction: guide }) +
+          '</div>';
+        $('exploreBarsWrap').innerHTML = barsHtml;
+
+        $('exploreExplainMain').textContent = k === 1
+          ? ('แท่งตั้งต้นแสดงเศษส่วน ' + n + '/' + d + ' — ลองกดปุ่ม × 2, × 3 หรือ × 4 เพื่อแบ่งย่อยแต่ละชิ้น')
+          : (n + '/' + d + ' = ' + eqN + '/' + eqD + ' เพราะแบ่งแต่ละชิ้นออกเป็น ' + k + ' ชิ้นย่อยเท่า ๆ กัน');
+        $('exploreExplainSub').textContent = 'สังเกตเส้นประสีส้มแนวตั้ง: ความยาวแถบสีของ ' + n + '/' + d + ' กับ ' + eqN + '/' + eqD + ' ตรงกันทุกประการ ค่าของเศษส่วนจึงเท่ากันเสมอ';
+      }
+
+      // ─── MODE 3: GUIDED PRACTICE GENERATOR (NON-COMPETITIVE) ───────────────
+      const PRACTICE_TOPIC_LABELS = {
+        equiv: 'แปลงส่วนเท่ากัน',
+        compare: 'เปรียบเทียบ (< > =)',
+        calc: 'บวก–ลบ & จำนวนคละ',
+        word: 'โจทย์ปัญหา ป.4'
+      };
+
+      const WORD_TEMPLATES = [
+        {
+          op: '+',
+          makeText: function (f1, f2) {
+            return 'นิดาเทน้ำส้มใส่เหยือก ' + f1 + ' ลิตร แล้วเติมน้ำส้มเพิ่มอีก ' + f2 + ' ลิตร ในเหยือกมีน้ำส้มทั้งหมดกี่ลิตร?';
+          },
+          unit: 'ลิตร'
         },
-    };
-    KampaiMatch.create({ slug: 'math-fraction-hub' });
-    </script>
+        {
+          op: '+',
+          makeText: function (f1, f2) {
+            return 'ต้นกล้ามีริบบิ้นสีฟ้า ' + f1 + ' เมตร และริบบิ้นสีเหลือง ' + f2 + ' เมตร เมื่อนำมาต่อกันจะยาวทั้งหมดกี่เมตร?';
+          },
+          unit: 'เมตร'
+        },
+        {
+          op: '-',
+          makeText: function (f1, f2) {
+            return 'คุณแม่ซื้อเค้กมา ' + f1 + ' ก้อน แบ่งให้เพื่อนบ้านไป ' + f2 + ' ก้อน คุณแม่เหลือเค้กกี่ก้อน?';
+          },
+          unit: 'ก้อน'
+        },
+        {
+          op: '-',
+          makeText: function (f1, f2) {
+            return 'เชือกเส้นหนึ่งยาว ' + f1 + ' เมตร ตัดนำไปผูกกล่อง ' + f2 + ' เมตร จะเหลือเชือกยาวกี่เมตร?';
+          },
+          unit: 'เมตร'
+        }
+      ];
+
+      function buildUniqueChoices(correctObj, distractors) {
+        const seen = new Set([correctObj.key]);
+        const list = [correctObj];
+        for (let i = 0; i < distractors.length && list.length < 4; i++) {
+          const item = distractors[i];
+          if (!item || seen.has(item.key)) continue;
+          seen.add(item.key);
+          list.push(item);
+        }
+        return shuffle(list);
+      }
+
+      function generatePracticeQuestion(topic) {
+        const pair = pick(MULTIPLE_PAIRS);
+        const smallD = pair[0];
+        const bigD = pair[1];
+        const k = bigD / smallD;
+
+        if (topic === 'equiv') {
+          const n = randInt(1, smallD - 1);
+          const ansN = n * k;
+          const correct = { key: ansN + '/' + bigD, html: fracHtml(ansN, bigD), plain: ansN + '/' + bigD, correct: true };
+          const dCands = [
+            { key: (n + k) + '/' + bigD, html: fracHtml(n + k, bigD), plain: (n + k) + '/' + bigD, correct: false },
+            { key: n + '/' + bigD, html: fracHtml(n, bigD), plain: n + '/' + bigD, correct: false },
+            { key: (ansN + 1) + '/' + bigD, html: fracHtml(ansN + 1, bigD), plain: (ansN + 1) + '/' + bigD, correct: false },
+            { key: Math.max(1, ansN - 1) + '/' + bigD, html: fracHtml(Math.max(1, ansN - 1), bigD), plain: Math.max(1, ansN - 1) + '/' + bigD, correct: false }
+          ];
+          return {
+            topic: 'equiv',
+            promptHtml: 'หากแบ่งย่อยแท่งเศษส่วน ' + fracHtml(n, smallD) + ' ให้มีตัวส่วนเป็น ' + bigD + ' จะได้เศษส่วนใดที่เท่ากัน?',
+            speakText: 'หากแบ่งย่อยแท่งเศษส่วน ' + fracSpeak(0, n, smallD) + ' ให้มีตัวส่วนเป็น ' + thaiInt(bigD) + ' จะได้เศษส่วนใดที่เท่ากัน',
+            hintText: 'สังเกตว่า ' + smallD + ' × ' + k + ' = ' + bigD + ' จึงต้องคูณตัวเศษด้วย ' + k + ' ด้วย: ' + n + ' × ' + k + ' = ' + ansN + ' (ได้ ' + ansN + '/' + bigD + ')',
+            visualHtml: function (showHint) {
+              return buildFractionBarSvg({ origD: smallD, origN: n, splitK: showHint ? k : 1, fillClass: 'svg-seg-b1', showTicks: true });
+            },
+            choices: buildUniqueChoices(correct, dCands),
+            wrongGuide: 'ลองดูที่ตัวส่วน: ' + smallD + ' ต้องคูณ ' + k + ' จึงจะได้ ' + bigD + ' ดังนั้นตัวเศษ ' + n + ' ก็ต้องคูณ ' + k + ' เช่นกัน ลองเลือกใหม่นะครับ',
+            okFeedback: 'ถูกต้อง! ' + n + '/' + smallD + ' = (' + n + ' × ' + k + ')/(' + smallD + ' × ' + k + ') = ' + ansN + '/' + bigD + ' แถบสีมีความยาวเท่าเดิมเป๊ะ',
+            okSpeak: 'ถูกต้องครับ ' + fracSpeak(0, n, smallD) + ' เท่ากับ ' + fracSpeak(0, ansN, bigD)
+          };
+        }
+
+        if (topic === 'compare') {
+          const n1 = randInt(1, smallD - 1);
+          const n2 = randInt(1, bigD - 1);
+          const an1 = n1 * k;
+          const sym = an1 > n2 ? '>' : (an1 < n2 ? '<' : '=');
+          const word = an1 > n2 ? 'มากกว่า' : (an1 < n2 ? 'น้อยกว่า' : 'เท่ากับ');
+          const choices = [
+            { key: '>', html: '&gt; (มากกว่า)', plain: '>', correct: sym === '>' },
+            { key: '<', html: '&lt; (น้อยกว่า)', plain: '<', correct: sym === '<' },
+            { key: '=', html: '= (เท่ากับ)', plain: '=', correct: sym === '=' }
+          ];
+          return {
+            topic: 'compare',
+            promptHtml: 'เปรียบเทียบ ' + fracHtml(n1, smallD) + ' กับ ' + fracHtml(n2, bigD) + ' ควรเติมเครื่องหมายใด?',
+            speakText: 'เปรียบเทียบ ' + fracSpeak(0, n1, smallD) + ' กับ ' + fracSpeak(0, n2, bigD) + ' ควรเติมเครื่องหมายใด',
+            hintText: 'แบ่งย่อย ' + n1 + '/' + smallD + ' โดยคูณ ' + k + ' ทั้งเศษและส่วน จะได้ ' + an1 + '/' + bigD + ' แล้วเปรียบเทียบตัวเศษ ' + an1 + ' กับ ' + n2,
+            visualHtml: function (showHint) {
+              return '<div class="bar-title">แท่งที่ 1: ' + fracHtml(n1, smallD) + (showHint ? (' = ' + fracHtml(an1, bigD)) : '') + '</div>' +
+                buildFractionBarSvg({ origD: smallD, origN: n1, splitK: showHint ? k : 1, fillClass: 'svg-seg-b1', showTicks: false }) +
+                '<div class="bar-title">แท่งที่ 2: ' + fracHtml(n2, bigD) + '</div>' +
+                buildFractionBarSvg({ origD: bigD, origN: n2, splitK: 1, fillClass: 'svg-seg-b2', showTicks: false });
+            },
+            choices: choices,
+            wrongGuide: 'ยังไม่ใช่ครับ ลองกด "ดูคำใบ้" เพื่อแบ่งย่อย ' + n1 + '/' + smallD + ' ให้เป็นส่วน ' + bigD + ' ก่อนแล้วเทียบความยาวแถบสี',
+            okFeedback: 'เยี่ยมมาก! เพราะ ' + n1 + '/' + smallD + ' = ' + an1 + '/' + bigD + ' ซึ่ง ' + word + ' ' + n2 + '/' + bigD + ' ดังนั้น ' + n1 + '/' + smallD + ' ' + sym + ' ' + n2 + '/' + bigD,
+            okSpeak: 'เยี่ยมมากครับ ' + fracSpeak(0, n1, smallD) + ' เท่ากับ ' + fracSpeak(0, an1, bigD) + ' จึง ' + word + ' ' + fracSpeak(0, n2, bigD)
+          };
+        }
+
+        if (topic === 'calc') {
+          const isAdd = rng() < 0.55;
+          let n1, n2, an1, resN;
+          if (isAdd) {
+            n1 = randInt(1, smallD - 1);
+            an1 = n1 * k;
+            const maxN2 = Math.max(1, bigD - an1);
+            n2 = randInt(1, Math.min(bigD - 1, maxN2));
+            resN = an1 + n2;
+          } else {
+            // Ensure an1 > n2
+            n1 = randInt(Math.max(1, Math.ceil(smallD / 2)), smallD - 1);
+            an1 = n1 * k;
+            n2 = randInt(1, Math.max(1, an1 - 1));
+            resN = an1 - n2;
+          }
+          const opSym = isAdd ? '+' : '−';
+          const opWord = isAdd ? 'บวก' : 'ลบ';
+          const correct = { key: resN + '/' + bigD, html: fracHtml(resN, bigD), plain: resN + '/' + bigD, correct: true };
+          const naive = isAdd ? (n1 + n2) : Math.max(1, Math.abs(n1 - n2));
+          const dCands = [
+            { key: naive + '/' + bigD, html: fracHtml(naive, bigD), plain: naive + '/' + bigD, correct: false },
+            { key: (resN + 1) + '/' + bigD, html: fracHtml(resN + 1, bigD), plain: (resN + 1) + '/' + bigD, correct: false },
+            { key: Math.max(1, resN - 1) + '/' + bigD, html: fracHtml(Math.max(1, resN - 1), bigD), plain: Math.max(1, resN - 1) + '/' + bigD, correct: false },
+            { key: (resN + 2) + '/' + bigD, html: fracHtml(resN + 2, bigD), plain: (resN + 2) + '/' + bigD, correct: false }
+          ];
+          return {
+            topic: 'calc',
+            promptHtml: 'หาผลลัพธ์ของ ' + fracHtml(n1, smallD) + ' ' + opSym + ' ' + fracHtml(n2, bigD) + ' = ?',
+            speakText: 'หาผลลัพธ์ของ ' + fracSpeak(0, n1, smallD) + ' ' + opWord + ' ' + fracSpeak(0, n2, bigD),
+            hintText: 'แปลง ' + n1 + '/' + smallD + ' เป็น ' + an1 + '/' + bigD + ' (คูณ ' + k + ' ทั้งเศษและส่วน) แล้วคำนวณ ' + an1 + '/' + bigD + ' ' + opSym + ' ' + n2 + '/' + bigD,
+            visualHtml: function (showHint) {
+              return buildFractionBarSvg({ origD: smallD, origN: n1, splitK: showHint ? k : 1, fillClass: 'svg-seg-b1', showTicks: false }) +
+                buildFractionBarSvg({ origD: bigD, origN: n2, splitK: 1, fillClass: 'svg-seg-b2', showTicks: false });
+            },
+            choices: buildUniqueChoices(correct, dCands),
+            wrongGuide: 'อย่าเพิ่ง' + opWord + 'ตัวเศษทันทีนะครับ ต้องแบ่งย่อย ' + n1 + '/' + smallD + ' ให้เป็นส่วน ' + bigD + ' ก่อน (= ' + an1 + '/' + bigD + ') แล้วลองเลือกใหม่',
+            okFeedback: 'ถูกต้อง! ' + n1 + '/' + smallD + ' ' + opSym + ' ' + n2 + '/' + bigD + ' = ' + an1 + '/' + bigD + ' ' + opSym + ' ' + n2 + '/' + bigD + ' = ' + resN + '/' + bigD,
+            okSpeak: 'ถูกต้องครับ แปลงเป็น ' + fracSpeak(0, an1, bigD) + ' ' + opWord + ' ' + fracSpeak(0, n2, bigD) + ' ได้คำตอบคือ ' + fracSpeak(0, resN, bigD)
+          };
+        }
+
+        // topic === 'word' (ค 1.1 ป.4/14)
+        const tpl = pick(WORD_TEMPLATES);
+        const isAdd = tpl.op === '+';
+        let n1, n2, an1, resN;
+        if (isAdd) {
+          n1 = randInt(1, smallD - 1);
+          an1 = n1 * k;
+          const maxN2 = Math.max(1, bigD - an1);
+          n2 = randInt(1, Math.min(bigD - 1, maxN2));
+          resN = an1 + n2;
+        } else {
+          n1 = randInt(Math.max(1, Math.ceil(smallD / 2)), smallD - 1);
+          an1 = n1 * k;
+          n2 = randInt(1, Math.max(1, an1 - 1));
+          resN = an1 - n2;
+        }
+        const opSym = isAdd ? '+' : '−';
+        const opWord = isAdd ? 'บวก' : 'ลบ';
+        const promptHtml = tpl.makeText(fracHtml(n1, smallD), fracHtml(n2, bigD));
+        const speakText = tpl.makeText(fracSpeak(0, n1, smallD), fracSpeak(0, n2, bigD));
+        const correct = { key: resN + '/' + bigD, html: fracHtml(resN, bigD) + ' ' + tpl.unit, plain: resN + '/' + bigD + ' ' + tpl.unit, correct: true };
+        const naive = isAdd ? (n1 + n2) : Math.max(1, Math.abs(n1 - n2));
+        const dCands = [
+          { key: naive + '/' + bigD, html: fracHtml(naive, bigD) + ' ' + tpl.unit, plain: naive + '/' + bigD + ' ' + tpl.unit, correct: false },
+          { key: (resN + 1) + '/' + bigD, html: fracHtml(resN + 1, bigD) + ' ' + tpl.unit, plain: (resN + 1) + '/' + bigD + ' ' + tpl.unit, correct: false },
+          { key: Math.max(1, resN - 1) + '/' + bigD, html: fracHtml(Math.max(1, resN - 1), bigD) + ' ' + tpl.unit, plain: Math.max(1, resN - 1) + '/' + bigD + ' ' + tpl.unit, correct: false },
+          { key: (resN + 2) + '/' + bigD, html: fracHtml(resN + 2, bigD) + ' ' + tpl.unit, plain: (resN + 2) + '/' + bigD + ' ' + tpl.unit, correct: false }
+        ];
+        return {
+          topic: 'word',
+          promptHtml: promptHtml,
+          speakText: speakText,
+          hintText: 'ประโยคสัญลักษณ์: ' + n1 + '/' + smallD + ' ' + opSym + ' ' + n2 + '/' + bigD + ' → ทำส่วนให้เท่ากันเป็น ' + an1 + '/' + bigD + ' ' + opSym + ' ' + n2 + '/' + bigD,
+          visualHtml: function (showHint) {
+            return buildFractionBarSvg({ origD: smallD, origN: n1, splitK: showHint ? k : 1, fillClass: 'svg-seg-b1', showTicks: false }) +
+              buildFractionBarSvg({ origD: bigD, origN: n2, splitK: 1, fillClass: 'svg-seg-b2', showTicks: false });
+          },
+          choices: buildUniqueChoices(correct, dCands),
+          wrongGuide: 'ลองเขียนประโยคสัญลักษณ์ ' + n1 + '/' + smallD + ' ' + opSym + ' ' + n2 + '/' + bigD + ' แล้วแปลงส่วนเป็น ' + bigD + ' ก่อน' + opWord + 'นะครับ',
+          okFeedback: 'เก่งมาก! ' + n1 + '/' + smallD + ' ' + opSym + ' ' + n2 + '/' + bigD + ' = ' + an1 + '/' + bigD + ' ' + opSym + ' ' + n2 + '/' + bigD + ' = ' + resN + '/' + bigD + ' ' + tpl.unit,
+          okSpeak: 'เก่งมากครับ คำตอบคือ ' + fracSpeak(0, resN, bigD) + ' ' + tpl.unit
+        };
+      }
+
+      function buildNewPracticeQuestion() {
+        stopSpeech();
+        state.practiceQuestion = generatePracticeQuestion(state.practiceTopic);
+        state.practiceSolved = false;
+        state.practiceHintOpen = false;
+        renderPractice();
+      }
+
+      function renderPractice() {
+        const q = state.practiceQuestion;
+        if (!q) return;
+
+        document.querySelectorAll('[data-practice-topic]').forEach(function (btn) {
+          const active = btn.dataset.practiceTopic === state.practiceTopic;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        $('practiceCounter').textContent = 'ข้อที่ ' + state.practiceNumber + ' · ' + (PRACTICE_TOPIC_LABELS[q.topic] || '');
+        $('practicePrompt').innerHTML = q.promptHtml;
+        $('practiceVisual').innerHTML = q.visualHtml(state.practiceHintOpen || state.practiceSolved);
+
+        let choicesHtml = '';
+        q.choices.forEach(function (ch, idx) {
+          choicesHtml += '<button type="button" class="choice-btn" data-choice-idx="' + idx + '">' + ch.html + '</button>';
+        });
+        $('practiceChoices').innerHTML = choicesHtml;
+
+        $('practiceHint').textContent = '💡 คำใบ้: ' + q.hintText;
+        $('practiceHint').classList.toggle('hidden', !state.practiceHintOpen);
+        $('btnToggleHint').textContent = state.practiceHintOpen ? '💡 ซ่อนคำใบ้' : '💡 ดูคำใบ้ (แบ่งย่อยส่วน)';
+        $('btnNextPractice').disabled = !state.practiceSolved;
+
+        const fb = $('practiceFeedback');
+        fb.className = 'feedback-box';
+        fb.textContent = 'เลือกคำตอบที่ถูกต้องด้านบน (ตอบผิดสามารถลองใหม่ได้ทันที)';
+      }
+
+      function handlePracticeChoice(idx, btnEl) {
+        const q = state.practiceQuestion;
+        if (!q || state.practiceSolved) return;
+        stopSpeech();
+        const ch = q.choices[idx];
+        if (!ch) return;
+
+        const fb = $('practiceFeedback');
+        if (ch.correct) {
+          state.practiceSolved = true;
+          btnEl.classList.add('correct');
+          document.querySelectorAll('#practiceChoices .choice-btn').forEach(function (b) {
+            b.disabled = true;
+          });
+          $('practiceVisual').innerHTML = q.visualHtml(true);
+          fb.className = 'feedback-box ok';
+          fb.textContent = '✅ ' + q.okFeedback;
+          $('btnNextPractice').disabled = false;
+        } else {
+          btnEl.classList.add('try-again');
+          fb.className = 'feedback-box guide';
+          fb.textContent = '💡 ' + q.wrongGuide;
+        }
+      }
+
+      // ─── MODE SWITCHING ────────────────────────────────────────────────────
+      function setMode(nextMode) {
+        if (nextMode !== 'learn' && nextMode !== 'explore' && nextMode !== 'practice') return;
+        stopSpeech();
+        state.mode = nextMode;
+
+        document.querySelectorAll('.mode-tab[data-mode]').forEach(function (btn) {
+          const active = btn.dataset.mode === nextMode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        $('panelLearn').classList.toggle('hidden', nextMode !== 'learn');
+        $('panelExplore').classList.toggle('hidden', nextMode !== 'explore');
+        $('panelPractice').classList.toggle('hidden', nextMode !== 'practice');
+
+        if (nextMode === 'learn') renderLab();
+        else if (nextMode === 'explore') renderExplore();
+        else if (nextMode === 'practice') {
+          if (!state.practiceQuestion) buildNewPracticeQuestion();
+          else renderPractice();
+        }
+      }
+
+      // ─── EVENT WIRING ──────────────────────────────────────────────────────
+      $('btnBack').addEventListener('click', function () {
+        stopSpeech();
+        if (window.KAMPAI && typeof window.KAMPAI.goHome === 'function') {
+          window.KAMPAI.goHome();
+        } else {
+          window.location.href = '/educational-hub';
+        }
+      });
+
+      $('btnFullscreen').addEventListener('click', function () {
+        if (!document.fullscreenElement) {
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          }
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(function () {});
+        }
+      });
+
+      document.querySelectorAll('.mode-tab[data-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMode(btn.dataset.mode);
+        });
+      });
+
+      // Mode 1: Lab controls
+      document.querySelectorAll('.btn-op[data-op]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech();
+          const op = btn.dataset.op;
+          state.labOp = op;
+          const firstPreset = LAB_PRESETS[op][0];
+          state.labPresetId = firstPreset.id;
+          state.labProblem = Object.assign({}, firstPreset);
+          state.labStep = 0;
+          renderLab();
+        });
+      });
+
+      $('labPresetRow').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-lab-preset]');
+        if (!btn) return;
+        stopSpeech();
+        const presetId = btn.dataset.labPreset;
+        const found = (LAB_PRESETS[state.labOp] || []).find(function (item) { return item.id === presetId; });
+        if (!found) return;
+        state.labPresetId = found.id;
+        state.labProblem = Object.assign({}, found);
+        state.labStep = 0;
+        renderLab();
+      });
+
+      $('btnSubdivide').addEventListener('click', function () {
+        stopSpeech();
+        if (state.labStep < 1) {
+          state.labStep = 1;
+          renderLab();
+        }
+      });
+
+      $('btnSolveLab').addEventListener('click', function () {
+        stopSpeech();
+        state.labStep = 2;
+        renderLab();
+      });
+
+      $('btnResetLab').addEventListener('click', function () {
+        stopSpeech();
+        state.labStep = 0;
+        renderLab();
+      });
+
+      $('btnRandomLab').addEventListener('click', function () {
+        stopSpeech();
+        state.labPresetId = 'rand';
+        state.labProblem = generateRandomLabProblem(state.labOp);
+        state.labStep = 0;
+        renderLab();
+      });
+
+      $('btnSpeakLab').addEventListener('click', function () {
+        speakThai(buildLabSpeechText());
+      });
+
+      $('btnStopLab').addEventListener('click', stopSpeech);
+
+      // Mode 2: Equivalent Fraction Explorer controls
+      document.querySelectorAll('[data-exp-base]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech();
+          const parts = btn.dataset.expBase.split('/');
+          state.expN = Number(parts[0]);
+          state.expD = Number(parts[1]);
+          renderExplore();
+        });
+      });
+
+      $('btnExpNMinus').addEventListener('click', function () {
+        stopSpeech();
+        if (state.expN > 1) {
+          state.expN -= 1;
+          renderExplore();
+        }
+      });
+
+      $('btnExpNPlus').addEventListener('click', function () {
+        stopSpeech();
+        if (state.expN < state.expD - 1) {
+          state.expN += 1;
+          renderExplore();
+        }
+      });
+
+      $('btnExpDMinus').addEventListener('click', function () {
+        stopSpeech();
+        if (state.expD > 2) {
+          state.expD -= 1;
+          if (state.expN >= state.expD) state.expN = state.expD - 1;
+          renderExplore();
+        }
+      });
+
+      $('btnExpDPlus').addEventListener('click', function () {
+        stopSpeech();
+        if (state.expD < 6) {
+          state.expD += 1;
+          renderExplore();
+        }
+      });
+
+      document.querySelectorAll('[data-exp-k]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech();
+          state.expK = Number(btn.dataset.expK) || 1;
+          renderExplore();
+        });
+      });
+
+      $('btnSpeakExplore').addEventListener('click', function () {
+        const n = state.expN;
+        const d = state.expD;
+        const k = state.expK;
+        const text = k === 1
+          ? ('เศษส่วนตั้งต้นคือ ' + fracSpeak(0, n, d) + ' ลองกดปุ่มคูณสอง คูณสาม หรือคูณสี่ เพื่อดูการแบ่งย่อยครับ')
+          : (fracSpeak(0, n, d) + ' เมื่อแบ่งย่อยแต่ละชิ้นเป็น ' + thaiInt(k) + ' ส่วนเท่ากัน จะได้ ' +
+              fracSpeak(0, n * k, d * k) + ' ความยาวแถบสีเท่าเดิมเป๊ะ จึงเป็นเศษส่วนที่เท่ากันครับ');
+        speakThai(text);
+      });
+
+      $('btnStopExplore').addEventListener('click', stopSpeech);
+
+      // Mode 3: Guided Practice controls
+      document.querySelectorAll('[data-practice-topic]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.practiceTopic = btn.dataset.practiceTopic;
+          state.practiceNumber = 1;
+          buildNewPracticeQuestion();
+        });
+      });
+
+      $('btnNewPractice').addEventListener('click', function () {
+        state.practiceNumber += 1;
+        buildNewPracticeQuestion();
+      });
+
+      $('btnNextPractice').addEventListener('click', function () {
+        state.practiceNumber += 1;
+        buildNewPracticeQuestion();
+      });
+
+      $('btnToggleHint').addEventListener('click', function () {
+        stopSpeech();
+        state.practiceHintOpen = !state.practiceHintOpen;
+        $('practiceHint').classList.toggle('hidden', !state.practiceHintOpen);
+        $('btnToggleHint').textContent = state.practiceHintOpen ? '💡 ซ่อนคำใบ้' : '💡 ดูคำใบ้ (แบ่งย่อยส่วน)';
+        if (state.practiceQuestion) {
+          $('practiceVisual').innerHTML = state.practiceQuestion.visualHtml(state.practiceHintOpen || state.practiceSolved);
+        }
+      });
+
+      $('practiceChoices').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-choice-idx]');
+        if (btn) handlePracticeChoice(Number(btn.dataset.choiceIdx), btn);
+      });
+
+      $('btnSpeakPractice').addEventListener('click', function () {
+        const q = state.practiceQuestion;
+        if (!q) return;
+        speakThai(state.practiceSolved ? q.okSpeak : q.speakText);
+      });
+
+      $('btnStopPractice').addEventListener('click', stopSpeech);
+
+      // ─── LIFECYCLE TTS CANCELLATION (MEDIA.md) ─────────────────────────────
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) stopSpeech();
+      });
+      window.addEventListener('pagehide', stopSpeech);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') stopSpeech();
+      });
+
+      // ─── READ-ONLY QA STATE HOOK (MEDIA.md) ────────────────────────────────
+      window.getState = function () {
+        const p = state.labProblem;
+        const c = analyzeLabProblem(p);
+        return Object.freeze({
+          slug: MEDIA_SLUG,
+          mode: state.mode,
+          lab: Object.freeze({
+            op: state.labOp,
+            presetId: state.labPresetId,
+            step: state.labStep,
+            subdivided: state.labStep >= 1,
+            solved: state.labStep >= 2,
+            f1: Object.freeze({ w: p.w1, n: p.n1, d: p.d1 }),
+            f2: Object.freeze({ w: p.w2, n: p.n2, d: p.d2 }),
+            commonDenom: c.commonD,
+            multiplier: c.k,
+            targetBar: c.targetBar,
+            convertedF1: Object.freeze({ w: p.w1, n: c.an1, d: c.commonD }),
+            convertedF2: Object.freeze({ w: p.w2, n: c.an2, d: c.commonD }),
+            resultText: c.resultPlain
+          }),
+          explore: Object.freeze({
+            n: state.expN,
+            d: state.expD,
+            k: state.expK,
+            equivN: state.expN * state.expK,
+            equivD: state.expD * state.expK
+          }),
+          practice: Object.freeze({
+            topic: state.practiceTopic,
+            number: state.practiceNumber,
+            solved: state.practiceSolved,
+            hintOpen: state.practiceHintOpen
+          }),
+          speaking: state.speaking,
+          ttsSupported: isSpeechSupported()
+        });
+      };
+
+      // Boot
+      updateSpeechBadges();
+      renderLab();
+      renderExplore();
+    })();
+  </script>
 </body>
 </html>
