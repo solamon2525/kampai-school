@@ -1867,3 +1867,253 @@ test('AngleWorksheet enforces strict zero-spoiler rule on name_classify, read_pr
     assert.match(dc, /class="[^"]*ang-ans[^"]*"[^>]*>[\s\S]*ang-draw-ans-ray/, 'draw card must hide dashed answer ray inside .ang-ans');
   }
 });
+
+function loadRectAreaWorksheetContext() {
+  const htmlPath = path.join(MATH_DIR, 'rect-area-worksheet.html');
+  assert.ok(fs.existsSync(htmlPath), `Missing worksheet file: ${htmlPath}`);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const scriptMatches = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  const inlineScript = scriptMatches
+    .map((m) => m[1])
+    .find((code) => code.includes('RectAreaP4Worksheet'));
+  assert.ok(inlineScript, 'Could not find inline script exporting RectAreaP4Worksheet');
+
+  const elements = new Map();
+  const makeEl = (id, defaults = {}) => {
+    const el = {
+      id,
+      value: defaults.value ?? '',
+      innerHTML: '',
+      textContent: '',
+      hidden: false,
+      disabled: false,
+      dataset: { ...(defaults.dataset || {}) },
+      classList: {
+        add() {},
+        remove() {},
+        toggle() {},
+      },
+      addEventListener() {},
+      onclick: null,
+      onchange: null,
+      oninput: null,
+    };
+    elements.set(id, el);
+    return el;
+  };
+  makeEl('selStyle', { value: 'standard' });
+  makeEl('selPageCount', { value: '1' });
+  makeEl('selTopic', { value: 'p4_both' });
+  makeEl('selCount', { value: '5' });
+  makeEl('btnBack');
+  makeEl('btnRandom');
+  makeEl('answerStepLabel');
+  makeEl('btnAnswerPrev');
+  makeEl('btnAnswerNext');
+  makeEl('btnAnswers');
+  makeEl('btnPrint');
+  makeEl('pages');
+
+  const sandbox = {
+    console: { log() {}, warn() {}, error: console.error },
+    Math,
+    Date,
+    Number,
+    String,
+    Array,
+    Object,
+    Set,
+    Map,
+    Error,
+    RangeError,
+    encodeURIComponent,
+    location: { origin: 'http://localhost', href: 'http://localhost/games/math/rect-area-worksheet.html', search: '' },
+    document: {
+      getElementById: (id) => elements.get(id) || null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      body: { classList: { add() {}, remove() {}, toggle() {} } },
+    },
+    KampaiWorksheet: {
+      loadSetsModule: () => Promise.reject(new Error('offline unit test')),
+      printA4: () => {},
+    },
+  };
+  sandbox.window = sandbox;
+
+  vm.runInNewContext(inlineScript, sandbox, { filename: 'rect-area-worksheet.html' });
+  assert.ok(sandbox.window.RectAreaP4Worksheet, 'window.RectAreaP4Worksheet must be exported');
+  return { api: sandbox.window.RectAreaP4Worksheet, elements, render: sandbox.window.render, html };
+}
+
+test('rect-area-worksheet.html defaults #selPageCount to 1 while preserving option 11, curriculum metadata, and all 11 legacy shapes', () => {
+  const htmlPath = path.join(MATH_DIR, 'rect-area-worksheet.html');
+  const html = fs.readFileSync(htmlPath, 'utf8');
+
+  assert.match(html, /name="curriculum-indicators"\s+content="[^"]*ค 2\.1 ป\.4\/3[^"]*ค 2\.2 ป\.4\/2[^"]*ค 2\.1 ป\.5\/4[^"]*"/);
+
+  const pageSelectMatch = html.match(/<select[^>]*id="selPageCount"[^>]*>([\s\S]*?)<\/select>/);
+  assert.ok(pageSelectMatch, 'Missing #selPageCount select');
+  assert.match(pageSelectMatch[1], /<option\s+value="1"\s+selected>/, '#selPageCount must default to 1');
+  assert.match(pageSelectMatch[1], /<option\s+value="11">สร้างครบ 11 รูปทรง<\/option>/, '#selPageCount must keep option 11 unselected');
+
+  const topicSelectMatch = html.match(/<select[^>]*id="selTopic"[^>]*>([\s\S]*?)<\/select>/);
+  assert.ok(topicSelectMatch, 'Missing #selTopic select');
+  const optionValues = [...topicSelectMatch[1].matchAll(/<option\b[^>]*value="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(optionValues.slice(0, 4), ['p4_perimeter', 'p4_area', 'p4_both', 'p4_construct'], '4 Grade 4 topics must be placed at top of #selTopic');
+  for (const legacy of ['all', 'square', 'rectangle', 'triangle', 'parallelogram', 'rhombus', 'trapezoid', 'kite', 'circle', 'semicircle', 'quarter', 'composite']) {
+    assert.ok(optionValues.includes(legacy), `Missing legacy topic option: ${legacy}`);
+  }
+});
+
+test('RectAreaP4Worksheet calcPerimeter and calcArea compute exact Grade 4 perimeter and area', () => {
+  const { api } = loadRectAreaWorksheetContext();
+  assert.equal(Object.isFrozen(api), true);
+  assert.equal(typeof api.calcPerimeter, 'function');
+  assert.equal(typeof api.calcArea, 'function');
+  assert.equal(typeof api.generateP4TopicItem, 'function');
+
+  assert.equal(api.calcPerimeter(5, 8), 26);
+  assert.equal(api.calcPerimeter(6, 6), 24);
+  assert.equal(api.calcPerimeter(7), 28);
+  assert.equal(api.calcPerimeter({ width: 4, height: 9 }), 26);
+  assert.equal(api.calcPerimeter({ side: 5 }), 20);
+
+  assert.equal(api.calcArea(5, 8), 40);
+  assert.equal(api.calcArea(6, 6), 36);
+  assert.equal(api.calcArea(7), 49);
+  assert.equal(api.calcArea({ width: 4, height: 9 }), 36);
+  assert.equal(api.calcArea({ side: 5 }), 25);
+});
+
+test('RectAreaP4Worksheet generateP4TopicItem covers all 4 Grade 4 topics without duplicates', () => {
+  const { api } = loadRectAreaWorksheetContext();
+  let seed = 20260430;
+  const detRng = {
+    randomInt(min, max) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return min + ((seed >>> 16) % (max - min + 1));
+    },
+  };
+
+  // 1. p4_perimeter
+  const usedPerim = new Set();
+  const perimShapes = new Set();
+  for (let i = 0; i < 10; i++) {
+    const item = api.generateP4TopicItem('p4_perimeter', { rng: detRng, usedKeys: usedPerim, index: i });
+    assert.equal(item.topic, 'p4_perimeter');
+    assert.equal(item.answer, api.calcPerimeter(item.width, item.length));
+    assert.ok(item.unit === 'ซม.' || item.unit === 'ม.');
+    assert.equal(item.answerUnit, item.unit);
+    assert.ok(item.work && item.work.line1 && item.work.line2 && item.work.line3);
+    perimShapes.add(item.shape);
+  }
+  assert.equal(usedPerim.size, 10);
+  assert.deepEqual([...perimShapes].sort(), ['rectangle', 'square']);
+
+  // 2. p4_area
+  const usedArea = new Set();
+  const areaShapes = new Set();
+  let gridCount = 0;
+  for (let i = 0; i < 10; i++) {
+    const item = api.generateP4TopicItem('p4_area', { rng: detRng, usedKeys: usedArea, index: i });
+    assert.equal(item.topic, 'p4_area');
+    assert.equal(item.answer, api.calcArea(item.width, item.length));
+    assert.equal(item.answerUnit, item.unit === 'ม.' ? 'ตร.ม.' : 'ตร.ซม.');
+    assert.ok(item.work && item.work.line1 && item.work.line2 && item.work.line3);
+    if (item.showGrid) gridCount++;
+    areaShapes.add(item.shape);
+  }
+  assert.equal(usedArea.size, 10);
+  assert.deepEqual([...areaShapes].sort(), ['rectangle', 'square']);
+  assert.ok(gridCount >= 4, `p4_area should include countable 1x1 grid items, got ${gridCount}`);
+
+  // 3. p4_both
+  const usedBoth = new Set();
+  const askTypes = new Set();
+  for (let i = 0; i < 12; i++) {
+    const item = api.generateP4TopicItem('p4_both', { rng: detRng, usedKeys: usedBoth, index: i });
+    assert.equal(item.topic, 'p4_both');
+    assert.ok(item.askType === 'perimeter' || item.askType === 'area');
+    askTypes.add(item.askType);
+    if (item.askType === 'perimeter') {
+      assert.equal(item.answer, api.calcPerimeter(item.width, item.length));
+      assert.equal(item.answerUnit, item.unit);
+    } else {
+      assert.equal(item.answer, api.calcArea(item.width, item.length));
+      assert.equal(item.answerUnit, item.unit === 'ม.' ? 'ตร.ม.' : 'ตร.ซม.');
+    }
+    assert.ok(typeof item.story === 'string' && item.story.length >= 20);
+    assert.ok(item.work && item.work.line1 && item.work.line2 && item.work.line3);
+  }
+  assert.equal(usedBoth.size, 12);
+  assert.deepEqual([...askTypes].sort(), ['area', 'perimeter']);
+
+  // 4. p4_construct
+  const usedConstruct = new Set();
+  const constructShapes = new Set();
+  for (let i = 0; i < 10; i++) {
+    const item = api.generateP4TopicItem('p4_construct', { rng: detRng, usedKeys: usedConstruct, index: i });
+    assert.equal(item.topic, 'p4_construct');
+    assert.ok(item.width >= 2 && item.width <= item.gridRows);
+    assert.ok(item.length >= 2 && item.length <= item.gridCols);
+    assert.equal(item.perimeter, api.calcPerimeter(item.width, item.length));
+    assert.equal(item.area, api.calcArea(item.width, item.length));
+    constructShapes.add(item.shape);
+  }
+  assert.equal(usedConstruct.size, 10);
+  assert.deepEqual([...constructShapes].sort(), ['rectangle', 'square']);
+});
+
+test('RectAreaP4Worksheet renders all 4 Grade 4 topics and preserves legacy trapezoid and composite', () => {
+  const { elements, render } = loadRectAreaWorksheetContext();
+
+  // p4_perimeter
+  elements.get('selPageCount').value = '1';
+  elements.get('selCount').value = '5';
+  elements.get('selTopic').value = 'p4_perimeter';
+  render();
+  const htmlPerim = elements.get('pages').innerHTML;
+  assert.match(htmlPerim, /ความยาวรอบรูป/);
+  assert.equal((htmlPerim.match(/class="q(?:\s|")/g) || []).length, 5);
+  assert.equal((htmlPerim.match(/class="work-line"/g) || []).length, 15);
+
+  // p4_area
+  elements.get('selTopic').value = 'p4_area';
+  render();
+  const htmlArea = elements.get('pages').innerHTML;
+  assert.match(htmlArea, /พื้นที่สี่เหลี่ยมมุมฉาก/);
+  assert.match(htmlArea, /class="[^"]*p4-unit-grid[^"]*"/);
+  assert.equal((htmlArea.match(/class="q(?:\s|")/g) || []).length, 5);
+
+  // p4_both
+  elements.get('selTopic').value = 'p4_both';
+  render();
+  const htmlBoth = elements.get('pages').innerHTML;
+  assert.match(htmlBoth, /p4-kind-row/);
+  assert.match(htmlBoth, /ความยาวรอบรูป/);
+  assert.match(htmlBoth, /พื้นที่/);
+  assert.equal((htmlBoth.match(/class="work-line"/g) || []).length, 15);
+
+  // p4_construct
+  elements.get('selTopic').value = 'p4_construct';
+  render();
+  const htmlConstruct = elements.get('pages').innerHTML;
+  const gridSvgs = htmlConstruct.match(/<svg\b[^>]*class="[^"]*p4-grid-svg[^"]*"/g) || [];
+  assert.equal(gridSvgs.length, 5, 'expected 5 grid construction SVGs');
+  const ansGroups = htmlConstruct.match(/class="[^"]*p4-construct-ans[^"]*"/g) || [];
+  assert.equal(ansGroups.length, 5, 'expected 5 hidden dashed answer outlines inside grid SVGs');
+
+  // Legacy trapezoid & composite preserved
+  elements.get('selTopic').value = 'trapezoid';
+  render();
+  const htmlTrap = elements.get('pages').innerHTML;
+  assert.match(htmlTrap, /สี่เหลี่ยมคางหมู/);
+  assert.equal((htmlTrap.match(/class="work-line"/g) || []).length, 15);
+
+  elements.get('selTopic').value = 'composite';
+  render();
+  const htmlComp = elements.get('pages').innerHTML;
+  assert.match(htmlComp, /รูปประกอบแบบตัดออก/);
+  assert.equal((htmlComp.match(/class="work-line"/g) || []).length, 15);
+});

@@ -4,72 +4,370 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="worksheet-source-media" content="/games/math/rect-area-media.html" />
-  <meta name="curriculum-indicators" content="ค 2.1 ป.4/3,ค 2.1 ป.5/4" />
-  <title>ใบงานพื้นที่รูปเรขาคณิต — 5 หรือ 10 ข้อต่อหน้า</title>
+  <meta name="curriculum-indicators" content="ค 2.1 ป.4/3, ค 2.2 ป.4/2, ค 2.1 ป.5/4" />
+  <title>ใบงานรอบรูปและพื้นที่รูปเรขาคณิต ป.4–ป.6 — 5 หรือ 10 ข้อต่อหน้า</title>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
-<link href="/games/worksheet-modes.css?v=1.199.1" rel="stylesheet" />
+  <link href="/games/worksheet-modes.css?v=1.199.1" rel="stylesheet" />
   <style>
-    *{box-sizing:border-box} body{margin:0;background:#e2e8f0;color:#0f172a;font-family:Sarabun,sans-serif}
-    .toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#0c4a6e;color:#fff;box-shadow:0 3px 12px #0f172a33}
-    .toolbar h1{font-size:1rem;flex:1;margin:0;min-width:210px}.toolbar-ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.t-select{font:700 .85rem Sarabun;padding:7px 10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit}.t-select option{color:initial}.btn{border:0;border-radius:10px;padding:10px 14px;font:700 .95rem Sarabun;cursor:pointer;background:#fff;color:#075985}.btn.primary{background:#fbbf24;color:#78350f}.btn.green{background:#16a34a;color:#fff}
-    .pages{padding:14px}.sheet{width:210mm;height:297mm;min-height:297mm;max-height:297mm;margin:0 auto 16px;background:#fff;padding:8mm;box-shadow:0 5px 24px #0f172a26;page-break-after:always;break-after:page;display:flex;flex-direction:column;gap:4mm;overflow:hidden}
-    .sheet:last-child{page-break-after:auto}.sheet-head{border-bottom:2px solid #0369a1;padding-bottom:3mm}.sheet-title{display:flex;align-items:center;gap:8px}.sheet-title h2{margin:0;flex:1;color:#075985;font-size:18pt}.level{border:1.5px solid #38bdf8;border-radius:999px;padding:2px 9px;font-weight:800;color:#075985}
-    .student{display:grid;grid-template-columns:minmax(0,1fr) 36mm 30mm;column-gap:5mm;align-items:end;margin-top:3mm;font-size:11pt}.student .field{display:flex;flex-wrap:nowrap;align-items:baseline;gap:2mm;min-width:0;white-space:nowrap}.student .lbl{flex:0 0 auto;line-height:1.2}.student .blank{display:block;flex:1 1 auto;min-width:0;height:1.2em;border-bottom:1.25px solid #334155;box-sizing:border-box}.directions{display:flex;justify-content:space-between;gap:8px;font-size:10pt;font-weight:700;color:#334155;margin-top:2mm}.formula{color:#075985;font-weight:800}
-    /* 10 ข้อ = 2 คอลัมน์ (ฝึกเร็ว) · 5 ข้อ = 1 คอลัมน์ (พื้นที่วิธีทำกว้าง — ไม่ให้เลขกับบรรทัดวิธีทำชิดกัน) */
-    .questions{display:grid;flex:1;gap:3mm;min-height:0}
-    .questions.count-10{grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,minmax(0,1fr));gap:3mm}
-    .questions.count-5,.questions.worksheet-mode-five{grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(0,1fr));gap:3.2mm}
-    .sheet.worksheet-level-3 .questions.worksheet-mode-five{grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(0,1fr))}
-    .q{border:1.4px solid #94a3b8;border-radius:3mm;padding:2.5mm;display:grid;grid-template-columns:30mm 1fr;gap:2mm;position:relative;min-height:0;break-inside:avoid}
-    .count-10 .q{min-height:42mm}
-    .count-5 .q,.worksheet-mode-five .q{min-height:48mm;grid-template-columns:40mm 1fr;gap:3mm;padding:3mm 3.5mm}
-    .q-num{position:absolute;left:2mm;top:1.5mm;width:7mm;height:7mm;border-radius:50%;display:grid;place-items:center;background:#0369a1;color:#fff;font-weight:800;font-size:9pt}
-    .count-5 .q-num,.worksheet-mode-five .q-num{width:8mm;height:8mm;font-size:10pt}
-    .mini{width:30mm;height:29mm;align-self:center}
-    .count-5 .mini,.worksheet-mode-five .mini{width:40mm;height:38mm}
-    .shape{fill:#e0f2fe;stroke:#0369a1;stroke-width:2.5;stroke-linejoin:round}.cut{fill:#fff;stroke:#0369a1;stroke-width:2;stroke-dasharray:4 3}.measure{stroke:#dc2626;stroke-width:1.5;stroke-dasharray:4 3}.label{fill:#0f172a;font:700 9px Sarabun,sans-serif}
-    .count-5 .label,.worksheet-mode-five .label{font-size:11px}
-    .q-body{display:flex;flex-direction:column;justify-content:flex-start;height:100%;min-height:29mm;padding:1mm 0;font-size:9.5pt;gap:1.5mm}
-    .count-5 .q-body,.worksheet-mode-five .q-body{min-height:38mm;font-size:11pt;gap:1.8mm;padding:1.5mm 0}
-    .q-text{font-weight:700;line-height:1.35;flex-shrink:0}
-    .count-5 .q-text,.worksheet-mode-five .q-text{font-size:11.5pt;line-height:1.4}
-    .work-block{flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-start;min-height:20mm;padding:1mm 0;gap:1.5mm}
-    .count-5 .work-block,.worksheet-mode-five .work-block{min-height:28mm;padding:2mm 0;gap:2mm}
-    .work-line{border-bottom:1px dotted #64748b;min-height:6.2mm;height:6.2mm;font-size:8pt;line-height:1.25;display:flex;align-items:flex-end;padding-bottom:.5mm;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-    .count-5 .work-line,.worksheet-mode-five .work-line{min-height:9mm;height:9mm;font-size:10pt;line-height:1.35}
-    .work-fill,.answer-fill{color:transparent}
-    .show-answers .work-fill,.q.reveal-answer .work-fill{color:#b91c1c;font-weight:800;font-size:13pt;line-height:1.2}
-    .show-answers .count-5 .work-fill,.count-5 .q.reveal-answer .work-fill,
-    .show-answers .worksheet-mode-five .work-fill,.worksheet-mode-five .q.reveal-answer .work-fill{font-size:15pt}
-    .show-answers .work-line,.q.reveal-answer .work-line{min-height:8mm;height:auto;overflow:visible;white-space:normal}
-    .show-answers .count-5 .work-line,.count-5 .q.reveal-answer .work-line,
-    .show-answers .worksheet-mode-five .work-line,.worksheet-mode-five .q.reveal-answer .work-line{min-height:11mm;margin-bottom:.8mm}
-    .answer-line{display:grid;grid-template-columns:auto 1fr auto;gap:3mm;align-items:end;min-height:7mm;font-weight:700;color:#075985;white-space:nowrap;flex-shrink:0}
-    .count-5 .answer-line,.worksheet-mode-five .answer-line{min-height:9mm;gap:4mm;font-size:11.5pt}
-    .answer-fill{border-bottom:1px dotted #64748b;min-height:6mm;text-align:center;padding:0 2mm}
-    .show-answers .answer-fill,.q.reveal-answer .answer-fill{color:#b91c1c;font-weight:800;font-size:17pt;line-height:1.15}
-    .count-5 .show-answers .answer-fill,.count-5 .q.reveal-answer .answer-fill,
-    .show-answers .count-5 .answer-fill{font-size:18pt}
-    .q.reveal-current{border-color:#dc2626;box-shadow:0 0 0 1.5px #dc262680}
-    .answer-step-label{font:700 .82rem Sarabun,sans-serif;padding:6px 8px;border-radius:8px;background:#0369a1;color:#fff;min-width:7.5rem;text-align:center}
-    .sheet-foot{text-align:right;color:#64748b;font-size:8pt}
-    @media(max-width:900px){.pages{padding:6px;overflow:auto}.sheet{transform-origin:top left}.toolbar h1{flex-basis:100%}}
-    @media print{@page{size:A4 portrait;margin:0}html,body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.toolbar{display:none!important}.pages{padding:0}.sheet{margin:0;box-shadow:none;width:210mm;height:297mm;min-height:297mm;max-height:297mm;padding:8mm;overflow:hidden}.q{min-height:0}.q-body,.work-block{justify-content:flex-start}}
+    :root {
+      --ra-bg: #e2e8f0;
+      --ra-ink: #0f172a;
+      --ra-paper: #ffffff;
+      --ra-bar: #0c4a6e;
+      --ra-bar-shadow: rgba(15, 23, 42, 0.2);
+      --ra-sheet-shadow: rgba(15, 23, 42, 0.15);
+      --ra-brand: #075985;
+      --ra-accent: #0369a1;
+      --ra-sky: #38bdf8;
+      --ra-sky-soft: #e0f2fe;
+      --ra-gold: #fbbf24;
+      --ra-gold-ink: #78350f;
+      --ra-green: #16a34a;
+      --ra-slate: #334155;
+      --ra-muted: #64748b;
+      --ra-border: #94a3b8;
+      --ra-grid: #cbd5e1;
+      --ra-grid-dot: #64748b;
+      --ra-grid-bg: #f8fafc;
+      --ra-perim-bg: #f0f9ff;
+      --ra-measure: #dc2626;
+      --ra-ans: #b91c1c;
+      --ra-ans-ring: rgba(220, 38, 38, 0.5);
+      --ra-ans-fill: rgba(185, 28, 28, 0.09);
+      --ra-choice-bg: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--ra-bg); color: var(--ra-ink); font-family: Sarabun, sans-serif; }
+    .toolbar {
+      position: sticky; top: 0; z-index: 5;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding: 10px 14px; background: var(--ra-bar); color: var(--ra-paper);
+      box-shadow: 0 3px 12px var(--ra-bar-shadow); max-width: 100%;
+    }
+    .toolbar h1 { font-size: 1rem; flex: 1 1 200px; margin: 0; min-width: 0; }
+    .toolbar-ctrls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 100%; min-width: 0; }
+    .toolbar-ctrls > *, .toolbar-ctrls select, .toolbar-ctrls input, .toolbar-ctrls button { max-width: 100%; min-width: 0; }
+    .t-select {
+      font: 700 .85rem Sarabun, sans-serif; padding: 7px 10px; border-radius: 8px;
+      border: 1px solid currentColor; background: transparent; color: inherit;
+      max-width: 100%; text-overflow: ellipsis;
+    }
+    .t-select option { color: initial; }
+    .btn {
+      border: 0; border-radius: 10px; padding: 9px 13px;
+      font: 700 .9rem Sarabun, sans-serif; cursor: pointer;
+      background: var(--ra-paper); color: var(--ra-brand);
+    }
+    .btn:disabled { opacity: .48; cursor: not-allowed; }
+    .btn.primary { background: var(--ra-gold); color: var(--ra-gold-ink); }
+    .btn.green { background: var(--ra-green); color: var(--ra-paper); }
+
+    .pages { padding: 14px; overflow-x: auto; }
+    .sheet {
+      width: 210mm; height: 297mm; min-height: 297mm; max-height: 297mm;
+      margin: 0 auto 16px; background: var(--ra-paper); padding: 7.5mm 8mm;
+      box-shadow: 0 5px 24px var(--ra-sheet-shadow);
+      page-break-after: always; break-after: page;
+      display: flex; flex-direction: column; gap: 3.2mm; overflow: hidden;
+    }
+    .sheet:last-child { page-break-after: auto; }
+    .sheet-head { border-bottom: 2px solid var(--ra-accent); padding-bottom: 2.5mm; flex-shrink: 0; }
+    .sheet-title { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .sheet-title h2 { margin: 0; flex: 1; min-width: 0; color: var(--ra-brand); font-size: 16pt; line-height: 1.2; }
+    .level {
+      border: 1.5px solid var(--ra-sky); border-radius: 999px;
+      padding: 1.5px 9px; font-weight: 800; color: var(--ra-brand);
+      font-size: 9pt; white-space: nowrap; flex-shrink: 0;
+    }
+    .student {
+      display: grid; grid-template-columns: minmax(0, 1fr) 36mm 30mm;
+      column-gap: 5mm; align-items: end; margin-top: 2.5mm; font-size: 10.5pt;
+    }
+    .student .field { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 2mm; min-width: 0; white-space: nowrap; }
+    .student .lbl { flex: 0 0 auto; line-height: 1.2; }
+    .student .blank { display: block; flex: 1 1 auto; min-width: 0; height: 1.2em; border-bottom: 1.25px solid var(--ra-slate); box-sizing: border-box; }
+    .directions {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+      gap: 4px 8px; font-size: 9.5pt; font-weight: 700; color: var(--ra-slate); margin-top: 2mm;
+    }
+    .formula { color: var(--ra-brand); font-weight: 800; }
+
+    /* 10 ข้อ = 2 คอลัมน์ (ฝึกเร็ว) · 5 ข้อ = 1 คอลัมน์ (พื้นที่วิธีทำกว้าง) */
+    .questions { display: grid; flex: 1; gap: 2.8mm; min-height: 0; }
+    .questions.count-10 { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 2.5mm; }
+    .questions.count-5, .questions.worksheet-mode-five { grid-template-columns: 1fr; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 2.8mm; }
+    .sheet.worksheet-level-3 .questions.worksheet-mode-five { grid-template-columns: 1fr; grid-template-rows: repeat(5, minmax(0, 1fr)); }
+
+    .q {
+      border: 1.4px solid var(--ra-border); border-radius: 3mm; padding: 2mm 2.4mm;
+      display: grid; grid-template-columns: 29mm 1fr; gap: 2mm;
+      position: relative; min-height: 0; overflow: hidden; break-inside: avoid;
+      align-items: stretch;
+    }
+    .count-5 .q, .worksheet-mode-five .q { grid-template-columns: 40mm 1fr; gap: 3mm; padding: 2.6mm 3.4mm; }
+    .q-num {
+      position: absolute; left: 1.8mm; top: 1.5mm; width: 6.5mm; height: 6.5mm; border-radius: 50%;
+      display: grid; place-items: center; background: var(--ra-accent); color: var(--ra-paper);
+      font-weight: 800; font-size: 8.5pt; z-index: 2;
+    }
+    .count-5 .q-num, .worksheet-mode-five .q-num { width: 7.5mm; height: 7.5mm; font-size: 9.5pt; }
+
+    .mini { width: 29mm; height: 28mm; align-self: center; display: block; }
+    .count-5 .mini, .worksheet-mode-five .mini { width: 40mm; height: 37mm; }
+    .shape { fill: var(--ra-sky-soft); stroke: var(--ra-accent); stroke-width: 2.4; stroke-linejoin: round; }
+    .shape-perim { fill: var(--ra-perim-bg); stroke: var(--ra-accent); stroke-width: 3.1; stroke-linejoin: round; }
+    .shape-neutral { fill: var(--ra-grid-bg); stroke: var(--ra-slate); stroke-width: 2.2; stroke-linejoin: round; }
+    .p4-unit-grid { stroke: var(--ra-accent); stroke-width: 0.7; stroke-opacity: 0.45; }
+    .p4-right-angle { fill: none; stroke: var(--ra-accent); stroke-width: 1.4; }
+    .p4-tick { stroke: var(--ra-brand); stroke-width: 1.5; }
+    .cut { fill: var(--ra-paper); stroke: var(--ra-accent); stroke-width: 2; stroke-dasharray: 4 3; }
+    .measure { stroke: var(--ra-measure); stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .label { fill: var(--ra-ink); font: 700 9px Sarabun, sans-serif; }
+    .count-5 .label, .worksheet-mode-five .label { font-size: 10.5px; }
+
+    .q-body {
+      display: flex; flex-direction: column; justify-content: flex-start;
+      height: 100%; min-height: 0; padding: 0.5mm 0; font-size: 9pt; gap: 1mm;
+    }
+    .count-5 .q-body, .worksheet-mode-five .q-body { font-size: 10.5pt; gap: 1.4mm; padding: 0.8mm 0; }
+    .q-text { font-weight: 700; line-height: 1.28; flex-shrink: 0; }
+    .count-5 .q-text, .worksheet-mode-five .q-text { font-size: 11pt; line-height: 1.32; }
+    .q-text.p4-story { font-size: 7.9pt; line-height: 1.22; }
+    .count-5 .q-text.p4-story, .worksheet-mode-five .q-text.p4-story { font-size: 10pt; line-height: 1.3; }
+
+    .work-block {
+      flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-start;
+      min-height: 0; padding: 0.5mm 0; gap: 1mm;
+    }
+    .count-5 .work-block, .worksheet-mode-five .work-block { padding: 1mm 0; gap: 1.5mm; }
+    /* Zero-shift reveal: fixed height, font-size, and line-height in both hidden & revealed states */
+    .work-line {
+      border-bottom: 1px dotted var(--ra-muted);
+      min-height: 6mm; height: 6mm; line-height: 1.2;
+      display: flex; align-items: flex-end; padding-bottom: 0.4mm;
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+    .count-5 .work-line, .worksheet-mode-five .work-line { min-height: 7.8mm; height: 7.8mm; }
+    .work-fill {
+      font-weight: 800; font-size: 9.5pt; line-height: 1.15;
+      visibility: hidden; color: transparent;
+    }
+    .count-5 .work-fill, .worksheet-mode-five .work-fill { font-size: 11.5pt; }
+    .show-answers .work-fill, .q.reveal-answer .work-fill { visibility: visible; color: var(--ra-ans); }
+
+    .answer-line {
+      display: grid; grid-template-columns: auto 1fr auto; gap: 2mm; align-items: end;
+      min-height: 6.2mm; height: 6.2mm; font-weight: 700; color: var(--ra-brand);
+      white-space: nowrap; flex-shrink: 0; font-size: 9pt;
+    }
+    .count-5 .answer-line, .worksheet-mode-five .answer-line { min-height: 7.8mm; height: 7.8mm; gap: 3mm; font-size: 11pt; }
+    .answer-fill {
+      border-bottom: 1px dotted var(--ra-muted);
+      min-height: 5.5mm; height: 5.5mm; text-align: center; padding: 0 2mm;
+      font-weight: 800; font-size: 11pt; line-height: 1.1;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .count-5 .answer-fill, .worksheet-mode-five .answer-fill { min-height: 7mm; height: 7mm; font-size: 13pt; }
+    .answer-val { visibility: hidden; color: transparent; }
+    .show-answers .answer-val, .q.reveal-answer .answer-val { visibility: visible; color: var(--ra-ans); }
+    .answer-unit { font-size: 8.5pt; color: var(--ra-slate); }
+    .count-5 .answer-unit, .worksheet-mode-five .answer-unit { font-size: 10pt; }
+
+    /* P.4 Word Problem Kind Selector (ความยาวรอบรูป vs พื้นที่) */
+    .p4-kind-row {
+      display: flex; align-items: center; gap: 2.5mm; flex-wrap: nowrap;
+      font-size: 7.8pt; font-weight: 700; color: var(--ra-brand);
+      background: var(--ra-choice-bg); border: 1px solid var(--ra-grid);
+      border-radius: 1.6mm; padding: 0.7mm 2mm; flex-shrink: 0;
+    }
+    .count-5 .p4-kind-row, .worksheet-mode-five .p4-kind-row { font-size: 9.5pt; gap: 4mm; padding: 1mm 2.5mm; }
+    .p4-choice { display: inline-flex; align-items: center; gap: 1.2mm; white-space: nowrap; }
+    .p4-chk {
+      display: inline-grid; place-items: center; width: 3.4mm; height: 3.4mm;
+      border: 1.2px solid var(--ra-slate); border-radius: 0.8mm; background: var(--ra-paper);
+      font-size: 8pt; font-weight: 800; line-height: 1;
+    }
+    .count-5 .p4-chk, .worksheet-mode-five .p4-chk { width: 4mm; height: 4mm; font-size: 9.5pt; }
+    .p4-chk-mark { visibility: hidden; color: var(--ra-ans); }
+    .show-answers .p4-choice.is-correct .p4-chk-mark,
+    .q.reveal-answer .p4-choice.is-correct .p4-chk-mark { visibility: visible; }
+    .p4-both-q .q-body { gap: 0.7mm; padding: 0; }
+    .count-5 .p4-both-q .q-body, .worksheet-mode-five .p4-both-q .q-body { gap: 0.7mm; padding: 0; }
+    .count-5 .p4-both-q .q-text.p4-story, .worksheet-mode-five .p4-both-q .q-text.p4-story { font-size: 9.4pt; line-height: 1.22; }
+    .count-5 .p4-both-q .p4-kind-row, .worksheet-mode-five .p4-both-q .p4-kind-row { font-size: 8.8pt; padding: 0.5mm 2mm; }
+    .p4-both-q .work-block { gap: 0.7mm; padding: 0; overflow: hidden; }
+    .count-5 .p4-both-q .work-block, .worksheet-mode-five .p4-both-q .work-block { gap: 0.7mm; padding: 0; overflow: hidden; }
+    .p4-both-q .work-line { min-height: 5.1mm; height: 5.1mm; }
+    .count-5 .p4-both-q .work-line, .worksheet-mode-five .p4-both-q .work-line { min-height: 5.4mm; height: 5.4mm; }
+    .count-5 .p4-both-q .work-fill, .worksheet-mode-five .p4-both-q .work-fill { font-size: 10.2pt; }
+    .count-5 .p4-both-q .answer-line, .worksheet-mode-five .p4-both-q .answer-line { min-height: 6mm; height: 6mm; font-size: 10.2pt; }
+    .count-5 .p4-both-q .answer-fill, .worksheet-mode-five .p4-both-q .answer-fill { min-height: 5.5mm; height: 5.5mm; font-size: 11.8pt; }
+
+    /* P.4 Grid Construction (ค 2.2 ป.4/2) */
+    .q.p4-construct-q {
+      grid-template-columns: 54mm 1fr;
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        "head head"
+        "grid check";
+      padding: 1.6mm 2.2mm; gap: 0.8mm 1.6mm; align-items: center;
+    }
+    .count-5 .q.p4-construct-q, .worksheet-mode-five .q.p4-construct-q {
+      grid-template-columns: 1fr 78mm;
+      grid-template-rows: 1fr auto;
+      grid-template-areas:
+        "head grid"
+        "check grid";
+      padding: 2.2mm 3.2mm; gap: 1.4mm 3mm; align-items: center;
+    }
+    .p4-construct-head {
+      grid-area: head;
+      display: flex; flex-direction: column; justify-content: center; gap: 0.8mm;
+      padding-left: 7.5mm; min-width: 0;
+    }
+    .count-5 .p4-construct-head, .worksheet-mode-five .p4-construct-head { padding-left: 8.5mm; gap: 1.5mm; align-self: end; }
+    .p4-construct-hint { font-size: 7.6pt; color: var(--ra-muted); font-weight: 600; display: none; }
+    .count-5 .p4-construct-hint, .worksheet-mode-five .p4-construct-hint { display: block; font-size: 9pt; line-height: 1.28; }
+    .p4-construct-grid-wrap { grid-area: grid; display: grid; place-items: center; min-width: 0; min-height: 0; }
+    .p4-grid-svg { width: 54mm; height: 30mm; display: block; }
+    .count-5 .p4-grid-svg, .worksheet-mode-five .p4-grid-svg { width: 78mm; height: 39.5mm; }
+    .p4-grid-bg { fill: var(--ra-grid-bg); stroke: var(--ra-border); stroke-width: 1.2; }
+    .p4-grid-line { stroke: var(--ra-grid); stroke-width: 0.9; }
+    .p4-grid-dot { fill: var(--ra-grid-dot); }
+    .p4-grid-scale { fill: var(--ra-muted); font: 700 7.5px Sarabun, sans-serif; }
+    .p4-construct-ans { visibility: hidden; }
+    .show-answers .p4-construct-ans, .q.reveal-answer .p4-construct-ans { visibility: visible; }
+    .p4-ans-rect { fill: var(--ra-ans-fill); stroke: var(--ra-ans); stroke-width: 2.4; stroke-dasharray: 5 3; }
+    .p4-ans-corner { fill: none; stroke: var(--ra-ans); stroke-width: 1.4; }
+    .p4-ans-label { fill: var(--ra-ans); font: 800 9.5px Sarabun, sans-serif; }
+    .p4-check-box {
+      grid-area: check;
+      display: flex; flex-direction: column; gap: 1.4mm; font-size: 7.6pt; font-weight: 700; color: var(--ra-brand);
+    }
+    .count-5 .p4-check-box, .worksheet-mode-five .p4-check-box {
+      flex-direction: row; flex-wrap: wrap; gap: 1.5mm 4mm; font-size: 9.8pt;
+      padding-left: 8.5mm; align-self: start;
+    }
+    .p4-check-item { display: inline-flex; align-items: baseline; gap: 1.2mm; white-space: nowrap; }
+    .p4-check-blank {
+      display: inline-block; min-width: 9mm; text-align: center;
+      border-bottom: 1px dotted var(--ra-muted); padding: 0 1mm;
+    }
+    .count-5 .p4-check-blank, .worksheet-mode-five .p4-check-blank { min-width: 12mm; }
+    .p4-check-val { visibility: hidden; color: transparent; font-weight: 800; }
+    .show-answers .p4-check-val, .q.reveal-answer .p4-check-val { visibility: visible; color: var(--ra-ans); }
+
+    /* Compact tuning when shared mode banners (differentiated / exit / diagnostic / remedial) are active */
+    .sheet.worksheet-mode-differentiated { gap: 2.2mm; padding: 6.5mm 8mm; }
+    .sheet.worksheet-mode-differentiated .sheet-head { padding-bottom: 1.8mm; }
+    .sheet.worksheet-mode-differentiated .questions.worksheet-mode-five { gap: 2mm; }
+    .sheet.worksheet-mode-differentiated .worksheet-mode-five .q { padding: 1.8mm 3mm; }
+    .sheet.worksheet-mode-differentiated .worksheet-mode-five .work-line { min-height: 5.2mm; height: 5.2mm; }
+    .sheet.worksheet-mode-differentiated .worksheet-mode-five .answer-line { min-height: 5.8mm; height: 5.8mm; }
+    .sheet.worksheet-mode-differentiated .worksheet-mode-five .answer-fill { min-height: 5.2mm; height: 5.2mm; }
+    body.worksheet-mode-exit .sheet,
+    body.worksheet-mode-diagnostic .sheet,
+    body.worksheet-mode-remedial .sheet { gap: 2mm; padding: 6mm 8mm; }
+    body.worksheet-mode-exit .sheet-head,
+    body.worksheet-mode-diagnostic .sheet-head,
+    body.worksheet-mode-remedial .sheet-head { padding-bottom: 1.8mm; }
+    body.worksheet-mode-exit .questions.worksheet-mode-five,
+    body.worksheet-mode-diagnostic .questions.worksheet-mode-five,
+    body.worksheet-mode-remedial .questions.worksheet-mode-five { gap: 1.8mm; }
+    body.worksheet-mode-exit .worksheet-mode-five .q,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .q,
+    body.worksheet-mode-remedial .worksheet-mode-five .q { padding: 1.6mm 2.8mm; }
+    body.worksheet-mode-exit .worksheet-mode-five .mini,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .mini,
+    body.worksheet-mode-remedial .worksheet-mode-five .mini { width: 34mm; height: 29mm; }
+    body.worksheet-mode-exit .worksheet-mode-five .p4-grid-svg,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .p4-grid-svg,
+    body.worksheet-mode-remedial .worksheet-mode-five .p4-grid-svg { width: 66mm; height: 31mm; }
+    body.worksheet-mode-exit .worksheet-mode-five .q.p4-construct-q,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .q.p4-construct-q,
+    body.worksheet-mode-remedial .worksheet-mode-five .q.p4-construct-q { grid-template-columns: 1fr 66mm; }
+    body.worksheet-mode-exit .worksheet-mode-five .q-body,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .q-body,
+    body.worksheet-mode-remedial .worksheet-mode-five .q-body { gap: 0.8mm; padding: 0; font-size: 9.2pt; }
+    body.worksheet-mode-exit .worksheet-mode-five .q-text,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .q-text,
+    body.worksheet-mode-remedial .worksheet-mode-five .q-text { font-size: 9.5pt; line-height: 1.22; }
+    body.worksheet-mode-exit .worksheet-mode-five .q-text.p4-story,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .q-text.p4-story,
+    body.worksheet-mode-remedial .worksheet-mode-five .q-text.p4-story { font-size: 8.8pt; line-height: 1.2; }
+    body.worksheet-mode-exit .worksheet-mode-five .work-block,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .work-block,
+    body.worksheet-mode-remedial .worksheet-mode-five .work-block { gap: 0.6mm; padding: 0; }
+    body.worksheet-mode-exit .worksheet-mode-five .work-line,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .work-line,
+    body.worksheet-mode-remedial .worksheet-mode-five .work-line { min-height: 5.2mm; height: 5.2mm; }
+    body.worksheet-mode-exit .worksheet-mode-five .work-fill,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .work-fill,
+    body.worksheet-mode-remedial .worksheet-mode-five .work-fill { font-size: 9.5pt; }
+    body.worksheet-mode-exit .worksheet-mode-five .answer-line,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .answer-line,
+    body.worksheet-mode-remedial .worksheet-mode-five .answer-line { min-height: 5.6mm; height: 5.6mm; font-size: 9.5pt; }
+    body.worksheet-mode-exit .worksheet-mode-five .answer-fill,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .answer-fill,
+    body.worksheet-mode-remedial .worksheet-mode-five .answer-fill { min-height: 5mm; height: 5mm; font-size: 11pt; }
+    body.worksheet-mode-exit .worksheet-mode-five .p4-kind-row,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .p4-kind-row,
+    body.worksheet-mode-remedial .worksheet-mode-five .p4-kind-row { padding: 0.5mm 2mm; font-size: 8.4pt; }
+    body.worksheet-mode-exit .worksheet-mode-five .p4-construct-hint,
+    body.worksheet-mode-diagnostic .worksheet-mode-five .p4-construct-hint,
+    body.worksheet-mode-remedial .worksheet-mode-five .p4-construct-hint { display: none; }
+    .sheet .worksheet-mode-guide,
+    .sheet .worksheet-mode-sample,
+    .sheet .worksheet-mode-summary,
+    .sheet .worksheet-mode-reflection { margin-top: 0; padding: 1.4mm 2.2mm; font-size: 8pt; line-height: 1.3; flex-shrink: 0; }
+    .sheet .worksheet-mode-summary .worksheet-mode-remedial-actions { margin-top: 3px !important; }
+    .sheet .worksheet-mode-summary .worksheet-mode-remedial-actions .btn { padding: 4px 10px; font-size: 0.78rem; }
+    .sheet .worksheet-mode-summary .worksheet-mode-remedial-actions p { margin: 2px 0 0; }
+
+    .q.reveal-current { border-color: var(--ra-measure); box-shadow: 0 0 0 1.5px var(--ra-ans-ring); }
+    .answer-step-label {
+      font: 700 .82rem Sarabun, sans-serif; padding: 6px 8px; border-radius: 8px;
+      background: var(--ra-accent); color: var(--ra-paper); min-width: 7.5rem; text-align: center;
+    }
+    .sheet-foot { text-align: right; color: var(--ra-muted); font-size: 8pt; flex-shrink: 0; }
+
+    @media (max-width: 900px) {
+      .pages { padding: 6px; overflow-x: auto; }
+      .sheet { transform-origin: top left; }
+      .toolbar h1 { flex-basis: 100%; }
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      html, body { background: var(--ra-paper); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .toolbar, .worksheet-mode-remedial-actions { display: none !important; }
+      .pages { padding: 0; overflow: visible; }
+      .sheet {
+        margin: 0; box-shadow: none;
+        width: 210mm; height: 297mm; min-height: 297mm; max-height: 297mm;
+        padding: 7.5mm 8mm; overflow: hidden;
+      }
+      .q { min-height: 0; }
+      .q-body, .work-block { justify-content: flex-start; }
+    }
   </style>
 </head>
 <body>
   <div class="toolbar">
-    <h1>📝 ระบบใบงานพื้นที่รูปเรขาคณิต</h1>
+    <h1>📝 ระบบใบงานรอบรูปและพื้นที่รูปเรขาคณิต ป.4–ป.6</h1>
     <div class="toolbar-ctrls">
       <select class="t-select" id="selStyle" hidden><option value="standard">รูปแบบมาตรฐาน</option></select>
       <select class="t-select" id="selPageCount" aria-label="จำนวนหน้าใบงาน">
-        <option value="1">สร้าง 1 หน้า</option>
+        <option value="1" selected>สร้าง 1 หน้า</option>
         <option value="3">สร้าง 3 หน้า</option>
         <option value="5">สร้าง 5 หน้า</option>
-        <option value="11" selected>สร้างครบ 11 รูปทรง</option>
+        <option value="11">สร้างครบ 11 รูปทรง</option>
       </select>
       <select class="t-select" id="selTopic" aria-label="หัวข้อรูปทรง">
-        <option value="all" selected>หัวข้อ: รวมรูปทรงทั้งหมด</option>
+        <option value="p4_perimeter">ป.4: ความยาวรอบรูปสี่เหลี่ยมมุมฉาก (จัตุรัส/ผืนผ้า)</option>
+        <option value="p4_area">ป.4: พื้นที่สี่เหลี่ยมมุมฉาก (นับตาราง &amp; สูตร ก×ย)</option>
+        <option value="p4_both" selected>ป.4: โจทย์ปัญหารอบรูปและพื้นที่สี่เหลี่ยมมุมฉาก</option>
+        <option value="p4_construct">ป.4: สร้างรูปสี่เหลี่ยมมุมฉากบนตารางกริด</option>
+        <option value="all">หัวข้อ: รวมรูปทรงทั้งหมด (ป.4–ป.6)</option>
         <option value="square">สี่เหลี่ยมจัตุรัส</option>
         <option value="rectangle">สี่เหลี่ยมผืนผ้า</option>
         <option value="triangle">สามเหลี่ยม</option>
@@ -98,346 +396,937 @@
   <main class="pages" id="pages"></main>
   <script src="/games/worksheet-runtime.js?v=1.199.1"></script>
   <script>
-    const PI=3.14;
-    const WORKSHEET_KEY='rect-area';
-    const SET_TITLE_PREFIX='พื้นที่เรขาคณิต';
-    const TOPIC_SHORT={
-      all:'ทุกรูป',
-      square:'จัตุรัส',
-      rectangle:'ผืนผ้า',
-      triangle:'สามเหลี่ยม',
-      parallelogram:'ด้านขนาน',
-      rhombus:'ขนมเปียกปูน',
-      trapezoid:'คางหมู',
-      kite:'รูปว่าว',
-      circle:'วงกลม',
-      semicircle:'ครึ่งวงกลม',
-      quarter:'¼ วงกลม',
-      composite:'รูปประกอบ',
+    const PI = 3.14;
+    const WORKSHEET_KEY = 'rect-area';
+    const SET_TITLE_PREFIX = 'พื้นที่เรขาคณิต';
+    const TOPIC_SHORT = {
+      p4_perimeter: 'ป.4 รอบรูป',
+      p4_area: 'ป.4 พื้นที่',
+      p4_both: 'ป.4 โจทย์รอบรูป-พื้นที่',
+      p4_construct: 'ป.4 สร้างบนกริด',
+      all: 'ทุกรูป',
+      square: 'จัตุรัส',
+      rectangle: 'ผืนผ้า',
+      triangle: 'สามเหลี่ยม',
+      parallelogram: 'ด้านขนาน',
+      rhombus: 'ขนมเปียกปูน',
+      trapezoid: 'คางหมู',
+      kite: 'รูปว่าว',
+      circle: 'วงกลม',
+      semicircle: 'ครึ่งวงกลม',
+      quarter: '¼ วงกลม',
+      composite: 'รูปประกอบ',
     };
-    const SHAPES=[
-      {id:'square',icon:'⬜',name:'สี่เหลี่ยมจัตุรัส',grade:'ป.4',formula:'ด้าน × ด้าน',keys:['side'],calc:p=>p.side*p.side},
-      {id:'rectangle',icon:'▭',name:'สี่เหลี่ยมผืนผ้า',grade:'ป.4',formula:'กว้าง × ยาว',keys:['width','height'],calc:p=>p.width*p.height},
-      {id:'triangle',icon:'🔺',name:'สามเหลี่ยม',grade:'ป.5',formula:'½ × ฐาน × สูง',keys:['base','height'],calc:p=>p.base*p.height/2},
-      {id:'parallelogram',icon:'▱',name:'สี่เหลี่ยมด้านขนาน',grade:'ป.5',formula:'ฐาน × สูง',keys:['base','height'],calc:p=>p.base*p.height},
-      {id:'rhombus',icon:'◇',name:'สี่เหลี่ยมขนมเปียกปูน',grade:'ป.5',formula:'½ × ทแยงมุม 1 × ทแยงมุม 2',keys:['d1','d2'],calc:p=>p.d1*p.d2/2},
-      {id:'trapezoid',icon:'⏢',name:'สี่เหลี่ยมคางหมู',grade:'ป.6',formula:'½ × (คู่ขนาน 1 + คู่ขนาน 2) × สูง',keys:['top','bottom','height'],calc:p=>(p.top+p.bottom)*p.height/2},
-      {id:'kite',icon:'🪁',name:'รูปว่าว',grade:'ป.6',formula:'½ × ทแยงมุม 1 × ทแยงมุม 2',keys:['d1','d2'],calc:p=>p.d1*p.d2/2},
-      {id:'circle',icon:'⚪',name:'วงกลม',grade:'ป.6',formula:'π × รัศมี² (π≈3.14)',keys:['radius'],calc:p=>PI*p.radius*p.radius},
-      {id:'semicircle',icon:'◒',name:'ครึ่งวงกลม',grade:'ป.6',formula:'½ × π × รัศมี²',keys:['radius'],calc:p=>PI*p.radius*p.radius/2},
-      {id:'quarter',icon:'◔',name:'หนึ่งในสี่วงกลม',grade:'ป.6',formula:'¼ × π × รัศมี²',keys:['radius'],calc:p=>PI*p.radius*p.radius/4},
-      {id:'composite',icon:'🧩',name:'รูปประกอบแบบตัดออก',grade:'ป.6',formula:'พื้นที่รูปใหญ่ − พื้นที่ส่วนที่ตัด',keys:['width','height','cutW','cutH'],calc:p=>p.width*p.height-p.cutW*p.cutH},
+
+    const P4_TOPICS = {
+      p4_perimeter: {
+        id: 'p4_perimeter',
+        icon: '📏',
+        title: 'ความยาวรอบรูปสี่เหลี่ยมมุมฉาก',
+        grade: 'ป.4',
+        indicator: 'ค 2.1 ป.4/3',
+        formula: 'จัตุรัส = 4 × ด้าน · ผืนผ้า = 2 × (กว้าง + ยาว)',
+        directions: 'คำชี้แจง: แสดงวิธีหาความยาวรอบรูปและตอบพร้อมหน่วยให้ถูกต้อง',
+      },
+      p4_area: {
+        id: 'p4_area',
+        icon: '🟦',
+        title: 'พื้นที่สี่เหลี่ยมมุมฉาก (นับตาราง & สูตร)',
+        grade: 'ป.4',
+        indicator: 'ค 2.1 ป.4/3',
+        formula: 'จัตุรัส = ด้าน × ด้าน · ผืนผ้า = กว้าง × ยาว',
+        directions: 'คำชี้แจง: นับตารางหน่วยหรือใช้สูตรหาพื้นที่แล้วตอบพร้อมหน่วยตาราง',
+      },
+      p4_both: {
+        id: 'p4_both',
+        icon: '🏡',
+        title: 'โจทย์ปัญหารอบรูปและพื้นที่สี่เหลี่ยมมุมฉาก',
+        grade: 'ป.4',
+        indicator: 'ค 2.1 ป.4/3',
+        formula: 'รอบรูป: 4×ด้าน / 2×(ก+ย) · พื้นที่: ด้าน×ด้าน / ก×ย',
+        directions: 'คำชี้แจง: อ่านโจทย์ ติ๊กว่าหารอบรูปหรือพื้นที่ เขียนสูตร แสดงวิธีทำ และตอบพร้อมหน่วย',
+      },
+      p4_construct: {
+        id: 'p4_construct',
+        icon: '📐',
+        title: 'สร้างรูปสี่เหลี่ยมมุมฉากบนตารางกริด',
+        grade: 'ป.4',
+        indicator: 'ค 2.2 ป.4/2',
+        formula: '1 ช่องกริด = 1 หน่วย · มุมทั้งสี่เป็นมุมฉาก (90°)',
+        directions: 'คำชี้แจง: ใช้ไม้บรรทัดสร้างรูปสี่เหลี่ยมมุมฉากบนตารางกริดตามขนาดที่กำหนด แล้วตรวจรอบรูปและพื้นที่',
+      },
+    };
+
+    const P4_UNIT_PAIRS = [
+      { unit: 'ซม.', areaUnit: 'ตร.ซม.', fullLinear: 'เซนติเมตร', fullArea: 'ตารางเซนติเมตร' },
+      { unit: 'ม.', areaUnit: 'ตร.ม.', fullLinear: 'เมตร', fullArea: 'ตารางเมตร' },
     ];
-    const label={side:'ด้าน',width:'กว้าง',height:'สูง',base:'ฐาน',d1:'ทแยงมุม 1',d2:'ทแยงมุม 2',top:'คู่ขนาน 1',bottom:'คู่ขนาน 2',radius:'รัศมี',cutW:'ส่วนตัดกว้าง',cutH:'ส่วนตัดสูง'};
-    let renderSeed=Date.now();
-    let rng=null;
-    let setsUi=null;
-    function ensureRng(){
-      if(window.KampaiWorksheetSets) rng=window.KampaiWorksheetSets.createRng(renderSeed);
-      else rng=null;
+
+    const P4_WORD_SCENARIOS = [
+      {
+        id: 'fence_veg', askType: 'perimeter', shape: 'rectangle',
+        item: 'แปลงผักสวนครัว', unit: 'ม.', areaUnit: 'ตร.ม.',
+        build: (w, l) => `แปลงผักสวนครัวรูปสี่เหลี่ยมผืนผ้า กว้าง ${w} ม. ยาว ${l} ม. ต้องการล้อมรั้วรอบแปลง ต้องใช้รั้วยาวกี่เมตร`,
+      },
+      {
+        id: 'frame_pic', askType: 'perimeter', shape: 'rectangle',
+        item: 'กรอบรูป', unit: 'ซม.', areaUnit: 'ตร.ซม.',
+        build: (w, l) => `กรอบรูปสี่เหลี่ยมผืนผ้า กว้าง ${w} ซม. ยาว ${l} ซม. ต้องการติดริบบิ้นรอบขอบกรอบรูป ต้องใช้ริบบิ้นยาวกี่เซนติเมตร`,
+      },
+      {
+        id: 'run_field', askType: 'perimeter', shape: 'rectangle',
+        item: 'สนามฟุตบอล', unit: 'ม.', areaUnit: 'ตร.ม.',
+        build: (w, l) => `สนามฟุตบอลรูปสี่เหลี่ยมผืนผ้า กว้าง ${w} ม. ยาว ${l} ม. นักเรียนวิ่งรอบสนาม 1 รอบ ได้ระยะทางกี่เมตร`,
+      },
+      {
+        id: 'lace_cloth', askType: 'perimeter', shape: 'square',
+        item: 'ผ้าเช็ดหน้า', unit: 'ซม.', areaUnit: 'ตร.ซม.',
+        build: (s) => `ผ้าเช็ดหน้ารูปสี่เหลี่ยมจัตุรัส ยาวด้านละ ${s} ซม. ต้องการเย็บขอบลูกไม้โดยรอบ ต้องใช้ลูกไม้ยาวกี่เซนติเมตร`,
+      },
+      {
+        id: 'rope_pond', askType: 'perimeter', shape: 'square',
+        item: 'บ่อเลี้ยงปลา', unit: 'ม.', areaUnit: 'ตร.ม.',
+        build: (s) => `บ่อเลี้ยงปลารูปสี่เหลี่ยมจัตุรัส ยาวด้านละ ${s} ม. ต้องการขึงเชือกรอบขอบบ่อ ต้องใช้เชือกยาวกี่เมตร`,
+      },
+      {
+        id: 'trim_board', askType: 'perimeter', shape: 'rectangle',
+        item: 'ป้ายนิเทศ', unit: 'ซม.', areaUnit: 'ตร.ซม.',
+        build: (w, l) => `ป้ายนิเทศรูปสี่เหลี่ยมผืนผ้า กว้าง ${w} ซม. ยาว ${l} ซม. ครูติดแถบสีรอบขอบป้าย ต้องใช้แถบสียาวกี่เซนติเมตร`,
+      },
+      {
+        id: 'tile_class', askType: 'area', shape: 'rectangle',
+        item: 'พื้นห้องเรียน', unit: 'ม.', areaUnit: 'ตร.ม.',
+        build: (w, l) => `พื้นห้องเรียนรูปสี่เหลี่ยมผืนผ้า กว้าง ${w} ม. ยาว ${l} ม. ต้องการปูกระเบื้องให้เต็มห้อง ห้องเรียนมีพื้นที่กี่ตารางเมตร`,
+      },
+      {
+        id: 'grass_field', askType: 'area', shape: 'rectangle',
+        item: 'สนามหญ้า', unit: 'ม.', areaUnit: 'ตร.ม.',
+        build: (w, l) => `สนามหญ้ารูปสี่เหลี่ยมผืนผ้า กว้าง ${w} ม. ยาว ${l} ม. ต้องการปลูกหญ้าให้เต็มสนาม ต้องปลูกหญ้าพื้นที่กี่ตารางเมตร`,
+      },
+      {
+        id: 'paper_card', askType: 'area', shape: 'rectangle',
+        item: 'กระดาษสี', unit: 'ซม.', areaUnit: 'ตร.ซม.',
+        build: (w, l) => `แผ่นกระดาษสีรูปสี่เหลี่ยมผืนผ้า กว้าง ${w} ซม. ยาว ${l} ซม. แผ่นกระดาษนี้มีพื้นที่กี่ตารางเซนติเมตร`,
+      },
+      {
+        id: 'tile_hall', askType: 'area', shape: 'square',
+        item: 'ลานอเนกประสงค์', unit: 'ม.', areaUnit: 'ตร.ม.',
+        build: (s) => `ลานอเนกประสงค์รูปสี่เหลี่ยมจัตุรัส ยาวด้านละ ${s} ม. ต้องการปูแผ่นยางให้เต็มลาน ลานนี้มีพื้นที่กี่ตารางเมตร`,
+      },
+      {
+        id: 'origami_sq', askType: 'area', shape: 'square',
+        item: 'กระดาษพับ', unit: 'ซม.', areaUnit: 'ตร.ซม.',
+        build: (s) => `กระดาษพับรูปสี่เหลี่ยมจัตุรัส ยาวด้านละ ${s} ซม. กระดาษแผ่นนี้มีพื้นที่กี่ตารางเซนติเมตร`,
+      },
+      {
+        id: 'veg_soil', askType: 'area', shape: 'rectangle',
+        item: 'แปลงปลูกผัก', unit: 'ม.', areaUnit: 'ตร.ม.',
+        build: (w, l) => `แปลงปลูกผักรูปสี่เหลี่ยมผืนผ้า กว้าง ${w} ม. ยาว ${l} ม. ต้องการพรวนดินทั่วทั้งแปลง แปลงผักนี้มีพื้นที่กี่ตารางเมตร`,
+      },
+    ];
+
+    const SHAPES = [
+      { id: 'square', icon: '⬜', name: 'สี่เหลี่ยมจัตุรัส', grade: 'ป.4', formula: 'ด้าน × ด้าน', keys: ['side'], calc: p => p.side * p.side },
+      { id: 'rectangle', icon: '▭', name: 'สี่เหลี่ยมผืนผ้า', grade: 'ป.4', formula: 'กว้าง × ยาว', keys: ['width', 'height'], calc: p => p.width * p.height },
+      { id: 'triangle', icon: '🔺', name: 'สามเหลี่ยม', grade: 'ป.5', formula: '½ × ฐาน × สูง', keys: ['base', 'height'], calc: p => p.base * p.height / 2 },
+      { id: 'parallelogram', icon: '▱', name: 'สี่เหลี่ยมด้านขนาน', grade: 'ป.5', formula: 'ฐาน × สูง', keys: ['base', 'height'], calc: p => p.base * p.height },
+      { id: 'rhombus', icon: '◇', name: 'สี่เหลี่ยมขนมเปียกปูน', grade: 'ป.5', formula: '½ × ทแยงมุม 1 × ทแยงมุม 2', keys: ['d1', 'd2'], calc: p => p.d1 * p.d2 / 2 },
+      { id: 'trapezoid', icon: '⏢', name: 'สี่เหลี่ยมคางหมู', grade: 'ป.6', formula: '½ × (คู่ขนาน 1 + คู่ขนาน 2) × สูง', keys: ['top', 'bottom', 'height'], calc: p => (p.top + p.bottom) * p.height / 2 },
+      { id: 'kite', icon: '🪁', name: 'รูปว่าว', grade: 'ป.6', formula: '½ × ทแยงมุม 1 × ทแยงมุม 2', keys: ['d1', 'd2'], calc: p => p.d1 * p.d2 / 2 },
+      { id: 'circle', icon: '⚪', name: 'วงกลม', grade: 'ป.6', formula: 'π × รัศมี² (π≈3.14)', keys: ['radius'], calc: p => PI * p.radius * p.radius },
+      { id: 'semicircle', icon: '◒', name: 'ครึ่งวงกลม', grade: 'ป.6', formula: '½ × π × รัศมี²', keys: ['radius'], calc: p => PI * p.radius * p.radius / 2 },
+      { id: 'quarter', icon: '◔', name: 'หนึ่งในสี่วงกลม', grade: 'ป.6', formula: '¼ × π × รัศมี²', keys: ['radius'], calc: p => PI * p.radius * p.radius / 4 },
+      { id: 'composite', icon: '🧩', name: 'รูปประกอบแบบตัดออก', grade: 'ป.6', formula: 'พื้นที่รูปใหญ่ − พื้นที่ส่วนที่ตัด', keys: ['width', 'height', 'cutW', 'cutH'], calc: p => p.width * p.height - p.cutW * p.cutH },
+    ];
+    const label = { side: 'ด้าน', width: 'กว้าง', height: 'สูง', base: 'ฐาน', d1: 'ทแยงมุม 1', d2: 'ทแยงมุม 2', top: 'คู่ขนาน 1', bottom: 'คู่ขนาน 2', radius: 'รัศมี', cutW: 'ส่วนตัดกว้าง', cutH: 'ส่วนตัดสูง' };
+
+    let renderSeed = Date.now();
+    let rng = null;
+    let setsUi = null;
+
+    function ensureRng() {
+      if (window.KampaiWorksheetSets) rng = window.KampaiWorksheetSets.createRng(renderSeed);
+      else rng = null;
     }
-    const r=(a,b)=>rng?rng.randomInt(a,b):(a+Math.floor(Math.random()*(b-a+1)));
-    const fmt=n=>Math.round(n*100)/100;
-    /** ค่าลายนิ้วมือของโจทย์ — ใช้กันซ้ำในหน้าเดียวกัน */
-    function fingerprint(s,p){
-      return s.id+':'+s.keys.map((k)=>k+'='+p[k]).join('|');
-    }
-    /**
-     * สุ่มค่าโจทย์แบบประถม: จำนวนเต็มเท่านั้น
-     * (ไม่ใช้รัศมีทศนิยม — π×r² ด้วย .5 ทำให้ได้ทศนิยมยาวเกินระดับ ป.4–6)
-     * ขยายช่วงเลขให้พอสำหรับ 10 ข้อไม่ซ้ำ
-     */
-    function rawValues(s){
-      let p={};
-      if(s.id==='square'){
-        p.side=r(3,18);
-      }else if(s.id==='rectangle'){
-        p.width=r(3,16);
-        p.height=r(2,14);
-        if(p.height===p.width)p.height=p.width===14?p.width-1:p.width+1;
-      }else if(s.id==='triangle'||s.id==='parallelogram'){
-        p.base=r(3,16);
-        p.height=r(2,14);
-        if(s.id==='triangle'&&(p.base*p.height)%2)p.height+=1;
-      }else if(s.id==='rhombus'||s.id==='kite'){
-        p.d1=r(4,16);
-        p.d2=r(3,14);
-        if(p.d1===p.d2)p.d2=p.d1===14?p.d1-1:p.d1+1;
-        if((p.d1*p.d2)%2)p.d2+=1;
-      }else if(s.id==='trapezoid'){
-        p.top=r(2,10);
-        p.bottom=r(p.top+1,16);
-        p.height=r(2,12);
-        if(((p.top+p.bottom)*p.height)%2)p.height+=1;
-      }else if(s.id==='circle'||s.id==='semicircle'||s.id==='quarter'){
-        // รัศมีจำนวนเต็ม 2–15 (14 ค่า) พอสำหรับ 10 ข้อไม่ซ้ำ โดยไม่ต้องใช้ทศนิยม
-        p.radius=r(2,15);
-      }else if(s.id==='composite'){
-        p.width=r(8,16);
-        p.height=r(7,14);
-        p.cutW=r(2,p.width-3);
-        p.cutH=r(2,p.height-3);
-      }else{
-        s.keys.forEach((k)=>{p[k]=r(2,14);});
+    const r = (a, b) => rng ? rng.randomInt(a, b) : (a + Math.floor(Math.random() * (b - a + 1)));
+    const fmt = n => Math.round(n * 100) / 100;
+
+    function normalizeRectDims(widthOrObj, height) {
+      let w;
+      let h;
+      if (widthOrObj && typeof widthOrObj === 'object') {
+        w = Number(widthOrObj.width ?? widthOrObj.side);
+        h = Number(widthOrObj.length ?? widthOrObj.height ?? widthOrObj.side ?? w);
+      } else {
+        w = Number(widthOrObj);
+        h = height === undefined ? w : Number(height);
       }
-      return p;
-    }
-    function values(s,used){
-      const seen=used||new Set();
-      for(let attempt=0;attempt<48;attempt+=1){
-        const p=rawValues(s);
-        const fp=fingerprint(s,p);
-        if(!seen.has(fp)){
-          seen.add(fp);
-          return p;
-        }
+      if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
+        throw new RangeError('Dimensions must be positive finite numbers');
       }
-      // สำรอง: ดันค่าหลักให้ต่างจากที่เคยใช้ (กรณีชุดเกือบเต็ม)
-      const p=rawValues(s);
-      const key=s.keys[0];
-      for(let bump=1;bump<=20;bump+=1){
-        p[key]=(Number(p[key])||2)+bump;
-        const fp=fingerprint(s,p);
-        if(!seen.has(fp)){
-          seen.add(fp);
-          return p;
-        }
-      }
-      seen.add(fingerprint(s,p));
-      return p;
+      return { w, h };
     }
-    function currentConfig(){
-      return{
-        pageCount:document.getElementById('selPageCount').value,
-        topic:document.getElementById('selTopic').value,
-        count:Number(document.getElementById('selCount')?.value||5)||5,
-        style:document.getElementById('selStyle')?.value||'standard',
-        useMode:document.getElementById('selUseMode')?.value||'standard',
-      };
+
+    function calcPerimeter(widthOrObj, height) {
+      const { w, h } = normalizeRectDims(widthOrObj, height);
+      return fmt(2 * (w + h));
     }
-    function applyConfig(cfg){
-      if(!cfg)return;
-      if(cfg.pageCount!=null)document.getElementById('selPageCount').value=String(cfg.pageCount);
-      if(cfg.topic!=null)document.getElementById('selTopic').value=String(cfg.topic);
-      if(cfg.count!=null&&document.getElementById('selCount')){
-        const n=Number(cfg.count)===10?10:5;
-        document.getElementById('selCount').value=String(n);
-      }
-      if(cfg.style!=null&&document.getElementById('selStyle'))document.getElementById('selStyle').value=String(cfg.style);
-      if(cfg.useMode!=null&&document.getElementById('selUseMode'))document.getElementById('selUseMode').value=String(cfg.useMode);
+
+    function calcArea(widthOrObj, height) {
+      const { w, h } = normalizeRectDims(widthOrObj, height);
+      return fmt(w * h);
     }
-    function svg(s,p){
-      let body='';
-      if(s.id==='square')body='<rect class="shape" x="25" y="15" width="80" height="80"/><text class="label" x="65" y="110" text-anchor="middle">ด้าน = '+p.side+'</text>';
-      else if(s.id==='rectangle')body='<rect class="shape" x="12" y="25" width="106" height="65"/><text class="label" x="65" y="105" text-anchor="middle">กว้าง = '+p.width+'</text><text class="label" x="2" y="60">สูง = '+p.height+'</text>';
-      else if(s.id==='triangle')body='<polygon class="shape" points="10,95 120,95 82,12"/><line class="measure" x1="82" y1="12" x2="82" y2="95"/><text class="label" x="65" y="110" text-anchor="middle">ฐาน = '+p.base+'</text><text class="label" x="86" y="55">สูง = '+p.height+'</text>';
-      else if(s.id==='parallelogram')body='<polygon class="shape" points="35,18 120,18 95,95 10,95"/><line class="measure" x1="35" y1="18" x2="35" y2="95"/><text class="label" x="64" y="110" text-anchor="middle">ฐาน = '+p.base+'</text><text class="label" x="38" y="58">สูง = '+p.height+'</text>';
-      else if(s.id==='rhombus'||s.id==='kite')body='<polygon class="shape" points="65,7 120,55 65,108 10,55"/><line class="measure" x1="10" y1="55" x2="120" y2="55"/><line class="measure" x1="65" y1="7" x2="65" y2="108"/><text class="label" x="67" y="18">ทแยง 1 = '+p.d1+'</text><text class="label" x="94" y="51">ทแยง 2 = '+p.d2+'</text>';
-      else if(s.id==='trapezoid')body='<polygon class="shape" points="38,18 94,18 120,95 10,95"/><line class="measure" x1="38" y1="18" x2="38" y2="95"/><text class="label" x="66" y="14" text-anchor="middle">คู่ขนาน 1 = '+p.top+'</text><text class="label" x="65" y="108" text-anchor="middle">คู่ขนาน 2 = '+p.bottom+'</text><text class="label" x="41" y="59">สูง = '+p.height+'</text>';
-      else if(s.id==='circle')body='<circle class="shape" cx="65" cy="57" r="45"/><line class="measure" x1="65" y1="57" x2="110" y2="57"/><text class="label" x="82" y="52">รัศมี = '+p.radius+'</text>';
-      else if(s.id==='semicircle')body='<path class="shape" d="M12 90 A53 53 0 0 1 118 90 Z"/><line class="measure" x1="65" y1="90" x2="118" y2="90"/><text class="label" x="86" y="84">รัศมี = '+p.radius+'</text>';
-      else if(s.id==='quarter')body='<path class="shape" d="M18 100 V18 A82 82 0 0 1 100 100 Z"/><line class="measure" x1="18" y1="100" x2="100" y2="100"/><text class="label" x="55" y="94">รัศมี = '+p.radius+'</text>';
-      else body='<path class="shape" d="M10 12 H120 V100 H76 V65 H10 Z"/><rect class="cut" x="76" y="65" width="44" height="35"/><text class="label" x="65" y="110" text-anchor="middle">กว้าง = '+p.width+'</text><text class="label" x="2" y="56">สูง = '+p.height+'</text><text class="label" x="78" y="62">ตัด '+p.cutW+'×'+p.cutH+'</text>';
-      return '<svg class="mini" viewBox="0 0 130 115" role="img" aria-label="'+s.name+'">'+body+'</svg>';
-    }
-    function buildWorkSolution(s,p){
-      const answer=fmt(s.calc(p));
-      // 3 แถว = 1 ขั้นต่อแถว — ห้ามโยงหลาย = ในบรรทัดเดียว
-      switch(s.id){
-        case 'square':
-          return{line1:'ด้าน × ด้าน',line2:'= '+p.side+' × '+p.side,line3:'= '+answer,answer};
-        case 'rectangle':
-          return{line1:'กว้าง × ยาว',line2:'= '+p.width+' × '+p.height,line3:'= '+answer,answer};
-        case 'triangle':{
-          const prod=p.base*p.height;
-          return{line1:'½ × '+p.base+' × '+p.height,line2:'= ½ × '+prod,line3:'= '+answer,answer};
-        }
-        case 'parallelogram':
-          return{line1:'ฐาน × สูง',line2:'= '+p.base+' × '+p.height,line3:'= '+answer,answer};
-        case 'rhombus':
-        case 'kite':{
-          const prod=p.d1*p.d2;
-          return{line1:'½ × '+p.d1+' × '+p.d2,line2:'= ½ × '+prod,line3:'= '+answer,answer};
-        }
-        case 'trapezoid':{
-          const sum=p.top+p.bottom;
-          return{
-            line1:'½ × ('+p.top+' + '+p.bottom+') × '+p.height,
-            line2:'= ½ × '+sum+' × '+p.height,
-            line3:'= '+answer,
+
+    function buildP4Work(askType, shape, width, length) {
+      if (askType === 'perimeter') {
+        const answer = calcPerimeter(width, length);
+        if (shape === 'square') {
+          return {
+            formula: '4 × ด้าน',
+            line1: '4 × ด้าน',
+            line2: '= 4 × ' + width,
+            line3: '= ' + answer,
             answer,
           };
         }
-        case 'circle':{
-          const sq=p.radius*p.radius;
-          return{line1:'3.14 × '+p.radius+' × '+p.radius,line2:'= 3.14 × '+sq,line3:'= '+answer,answer};
+        const sum = width + length;
+        return {
+          formula: '2 × (กว้าง + ยาว)',
+          line1: '2 × (' + width + ' + ' + length + ')',
+          line2: '= 2 × ' + sum,
+          line3: '= ' + answer,
+          answer,
+        };
+      }
+      const answer = calcArea(width, length);
+      if (shape === 'square') {
+        return {
+          formula: 'ด้าน × ด้าน',
+          line1: 'ด้าน × ด้าน',
+          line2: '= ' + width + ' × ' + width,
+          line3: '= ' + answer,
+          answer,
+        };
+      }
+      return {
+        formula: 'กว้าง × ยาว',
+        line1: 'กว้าง × ยาว',
+        line2: '= ' + width + ' × ' + length,
+        line3: '= ' + answer,
+        answer,
+      };
+    }
+
+    function generateP4TopicItem(topic, opts) {
+      const options = opts || {};
+      const localRng = options.rng || rng;
+      const randInt = (min, max) => localRng ? localRng.randomInt(min, max) : (min + Math.floor(Math.random() * (max - min + 1)));
+      const used = options.usedKeys || new Set();
+      const index = Number.isInteger(options.index) ? options.index : 0;
+
+      if (topic === 'p4_perimeter') {
+        const shape = index % 2 === 1 ? 'square' : 'rectangle';
+        for (let attempt = 0; attempt < 64; attempt += 1) {
+          const uPair = P4_UNIT_PAIRS[randInt(0, P4_UNIT_PAIRS.length - 1)];
+          const width = shape === 'square' ? randInt(3, 18) : randInt(3, 12);
+          const length = shape === 'square' ? width : randInt(width + 1, 18);
+          const key = `p4_perimeter:${shape}:${width}x${length}:${uPair.unit}`;
+          if (!used.has(key) || attempt === 63) {
+            used.add(key);
+            const work = buildP4Work('perimeter', shape, width, length);
+            return {
+              topic,
+              shape,
+              width,
+              length,
+              side: width,
+              unit: uPair.unit,
+              answerUnit: uPair.unit,
+              formula: work.formula,
+              work,
+              answer: work.answer,
+            };
+          }
         }
-        case 'semicircle':{
-          const full=fmt(PI*p.radius*p.radius);
-          return{line1:'½ × 3.14 × '+p.radius+'²',line2:'= ½ × '+full,line3:'= '+answer,answer};
+      }
+
+      if (topic === 'p4_area') {
+        const shape = index % 2 === 1 ? 'square' : 'rectangle';
+        const wantGrid = index % 2 === 0 || index < 2;
+        for (let attempt = 0; attempt < 64; attempt += 1) {
+          const uPair = P4_UNIT_PAIRS[randInt(0, P4_UNIT_PAIRS.length - 1)];
+          let width;
+          let length;
+          if (wantGrid) {
+            width = shape === 'square' ? randInt(2, 6) : randInt(2, 5);
+            length = shape === 'square' ? width : randInt(width + 1, 8);
+          } else {
+            width = shape === 'square' ? randInt(5, 14) : randInt(4, 11);
+            length = shape === 'square' ? width : randInt(width + 1, 15);
+          }
+          const showGrid = width <= 6 && length <= 8;
+          const key = `p4_area:${shape}:${width}x${length}:${uPair.unit}`;
+          if (!used.has(key) || attempt === 63) {
+            used.add(key);
+            const work = buildP4Work('area', shape, width, length);
+            return {
+              topic,
+              shape,
+              width,
+              length,
+              side: width,
+              showGrid,
+              unit: uPair.unit,
+              answerUnit: uPair.areaUnit,
+              formula: work.formula,
+              work,
+              answer: work.answer,
+            };
+          }
         }
-        case 'quarter':{
-          const full=fmt(PI*p.radius*p.radius);
-          return{line1:'¼ × 3.14 × '+p.radius+'²',line2:'= ¼ × '+full,line3:'= '+answer,answer};
+      }
+
+      if (topic === 'p4_both') {
+        const askType = index % 2 === 0 ? 'perimeter' : 'area';
+        const pool = P4_WORD_SCENARIOS.filter((sc) => sc.askType === askType);
+        for (let attempt = 0; attempt < 64; attempt += 1) {
+          const sc = pool[(index + attempt + randInt(0, pool.length - 1)) % pool.length];
+          let width;
+          let length;
+          if (sc.shape === 'square') {
+            width = sc.unit === 'ม.' ? randInt(4, 15) : randInt(6, 20);
+            length = width;
+          } else {
+            width = sc.unit === 'ม.' ? randInt(4, 12) : randInt(5, 14);
+            length = sc.unit === 'ม.' ? randInt(width + 2, 18) : randInt(width + 3, 22);
+          }
+          const key = `p4_both:${sc.id}:${width}x${length}`;
+          if (!used.has(key) || attempt === 63) {
+            used.add(key);
+            const work = buildP4Work(askType, sc.shape, width, length);
+            return {
+              topic,
+              askType,
+              scenarioId: sc.id,
+              item: sc.item,
+              shape: sc.shape,
+              width,
+              length,
+              side: width,
+              unit: sc.unit,
+              answerUnit: askType === 'perimeter' ? sc.unit : sc.areaUnit,
+              story: sc.shape === 'square' ? sc.build(width) : sc.build(width, length),
+              formula: work.formula,
+              work,
+              answer: work.answer,
+            };
+          }
         }
-        case 'composite':{
-          const big=p.width*p.height,cut=p.cutW*p.cutH;
-          return{
-            line1:'('+p.width+' × '+p.height+') − ('+p.cutW+' × '+p.cutH+')',
-            line2:'= '+big+' − '+cut,
-            line3:'= '+answer,
+      }
+
+      if (topic === 'p4_construct') {
+        const gridCols = 9;
+        const gridRows = 5;
+        // Build deterministic pool so up to 10 items on a page never duplicate
+        const candidates = [];
+        for (let s = 2; s <= 4; s += 1) {
+          candidates.push({ shape: 'square', width: s, length: s });
+        }
+        for (let w = 2; w <= 4; w += 1) {
+          for (let l = w + 1; l <= 8; l += 1) {
+            candidates.push({ shape: 'rectangle', width: w, length: l });
+          }
+        }
+        const wantSquare = index % 3 === 1;
+        const preferred = candidates.filter((c) => (wantSquare ? c.shape === 'square' : c.shape === 'rectangle'));
+        const ordered = preferred.concat(candidates.filter((c) => !preferred.includes(c)));
+
+        for (let attempt = 0; attempt < 48; attempt += 1) {
+          const pickPool = attempt < 24 ? preferred : ordered;
+          const pick = pickPool[randInt(0, pickPool.length - 1)];
+          const key = `p4_construct:${pick.shape}:${pick.width}x${pick.length}`;
+          if (!used.has(key)) {
+            used.add(key);
+            const startCol = Math.floor((gridCols - pick.length) / 2);
+            const startRow = Math.floor((gridRows - pick.width) / 2);
+            return {
+              topic,
+              shape: pick.shape,
+              width: pick.width,
+              length: pick.length,
+              side: pick.width,
+              gridCols,
+              gridRows,
+              startCol,
+              startRow,
+              unit: 'หน่วย',
+              perimeter: calcPerimeter(pick.width, pick.length),
+              area: calcArea(pick.width, pick.length),
+            };
+          }
+        }
+        // Fallback deterministic pick from ordered list
+        const fallback = ordered.find((c) => !used.has(`p4_construct:${c.shape}:${c.width}x${c.length}`)) || ordered[index % ordered.length];
+        used.add(`p4_construct:${fallback.shape}:${fallback.width}x${fallback.length}`);
+        return {
+          topic,
+          shape: fallback.shape,
+          width: fallback.width,
+          length: fallback.length,
+          side: fallback.width,
+          gridCols,
+          gridRows,
+          startCol: Math.floor((gridCols - fallback.length) / 2),
+          startRow: Math.floor((gridRows - fallback.width) / 2),
+          unit: 'หน่วย',
+          perimeter: calcPerimeter(fallback.width, fallback.length),
+          area: calcArea(fallback.width, fallback.length),
+        };
+      }
+
+      throw new RangeError('Unsupported Grade 4 topic: ' + topic);
+    }
+
+    function renderP4ShapeSvg(item, mode) {
+      const isSquare = item.shape === 'square';
+      const u = item.unit;
+      let body = '';
+      if (mode === 'perimeter') {
+        if (isSquare) {
+          body = '<rect class="shape-perim" x="28" y="16" width="74" height="74"/>'
+            + '<polyline class="p4-right-angle" points="28,82 36,82 36,90"/>'
+            + '<line class="p4-tick" x1="65" y1="12" x2="65" y2="20"/>'
+            + '<line class="p4-tick" x1="65" y1="86" x2="65" y2="94"/>'
+            + '<line class="p4-tick" x1="24" y1="53" x2="32" y2="53"/>'
+            + '<line class="p4-tick" x1="98" y1="53" x2="106" y2="53"/>'
+            + '<text class="label" x="65" y="107" text-anchor="middle">ด้าน = ' + item.side + ' ' + u + '</text>';
+        } else {
+          body = '<rect class="shape-perim" x="18" y="24" width="96" height="62"/>'
+            + '<polyline class="p4-right-angle" points="18,78 26,78 26,86"/>'
+            + '<line class="p4-tick" x1="66" y1="20" x2="66" y2="28"/>'
+            + '<line class="p4-tick" x1="66" y1="82" x2="66" y2="90"/>'
+            + '<line class="p4-tick" x1="14" y1="52" x2="22" y2="52"/><line class="p4-tick" x1="14" y1="57" x2="22" y2="57"/>'
+            + '<line class="p4-tick" x1="110" y1="52" x2="118" y2="52"/><line class="p4-tick" x1="110" y1="57" x2="118" y2="57"/>'
+            + '<text class="label" x="66" y="104" text-anchor="middle">ยาว ' + item.length + ' ' + u + '</text>'
+            + '<text class="label" x="66" y="16" text-anchor="middle">กว้าง ' + item.width + ' ' + u + '</text>';
+        }
+      } else if (mode === 'area') {
+        const cols = item.length;
+        const rows = item.width;
+        const boxX = isSquare ? 28 : 16;
+        const boxY = isSquare ? 16 : 24;
+        const boxW = isSquare ? 74 : 98;
+        const boxH = isSquare ? 74 : 62;
+        let drawX = boxX;
+        let drawY = boxY;
+        let drawW = boxW;
+        let drawH = boxH;
+        let gridLines = '';
+        if (item.showGrid) {
+          const cell = Math.min(boxW / cols, boxH / rows);
+          drawW = cell * cols;
+          drawH = cell * rows;
+          drawX = 65 - drawW / 2;
+          drawY = 53 - drawH / 2;
+          for (let c = 1; c < cols; c += 1) {
+            const x = (drawX + c * cell).toFixed(1);
+            gridLines += `<line class="p4-unit-grid" x1="${x}" y1="${drawY.toFixed(1)}" x2="${x}" y2="${(drawY + drawH).toFixed(1)}"/>`;
+          }
+          for (let rw = 1; rw < rows; rw += 1) {
+            const y = (drawY + rw * cell).toFixed(1);
+            gridLines += `<line class="p4-unit-grid" x1="${drawX.toFixed(1)}" y1="${y}" x2="${(drawX + drawW).toFixed(1)}" y2="${y}"/>`;
+          }
+        }
+        body = `<rect class="shape" x="${drawX.toFixed(1)}" y="${drawY.toFixed(1)}" width="${drawW.toFixed(1)}" height="${drawH.toFixed(1)}"/>`
+          + gridLines
+          + `<polyline class="p4-right-angle" points="${drawX.toFixed(1)},${(drawY + drawH - 7).toFixed(1)} ${(drawX + 7).toFixed(1)},${(drawY + drawH - 7).toFixed(1)} ${(drawX + 7).toFixed(1)},${(drawY + drawH).toFixed(1)}"/>`;
+        if (isSquare) {
+          body += '<text class="label" x="65" y="108" text-anchor="middle">ด้าน = ' + item.side + ' ' + u + '</text>';
+        } else {
+          body += '<text class="label" x="65" y="108" text-anchor="middle">ยาว ' + item.length + ' ' + u + '</text>'
+            + '<text class="label" x="65" y="14" text-anchor="middle">กว้าง ' + item.width + ' ' + u + '</text>';
+        }
+      } else {
+        // Neutral schematic for p4_both (no visual spoiler between perimeter and area)
+        if (isSquare) {
+          body = '<rect class="shape-neutral" x="28" y="18" width="74" height="72"/>'
+            + '<polyline class="p4-right-angle" points="28,82 36,82 36,90"/>'
+            + '<text class="label" x="65" y="57" text-anchor="middle">' + item.item + '</text>'
+            + '<text class="label" x="65" y="106" text-anchor="middle">ด้านละ ' + item.side + ' ' + u + '</text>';
+        } else {
+          body = '<rect class="shape-neutral" x="16" y="26" width="98" height="60"/>'
+            + '<polyline class="p4-right-angle" points="16,78 24,78 24,86"/>'
+            + '<text class="label" x="65" y="59" text-anchor="middle">' + item.item + '</text>'
+            + '<text class="label" x="65" y="104" text-anchor="middle">ยาว ' + item.length + ' ' + u + '</text>'
+            + '<text class="label" x="65" y="18" text-anchor="middle">กว้าง ' + item.width + ' ' + u + '</text>';
+        }
+      }
+      return '<svg class="mini" viewBox="0 0 130 115" role="img" aria-label="รูปสี่เหลี่ยมมุมฉาก">' + body + '</svg>';
+    }
+
+    function renderP4ConstructSvg(item) {
+      const cols = item.gridCols;
+      const rows = item.gridRows;
+      const padX = 10;
+      const padY = 12;
+      const cell = 18;
+      const gridW = cols * cell;
+      const gridH = rows * cell;
+      let lines = '';
+      for (let c = 0; c <= cols; c += 1) {
+        const x = padX + c * cell;
+        lines += `<line class="p4-grid-line" x1="${x}" y1="${padY}" x2="${x}" y2="${padY + gridH}"/>`;
+      }
+      for (let rw = 0; rw <= rows; rw += 1) {
+        const y = padY + rw * cell;
+        lines += `<line class="p4-grid-line" x1="${padX}" y1="${y}" x2="${padX + gridW}" y2="${y}"/>`;
+      }
+      let dots = '';
+      for (let c = 0; c <= cols; c += 1) {
+        for (let rw = 0; rw <= rows; rw += 1) {
+          dots += `<circle class="p4-grid-dot" cx="${padX + c * cell}" cy="${padY + rw * cell}" r="1.15"/>`;
+        }
+      }
+      const ax = padX + item.startCol * cell;
+      const ay = padY + item.startRow * cell;
+      const aw = item.length * cell;
+      const ah = item.width * cell;
+      const topLabel = item.shape === 'square'
+        ? `ด้าน ${item.side} หน่วย`
+        : `ยาว ${item.length} หน่วย`;
+      const topY = ay >= padY + 12 ? (ay - 3.5) : (padY - 2.5);
+      const sideLabel = item.shape === 'square' ? '' : `กว้าง ${item.width}`;
+      const ansGroup = '<g class="p4-construct-ans">'
+        + `<rect class="p4-ans-rect" x="${ax}" y="${ay}" width="${aw}" height="${ah}"/>`
+        + `<polyline class="p4-ans-corner" points="${ax},${ay + ah - 7} ${ax + 7},${ay + ah - 7} ${ax + 7},${ay + ah}"/>`
+        + `<text class="p4-ans-label" x="${ax + aw / 2}" y="${topY}" text-anchor="middle">${topLabel}</text>`
+        + (sideLabel ? `<text class="p4-ans-label" x="${ax + aw + 3.5}" y="${ay + ah / 2 + 3}" text-anchor="start">${sideLabel}</text>` : '')
+        + '</g>';
+
+      return '<svg class="p4-grid-svg" viewBox="0 0 202 114" role="img" aria-label="ตารางกริดสำหรับสร้างรูปสี่เหลี่ยมมุมฉาก">'
+        + `<rect class="p4-grid-bg" x="${padX}" y="${padY}" width="${gridW}" height="${gridH}"/>`
+        + lines + dots + ansGroup
+        + `<text class="p4-grid-scale" x="${padX + gridW}" y="${padY + gridH + 9}" text-anchor="end">1 ช่อง = 1 หน่วย</text>`
+        + '</svg>';
+    }
+
+    function renderP4Question(item, index) {
+      if (item.topic === 'p4_perimeter') {
+        const prompt = item.shape === 'square'
+          ? `รูปสี่เหลี่ยมจัตุรัส ยาวด้านละ ${item.side} ${item.unit} จงหาความยาวรอบรูป`
+          : `รูปสี่เหลี่ยมผืนผ้า กว้าง ${item.width} ${item.unit} ยาว ${item.length} ${item.unit} จงหาความยาวรอบรูป`;
+        return '<article class="q p4-q" data-p4-topic="p4_perimeter"><span class="q-num">' + index + '</span>'
+          + renderP4ShapeSvg(item, 'perimeter')
+          + '<div class="q-body"><div class="q-text">' + prompt + '</div>'
+          + '<div class="work-block">'
+          + '<div class="work-line"><span class="work-fill">' + item.work.line1 + '</span></div>'
+          + '<div class="work-line"><span class="work-fill">' + item.work.line2 + '</span></div>'
+          + '<div class="work-line"><span class="work-fill">' + item.work.line3 + '</span></div>'
+          + '</div>'
+          + '<div class="answer-line"><span class="answer-label">ตอบ</span><span class="answer-fill"><span class="answer-val">' + item.answer + '</span></span><span class="answer-unit">' + item.answerUnit + '</span></div>'
+          + '</div></article>';
+      }
+
+      if (item.topic === 'p4_area') {
+        const prompt = item.shape === 'square'
+          ? `รูปสี่เหลี่ยมจัตุรัส ยาวด้านละ ${item.side} ${item.unit} จงหาพื้นที่`
+          : `รูปสี่เหลี่ยมผืนผ้า กว้าง ${item.width} ${item.unit} ยาว ${item.length} ${item.unit} จงหาพื้นที่`;
+        return '<article class="q p4-q" data-p4-topic="p4_area"><span class="q-num">' + index + '</span>'
+          + renderP4ShapeSvg(item, 'area')
+          + '<div class="q-body"><div class="q-text">' + prompt + '</div>'
+          + '<div class="work-block">'
+          + '<div class="work-line"><span class="work-fill">' + item.work.line1 + '</span></div>'
+          + '<div class="work-line"><span class="work-fill">' + item.work.line2 + '</span></div>'
+          + '<div class="work-line"><span class="work-fill">' + item.work.line3 + '</span></div>'
+          + '</div>'
+          + '<div class="answer-line"><span class="answer-label">ตอบ</span><span class="answer-fill"><span class="answer-val">' + item.answer + '</span></span><span class="answer-unit">' + item.answerUnit + '</span></div>'
+          + '</div></article>';
+      }
+
+      if (item.topic === 'p4_both') {
+        const isPerim = item.askType === 'perimeter';
+        return '<article class="q p4-q p4-both-q" data-p4-topic="p4_both" data-ask-type="' + item.askType + '"><span class="q-num">' + index + '</span>'
+          + renderP4ShapeSvg(item, 'both')
+          + '<div class="q-body"><div class="q-text p4-story">' + item.story + '</div>'
+          + '<div class="p4-kind-row">'
+          + '<span>หา:</span>'
+          + '<span class="p4-choice' + (isPerim ? ' is-correct' : '') + '"><span class="p4-chk"><span class="p4-chk-mark">✓</span></span> ความยาวรอบรูป</span>'
+          + '<span class="p4-choice' + (!isPerim ? ' is-correct' : '') + '"><span class="p4-chk"><span class="p4-chk-mark">✓</span></span> พื้นที่</span>'
+          + '</div>'
+          + '<div class="work-block">'
+          + '<div class="work-line"><span class="work-fill">' + item.work.line1 + '</span></div>'
+          + '<div class="work-line"><span class="work-fill">' + item.work.line2 + '</span></div>'
+          + '<div class="work-line"><span class="work-fill">' + item.work.line3 + '</span></div>'
+          + '</div>'
+          + '<div class="answer-line"><span class="answer-label">ตอบ</span><span class="answer-fill"><span class="answer-val">' + item.answer + ' ' + item.answerUnit + '</span></span><span class="answer-unit">(ระบุหน่วย)</span></div>'
+          + '</div></article>';
+      }
+
+      // p4_construct
+      const prompt = item.shape === 'square'
+        ? `สร้างสี่เหลี่ยมจัตุรัส ยาวด้านละ ${item.side} หน่วย`
+        : `สร้างสี่เหลี่ยมผืนผ้า กว้าง ${item.width} หน่วย ยาว ${item.length} หน่วย`;
+      const checkHtml = '<div class="p4-check-box">'
+        + '<span class="p4-check-item">รอบรูป <span class="p4-check-blank"><span class="p4-check-val">' + item.perimeter + '</span></span> หน่วย</span>'
+        + '<span class="p4-check-item">พื้นที่ <span class="p4-check-blank"><span class="p4-check-val">' + item.area + '</span></span> ตร.หน่วย</span>'
+        + '</div>';
+      return '<article class="q p4-q p4-construct-q" data-p4-topic="p4_construct"><span class="q-num">' + index + '</span>'
+        + '<div class="p4-construct-head">'
+        + '<div class="q-text">' + prompt + '</div>'
+        + '<div class="p4-construct-hint">ใช้ไม้บรรทัดลากตามเส้นกริดให้ครบ 4 มุมฉาก แล้วตรวจคำตอบด้านล่าง</div>'
+        + '</div>'
+        + '<div class="p4-construct-grid-wrap">' + renderP4ConstructSvg(item) + '</div>'
+        + checkHtml
+        + '</article>';
+    }
+
+    /** ค่าลายนิ้วมือของโจทย์ — ใช้กันซ้ำในหน้าเดียวกัน */
+    function fingerprint(s, p) {
+      return s.id + ':' + s.keys.map((k) => k + '=' + p[k]).join('|');
+    }
+
+    function rawValues(s) {
+      let p = {};
+      if (s.id === 'square') {
+        p.side = r(3, 18);
+      } else if (s.id === 'rectangle') {
+        p.width = r(3, 16);
+        p.height = r(2, 14);
+        if (p.height === p.width) p.height = p.width === 14 ? p.width - 1 : p.width + 1;
+      } else if (s.id === 'triangle' || s.id === 'parallelogram') {
+        p.base = r(3, 16);
+        p.height = r(2, 14);
+        if (s.id === 'triangle' && (p.base * p.height) % 2) p.height += 1;
+      } else if (s.id === 'rhombus' || s.id === 'kite') {
+        p.d1 = r(4, 16);
+        p.d2 = r(3, 14);
+        if (p.d1 === p.d2) p.d2 = p.d1 === 14 ? p.d1 - 1 : p.d1 + 1;
+        if ((p.d1 * p.d2) % 2) p.d2 += 1;
+      } else if (s.id === 'trapezoid') {
+        p.top = r(2, 10);
+        p.bottom = r(p.top + 1, 16);
+        p.height = r(2, 12);
+        if (((p.top + p.bottom) * p.height) % 2) p.height += 1;
+      } else if (s.id === 'circle' || s.id === 'semicircle' || s.id === 'quarter') {
+        p.radius = r(2, 15);
+      } else if (s.id === 'composite') {
+        p.width = r(8, 16);
+        p.height = r(7, 14);
+        p.cutW = r(2, p.width - 3);
+        p.cutH = r(2, p.height - 3);
+      } else {
+        s.keys.forEach((k) => { p[k] = r(2, 14); });
+      }
+      return p;
+    }
+
+    function values(s, used) {
+      const seen = used || new Set();
+      for (let attempt = 0; attempt < 48; attempt += 1) {
+        const p = rawValues(s);
+        const fp = fingerprint(s, p);
+        if (!seen.has(fp)) {
+          seen.add(fp);
+          return p;
+        }
+      }
+      const p = rawValues(s);
+      const key = s.keys[0];
+      for (let bump = 1; bump <= 20; bump += 1) {
+        p[key] = (Number(p[key]) || 2) + bump;
+        const fp = fingerprint(s, p);
+        if (!seen.has(fp)) {
+          seen.add(fp);
+          return p;
+        }
+      }
+      seen.add(fingerprint(s, p));
+      return p;
+    }
+
+    function currentConfig() {
+      return {
+        pageCount: document.getElementById('selPageCount').value,
+        topic: document.getElementById('selTopic').value,
+        count: Number(document.getElementById('selCount')?.value || 5) || 5,
+        style: document.getElementById('selStyle')?.value || 'standard',
+        useMode: document.getElementById('selUseMode')?.value || 'standard',
+      };
+    }
+
+    function applyConfig(cfg) {
+      if (!cfg) return;
+      if (cfg.pageCount != null) document.getElementById('selPageCount').value = String(cfg.pageCount);
+      if (cfg.topic != null) document.getElementById('selTopic').value = String(cfg.topic);
+      if (cfg.count != null && document.getElementById('selCount')) {
+        const n = Number(cfg.count) === 10 ? 10 : 5;
+        document.getElementById('selCount').value = String(n);
+      }
+      if (cfg.style != null && document.getElementById('selStyle')) document.getElementById('selStyle').value = String(cfg.style);
+      if (cfg.useMode != null && document.getElementById('selUseMode')) document.getElementById('selUseMode').value = String(cfg.useMode);
+    }
+
+    function svg(s, p) {
+      let body = '';
+      if (s.id === 'square') body = '<rect class="shape" x="25" y="15" width="80" height="80"/><text class="label" x="65" y="110" text-anchor="middle">ด้าน = ' + p.side + '</text>';
+      else if (s.id === 'rectangle') body = '<rect class="shape" x="12" y="25" width="106" height="65"/><text class="label" x="65" y="105" text-anchor="middle">กว้าง = ' + p.width + '</text><text class="label" x="2" y="60">สูง = ' + p.height + '</text>';
+      else if (s.id === 'triangle') body = '<polygon class="shape" points="10,95 120,95 82,12"/><line class="measure" x1="82" y1="12" x2="82" y2="95"/><text class="label" x="65" y="110" text-anchor="middle">ฐาน = ' + p.base + '</text><text class="label" x="86" y="55">สูง = ' + p.height + '</text>';
+      else if (s.id === 'parallelogram') body = '<polygon class="shape" points="35,18 120,18 95,95 10,95"/><line class="measure" x1="35" y1="18" x2="35" y2="95"/><text class="label" x="64" y="110" text-anchor="middle">ฐาน = ' + p.base + '</text><text class="label" x="38" y="58">สูง = ' + p.height + '</text>';
+      else if (s.id === 'rhombus' || s.id === 'kite') body = '<polygon class="shape" points="65,7 120,55 65,108 10,55"/><line class="measure" x1="10" y1="55" x2="120" y2="55"/><line class="measure" x1="65" y1="7" x2="65" y2="108"/><text class="label" x="67" y="18">ทแยง 1 = ' + p.d1 + '</text><text class="label" x="94" y="51">ทแยง 2 = ' + p.d2 + '</text>';
+      else if (s.id === 'trapezoid') body = '<polygon class="shape" points="38,18 94,18 120,95 10,95"/><line class="measure" x1="38" y1="18" x2="38" y2="95"/><text class="label" x="66" y="14" text-anchor="middle">คู่ขนาน 1 = ' + p.top + '</text><text class="label" x="65" y="108" text-anchor="middle">คู่ขนาน 2 = ' + p.bottom + '</text><text class="label" x="41" y="59">สูง = ' + p.height + '</text>';
+      else if (s.id === 'circle') body = '<circle class="shape" cx="65" cy="57" r="45"/><line class="measure" x1="65" y1="57" x2="110" y2="57"/><text class="label" x="82" y="52">รัศมี = ' + p.radius + '</text>';
+      else if (s.id === 'semicircle') body = '<path class="shape" d="M12 90 A53 53 0 0 1 118 90 Z"/><line class="measure" x1="65" y1="90" x2="118" y2="90"/><text class="label" x="86" y="84">รัศมี = ' + p.radius + '</text>';
+      else if (s.id === 'quarter') body = '<path class="shape" d="M18 100 V18 A82 82 0 0 1 100 100 Z"/><line class="measure" x1="18" y1="100" x2="100" y2="100"/><text class="label" x="55" y="94">รัศมี = ' + p.radius + '</text>';
+      else body = '<path class="shape" d="M10 12 H120 V100 H76 V65 H10 Z"/><rect class="cut" x="76" y="65" width="44" height="35"/><text class="label" x="65" y="110" text-anchor="middle">กว้าง = ' + p.width + '</text><text class="label" x="2" y="56">สูง = ' + p.height + '</text><text class="label" x="78" y="62">ตัด ' + p.cutW + '×' + p.cutH + '</text>';
+      return '<svg class="mini" viewBox="0 0 130 115" role="img" aria-label="' + s.name + '">' + body + '</svg>';
+    }
+
+    function buildWorkSolution(s, p) {
+      const answer = fmt(s.calc(p));
+      switch (s.id) {
+        case 'square':
+          return { line1: 'ด้าน × ด้าน', line2: '= ' + p.side + ' × ' + p.side, line3: '= ' + answer, answer };
+        case 'rectangle':
+          return { line1: 'กว้าง × ยาว', line2: '= ' + p.width + ' × ' + p.height, line3: '= ' + answer, answer };
+        case 'triangle': {
+          const prod = p.base * p.height;
+          return { line1: '½ × ' + p.base + ' × ' + p.height, line2: '= ½ × ' + prod, line3: '= ' + answer, answer };
+        }
+        case 'parallelogram':
+          return { line1: 'ฐาน × สูง', line2: '= ' + p.base + ' × ' + p.height, line3: '= ' + answer, answer };
+        case 'rhombus':
+        case 'kite': {
+          const prod = p.d1 * p.d2;
+          return { line1: '½ × ' + p.d1 + ' × ' + p.d2, line2: '= ½ × ' + prod, line3: '= ' + answer, answer };
+        }
+        case 'trapezoid': {
+          const sum = p.top + p.bottom;
+          return {
+            line1: '½ × (' + p.top + ' + ' + p.bottom + ') × ' + p.height,
+            line2: '= ½ × ' + sum + ' × ' + p.height,
+            line3: '= ' + answer,
+            answer,
+          };
+        }
+        case 'circle': {
+          const sq = p.radius * p.radius;
+          return { line1: '3.14 × ' + p.radius + ' × ' + p.radius, line2: '= 3.14 × ' + sq, line3: '= ' + answer, answer };
+        }
+        case 'semicircle': {
+          const full = fmt(PI * p.radius * p.radius);
+          return { line1: '½ × 3.14 × ' + p.radius + '²', line2: '= ½ × ' + full, line3: '= ' + answer, answer };
+        }
+        case 'quarter': {
+          const full = fmt(PI * p.radius * p.radius);
+          return { line1: '¼ × 3.14 × ' + p.radius + '²', line2: '= ¼ × ' + full, line3: '= ' + answer, answer };
+        }
+        case 'composite': {
+          const big = p.width * p.height;
+          const cut = p.cutW * p.cutH;
+          return {
+            line1: '(' + p.width + ' × ' + p.height + ') − (' + p.cutW + ' × ' + p.cutH + ')',
+            line2: '= ' + big + ' − ' + cut,
+            line3: '= ' + answer,
             answer,
           };
         }
         default:
-          return{line1:s.formula,line2:'แทนค่าตามรูป',line3:'= '+answer,answer};
+          return { line1: s.formula, line2: 'แทนค่าตามรูป', line3: '= ' + answer, answer };
       }
     }
-    function question(s,p,i){
-      const work=buildWorkSolution(s,p);
-      const data=s.keys.map(k=>label[k]+' = '+p[k]).join(', ');
-      return '<article class="q"><span class="q-num">'+i+'</span>'+svg(s,p)
-        +'<div class="q-body"><div class="q-text">กำหนดให้ '+data+' จงหาพื้นที่</div>'
-        +'<div class="work-block">'
-        +'<div class="work-line"><span class="work-fill">'+work.line1+'</span></div>'
-        +'<div class="work-line"><span class="work-fill">'+work.line2+'</span></div>'
-        +'<div class="work-line"><span class="work-fill">'+work.line3+'</span></div>'
-        +'</div>'
-        +'<div class="answer-line"><span class="answer-label">ตอบ</span><span class="answer-fill">'+work.answer+'</span><span class="answer-unit">ตารางหน่วย</span></div>'
-        +'</div></article>';
+
+    function question(s, p, i) {
+      const work = buildWorkSolution(s, p);
+      const data = s.keys.map(k => label[k] + ' = ' + p[k]).join(', ');
+      return '<article class="q"><span class="q-num">' + i + '</span>' + svg(s, p)
+        + '<div class="q-body"><div class="q-text">กำหนดให้ ' + data + ' จงหาพื้นที่</div>'
+        + '<div class="work-block">'
+        + '<div class="work-line"><span class="work-fill">' + work.line1 + '</span></div>'
+        + '<div class="work-line"><span class="work-fill">' + work.line2 + '</span></div>'
+        + '<div class="work-line"><span class="work-fill">' + work.line3 + '</span></div>'
+        + '</div>'
+        + '<div class="answer-line"><span class="answer-label">ตอบ</span><span class="answer-fill"><span class="answer-val">' + work.answer + '</span></span><span class="answer-unit">ตารางหน่วย</span></div>'
+        + '</div></article>';
     }
-    let revealCount=0;
-    function getQuestions(){return Array.from(document.querySelectorAll('#pages .q'))}
-    function syncAnswerReveal(){
+
+    let revealCount = 0;
+    function getQuestions() { return Array.from(document.querySelectorAll('#pages .q')); }
+    function syncAnswerReveal() {
       document.body.classList.remove('show-answers');
-      const qs=getQuestions();
-      const total=qs.length;
-      qs.forEach((q,index)=>{
-        q.classList.toggle('reveal-answer',index<revealCount);
-        q.classList.toggle('reveal-current',revealCount>0&&index===revealCount-1);
+      const qs = getQuestions();
+      const total = qs.length;
+      qs.forEach((q, index) => {
+        q.classList.toggle('reveal-answer', index < revealCount);
+        q.classList.toggle('reveal-current', revealCount > 0 && index === revealCount - 1);
       });
-      const label=document.getElementById('answerStepLabel');
-      const btnAll=document.getElementById('btnAnswers');
-      if(!total){label.textContent='เฉลย: ปิด';btnAll.textContent='👁 ทั้งหมด';return}
-      if(revealCount<=0){label.textContent='เฉลย: ปิด';btnAll.textContent='👁 ทั้งหมด'}
-      else if(revealCount>=total){label.textContent='เฉลย: ครบ '+total+' ข้อ';btnAll.textContent='🙈 ซ่อนทั้งหมด'}
-      else{label.textContent='เฉลยข้อ '+revealCount+' / '+total;btnAll.textContent='👁 ทั้งหมด'}
-      document.getElementById('btnAnswerPrev').disabled=revealCount<=0;
-      document.getElementById('btnAnswerNext').disabled=revealCount>=total;
+      const lbl = document.getElementById('answerStepLabel');
+      const btnAll = document.getElementById('btnAnswers');
+      if (!total) { lbl.textContent = 'เฉลย: ปิด'; btnAll.textContent = '👁 ทั้งหมด'; return; }
+      if (revealCount <= 0) { lbl.textContent = 'เฉลย: ปิด'; btnAll.textContent = '👁 ทั้งหมด'; }
+      else if (revealCount >= total) { lbl.textContent = 'เฉลย: ครบ ' + total + ' ข้อ'; btnAll.textContent = '🙈 ซ่อนทั้งหมด'; }
+      else { lbl.textContent = 'เฉลยข้อ ' + revealCount + ' / ' + total; btnAll.textContent = '👁 ทั้งหมด'; }
+      document.getElementById('btnAnswerPrev').disabled = revealCount <= 0;
+      document.getElementById('btnAnswerNext').disabled = revealCount >= total;
     }
-    function revealNext(){const total=getQuestions().length;if(revealCount<total)revealCount+=1;syncAnswerReveal()}
-    function revealPrev(){if(revealCount>0)revealCount-=1;syncAnswerReveal()}
-    function toggleAllAnswers(){
-      const total=getQuestions().length;
-      revealCount=revealCount>=total?0:total;
+    function revealNext() { const total = getQuestions().length; if (revealCount < total) revealCount += 1; syncAnswerReveal(); }
+    function revealPrev() { if (revealCount > 0) revealCount -= 1; syncAnswerReveal(); }
+    function toggleAllAnswers() {
+      const total = getQuestions().length;
+      revealCount = revealCount >= total ? 0 : total;
       syncAnswerReveal();
     }
-    function render(){
+
+    function render() {
       ensureRng();
-      const pageCount=parseInt(document.getElementById('selPageCount').value,10);
-      const topic=document.getElementById('selTopic').value;
-      const perPage=Number(document.getElementById('selCount')?.value)===10?10:5;
-      const mode=document.getElementById('selUseMode')?.value||'standard';
-      const selected=topic==='all'?SHAPES:SHAPES.filter(s=>s.id===topic);
-      const source=selected.length?selected:SHAPES;
-      const repeatOne=mode!=='standard'&&topic==='all';
-      const pageShapes=Array.from({length:pageCount},(_,index)=>repeatOne?source[0]:source[index%source.length]);
-      document.getElementById('pages').innerHTML=pageShapes.map((s,page)=>{
-        const used=new Set();
-        let qs='';for(let i=1;i<=perPage;i++)qs+=question(s,values(s,used),i);
-        return '<section class="sheet"><header class="sheet-head"><div class="sheet-title"><h2>'+s.icon+' ใบงานพื้นที่'+s.name+'</h2><span class="level">'+s.grade+' · '+perPage+' ข้อ</span></div><div class="student"><div class="field field-name"><span class="lbl">ชื่อ</span><span class="blank"></span></div><div class="field field-class"><span class="lbl">ชั้น</span><span class="blank"></span></div><div class="field field-no"><span class="lbl">เลขที่</span><span class="blank"></span></div></div><div class="directions"><span>คำชี้แจง: แสดงวิธีคำนวณและเติมคำตอบให้ครบ</span><span class="formula">สูตร: '+s.formula+'</span></div></header><div class="questions count-'+perPage+'">'+qs+'</div><footer class="sheet-foot">หน้า '+(page+1)+' / '+pageShapes.length+' · '+perPage+' ข้อ/หน้า · ห้องทดลองพื้นที่รูปเรขาคณิต</footer></section>';
-      }).join('');
-      revealCount=0;
+      const pageCount = Math.max(1, parseInt(document.getElementById('selPageCount').value, 10) || 1);
+      const topic = document.getElementById('selTopic').value;
+      const perPage = Number(document.getElementById('selCount')?.value) === 10 ? 10 : 5;
+      const mode = document.getElementById('selUseMode')?.value || 'standard';
+
+      if (P4_TOPICS[topic]) {
+        const meta = P4_TOPICS[topic];
+        const sheetsHtml = Array.from({ length: pageCount }, (_, page) => {
+          const used = new Set();
+          let qs = '';
+          for (let i = 1; i <= perPage; i += 1) {
+            const item = generateP4TopicItem(topic, { usedKeys: used, index: i - 1 });
+            qs += renderP4Question(item, i);
+          }
+          return '<section class="sheet p4-sheet p4-topic-' + topic + '">'
+            + '<header class="sheet-head">'
+            + '<div class="sheet-title"><h2>' + meta.icon + ' ใบงาน' + meta.title + '</h2><span class="level">' + meta.grade + ' · ' + meta.indicator + ' · ' + perPage + ' ข้อ</span></div>'
+            + '<div class="student"><div class="field field-name"><span class="lbl">ชื่อ</span><span class="blank"></span></div><div class="field field-class"><span class="lbl">ชั้น</span><span class="blank"></span></div><div class="field field-no"><span class="lbl">เลขที่</span><span class="blank"></span></div></div>'
+            + '<div class="directions"><span>' + meta.directions + '</span><span class="formula">สูตร: ' + meta.formula + '</span></div>'
+            + '</header>'
+            + '<div class="questions count-' + perPage + '">' + qs + '</div>'
+            + '<footer class="sheet-foot">หน้า ' + (page + 1) + ' / ' + pageCount + ' · ' + perPage + ' ข้อ/หน้า · ' + meta.indicator + ' · ห้องทดลองพื้นที่รูปเรขาคณิต</footer>'
+            + '</section>';
+        }).join('');
+        document.getElementById('pages').innerHTML = sheetsHtml;
+      } else {
+        const selected = topic === 'all' ? SHAPES : SHAPES.filter(s => s.id === topic);
+        const source = selected.length ? selected : SHAPES;
+        const repeatOne = mode !== 'standard' && topic === 'all';
+        const pageShapes = Array.from({ length: pageCount }, (_, index) => repeatOne ? source[0] : source[index % source.length]);
+        document.getElementById('pages').innerHTML = pageShapes.map((s, page) => {
+          const used = new Set();
+          let qs = '';
+          for (let i = 1; i <= perPage; i += 1) qs += question(s, values(s, used), i);
+          return '<section class="sheet"><header class="sheet-head"><div class="sheet-title"><h2>' + s.icon + ' ใบงานพื้นที่' + s.name + '</h2><span class="level">' + s.grade + ' · ' + perPage + ' ข้อ</span></div><div class="student"><div class="field field-name"><span class="lbl">ชื่อ</span><span class="blank"></span></div><div class="field field-class"><span class="lbl">ชั้น</span><span class="blank"></span></div><div class="field field-no"><span class="lbl">เลขที่</span><span class="blank"></span></div></div><div class="directions"><span>คำชี้แจง: แสดงวิธีคำนวณและเติมคำตอบให้ครบ</span><span class="formula">สูตร: ' + s.formula + '</span></div></header><div class="questions count-' + perPage + '">' + qs + '</div><footer class="sheet-foot">หน้า ' + (page + 1) + ' / ' + pageShapes.length + ' · ' + perPage + ' ข้อ/หน้า · ห้องทดลองพื้นที่รูปเรขาคณิต</footer></section>';
+        }).join('');
+      }
+
+      revealCount = 0;
       syncAnswerReveal();
-      if(window.KampaiWorksheetSets){
-        window.KampaiWorksheetSets.writeUrl({seed:renderSeed,setId:setsUi?.getCurrentSetId?.()||undefined});
+      if (window.KampaiWorksheetSets) {
+        window.KampaiWorksheetSets.writeUrl({ seed: renderSeed, setId: setsUi?.getCurrentSetId?.() || undefined });
       }
     }
-    function randomize(){
-      if(window.KampaiWorksheetSets){
-        renderSeed=window.KampaiWorksheetSets.newSeed();
-        window.KampaiWorksheetSets.writeUrl({seed:renderSeed,clearSet:true});
-      }else{
-        renderSeed=Date.now()+Math.floor(Math.random()*100000);
+
+    function renderWithCurrentMode() {
+      const modeEl = document.getElementById('selUseMode');
+      if (modeEl && modeEl.value !== 'standard' && typeof modeEl.onchange === 'function') {
+        modeEl.onchange();
+      } else {
+        render();
       }
-      if(setsUi?.setCurrentSetId)setsUi.setCurrentSetId('');
-      render();
-      if(setsUi?.refreshSuggestedTitle)setsUi.refreshSuggestedTitle(true);
     }
-    function applySetState(state){
-      if(state?.config)applyConfig(state.config);
-      if(state?.seed!=null)renderSeed=Number(state.seed);
-      if(state?.setId&&setsUi?.setCurrentSetId)setsUi.setCurrentSetId(state.setId);
+
+    function randomize() {
+      if (window.KampaiWorksheetSets) {
+        renderSeed = window.KampaiWorksheetSets.newSeed();
+        window.KampaiWorksheetSets.writeUrl({ seed: renderSeed, clearSet: true });
+      } else {
+        renderSeed = Date.now() + Math.floor(Math.random() * 100000);
+      }
+      if (setsUi?.setCurrentSetId) setsUi.setCurrentSetId('');
       render();
+      if (setsUi?.refreshSuggestedTitle) setsUi.refreshSuggestedTitle(true);
     }
-    async function bootSets(){
-      try{
-        const Sets=await window.KampaiWorksheet.loadSetsModule();
-        const fromUrl=Sets.getConfigFromUrl();
-        if(fromUrl.seed!=null)renderSeed=Number(fromUrl.seed);
-        else renderSeed=Sets.newSeed();
-        setsUi=Sets.mountToolbar({
-          worksheetKey:WORKSHEET_KEY,
-          titlePrefix:SET_TITLE_PREFIX,
-          topicLabels:TOPIC_SHORT,
-          initialSetId:fromUrl.setId||'',
-          getState:()=>({
-            seed:renderSeed,
-            config:currentConfig(),
-            title:document.getElementById('kampaiSetTitle')?.value||'',
+
+    function applySetState(state) {
+      if (state?.config) applyConfig(state.config);
+      if (state?.seed != null) renderSeed = Number(state.seed);
+      if (state?.setId && setsUi?.setCurrentSetId) setsUi.setCurrentSetId(state.setId);
+      renderWithCurrentMode();
+    }
+
+    async function bootSets() {
+      try {
+        const Sets = await window.KampaiWorksheet.loadSetsModule();
+        const fromUrl = Sets.getConfigFromUrl();
+        if (fromUrl.seed != null) renderSeed = Number(fromUrl.seed);
+        else renderSeed = Sets.newSeed();
+        setsUi = Sets.mountToolbar({
+          worksheetKey: WORKSHEET_KEY,
+          titlePrefix: SET_TITLE_PREFIX,
+          topicLabels: TOPIC_SHORT,
+          initialSetId: fromUrl.setId || '',
+          getState: () => ({
+            seed: renderSeed,
+            config: currentConfig(),
+            title: document.getElementById('kampaiSetTitle')?.value || '',
           }),
-          applyState:applySetState,
+          applyState: applySetState,
         });
-        if(fromUrl.setId){
-          const row=await Sets.load(fromUrl.setId);
-          if(row){
-            applyConfig(row.config||{});
-            renderSeed=Number(row.seed);
-            if(setsUi?.markTitleLoaded)setsUi.markTitleLoaded(row.title||'');
-            else{
-              const titleInput=document.getElementById('kampaiSetTitle');
-              if(titleInput&&row.title)titleInput.value=row.title;
+        if (fromUrl.setId) {
+          const row = await Sets.load(fromUrl.setId);
+          if (row) {
+            applyConfig(row.config || {});
+            renderSeed = Number(row.seed);
+            if (setsUi?.markTitleLoaded) setsUi.markTitleLoaded(row.title || '');
+            else {
+              const titleInput = document.getElementById('kampaiSetTitle');
+              if (titleInput && row.title) titleInput.value = row.title;
             }
-            if(setsUi?.setCurrentSetId)setsUi.setCurrentSetId(row.id);
-            render();
-            if(setsUi?.setMessage)setsUi.setMessage('โหลดชุด: '+(row.title||row.id.slice(0,8)));
+            if (setsUi?.setCurrentSetId) setsUi.setCurrentSetId(row.id);
+            renderWithCurrentMode();
+            if (setsUi?.setMessage) setsUi.setMessage('โหลดชุด: ' + (row.title || row.id.slice(0, 8)));
             return;
           }
         }
-        render();
-        if(setsUi?.refreshSuggestedTitle)setsUi.refreshSuggestedTitle(false);
-      }catch(error){
-        console.warn('worksheet sets unavailable',error);
-        render();
+        renderWithCurrentMode();
+        if (setsUi?.refreshSuggestedTitle) setsUi.refreshSuggestedTitle(false);
+      } catch (error) {
+        console.warn('worksheet sets unavailable', error);
+        renderWithCurrentMode();
       }
     }
-    document.getElementById('btnBack').onclick=()=>location.href='/games/math/rect-area-media.html';
-    document.getElementById('btnRandom').onclick=randomize;
-    document.getElementById('selPageCount').onchange=()=>{
-      render();
-      if(setsUi?.refreshSuggestedTitle)setsUi.refreshSuggestedTitle(true);
-    };
-    document.getElementById('selTopic').onchange=()=>{
-      render();
-      if(setsUi?.refreshSuggestedTitle)setsUi.refreshSuggestedTitle(true);
-    };
-    document.getElementById('selCount').onchange=()=>{
-      render();
-      if(setsUi?.refreshSuggestedTitle)setsUi.refreshSuggestedTitle(true);
-    };
-    document.getElementById('btnAnswerNext').onclick=revealNext;
-    document.getElementById('btnAnswerPrev').onclick=revealPrev;
-    document.getElementById('btnAnswers').onclick=toggleAllAnswers;
-    document.getElementById('btnPrint').onclick=()=>window.KampaiWorksheet.printA4();
-    document.addEventListener('keydown',(event)=>{
-      if(event.target.matches('input,textarea,select'))return;
-      if(event.key==='ArrowRight'||event.key==='n'||event.key==='N'){event.preventDefault();revealNext()}
-      if(event.key==='ArrowLeft'||event.key==='b'||event.key==='B'){event.preventDefault();revealPrev()}
+
+    document.getElementById('btnBack').onclick = () => { location.href = '/games/math/rect-area-media.html'; };
+    document.getElementById('btnRandom').onclick = randomize;
+    ['selPageCount', 'selTopic', 'selCount'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.onchange = render;
+      if (typeof el.addEventListener === 'function') {
+        el.addEventListener('change', () => {
+          if (setsUi?.refreshSuggestedTitle) {
+            setsUi.refreshSuggestedTitle(true);
+            const titleEl = document.getElementById('kampaiSetTitle');
+            if (titleEl && typeof Event === 'function') titleEl.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        });
+      }
     });
-    window.render=render;
-    window.randomize=randomize;
+    document.getElementById('btnAnswerNext').onclick = revealNext;
+    document.getElementById('btnAnswerPrev').onclick = revealPrev;
+    document.getElementById('btnAnswers').onclick = toggleAllAnswers;
+    document.getElementById('btnPrint').onclick = () => window.KampaiWorksheet.printA4();
+    document.addEventListener('keydown', (event) => {
+      if (event.target.matches('input,textarea,select')) return;
+      if (event.key === 'ArrowRight' || event.key === 'n' || event.key === 'N') { event.preventDefault(); revealNext(); }
+      if (event.key === 'ArrowLeft' || event.key === 'b' || event.key === 'B') { event.preventDefault(); revealPrev(); }
+    });
+    window.render = render;
+    window.randomize = randomize;
+    window.RectAreaP4Worksheet = Object.freeze({
+      calcPerimeter,
+      calcArea,
+      generateP4TopicItem,
+    });
     bootSets();
   </script>
-<script src="/games/worksheet-modes.js?v=1.199.1"></script>
+  <script src="/games/worksheet-modes.js?v=1.199.1"></script>
 </body>
 </html>
