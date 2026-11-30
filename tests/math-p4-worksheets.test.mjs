@@ -2117,3 +2117,47 @@ test('RectAreaP4Worksheet renders all 4 Grade 4 topics and preserves legacy trap
   assert.match(htmlComp, /รูปประกอบแบบตัดออก/);
   assert.equal((htmlComp.match(/class="work-line"/g) || []).length, 15);
 });
+
+test('RectAreaP4Worksheet places rectangle width label beside vertical side and keeps p4_both answer-unit neutral', () => {
+  const { elements, render } = loadRectAreaWorksheetContext();
+
+  elements.get('selPageCount').value = '1';
+  elements.get('selCount').value = '10';
+
+  for (const topic of ['p4_perimeter', 'p4_area', 'p4_both']) {
+    elements.get('selTopic').value = topic;
+    render();
+    const html = elements.get('pages').innerHTML;
+    const svgs = html.match(/<svg\b[^>]*class="[^"]*\bmini\b[^"]*"[\s\S]*?<\/svg>/g) || [];
+    const rectSvgs = svgs.filter((s) => s.includes('กว้าง'));
+    assert.ok(rectSvgs.length >= 3, `${topic}: expected at least 3 rectangle SVGs with กว้าง label, got ${rectSvgs.length}`);
+    for (const s of rectSvgs) {
+      const rectMatch = s.match(/<rect\b[^>]*\bx="(\d+(?:\.\d+)?)"[^>]*\by="(\d+(?:\.\d+)?)"[^>]*\bwidth="(\d+(?:\.\d+)?)"[^>]*\bheight="(\d+(?:\.\d+)?)"/);
+      assert.ok(rectMatch, `${topic}: missing <rect> bounds in ${s}`);
+      const [, rx, ry, rw, rh] = rectMatch.map(Number);
+
+      const widthMatch = s.match(/<text\b[^>]*\bx="(\d+(?:\.\d+)?)"[^>]*\by="(\d+(?:\.\d+)?)"[^>]*>[^<]*กว้าง/);
+      assert.ok(widthMatch, `${topic}: missing <text x="..." y="..."> for กว้าง label in ${s}`);
+      const widthX = Number(widthMatch[1]);
+      const widthY = Number(widthMatch[2]);
+      assert.ok(widthX > rx + rw, `${topic}: กว้าง label must sit beside right vertical edge (x > ${rx + rw}), got x=${widthX}`);
+      assert.ok(widthY >= ry && widthY <= ry + rh, `${topic}: กว้าง label must be vertically centered along vertical edge (${ry}..${ry + rh}), got y=${widthY}`);
+
+      const lengthMatch = s.match(/<text\b[^>]*\bx="(\d+(?:\.\d+)?)"[^>]*\by="(\d+(?:\.\d+)?)"[^>]*>[^<]*ยาว/);
+      assert.ok(lengthMatch, `${topic}: missing <text x="..." y="..."> for ยาว label in ${s}`);
+      const lengthX = Number(lengthMatch[1]);
+      const lengthY = Number(lengthMatch[2]);
+      assert.ok(Math.abs(lengthX - (rx + rw / 2)) <= 1, `${topic}: ยาว label must be horizontally centered on rect (${rx + rw / 2}), got x=${lengthX}`);
+      assert.ok(lengthY > ry + rh, `${topic}: ยาว label must sit below bottom horizontal edge (y > ${ry + rh}), got y=${lengthY}`);
+    }
+
+    if (topic === 'p4_both') {
+      const unitSpans = [...html.matchAll(/<span\s+class="answer-unit">([^<]*)<\/span>/g)].map((m) => m[1]);
+      assert.equal(unitSpans.length, 10, 'expected 10 .answer-unit spans in p4_both count-10');
+      for (const uText of unitSpans) {
+        assert.equal(uText, '(ระบุหน่วย)', `p4_both .answer-unit must stay neutral without spoiling unit, got "${uText}"`);
+        assert.equal(/(?:ตร\.)?(?:ซม\.|ม\.)/.test(uText), false, `p4_both .answer-unit leaked unit: "${uText}"`);
+      }
+    }
+  }
+});

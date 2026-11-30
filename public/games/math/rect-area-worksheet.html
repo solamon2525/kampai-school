@@ -124,6 +124,8 @@
     .measure { stroke: var(--ra-measure); stroke-width: 1.5; stroke-dasharray: 4 3; }
     .label { fill: var(--ra-ink); font: 700 9px Sarabun, sans-serif; }
     .count-5 .label, .worksheet-mode-five .label { font-size: 10.5px; }
+    .label.p4-item-label { font-size: 8.5px; }
+    .count-5 .label.p4-item-label, .worksheet-mode-five .label.p4-item-label { font-size: 9.5px; }
 
     .q-body {
       display: flex; flex-direction: column; justify-content: flex-start;
@@ -793,30 +795,39 @@
       let body = '';
       if (mode === 'perimeter') {
         if (isSquare) {
-          body = '<rect class="shape-perim" x="28" y="16" width="74" height="74"/>'
-            + '<polyline class="p4-right-angle" points="28,82 36,82 36,90"/>'
-            + '<line class="p4-tick" x1="65" y1="12" x2="65" y2="20"/>'
-            + '<line class="p4-tick" x1="65" y1="86" x2="65" y2="94"/>'
-            + '<line class="p4-tick" x1="24" y1="53" x2="32" y2="53"/>'
-            + '<line class="p4-tick" x1="98" y1="53" x2="106" y2="53"/>'
-            + '<text class="label" x="65" y="107" text-anchor="middle">ด้าน = ' + item.side + ' ' + u + '</text>';
+          body = '<rect class="shape-perim" x="37" y="16" width="74" height="74"/>'
+            + '<polyline class="p4-right-angle" points="37,82 45,82 45,90"/>'
+            + '<line class="p4-tick" x1="74" y1="12" x2="74" y2="20"/>'
+            + '<line class="p4-tick" x1="74" y1="86" x2="74" y2="94"/>'
+            + '<line class="p4-tick" x1="33" y1="53" x2="41" y2="53"/>'
+            + '<line class="p4-tick" x1="107" y1="53" x2="115" y2="53"/>'
+            + '<text class="label" x="74" y="107" text-anchor="middle">ด้าน = ' + item.side + ' ' + u + '</text>';
         } else {
-          body = '<rect class="shape-perim" x="18" y="24" width="96" height="62"/>'
-            + '<polyline class="p4-right-angle" points="18,78 26,78 26,86"/>'
-            + '<line class="p4-tick" x1="66" y1="20" x2="66" y2="28"/>'
-            + '<line class="p4-tick" x1="66" y1="82" x2="66" y2="90"/>'
-            + '<line class="p4-tick" x1="14" y1="52" x2="22" y2="52"/><line class="p4-tick" x1="14" y1="57" x2="22" y2="57"/>'
-            + '<line class="p4-tick" x1="110" y1="52" x2="118" y2="52"/><line class="p4-tick" x1="110" y1="57" x2="118" y2="57"/>'
-            + '<text class="label" x="66" y="104" text-anchor="middle">ยาว ' + item.length + ' ' + u + '</text>'
-            + '<text class="label" x="66" y="16" text-anchor="middle">กว้าง ' + item.width + ' ' + u + '</text>';
+          const rx = 12;
+          const ry = 22;
+          const rw = 84;
+          const rh = 62;
+          const midX = rx + rw / 2;
+          const midY = ry + rh / 2;
+          const sideLabelX = rx + rw + 10;
+          body = `<rect class="shape-perim" x="${rx}" y="${ry}" width="${rw}" height="${rh}"/>`
+            + `<polyline class="p4-right-angle" points="${rx},${ry + rh - 8} ${rx + 8},${ry + rh - 8} ${rx + 8},${ry + rh}"/>`
+            + `<line class="p4-tick" x1="${midX}" y1="${ry - 4}" x2="${midX}" y2="${ry + 4}"/>`
+            + `<line class="p4-tick" x1="${midX}" y1="${ry + rh - 4}" x2="${midX}" y2="${ry + rh + 4}"/>`
+            + `<line class="p4-tick" x1="${rx - 4}" y1="${midY - 2.5}" x2="${rx + 4}" y2="${midY - 2.5}"/><line class="p4-tick" x1="${rx - 4}" y1="${midY + 2.5}" x2="${rx + 4}" y2="${midY + 2.5}"/>`
+            + `<line class="p4-tick" x1="${rx + rw - 4}" y1="${midY - 2.5}" x2="${rx + rw + 4}" y2="${midY - 2.5}"/><line class="p4-tick" x1="${rx + rw - 4}" y1="${midY + 2.5}" x2="${rx + rw + 4}" y2="${midY + 2.5}"/>`
+            + `<text class="label" x="${midX}" y="103" text-anchor="middle">ยาว ${item.length} ${u}</text>`
+            + `<text class="label p4-width-label" x="${sideLabelX}" y="${midY - 3}" text-anchor="start">กว้าง<tspan x="${sideLabelX}" dy="12">${item.width} ${u}</tspan></text>`;
         }
       } else if (mode === 'area') {
         const cols = item.length;
         const rows = item.width;
-        const boxX = isSquare ? 28 : 16;
-        const boxY = isSquare ? 16 : 24;
-        const boxW = isSquare ? 74 : 98;
-        const boxH = isSquare ? 74 : 62;
+        const boxX = isSquare ? 37 : 12;
+        const boxY = isSquare ? 16 : 20;
+        const boxW = isSquare ? 74 : 84;
+        const boxH = isSquare ? 74 : 66;
+        const centerX = boxX + boxW / 2;
+        const centerY = boxY + boxH / 2;
         let drawX = boxX;
         let drawY = boxY;
         let drawW = boxW;
@@ -826,8 +837,8 @@
           const cell = Math.min(boxW / cols, boxH / rows);
           drawW = cell * cols;
           drawH = cell * rows;
-          drawX = 65 - drawW / 2;
-          drawY = 53 - drawH / 2;
+          drawX = centerX - drawW / 2;
+          drawY = centerY - drawH / 2;
           for (let c = 1; c < cols; c += 1) {
             const x = (drawX + c * cell).toFixed(1);
             gridLines += `<line class="p4-unit-grid" x1="${x}" y1="${drawY.toFixed(1)}" x2="${x}" y2="${(drawY + drawH).toFixed(1)}"/>`;
@@ -841,27 +852,37 @@
           + gridLines
           + `<polyline class="p4-right-angle" points="${drawX.toFixed(1)},${(drawY + drawH - 7).toFixed(1)} ${(drawX + 7).toFixed(1)},${(drawY + drawH - 7).toFixed(1)} ${(drawX + 7).toFixed(1)},${(drawY + drawH).toFixed(1)}"/>`;
         if (isSquare) {
-          body += '<text class="label" x="65" y="108" text-anchor="middle">ด้าน = ' + item.side + ' ' + u + '</text>';
+          body += `<text class="label" x="${centerX.toFixed(1)}" y="107" text-anchor="middle">ด้าน = ${item.side} ${u}</text>`;
         } else {
-          body += '<text class="label" x="65" y="108" text-anchor="middle">ยาว ' + item.length + ' ' + u + '</text>'
-            + '<text class="label" x="65" y="14" text-anchor="middle">กว้าง ' + item.width + ' ' + u + '</text>';
+          const sideLabelX = (drawX + drawW + 7).toFixed(1);
+          const sideLabelY = (drawY + drawH / 2 - 3).toFixed(1);
+          const bottomLabelY = Math.min(107, drawY + drawH + 16).toFixed(1);
+          body += `<text class="label" x="${centerX.toFixed(1)}" y="${bottomLabelY}" text-anchor="middle">ยาว ${item.length} ${u}</text>`
+            + `<text class="label p4-width-label" x="${sideLabelX}" y="${sideLabelY}" text-anchor="start">กว้าง<tspan x="${sideLabelX}" dy="12">${item.width} ${u}</tspan></text>`;
         }
       } else {
         // Neutral schematic for p4_both (no visual spoiler between perimeter and area)
         if (isSquare) {
-          body = '<rect class="shape-neutral" x="28" y="18" width="74" height="72"/>'
-            + '<polyline class="p4-right-angle" points="28,82 36,82 36,90"/>'
-            + '<text class="label" x="65" y="57" text-anchor="middle">' + item.item + '</text>'
-            + '<text class="label" x="65" y="106" text-anchor="middle">ด้านละ ' + item.side + ' ' + u + '</text>';
+          body = '<rect class="shape-neutral" x="37" y="18" width="74" height="72"/>'
+            + '<polyline class="p4-right-angle" points="37,82 45,82 45,90"/>'
+            + '<text class="label p4-item-label" x="74" y="57" text-anchor="middle">' + item.item + '</text>'
+            + '<text class="label" x="74" y="106" text-anchor="middle">ด้านละ ' + item.side + ' ' + u + '</text>';
         } else {
-          body = '<rect class="shape-neutral" x="16" y="26" width="98" height="60"/>'
-            + '<polyline class="p4-right-angle" points="16,78 24,78 24,86"/>'
-            + '<text class="label" x="65" y="59" text-anchor="middle">' + item.item + '</text>'
-            + '<text class="label" x="65" y="104" text-anchor="middle">ยาว ' + item.length + ' ' + u + '</text>'
-            + '<text class="label" x="65" y="18" text-anchor="middle">กว้าง ' + item.width + ' ' + u + '</text>';
+          const rx = 12;
+          const ry = 22;
+          const rw = 84;
+          const rh = 62;
+          const midX = rx + rw / 2;
+          const midY = ry + rh / 2;
+          const sideLabelX = rx + rw + 7;
+          body = `<rect class="shape-neutral" x="${rx}" y="${ry}" width="${rw}" height="${rh}"/>`
+            + `<polyline class="p4-right-angle" points="${rx},${ry + rh - 8} ${rx + 8},${ry + rh - 8} ${rx + 8},${ry + rh}"/>`
+            + `<text class="label p4-item-label" x="${midX}" y="${midY + 3}" text-anchor="middle">${item.item}</text>`
+            + `<text class="label" x="${midX}" y="103" text-anchor="middle">ยาว ${item.length} ${u}</text>`
+            + `<text class="label p4-width-label" x="${sideLabelX}" y="${midY - 3}" text-anchor="start">กว้าง<tspan x="${sideLabelX}" dy="12">${item.width} ${u}</tspan></text>`;
         }
       }
-      return '<svg class="mini" viewBox="0 0 130 115" role="img" aria-label="รูปสี่เหลี่ยมมุมฉาก">' + body + '</svg>';
+      return '<svg class="mini" viewBox="0 0 148 115" role="img" aria-label="รูปสี่เหลี่ยมมุมฉาก">' + body + '</svg>';
     }
 
     function renderP4ConstructSvg(item) {
