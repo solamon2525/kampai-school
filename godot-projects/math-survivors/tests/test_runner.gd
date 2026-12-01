@@ -56,6 +56,13 @@ func test_multi_biome_tileset_and_walls() -> bool:
 		layer.set_cell(Vector2i(row_y, 0), 0, Vector2i(4, row_y))
 		var td: TileData = layer.get_cell_tile_data(Vector2i(row_y, 0))
 		_check(td != null and td.get_collision_polygons_count(0) > 0, "biome row %d wall has physics polygon" % row_y)
+		layer.set_cell(Vector2i(row_y, 1), 0, Vector2i(8, row_y))
+		var pd: TileData = layer.get_cell_tile_data(Vector2i(row_y, 1))
+		_check(pd != null and pd.get_collision_polygons_count(0) > 0, "biome row %d pool has physics polygon" % row_y)
+	# Verify custom data layer on Crystal Forest speed pad (col 6, row 1)
+	layer.set_cell(Vector2i(5, 5), 0, Vector2i(6, 1))
+	var spd_data: TileData = layer.get_cell_tile_data(Vector2i(5, 5))
+	_check(spd_data != null and bool(spd_data.get_custom_data("speed_boost")), "crystal forest speed pad custom data speed_boost=true")
 	layer.queue_free()
 	return true
 

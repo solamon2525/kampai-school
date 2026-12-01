@@ -5,6 +5,7 @@ const THAI_FONT: Font = preload("res://assets/fonts/thai_bold.ttf")
 const HERO_SCENE: PackedScene = preload("res://scenes/player.tscn")
 
 @onready var floor_layer: TileMapLayer = $FloorLayer
+@onready var deco_layer: TileMapLayer = $DecoLayer
 @onready var wall_layer: TileMapLayer = $WallLayer
 @onready var props_root: Node2D = $PropsContainer
 @onready var world_root: Node2D = $WorldContainer
@@ -40,6 +41,7 @@ var _hud_acc: float = 0.0
 
 func _ready() -> void:
 	floor_layer.tile_set = ARENA_TILESET
+	deco_layer.tile_set = ARENA_TILESET
 	wall_layer.tile_set = ARENA_TILESET
 	cam.limit_left = 0
 	cam.limit_top = 0
@@ -53,7 +55,6 @@ func _ready() -> void:
 	KampaiBridge.external_pause_changed.connect(_on_external_pause)
 
 	_build_arena_map("arcane_temple")
-	_spawn_ambient_particles()
 
 	if not OS.has_feature("web") and not GameState.is_active:
 		_start_round(1337, "normal", "arcane_temple", "mage", "knight")
@@ -66,6 +67,7 @@ func _ready() -> void:
 
 func _build_arena_map(map_id: String) -> void:
 	floor_layer.clear()
+	deco_layer.clear()
 	wall_layer.clear()
 	_speed_pads.clear()
 	for child: Node in props_root.get_children():
@@ -75,65 +77,186 @@ func _build_arena_map(map_id: String) -> void:
 	var row_y: int = int(mcfg["row"])
 	var pillar_key: String = str(mcfg["pillar"])
 	var n: int = GameState.ARENA_TILES
+	var mid: int = n / 2 # 40
 	var map_rng := RandomNumberGenerator.new()
-	map_rng.seed = GameState.hash_seed(20261127, map_id)
+	map_rng.seed = GameState.hash_seed(20261201, map_id)
 
+	var torch_glow_col: Color = Color(1.0, 0.72, 0.25, 0.14) if map_id != "crystal_forest" else Color(0.18, 0.90, 0.78, 0.14)
+
+	# 1. Base seamless organic terrain + 2-tile thick fortress walls + cast shadows
 	for y: int in range(n):
 		for x: int in range(n):
-			if x == 0 or y == 0 or x == n - 1 or y == n - 1:
+			if x <= 1 or y <= 1 or x >= n - 2 or y >= n - 2:
 				wall_layer.set_cell(Vector2i(x, y), 0, Vector2i(4, row_y))
-			else:
-				var r: float = map_rng.randf()
-				var tile_col: int = 0 if (x + y) % 2 == 0 else 1
-				if r < 0.06:
-					tile_col = 2
-				elif r < 0.11 and map_id != "crystal_forest":
-					tile_col = 3
-				floor_layer.set_cell(Vector2i(x, y), 0, Vector2i(tile_col, row_y))
-
-	var step: int = 10
-	for ty: int in range(8, n - 6, step):
-		for tx: int in range(8, n - 6, step):
-			if abs(tx - n / 2) <= 4 and abs(ty - n / 2) <= 4:
 				continue
-			var world_p := Vector2(float(tx) * GameState.TILE_PX + 12.0, float(ty) * GameState.TILE_PX + 12.0)
-			if map_id == "crystal_forest" and ((tx + ty) / step) % 2 == 0:
-				floor_layer.set_cell(Vector2i(tx, ty), 0, Vector2i(3, row_y))
-				_speed_pads.append(world_p)
-			elif ((tx + ty) / step) % 2 == 0:
-				var torch := AnimatedSprite2D.new()
-				torch.sprite_frames = PixelArt.make_frames({"burn": ["torch_0", "torch_1"]}, 6.0)
-				torch.play("burn")
-				torch.position = world_p
-				props_root.add_child(torch)
-			else:
-				var pil_body := StaticBody2D.new()
-				pil_body.collision_layer = 1
-				pil_body.collision_mask = 0
-				pil_body.position = world_p
-				var psp := Sprite2D.new()
-				psp.texture = PixelArt.get_tex(pillar_key)
-				pil_body.add_child(psp)
-				var pcol := CollisionShape2D.new()
-				var prect := RectangleShape2D.new()
-				prect.size = Vector2(14, 14)
-				pcol.shape = prect
-				pil_body.add_child(pcol)
-				props_root.add_child(pil_body)
+			# Smooth multi-tile organic ground variation (no harsh 1x1 checkerboard)
+			var patch: int = ((x / 2) * 3 + (y / 2) * 5) % 4
+			var base_col: int = 0 if (patch == 0 or patch == 2 or map_rng.randf() < 0.55) else 1
+			floor_layer.set_cell(Vector2i(x, y), 0, Vector2i(base_col, row_y))
+			if y == 2:
+				deco_layer.set_cell(Vector2i(x, y), 0, Vector2i(5, row_y)) # Wall cast shadow
+			elif map_rng.randf() < 0.045:
+				deco_layer.set_cell(Vector2i(x, y), 0, Vector2i(10, row_y)) # Soft low-contrast moss/wear
 
-func _spawn_ambient_particles() -> void:
-	var dust := CPUParticles2D.new()
-	dust.position = Vector2(GameState.ARENA_PX * 0.5, GameState.ARENA_PX * 0.5)
-	dust.texture = PixelArt.get_tex("spark")
-	dust.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	dust.emission_rect_extents = Vector2(GameState.ARENA_PX * 0.45, GameState.ARENA_PX * 0.45)
-	dust.amount = 65
-	dust.lifetime = 3.0
-	dust.gravity = Vector2(0.0, -10.0)
-	dust.initial_velocity_min = 4.0
-	dust.initial_velocity_max = 14.0
-	dust.color = Color(0.56, 0.78, 1.0, 0.35)
-	add_child(dust)
+	# 2. Outer Ring Road (kiting boulevard at dist 22..24 from center)
+	for y: int in range(mid - 24, mid + 25):
+		for x: int in range(mid - 24, mid + 25):
+			var dx: int = abs(x - mid)
+			var dy: int = abs(y - mid)
+			var ring_d: int = maxi(dx, dy)
+			if ring_d >= 22 and ring_d <= 24:
+				floor_layer.set_cell(Vector2i(x, y), 0, Vector2i(2, row_y))
+				if ring_d == 22 or ring_d == 24:
+					deco_layer.set_cell(Vector2i(x, y), 0, Vector2i(7, row_y))
+
+	# 3. Grand Cross Avenues (N-S & E-W 4-tile wide stone boulevards)
+	for i: int in range(3, n - 3):
+		for w: int in range(-2, 2):
+			# Horizontal avenue
+			floor_layer.set_cell(Vector2i(i, mid + w), 0, Vector2i(2, row_y))
+			if w == -2 or w == 1:
+				deco_layer.set_cell(Vector2i(i, mid + w), 0, Vector2i(7, row_y))
+			else:
+				deco_layer.erase_cell(Vector2i(i, mid + w))
+			# Vertical avenue
+			floor_layer.set_cell(Vector2i(mid + w, i), 0, Vector2i(2, row_y))
+			if w == -2 or w == 1:
+				deco_layer.set_cell(Vector2i(mid + w, i), 0, Vector2i(7, row_y))
+			else:
+				deco_layer.erase_cell(Vector2i(mid + w, i))
+
+	# 4. Central Octagonal Sanctuary Plaza (spacious boss/combat stage around center)
+	for y: int in range(mid - 8, mid + 8):
+		for x: int in range(mid - 8, mid + 8):
+			var dx: int = abs(x - mid)
+			var dy: int = abs(y - mid)
+			var oct: int = dx + dy
+			if dx <= 7 and dy <= 7 and oct <= 11:
+				deco_layer.erase_cell(Vector2i(x, y))
+				if dx == 7 or dy == 7 or oct == 11:
+					floor_layer.set_cell(Vector2i(x, y), 0, Vector2i(2, row_y))
+					deco_layer.set_cell(Vector2i(x, y), 0, Vector2i(7, row_y))
+				else:
+					floor_layer.set_cell(Vector2i(x, y), 0, Vector2i(3, row_y))
+
+	# Subtle biome floor grates around the plaza cardinal gates (temple & lava)
+	if map_id != "crystal_forest":
+		for g_cell: Vector2i in [
+			Vector2i(mid - 1, mid - 5), Vector2i(mid, mid - 5),
+			Vector2i(mid - 1, mid + 4), Vector2i(mid, mid + 4),
+			Vector2i(mid - 5, mid - 1), Vector2i(mid - 5, mid),
+			Vector2i(mid + 4, mid - 1), Vector2i(mid + 4, mid),
+		]:
+			floor_layer.set_cell(g_cell, 0, Vector2i(6, row_y))
+
+	# 5. Four Scenic Biome Reflection / Crystal / Molten Pools in outer quadrants
+	var pool_centers: Array[Vector2i] = [
+		Vector2i(mid - 14, mid - 14), Vector2i(mid + 13, mid - 14),
+		Vector2i(mid - 14, mid + 13), Vector2i(mid + 13, mid + 13),
+	]
+	for pc: Vector2i in pool_centers:
+		# Ornate courtyard apron around pool
+		for py: int in range(pc.y - 3, pc.y + 5):
+			for px: int in range(pc.x - 3, pc.x + 5):
+				floor_layer.set_cell(Vector2i(px, py), 0, Vector2i(3, row_y))
+				deco_layer.erase_cell(Vector2i(px, py))
+		# 4x4 Collidable scenic pool + stone rim
+		for py: int in range(pc.y - 1, pc.y + 3):
+			for px: int in range(pc.x - 1, pc.x + 3):
+				wall_layer.set_cell(Vector2i(px, py), 0, Vector2i(8, row_y))
+				deco_layer.set_cell(Vector2i(px, py), 0, Vector2i(9, row_y))
+		# Cast shadow south of pool
+		for px: int in range(pc.x - 1, pc.x + 3):
+			deco_layer.set_cell(Vector2i(px, pc.y + 3), 0, Vector2i(5, row_y))
+		# Corner braziers framing each courtyard
+		_place_torch_at(Vector2i(pc.x - 3, pc.y - 3), row_y, torch_glow_col)
+		_place_torch_at(Vector2i(pc.x + 4, pc.y - 3), row_y, torch_glow_col)
+		_place_torch_at(Vector2i(pc.x - 3, pc.y + 4), row_y, torch_glow_col)
+		_place_torch_at(Vector2i(pc.x + 4, pc.y + 4), row_y, torch_glow_col)
+
+	# 6. Central Plaza Sanctuary Torches + Avenue Landmark Pillars
+	for tc: Vector2i in [
+		Vector2i(mid - 6, mid - 6), Vector2i(mid + 5, mid - 6),
+		Vector2i(mid - 6, mid + 5), Vector2i(mid + 5, mid + 5),
+		Vector2i(mid - 3, mid - 12), Vector2i(mid + 2, mid - 12),
+		Vector2i(mid - 3, mid + 11), Vector2i(mid + 2, mid + 11),
+		Vector2i(mid - 12, mid - 3), Vector2i(mid - 12, mid + 2),
+		Vector2i(mid + 11, mid - 3), Vector2i(mid + 11, mid + 2),
+	]:
+		_place_torch_at(tc, row_y, torch_glow_col)
+
+	for pil_cell: Vector2i in [
+		Vector2i(mid - 3, mid - 19), Vector2i(mid + 2, mid - 19),
+		Vector2i(mid - 3, mid + 18), Vector2i(mid + 2, mid + 18),
+		Vector2i(mid - 19, mid - 3), Vector2i(mid - 19, mid + 2),
+		Vector2i(mid + 18, mid - 3), Vector2i(mid + 18, mid + 2),
+		Vector2i(mid - 26, mid - 26), Vector2i(mid + 25, mid - 26),
+		Vector2i(mid - 26, mid + 25), Vector2i(mid + 25, mid + 25),
+	]:
+		_place_pillar_at(pil_cell, row_y, pillar_key)
+
+	# 7. Crystal Forest Speed Pads (col 6, row 1 — custom data speed_boost = true)
+	if map_id == "crystal_forest":
+		for pad_cell: Vector2i in [
+			Vector2i(mid - 1, mid - 10), Vector2i(mid, mid - 10),
+			Vector2i(mid - 1, mid + 9), Vector2i(mid, mid + 9),
+			Vector2i(mid - 10, mid - 1), Vector2i(mid - 10, mid),
+			Vector2i(mid + 9, mid - 1), Vector2i(mid + 9, mid),
+			Vector2i(mid - 23, mid - 1), Vector2i(mid + 23, mid - 1),
+			Vector2i(mid - 1, mid - 23), Vector2i(mid - 1, mid + 23),
+		]:
+			floor_layer.set_cell(pad_cell, 0, Vector2i(6, row_y))
+			deco_layer.erase_cell(pad_cell)
+			_speed_pads.append(floor_layer.map_to_local(pad_cell))
+
+var _torch_glow_tex: ImageTexture = null
+
+func _get_torch_glow_tex() -> ImageTexture:
+	if _torch_glow_tex != null:
+		return _torch_glow_tex
+	var sz: int = 84
+	var half: float = float(sz) * 0.5
+	var img := Image.create_empty(sz, sz, false, Image.FORMAT_RGBA8)
+	for y: int in range(sz):
+		for x: int in range(sz):
+			var d: float = Vector2(float(x) - half + 0.5, float(y) - half + 0.5).length() / half
+			var a: float = pow(clampf(1.0 - d, 0.0, 1.0), 2.2) * 0.34
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+	_torch_glow_tex = ImageTexture.create_from_image(img)
+	return _torch_glow_tex
+
+func _place_torch_at(cell: Vector2i, row_y: int, glow_col: Color) -> void:
+	deco_layer.set_cell(cell, 0, Vector2i(11, row_y))
+	var world_p: Vector2 = floor_layer.map_to_local(cell)
+	var glow := Sprite2D.new()
+	glow.texture = _get_torch_glow_tex()
+	glow.modulate = Color(glow_col.r, glow_col.g, glow_col.b, 1.0)
+	glow.position = world_p
+	glow.z_index = -1
+	props_root.add_child(glow)
+	var torch := AnimatedSprite2D.new()
+	torch.sprite_frames = PixelArt.make_frames({"burn": ["torch_0", "torch_1"]}, 6.0)
+	torch.play("burn")
+	torch.position = world_p + Vector2(0, -3)
+	props_root.add_child(torch)
+
+func _place_pillar_at(cell: Vector2i, row_y: int, pillar_key: String) -> void:
+	deco_layer.set_cell(cell, 0, Vector2i(11, row_y))
+	var world_p: Vector2 = floor_layer.map_to_local(cell)
+	var pil_body := StaticBody2D.new()
+	pil_body.collision_layer = 1
+	pil_body.collision_mask = 0
+	pil_body.position = world_p
+	var psp := Sprite2D.new()
+	psp.texture = PixelArt.get_tex(pillar_key)
+	psp.position = Vector2(0, -3)
+	pil_body.add_child(psp)
+	var pcol := CollisionShape2D.new()
+	var prect := RectangleShape2D.new()
+	prect.size = Vector2(16, 16)
+	pcol.shape = prect
+	pil_body.add_child(pcol)
+	props_root.add_child(pil_body)
 
 func _spawn_heroes(p1_hero: String, p2_hero: String) -> void:
 	for c: Node in heroes_root.get_children():
@@ -348,19 +471,19 @@ func _process(delta: float) -> void:
 			GameState.finish_round(true, "เอาชีวิตรอดครบ 3 องก์!")
 		return
 
-	# Crystal Forest Speed Pads
+	# Crystal Forest Speed Pads (read TileSet custom_data "speed_boost" via local_to_map)
 	if GameState.map_id == "crystal_forest":
 		for i: int in range(_heroes.size()):
 			var h: MathHero = _heroes[i]
 			if not is_instance_valid(h) or not h.is_alive_active():
 				continue
 			if float(GameState.players[i]["speed_boost_timer"]) <= 0.2:
-				for pad: Vector2 in _speed_pads:
-					if h.global_position.distance_to(pad) < 18.0:
-						GameState.players[i]["speed_boost_timer"] = 2.2
-						_spawn_burst(pad, Color("#22d3ee"), 8)
-						_spawn_popup(h.global_position + Vector2(0, -18), "💨 SPEED +45%!", Color("#22d3ee"))
-						break
+				var cell: Vector2i = floor_layer.local_to_map(floor_layer.to_local(h.global_position))
+				var td: TileData = floor_layer.get_cell_tile_data(cell)
+				if td != null and bool(td.get_custom_data("speed_boost")):
+					GameState.players[i]["speed_boost_timer"] = 2.2
+					_spawn_burst(h.global_position, Color("#22d3ee"), 8)
+					_spawn_popup(h.global_position + Vector2(0, -18), "💨 SPEED +45%!", Color("#22d3ee"))
 
 	# Lava Citadel Telegraphed Lava Vents
 	if GameState.map_id == "lava_citadel":
@@ -677,6 +800,20 @@ func _handle_player_hp_check(player_idx: int, cause: String) -> void:
 	AudioSynth.stop_bgm()
 	GameState.finish_round(false, cause)
 
+func _is_blocked_cell(world_pos: Vector2) -> bool:
+	var c: Vector2i = wall_layer.local_to_map(wall_layer.to_local(world_pos))
+	return wall_layer.get_cell_source_id(c) != -1
+
+func _find_walkable_pos(desired: Vector2, fallback: Vector2) -> Vector2:
+	var p := Vector2(clampf(desired.x, 76.0, GameState.ARENA_PX - 76.0), clampf(desired.y, 76.0, GameState.ARENA_PX - 76.0))
+	if not _is_blocked_cell(p):
+		return p
+	for step_i: int in range(1, 6):
+		var cand: Vector2 = p.lerp(fallback, float(step_i) * 0.18)
+		if not _is_blocked_cell(cand):
+			return cand
+	return fallback
+
 func _spawn_math_challenge() -> void:
 	_active_q = GameState.generate_question(GameState.act_index + 1)
 	_orbs.clear()
@@ -687,11 +824,10 @@ func _spawn_math_challenge() -> void:
 	var radius: float = 135.0 if GameState.is_two_player() else 145.0
 	for i: int in range(choices.size()):
 		var ang: float = base_ang + float(i) * (TAU / 3.0)
-		var ox: float = clampf(center.x + cos(ang) * radius, 68.0, GameState.ARENA_PX - 68.0)
-		var oy: float = clampf(center.y + sin(ang) * radius, 68.0, GameState.ARENA_PX - 68.0)
+		var raw_pos := Vector2(center.x + cos(ang) * radius, center.y + sin(ang) * radius)
 		var orb := MathOrb.new()
 		orb.setup(int(choices[i]), int(choices[i]) == ans, float(i) * 1.4)
-		orb.position = Vector2(ox, oy)
+		orb.position = _find_walkable_pos(raw_pos, center)
 		orb.picked.connect(_on_math_orb_picked)
 		world_root.add_child(orb)
 		_orbs.append(orb)
