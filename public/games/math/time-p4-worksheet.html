@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="worksheet-source-media" content="/games/math/time-p4-media.html" />
+  <meta name="curriculum-indicators" content="ค 2.1 ป.4/1" />
+  <title>ใบงานเวลาและโจทย์ปัญหาเวลา ป.4 — โรงเรียนบ้านคำไผ่</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="/games/worksheet-modes.css?v=2.0.0" rel="stylesheet" />
+  <style>
+    :root {
+      --tm-bg: #eef2f9;
+      --tm-paper: #ffffff;
+      --tm-ink: #0f172a;
+      --tm-navy: #17345f;
+      --tm-accent: #1e40af;
+      --tm-accent-dark: #1e3a8a;
+      --tm-accent-soft: #eff6ff;
+      --tm-border: #bfdbfe;
+      --tm-border-strong: #60a5fa;
+      --tm-blue: #1d5ba3;
+      --tm-gold: #f59e0b;
+      --tm-gold-ink: #451a03;
+      --tm-green: #0f766e;
+      --tm-red: #b91c1c;
+      --tm-muted: #475569;
+      --tm-line: #334155;
+      --tm-track: #cbd5e1;
+      --tm-surface: #f8fafc;
+      --tm-answer-bg: #fef2f2;
+      --tm-box-bg: #fffbeb;
+      --tm-shadow: rgba(23, 52, 95, 0.16);
+      --tm-shadow-bar: rgba(23, 52, 95, 0.34);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--tm-bg);
+      color: var(--tm-ink);
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--tm-navy);
+      color: var(--tm-paper);
+      box-shadow: 0 3px 12px var(--tm-shadow-bar);
+      max-width: 100%;
+    }
+    .toolbar h1 {
+      font-size: 1rem;
+      flex: 1;
+      margin: 0;
+      min-width: 0;
+    }
+    .toolbar-ctrls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .toolbar-ctrls > *,
+    .toolbar-ctrls select,
+    .toolbar-ctrls input,
+    .toolbar-ctrls button {
+      max-width: 100%;
+      min-width: 0;
+    }
+    .t-select, .t-input {
+      font: 700 .84rem 'Sarabun', sans-serif;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--tm-border-strong);
+      background: var(--tm-paper);
+      color: var(--tm-navy);
+      max-width: 100%;
+    }
+    .t-input { width: 132px; }
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font: 700 .86rem 'Sarabun', sans-serif;
+      cursor: pointer;
+      background: var(--tm-paper);
+      color: var(--tm-navy);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn:focus-visible, .t-select:focus-visible, .t-input:focus-visible {
+      outline: 3px solid var(--tm-gold);
+      outline-offset: 2px;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.primary { background: var(--tm-gold); color: var(--tm-gold-ink); }
+    .btn.green { background: var(--tm-green); color: var(--tm-paper); }
+    .btn.accent { background: var(--tm-blue); color: var(--tm-paper); }
+
+    /* Pages & Fixed A4 Sheet */
+    .pages { padding: 14px; overflow-x: auto; }
+    .sheet {
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+      max-height: 297mm;
+      margin: 0 auto 16px;
+      background: var(--tm-paper);
+      padding: 4.8mm 6mm;
+      box-shadow: 0 5px 24px var(--tm-shadow);
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+      gap: 1.3mm;
+      position: relative;
+      overflow: hidden;
+    }
+    .sheet:last-child { page-break-after: auto; }
+
+    /* Sheet Header */
+    .sheet-head {
+      border-bottom: 2px solid var(--tm-navy);
+      padding-bottom: 1.3mm;
+      padding-right: 26mm;
+      position: relative;
+      min-height: 25mm;
+    }
+    .sheet-title { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .sheet-title h2 {
+      margin: 0;
+      flex: 1;
+      color: var(--tm-navy);
+      font-size: 12.4pt;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .level {
+      border: 1.5px solid var(--tm-accent);
+      border-radius: 999px;
+      padding: 1.5px 7px;
+      font-weight: 800;
+      color: var(--tm-accent-dark);
+      background: var(--tm-accent-soft);
+      font-size: 7.4pt;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .school-name {
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: var(--tm-accent-dark);
+      margin-top: .3mm;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .school-logo-mini { width: 17px; height: 17px; object-fit: contain; }
+    .student {
+      margin-top: 1mm;
+      font-size: 9.6pt;
+      font-weight: 700;
+      color: var(--tm-navy);
+      display: flex;
+      align-items: baseline;
+      gap: 4mm;
+    }
+    .student-name { flex: 1; display: flex; align-items: baseline; gap: 1.5mm; }
+    .student-no { width: 32mm; display: flex; align-items: baseline; gap: 1.5mm; }
+    .student .lbl { white-space: nowrap; }
+    .student .blank { flex: 1; border-bottom: 1px dotted var(--tm-line); height: 4mm; }
+    .directions {
+      font-size: 7.9pt;
+      font-weight: 700;
+      color: var(--tm-line);
+      margin-top: 0.8mm;
+      line-height: 1.2;
+    }
+    .directions strong { color: var(--tm-navy); }
+    .condition-summary {
+      display: block;
+      margin-top: .5mm;
+      padding: .5mm 2mm;
+      border: 1px solid var(--tm-border);
+      border-radius: 5px;
+      background: var(--tm-accent-soft);
+      color: var(--tm-accent-dark);
+      font-size: 7.3pt;
+      font-weight: 800;
+    }
+    .qr-box {
+      position: absolute;
+      right: 0;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 24mm;
+    }
+    .qr-img {
+      width: 20.5mm;
+      height: 20.5mm;
+      border: 1px solid var(--tm-navy);
+      border-radius: 4px;
+      padding: 1px;
+      background: var(--tm-paper);
+    }
+    .qr-label {
+      font-size: 6.1pt;
+      font-weight: 700;
+      color: var(--tm-navy);
+      margin-top: 1px;
+      line-height: 1.1;
+    }
+
+    /* Step Strip */
+    .step-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.2mm;
+      color: var(--tm-accent-dark);
+      font-size: 7pt;
+      font-weight: 800;
+    }
+    .step-strip span {
+      border: 1px solid var(--tm-border);
+      border-radius: 5px;
+      background: var(--tm-accent-soft);
+      padding: .55mm 1mm;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Question Grids */
+    .questions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2mm;
+      flex: 1;
+      min-height: 0;
+    }
+    .questions.count-6 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+    }
+    .questions.count-5,
+    .questions.worksheet-mode-five {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+      gap: 1.3mm;
+    }
+
+    /* Question Card */
+    .q {
+      border: 1.3px solid var(--tm-border-strong);
+      border-radius: 2.5mm;
+      padding: 1.4mm 2.1mm 1.3mm 8mm;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      break-inside: avoid;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      background: var(--tm-paper);
+    }
+    .q-num {
+      position: absolute;
+      left: 1.4mm;
+      top: 1.3mm;
+      width: 5.4mm;
+      height: 5.4mm;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--tm-navy);
+      color: var(--tm-paper);
+      font-weight: 800;
+      font-size: 8.4pt;
+    }
+    .tm-card-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1mm;
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+    }
+    .tm-left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9mm;
+      min-height: 0;
+      min-width: 0;
+      flex: 1;
+    }
+    .tm-right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9mm;
+      margin-top: auto;
+      min-width: 0;
+    }
+    .q-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      min-height: 3.6mm;
+    }
+    .q-tag {
+      display: inline-block;
+      font-size: 6.7pt;
+      font-weight: 800;
+      color: var(--tm-accent-dark);
+      background: var(--tm-accent-soft);
+      border: 1px solid var(--tm-border);
+      border-radius: 999px;
+      padding: 0 5px;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .q-rating {
+      font-size: 6.3pt;
+      color: var(--tm-muted);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .q-prompt {
+      font-size: 8.2pt;
+      font-weight: 700;
+      color: var(--tm-ink);
+      line-height: 1.24;
+    }
+    .q-prompt strong {
+      color: var(--tm-navy);
+      font-weight: 800;
+    }
+
+    /* Zero-Shift Answer Reveal */
+    .tm-ans {
+      visibility: hidden;
+      color: var(--tm-red);
+      font-weight: 800;
+    }
+    .show-answers .tm-ans,
+    .q.reveal-answer .tm-ans {
+      visibility: visible;
+    }
+    .show-answers .tm-slot,
+    .q.reveal-answer .tm-slot {
+      background: var(--tm-answer-bg);
+      border-color: var(--tm-red);
+    }
+    .q.reveal-current {
+      outline: 2px solid var(--tm-blue);
+      outline-offset: 1px;
+    }
+
+    /* Scaffold 1: Conversion */
+    .tm-conv-hint {
+      border: 1px solid var(--tm-border);
+      border-left: 3px solid var(--tm-navy);
+      border-radius: 1.4mm;
+      background: var(--tm-surface);
+      padding: 1.1mm 1.8mm;
+      font-size: 7.5pt;
+      font-weight: 700;
+      color: var(--tm-navy);
+      line-height: 1.25;
+    }
+    .tm-conv-hint .tm-rule-op {
+      color: var(--tm-muted);
+      font-weight: 700;
+    }
+    .tm-conv-box {
+      border: 1.2px solid var(--tm-navy);
+      border-radius: 1.6mm;
+      background: var(--tm-accent-soft);
+      padding: 1.6mm 2mm;
+      text-align: center;
+      font-size: 9.8pt;
+      font-weight: 800;
+      color: var(--tm-navy);
+      font-variant-numeric: tabular-nums;
+    }
+    .tm-conv-step {
+      display: flex;
+      align-items: center;
+      gap: 1.2mm;
+      min-height: 6.4mm;
+      font-size: 7.6pt;
+      font-weight: 700;
+      min-width: 0;
+    }
+
+    /* Scaffold 2: Inline SVG Timeline */
+    .tm-tl-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      border: 1px solid var(--tm-border);
+      border-radius: 1.6mm;
+      background: var(--tm-surface);
+      padding: 0.6mm 1mm;
+    }
+    .tm-timeline-svg {
+      display: block;
+      width: 100%;
+      height: 28mm;
+      max-height: 30mm;
+      overflow: visible;
+    }
+    .tm-tl-track {
+      stroke: var(--tm-ink);
+      stroke-width: 2.2;
+      stroke-linecap: round;
+    }
+    .tm-tl-arc {
+      fill: none;
+      stroke: var(--tm-line);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 3;
+      stroke-linecap: round;
+    }
+    .tm-tl-arc-ans {
+      fill: none;
+      stroke: var(--tm-red);
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+    .tm-tl-arrow-ans {
+      fill: var(--tm-red);
+    }
+    .tm-tl-dot-end {
+      fill: var(--tm-navy);
+      stroke: var(--tm-navy);
+      stroke-width: 1.6;
+    }
+    .tm-tl-dot-mid {
+      fill: var(--tm-paper);
+      stroke: var(--tm-navy);
+      stroke-width: 1.8;
+    }
+    .tm-tl-time-box {
+      fill: var(--tm-paper);
+      stroke: var(--tm-navy);
+      stroke-width: 1.2;
+    }
+    .tm-tl-time-txt {
+      fill: var(--tm-navy);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+      font-variant-numeric: tabular-nums;
+    }
+    .tm-tl-mid-txt {
+      fill: var(--tm-red);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 9.8px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+      font-variant-numeric: tabular-nums;
+    }
+    .tm-tl-jump-txt {
+      fill: var(--tm-red);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+      font-variant-numeric: tabular-nums;
+    }
+    .tm-tl-blank-box {
+      fill: var(--tm-paper);
+      stroke: var(--tm-line);
+      stroke-width: 0.9;
+      stroke-dasharray: 2.2 1.6;
+    }
+
+    /* Scaffold 3: Schedule Table */
+    .tm-sched-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .tm-sched-title {
+      font-size: 7.2pt;
+      font-weight: 800;
+      color: var(--tm-navy);
+      margin-bottom: 0.5mm;
+    }
+    .tm-sched-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 7.4pt;
+      font-variant-numeric: tabular-nums;
+      background: var(--tm-paper);
+    }
+    .tm-sched-table th,
+    .tm-sched-table td {
+      border: 1px solid var(--tm-line);
+      padding: 0.85mm 1.5mm;
+      text-align: left;
+      line-height: 1.15;
+    }
+    .tm-sched-table th {
+      background: var(--tm-accent-soft);
+      color: var(--tm-navy);
+      font-weight: 800;
+      text-align: center;
+    }
+    .tm-sched-table td.tm-time-cell {
+      text-align: center;
+      font-weight: 700;
+      white-space: nowrap;
+      width: 21%;
+    }
+    .tm-sched-calc {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8mm;
+      min-width: 0;
+    }
+
+    /* Scaffold 4: Word Time 3-Step Workspace */
+    .tm-word-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85mm;
+      min-width: 0;
+    }
+    .tm-step-row {
+      display: flex;
+      align-items: center;
+      gap: 1.2mm;
+      font-size: 7.5pt;
+      font-weight: 700;
+      color: var(--tm-ink);
+      min-height: 6.2mm;
+      min-width: 0;
+    }
+
+    /* Shared Rows & Slots */
+    .tm-row {
+      display: flex;
+      align-items: center;
+      gap: 1.2mm;
+      font-size: 7.6pt;
+      font-weight: 700;
+      color: var(--tm-ink);
+      min-height: 6.2mm;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+    .tm-lbl {
+      white-space: nowrap;
+      color: var(--tm-muted);
+      font-weight: 800;
+      flex: 0 0 auto;
+    }
+    .tm-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18mm;
+      min-height: 5.9mm;
+      border: 1px dashed var(--tm-line);
+      border-radius: 1.2mm;
+      background: var(--tm-paper);
+      padding: 0.15mm 1.4mm;
+      font-size: 7.8pt;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tm-slot.wide {
+      flex: 1;
+      min-width: 20mm;
+      justify-content: flex-start;
+      padding: 0.15mm 1.8mm;
+    }
+    .tm-slot.answer-box {
+      flex: 1;
+      min-width: 24mm;
+      border: 1.3px solid var(--tm-navy);
+      background: var(--tm-box-bg);
+      font-size: 8.3pt;
+      justify-content: center;
+    }
+
+    /* Wide 5-Question Mode (1×5 + exit/diagnostic/remedial) */
+    .count-5 .q,
+    .worksheet-mode-five .q {
+      padding: 0.9mm 2mm 0.9mm 7.8mm;
+    }
+    .count-5 .q-num,
+    .worksheet-mode-five .q-num {
+      top: 0.9mm;
+      width: 5mm;
+      height: 5mm;
+      font-size: 8pt;
+    }
+    .count-5 .tm-card-layout,
+    .worksheet-mode-five .tm-card-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      column-gap: 2.6mm;
+      row-gap: 0.4mm;
+      align-items: stretch;
+    }
+    .count-5 .tm-left-col,
+    .worksheet-mode-five .tm-left-col {
+      border-right: 1px dotted var(--tm-border);
+      padding-right: 2mm;
+      justify-content: center;
+      gap: 0.6mm;
+    }
+    .count-5 .tm-right-col,
+    .worksheet-mode-five .tm-right-col {
+      margin-top: 0;
+      justify-content: center;
+      gap: 0.85mm;
+    }
+    .count-5 .tm-timeline-svg,
+    .worksheet-mode-five .tm-timeline-svg {
+      height: 28mm;
+      max-height: 29mm;
+    }
+    .count-5 .q-prompt,
+    .worksheet-mode-five .q-prompt {
+      font-size: 7.9pt;
+      line-height: 1.18;
+    }
+    .count-5 .tm-sched-table th,
+    .count-5 .tm-sched-table td,
+    .worksheet-mode-five .tm-sched-table th,
+    .worksheet-mode-five .tm-sched-table td {
+      padding: 0.55mm 1.2mm;
+      font-size: 7.1pt;
+    }
+    .count-5 .tm-conv-box,
+    .worksheet-mode-five .tm-conv-box {
+      padding: 1mm 1.5mm;
+      font-size: 9pt;
+    }
+
+    /* Compact overrides for differentiated / exit / diagnostic / remedial */
+    .worksheet-mode-differentiated .step-strip,
+    .worksheet-mode-exit .step-strip,
+    .worksheet-mode-diagnostic .step-strip,
+    .worksheet-mode-remedial .step-strip {
+      display: none;
+    }
+    .worksheet-mode-differentiated .worksheet-mode-note,
+    .worksheet-mode-exit .worksheet-mode-note,
+    .worksheet-mode-diagnostic .worksheet-mode-note,
+    .worksheet-mode-remedial .worksheet-mode-note {
+      margin-top: 0.4mm;
+      font-size: 7.2pt;
+      line-height: 1.16;
+    }
+    .worksheet-mode-exit .worksheet-mode-reflection {
+      margin-top: 0.6mm;
+      padding: 0.9mm 2mm;
+      font-size: 7.3pt;
+      line-height: 1.18;
+    }
+    .worksheet-mode-diagnostic .sheet-head,
+    .worksheet-mode-remedial .sheet-head {
+      padding-right: 26mm;
+      min-height: 24mm;
+    }
+    .worksheet-mode-diagnostic .q,
+    .worksheet-mode-remedial .q {
+      padding: 0.65mm 1.8mm 0.65mm 7.6mm;
+    }
+    .worksheet-mode-diagnostic .tm-timeline-svg,
+    .worksheet-mode-remedial .tm-timeline-svg {
+      height: 19.5mm;
+      max-height: 21mm;
+    }
+    .worksheet-mode-diagnostic .q-prompt,
+    .worksheet-mode-remedial .q-prompt {
+      font-size: 7.3pt;
+      line-height: 1.12;
+    }
+    .worksheet-mode-diagnostic .q-tag,
+    .worksheet-mode-remedial .q-tag {
+      font-size: 6.2pt;
+    }
+    .worksheet-mode-diagnostic .tm-conv-hint,
+    .worksheet-mode-remedial .tm-conv-hint {
+      padding: 0.55mm 1.2mm;
+      font-size: 6.8pt;
+    }
+    .worksheet-mode-diagnostic .tm-conv-box,
+    .worksheet-mode-remedial .tm-conv-box {
+      padding: 0.65mm 1.2mm;
+      font-size: 8.3pt;
+    }
+    .worksheet-mode-diagnostic .tm-sched-title,
+    .worksheet-mode-remedial .tm-sched-title {
+      font-size: 6.6pt;
+      margin-bottom: 0.2mm;
+    }
+    .worksheet-mode-diagnostic .tm-sched-table th,
+    .worksheet-mode-diagnostic .tm-sched-table td,
+    .worksheet-mode-remedial .tm-sched-table th,
+    .worksheet-mode-remedial .tm-sched-table td {
+      padding: 0.35mm 1mm;
+      font-size: 6.7pt;
+    }
+    .worksheet-mode-diagnostic .tm-row,
+    .worksheet-mode-diagnostic .tm-step-row,
+    .worksheet-mode-diagnostic .tm-conv-step,
+    .worksheet-mode-remedial .tm-row,
+    .worksheet-mode-remedial .tm-step-row,
+    .worksheet-mode-remedial .tm-conv-step {
+      min-height: 4.9mm;
+      font-size: 7pt;
+    }
+    .worksheet-mode-diagnostic .tm-slot,
+    .worksheet-mode-remedial .tm-slot {
+      min-height: 4.6mm;
+      font-size: 7pt;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-summary {
+      padding: 1mm 2mm;
+      font-size: 7.2pt;
+      line-height: 1.16;
+      margin-top: .5mm;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-summary-grid {
+      margin-top: .5mm;
+    }
+    .worksheet-mode-diagnostic .worksheet-mode-remedial-actions {
+      margin-top: 3px !important;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .worksheet-mode-remedial .worksheet-mode-guide,
+    .worksheet-mode-remedial .worksheet-mode-sample {
+      padding: .85mm 2mm;
+      font-size: 7.1pt;
+      line-height: 1.15;
+      margin-top: .45mm;
+    }
+
+    /* Footer & Parent Slip */
+    .parent-slip {
+      border-top: 1.8px dashed var(--tm-navy);
+      margin-top: auto;
+      padding-top: 1mm;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.5pt;
+      color: var(--tm-line);
+    }
+    .parent-slip .cut-label { font-weight: 800; color: var(--tm-navy); }
+    .parent-slip .teacher-label {
+      font-weight: 700;
+      color: var(--tm-navy);
+      background: var(--tm-accent-soft);
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--tm-border);
+    }
+    .sheet-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--tm-muted);
+      font-size: 7.1pt;
+      margin-top: .25mm;
+    }
+    .sheet-foot-teacher { font-weight: 700; color: var(--tm-navy); }
+
+    /* Booklet Cover Sheet */
+    .cover-sheet {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 4px double var(--tm-navy);
+      padding: 12mm;
+    }
+    .cover-logo-img {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      margin-bottom: 4mm;
+    }
+    .cover-title { font-size: 23pt; font-weight: 800; color: var(--tm-navy); margin: 0 0 2mm; }
+    .cover-sub { font-size: 13pt; font-weight: 700; color: var(--tm-accent-dark); margin-bottom: 8mm; }
+    .cover-box {
+      border: 2px solid var(--tm-border-strong);
+      background: var(--tm-accent-soft);
+      border-radius: 12px;
+      padding: 6mm;
+      width: 82%;
+      margin-bottom: 8mm;
+    }
+    .cover-fields {
+      text-align: left;
+      font-size: 11pt;
+      font-weight: 700;
+      margin-top: 3mm;
+      display: grid;
+      gap: 3mm;
+    }
+    .cover-blank {
+      display: inline-block;
+      border-bottom: 1.2px solid var(--tm-line);
+      height: 5mm;
+      min-width: 96mm;
+    }
+    .cover-blank.short { min-width: 30mm; }
+    .stamp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4mm;
+      width: 100%;
+      margin-top: 6mm;
+    }
+    .stamp-card {
+      border: 1.5px dashed var(--tm-navy);
+      border-radius: 8px;
+      padding: 4mm;
+      min-height: 22mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: var(--tm-navy);
+      background: var(--tm-paper);
+    }
+    .cover-foot {
+      position: absolute;
+      bottom: 8mm;
+      right: 8mm;
+    }
+
+    @media (max-width: 980px) {
+      .toolbar { align-items: flex-start; }
+      .toolbar h1 { flex-basis: 100%; }
+      .pages { padding: 6px; }
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: var(--tm-paper); }
+      .toolbar { display: none !important; }
+      .pages { padding: 0; overflow: visible; }
+      .sheet {
+        margin: 0;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        max-height: 297mm;
+        padding: 4.8mm 6mm;
+      }
+      .q { min-height: 0; }
+      .q.reveal-current { outline: none; }
+      .worksheet-mode-remedial-actions { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <h1>⏱️ ใบงานเวลาและโจทย์ปัญหาเวลา ป.4</h1>
+    <div class="toolbar-ctrls">
+      <select class="t-select" id="selStyle" aria-label="รูปแบบใบงาน">
+        <option value="standard" selected>รูปแบบ: มาตรฐาน</option>
+        <option value="progressive">รูปแบบ: บันไดระดับ</option>
+        <option value="booklet">รูปแบบ: รวมเล่ม</option>
+      </select>
+      <select class="t-select" id="selPageCount" aria-label="จำนวนหน้า">
+        <option value="1" selected>1 หน้า</option>
+        <option value="2">2 หน้า</option>
+        <option value="3">3 หน้า</option>
+        <option value="5">5 หน้า</option>
+      </select>
+      <select class="t-select" id="selTopic" aria-label="ทักษะที่ฝึก">
+        <option value="mixed" selected>ทักษะ: ผสมทุกทักษะ (แปลงหน่วย · เส้นเวลา · ตารางเวลา · โจทย์ปัญหา)</option>
+        <option value="convert">ทักษะ: แปลงหน่วยเวลา</option>
+        <option value="elapsed_timeline">ทักษะ: หาระยะเวลาบนเส้นเวลา SVG</option>
+        <option value="schedule">ทักษะ: อ่านตารางเวลา</option>
+        <option value="word_time">ทักษะ: โจทย์ปัญหาเกี่ยวกับเวลา</option>
+      </select>
+      <select class="t-select" id="selCount" data-standard-count="6" aria-label="จำนวนข้อต่อหน้า">
+        <option value="6" selected>6 ข้อ/หน้า (2×3)</option>
+        <option value="5">5 ข้อ/หน้า (1×5 ช่องกว้าง)</option>
+      </select>
+      <input class="t-input" id="inpSchool" value="โรงเรียนบ้านคำไผ่" aria-label="ชื่อโรงเรียน" />
+      <select class="t-select" id="selTeacher" aria-label="ครูผู้สอน">
+        <option value="">-- เลือกครูผู้สอน --</option>
+      </select>
+      <button class="btn primary" id="btnRandom" type="button">🎲 สุ่มชุดใหม่</button>
+      <span class="btn accent" id="answerStepLabel" aria-live="polite">เฉลย: ปิด</span>
+      <button class="btn" id="btnAnswerPrev" type="button">◀ ข้อก่อน</button>
+      <button class="btn" id="btnAnswerNext" type="button">▶ เฉลยข้อถัดไป</button>
+      <button class="btn" id="btnAnswers" type="button">👁 ทั้งหมด</button>
+      <button class="btn green" id="btnPrint" type="button">🖨 พิมพ์ A4</button>
+    </div>
+  </header>
+
+  <main class="pages" id="pages"></main>
+
+  <script src="/games/worksheet-runtime.js?v=2.0.0"></script>
+  <script src="/games/qrcode-generator.min.js?v=1.196.0"></script>
+  <script src="/games/kampai-qr.js?v=1.196.0"></script>
+  <script>
+    const WORKSHEET_KEY = 'time-p4';
+    const SET_TITLE_PREFIX = 'ใบงานเวลาและโจทย์ปัญหาเวลา ป.4';
+    const SCHOOL_LOGO_URL = 'https://lkpqssbqxxpasidfqhpb.supabase.co/storage/v1/object/public/school-images/logo/1778157862905_c2swwm.webp';
+    const MEDIA_PATH = '/games/math/time-p4-media.html';
+
+    const TOPIC_LABELS = {
+      mixed: 'ผสมทุกทักษะ (แปลงหน่วย · เส้นเวลา · ตารางเวลา · โจทย์ปัญหา)',
+      convert: 'แปลงหน่วยเวลา',
+      elapsed_timeline: 'หาระยะเวลาบนเส้นเวลา SVG',
+      schedule: 'อ่านตารางเวลา',
+      word_time: 'โจทย์ปัญหาเกี่ยวกับเวลา',
+    };
+
+    const MIXED_SEQUENCE = [
+      'convert',
+      'elapsed_timeline',
+      'schedule',
+      'word_time',
+      'convert',
+      'elapsed_timeline',
+    ];
+
+    const UNIT_CONVERSION_SPECS = {
+      'sec->min_sec': {
+        factor: 60,
+        smallKey: 'seconds',
+        largeKey: 'minutes',
+        smallLabel: 'วินาที',
+        largeLabel: 'นาที',
+        hint: '1 นาที = 60 วินาที (หน่วยเล็ก → ใหญ่ ใช้หาร ÷ 60)',
+      },
+      'min_sec->sec': {
+        factor: 60,
+        smallKey: 'seconds',
+        largeKey: 'minutes',
+        smallLabel: 'วินาที',
+        largeLabel: 'นาที',
+        hint: '1 นาที = 60 วินาที (หน่วยใหญ่ → เล็ก ใช้คูณ × 60)',
+      },
+      'min->hr_min': {
+        factor: 60,
+        smallKey: 'minutes',
+        largeKey: 'hours',
+        smallLabel: 'นาที',
+        largeLabel: 'ชั่วโมง',
+        hint: '1 ชั่วโมง = 60 นาที (หน่วยเล็ก → ใหญ่ ใช้หาร ÷ 60)',
+      },
+      'hr_min->min': {
+        factor: 60,
+        smallKey: 'minutes',
+        largeKey: 'hours',
+        smallLabel: 'นาที',
+        largeLabel: 'ชั่วโมง',
+        hint: '1 ชั่วโมง = 60 นาที (หน่วยใหญ่ → เล็ก ใช้คูณ × 60)',
+      },
+      'hr->day_hr': {
+        factor: 24,
+        smallKey: 'hours',
+        largeKey: 'days',
+        smallLabel: 'ชั่วโมง',
+        largeLabel: 'วัน',
+        hint: '1 วัน = 24 ชั่วโมง (หน่วยเล็ก → ใหญ่ ใช้หาร ÷ 24)',
+      },
+      'day_hr->hr': {
+        factor: 24,
+        smallKey: 'hours',
+        largeKey: 'days',
+        smallLabel: 'ชั่วโมง',
+        largeLabel: 'วัน',
+        hint: '1 วัน = 24 ชั่วโมง (หน่วยใหญ่ → เล็ก ใช้คูณ × 24)',
+      },
+      'day->wk_day': {
+        factor: 7,
+        smallKey: 'days',
+        largeKey: 'weeks',
+        smallLabel: 'วัน',
+        largeLabel: 'สัปดาห์',
+        hint: '1 สัปดาห์ = 7 วัน (หน่วยเล็ก → ใหญ่ ใช้หาร ÷ 7)',
+      },
+      'wk_day->day': {
+        factor: 7,
+        smallKey: 'days',
+        largeKey: 'weeks',
+        smallLabel: 'วัน',
+        largeLabel: 'สัปดาห์',
+        hint: '1 สัปดาห์ = 7 วัน (หน่วยใหญ่ → เล็ก ใช้คูณ × 7)',
+      },
+      'month->yr_month': {
+        factor: 12,
+        smallKey: 'months',
+        largeKey: 'years',
+        smallLabel: 'เดือน',
+        largeLabel: 'ปี',
+        hint: '1 ปี = 12 เดือน (หน่วยเล็ก → ใหญ่ ใช้หาร ÷ 12)',
+      },
+      'yr_month->month': {
+        factor: 12,
+        smallKey: 'months',
+        largeKey: 'years',
+        smallLabel: 'เดือน',
+        largeLabel: 'ปี',
+        hint: '1 ปี = 12 เดือน (หน่วยใหญ่ → เล็ก ใช้คูณ × 12)',
+      },
+    };
+
+    const SCHEDULE_TEMPLATES = [
+      {
+        title: 'ตารางรถไฟสายอีสาน (ขบวนด่วน)',
+        colA: 'ช่วงสถานี',
+        colB: 'ออก',
+        colC: 'ถึง',
+        rows: [
+          { label: 'สระบุรี – นครราชสีมา', start: '07:40', end: '09:55' },
+          { label: 'นครราชสีมา – บุรีรัมย์', start: '10:15', end: '11:50' },
+          { label: 'บุรีรัมย์ – สุรินทร์', start: '12:05', end: '13:20' },
+        ],
+      },
+      {
+        title: 'ตารางเรียน ป.4 โรงเรียนบ้านคำไผ่',
+        colA: 'กิจกรรม / วิชา',
+        colB: 'เริ่ม',
+        colC: 'สิ้นสุด',
+        rows: [
+          { label: 'วิชาคณิตศาสตร์', start: '08:30', end: '10:15' },
+          { label: 'วิชาวิทยาศาสตร์', start: '10:35', end: '11:50' },
+          { label: 'กิจกรรมชุมนุม', start: '13:45', end: '15:10' },
+        ],
+      },
+      {
+        title: 'ตารางค่ายลูกเสือสำรอง',
+        colA: 'ฐานกิจกรรม',
+        colB: 'เริ่ม',
+        colC: 'สิ้นสุด',
+        rows: [
+          { label: 'เดินทางไกล', start: '08:50', end: '11:15' },
+          { label: 'ประกอบอาหาร', start: '11:30', end: '13:05' },
+          { label: 'รอบกองไฟ', start: '18:40', end: '20:15' },
+        ],
+      },
+      {
+        title: 'ตารางรถโดยสารสายขอนแก่น – อุดรธานี',
+        colA: 'เที่ยวรถ',
+        colB: 'ออก',
+        colC: 'ถึง',
+        rows: [
+          { label: 'เที่ยวเช้า (ป.1)', start: '06:45', end: '08:35' },
+          { label: 'เที่ยวสาย (ด่วน)', start: '09:20', end: '11:05' },
+          { label: 'เที่ยวบ่าย (ป.1)', start: '13:50', end: '16:15' },
+        ],
+      },
+      {
+        title: 'ตารางทัศนศึกษาพิพิธภัณฑ์วิทยาศาสตร์',
+        colA: 'รายการ',
+        colB: 'เริ่ม',
+        colC: 'สิ้นสุด',
+        rows: [
+          { label: 'ชมท้องฟ้าจำลอง', start: '09:35', end: '11:10' },
+          { label: 'ฐานทดลองพลังงาน', start: '12:45', end: '14:20' },
+          { label: 'สรุปและเดินทางกลับ', start: '14:40', end: '16:25' },
+        ],
+      },
+      {
+        title: 'ตารางกีฬาสีประจำปีโรงเรียน',
+        colA: 'การแข่งขัน',
+        colB: 'เริ่ม',
+        colC: 'สิ้นสุด',
+        rows: [
+          { label: 'ขบวนพาเหรด', start: '07:50', end: '09:15' },
+          { label: 'กรีฑารอบชิงชนะเลิศ', start: '09:40', end: '11:25' },
+          { label: 'ฟุตบอล ป.4', start: '13:30', end: '15:05' },
+        ],
+      },
+      {
+        title: 'ตารางงานวันวิทยาศาสตร์แห่งชาติ',
+        colA: 'กิจกรรม',
+        colB: 'เริ่ม',
+        colC: 'สิ้นสุด',
+        rows: [
+          { label: 'ประกวดโครงงาน', start: '08:40', end: '10:25' },
+          { label: 'ตอบปัญหาวิทย์', start: '10:45', end: '12:15' },
+          { label: 'จรวดขวดน้ำ', start: '13:55', end: '15:30' },
+        ],
+      },
+      {
+        title: 'ตารางซ้อมดนตรีและนาฏศิลป์',
+        colA: 'ชมรม',
+        colB: 'เริ่ม',
+        colC: 'สิ้นสุด',
+        rows: [
+          { label: 'วงดุริยางค์', start: '15:25', end: '17:10' },
+          { label: 'นาฏศิลป์ไทย', start: '15:40', end: '17:05' },
+          { label: 'ขับร้องประสานเสียง', start: '16:15', end: '17:50' },
+        ],
+      },
+    ];
+
+    const WORD_SCENARIOS = [
+      { actor: 'ต้นกล้า', verb: 'อ่านหนังสือนิทาน', unitCtx: 'อ่านหนังสือ' },
+      { actor: 'น้ำใส', verb: 'ทำการบ้านคณิตศาสตร์', unitCtx: 'ทำการบ้าน' },
+      { actor: 'ภูผา', verb: 'ซ้อมฟุตบอลที่สนามโรงเรียน', unitCtx: 'ซ้อมฟุตบอล' },
+      { actor: 'ใบเตย', verb: 'ช่วยแม่ทำขนมไทย', unitCtx: 'ทำขนม' },
+      { actor: 'ข้าวปั้น', verb: 'วาดภาพระบายสีส่งประกวด', unitCtx: 'วาดภาพ' },
+      { actor: 'มะลิ', verb: 'ฝึกซ้อมเป่าขลุ่ยเพียงออ', unitCtx: 'ซ้อมขลุ่ย' },
+      { actor: 'ปันปัน', verb: 'นั่งรถบัสไปเยี่ยมคุณยาย', unitCtx: 'เดินทาง' },
+      { actor: 'ออมสิน', verb: 'ร่วมกิจกรรมปลูกป่าชุมชน', unitCtx: 'ปลูกป่า' },
+      { actor: 'ก้องภพ', verb: 'ต่อหุ่นยนต์ในชมรมคอมพิวเตอร์', unitCtx: 'ต่อหุ่นยนต์' },
+      { actor: 'ปลายฟ้า', verb: 'ช่วยจัดหนังสือในห้องสมุด', unitCtx: 'จัดหนังสือ' },
+    ];
+
+    let renderSeed = Date.now();
+    let rng = null;
+    let setsUi = null;
+    let revealCount = 0;
+    let freshOpenSeed = true;
+    const usedProblems = new Set();
+
+    function ensureRng() {
+      rng = window.KampaiWorksheetSets ? window.KampaiWorksheetSets.createRng(renderSeed) : null;
+    }
+
+    function makeRandInt(customRng) {
+      if (customRng && typeof customRng.randomInt === 'function') {
+        return (a, b) => customRng.randomInt(a, b);
+      }
+      if (typeof customRng === 'function') {
+        return (a, b) => a + Math.floor(customRng() * (b - a + 1));
+      }
+      return (a, b) => (rng ? rng.randomInt(a, b) : a + Math.floor(Math.random() * (b - a + 1)));
+    }
+
+    function pick(arr, randInt) {
+      return arr[randInt(0, arr.length - 1)];
+    }
+
+    const esc = (value) => String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+
+    function ansWrap(innerHtml) {
+      return '<span class="tm-ans">' + innerHtml + '</span>';
+    }
+
+    function pad2(n) {
+      return String(Math.max(0, Math.floor(Number(n) || 0))).padStart(2, '0');
+    }
+
+    function fmtNum(n) {
+      return Number(n).toFixed(1);
+    }
+
+    function formatTime24(totalMin) {
+      const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.floor(Number(totalMin) || 0)));
+      return pad2(Math.floor(clamped / 60)) + ':' + pad2(clamped % 60);
+    }
+
+    function formatPairText(largeVal, largeLabel, smallVal, smallLabel) {
+      if (largeVal > 0 && smallVal > 0) return largeVal + ' ' + largeLabel + ' ' + smallVal + ' ' + smallLabel;
+      if (largeVal > 0) return largeVal + ' ' + largeLabel;
+      return smallVal + ' ' + smallLabel;
+    }
+
+    function parseClockMinutes(input) {
+      if (typeof input === 'number' && Number.isFinite(input)) {
+        const m = Math.floor(input);
+        if (m < 0 || m >= 24 * 60) throw new RangeError('เวลาไม่อยู่ในช่วง 00:00–23:59: ' + input);
+        return m;
+      }
+      const cleaned = String(input || '').trim().replace(/\s*น\.?$/, '');
+      const match = cleaned.match(/^(\d{1,2})[:.](\d{2})$/);
+      if (!match) throw new RangeError('รูปแบบเวลาไม่ถูกต้อง (ต้องเป็น HH:MM): ' + input);
+      const h = Number(match[1]);
+      const m = Number(match[2]);
+      if (h < 0 || h > 23 || m < 0 || m > 59) {
+        throw new RangeError('ค่าชั่วโมงหรือนาทีไม่ถูกต้อง: ' + input);
+      }
+      return h * 60 + m;
+    }
+
+    /* ── Pure Exported Time Math Engine ── */
+    function convertTimeUnit(value, fromUnit, toUnit) {
+      const pairKey = String(fromUnit) + '->' + String(toUnit);
+      const spec = UNIT_CONVERSION_SPECS[pairKey];
+
+      if (spec) {
+        const isSmallToLarge = !String(fromUnit).includes('_');
+        if (isSmallToLarge) {
+          const raw = typeof value === 'object' && value !== null
+            ? Number(value[spec.smallKey] ?? 0)
+            : Number(value);
+          if (!Number.isFinite(raw) || raw < 0) {
+            throw new RangeError('ค่าเวลาต้องเป็นจำนวนที่ไม่ติดลบ: ' + value);
+          }
+          const total = Math.floor(raw);
+          const largeVal = Math.floor(total / spec.factor);
+          const smallVal = total % spec.factor;
+          const out = {};
+          out[spec.largeKey] = largeVal;
+          out[spec.smallKey] = smallVal;
+          out.text = formatPairText(largeVal, spec.largeLabel, smallVal, spec.smallLabel);
+          return out;
+        }
+        const largeVal = typeof value === 'object' && value !== null
+          ? Math.floor(Number(value[spec.largeKey] ?? 0))
+          : Math.floor(Number(value));
+        const smallVal = typeof value === 'object' && value !== null
+          ? Math.floor(Number(value[spec.smallKey] ?? 0))
+          : 0;
+        if (!Number.isFinite(largeVal) || largeVal < 0 || !Number.isFinite(smallVal) || smallVal < 0) {
+          throw new RangeError('ค่าเวลาต้องเป็นจำนวนที่ไม่ติดลบ');
+        }
+        const total = largeVal * spec.factor + smallVal;
+        const out = {};
+        out[spec.smallKey] = total;
+        out.text = total + ' ' + spec.smallLabel;
+        return out;
+      }
+
+      // Direct single-unit large -> small convenience aliases (e.g. 'hr' -> 'min', 'day' -> 'hr')
+      const directAliases = {
+        'min->sec': 'min_sec->sec',
+        'hr->min': 'hr_min->min',
+        'day->hr': 'day_hr->hr',
+        'wk->day': 'wk_day->day',
+        'yr->month': 'yr_month->month',
+      };
+      if (directAliases[pairKey]) {
+        const aliasSpec = UNIT_CONVERSION_SPECS[directAliases[pairKey]];
+        const obj = {};
+        obj[aliasSpec.largeKey] = Number(value);
+        obj[aliasSpec.smallKey] = 0;
+        const [fromAlias, toAlias] = directAliases[pairKey].split('->');
+        return convertTimeUnit(obj, fromAlias, toAlias);
+      }
+
+      throw new RangeError('ไม่รองรับการแปลงหน่วย: ' + pairKey);
+    }
+
+    function calcElapsedMinutes(startStr, endStr) {
+      const startMin = parseClockMinutes(startStr);
+      const endMin = parseClockMinutes(endStr);
+      if (endMin <= startMin) {
+        throw new RangeError('เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น: ' + startStr + ' → ' + endStr);
+      }
+      const totalMinutes = endMin - startMin;
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      return {
+        totalMinutes,
+        hours,
+        minutes,
+        text: formatPairText(hours, 'ชั่วโมง', minutes, 'นาที'),
+      };
+    }
+
+    function computeTimelineHops(startMin, endMin) {
+      const hops = [];
+      const startH = Math.floor(startMin / 60);
+      const endH = Math.floor(endMin / 60);
+
+      if (startH === endH) {
+        const diff = endMin - startMin;
+        hops.push({
+          from: startMin,
+          to: endMin,
+          deltaMin: diff,
+          kind: 'min',
+          label: '+' + diff + ' นาที',
+          term: diff + ' นาที',
+        });
+        return hops;
+      }
+
+      let cur = startMin;
+      if (cur % 60 !== 0) {
+        const toWhole = 60 - (cur % 60);
+        const next = cur + toWhole;
+        hops.push({
+          from: cur,
+          to: next,
+          deltaMin: toWhole,
+          kind: 'bridge',
+          label: '+' + toWhole + ' นาที',
+          term: toWhole + ' นาที',
+        });
+        cur = next;
+      }
+
+      const fullHours = Math.floor((endMin - cur) / 60);
+      if (fullHours > 0) {
+        const next = cur + fullHours * 60;
+        hops.push({
+          from: cur,
+          to: next,
+          deltaMin: fullHours * 60,
+          hours: fullHours,
+          kind: 'hour',
+          label: '+' + fullHours + ' ชม.',
+          term: fullHours + ' ชม.',
+        });
+        cur = next;
+      }
+
+      const rem = endMin - cur;
+      if (rem > 0) {
+        hops.push({
+          from: cur,
+          to: endMin,
+          deltaMin: rem,
+          kind: 'min',
+          label: '+' + rem + ' นาที',
+          term: rem + ' นาที',
+        });
+      }
+
+      return hops;
+    }
+
+    /* ── Procedural Problem Generators ── */
+    function normalizeTopic(topic) {
+      if (Object.prototype.hasOwnProperty.call(TOPIC_LABELS, topic)) return topic;
+      return 'mixed';
+    }
+
+    const CONVERT_PATTERNS = [
+      { fromUnit: 'min', toUnit: 'hr_min', dir: 'div', factor: 60 },
+      { fromUnit: 'day_hr', toUnit: 'hr', dir: 'mul', factor: 24 },
+      { fromUnit: 'hr_min', toUnit: 'min', dir: 'mul', factor: 60 },
+      { fromUnit: 'sec', toUnit: 'min_sec', dir: 'div', factor: 60 },
+      { fromUnit: 'hr', toUnit: 'day_hr', dir: 'div', factor: 24 },
+      { fromUnit: 'wk_day', toUnit: 'day', dir: 'mul', factor: 7 },
+      { fromUnit: 'day', toUnit: 'wk_day', dir: 'div', factor: 7 },
+      { fromUnit: 'month', toUnit: 'yr_month', dir: 'div', factor: 12 },
+      { fromUnit: 'min_sec', toUnit: 'sec', dir: 'mul', factor: 60 },
+      { fromUnit: 'yr_month', toUnit: 'month', dir: 'mul', factor: 12 },
+    ];
+
+    function buildConvertProblem(randInt, usedKeys, index) {
+      const pattern = CONVERT_PATTERNS[(index || 0) % CONVERT_PATTERNS.length];
+      const pairKey = pattern.fromUnit + '->' + pattern.toUnit;
+      const spec = UNIT_CONVERSION_SPECS[pairKey];
+
+      for (let attempt = 0; attempt < 60; attempt++) {
+        let inputValue;
+        let promptValueText;
+        let promptTargetText;
+        let stepFormula;
+
+        if (pattern.dir === 'div') {
+          let largeVal;
+          let remVal;
+          if (pattern.factor === 60) {
+            largeVal = randInt(1, 4);
+            remVal = pick([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], randInt);
+          } else if (pattern.factor === 24) {
+            largeVal = randInt(1, 4);
+            remVal = pick([2, 3, 4, 6, 8, 9, 10, 12, 14, 15, 18, 20], randInt);
+          } else if (pattern.factor === 7) {
+            largeVal = randInt(2, 6);
+            remVal = randInt(1, 6);
+          } else {
+            largeVal = randInt(1, 4);
+            remVal = randInt(1, 11);
+          }
+          inputValue = largeVal * pattern.factor + remVal;
+          promptValueText = inputValue + ' ' + spec.smallLabel;
+          promptTargetText = spec.largeLabel + 'และ' + spec.smallLabel;
+          stepFormula = inputValue + ' ÷ ' + pattern.factor + ' = ' + largeVal + ' เศษ ' + remVal;
+        } else {
+          let largeVal;
+          let remVal;
+          if (pattern.factor === 60) {
+            largeVal = randInt(1, 4);
+            remVal = pick([10, 15, 20, 25, 30, 35, 40, 45, 50], randInt);
+          } else if (pattern.factor === 24) {
+            largeVal = randInt(2, 5);
+            remVal = pick([3, 4, 5, 6, 8, 10, 12, 15, 18], randInt);
+          } else if (pattern.factor === 7) {
+            largeVal = randInt(2, 6);
+            remVal = randInt(1, 6);
+          } else {
+            largeVal = randInt(2, 5);
+            remVal = randInt(1, 11);
+          }
+          inputValue = {};
+          inputValue[spec.largeKey] = largeVal;
+          inputValue[spec.smallKey] = remVal;
+          promptValueText = largeVal + ' ' + spec.largeLabel + ' ' + remVal + ' ' + spec.smallLabel;
+          promptTargetText = spec.smallLabel;
+          const total = largeVal * pattern.factor + remVal;
+          stepFormula = '(' + largeVal + ' × ' + pattern.factor + ') + ' + remVal + ' = ' + total;
+        }
+
+        const key = 'cv:' + pairKey + ':' + JSON.stringify(inputValue);
+        if (usedKeys && usedKeys.has(key) && attempt < 55) continue;
+        if (usedKeys) usedKeys.add(key);
+
+        const converted = convertTimeUnit(inputValue, pattern.fromUnit, pattern.toUnit);
+        return {
+          topic: 'convert',
+          fromUnit: pattern.fromUnit,
+          toUnit: pattern.toUnit,
+          inputValue,
+          promptValueText,
+          promptTargetText,
+          factorHint: spec.hint,
+          stepFormula,
+          answerText: converted.text,
+          converted,
+          difficulty: pattern.factor >= 24 ? 2 : 1,
+          key,
+        };
+      }
+
+      const fb = convertTimeUnit(150, 'min', 'hr_min');
+      return {
+        topic: 'convert',
+        fromUnit: 'min',
+        toUnit: 'hr_min',
+        inputValue: 150,
+        promptValueText: '150 นาที',
+        promptTargetText: 'ชั่วโมงและนาที',
+        factorHint: UNIT_CONVERSION_SPECS['min->hr_min'].hint,
+        stepFormula: '150 ÷ 60 = 2 เศษ 30',
+        answerText: fb.text,
+        converted: fb,
+        difficulty: 1,
+        key: 'cv:fallback:' + index,
+      };
+    }
+
+    function buildElapsedTimelineProblem(randInt, usedKeys, index) {
+      // Ensure 2 or 3 meaningful hops across whole-hour boundaries for rich SVG timeline practice
+      const startMinutePool = [10, 15, 20, 25, 30, 35, 40, 45, 50];
+      const endMinutePool = [10, 15, 20, 25, 30, 35, 40, 45, 50];
+      const wantThreeHops = (index || 0) % 3 !== 2;
+
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const startH = randInt(7, 16);
+        const startM = wantThreeHops
+          ? pick(startMinutePool, randInt)
+          : (attempt % 2 === 0 ? pick(startMinutePool, randInt) : 0);
+        const fullHrs = wantThreeHops ? randInt(1, 3) : randInt(1, 3);
+        const endM = wantThreeHops
+          ? pick(endMinutePool, randInt)
+          : (startM === 0 ? pick(endMinutePool, randInt) : 0);
+
+        const startMin = startH * 60 + startM;
+        const baseHour = startM === 0 ? startH : startH + 1;
+        const endH = baseHour + fullHrs;
+        if (endH > 22) continue;
+        const endMin = endH * 60 + endM;
+        if (endMin - startMin < 45 || endMin - startMin > 290) continue;
+
+        const hops = computeTimelineHops(startMin, endMin);
+        if (hops.length < 2 || hops.length > 3) continue;
+
+        const startTime = formatTime24(startMin);
+        const endTime = formatTime24(endMin);
+        const key = 'tl:' + startTime + '-' + endTime;
+        if (usedKeys && usedKeys.has(key) && attempt < 55) continue;
+        if (usedKeys) usedKeys.add(key);
+
+        const elapsed = calcElapsedMinutes(startTime, endTime);
+        return {
+          topic: 'elapsed_timeline',
+          startTime,
+          endTime,
+          startMin,
+          endMin,
+          hops,
+          hopSumExpr: hops.map((h) => h.term).join(' + '),
+          elapsed,
+          answerText: elapsed.text,
+          difficulty: hops.length >= 3 ? 2 : 1,
+          key,
+        };
+      }
+
+      const fbStart = '08:45';
+      const fbEnd = '11:20';
+      const fbStartMin = parseClockMinutes(fbStart);
+      const fbEndMin = parseClockMinutes(fbEnd);
+      const fbHops = computeTimelineHops(fbStartMin, fbEndMin);
+      const fbElapsed = calcElapsedMinutes(fbStart, fbEnd);
+      return {
+        topic: 'elapsed_timeline',
+        startTime: fbStart,
+        endTime: fbEnd,
+        startMin: fbStartMin,
+        endMin: fbEndMin,
+        hops: fbHops,
+        hopSumExpr: fbHops.map((h) => h.term).join(' + '),
+        elapsed: fbElapsed,
+        answerText: fbElapsed.text,
+        difficulty: 2,
+        key: 'tl:fallback:' + index,
+      };
+    }
+
+    function buildScheduleProblem(randInt, usedKeys, index) {
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const tplIdx = ((index || 0) + attempt) % SCHEDULE_TEMPLATES.length;
+        const tpl = SCHEDULE_TEMPLATES[tplIdx];
+        const shiftMin = pick([-15, -10, -5, 0, 5, 10, 15, 20], randInt);
+        const targetIndex = randInt(0, tpl.rows.length - 1);
+
+        const rows = tpl.rows.map((r, rIdx) => {
+          const sMin = parseClockMinutes(r.start) + shiftMin;
+          const extraEnd = rIdx === targetIndex ? pick([-10, -5, 0, 5, 10, 15], randInt) : 0;
+          const eMin = parseClockMinutes(r.end) + shiftMin + extraEnd;
+          if (sMin < 6 * 60 || eMin > 22 * 60 || eMin - sMin < 35) return null;
+          return {
+            label: r.label,
+            start: formatTime24(sMin),
+            end: formatTime24(eMin),
+          };
+        });
+        if (rows.some((r) => r === null)) continue;
+
+        const targetRow = rows[targetIndex];
+        const key = 'sc:' + tplIdx + ':' + targetIndex + ':' + targetRow.start + '-' + targetRow.end;
+        if (usedKeys && usedKeys.has(key) && attempt < 55) continue;
+        if (usedKeys) usedKeys.add(key);
+
+        const elapsed = calcElapsedMinutes(targetRow.start, targetRow.end);
+        const hops = computeTimelineHops(parseClockMinutes(targetRow.start), parseClockMinutes(targetRow.end));
+        const calcLine = targetRow.start + ' → ' + targetRow.end + ' (' + hops.map((h) => h.label).join(' ') + ')';
+
+        return {
+          topic: 'schedule',
+          tableTitle: tpl.title,
+          colA: tpl.colA,
+          colB: tpl.colB,
+          colC: tpl.colC,
+          rows,
+          targetIndex,
+          targetLabel: targetRow.label,
+          elapsed,
+          calcLine,
+          answerText: elapsed.text,
+          difficulty: 2,
+          key,
+        };
+      }
+
+      const tpl = SCHEDULE_TEMPLATES[0];
+      const rows = tpl.rows.map((r) => ({ ...r }));
+      const targetRow = rows[0];
+      const elapsed = calcElapsedMinutes(targetRow.start, targetRow.end);
+      return {
+        topic: 'schedule',
+        tableTitle: tpl.title,
+        colA: tpl.colA,
+        colB: tpl.colB,
+        colC: tpl.colC,
+        rows,
+        targetIndex: 0,
+        targetLabel: targetRow.label,
+        elapsed,
+        calcLine: targetRow.start + ' → ' + targetRow.end,
+        answerText: elapsed.text,
+        difficulty: 2,
+        key: 'sc:fallback:' + index,
+      };
+    }
+
+    function buildWordTimeProblem(randInt, usedKeys, index) {
+      const subTypes = ['find_elapsed', 'find_end', 'find_start'];
+      const subType = subTypes[(index || 0) % subTypes.length];
+
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const scenario = WORD_SCENARIOS[((index || 0) + randInt(0, WORD_SCENARIOS.length - 1)) % WORD_SCENARIOS.length];
+        const startH = randInt(8, 16);
+        const startM = pick([10, 15, 20, 25, 30, 35, 40, 45, 50], randInt);
+        const durH = randInt(1, 2);
+        const durM = pick([15, 20, 25, 30, 35, 40, 45], randInt);
+        const startMin = startH * 60 + startM;
+        const durMin = durH * 60 + durM;
+        const endMin = startMin + durMin;
+        if (endMin > 21 * 60 + 30) continue;
+
+        const startTime = formatTime24(startMin);
+        const endTime = formatTime24(endMin);
+        const elapsed = calcElapsedMinutes(startTime, endTime);
+        const key = 'wt:' + subType + ':' + scenario.actor + ':' + startTime + '-' + endTime;
+        if (usedKeys && usedKeys.has(key) && attempt < 55) continue;
+        if (usedKeys) usedKeys.add(key);
+
+        let story;
+        let stepGiven;
+        let stepCalc;
+        let answerText;
+
+        if (subType === 'find_elapsed') {
+          story = scenario.actor + 'เริ่ม' + scenario.verb + 'เวลา ' + startTime + ' น. และเสร็จเวลา ' + endTime + ' น. ' + scenario.actor + 'ใช้เวลา' + scenario.unitCtx + 'นานเท่าใด';
+          stepGiven = 'เริ่ม ' + startTime + ' น. ถึง ' + endTime + ' น.';
+          const hops = computeTimelineHops(startMin, endMin);
+          stepCalc = hops.map((h) => h.term).join(' + ') + ' = ' + elapsed.text;
+          answerText = elapsed.text;
+        } else if (subType === 'find_end') {
+          story = scenario.actor + 'เริ่ม' + scenario.verb + 'เวลา ' + startTime + ' น. ใช้เวลา ' + elapsed.text + ' จะ' + scenario.unitCtx + 'เสร็จเวลาใด';
+          stepGiven = 'เริ่ม ' + startTime + ' น. + นาน ' + elapsed.text;
+          const afterHoursMin = startMin + durH * 60;
+          stepCalc = startTime + ' (+' + durH + ' ชม.) → ' + formatTime24(afterHoursMin) + ' (+' + durM + ' นาที) → ' + endTime + ' น.';
+          answerText = 'เวลา ' + endTime + ' น.';
+        } else {
+          story = scenario.actor + scenario.verb + 'เสร็จเวลา ' + endTime + ' น. โดยใช้เวลาทั้งหมด ' + elapsed.text + ' ' + scenario.actor + 'เริ่มทำตั้งแต่เวลาใด';
+          stepGiven = 'เสร็จ ' + endTime + ' น. − นาน ' + elapsed.text;
+          const backHoursMin = endMin - durH * 60;
+          stepCalc = endTime + ' (−' + durH + ' ชม.) → ' + formatTime24(backHoursMin) + ' (−' + durM + ' นาที) → ' + startTime + ' น.';
+          answerText = 'เวลา ' + startTime + ' น.';
+        }
+
+        return {
+          topic: 'word_time',
+          subType,
+          startTime,
+          endTime,
+          elapsed,
+          story,
+          stepGiven,
+          stepCalc,
+          answerText,
+          difficulty: subType === 'find_start' ? 3 : 2,
+          key,
+        };
+      }
+
+      const fbStart = '09:30';
+      const fbEnd = '11:15';
+      const fbElapsed = calcElapsedMinutes(fbStart, fbEnd);
+      return {
+        topic: 'word_time',
+        subType: 'find_elapsed',
+        startTime: fbStart,
+        endTime: fbEnd,
+        elapsed: fbElapsed,
+        story: 'ต้นกล้าเริ่มอ่านหนังสือนิทานเวลา 09:30 น. และเสร็จเวลา 11:15 น. ต้นกล้าใช้เวลาอ่านหนังสือนานเท่าใด',
+        stepGiven: 'เริ่ม 09:30 น. ถึง 11:15 น.',
+        stepCalc: '30 นาที + 1 ชม. + 15 นาที = 1 ชั่วโมง 45 นาที',
+        answerText: fbElapsed.text,
+        difficulty: 2,
+        key: 'wt:fallback:' + index,
+      };
+    }
+
+    function generateTimeProblem(topic, opts = {}) {
+      const randInt = makeRandInt(opts.rng);
+      const usedKeys = opts.usedKeys || null;
+      const index = Number.isFinite(opts.index) ? opts.index : 0;
+      const norm = normalizeTopic(topic);
+
+      if (norm === 'convert') return buildConvertProblem(randInt, usedKeys, index);
+      if (norm === 'elapsed_timeline') return buildElapsedTimelineProblem(randInt, usedKeys, index);
+      if (norm === 'schedule') return buildScheduleProblem(randInt, usedKeys, index);
+      if (norm === 'word_time') return buildWordTimeProblem(randInt, usedKeys, index);
+
+      const chosen = MIXED_SEQUENCE[index % MIXED_SEQUENCE.length];
+      if (chosen === 'convert') return buildConvertProblem(randInt, usedKeys, index);
+      if (chosen === 'elapsed_timeline') return buildElapsedTimelineProblem(randInt, usedKeys, index);
+      if (chosen === 'schedule') return buildScheduleProblem(randInt, usedKeys, index);
+      return buildWordTimeProblem(randInt, usedKeys, index);
+    }
+
+    /* ── Inline SVG Timeline Renderer (Monochrome-Safe, Zero-Spoiler) ── */
+    function renderTimelineSvg(p) {
+      const W = 260;
+      const H = 88;
+      const leftX = 26;
+      const rightX = 234;
+      const spanW = rightX - leftX;
+      const lineY = 56;
+      const hops = p.hops;
+      const nHops = hops.length;
+
+      // Equal-weighted spacing with guaranteed minimum pixel separation so time boxes never touch
+      const nodes = [p.startMin];
+      hops.forEach((h) => nodes.push(h.to));
+
+      const rawWeights = hops.map((h) => 0.85 * (1 / nHops) + 0.15 * (h.deltaMin / p.elapsed.totalMinutes));
+      const minGap = nHops >= 3 ? 58 : 72;
+      const freeSpan = Math.max(0, spanW - minGap * nHops);
+      const weightSum = rawWeights.reduce((s, w) => s + w, 0) || 1;
+      const xs = [leftX];
+      let curX = leftX;
+      for (let i = 0; i < nHops; i++) {
+        curX += minGap + (rawWeights[i] / weightSum) * freeSpan;
+        xs.push(i === nHops - 1 ? rightX : Math.round(curX));
+      }
+
+      let blankArcs = '';
+      let ansArcs = '';
+      let nodesSvg = '';
+      let ansMidLabels = '';
+
+      for (let i = 0; i < nHops; i++) {
+        const x1 = xs[i];
+        const x2 = xs[i + 1];
+        const midX = (x1 + x2) / 2;
+        const dist = x2 - x1;
+        const ctrlY = Math.max(12, lineY - Math.min(40, Math.max(28, dist * 0.44)));
+        const pathD = 'M ' + fmtNum(x1) + ' ' + fmtNum(lineY - 6) +
+          ' Q ' + fmtNum(midX) + ' ' + fmtNum(ctrlY) +
+          ' ' + fmtNum(x2 - 2) + ' ' + fmtNum(lineY - 7);
+        const peakY = 0.5 * (lineY - 6.5) + 0.5 * ctrlY;
+
+        blankArcs += '<path class="tm-tl-arc" d="' + pathD + '" />';
+        // Blank dotted writing pill above each arc for student to fill jump value
+        blankArcs += '<rect class="tm-tl-blank-box" x="' + fmtNum(midX - 23) + '" y="' + fmtNum(peakY - 17) + '" width="46" height="14" rx="3.5" />';
+
+        // Answer overlay (revealed ONLY when .tm-ans is visible)
+        ansArcs += '<path class="tm-tl-arc-ans" d="' + pathD + '" />';
+        ansArcs += '<polygon class="tm-tl-arrow-ans" points="' +
+          fmtNum(x2 - 1) + ',' + fmtNum(lineY - 6) + ' ' +
+          fmtNum(x2 - 6.5) + ',' + fmtNum(lineY - 10.5) + ' ' +
+          fmtNum(x2 - 2.5) + ',' + fmtNum(lineY - 12.5) + '" />';
+        ansArcs += '<text class="tm-tl-jump-txt" x="' + fmtNum(midX) + '" y="' + fmtNum(peakY - 10) + '">' + esc(hops[i].label) + '</text>';
+      }
+
+      for (let i = 0; i < nodes.length; i++) {
+        const cx = xs[i];
+        const isStart = i === 0;
+        const isEnd = i === nodes.length - 1;
+        const tLabel = formatTime24(nodes[i]) + ' น.';
+
+        if (isStart || isEnd) {
+          nodesSvg += '<circle class="tm-tl-dot-end" cx="' + fmtNum(cx) + '" cy="' + fmtNum(lineY) + '" r="4.5" />';
+          nodesSvg += '<rect class="tm-tl-time-box" x="' + fmtNum(cx - 24) + '" y="' + fmtNum(lineY + 9) + '" width="48" height="16" rx="4" />';
+          nodesSvg += '<text class="tm-tl-time-txt" x="' + fmtNum(cx) + '" y="' + fmtNum(lineY + 17) + '">' + esc(tLabel) + '</text>';
+        } else {
+          nodesSvg += '<circle class="tm-tl-dot-mid" cx="' + fmtNum(cx) + '" cy="' + fmtNum(lineY) + '" r="3.8" />';
+          nodesSvg += '<rect class="tm-tl-blank-box" x="' + fmtNum(cx - 24) + '" y="' + fmtNum(lineY + 9) + '" width="48" height="16" rx="3.5" />';
+          ansMidLabels += '<text class="tm-tl-mid-txt" x="' + fmtNum(cx) + '" y="' + fmtNum(lineY + 17) + '">' + esc(tLabel) + '</text>';
+        }
+      }
+
+      return (
+        '<svg class="tm-timeline-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="เส้นเวลาจาก ' + esc(p.startTime) + ' น. ถึง ' + esc(p.endTime) + ' น.">' +
+          '<line class="tm-tl-track" x1="' + fmtNum(leftX - 8) + '" y1="' + fmtNum(lineY) + '" x2="' + fmtNum(rightX + 8) + '" y2="' + fmtNum(lineY) + '" />' +
+          blankArcs +
+          nodesSvg +
+          '<g class="tm-ans">' +
+            ansArcs +
+            ansMidLabels +
+          '</g>' +
+        '</svg>'
+      );
+    }
+
+    /* ── Card Renderers ── */
+    function cardShell(problem, number, showRating, tagText, leftHtml, rightHtml) {
+      const stars = '⭐'.repeat(Math.max(1, Math.min(3, problem.difficulty || 1)));
+      return (
+        '<article class="q" data-time-topic="' + esc(problem.topic) + '">' +
+          '<div class="q-num">' + number + '</div>' +
+          '<div class="tm-card-layout">' +
+            '<div class="tm-left-col">' +
+              '<div class="q-head">' +
+                '<span class="q-tag">' + esc(tagText) + '</span>' +
+                (showRating ? '<span class="q-rating">' + stars + '</span>' : '') +
+              '</div>' +
+              leftHtml +
+            '</div>' +
+            '<div class="tm-right-col">' +
+              rightHtml +
+            '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    function renderConvertCard(p, number, showRating) {
+      const leftHtml =
+        '<div class="q-prompt">แปลง <strong>' + esc(p.promptValueText) + '</strong> เป็น' + esc(p.promptTargetText) + '</div>' +
+        '<div class="tm-conv-box">' + esc(p.promptValueText) + ' = …………</div>' +
+        '<div class="tm-conv-hint">💡 หลักเทียบ: <span class="tm-rule-op">' + esc(p.factorHint) + '</span></div>';
+
+      const rightHtml =
+        '<div class="tm-conv-step">' +
+          '<span class="tm-lbl">วิธีคิด:</span>' +
+          '<span class="tm-slot wide">' + ansWrap(esc(p.stepFormula)) + '</span>' +
+        '</div>' +
+        '<div class="tm-row">' +
+          '<span class="tm-lbl">ตอบ:</span>' +
+          '<span class="tm-slot answer-box">' + ansWrap(esc(p.answerText)) + '</span>' +
+        '</div>';
+
+      return cardShell(p, number, showRating, 'แปลงหน่วยเวลา · ค 2.1 ป.4/1', leftHtml, rightHtml);
+    }
+
+    function renderTimelineCard(p, number, showRating) {
+      const leftHtml =
+        '<div class="q-prompt">หาระยะเวลาจาก <strong>' + esc(p.startTime) + ' น.</strong> ถึง <strong>' + esc(p.endTime) + ' น.</strong> โดยเติมช่วงกระโดดบนเส้นเวลา</div>' +
+        '<div class="tm-tl-stage">' + renderTimelineSvg(p) + '</div>';
+
+      const rightHtml =
+        '<div class="tm-row">' +
+          '<span class="tm-lbl">รวมขั้น:</span>' +
+          '<span class="tm-slot wide">' + ansWrap(esc(p.hopSumExpr)) + '</span>' +
+        '</div>' +
+        '<div class="tm-row">' +
+          '<span class="tm-lbl">ตอบ:</span>' +
+          '<span class="tm-slot answer-box">' + ansWrap(esc(p.answerText)) + '</span>' +
+        '</div>';
+
+      return cardShell(p, number, showRating, 'เส้นเวลากระโดด · ค 2.1 ป.4/1', leftHtml, rightHtml);
+    }
+
+    function renderScheduleCard(p, number, showRating) {
+      const tbodyHtml = p.rows.map((r) => (
+        '<tr>' +
+          '<td>' + esc(r.label) + '</td>' +
+          '<td class="tm-time-cell">' + esc(r.start) + ' น.</td>' +
+          '<td class="tm-time-cell">' + esc(r.end) + ' น.</td>' +
+        '</tr>'
+      )).join('');
+
+      const leftHtml =
+        '<div class="q-prompt">จากตาราง <strong>' + esc(p.targetLabel) + '</strong> ใช้เวลานานเท่าใด</div>' +
+        '<div class="tm-sched-wrap">' +
+          '<div class="tm-sched-title">' + esc(p.tableTitle) + '</div>' +
+          '<table class="tm-sched-table">' +
+            '<thead><tr><th>' + esc(p.colA) + '</th><th>' + esc(p.colB) + '</th><th>' + esc(p.colC) + '</th></tr></thead>' +
+            '<tbody>' + tbodyHtml + '</tbody>' +
+          '</table>' +
+        '</div>';
+
+      const rightHtml =
+        '<div class="tm-sched-calc">' +
+          '<div class="tm-row">' +
+            '<span class="tm-lbl">วิธีคิด:</span>' +
+            '<span class="tm-slot wide">' + ansWrap(esc(p.calcLine)) + '</span>' +
+          '</div>' +
+          '<div class="tm-row">' +
+            '<span class="tm-lbl">ตอบ:</span>' +
+            '<span class="tm-slot answer-box">' + ansWrap(esc(p.answerText)) + '</span>' +
+          '</div>' +
+        '</div>';
+
+      return cardShell(p, number, showRating, 'อ่านตารางเวลา · ค 2.1 ป.4/1', leftHtml, rightHtml);
+    }
+
+    function renderWordTimeCard(p, number, showRating) {
+      const leftHtml =
+        '<div class="q-prompt">' + esc(p.story) + '</div>';
+
+      const rightHtml =
+        '<div class="tm-word-steps">' +
+          '<div class="tm-step-row">' +
+            '<span class="tm-lbl">1) กำหนด:</span>' +
+            '<span class="tm-slot wide">' + ansWrap(esc(p.stepGiven)) + '</span>' +
+          '</div>' +
+          '<div class="tm-step-row">' +
+            '<span class="tm-lbl">2) คำนวณ:</span>' +
+            '<span class="tm-slot wide">' + ansWrap(esc(p.stepCalc)) + '</span>' +
+          '</div>' +
+          '<div class="tm-step-row">' +
+            '<span class="tm-lbl">3) ตอบ:</span>' +
+            '<span class="tm-slot answer-box">' + ansWrap(esc(p.answerText)) + '</span>' +
+          '</div>' +
+        '</div>';
+
+      return cardShell(p, number, showRating, 'โจทย์ปัญหาเวลา · ค 2.1 ป.4/1', leftHtml, rightHtml);
+    }
+
+    function renderQuestion(problem, number, showRating) {
+      if (problem.topic === 'convert') return renderConvertCard(problem, number, showRating);
+      if (problem.topic === 'elapsed_timeline') return renderTimelineCard(problem, number, showRating);
+      if (problem.topic === 'schedule') return renderScheduleCard(problem, number, showRating);
+      return renderWordTimeCard(problem, number, showRating);
+    }
+
+    /* ── Sheet Chrome & Booklet Cover ── */
+    function renderParentSlip(teacher) {
+      return (
+        '<div class="parent-slip">' +
+          '<span class="cut-label">✂️ แถบส่งผู้ปกครอง</span>' +
+          (teacher ? '<span class="teacher-label">ครูผู้สอน: ' + esc(teacher) + '</span>' : '') +
+          '<span>ผลการทำแบบฝึกหัด: [ ] ผ่านเกณฑ์ [ ] ควรทบทวน</span>' +
+          '<span>ลงชื่อผู้ปกครอง: .......................................</span>' +
+        '</div>'
+      );
+    }
+
+    function renderBookletCover(school, teacher) {
+      return (
+        '<section class="sheet cover-sheet">' +
+          '<img class="cover-logo-img" src="' + SCHOOL_LOGO_URL + '" alt="ตราโรงเรียน" />' +
+          '<h1 class="cover-title">' + esc(school || 'โรงเรียนบ้านคำไผ่') + '</h1>' +
+          '<div class="cover-sub">แบบฝึกทักษะเวลาและโจทย์ปัญหาเวลา ป.4</div>' +
+          '<div class="cover-box"><strong>ข้อมูลนักเรียน</strong>' +
+            '<div class="cover-fields">' +
+              '<div>ชื่อ–นามสกุล: <span class="cover-blank"></span></div>' +
+              '<div>เลขที่: <span class="cover-blank short"></span></div>' +
+              '<div>ครูผู้สอน: ' + esc(teacher || '....................................') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="stamp-grid">' +
+            Array.from({ length: 8 }, (_, i) => '<div class="stamp-card">ชุดที่ ' + (i + 1) + '<br>⭐ ⭐ ⭐</div>').join('') +
+          '</div>' +
+          '<footer class="sheet-foot cover-foot">กลุ่มสาระการเรียนรู้คณิตศาสตร์ · ค 2.1 ป.4/1</footer>' +
+        '</section>'
+      );
+    }
+
+    function buildQrDataUrl() {
+      const targetUrl = (location.origin || 'https://kampai-school.vercel.app') + MEDIA_PATH;
+      return window.KampaiQR ? window.KampaiQR.toDataUrl(targetUrl, 150) : '';
+    }
+
+    function conditionSummary(topicKey) {
+      return (
+        'ทักษะ: ' + (TOPIC_LABELS[topicKey] || TOPIC_LABELS.mixed) +
+        ' · seed ' + renderSeed
+      );
+    }
+
+    function renderSheet(page, total, count, topicKey, style, school, teacher, globalStart, qrUrl) {
+      let questionsHtml = '';
+      for (let idx = 0; idx < count; idx++) {
+        const globalIdx = globalStart + idx;
+        const problem = generateTimeProblem(topicKey, {
+          usedKeys: usedProblems,
+          index: globalIdx,
+        });
+        questionsHtml += renderQuestion(problem, idx + 1, style === 'progressive');
+      }
+
+      return (
+        '<section class="sheet">' +
+          '<header class="sheet-head">' +
+            '<div class="qr-box">' +
+              '<img class="qr-img" src="' + qrUrl + '" alt="QR สื่อเรื่องเวลาและเส้นเวลา ป.4" />' +
+              '<span class="qr-label">สแกนดูสื่อบทเรียน</span>' +
+            '</div>' +
+            '<div class="sheet-title">' +
+              '<h2>⏱️ ใบงานเวลาและโจทย์ปัญหาเวลา ป.4</h2>' +
+              '<span class="level">ค 2.1 ป.4/1</span>' +
+            '</div>' +
+            '<div class="school-name"><img src="' + SCHOOL_LOGO_URL + '" class="school-logo-mini" alt="" /> ' + esc(school || 'โรงเรียนบ้านคำไผ่') + '</div>' +
+            '<div class="student">' +
+              '<div class="student-name"><span class="lbl">ชื่อ–นามสกุล</span><span class="blank"></span></div>' +
+              '<div class="student-no"><span class="lbl">เลขที่</span><span class="blank"></span></div>' +
+            '</div>' +
+            '<div class="directions"><strong>คำชี้แจง:</strong> แปลงหน่วยเวลา หาระยะเวลาบนเส้นเวลา อ่านตารางเวลา และแสดงวิธีทำโจทย์ปัญหาเกี่ยวกับเวลาให้ครบถ้วนพร้อมระบุหน่วย</div>' +
+            '<span class="condition-summary">' + esc(conditionSummary(topicKey)) + '</span>' +
+          '</header>' +
+          '<div class="step-strip">' +
+            '<span>1 เทียบหน่วย (× / ÷ 60, 24, 7, 12)</span>' +
+            '<span>2 กระโดดให้ครบชั่วโมงบนเส้นเวลา</span>' +
+            '<span>3 อ่านเวลาเริ่ม–สิ้นสุดจากตาราง</span>' +
+            '<span>4 ตรวจคำตอบพร้อมระบุหน่วยเวลา</span>' +
+          '</div>' +
+          '<div class="questions count-' + count + '">' + questionsHtml + '</div>' +
+          renderParentSlip(teacher) +
+          '<footer class="sheet-foot">' +
+            '<span>หน้า ' + page + ' / ' + total + ' · ค 2.1 ป.4/1</span>' +
+            (teacher ? '<span class="sheet-foot-teacher">ครูผู้สอน: ' + esc(teacher) + '</span>' : '') +
+          '</footer>' +
+        '</section>'
+      );
+    }
+
+    /* ── Config, Reveal, Sets, & Event Lifecycle ── */
+    function currentConfig() {
+      return {
+        style: document.getElementById('selStyle').value,
+        pageCount: document.getElementById('selPageCount').value,
+        topic: document.getElementById('selTopic').value,
+        count: Number(document.getElementById('selCount').value) || 6,
+        schoolName: document.getElementById('inpSchool').value,
+        teacherName: document.getElementById('selTeacher').value,
+        useMode: document.getElementById('selUseMode')?.value || 'standard',
+      };
+    }
+
+    function applyConfig(config) {
+      if (!config) return;
+      const normalized = { ...config };
+      if (normalized.topic != null) {
+        normalized.topic = normalizeTopic(String(normalized.topic));
+      }
+      if (normalized.count != null && Number(normalized.count) !== 5) {
+        normalized.count = 6;
+      }
+      const map = {
+        style: 'selStyle',
+        pageCount: 'selPageCount',
+        topic: 'selTopic',
+        count: 'selCount',
+        schoolName: 'inpSchool',
+        teacherName: 'selTeacher',
+        useMode: 'selUseMode',
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (el && normalized[key] != null) el.value = String(normalized[key]);
+      });
+    }
+
+    function getQuestions() {
+      return Array.from(document.querySelectorAll('#pages .q'));
+    }
+
+    function syncAnswerReveal() {
+      document.body.classList.remove('show-answers');
+      const questions = getQuestions();
+      const total = questions.length;
+      if (revealCount > total) revealCount = total;
+      if (revealCount < 0) revealCount = 0;
+      questions.forEach((q, index) => {
+        q.classList.toggle('reveal-answer', index < revealCount);
+        q.classList.toggle('reveal-current', revealCount > 0 && index === revealCount - 1);
+      });
+      const label = document.getElementById('answerStepLabel');
+      const all = document.getElementById('btnAnswers');
+      if (!total || revealCount <= 0) {
+        label.textContent = 'เฉลย: ปิด';
+        all.textContent = '👁 ทั้งหมด';
+      } else if (revealCount >= total) {
+        label.textContent = 'เฉลย: ครบ ' + total + ' ข้อ';
+        all.textContent = '🙈 ซ่อนทั้งหมด';
+      } else {
+        label.textContent = 'เฉลยข้อ ' + revealCount + ' / ' + total;
+        all.textContent = '👁 ทั้งหมด';
+      }
+      document.getElementById('btnAnswerPrev').disabled = revealCount <= 0;
+      document.getElementById('btnAnswerNext').disabled = revealCount >= total;
+    }
+
+    function render() {
+      ensureRng();
+      usedProblems.clear();
+      const style = document.getElementById('selStyle').value || 'standard';
+      const pageCount = Math.max(1, Number(document.getElementById('selPageCount').value) || 1);
+      const topicKey = normalizeTopic(document.getElementById('selTopic').value || 'mixed');
+      const count = Number(document.getElementById('selCount').value) === 5 ? 5 : 6;
+      const school = (document.getElementById('inpSchool').value || '').trim();
+      const teacher = document.getElementById('selTeacher').value || '';
+      const qrUrl = buildQrDataUrl();
+
+      let html = style === 'booklet' ? renderBookletCover(school, teacher) : '';
+      for (let page = 1; page <= pageCount; page++) {
+        html += renderSheet(page, pageCount, count, topicKey, style, school, teacher, (page - 1) * count, qrUrl);
+      }
+      document.getElementById('pages').innerHTML = html;
+      revealCount = 0;
+      syncAnswerReveal();
+
+      if (window.KampaiWorksheetSets && (freshOpenSeed === false || setsUi?.getCurrentSetId?.())) {
+        window.KampaiWorksheetSets.writeUrl({
+          seed: renderSeed,
+          setId: setsUi?.getCurrentSetId?.() || undefined,
+        });
+      }
+    }
+
+    function triggerRender() {
+      const modeEl = document.getElementById('selUseMode');
+      if (modeEl && typeof modeEl.onchange === 'function' && modeEl.value !== 'standard') {
+        modeEl.onchange();
+      } else {
+        render();
+      }
+    }
+
+    function randomize() {
+      renderSeed = window.KampaiWorksheetSets
+        ? window.KampaiWorksheetSets.newSeed()
+        : Date.now() + Math.floor(Math.random() * 100000);
+      freshOpenSeed = true;
+      window.KampaiWorksheetSets?.writeUrl({ clearSeed: true, clearSet: true });
+      setsUi?.setCurrentSetId?.('');
+      render();
+      setsUi?.refreshSuggestedTitle?.(true);
+    }
+
+    function applySetState(state) {
+      if (state?.config) applyConfig(state.config);
+      if (state?.seed != null) {
+        renderSeed = Number(state.seed);
+        freshOpenSeed = false;
+      }
+      if (state?.setId) setsUi?.setCurrentSetId?.(state.setId);
+      triggerRender();
+    }
+
+    function applyUrlTopicDefault() {
+      try {
+        const params = new URLSearchParams(location.search);
+        const requestedTopic = params.get('topic');
+        const topicEl = document.getElementById('selTopic');
+        if (requestedTopic && topicEl && Object.prototype.hasOwnProperty.call(TOPIC_LABELS, normalizeTopic(requestedTopic))) {
+          topicEl.value = normalizeTopic(requestedTopic);
+        }
+      } catch (_) {
+        /* ignore malformed query params */
+      }
+    }
+
+    async function bootSets() {
+      applyUrlTopicDefault();
+      try {
+        const Sets = await window.KampaiWorksheet.loadSetsModule();
+        const fromUrl = Sets.getConfigFromUrl();
+        freshOpenSeed = fromUrl.seed == null && !fromUrl.setId;
+        renderSeed = fromUrl.seed != null ? Number(fromUrl.seed) : Sets.newSeed();
+        setsUi = Sets.mountToolbar({
+          worksheetKey: WORKSHEET_KEY,
+          titlePrefix: SET_TITLE_PREFIX,
+          initialSetId: fromUrl.setId || '',
+          getState: () => ({
+            seed: renderSeed,
+            config: currentConfig(),
+            title: document.getElementById('kampaiSetTitle')?.value || '',
+          }),
+          applyState: applySetState,
+        });
+        if (fromUrl.setId) {
+          const row = await Sets.load(fromUrl.setId);
+          if (row) {
+            applyConfig(row.config || {});
+            renderSeed = Number(row.seed);
+            freshOpenSeed = false;
+            setsUi?.markTitleLoaded?.(row.title || '');
+            setsUi?.setCurrentSetId?.(row.id);
+            triggerRender();
+            setsUi?.setMessage?.('โหลดชุด: ' + (row.title || row.id.slice(0, 8)));
+            return;
+          }
+        }
+        triggerRender();
+        setsUi?.refreshSuggestedTitle?.(false);
+      } catch (error) {
+        console.warn('worksheet sets unavailable', error);
+        triggerRender();
+      }
+    }
+
+    document.getElementById('btnRandom').onclick = randomize;
+    document.getElementById('btnAnswerNext').onclick = () => {
+      if (revealCount < getQuestions().length) revealCount++;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnAnswerPrev').onclick = () => {
+      if (revealCount > 0) revealCount--;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnAnswers').onclick = () => {
+      const total = getQuestions().length;
+      revealCount = revealCount >= total ? 0 : total;
+      syncAnswerReveal();
+    };
+    document.getElementById('btnPrint').onclick = () => window.KampaiWorksheet.printA4();
+
+    ['selStyle', 'selPageCount', 'selTopic', 'selCount', 'selTeacher'].forEach((id) => {
+      const el = document.getElementById(id);
+      el?.addEventListener?.('change', () => {
+        if (!document.getElementById('selUseMode')) render();
+        setsUi?.refreshSuggestedTitle?.(true);
+      });
+    });
+    document.getElementById('inpSchool').oninput = triggerRender;
+
+    document.addEventListener('keydown', (event) => {
+      if (event.target.matches('input,textarea,select')) return;
+      if (event.key === 'ArrowRight' || event.key === 'n' || event.key === 'N') {
+        event.preventDefault();
+        if (revealCount < getQuestions().length) revealCount++;
+        syncAnswerReveal();
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'b' || event.key === 'B') {
+        event.preventDefault();
+        if (revealCount > 0) revealCount--;
+        syncAnswerReveal();
+      }
+    });
+
+    window.TimeP4Worksheet = Object.freeze({
+      convertTimeUnit,
+      calcElapsedMinutes,
+      generateTimeProblem,
+    });
+    window.render = render;
+    window.randomize = randomize;
+    window.KampaiWorksheet.loadTeachers();
+    bootSets();
+  </script>
+  <script src="/games/worksheet-modes.js?v=2.0.0"></script>
+</body>
+</html>

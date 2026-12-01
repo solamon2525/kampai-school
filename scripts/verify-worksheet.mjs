@@ -103,6 +103,7 @@ function verifyFile(file) {
         'public/games/math/math-fraction-hub-worksheet.html',
         'public/games/math/math-decimal-hub-worksheet.html',
         'public/games/math/angle-worksheet.html',
+        'public/games/math/time-p4-worksheet.html',
     ]);
     if (freshOpenTargets.has(relative)) {
         check(
@@ -286,6 +287,7 @@ function verifyFile(file) {
         ['math-fraction-hub-worksheet.html', ['frac-stack', 'fh-steps', 'fh-compare-box', 'fh-order-slots', 'fh-word-steps'], 'เศษส่วน ป.4 ต้องมีรูปเศษส่วนซ้อน ขั้นทำตัวส่วนพหุคูณ เปรียบเทียบ เรียงลำดับ และวิธีทำโจทย์ปัญหา'],
         ['math-decimal-hub-worksheet.html', ['pv-table', 'dc-vgrid', 'dc-carry-row', 'dc-dot-col', 'dc-pad-zero', 'dc-word-steps'], 'ทศนิยม ป.4 ต้องมีตารางค่าประจำหลักถึงส่วนพัน กระดานตั้งบวกลบจัดจุดตรงกันพร้อมช่องทด/กระจายและช่องเติมศูนย์ช่วย และวิธีทำโจทย์ปัญหา 2 ขั้นตอน'],
         ['angle-worksheet.html', ['ang-svg', 'ang-protractor-svg', 'ang-measure-svg', 'ang-draw-svg', 'ang-type-checks'], 'มุมและโพรแทรกเตอร์ ป.4 ต้องมีรูปมุม SVG โพรแทรกเตอร์ SVG 0°–180° พื้นที่วัด/สร้างมุมด้วยไม้โปรจริง และช่องจำแนกชนิดมุม'],
+        ['time-p4-worksheet.html', ['tm-timeline-svg', 'tm-sched-table', 'tm-conv-hint', 'tm-word-steps'], 'เวลา ป.4 ต้องมีกล่องเทียบหน่วยเวลา เส้นเวลา SVG ตารางเวลา และวิธีทำโจทย์ปัญหา 3 ขั้นตอน'],
     ];
     for (const [suffix, tokens, detail] of scaffoldRules) {
         if (relative.endsWith('/' + suffix)) {

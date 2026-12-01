@@ -135,6 +135,7 @@ test('WORKSHEET_KEY_PATHS entries all resolve to existing files on disk', () => 
   assert.equal(keyPaths['add-sub-p4'], '/games/math/add-sub-p4-worksheet.html');
   assert.equal(keyPaths['math-word-problem-p4'], '/games/math/word-problem-hub-worksheet.html');
   assert.equal(keyPaths['math/math-fraction-hub'], '/games/math/math-fraction-hub-worksheet.html');
+  assert.equal(keyPaths['time-p4'], '/games/math/time-p4-worksheet.html');
 
   const missing = Object.entries(keyPaths)
     .filter(([, p]) => !fs.existsSync(publicUrlToDiskPath(p)))
@@ -2160,4 +2161,284 @@ test('RectAreaP4Worksheet places rectangle width label beside vertical side and 
       }
     }
   }
+});
+
+function loadTimeP4WorksheetContext() {
+  const htmlPath = path.join(MATH_DIR, 'time-p4-worksheet.html');
+  assert.ok(fs.existsSync(htmlPath), `Missing worksheet file: ${htmlPath}`);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const scriptMatches = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  const inlineScript = scriptMatches
+    .map((m) => m[1])
+    .find((code) => code.includes('TimeP4Worksheet'));
+  assert.ok(inlineScript, 'Could not find inline script exporting TimeP4Worksheet');
+
+  const elements = new Map();
+  const makeEl = (id, defaults = {}) => {
+    const el = {
+      id,
+      value: defaults.value ?? '',
+      innerHTML: '',
+      textContent: '',
+      hidden: false,
+      disabled: false,
+      dataset: { ...(defaults.dataset || {}) },
+      classList: {
+        add() {},
+        remove() {},
+        toggle() {},
+      },
+      addEventListener() {},
+      onclick: null,
+      onchange: null,
+      oninput: null,
+    };
+    elements.set(id, el);
+    return el;
+  };
+  makeEl('selStyle', { value: 'standard' });
+  makeEl('selPageCount', { value: '1' });
+  makeEl('selTopic', { value: 'mixed' });
+  makeEl('selCount', { value: '6', dataset: { standardCount: '6' } });
+  makeEl('inpSchool', { value: 'โรงเรียนบ้านคำไผ่' });
+  makeEl('selTeacher', { value: '' });
+  makeEl('btnRandom');
+  makeEl('answerStepLabel');
+  makeEl('btnAnswerPrev');
+  makeEl('btnAnswerNext');
+  makeEl('btnAnswers');
+  makeEl('btnPrint');
+  makeEl('pages');
+
+  const sandbox = {
+    console: { log() {}, warn() {}, error: console.error },
+    Math,
+    Date,
+    Number,
+    String,
+    Array,
+    Object,
+    Set,
+    Map,
+    Error,
+    RangeError,
+    URLSearchParams,
+    encodeURIComponent,
+    location: { origin: 'http://localhost', href: 'http://localhost/games/math/time-p4-worksheet.html', search: '' },
+    document: {
+      getElementById: (id) => elements.get(id) || null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      body: { classList: { add() {}, remove() {}, toggle() {} } },
+    },
+    KampaiWorksheet: {
+      loadTeachers: () => Promise.resolve([]),
+      loadSetsModule: () => Promise.reject(new Error('offline unit test')),
+      printA4: () => {},
+    },
+    KampaiQR: {
+      toDataUrl: () => 'data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E',
+    },
+  };
+  sandbox.window = sandbox;
+
+  vm.runInNewContext(inlineScript, sandbox, { filename: 'time-p4-worksheet.html' });
+  assert.ok(sandbox.window.TimeP4Worksheet, 'window.TimeP4Worksheet must be exported');
+  return { api: sandbox.window.TimeP4Worksheet, elements, render: sandbox.window.render, html };
+}
+
+function stripHiddenTimeAnswers(html) {
+  let out = html;
+  let prev;
+  do {
+    prev = out;
+    out = out
+      .replace(/<g\b[^>]*class="[^"]*\btm-ans\b[^"]*"[^>]*>[\s\S]*?<\/g>/gi, '')
+      .replace(/<(span|text|div)\b[^>]*class="[^"]*\btm-ans\b[^"]*"[^>]*>[\s\S]*?<\/\1>/gi, '');
+  } while (out !== prev);
+  return out;
+}
+
+test('time-p4-worksheet.html has Grade 4 time metadata (ค 2.1 ป.4/1), standalone A4 assets, and :root-only colors', () => {
+  const htmlPath = path.join(MATH_DIR, 'time-p4-worksheet.html');
+  assert.ok(fs.existsSync(htmlPath), `Missing worksheet file: ${htmlPath}`);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.match(html, /worksheet-source-media"\s+content="\/games\/math\/time-p4-media\.html"/);
+  assert.match(html, /curriculum-indicators"\s+content="ค 2\.1 ป\.4\/1"/);
+  assert.match(html, /worksheet-modes\.css\?v=2\.0\.0/);
+  assert.match(html, /worksheet-modes\.js\?v=2\.0\.0/);
+  assert.match(html, /worksheet-runtime\.js\?v=2\.0\.0/);
+  assert.match(html, /kampai-qr\.js\?v=1\.196\.0/);
+  assert.equal(html.includes('worksheet-topic.js'), false, 'must be standalone A4 Gold-Standard, not legacy worksheet-topic.js');
+
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(styleMatch, 'Missing <style> block');
+  const styleWithoutRoot = styleMatch[1].replace(/:root\s*\{[\s\S]*?\}/, '');
+  const strayHex = styleWithoutRoot.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
+  assert.deepEqual(strayHex, [], `Found hardcoded hex colors outside :root: ${strayHex.join(', ')}`);
+});
+
+test('TimeP4Worksheet convertTimeUnit and calcElapsedMinutes compute exact Grade 4 time results', () => {
+  const { api } = loadTimeP4WorksheetContext();
+  assert.equal(Object.isFrozen(api), true);
+  assert.equal(typeof api.convertTimeUnit, 'function');
+  assert.equal(typeof api.calcElapsedMinutes, 'function');
+  assert.equal(typeof api.generateTimeProblem, 'function');
+
+  assert.deepEqual(
+    { ...api.convertTimeUnit(150, 'min', 'hr_min') },
+    { hours: 2, minutes: 30, text: '2 ชั่วโมง 30 นาที' },
+  );
+  assert.deepEqual(
+    { ...api.convertTimeUnit({ days: 3, hours: 6 }, 'day_hr', 'hr') },
+    { hours: 78, text: '78 ชั่วโมง' },
+  );
+  assert.deepEqual(
+    { ...api.convertTimeUnit(145, 'sec', 'min_sec') },
+    { minutes: 2, seconds: 25, text: '2 นาที 25 วินาที' },
+  );
+  assert.deepEqual(
+    { ...api.convertTimeUnit({ minutes: 3, seconds: 15 }, 'min_sec', 'sec') },
+    { seconds: 195, text: '195 วินาที' },
+  );
+  assert.deepEqual(
+    { ...api.convertTimeUnit({ hours: 2, minutes: 45 }, 'hr_min', 'min') },
+    { minutes: 165, text: '165 นาที' },
+  );
+  assert.deepEqual(
+    { ...api.convertTimeUnit(54, 'hr', 'day_hr') },
+    { days: 2, hours: 6, text: '2 วัน 6 ชั่วโมง' },
+  );
+  assert.deepEqual(
+    { ...api.convertTimeUnit(25, 'day', 'wk_day') },
+    { weeks: 3, days: 4, text: '3 สัปดาห์ 4 วัน' },
+  );
+  assert.deepEqual(
+    { ...api.convertTimeUnit({ weeks: 4, days: 3 }, 'wk_day', 'day') },
+    { days: 31, text: '31 วัน' },
+  );
+  assert.deepEqual(
+    { ...api.convertTimeUnit(30, 'month', 'yr_month') },
+    { years: 2, months: 6, text: '2 ปี 6 เดือน' },
+  );
+
+  assert.deepEqual(
+    { ...api.calcElapsedMinutes('08:45', '11:20') },
+    { totalMinutes: 155, hours: 2, minutes: 35, text: '2 ชั่วโมง 35 นาที' },
+  );
+  assert.deepEqual(
+    { ...api.calcElapsedMinutes('09:00', '11:00') },
+    { totalMinutes: 120, hours: 2, minutes: 0, text: '2 ชั่วโมง' },
+  );
+  assert.deepEqual(
+    { ...api.calcElapsedMinutes('13:15', '13:50') },
+    { totalMinutes: 35, hours: 0, minutes: 35, text: '35 นาที' },
+  );
+});
+
+test('TimeP4Worksheet generateTimeProblem produces valid non-duplicate items across all 4 topics', () => {
+  const { api } = loadTimeP4WorksheetContext();
+  let seed = 20260501;
+  const detRng = {
+    randomInt(min, max) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return min + ((seed >>> 16) % (max - min + 1));
+    },
+  };
+
+  // 1. convert
+  const usedConv = new Set();
+  const convPairs = new Set();
+  for (let i = 0; i < 12; i++) {
+    const p = api.generateTimeProblem('convert', { rng: detRng, usedKeys: usedConv, index: i });
+    assert.equal(p.topic, 'convert');
+    const check = api.convertTimeUnit(p.inputValue, p.fromUnit, p.toUnit);
+    assert.equal(p.answerText, check.text);
+    assert.ok(p.factorHint && p.stepFormula);
+    convPairs.add(p.fromUnit + '->' + p.toUnit);
+  }
+  assert.equal(usedConv.size, 12);
+  assert.ok(convPairs.size >= 4, `expected diverse conversion pairs, got ${[...convPairs].join(', ')}`);
+
+  // 2. elapsed_timeline
+  const usedTl = new Set();
+  for (let i = 0; i < 12; i++) {
+    const p = api.generateTimeProblem('elapsed_timeline', { rng: detRng, usedKeys: usedTl, index: i });
+    assert.equal(p.topic, 'elapsed_timeline');
+    const check = api.calcElapsedMinutes(p.startTime, p.endTime);
+    assert.equal(p.elapsed.totalMinutes, check.totalMinutes);
+    assert.equal(p.elapsed.text, check.text);
+    assert.ok(Array.isArray(p.hops) && p.hops.length >= 2 && p.hops.length <= 3);
+    const hopSum = p.hops.reduce((sum, h) => sum + h.deltaMin, 0);
+    assert.equal(hopSum, check.totalMinutes);
+  }
+  assert.equal(usedTl.size, 12);
+
+  // 3. schedule
+  const usedSched = new Set();
+  for (let i = 0; i < 12; i++) {
+    const p = api.generateTimeProblem('schedule', { rng: detRng, usedKeys: usedSched, index: i });
+    assert.equal(p.topic, 'schedule');
+    assert.equal(p.rows.length, 3, 'schedule card must have 3 compact rows');
+    const targetRow = p.rows[p.targetIndex];
+    assert.ok(targetRow, 'schedule target row must exist');
+    const check = api.calcElapsedMinutes(targetRow.start, targetRow.end);
+    assert.equal(p.elapsed.totalMinutes, check.totalMinutes);
+    assert.equal(p.answerText, check.text);
+  }
+  assert.equal(usedSched.size, 12);
+
+  // 4. word_time
+  const usedWord = new Set();
+  const wordSubtypes = new Set();
+  for (let i = 0; i < 12; i++) {
+    const p = api.generateTimeProblem('word_time', { rng: detRng, usedKeys: usedWord, index: i });
+    assert.equal(p.topic, 'word_time');
+    wordSubtypes.add(p.subType);
+    assert.ok(p.story && p.story.length >= 20);
+    assert.ok(p.stepGiven && p.stepCalc && p.answerText);
+    const check = api.calcElapsedMinutes(p.startTime, p.endTime);
+    assert.equal(p.elapsed.totalMinutes, check.totalMinutes);
+  }
+  assert.equal(usedWord.size, 12);
+  assert.deepEqual([...wordSubtypes].sort(), ['find_elapsed', 'find_end', 'find_start']);
+});
+
+test('TimeP4Worksheet renders SVG timelines, schedule tables, conversion & word scaffolds with strict zero-spoiler', () => {
+  const { elements, render } = loadTimeP4WorksheetContext();
+
+  // 1. elapsed_timeline
+  elements.get('selTopic').value = 'elapsed_timeline';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlTl = elements.get('pages').innerHTML;
+  const tlSvgs = htmlTl.match(/<svg\b[^>]*class="[^"]*tm-timeline-svg[^"]*"/g) || [];
+  assert.equal(tlSvgs.length, 6, 'expected 6 inline SVG timelines for 6 elapsed_timeline questions');
+  assert.match(htmlTl, /class="[^"]*tm-tl-arc[^"]*"/);
+  const visibleTlText = stripHiddenTimeAnswers(htmlTl).replace(/<[^>]+>/g, ' ');
+  assert.equal(/\+\d+\s*(?:นาที|ชม\.)/.test(visibleTlText), false, `elapsed_timeline leaked jump delta outside .tm-ans: ${visibleTlText.match(/\+\d+\s*(?:นาที|ชม\.)/)}`);
+
+  // 2. convert
+  elements.get('selTopic').value = 'convert';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlConv = elements.get('pages').innerHTML;
+  assert.equal((htmlConv.match(/class="[^"]*tm-conv-hint[^"]*"/g) || []).length, 6);
+  assert.equal((htmlConv.match(/class="[^"]*tm-conv-step[^"]*"/g) || []).length, 6);
+
+  // 3. schedule
+  elements.get('selTopic').value = 'schedule';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlSched = elements.get('pages').innerHTML;
+  assert.equal((htmlSched.match(/<table\b[^>]*class="[^"]*tm-sched-table[^"]*"/g) || []).length, 6);
+  assert.equal((htmlSched.match(/<tbody>[\s\S]*?<\/tbody>/g) || []).every((tb) => (tb.match(/<tr\b/g) || []).length === 3), true, 'every schedule table must have 3 rows');
+
+  // 4. word_time
+  elements.get('selTopic').value = 'word_time';
+  elements.get('selCount').value = '6';
+  render();
+  const htmlWord = elements.get('pages').innerHTML;
+  assert.equal((htmlWord.match(/class="[^"]*tm-word-steps[^"]*"/g) || []).length, 6);
+  assert.equal((htmlWord.match(/class="[^"]*tm-step-row[^"]*"/g) || []).length, 18, 'expected 3 step rows per word_time card (6 x 3 = 18)');
 });
