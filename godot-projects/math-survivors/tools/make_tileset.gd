@@ -12,24 +12,24 @@ func _initialize() -> void:
 	img.fill(Color("#0f172a"))
 
 	# Row 0: Arcane Temple
-	_paint_floor(img, 0, 0, Color("#111936"), Color("#18244b"), Color("#38bdf8"), false)
-	_paint_floor(img, 1, 0, Color("#0d142c"), Color("#141f42"), Color("#38bdf8"), false)
-	_paint_floor(img, 2, 0, Color("#131d3d"), Color("#1d2c59"), Color("#38bdf8"), true)
+	_paint_floor(img, 0, 0, Color("#111936"), Color("#18244b"), false)
+	_paint_floor(img, 1, 0, Color("#0d142c"), Color("#141f42"), false)
+	_paint_floor(img, 2, 0, Color("#152042"), Color("#1c2a54"), true)
 	_paint_cracked(img, 3, 0, Color("#111936"), Color("#18244b"), Color("#070b1a"))
 	_paint_wall(img, 4, 0, Color("#31102f"), Color("#f43f5e"), Color("#881337"))
 
 	# Row 1: Crystal Forest
-	_paint_floor(img, 0, 1, Color("#0b2924"), Color("#113e36"), Color("#2dd4bf"), false)
-	_paint_floor(img, 1, 1, Color("#08221e"), Color("#0f352e"), Color("#2dd4bf"), false)
-	_paint_floor(img, 2, 1, Color("#0d332d"), Color("#154a41"), Color("#5eead4"), true)
+	_paint_floor(img, 0, 1, Color("#0b2924"), Color("#113e36"), false)
+	_paint_floor(img, 1, 1, Color("#08221e"), Color("#0f352e"), false)
+	_paint_floor(img, 2, 1, Color("#0e332d"), Color("#14453d"), true)
 	_paint_speed_pad(img, 3, 1)
 	_paint_wall(img, 4, 1, Color("#115e59"), Color("#2dd4bf"), Color("#0f766e"))
 
 	# Row 2: Lava Citadel
-	_paint_floor(img, 0, 2, Color("#241118"), Color("#381924"), Color("#fb923c"), false)
-	_paint_floor(img, 1, 2, Color("#1c0d13"), Color("#2e151e"), Color("#fb923c"), false)
-	_paint_floor(img, 2, 2, Color("#2c141d"), Color("#421d2a"), Color("#f97316"), true)
-	_paint_cracked(img, 3, 2, Color("#241118"), Color("#381924"), Color("#f97316"))
+	_paint_floor(img, 0, 2, Color("#241118"), Color("#381924"), false)
+	_paint_floor(img, 1, 2, Color("#1c0d13"), Color("#2e151e"), false)
+	_paint_floor(img, 2, 2, Color("#2a141d"), Color("#3d1c29"), true)
+	_paint_cracked(img, 3, 2, Color("#241118"), Color("#381924"), Color("#4a1b1b"))
 	_paint_wall(img, 4, 2, Color("#450a0a"), Color("#fb923c"), Color("#991b1b"))
 
 	var atlas_path := "res://tiles/arena_atlas.png"
@@ -64,7 +64,7 @@ func _initialize() -> void:
 	print("Saved multi-biome arena_tileset.tres: ", error_string(err_res))
 	quit(0 if err_res == OK else 1)
 
-func _paint_floor(img: Image, cx: int, cy: int, base: Color, bevel: Color, accent: Color, rune: bool) -> void:
+func _paint_floor(img: Image, cx: int, cy: int, base: Color, bevel: Color, slab_inset: bool) -> void:
 	var ox: int = cx * TILE_PX
 	var oy: int = cy * TILE_PX
 	for y: int in range(TILE_PX):
@@ -74,27 +74,19 @@ func _paint_floor(img: Image, cx: int, cy: int, base: Color, bevel: Color, accen
 				col = bevel
 			elif x == TILE_PX - 1 or y == TILE_PX - 1:
 				col = base.darkened(0.25)
-			elif ((x + y) % 7 == 0) and (x % 3 == 0):
-				col = base.lightened(0.09)
+			elif slab_inset and (x == 3 or x == TILE_PX - 4 or y == 3 or y == TILE_PX - 4) and x >= 3 and x <= TILE_PX - 4 and y >= 3 and y <= TILE_PX - 4:
+				col = base.darkened(0.14)
 			img.set_pixel(ox + x, oy + y, col)
-	if rune:
-		for k: int in range(6, 18):
-			img.set_pixel(ox + k, oy + 6, accent)
-			img.set_pixel(ox + k, oy + 17, accent)
-			img.set_pixel(ox + 6, oy + k, accent)
-			img.set_pixel(ox + 17, oy + k, accent)
-		img.set_pixel(ox + 11, oy + 11, Color("#fde047"))
-		img.set_pixel(ox + 12, oy + 12, Color("#fde047"))
 
 func _paint_cracked(img: Image, cx: int, cy: int, base: Color, bevel: Color, crack_col: Color) -> void:
-	_paint_floor(img, cx, cy, base, bevel, crack_col, false)
+	_paint_floor(img, cx, cy, base, bevel, false)
 	var ox: int = cx * TILE_PX
 	var oy: int = cy * TILE_PX
 	for p: Vector2i in [Vector2i(5, 6), Vector2i(6, 7), Vector2i(7, 8), Vector2i(8, 8), Vector2i(9, 9), Vector2i(10, 10), Vector2i(10, 11), Vector2i(11, 12), Vector2i(14, 15), Vector2i(15, 16)]:
 		img.set_pixel(ox + p.x, oy + p.y, crack_col)
 
 func _paint_speed_pad(img: Image, cx: int, cy: int) -> void:
-	_paint_floor(img, cx, cy, Color("#0d332d"), Color("#154a41"), Color("#38bdf8"), false)
+	_paint_floor(img, cx, cy, Color("#0d332d"), Color("#154a41"), false)
 	var ox: int = cx * TILE_PX
 	var oy: int = cy * TILE_PX
 	for y: int in range(4, 20):

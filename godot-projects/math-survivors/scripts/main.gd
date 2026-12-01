@@ -1076,10 +1076,9 @@ func _spawn_burst(at: Vector2, col: Color, amt: int) -> void:
 	p.z_index = 10
 	world_root.add_child(p)
 	p.emitting = true
-	get_tree().create_timer(0.55).timeout.connect(func() -> void:
-		if is_instance_valid(p):
-			p.queue_free()
-	)
+	var ptw: Tween = p.create_tween()
+	ptw.tween_interval(0.55)
+	ptw.tween_callback(p.queue_free)
 
 func _spawn_ring(at: Vector2, max_rad: float, col: Color) -> void:
 	var poly := Polygon2D.new()
