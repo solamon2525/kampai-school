@@ -354,6 +354,8 @@ func _physics_process(delta: float) -> void:
 		velocity = input_vec * GameState.get_move_speed(player_idx)
 
 	move_and_slide()
+	if get_slide_collision_count() > 0 and velocity.length_squared() > 16.0:
+		AudioSynth.play_sfx("wall_bump", 0.08)
 	global_position.x = clampf(global_position.x, 42.0, GameState.ARENA_PX - 42.0)
 	global_position.y = clampf(global_position.y, 42.0, GameState.ARENA_PX - 42.0)
 

@@ -74,14 +74,19 @@ func test_shaders_compile() -> bool:
 
 func test_audio_buses_and_volumes() -> bool:
 	var synth: Node = root.get_node("AudioSynth")
-	_check(AudioServer.get_bus_index("Master") >= 0, "Master bus exists")
-	_check(AudioServer.get_bus_index("Music") >= 0, "Music bus exists")
-	_check(AudioServer.get_bus_index("SFX") >= 0, "SFX bus exists")
+	for bname: String in ["Master", "MusicDuck", "Music", "SFX", "UI"]:
+		_check(AudioServer.get_bus_index(bname) >= 0, "%s bus exists" % bname)
 	synth.set("bgm_volume", 0.5)
 	synth.set("sfx_volume", 0.0)
 	_check(AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "SFX muted cleanly at 0.0 linear")
 	synth.set("sfx_volume", 1.0)
 	_check(not AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "SFX unmuted at 1.0 linear")
+	for theme: String in ["arena", "forest", "lava", "boss"]:
+		synth.call("start_bgm", theme, 0.0)
+		_check(synth.get("_streams").has("bgm_" + theme), "4-channel BGM built for theme: " + theme)
+	synth.call("stop_bgm", 0.0)
+	for sfx_key: String in ["wall_bump", "shield_block", "orb_clang", "enemy_hit", "enemy_die", "speed_pad", "lava_warn", "lava_boom", "nova", "boomerang", "tesla", "time_slow", "revive", "victory", "gameover"]:
+		_check(synth.get("_streams").has(sfx_key), "SFX stream built: " + sfx_key)
 	return true
 
 func test_7_class_balance_and_defense() -> bool:

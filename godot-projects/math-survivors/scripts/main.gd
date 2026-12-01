@@ -294,8 +294,10 @@ func _on_external_start(seed_val: int, mode_name: String, map_id: String, p1_her
 
 func _on_external_draft(player_idx: int, card_idx: int) -> void:
 	var all_done: bool = GameState.pick_draft(player_idx, card_idx)
+	AudioSynth.play_sfx("draft_pick")
 	_sync_all_pi_orbs()
 	if all_done:
+		AudioSynth.set_music_duck(false)
 		get_tree().paused = false
 		for h: MathHero in _heroes:
 			if is_instance_valid(h):
@@ -303,6 +305,7 @@ func _on_external_draft(player_idx: int, card_idx: int) -> void:
 
 func _on_external_chest_answered(answer_val: int) -> void:
 	var res: Dictionary = GameState.resolve_boss_chest(answer_val)
+	AudioSynth.set_music_duck(false)
 	get_tree().paused = false
 	for h: MathHero in _heroes:
 		if is_instance_valid(h):
@@ -311,6 +314,7 @@ func _on_external_chest_answered(answer_val: int) -> void:
 	var rewards: Array = res.get("rewards", [])
 	var r_txt: String = ", ".join(rewards) if not rewards.is_empty() else "โบนัสพิเศษ"
 	if bool(res.get("correct", false)):
+		AudioSynth.duck_pulse(-6.0, 0.45)
 		AudioSynth.play_sfx("chest")
 		GameState.toast_requested.emit("🎁 เปิดหีบสำเร็จ! ได้รับ " + r_txt + " (+300)", "good", str(res.get("answer", "")))
 	else:
@@ -324,10 +328,13 @@ func _on_external_dash(player_idx: int) -> void:
 
 func _on_external_pause(paused: bool) -> void:
 	if not GameState.is_levelup and not GameState.is_chest_open:
+		AudioSynth.set_music_duck(paused)
+		AudioSynth.play_sfx("ui_click")
 		get_tree().paused = paused
 
 func _start_round(seed_val: int, mode_name: String, map_id: String, p1_hero: String, p2_hero: String) -> void:
 	get_tree().paused = false
+	AudioSynth.set_music_duck(false)
 	Engine.time_scale = 1.0
 	_clear_dynamic_world()
 	GameState.start_new_round(seed_val, mode_name, map_id, p1_hero, p2_hero)
@@ -461,7 +468,8 @@ func _process(delta: float) -> void:
 		_update_coop_revive(delta)
 
 	if GameState.elapsed >= GameState.run_duration:
-		AudioSynth.stop_bgm()
+		AudioSynth.stop_bgm(0.4)
+		AudioSynth.play_sfx("victory", 0.0)
 		if GameState.mode == "coop_rival" and GameState.players.size() >= 2:
 			var s1: int = int(GameState.players[0]["score"])
 			var s2: int = int(GameState.players[1]["score"])
@@ -482,6 +490,7 @@ func _process(delta: float) -> void:
 				var td: TileData = floor_layer.get_cell_tile_data(cell)
 				if td != null and bool(td.get_custom_data("speed_boost")):
 					GameState.players[i]["speed_boost_timer"] = 2.2
+					AudioSynth.play_sfx("speed_pad")
 					_spawn_burst(h.global_position, Color("#22d3ee"), 8)
 					_spawn_popup(h.global_position + Vector2(0, -18), "💨 SPEED +45%!", Color("#22d3ee"))
 
@@ -575,12 +584,13 @@ func _revive_player(idx: int) -> void:
 		_heroes[idx].invuln_timer = 2.0
 		_spawn_ring(_heroes[idx].global_position, 72.0, Color("#4ade80"))
 		_spawn_popup(_heroes[idx].global_position + Vector2(0, -24), "💚 ชุบชีวิต P%d!" % [idx + 1], Color("#4ade80"))
-	AudioSynth.play_sfx("math_ok")
+	AudioSynth.play_sfx("revive", 0.02)
 	GameState.toast_requested.emit("💚 ชุบชีวิต P%d กลับมาลุยต่อ (50%% HP)!" % [idx + 1], "good", "")
 
 func _on_hero_dashed(player_idx: int, from_pos: Vector2) -> void:
 	var p: Dictionary = GameState.get_player(player_idx)
 	if str(p["hero_id"]) == "chronomancer":
+		AudioSynth.play_sfx("time_slow")
 		_spawn_ring(from_pos, 135.0, Color("#818cf8"))
 		for e: ArenaEnemy in _enemies:
 			if is_instance_valid(e) and e.alive and e.global_position.distance_to(from_pos) <= 135.0:
@@ -615,6 +625,7 @@ func _sync_boss_and_minimap() -> void:
 	}
 
 func _trigger_telegraphed_hazard(at: Vector2, rad: float, warn_sec: float, dmg: float, label: String) -> void:
+	AudioSynth.play_sfx("lava_warn")
 	var warn := Polygon2D.new()
 	var pts := PackedVector2Array()
 	for k: int in range(20):
@@ -632,6 +643,7 @@ func _trigger_telegraphed_hazard(at: Vector2, rad: float, warn_sec: float, dmg: 
 			warn.queue_free()
 		if not GameState.is_active or GameState.is_ended:
 			return
+		AudioSynth.play_sfx("lava_boom")
 		_spawn_ring(at, rad, Color("#f97316"))
 		_spawn_burst(at, Color("#fb923c"), 10)
 		for h: MathHero in _heroes:
@@ -706,7 +718,9 @@ func _on_enemy_defeated(en: ArenaEnemy, killer_idx: int) -> void:
 		if k_idx < _heroes.size() and is_instance_valid(_heroes[k_idx]):
 			_spawn_popup(_heroes[k_idx].global_position + Vector2(0, -18), "+2 HP 🩸", Color("#fb7185"))
 
-	AudioSynth.play_sfx("hit")
+	AudioSynth.play_sfx("boss_die" if en.is_boss else "enemy_die")
+	if en.is_boss:
+		AudioSynth.duck_pulse(-6.5, 0.5)
 	_spawn_burst(en.global_position, en.burst_color, 18 if en.is_boss else 7)
 
 	var gems_n: int = 7 if en.is_boss else 1
@@ -733,6 +747,7 @@ func _on_enemy_defeated(en: ArenaEnemy, killer_idx: int) -> void:
 
 func _on_boss_chest_opened(_chest: BossChest, opener_idx: int) -> void:
 	_active_chest = null
+	AudioSynth.set_music_duck(true)
 	AudioSynth.play_sfx("chest")
 	for h: MathHero in _heroes:
 		if is_instance_valid(h):
@@ -743,7 +758,8 @@ func _on_boss_chest_opened(_chest: BossChest, opener_idx: int) -> void:
 func _on_gem_collected(amt: int, collector_idx: int) -> void:
 	AudioSynth.play_gem(GameState.team_streak)
 	if GameState.add_xp(collector_idx, amt):
-		AudioSynth.play_sfx("levelup")
+		AudioSynth.set_music_duck(true)
+		AudioSynth.play_sfx("levelup", 0.02)
 		for h: MathHero in _heroes:
 			if is_instance_valid(h):
 				h.controls_locked = true
@@ -760,7 +776,7 @@ func _on_hero_hurt(player_idx: int, source_name: String, raw_dmg: float) -> void
 			for e: ArenaEnemy in _enemies:
 				if is_instance_valid(e) and e.alive and e.global_position.distance_to(h.global_position) < 68.0:
 					e.global_position += (e.global_position - h.global_position).normalized() * 34.0
-		AudioSynth.play_sfx("dash")
+		AudioSynth.play_sfx("shield_block")
 		return
 	if actual <= 0.0:
 		return
@@ -791,13 +807,16 @@ func _handle_player_hp_check(player_idx: int, cause: String) -> void:
 			if not bool(pl["downed"]):
 				any_alive = true
 		if any_alive:
+			AudioSynth.play_sfx("player_down")
 			GameState.toast_requested.emit("🆘 P%d ล้มลง! เดินเข้าวงเขียวเพื่อชุบ หรือเก็บลูกแก้วคำตอบถูก!" % [player_idx + 1], "bad", "")
 			GameState.hud_updated.emit()
 			return
-		AudioSynth.stop_bgm()
+		AudioSynth.stop_bgm(0.35)
+		AudioSynth.play_sfx("gameover", 0.0)
 		GameState.finish_round(false, "ทีมล้มลงทั้งคู่ (" + cause + ")")
 		return
-	AudioSynth.stop_bgm()
+	AudioSynth.stop_bgm(0.35)
+	AudioSynth.play_sfx("gameover", 0.0)
 	GameState.finish_round(false, cause)
 
 func _is_blocked_cell(world_pos: Vector2) -> bool:
@@ -885,7 +904,8 @@ func _on_math_orb_picked(orb: MathOrb, picker_idx: int) -> void:
 
 		_trauma = minf(1.0, _trauma + 0.45)
 		_hit_stop(0.06, 0.08)
-		AudioSynth.play_sfx("math_ok")
+		AudioSynth.duck_pulse(-6.5, 0.45)
+		AudioSynth.play_sfx("fever" if GameState.team_streak == 3 else "math_ok", 0.02)
 		var fever_tag: String = " 🔥 FEVER!" if float(p["fever_timer"]) > 0.0 else ""
 		GameState.toast_requested.emit("✅ %sตอบถูก! %s (+%d & ฮีล +%d HP)%s" % [tag, str(q["explain"]), bonus, int(heal_amt), fever_tag], "good", str(q["answer"]))
 
@@ -984,7 +1004,7 @@ func _update_weapons_for(idx: int, hero: MathHero, delta: float) -> void:
 						"kind": "bolt", "owner": idx, "node": sp, "vel": Vector2.RIGHT.rotated(ang) * (410.0 if evo else 340.0),
 						"dmg": dmg, "pierce": 4 if evo else (2 if w_lv >= 4 else 1), "hit": [], "life": 1.3, "evo": evo
 					})
-				AudioSynth.play_sfx("shoot")
+				AudioSynth.play_sfx("wand")
 				cd_map["wand"] = (0.34 if evo else (0.50 if w_lv >= 3 else 0.64)) * cd_mult
 			else:
 				cd_map["wand"] = 0.14
@@ -1007,6 +1027,7 @@ func _update_weapons_for(idx: int, hero: MathHero, delta: float) -> void:
 				if is_instance_valid(e) and e.alive and e.orb_cd <= 0.0:
 					if e.global_position.distance_to(sp2.position) < e.hit_radius + (13.0 if evo2 else 10.0):
 						e.orb_cd = 0.28 if evo2 else 0.36
+						AudioSynth.play_sfx("orb_clang")
 						_spawn_popup(e.global_position, str(int(dmg2)), Color("#fb923c") if evo2 else Color("#fde047"))
 						e.take_damage(dmg2, idx)
 						if evo2:
@@ -1089,7 +1110,7 @@ func _update_weapons_for(idx: int, hero: MathHero, delta: float) -> void:
 					"kind": "boomerang", "owner": idx, "node": sp4, "dir": Vector2.RIGHT.rotated(ang4),
 					"speed": 310.0 if evo4 else (250.0 + float(b_lv) * 20.0), "age": 0.0, "max_age": 1.6, "dmg": dmg4, "cd_map": {}, "evo": evo4
 				})
-			AudioSynth.play_sfx("shoot")
+			AudioSynth.play_sfx("boomerang")
 			cd_map["boomerang"] = (1.55 if evo4 else 2.0) * cd_mult
 
 	# 5. Nova Burst / Omega Nova
@@ -1100,6 +1121,7 @@ func _update_weapons_for(idx: int, hero: MathHero, delta: float) -> void:
 			var evo5: bool = n_lv >= 6
 			var rad: float = (230.0 if evo5 else (95.0 + float(n_lv) * 20.0)) * area_mult
 			var dmg5: float = (95.0 if evo5 else (24.0 + float(n_lv) * 12.0)) * GameState.get_damage_mult(idx, "nova")
+			AudioSynth.play_sfx("nova")
 			_spawn_ring(hero.global_position, rad, Color("#f43f5e") if evo5 else Color("#fb923c"))
 			if evo5:
 				_spawn_ring(hero.global_position, rad * 0.65, Color("#fde047"))
@@ -1142,6 +1164,7 @@ func _update_turrets(delta: float) -> void:
 				var ltw: Tween = line.create_tween()
 				ltw.tween_property(line, "modulate:a", 0.0, 0.18)
 				ltw.chain().tween_callback(line.queue_free)
+				AudioSynth.play_sfx("tesla")
 				_spawn_popup(target.global_position, str(int(t["dmg"])), Color("#38bdf8"))
 				target.take_damage(float(t["dmg"]), int(t["owner"]))
 			else:
@@ -1166,6 +1189,7 @@ func _update_projectiles(delta: float) -> void:
 				if is_instance_valid(e) and e.alive and not hit_arr.has(e):
 					if e.global_position.distance_to(sp.position) < e.hit_radius + 8.0:
 						hit_arr.append(e)
+						AudioSynth.play_sfx("enemy_hit")
 						_spawn_popup(e.global_position, str(int(p["dmg"])), Color("#f472b6") if bool(p.get("evo", false)) else Color("#38bdf8"))
 						e.take_damage(float(p["dmg"]), owner_idx)
 						if bool(p.get("evo", false)):
@@ -1189,6 +1213,7 @@ func _update_projectiles(delta: float) -> void:
 					var prev_t: float = float(cd_map.get(eid, -1.0))
 					if float(p["age"]) - prev_t > 0.35 and e.global_position.distance_to(sp.position) < e.hit_radius + 14.0:
 						cd_map[eid] = float(p["age"])
+						AudioSynth.play_sfx("enemy_hit")
 						_spawn_popup(e.global_position, str(int(p["dmg"])), Color("#22d3ee") if bool(p.get("evo", false)) else Color("#c084fc"))
 						if bool(p.get("evo", false)):
 							e.apply_slow(2.0)
