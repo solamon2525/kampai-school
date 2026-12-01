@@ -28,6 +28,7 @@ var is_boss: bool = false
 var alive: bool = true
 var orb_cd: float = 0.0
 var slow_timer: float = 0.0
+var slow_mult: float = 0.55
 var last_hit_by: int = 0
 var target_heroes: Array[MathHero] = []
 
@@ -91,8 +92,9 @@ func _ready() -> void:
 		_hp_fill.size = Vector2(46, 3)
 		add_child(_hp_fill)
 
-func apply_slow(sec: float) -> void:
+func apply_slow(sec: float, mult: float = 0.52) -> void:
 	slow_timer = maxf(slow_timer, sec)
+	slow_mult = minf(slow_mult, mult) if slow_timer > 0.0 else mult
 
 func _nearest_living_hero() -> MathHero:
 	var best: MathHero = null
@@ -129,7 +131,9 @@ func _physics_process(delta: float) -> void:
 
 	var dir: Vector2 = target_hero.global_position - global_position
 	var dist: float = dir.length()
-	var eff_spd: float = move_speed * (0.52 if slow_timer > 0.0 else 1.0)
+	var eff_spd: float = move_speed * (slow_mult if slow_timer > 0.0 else 1.0)
+	if slow_timer <= 0.0:
+		slow_mult = 0.55
 	if dist > 1.0:
 		var v: Vector2 = (dir / dist) * eff_spd
 		velocity = v

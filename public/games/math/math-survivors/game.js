@@ -275,7 +275,7 @@
   window.backToMenu = function () {
     gameActive = false; pauseOpen = false; levelUpOpen = false; chestOpen = false;
     window.KAMPAI_BRIDGE_IN.paused = true;
-    ['gameover-screen', 'pause-modal', 'levelup-modal', 'chest-modal', 'boss-bar', 'math-banner', 'fever-badge', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud'].forEach(function (id) {
+    ['gameover-screen', 'pause-modal', 'levelup-modal', 'chest-modal', 'boss-bar', 'math-banner', 'fever-badge', 'buff-bar', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud'].forEach(function (id) {
       if ($(id)) $(id).classList.add('hidden');
     });
     $('blocker').classList.remove('hidden');
@@ -373,6 +373,8 @@
       wrong: Number(d.wrong) || 0,
       level: Number(d.level) || 1,
       kills: Number(d.kills) || 0,
+      itemsCollected: Number(d.itemsCollected) || 0,
+      masteryLv: Number(d.masteryLv) || 1,
       actIndex: Number(d.actIndex) || 0,
       bestStreak: Number(d.bestStreak) || 0,
       bossKills: Number(d.bossKills) || 0,
@@ -443,6 +445,15 @@
 
     if ($('fever-badge')) $('fever-badge').classList.toggle('hidden', !(Number(d.feverSec) > 0.1));
 
+    const buffBar = $('buff-bar');
+    if (buffBar) {
+      const chips = [];
+      if (Number(d.furySec) > 0.1) chips.push('<span class="buff-chip buff-fury">⚡ FURY ' + Math.ceil(Number(d.furySec)) + 'วิ</span>');
+      if (Number(d.aegisSec) > 0.1) chips.push('<span class="buff-chip buff-aegis">🛡️ AEGIS ' + Math.ceil(Number(d.aegisSec)) + 'วิ</span>');
+      buffBar.innerHTML = chips.join('');
+      buffBar.classList.toggle('hidden', !chips.length || !gameActive);
+    }
+
     const dashRatio = typeof d.dashRatio === 'number' ? d.dashRatio : 1;
     if ($('dash-fill')) $('dash-fill').style.width = Math.round(dashRatio * 100) + '%';
     if ($('dash-btn')) $('dash-btn').classList.toggle('ready', dashRatio >= 0.99);
@@ -452,17 +463,20 @@
     const dock = $('weapon-dock');
     if (dock) {
       dock.innerHTML = lastSnapshot.weapons.map(function (w) {
-        return '<div class="w-badge' + (w.evo ? ' evo' : '') + '">' + w.icon + ' <span>' + w.name + '</span> <b>' + (w.lv === 'MAX' ? 'MAX' : 'Lv.' + w.lv) + '</b></div>';
+        const cls = 'w-badge' + (w.mastery ? ' mastery' : (w.evo ? ' evo' : ''));
+        const lvTxt = w.lv === 'MAX' ? 'MAX' : (typeof w.lv === 'string' ? w.lv : 'Lv.' + w.lv);
+        return '<div class="' + cls + '">' + w.icon + ' <span>' + w.name + '</span> <b>' + lvTxt + '</b></div>';
       }).join('');
     }
   }
 
   function renderDraftCardsHtml(opts, playerIdx) {
     return opts.map(function (opt, i) {
-      const tag = opt.isEvo ? '🌟 EVOLUTION' : (opt.isNew ? 'ใหม่!' : 'Lv.' + opt.nextLv);
+      const tag = opt.isMastery ? ('🌟 มาสเตอรี่ Lv.' + opt.nextLv) : (opt.isEvo ? '🌟 EVOLUTION' : (opt.isNew ? 'ใหม่!' : 'Lv.' + opt.nextLv));
       const syn = opt.synergy ? '<div class="lu-card-syn">' + opt.synergy + '</div>' : '';
       const keyLbl = playerIdx === 1 ? ['J', 'K', 'L'][i] : String(i + 1);
-      return '<button type="button" class="lu-card' + (opt.isEvo ? ' evo-card' : '') + '" data-kampai-action="pick-' + playerIdx + '-' + i + '" onclick="window.__pickDraft(' + playerIdx + ',' + i + ')">' +
+      const cls = 'lu-card' + (opt.isMastery ? ' mastery-card' : (opt.isEvo ? ' evo-card' : ''));
+      return '<button type="button" class="' + cls + '" data-kampai-action="pick-' + playerIdx + '-' + i + '" onclick="window.__pickDraft(' + playerIdx + ',' + i + ')">' +
         '<div class="lu-card-icon">' + opt.icon + '</div>' +
         '<div>' +
           '<div class="lu-card-tag">[' + keyLbl + '] ' + tag + '</div>' +
@@ -794,7 +808,7 @@
     if (!gameActive && !fromVersus) return;
     gameActive = false; levelUpOpen = false; chestOpen = false; pauseOpen = false;
     window.KAMPAI_BRIDGE_IN.paused = true;
-    ['levelup-modal', 'chest-modal', 'pause-modal', 'boss-bar', 'math-banner', 'fever-badge', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud'].forEach(function (id) {
+    ['levelup-modal', 'chest-modal', 'pause-modal', 'boss-bar', 'math-banner', 'fever-badge', 'buff-bar', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud'].forEach(function (id) {
       if ($(id)) $(id).classList.add('hidden');
     });
     resetJoysticks();
@@ -836,7 +850,7 @@
       $('final-score').textContent = displayScore.toLocaleString();
     }
     $('go-stars').textContent = '☆☆☆'.split('').map(function (_s, i) { return i < stars ? '★' : '☆'; }).join('');
-    $('go-summary').textContent = 'กำจัด ' + lastSnapshot.kills + ' ตัว · ตอบลูกแก้วถูก ' + lastSnapshot.correct + ' ข้อ · พลาด ' + lastSnapshot.wrong + ' ครั้ง · เลเวล ' + lastSnapshot.level + (lastSnapshot.evolutions ? ' · Evolution ' + lastSnapshot.evolutions : '');
+    $('go-summary').textContent = 'กำจัด ' + lastSnapshot.kills + ' ตัว · เก็บไอเทม ' + (lastSnapshot.itemsCollected || 0) + ' ชิ้น · มาสเตอรี่ Lv.' + (lastSnapshot.masteryLv || 1) + ' · ตอบถูก ' + lastSnapshot.correct + ' ข้อ · เลเวล ' + lastSnapshot.level;
     $('go-meta').innerHTML =
       '<div>🌱 <b>Seed:</b> #' + lastSnapshot.seed + ' · <b>แมพ:</b> ' + selectedMap + ' · <b>องก์ที่ถึง:</b> ' + (lastSnapshot.actIndex + 1) + '/3 · <b>ผลลัพธ์:</b> ' + (causeText || 'สิ้นสุดรอบ') + '</div>' +
       (newlyUnlockedClasses > 0 ? '<div>🎉 <b>ปลดล็อกอาชีพใหม่ +' + newlyUnlockedClasses + ' อาชีพ!</b></div>' : '') +

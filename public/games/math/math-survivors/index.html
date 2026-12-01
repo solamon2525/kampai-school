@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Math Survivors v3.0 (Godot 4.4) — 7 อาชีพสมดุล · 1P &amp; 2P โคออฟ/แข่งกัน</title>
+<title>Math Survivors v4.0 (Godot 4.4) — 7 ท่าเฉพาะอาชีพ · มาสเตอรี่แยกสาย · ไอเทมดรอป</title>
 <link rel="stylesheet" href="style.css">
 <style>
 button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
@@ -69,8 +69,9 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
   <span class="mb-hint" id="mb-hint">ชนลูกแก้วคำตอบ!</span>
 </div>
 
-<!-- Streak Fever Indicator -->
+<!-- Streak Fever + Field Buff Indicators -->
 <div id="fever-badge" class="hidden" aria-live="polite">🔥 FEVER! ยิงไว +25% · ดูดเพชรทั้งจอ</div>
+<div id="buff-bar" class="hidden" aria-live="polite"></div>
 
 <!-- Compact Minimap Radar -->
 <div id="minimap-box" class="hidden" aria-hidden="true">
@@ -95,7 +96,7 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
   <div class="menu-panel">
     <div class="menu-header-row">
       <div>
-        <div class="menu-badge">⚔️ GODOT 4.4 ROGUELITE v3.0 · 7 อาชีพสมดุล · ป.4→ป.6 อัตโนมัติ</div>
+        <div class="menu-badge">⚔️ GODOT 4.4 ROGUELITE v4.0 · 7 ท่าเฉพาะอาชีพ · Mastery · ไอเทมดรอป</div>
         <h1>✨ Math Survivors</h1>
       </div>
       <div id="my-stats">

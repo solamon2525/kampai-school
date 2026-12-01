@@ -5,6 +5,11 @@ const SAMPLE_RATE: int = 22050
 # Per-key minimum retrigger interval (ms) to prevent clipping/machine-gun stacking
 const SFX_THROTTLE_MS: Dictionary = {
 	"wand": 65,
+	"sword_slash": 95,
+	"greatsword": 115,
+	"bow_shot": 70,
+	"flask_break": 95,
+	"chrono_tick": 110,
 	"boomerang": 95,
 	"orb_clang": 75,
 	"enemy_hit": 55,
@@ -138,11 +143,11 @@ func play_sfx(key: String, pitch_var: float = 0.06) -> void:
 
 func _pick_channel(key: String) -> AudioStreamPlayer:
 	match key:
-		"wand", "shoot", "boomerang", "lightning", "tesla", "nova", "orb_clang":
+		"wand", "shoot", "sword_slash", "greatsword", "bow_shot", "flask_break", "chrono_tick", "boomerang", "lightning", "tesla", "nova", "orb_clang":
 			return _sfx_weapon
-		"gem", "speed_pad", "revive":
+		"gem", "speed_pad", "revive", "item_pickup":
 			return _sfx_pickup
-		"math_ok", "math_bad", "levelup", "chest", "fever", "victory", "gameover", "ui_click", "draft_pick":
+		"math_ok", "math_bad", "levelup", "chest", "fever", "victory", "gameover", "ui_click", "draft_pick", "mastery_up":
 			return _sfx_ui
 		_:
 			return _sfx_combat
@@ -177,7 +182,7 @@ func start_bgm(theme: String = "arena", fade_sec: float = 0.85) -> void:
 		_bgm_b.stop()
 		_bgm_a.stream = next_stream
 		_bgm_a.volume_db = -7.5
-		if bgm_enabled and bgm_volume > 0.001:
+		if bgm_enabled and bgm_volume > 0.001 and _bgm_a.is_inside_tree():
 			_bgm_a.play()
 		return
 
@@ -219,15 +224,27 @@ func _make_randomizer(streams: Array[AudioStream], pitch_st: float = 0.9, vol_db
 	return rnd
 
 func _build_all_sfx() -> void:
-	# Weapons
+	# Weapons (7 distinct class actions + secondary weapons)
 	var wand_a := _synth_layered_tone(920.0, 560.0, 0.065, "triangle", 0.28, 0.04)
 	var wand_b := _synth_layered_tone(1040.0, 620.0, 0.06, "sine", 0.26, 0.05)
 	_streams["wand"] = _make_randomizer([wand_a, wand_b], 1.1, 1.2)
 	_streams["shoot"] = _streams["wand"]
+	var sw_a := _synth_whoosh(760.0, 220.0, 0.11, 0.36, 0.38)
+	var sw_b := _synth_whoosh(860.0, 260.0, 0.10, 0.35, 0.34)
+	_streams["sword_slash"] = _make_randomizer([sw_a, sw_b], 1.0, 1.2)
+	_streams["greatsword"] = _synth_whoosh(420.0, 115.0, 0.17, 0.44, 0.42)
+	var bow_a := _synth_layered_tone(1180.0, 480.0, 0.055, "triangle", 0.30, 0.16)
+	var bow_b := _synth_layered_tone(1320.0, 540.0, 0.05, "triangle", 0.28, 0.14)
+	_streams["bow_shot"] = _make_randomizer([bow_a, bow_b], 1.1, 1.2)
+	_streams["flask_break"] = _synth_impact(880.0, 320.0, 0.11, 0.34, 0.55)
+	_streams["chrono_tick"] = _synth_bell(587.33, 1174.66, 0.14, 0.32)
 	_streams["boomerang"] = _synth_whoosh(460.0, 290.0, 0.13, 0.30, 0.22)
 	_streams["lightning"] = _synth_zap(1380.0, 240.0, 0.13, 0.34)
 	_streams["tesla"] = _synth_zap(1650.0, 520.0, 0.085, 0.24)
 	_streams["nova"] = _synth_boom(190.0, 42.0, 0.28, 0.44, 0.22)
+	_streams["item_pickup"] = _synth_notes([659.25, 880.0, 1174.66], 0.055, "sine", 0.42)
+	_streams["mastery_up"] = _synth_notes([523.25, 659.25, 783.99, 1046.50, 1567.98], 0.07, "triangle", 0.50)
+	_streams["bomb_blast"] = _synth_boom(170.0, 34.0, 0.38, 0.50, 0.45)
 
 	# Collisions & Combat Impacts (multi-take AudioStreamRandomizer kills machine-gun fatigue)
 	var hit_1 := _synth_impact(230.0, 88.0, 0.06, 0.30, 0.22)

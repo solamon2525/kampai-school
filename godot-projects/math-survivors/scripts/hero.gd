@@ -32,6 +32,8 @@ var _regen_acc: float = 0.0
 var _cd_bg: ColorRect
 var _cd_fill: ColorRect
 var _fever_ring: Polygon2D
+var _aegis_ring: Polygon2D
+var _fury_ring: Polygon2D
 var _player_ring: Polygon2D
 var _guard_ring: Polygon2D
 var _revive_ring: Polygon2D
@@ -58,6 +60,16 @@ func _ready() -> void:
 	_fever_ring.visible = false
 	_fever_ring.z_index = -1
 	add_child(_fever_ring)
+
+	_aegis_ring = _make_circle_poly(22.0, Color(0.13, 0.83, 0.93, 0.30))
+	_aegis_ring.visible = false
+	_aegis_ring.z_index = 2
+	add_child(_aegis_ring)
+
+	_fury_ring = _make_circle_poly(17.0, Color(0.98, 0.45, 0.09, 0.30))
+	_fury_ring.visible = false
+	_fury_ring.z_index = -1
+	add_child(_fury_ring)
 
 	_guard_ring = _make_circle_poly(16.0, Color(0.38, 0.82, 1.0, 0.24))
 	_guard_ring.visible = false
@@ -214,6 +226,15 @@ func trigger_hurt(dmg: float, source_name: String) -> void:
 	_play_squash(Vector2(1.26, 0.76))
 	hit_by_enemy.emit(player_idx, source_name, dmg)
 
+func get_facing_dir() -> Vector2:
+	return _last_move_dir if _last_move_dir.length_squared() > 0.01 else Vector2.RIGHT
+
+func play_attack_lunge(dir: Vector2) -> void:
+	if anim:
+		if absf(dir.x) > 0.15:
+			anim.flip_h = dir.x < 0.0
+	_play_squash(Vector2(1.18, 0.86))
+
 func _play_squash(target_scale: Vector2) -> void:
 	if anim == null:
 		return
@@ -279,6 +300,12 @@ func _physics_process(delta: float) -> void:
 		_fever_ring.visible = float(p["fever_timer"]) > 0.0 and is_alive_active()
 		if _fever_ring.visible:
 			_fever_ring.rotation += delta * 2.5
+	if _aegis_ring:
+		_aegis_ring.visible = float(p["aegis_timer"]) > 0.0 and is_alive_active()
+	if _fury_ring:
+		_fury_ring.visible = float(p["fury_timer"]) > 0.0 and is_alive_active()
+		if _fury_ring.visible:
+			_fury_ring.rotation -= delta * 3.5
 	if _guard_ring:
 		_guard_ring.visible = hero_id == "knight" and bool(p["guard_ready"]) and is_alive_active()
 

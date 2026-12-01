@@ -17,6 +17,7 @@ func _initialize() -> void:
 		"test_shaders_compile",
 		"test_audio_buses_and_volumes",
 		"test_7_class_balance_and_defense",
+		"test_7_class_actions_masteries_and_loot",
 		"test_coop_team_dual_draft_and_rival",
 		"test_evolutions_and_boss_chest"
 	]:
@@ -85,8 +86,44 @@ func test_audio_buses_and_volumes() -> bool:
 		synth.call("start_bgm", theme, 0.0)
 		_check(synth.get("_streams").has("bgm_" + theme), "4-channel BGM built for theme: " + theme)
 	synth.call("stop_bgm", 0.0)
-	for sfx_key: String in ["wall_bump", "shield_block", "orb_clang", "enemy_hit", "enemy_die", "speed_pad", "lava_warn", "lava_boom", "nova", "boomerang", "tesla", "time_slow", "revive", "victory", "gameover"]:
+	for sfx_key: String in ["wall_bump", "shield_block", "orb_clang", "enemy_hit", "enemy_die", "speed_pad", "lava_warn", "lava_boom", "nova", "boomerang", "tesla", "time_slow", "revive", "victory", "gameover", "sword_slash", "greatsword", "bow_shot", "flask_break", "chrono_tick", "item_pickup", "mastery_up", "bomb_blast"]:
 		_check(synth.get("_streams").has(sfx_key), "SFX stream built: " + sfx_key)
+	return true
+
+func test_7_class_actions_masteries_and_loot() -> bool:
+	var gs: Node = root.get_node("GameState")
+	var heroes: Dictionary = gs.get("HEROES")
+	var masteries: Dictionary = gs.get("CLASS_MASTERIES")
+	var seen_actions: Array = []
+	var seen_nodes: Array = []
+	for hid: String in heroes.keys():
+		var act_id: String = str(heroes[hid]["sig_action"])
+		_check(not seen_actions.has(act_id), "unique signature action for %s (%s)" % [hid, act_id])
+		seen_actions.append(act_id)
+		_check(masteries.has(hid), "mastery tree exists for " + hid)
+		var nodes: Array = masteries[hid]["nodes"]
+		_check(nodes.size() == 3, "3 exclusive mastery nodes for " + hid)
+		for nd: Dictionary in nodes:
+			var nid: String = str(nd["id"])
+			_check(not seen_nodes.has(nid), "mastery node %s exclusive to %s" % [nid, hid])
+			seen_nodes.append(nid)
+
+	# Verify class isolation in Level-Up draft + instant Mastery Shard upgrade + Aegis/Fury buffs
+	gs.call("start_new_round", 1337, "normal", "arcane_temple", "knight", "mage")
+	var knight_ids: Array = ["wide_arc", "parry_slash", "fortress_cd"]
+	_check(bool(gs.call("add_xp", 0, 100)), "level up opens draft")
+	var p0: Dictionary = gs.call("get_player", 0)
+	var first_card: Dictionary = (p0["draft_options"] as Array)[0]
+	_check(str(first_card["kind"]) == "mastery" and knight_ids.has(str(first_card["id"])), "knight draft slot 0 offers exclusive Knight Mastery card")
+
+	var shard_res: Dictionary = gs.call("grant_mastery_shard", 0)
+	_check(bool(shard_res["upgraded"]) and int(p0["mastery_lv"]) == 2, "mastery shard upgrades Class Mastery Lv.1 -> Lv.2 immediately")
+
+	var base_dmg: float = float(gs.call("get_damage_mult", 0, "signature"))
+	p0["fury_timer"] = 7.0
+	_check(float(gs.call("get_damage_mult", 0, "signature")) > base_dmg * 1.25, "fury_orb boosts signature damage +30%")
+	p0["aegis_timer"] = 4.0
+	_check(float(gs.call("apply_damage_to_player", 0, 50.0)) == -2.0, "aegis_orb blocks 100% damage")
 	return true
 
 func test_7_class_balance_and_defense() -> bool:
@@ -139,7 +176,7 @@ func test_evolutions_and_boss_chest() -> bool:
 	var gs: Node = root.get_node("GameState")
 	gs.call("start_new_round", 1337, "normal", "lava_citadel", "knight", "mage")
 	var p0: Dictionary = gs.call("get_player", 0)
-	_check(int(p0["weapons"].get("orbs", 0)) == 1, "knight hero starts with orbs Lv.1")
+	_check(str(p0["sig_action"]) == "sword_slash", "knight hero starts with unique sword_slash signature action")
 	p0["weapons"]["orbs"] = 5
 	p0["passives"]["vitality"] = 1
 	_check(bool(gs.call("can_evolve", 0, "orbs")), "orbs Lv.5 + vitality Lv.1 unlocks evolution")

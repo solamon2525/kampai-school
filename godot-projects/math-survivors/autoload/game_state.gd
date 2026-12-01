@@ -19,15 +19,75 @@ const MAPS: Dictionary = {
 	"lava_citadel": {"id": "lava_citadel", "name": "ปราสาทลาวาสมการ", "row": 2, "bgm": "lava", "score_mult": 1.25, "pillar": "lava_pillar"},
 }
 
-# 7 Balanced Classes — Every class totals EXACTLY 25 stat points (VIT+SPD+ATK+MAG+AGI = 25)
+# 7 Balanced Classes — Every class totals EXACTLY 25 stat points AND owns a unique signature action + exclusive Mastery tree
 const HEROES: Dictionary = {
-	"mage": {"id": "mage", "name": "จอมเวทดาวฤกษ์", "icon": "✨", "starter": true, "weapon": "wand", "vit": 4, "spd": 5, "atk": 3, "mag": 8, "agi": 5, "trait": "Arcane Echo: ระเบิดลูกแก้วกว้าง +30% + ดาวตกเสริม 2 นัด"},
-	"knight": {"id": "knight", "name": "อัศวินโล่พาย", "icon": "🛡️", "starter": true, "weapon": "orbs", "vit": 8, "spd": 4, "atk": 7, "mag": 2, "agi": 4, "trait": "Fortress Guard: เกราะบล็อกดาเมจ 1 ครั้งทุก 6 วิ"},
-	"ranger": {"id": "ranger", "name": "พรานความเร็ว", "icon": "🏹", "starter": true, "weapon": "boomerang", "vit": 3, "spd": 8, "atk": 6, "mag": 1, "agi": 7, "trait": "Wind Runner: Dash ไว 2 วิ + ยิงรัว +35% หลังพุ่ง"},
-	"inventor": {"id": "inventor", "name": "นักประดิษฐ์สายฟ้า", "icon": "⚡", "starter": false, "weapon": "lightning", "vit": 3, "spd": 6, "atk": 3, "mag": 7, "agi": 6, "trait": "Overcharge: ทุก 4 สายฟ้าวางเสาเทสลาช็อต 5 วิ"},
-	"alchemist": {"id": "alchemist", "name": "หมอยาพฤกษา", "icon": "💚", "starter": false, "weapon": "nova", "vit": 6, "spd": 5, "atk": 2, "mag": 7, "agi": 5, "trait": "Math Elixir: รีเจน +2 HP/5วิ · โคออฟฮีลเพื่อน +25 & ชุบไว x2"},
-	"berserker": {"id": "berserker", "name": "นักรบคลั่งสมการ", "icon": "⚔️", "starter": false, "weapon": "orbs", "vit": 6, "spd": 5, "atk": 9, "mag": 1, "agi": 4, "trait": "Blood Math: เลือดยิ่งต่ำยิ่งตีแรง (+55%) + ดูดเลือดทุก 15 ตัว"},
-	"chronomancer": {"id": "chronomancer", "name": "ปราชญ์กาลเวลา", "icon": "🌌", "starter": false, "weapon": "wand", "vit": 4, "spd": 5, "atk": 2, "mag": 8, "agi": 6, "trait": "Time Dilation: Dash หน่วงศัตรู -50% นาน 2.5 วิ + Fever นานขึ้น"},
+	"mage": {"id": "mage", "name": "จอมเวทดาวฤกษ์", "icon": "✨", "starter": true, "sig_action": "arcane_bolt", "sig_stat": "mag", "sig_name": "บอลเวทประกายดาว", "weapon": "wand", "vit": 4, "spd": 5, "atk": 3, "mag": 8, "agi": 5, "trait": "ร่ายบอลเวทติดตาม · Arcane Mastery: ดาวแตกกระจาย + ดาวตกเสริม"},
+	"knight": {"id": "knight", "name": "อัศวินโล่พาย", "icon": "🛡️", "starter": true, "sig_action": "sword_slash", "sig_stat": "atk", "sig_name": "ฟันดาบคลื่นแสง", "weapon": "orbs", "vit": 8, "spd": 4, "atk": 7, "mag": 2, "agi": 4, "trait": "ฟันดาบโค้งผลักศัตรู + โล่บล็อก · Vanguard Mastery: ดาบกว้าง 180° & ปัดกระสุนบอส"},
+	"ranger": {"id": "ranger", "name": "พรานความเร็ว", "icon": "🏹", "starter": true, "sig_action": "bow_volley", "sig_stat": "atk", "sig_name": "ยิงธนูพายุ", "weapon": "boomerang", "vit": 3, "spd": 8, "atk": 6, "mag": 1, "agi": 7, "trait": "ยิงลูกธนูเร็วเจาะทะลุ + Dash ไว 2 วิ · Marksman Mastery: ธนูแฝด & คริติคอล ×1.8"},
+	"inventor": {"id": "inventor", "name": "นักประดิษฐ์สายฟ้า", "icon": "⚡", "starter": false, "sig_action": "arc_cannon", "sig_stat": "mag", "sig_name": "ปืนอาร์คสายฟ้า", "weapon": "lightning", "vit": 3, "spd": 6, "atk": 3, "mag": 7, "agi": 6, "trait": "ยิงอาร์คสายฟ้า + เสาเทสลา · Tinker Mastery: เสาเทสลาคู่ & คลื่นช็อตวงกว้าง"},
+	"alchemist": {"id": "alchemist", "name": "หมอยาพฤกษา", "icon": "💚", "starter": false, "sig_action": "potion_flask", "sig_stat": "mag", "sig_name": "ปาขวดยาพฤกษา", "weapon": "nova", "vit": 6, "spd": 5, "atk": 2, "mag": 7, "agi": 5, "trait": "ปาขวดยาสร้างบ่อพิษ/ฮีลเพื่อน · Botany Mastery: ปา 3 ขวด + บ่อยากว้างฮีลทีม"},
+	"berserker": {"id": "berserker", "name": "นักรบคลั่งสมการ", "icon": "⚔️", "starter": false, "sig_action": "greatsword_cleave", "sig_stat": "atk", "sig_name": "กวาดดาบใหญ่คลั่ง", "weapon": "orbs", "vit": 6, "spd": 5, "atk": 9, "mag": 1, "agi": 4, "trait": "ฟันดาบยักษ์ 210° ยิ่งเลือดต่ำยิ่งแรง · Berserk Mastery: หมุนฟัน 360° & คลื่นเพลิง"},
+	"chronomancer": {"id": "chronomancer", "name": "ปราชญ์กาลเวลา", "icon": "🌌", "starter": false, "sig_action": "chrono_pulse", "sig_stat": "mag", "sig_name": "คลื่นวงแหวนเวลา", "weapon": "wand", "vit": 4, "spd": 5, "atk": 2, "mag": 8, "agi": 6, "trait": "ปล่อยวงแหวนหน่วงเวลาศัตรู · Chrono Mastery: ระเบิด 2 ชั้น & แช่แข็ง -65%"},
+}
+
+# Dedicated 3-Node Class Mastery per Hero (100% exclusive to each class — never leaks across classes!)
+const CLASS_MASTERIES: Dictionary = {
+	"mage": {
+		"title": "Arcane Mastery", "icon": "🌟",
+		"nodes": [
+			{"id": "split_star", "icon": "✨", "name": "ดาวแตกกระจาย", "max": 2, "desc": "บอลเวทแตกสะเก็ดดาวเสริม 2–3 นัดเมื่อชนศัตรู"},
+			{"id": "homing_surge", "icon": "🔮", "name": "ร่ายเวทติดตาม", "max": 2, "desc": "ยิงบอลเวทเพิ่ม +1 นัดและเลี้ยวติดตามเป้าหมายแรงขึ้น"},
+			{"id": "arcane_nova", "icon": "🌠", "name": "ฝนดาวตกสมการ", "max": 2, "desc": "Super Math กว้าง +30% + ยิงดาวตกทะลุเพิ่ม 4 นัด"},
+		]
+	},
+	"knight": {
+		"title": "Vanguard Mastery", "icon": "⚔️",
+		"nodes": [
+			{"id": "wide_arc", "icon": "🗡️", "name": "ดาบคลื่นแสงกว้าง", "max": 2, "desc": "ขยายวงฟันดาบเป็น 180° + ระยะฟันไกลและแรงขึ้น +30%"},
+			{"id": "parry_slash", "icon": "🛡️", "name": "ฟันปัดกระสุนบอส", "max": 2, "desc": "คลื่นดาบทำลายกระสุนศัตรูได้ + ผลักศัตรูกระเด็นแรงขึ้น"},
+			{"id": "fortress_cd", "icon": "💎", "name": "เกราะพายอมตะ", "max": 2, "desc": "เกราะ Fortress Guard รีไวขึ้นเหลือ 4 วิ + ฮีล +5 เมื่อบล็อก"},
+		]
+	},
+	"ranger": {
+		"title": "Marksman Mastery", "icon": "🏹",
+		"nodes": [
+			{"id": "multi_arrow", "icon": "🏹", "name": "ศรพายุแฝด", "max": 2, "desc": "ยิงธนูเพิ่มเป็น 3–5 ดอกต่อชุดพร้อมเจาะทะลุ"},
+			{"id": "crit_eye", "icon": "🎯", "name": "สายตาเหยี่ยวคริติคอล", "max": 2, "desc": "โอกาสติดคริติคอล +25% (ดาเมจ ×1.8) พร้อมเอฟเฟกต์สีทอง"},
+			{"id": "dash_volley", "icon": "💨", "name": "พุ่งยิงสายลม", "max": 2, "desc": "ทุกครั้งที่ Dash ยิงลูกธนูรอบตัว 6 ดอกทันที"},
+		]
+	},
+	"inventor": {
+		"title": "Tinker Mastery", "icon": "⚡",
+		"nodes": [
+			{"id": "dual_coil", "icon": "🔋", "name": "เสาเทสลาคู่", "max": 2, "desc": "วางเสาเทสลาช่วยยิงได้พร้อมกัน 2 ป้อม และอยู่นาน 7 วิ"},
+			{"id": "arc_chain", "icon": "⚡", "name": "สายฟ้าชิ่งทวีคูณ", "max": 2, "desc": "ปืนอาร์คชิ่งเพิ่ม +3 เป้าหมายและแรงขึ้น +25%"},
+			{"id": "coil_nova", "icon": "🌩️", "name": "คลื่นช็อตโอเวอร์โหลด", "max": 2, "desc": "เสาเทสลาปล่อยคลื่นไฟฟ้าช็อตศัตรูรอบฐานทุกครั้งที่ยิง"},
+		]
+	},
+	"alchemist": {
+		"title": "Botany Mastery", "icon": "🧪",
+		"nodes": [
+			{"id": "multi_flask", "icon": "🧪", "name": "ปาขวดยาต่อเนื่อง", "max": 2, "desc": "โยนขวดยาเพิ่มเป็น 2–3 ขวดพร้อมกันกระจายทั่วฝูง"},
+			{"id": "wide_pool", "icon": "🌿", "name": "บ่อยาพฤกษาใหญ่", "max": 2, "desc": "บ่อกรดพิษกว้าง +40% และอยู่นานขึ้น 4.5 วิ"},
+			{"id": "heal_pool", "icon": "💚", "name": "น้ำอมฤตฟื้นฟูทีม", "max": 2, "desc": "บ่อยาฟื้นฟูเลือดให้ตัวเองและเพื่อนเมื่อเดินผ่าน"},
+		]
+	},
+	"berserker": {
+		"title": "Berserk Mastery", "icon": "🔥",
+		"nodes": [
+			{"id": "whirlwind", "icon": "🌀", "name": "กวาดดาบยักษ์ 360°", "max": 2, "desc": "ขยายมุมฟันดาบใหญ่เป็น 360° กวาดรอบตัวทุกทิศทาง"},
+			{"id": "blood_thirst", "icon": "🩸", "name": "กระหายเลือดสมการ", "max": 2, "desc": "ดูดเลือด +3 HP ทุก 8 ตัวที่สังหาร + แรงขึ้น +20%"},
+			{"id": "flame_wave", "icon": "🔥", "name": "คลื่นเพลิงพิโรธ", "max": 2, "desc": "ทุกการฟันดาบใหญ่ปล่อยคลื่นไฟพุ่งทะลุออกไปข้างหน้า"},
+		]
+	},
+	"chronomancer": {
+		"title": "Chrono Mastery", "icon": "⏳",
+		"nodes": [
+			{"id": "double_echo", "icon": "🌌", "name": "คลื่นเวลาระเบิดซ้ำ", "max": 2, "desc": "วงแหวนเวลาระเบิดดาเมจซ้ำจังหวะสองหลังผ่านไป 0.45 วิ"},
+			{"id": "deep_freeze", "icon": "❄️", "name": "แช่แข็งห้วงเวลา", "max": 2, "desc": "คลื่นเวลาและ Dash หน่วงศัตรูช้าลงเป็น -65% นาน 3.5 วิ"},
+			{"id": "chrono_haste", "icon": "⏱️", "name": "เร่งจังหวะนิรันดร์", "max": 2, "desc": "ลดคูลดาวน์ท่าทั้งทีม -12% และยืด Fever +4 วิ"},
+		]
+	},
 }
 
 const ACTS: Array = [
@@ -36,16 +96,17 @@ const ACTS: Array = [
 	{"id": 3, "name": "องก์ 3 · ป.6 สมการมังกร", "start": 120.0, "spawn_rate": 0.42, "hp_mult": 2.25, "spd_mult": 1.28, "boss_at": 168.0, "boss_name": "🐉 มังกรสมการป.6"},
 ]
 
+# Secondary Roguelite Weapons (supplemental to each hero's unique Signature Action)
 const WEAPONS: Dictionary = {
-	"wand": {"name": "คทาประกายดาว", "icon": "✨", "stat": "mag", "max": 5, "pair": "haste", "evo_name": "ฝนดาวตกจักรวาล", "evo_icon": "🌟", "evo_desc": "วิวัฒนาการ! ยิงดาวตก 5 นัดรัวเจาะทะลุ", "desc": ["ยิงลำแสงดาวอัตโนมัติ", "ยิงเพิ่ม 2 นัดต่อชุด", "ความเสียหาย +35% ยิงไวขึ้น", "ยิงกระจาย 3 นัด เจาะทะลุ", "ดาวตก 4 นัด (พร้อมวิวัฒนาการคู่ ⏱️)"]},
-	"orbs": {"name": "วงแหวนพาย (π)", "icon": "🛡️", "stat": "atk", "max": 5, "pair": "vitality", "evo_name": "โล่สุริยะอมตะ", "evo_icon": "☀️", "evo_desc": "วิวัฒนาการ! วงแหวนสุริยะ 6 ดวง + ดูดเลือด", "desc": ["ลูกแก้วโล่ 2 ดวงหมุนรอบตัว", "เพิ่มเป็น 3 ดวง หมุนไวขึ้น", "ขยายรัศมี + ความเสียหาย +30%", "เพิ่มเป็น 4 ดวง กวาดรอบทิศ", "วงแหวน 5 ดวง (พร้อมวิวัฒนาการคู่ ❤️)"]},
-	"lightning": {"name": "สายฟ้าสมการ", "icon": "⚡", "stat": "mag", "max": 5, "pair": "magnet", "evo_name": "พายุแม่เหล็กไฟฟ้า", "evo_icon": "🌩️", "evo_desc": "วิวัฒนาการ! สายฟ้าชิ่ง 8 ตัว + ดูดเพชร", "desc": ["ฟาดสายฟ้าชิ่งศัตรู 2 ตัว", "ชิ่ง 3 ตัว + คูลดาวน์ไวขึ้น", "พลังโจมตี +40% ระยะกว้างขึ้น", "ชิ่ง 4 ตัว พร้อมประกายไฟ", "สายฟ้าชิ่ง 6 ตัว (พร้อมวิวัฒนาการคู่ 🧲)"]},
+	"wand": {"name": "คทาประกายดาวเสริม", "icon": "✨", "stat": "mag", "max": 5, "pair": "haste", "evo_name": "ฝนดาวตกจักรวาล", "evo_icon": "🌟", "evo_desc": "วิวัฒนาการ! ยิงดาวตก 5 นัดรัวเจาะทะลุ", "desc": ["ยิงลำแสงดาวเสริมอัตโนมัติ", "ยิงเพิ่ม 2 นัดต่อชุด", "ความเสียหาย +35% ยิงไวขึ้น", "ยิงกระจาย 3 นัด เจาะทะลุ", "ดาวตก 4 นัด (พร้อมวิวัฒนาการคู่ ⏱️)"]},
+	"orbs": {"name": "วงแหวนพาย (π)", "icon": "🛡️", "stat": "atk", "max": 5, "pair": "vitality", "evo_name": "โล่สุริยะอมตะ", "evo_icon": "☀️", "evo_desc": "วิวัฒนาการ! วงแหวนสุริยะ 6 ดวง + ดูดเลือด", "desc": ["ลูกแก้วโล่ 2 ดวงหมุนป้องกันรอบตัว", "เพิ่มเป็น 3 ดวง หมุนไวขึ้น", "ขยายรัศมี + ความเสียหาย +30%", "เพิ่มเป็น 4 ดวง กวาดรอบทิศ", "วงแหวน 5 ดวง (พร้อมวิวัฒนาการคู่ ❤️)"]},
+	"lightning": {"name": "สายฟ้าเสริมสมการ", "icon": "⚡", "stat": "mag", "max": 5, "pair": "magnet", "evo_name": "พายุแม่เหล็กไฟฟ้า", "evo_icon": "🌩️", "evo_desc": "วิวัฒนาการ! สายฟ้าชิ่ง 8 ตัว + ดูดเพชร", "desc": ["ฟาดสายฟ้าเสริมชิ่งศัตรู 2 ตัว", "ชิ่ง 3 ตัว + คูลดาวน์ไวขึ้น", "พลังโจมตี +40% ระยะกว้างขึ้น", "ชิ่ง 4 ตัว พร้อมประกายไฟ", "สายฟ้าชิ่ง 6 ตัว (พร้อมวิวัฒนาการคู่ 🧲)"]},
 	"boomerang": {"name": "จักรเศษส่วน", "icon": "🌀", "stat": "atk", "max": 5, "pair": "boots", "evo_name": "กงจักรเวลา", "evo_icon": "💫", "evo_desc": "วิวัฒนาการ! จักรยักษ์ 6 ทิศลดความเร็วศัตรู 40%", "desc": ["ขว้างจักรเวทพุ่งทะลุแล้วย้อนกลับ", "เพิ่มขนาด + ขว้าง 2 ทิศทาง", "ความเร็วหมุนและพลังทำลาย +35%", "ขว้าง 3 แฉก กวาดหน้า-หลัง", "จักรสุริยะ 4 ทิศ (พร้อมวิวัฒนาการคู่ 👟)"]},
 	"nova": {"name": "คลื่นระเบิดคูณสิบ", "icon": "💥", "stat": "mag", "max": 5, "pair": "haste", "evo_name": "คลื่นซูเปอร์โนวา", "evo_icon": "☄️", "evo_desc": "วิวัฒนาการ! ระเบิดวงเวท 2 จังหวะทั้งจอ", "desc": ["คลื่นวงเวทรอบตัวผลักศัตรู", "รัศมีระเบิดกว้างขึ้น +25%", "คูลดาวน์สั้นลง 20% ผลักแรงขึ้น", "ความเสียหาย +45% รัศมีกว้างมาก", "คลื่นคูณร้อย (พร้อมวิวัฒนาการคู่ ⏱️)"]},
 }
 
 const PASSIVES: Dictionary = {
-	"haste": {"name": "นาฬิกาความเร็ว", "icon": "⏱️", "max": 4, "desc": "ลดคูลดาวน์อาวุธทุกชนิด -12%"},
+	"haste": {"name": "นาฬิกาความเร็ว", "icon": "⏱️", "max": 4, "desc": "ลดคูลดาวน์ท่าและอาวุธทุกชนิด -12%"},
 	"boots": {"name": "รองเท้าลมกรด", "icon": "👟", "max": 4, "desc": "วิ่งเร็วขึ้น +14%"},
 	"magnet": {"name": "แม่เหล็กเพชร EXP", "icon": "🧲", "max": 4, "desc": "ดูดเพชร EXP กว้างขึ้น +45%"},
 	"vitality": {"name": "หัวใจศิลา", "icon": "❤️", "max": 4, "desc": "Max HP +25 และฮีลทันที +30 HP"},
@@ -55,7 +116,7 @@ var is_active: bool = false
 var is_ended: bool = false
 var is_levelup: bool = false
 var is_chest_open: bool = false
-var mode: String = "normal" # normal | practice | online | coop_team | coop_rival
+var mode: String = "normal"
 var map_id: String = "arcane_temple"
 var run_seed: int = 1337
 var run_duration: float = RUN_DURATION_SOLO
@@ -63,7 +124,6 @@ var elapsed: float = 0.0
 var act_index: int = 0
 var reduce_shake: bool = false
 
-# Players array: [p1] in 1P, [p1, p2] in 2P Co-op / Rival
 var players: Array[Dictionary] = []
 var team_xp: int = 0
 var team_xp_need: int = 60
@@ -71,6 +131,7 @@ var team_level: int = 1
 var team_streak: int = 0
 var best_streak: int = 0
 var boss_kills: int = 0
+var items_collected: int = 0
 var min_hp_ratio_act1: float = 1.0
 
 var active_chest_q: Dictionary = {}
@@ -91,6 +152,9 @@ static func hash_seed(base_seed: int, tag: String) -> int:
 static func get_hero_cfg(hid: String) -> Dictionary:
 	return HEROES.get(hid, HEROES["mage"])
 
+static func get_mastery_cfg(hid: String) -> Dictionary:
+	return CLASS_MASTERIES.get(hid, CLASS_MASTERIES["mage"])
+
 static func compute_class_metrics(hid: String) -> Dictionary:
 	var c: Dictionary = get_hero_cfg(hid)
 	var vit: int = int(c["vit"])
@@ -106,7 +170,7 @@ static func compute_class_metrics(hid: String) -> Dictionary:
 	var area_mult: float = 0.85 + float(mag) * 0.05
 	var cd_mult: float = clampf(1.24 - float(agi) * 0.06, 0.45, 1.5)
 	var move_spd: float = 122.0 + float(spd) * 9.0
-	var w_stat: String = str(WEAPONS[str(c["weapon"])]["stat"])
+	var w_stat: String = str(c["sig_stat"])
 	var primary_mult: float = phys_mult if w_stat == "atk" else (mag_mult * (1.0 + (area_mult - 1.0) * 0.3))
 	var power_index: float = (ehp / 175.0) * 0.35 + (primary_mult / cd_mult) * 0.45 + (move_spd / 167.0) * 0.20
 	return {
@@ -131,11 +195,18 @@ func get_map_cfg() -> Dictionary:
 func _make_player_state(idx: int, hid: String) -> Dictionary:
 	var hcfg: Dictionary = get_hero_cfg(hid)
 	var m: Dictionary = compute_class_metrics(hid)
+	var mcfg: Dictionary = get_mastery_cfg(hid)
 	return {
 		"idx": idx,
 		"hero_id": str(hcfg["id"]),
 		"name": str(hcfg["name"]),
 		"icon": str(hcfg["icon"]),
+		"sig_action": str(hcfg["sig_action"]),
+		"sig_stat": str(hcfg["sig_stat"]),
+		"sig_name": str(hcfg["sig_name"]),
+		"mastery_title": str(mcfg["title"]),
+		"mastery_lv": 1,
+		"mastery_nodes": {},
 		"hp": float(m["max_hp"]),
 		"max_hp": float(m["max_hp"]),
 		"defense": float(m["defense"]),
@@ -144,7 +215,7 @@ func _make_player_state(idx: int, hid: String) -> Dictionary:
 		"mag_mult": float(m["mag_mult"]),
 		"area_mult": float(m["area_mult"]),
 		"base_cd_mult": float(m["cd_mult"]),
-		"weapons": {str(hcfg["weapon"]): 1},
+		"weapons": {},
 		"passives": {},
 		"score": 0,
 		"kills": 0,
@@ -152,6 +223,8 @@ func _make_player_state(idx: int, hid: String) -> Dictionary:
 		"wrong": 0,
 		"evolutions": 0,
 		"fever_timer": 0.0,
+		"fury_timer": 0.0,
+		"aegis_timer": 0.0,
 		"speed_boost_timer": 0.0,
 		"slow_debuff_timer": 0.0,
 		"rapid_buff_timer": 0.0,
@@ -184,6 +257,7 @@ func start_new_round(p_seed: int, p_mode: String = "normal", p_map: String = "ar
 	team_streak = 0
 	best_streak = 0
 	boss_kills = 0
+	items_collected = 0
 	min_hp_ratio_act1 = 1.0
 
 	players.clear()
@@ -203,15 +277,26 @@ func start_new_round(p_seed: int, p_mode: String = "normal", p_map: String = "ar
 func get_player(idx: int) -> Dictionary:
 	return players[clampi(idx, 0, players.size() - 1)]
 
+func get_mastery_node_lv(idx: int, node_id: String) -> int:
+	var p: Dictionary = get_player(idx)
+	return int((p["mastery_nodes"] as Dictionary).get(node_id, 0))
+
 func get_cooldown_mult(idx: int) -> float:
 	var p: Dictionary = get_player(idx)
 	var h: int = int(p["passives"].get("haste", 0))
 	var mult: float = float(p["base_cd_mult"]) * pow(0.88, float(h))
+	# Chronomancer team Chrono Haste mastery
+	for pl: Dictionary in players:
+		var ch_lv: int = int((pl["mastery_nodes"] as Dictionary).get("chrono_haste", 0))
+		if ch_lv > 0:
+			mult *= pow(0.88, float(ch_lv))
 	if float(p["fever_timer"]) > 0.0:
 		mult *= 0.75
 	if float(p["rapid_buff_timer"]) > 0.0:
 		mult *= 0.65
-	return clampf(mult, 0.35, 1.5)
+	if float(p["fury_timer"]) > 0.0:
+		mult *= 0.60
+	return clampf(mult, 0.30, 1.5)
 
 func get_move_speed(idx: int) -> float:
 	var p: Dictionary = get_player(idx)
@@ -228,27 +313,37 @@ func get_pickup_radius(idx: int) -> float:
 	if float(p["fever_timer"]) > 0.0:
 		return 1400.0
 	var m: int = int(p["passives"].get("magnet", 0))
-	return 78.0 * (1.0 + float(m) * 0.45)
+	return 82.0 * (1.0 + float(m) * 0.45)
 
 func get_damage_mult(idx: int, weapon_id: String) -> float:
 	var p: Dictionary = get_player(idx)
-	var stat_kind: String = str(WEAPONS.get(weapon_id, {"stat": "mag"})["stat"])
+	var stat_kind: String = str(p["sig_stat"]) if weapon_id == "signature" else str(WEAPONS.get(weapon_id, {"stat": "mag"})["stat"])
 	var mult: float = float(p["phys_mult"]) if stat_kind == "atk" else float(p["mag_mult"])
-	# Berserker Blood Math: up to +55% dmg as HP drops below 40%
+	# Mastery scaling (+12% per mastery level above 1 on signature action)
+	if weapon_id == "signature":
+		mult *= (1.0 + float(int(p["mastery_lv"]) - 1) * 0.14)
+	if float(p["fury_timer"]) > 0.0:
+		mult *= 1.30
+	# Berserker Blood Math + Blood Thirst mastery
 	if str(p["hero_id"]) == "berserker":
 		var ratio: float = clampf(float(p["hp"]) / maxf(1.0, float(p["max_hp"])), 0.0, 1.0)
 		var missing: float = clampf(1.0 - ratio, 0.0, 0.6) / 0.6
-		mult *= (1.0 + missing * 0.55)
+		mult *= (1.0 + missing * 0.55 + float(get_mastery_node_lv(idx, "blood_thirst")) * 0.15)
 	return mult
 
 func apply_damage_to_player(idx: int, raw_dmg: float) -> float:
 	var p: Dictionary = get_player(idx)
 	if bool(p["downed"]) or float(p["respawn_timer"]) > 0.0:
 		return 0.0
+	if float(p["aegis_timer"]) > 0.0:
+		return -2.0 # Aegis invulnerable shield!
 	if str(p["hero_id"]) == "knight" and bool(p["guard_ready"]):
 		p["guard_ready"] = false
-		p["guard_cd"] = 6.0
-		return -1.0 # Blocked!
+		var f_lv: int = get_mastery_node_lv(idx, "fortress_cd")
+		p["guard_cd"] = 4.0 if f_lv >= 1 else 6.0
+		if f_lv >= 1:
+			p["hp"] = minf(float(p["max_hp"]), float(p["hp"]) + 5.0 * float(f_lv))
+		return -1.0 # Fortress Guard blocked!
 	var def_val: float = float(p["defense"])
 	var mitigated: float = maxf(1.0, round(raw_dmg * 100.0 / (100.0 + def_val)))
 	p["hp"] = maxf(0.0, float(p["hp"]) - mitigated)
@@ -256,6 +351,32 @@ func apply_damage_to_player(idx: int, raw_dmg: float) -> float:
 		min_hp_ratio_act1 = minf(min_hp_ratio_act1, float(p["hp"]) / maxf(1.0, float(p["max_hp"])))
 	hud_updated.emit()
 	return mitigated
+
+# Instant Class Mastery upgrade from picking up a Field Mastery Shard (no waiting for Level Up!)
+func grant_mastery_shard(idx: int) -> Dictionary:
+	var p: Dictionary = get_player(idx)
+	var hid: String = str(p["hero_id"])
+	var mcfg: Dictionary = get_mastery_cfg(hid)
+	var nodes: Array = mcfg["nodes"]
+	var cands: Array = []
+	for nd: Dictionary in nodes:
+		var nid: String = str(nd["id"])
+		var cur: int = int((p["mastery_nodes"] as Dictionary).get(nid, 0))
+		if cur < int(nd["max"]):
+			cands.append(nd)
+	if cands.is_empty():
+		p["mastery_lv"] = mini(6, int(p["mastery_lv"]) + 1)
+		add_score(idx, 180)
+		hud_updated.emit()
+		return {"upgraded": false, "label": "มาสเตอรี่เต็ม! +180 คะแนน", "masteryLv": int(p["mastery_lv"])}
+	var chosen: Dictionary = cands[draft_rng.randi() % cands.size()]
+	var cid: String = str(chosen["id"])
+	var next_lv: int = int((p["mastery_nodes"] as Dictionary).get(cid, 0)) + 1
+	p["mastery_nodes"][cid] = next_lv
+	p["mastery_lv"] = mini(6, int(p["mastery_lv"]) + 1)
+	add_score(idx, 120)
+	hud_updated.emit()
+	return {"upgraded": true, "nodeId": cid, "label": "%s %s Lv.%d" % [str(chosen["icon"]), str(chosen["name"]), next_lv], "masteryLv": int(p["mastery_lv"])}
 
 func add_score(idx: int, pts: int) -> void:
 	var p: Dictionary = get_player(idx)
@@ -292,24 +413,43 @@ func add_xp(idx: int, amount: int) -> bool:
 
 func _build_draft_for(idx: int) -> Array:
 	var p: Dictionary = get_player(idx)
+	var hid: String = str(p["hero_id"])
+	var mcfg: Dictionary = get_mastery_cfg(hid)
+
+	var mastery_pool: Array = []
+	for nd: Dictionary in (mcfg["nodes"] as Array):
+		var nid: String = str(nd["id"])
+		var cur_m: int = int((p["mastery_nodes"] as Dictionary).get(nid, 0))
+		if cur_m < int(nd["max"]):
+			mastery_pool.append({
+				"kind": "mastery", "id": nid, "icon": str(nd["icon"]), "name": str(nd["name"]),
+				"nextLv": cur_m + 1, "isNew": cur_m == 0, "isEvo": false, "isMastery": true,
+				"desc": str(nd["desc"]), "synergy": "🌟 " + str(mcfg["title"]) + " เฉพาะ" + str(p["name"])
+			})
+	_shuffle_with(draft_rng, mastery_pool)
+
 	var evo_pool: Array = []
 	var pool: Array = []
 	for id: String in WEAPONS.keys():
 		var w: Dictionary = WEAPONS[id]
 		var cur: int = int(p["weapons"].get(id, 0))
 		if can_evolve(idx, id):
-			evo_pool.append({"kind": "evolution", "id": id, "icon": w["evo_icon"], "name": w["evo_name"], "nextLv": 6, "isNew": false, "isEvo": true, "desc": str(w["evo_desc"]), "synergy": "🌟 วิวัฒนาการขั้นสุดยอด!"})
+			evo_pool.append({"kind": "evolution", "id": id, "icon": w["evo_icon"], "name": w["evo_name"], "nextLv": 6, "isNew": false, "isEvo": true, "isMastery": false, "desc": str(w["evo_desc"]), "synergy": "🌟 วิวัฒนาการขั้นสุดยอด!"})
 		elif cur < int(w["max"]):
 			var descs: Array = w["desc"]
 			var p_info: Dictionary = PASSIVES[str(w["pair"])]
-			pool.append({"kind": "weapon", "id": id, "icon": w["icon"], "name": w["name"], "nextLv": cur + 1, "isNew": cur == 0, "isEvo": false, "desc": str(descs[mini(cur, descs.size() - 1)]), "synergy": "คู่ผสม: %s %s → %s" % [str(p_info["icon"]), str(p_info["name"]), str(w["evo_name"])]})
+			pool.append({"kind": "weapon", "id": id, "icon": w["icon"], "name": w["name"], "nextLv": cur + 1, "isNew": cur == 0, "isEvo": false, "isMastery": false, "desc": str(descs[mini(cur, descs.size() - 1)]), "synergy": "คู่ผสม: %s %s → %s" % [str(p_info["icon"]), str(p_info["name"]), str(w["evo_name"])]})
 	for id: String in PASSIVES.keys():
 		var pv: Dictionary = PASSIVES[id]
 		var cur2: int = int(p["passives"].get(id, 0))
 		if cur2 < int(pv["max"]):
-			pool.append({"kind": "passive", "id": id, "icon": pv["icon"], "name": pv["name"], "nextLv": cur2 + 1, "isNew": cur2 == 0, "isEvo": false, "desc": str(pv["desc"]), "synergy": ""})
+			pool.append({"kind": "passive", "id": id, "icon": pv["icon"], "name": pv["name"], "nextLv": cur2 + 1, "isNew": cur2 == 0, "isEvo": false, "isMastery": false, "desc": str(pv["desc"]), "synergy": ""})
 	_shuffle_with(draft_rng, pool)
+
 	var chosen: Array = []
+	# Guarantee 1 Class Mastery card first (if available) + ready Evolution + 2 general upgrades
+	if not mastery_pool.is_empty():
+		chosen.append(mastery_pool[0])
 	for e: Variant in evo_pool:
 		if chosen.size() < 3:
 			chosen.append(e)
@@ -317,7 +457,7 @@ func _build_draft_for(idx: int) -> Array:
 		if chosen.size() < 3:
 			chosen.append(item)
 	if chosen.is_empty():
-		chosen = [{"kind": "heal", "id": "heal", "icon": "💖", "name": "ฟื้นฟูพลัง & โบนัส", "nextLv": 1, "isNew": false, "isEvo": false, "desc": "ฟื้นฟู +35 HP และรับ +120", "synergy": ""}]
+		chosen = [{"kind": "heal", "id": "heal", "icon": "💖", "name": "ฟื้นฟูพลัง & โบนัส", "nextLv": 1, "isNew": false, "isEvo": false, "isMastery": false, "desc": "ฟื้นฟู +35 HP และรับ +120", "synergy": ""}]
 	return chosen
 
 func _prepare_drafts() -> void:
@@ -355,7 +495,11 @@ func _apply_upgrade_item(idx: int, opt: Dictionary) -> void:
 	var p: Dictionary = get_player(idx)
 	var kind: String = str(opt.get("kind", "heal"))
 	var id: String = str(opt.get("id", ""))
-	if kind == "evolution":
+	if kind == "mastery":
+		p["mastery_nodes"][id] = int((p["mastery_nodes"] as Dictionary).get(id, 0)) + 1
+		p["mastery_lv"] = mini(6, int(p["mastery_lv"]) + 1)
+		add_score(idx, 100)
+	elif kind == "evolution":
 		p["weapons"][id] = 6
 		p["evolutions"] = int(p["evolutions"]) + 1
 		add_score(idx, 250)
@@ -403,8 +547,9 @@ func resolve_boss_chest(picked_answer: int) -> Dictionary:
 					evolved = true
 					break
 			if not evolved:
-				for _k: int in range(2):
-					rewards.append("P%d: %s" % [idx + 1, _grant_random_upgrade(idx)])
+				var ms: Dictionary = grant_mastery_shard(idx)
+				rewards.append("P%d: %s" % [idx + 1, str(ms["label"])])
+				rewards.append("P%d: %s" % [idx + 1, _grant_random_upgrade(idx)])
 		else:
 			p["wrong"] = int(p["wrong"]) + 1
 			rewards.append("P%d: %s" % [idx + 1, _grant_random_upgrade(idx)])
@@ -528,16 +673,18 @@ func _shuffle_with(r: RandomNumberGenerator, arr: Array) -> void:
 
 func _serialize_weapons(p: Dictionary) -> Array:
 	var w_list: Array = []
+	# Signature class action + Mastery Lv first!
+	w_list.append({"icon": str(p["icon"]), "name": str(p["sig_name"]), "lv": "M" + str(int(p["mastery_lv"])), "evo": int(p["mastery_lv"]) >= 6, "mastery": true})
 	for id: String in p["weapons"].keys():
 		var w: Dictionary = WEAPONS[id]
 		var lv: int = int(p["weapons"][id])
 		if lv >= 6:
-			w_list.append({"icon": w["evo_icon"], "name": w["evo_name"], "lv": "MAX", "evo": true})
+			w_list.append({"icon": w["evo_icon"], "name": w["evo_name"], "lv": "MAX", "evo": true, "mastery": false})
 		else:
-			w_list.append({"icon": w["icon"], "name": w["name"], "lv": lv, "evo": false})
+			w_list.append({"icon": w["icon"], "name": w["name"], "lv": lv, "evo": false, "mastery": false})
 	for id: String in p["passives"].keys():
 		var pv: Dictionary = PASSIVES[id]
-		w_list.append({"icon": pv["icon"], "name": pv["name"], "lv": p["passives"][id], "evo": false})
+		w_list.append({"icon": pv["icon"], "name": pv["name"], "lv": p["passives"][id], "evo": false, "mastery": false})
 	return w_list
 
 func build_hud_payload() -> Dictionary:
@@ -559,6 +706,9 @@ func build_hud_payload() -> Dictionary:
 			"heroId": str(p["hero_id"]),
 			"name": str(p["name"]),
 			"icon": str(p["icon"]),
+			"sigName": str(p["sig_name"]),
+			"masteryTitle": str(p["mastery_title"]),
+			"masteryLv": int(p["mastery_lv"]),
 			"hp": int(ceil(maxf(0.0, float(p["hp"])))),
 			"maxHp": int(ceil(float(p["max_hp"]))),
 			"score": int(p["score"]),
@@ -567,6 +717,8 @@ func build_hud_payload() -> Dictionary:
 			"kills": int(p["kills"]),
 			"downed": bool(p["downed"]),
 			"respawnSec": maxf(0.0, float(p["respawn_timer"])),
+			"furySec": maxf(0.0, float(p["fury_timer"])),
+			"aegisSec": maxf(0.0, float(p["aegis_timer"])),
 			"dashRatio": float(p["dash_ratio"]),
 			"guardReady": bool(p["guard_ready"]),
 			"weapons": _serialize_weapons(p),
@@ -590,10 +742,15 @@ func build_hud_payload() -> Dictionary:
 		"kills": tot_kills,
 		"correct": tot_correct,
 		"wrong": tot_wrong,
+		"itemsCollected": items_collected,
 		"streak": team_streak,
 		"bestStreak": best_streak,
 		"bossKills": boss_kills,
 		"evolutions": tot_evo,
+		"masteryLv": int(p1["mastery_lv"]),
+		"masteryTitle": str(p1["mastery_title"]),
+		"furySec": maxf(0.0, float(p1["fury_timer"])),
+		"aegisSec": maxf(0.0, float(p1["aegis_timer"])),
 		"alchemistUnlockEligible": elapsed >= 60.0 and min_hp_ratio_act1 >= 0.5,
 		"feverSec": maxf(0.0, float(p1["fever_timer"])),
 		"dashRatio": float(p1["dash_ratio"]),

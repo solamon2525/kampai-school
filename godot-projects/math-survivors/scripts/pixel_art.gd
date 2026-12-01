@@ -278,6 +278,24 @@ static func _build(key: String) -> ImageTexture:
 			return _from_grid(["...KK...","..KCCK..",".KCWWCK.","KCWYYWCK","KCWYYWCK",".KCWWCK.","..KCCK..","...KK..."], {"K": Color("#0f172a"), "C": Color("#22d3ee"), "W": Color("#ffffff"), "Y": Color("#fde047")}, 3)
 		"boss_shot":
 			return _from_grid([".KKKK.","KRRRRK","KRWWKR","KRRRRK",".KKKK."], {"K": Color("#0f172a"), "R": Color("#ef4444"), "W": Color("#fef08a")}, 2)
+		"arrow_bolt":
+			return _from_grid(["......KK.","KK...KWWK","KGGKKWWGK","KK...KWWK","......KK."], {"K": Color("#0f172a"), "G": Color("#34d399"), "W": Color("#fef08a")}, 2)
+		"potion_flask":
+			return _from_grid(["..KKK..","..KCK..",".KGGGK.","KGWGGGK","KGGGGGK","KDDDDDK",".KKKKK."], {"K": Color("#0f172a"), "C": Color("#d97706"), "G": Color("#4ade80"), "W": Color("#dcfce7"), "D": Color("#15803d")}, 2)
+		"chrono_shard":
+			return _from_grid(["..KK..",".KPPK.","KPWWPK","KPCCPK",".KPPK.","..KK.."], {"K": Color("#0f172a"), "P": Color("#a855f7"), "W": Color("#ffffff"), "C": Color("#38bdf8")}, 2)
+		"item_potion_hp":
+			return _from_grid(["..KKKK..","..KYYK..",".KRRRRK.","KRWWRRRK","KRRRRRRK","KRDDDRRK",".KDDDDK.","..KKKK.."], {"K": Color("#0f172a"), "Y": Color("#fde047"), "R": Color("#f43f5e"), "W": Color("#ffffff"), "D": Color("#9f1239")}, 2)
+		"item_magnet_all":
+			return _from_grid([".KK..KK.","KCCKKRRK","KCCKKRRK","KCCKKRRK","KWWKKWWK",".KWWWWK.","..KKKK.."], {"K": Color("#0f172a"), "C": Color("#38bdf8"), "R": Color("#ef4444"), "W": Color("#e2e8f0")}, 2)
+		"item_math_bomb":
+			return _from_grid(["....WY..","...K....",".KKKKKK.","KDDDDDDK","KDWWDDDK","KDDYYDDK","KDDDDDDK",".KKKKKK."], {"K": Color("#0f172a"), "D": Color("#334155"), "W": Color("#ffffff"), "Y": Color("#facc15")}, 2)
+		"item_fury_orb":
+			return _from_grid(["...KK...","..KYYK..",".KOYOYK.","KOYYYYOK","KOOYYOOK",".KOOOOK.","..KKKK.."], {"K": Color("#0f172a"), "Y": Color("#fef08a"), "O": Color("#f97316")}, 2)
+		"item_aegis_orb":
+			return _from_grid([".KKKKKK.","KCCCCCCK","KCWWWWCK","KCWCCWCK",".KCCCCK.","..KCCK..","...KK..."], {"K": Color("#0f172a"), "C": Color("#22d3ee"), "W": Color("#ecfeff")}, 2)
+		"item_mastery_shard":
+			return _from_grid(["...KK...","..KYYK..",".KPYWPK.","KPPWWPPK",".KPYPPK.","..KPPK..","...KK..."], {"K": Color("#0f172a"), "P": Color("#c084fc"), "Y": Color("#facc15"), "W": Color("#ffffff")}, 2)
 		"xp_gem_small":
 			return _from_grid(["..KK..",".KCCK.","KCWWCK","KCCCCK",".KDDK.","..KK.."], {"K": Color("#0f172a"), "C": Color("#38bdf8"), "W": Color("#ffffff"), "D": Color("#0284c7")}, 2)
 		"xp_gem_big":

@@ -1,20 +1,20 @@
 /* data.js — คลังข้อมูล 7 อาชีพ อาวุธ มอนสเตอร์ และระบบสร้างโจทย์คณิต ป.4-ป.6 แบบกำหนด Seed ได้ */
 window.GAME_DATA = {
   TIPS: [
-    '1P: เดินด้วย WASD หรือลูกศร + Space พุ่งหลบ | 2P จอเดียวกัน: P1 (WASD+Space) · P2 (ลูกศร+Enter)',
-    'เลือกจาก 7 อาชีพสมดุล (25 แต้มเท่ากัน) — เริ่มต้น 3 อาชีพ + ปลดล็อกเพิ่ม 4 อาชีพ (ลองฟรีได้ในฝึกซ้อม!)',
-    'แก้โจทย์ด้านบนแล้วชนลูกแก้วคำตอบถูก: ระเบิดล้างฝูง + ฮีล HP (2P แข่งกัน: แย่งชนก่อนหน่วงคู่แข่ง 2 วิ!)',
-    '2P โคออฟช่วยกัน: เพื่อนล้มเดินเข้าวงเขียว 2.5 วิ หรือตอบลูกแก้วถูกเพื่อชุบชีวิตทันที!'
+    '7 อาชีพมีท่าโจมตีเฉพาะสาย (ฟันดาบ/ยิงธนู/บอลเวท/ปาขวดยา/ปืนสายฟ้า/คลื่นเวลา) + สาย Mastery แยกเฉพาะอาชีพ!',
+    'ฆ่ามอนสเตอร์มีโอกาสดรอปไอเทมกลางสนาม (🍖ฮีล, 🧲แม่เหล็ก, 💣ระเบิด, ⚡คลั่ง, 🛡️อมตะ, 🔮ผลึกมาสเตอรี่) เก็บใช้ทันที!',
+    '1P: WASD/ลูกศร + Space พุ่งหลบ | 2P จอเดียวกัน: P1 (WASD+Space · 1/2/3) · P2 (ลูกศร+Enter · J/K/L)',
+    'แก้โจทย์ด้านบนแล้วชนลูกแก้วถูกเพื่อระเบิดล้างฝูง + ฮีล (2P แข่งกัน: แย่งชนก่อนหน่วงคู่แข่ง 2 วิ!)'
   ],
 
   HEROES: [
-    { id: 'mage', name: 'จอมเวทดาวฤกษ์', icon: '✨', starter: true, weapon: '✨ คทาประกายดาว', vit: 4, spd: 5, atk: 3, mag: 8, agi: 5, trait: 'Arcane Echo: ระเบิดลูกแก้วกว้าง +30% + ดาวตกเสริม 2 นัด', unlockText: 'เริ่มต้น (ปลดล็อกแล้ว)' },
-    { id: 'knight', name: 'อัศวินโล่พาย', icon: '🛡️', starter: true, weapon: '🛡️ วงแหวนพาย (π)', vit: 8, spd: 4, atk: 7, mag: 2, agi: 4, trait: 'Fortress Guard: เกราะบล็อกดาเมจ 1 ครั้งทุก 6 วิ + ผลักศัตรู', unlockText: 'เริ่มต้น (ปลดล็อกแล้ว)' },
-    { id: 'ranger', name: 'พรานความเร็ว', icon: '🏹', starter: true, weapon: '🌀 จักรเศษส่วน', vit: 3, spd: 8, atk: 6, mag: 1, agi: 7, trait: 'Wind Runner: Dash ไว 2 วิ + ยิงรัว +35% นาน 2 วิหลังพุ่ง', unlockText: 'เริ่มต้น (ปลดล็อกแล้ว)' },
-    { id: 'inventor', name: 'นักประดิษฐ์สายฟ้า', icon: '⚡', starter: false, weapon: '⚡ สายฟ้าสมการ', vit: 3, spd: 6, atk: 3, mag: 7, agi: 6, trait: 'Overcharge: ทุก 4 สายฟ้าวางเสาเทสลาช็อตศัตรู 5 วิ', unlockText: 'ตอบลูกแก้วถูกสะสมครบ 15 ข้อ' },
-    { id: 'alchemist', name: 'หมอยาพฤกษา', icon: '💚', starter: false, weapon: '💥 คลื่นคูณสิบ', vit: 6, spd: 5, atk: 2, mag: 7, agi: 5, trait: 'Math Elixir: รีเจน +2 HP/5วิ · โคออฟฮีลทั้งคู่ +25 & ชุบไว ×2', unlockText: 'ผ่านองก์ 1 โดย HP เหลือ ≥ 50%' },
-    { id: 'berserker', name: 'นักรบคลั่งสมการ', icon: '⚔️', starter: false, weapon: '🛡️ วงแหวนพาย (π)', vit: 6, spd: 5, atk: 9, mag: 1, agi: 4, trait: 'Blood Math: เลือดยิ่งต่ำยิ่งตีแรง (+55%) + ดูดเลือดทุก 15 ตัว', unlockText: 'โค่นบอสสะสมครบ 2 ตัว' },
-    { id: 'chronomancer', name: 'ปราชญ์กาลเวลา', icon: '🌌', starter: false, weapon: '✨ คทาประกายดาว', vit: 4, spd: 5, atk: 2, mag: 8, agi: 6, trait: 'Time Dilation: Dash หน่วงศัตรู -50% นาน 2.5 วิ + Fever นานขึ้น +4 วิ', unlockText: 'เอาชีวิตรอดชนะครบ 3 องก์ 1 ครั้ง' }
+    { id: 'mage', name: 'จอมเวทดาวฤกษ์', icon: '✨', starter: true, weapon: '✨ บอลเวทประกายดาว', vit: 4, spd: 5, atk: 3, mag: 8, agi: 5, trait: 'Arcane Mastery: บอลเวทติดตาม + ดาวแตกกระจาย + ฝนดาวตกสมการ', unlockText: 'เริ่มต้น (ปลดล็อกแล้ว)' },
+    { id: 'knight', name: 'อัศวินโล่พาย', icon: '🛡️', starter: true, weapon: '🗡️ ฟันดาบคลื่นแสง', vit: 8, spd: 4, atk: 7, mag: 2, agi: 4, trait: 'Vanguard Mastery: ฟันดาบกว้าง 180° + ปัดกระสุนบอส + เกราะบล็อกรีไว 4 วิ', unlockText: 'เริ่มต้น (ปลดล็อกแล้ว)' },
+    { id: 'ranger', name: 'พรานความเร็ว', icon: '🏹', starter: true, weapon: '🏹 ยิงธนูพายุ', vit: 3, spd: 8, atk: 6, mag: 1, agi: 7, trait: 'Marksman Mastery: ธนูแฝด 3–5 ดอก + คริติคอล ×1.8 + Dash ยิงรอบตัว', unlockText: 'เริ่มต้น (ปลดล็อกแล้ว)' },
+    { id: 'inventor', name: 'นักประดิษฐ์สายฟ้า', icon: '⚡', starter: false, weapon: '⚡ ปืนอาร์คสายฟ้า', vit: 3, spd: 6, atk: 3, mag: 7, agi: 6, trait: 'Tinker Mastery: สายฟ้าชิ่ง + เสาเทสลาคู่ + คลื่นช็อตวงกว้าง', unlockText: 'ตอบลูกแก้วถูกสะสมครบ 15 ข้อ' },
+    { id: 'alchemist', name: 'หมอยาพฤกษา', icon: '💚', starter: false, weapon: '🧪 ปาขวดยาพฤกษา', vit: 6, spd: 5, atk: 2, mag: 7, agi: 5, trait: 'Botany Mastery: ปาขวดยา 3 ขวด + บ่อกรดพิษกว้าง + ฮีลตัวเองและเพื่อน', unlockText: 'ผ่านองก์ 1 โดย HP เหลือ ≥ 50%' },
+    { id: 'berserker', name: 'นักรบคลั่งสมการ', icon: '⚔️', starter: false, weapon: '🔥 กวาดดาบใหญ่คลั่ง', vit: 6, spd: 5, atk: 9, mag: 1, agi: 4, trait: 'Berserk Mastery: กวาดดาบยักษ์ 360° + ดูดเลือดทุก 8 ตัว + คลื่นเพลิง', unlockText: 'โค่นบอสสะสมครบ 2 ตัว' },
+    { id: 'chronomancer', name: 'ปราชญ์กาลเวลา', icon: '🌌', starter: false, weapon: '⏳ คลื่นวงแหวนเวลา', vit: 4, spd: 5, atk: 2, mag: 8, agi: 6, trait: 'Chrono Mastery: วงแหวนเวลาระเบิด 2 ชั้น + แช่แข็ง -65% + เร่งคูลดาวน์ทั้งทีม', unlockText: 'เอาชีวิตรอดชนะครบ 3 องก์ 1 ครั้ง' }
   ],
 
   WEAPONS: {
