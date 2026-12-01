@@ -1,175 +1,2876 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <script src="/games/kampai-sdk.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>คลังข้อมูลและกราฟ ป.4-5 — คณิตศาสตร์</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700;800&display=swap" rel="stylesheet">
-    <style>
-        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-        body{font-family:'Sarabun',sans-serif;background:linear-gradient(135deg,#059669,#6ee7b7);min-height:100vh;display:flex;justify-content:center;align-items:center;padding:16px}
-        .main-container{width:100%;max-width:1152px;background:#fff;border-radius:2rem;box-shadow:0 25px 50px -12px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden;height:90vh;min-height:600px}
-        @media(min-width:768px){.main-container{flex-direction:row;height:85vh}}
-        .sidebar{background:#065f46;color:#fff;padding:24px;width:100%;display:flex;flex-direction:column;flex-shrink:0}
-        @media(min-width:768px){.sidebar{width:300px}}
-        .sidebar h2{font-size:1.3rem;font-weight:800;margin-bottom:16px}
-        .field-label{font-size:.85rem;color:#a7f3d0;margin-bottom:6px;display:block;font-weight:600}
-        .field-group{margin-bottom:12px}
-        .select-field,.input-field{width:100%;background:rgba(255,255,255,.12);border:1px solid rgba(167,243,208,.4);border-radius:12px;padding:12px;font-family:inherit;font-size:1rem;color:#fff}
-        .select-field option{color:#1e293b}
-        .btn{width:100%;font-family:inherit;font-weight:700;padding:14px;border-radius:12px;border:none;cursor:pointer;font-size:1.05rem;margin-bottom:8px}
-        .btn-random{background:#f59e0b;color:#fff}
-        .btn-answer{background:#10b981;color:#fff}
-        .btn-back{background:rgba(255,255,255,.15);color:#d1fae5;font-size:.95rem}
-        .display-area{flex:1;padding:20px 24px;overflow:auto}
-        .main-title{font-size:1.2rem;font-weight:800;color:#065f46;margin-bottom:14px}
-        .chart-svg{width:100%;max-width:520px;height:auto;margin:0 auto;display:block}
-        .table-wrap{overflow:auto;margin:12px 0}
-        table{width:100%;border-collapse:collapse;font-weight:600}
-        th,td{border:2px solid #a7f3d0;padding:10px 14px;text-align:center}
-        th{background:#d1fae5;color:#065f46}
-        .explain-box{background:#ecfdf5;border:2px dashed #6ee7b7;border-radius:14px;padding:16px;line-height:1.65;font-weight:600;margin-top:12px}
-        .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:480px;margin:12px auto}
-        .choice{font-family:inherit;font-weight:800;font-size:1rem;padding:14px;border:2px solid #a7f3d0;border-radius:14px;background:#fff;cursor:pointer}
-        .choice.ok{background:#dcfce7;border-color:#86efac}
-        .choice.no{background:#fee2e2;border-color:#fca5a5}
-        .practice-q{font-size:1.15rem;font-weight:800;text-align:center;color:#065f46;margin:12px 0;line-height:1.5}
-        .preset-btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-        .preset-btns button{font-family:inherit;font-weight:700;font-size:.8rem;padding:6px 10px;border:2px solid #a7f3d0;border-radius:10px;background:#fff;color:#065f46;cursor:pointer}
-        .preset-btns button.on{background:#065f46;color:#fff;border-color:#065f46}
-        .hidden{display:none!important}
-        .footer{text-align:center;font-size:.8rem;color:#64748b;padding-top:12px;margin-top:auto}
-    </style>
+  <script src="/games/kampai-sdk.js?v=1.181.0"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="kampai-content-kind" content="teaching-media">
+  <meta name="curriculum-indicators" content="ค 3.1 ป.4/1">
+  <title>สื่อการสอนแผนภูมิแท่ง (ย่นระยะ) และตารางสองทาง ป.4 — โรงเรียนบ้านคำไผ่</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --navy: #17345f;
+      --navy-deep: #0f2544;
+      --blue: #1d4ed8;
+      --blue-mid: #1d5ba3;
+      --blue-soft: #eff6ff;
+      --blue-line: #93c5fd;
+      --sky-bg: #eef6ff;
+      --cream: #fffaf0;
+      --paper: #ffffff;
+      --surface: #f8fafc;
+      --surface-muted: #f1f5f9;
+      --ink: #14263d;
+      --muted: #455a74;
+      --line: #c4d4e5;
+      --gold: #f4b942;
+      --gold-hover: #f8ca62;
+      --gold-deep: #784b00;
+      --gold-soft: #fff6db;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --teal-line: #5eead4;
+      --teal-ink: #134e4a;
+      --green: #15803d;
+      --green-dark: #166534;
+      --green-soft: #ecfdf5;
+      --green-line: #86efac;
+      --green-ink: #14532d;
+      --amber: #b45309;
+      --amber-ink: #7c2d12;
+      --amber-soft: #fffbeb;
+      --amber-line: #fcd34d;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --purple-line: #c4b5fd;
+      --purple-ink: #4c1d95;
+      --rose: #be123c;
+      --rose-soft: #fff1f2;
+      --rose-line: #fda4af;
+      --disabled-bg: #e2e8f0;
+      --disabled-ink: #475569;
+      --shadow: rgba(23, 52, 95, 0.14);
+      --white-alpha: rgba(255, 255, 255, 0.16);
+      --white-alpha-hover: rgba(255, 255, 255, 0.26);
+      --white-border: rgba(255, 255, 255, 0.42);
+      --bar-c1: #1d4ed8;
+      --bar-c2: #0f766e;
+      --bar-c3: #b45309;
+      --bar-c4: #6d28d9;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: 'Sarabun', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(155deg, var(--sky-bg) 0%, var(--cream) 100%);
+      overflow-x: clip;
+    }
+
+    body {
+      padding: 12px;
+      line-height: 1.48;
+    }
+
+    button, input, select, a {
+      font: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .app {
+      max-width: 1240px;
+      min-height: calc(100vh - 24px);
+      margin: 0 auto;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 22px;
+      box-shadow: 0 18px 42px var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(115deg, var(--navy-deep), var(--navy) 55%, var(--blue-mid));
+      color: var(--paper);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-title-wrap {
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: clamp(1.08rem, 2.1vw, 1.52rem);
+      font-weight: 800;
+      line-height: 1.22;
+      color: var(--paper);
+    }
+
+    .topbar-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--white-alpha);
+      color: var(--paper);
+      border: 1px solid var(--white-border);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons (Guaranteed >= 44x44px touch targets) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      background: var(--disabled-bg);
+      border-color: var(--line);
+      color: var(--disabled-ink);
+      cursor: not-allowed;
+    }
+
+    .btn-back {
+      background: var(--white-alpha);
+      border-color: var(--white-border);
+      color: var(--paper);
+    }
+
+    .btn-back:hover:not(:disabled) {
+      background: var(--white-alpha-hover);
+      border-color: var(--paper);
+    }
+
+    .btn-worksheet {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--navy-deep);
+      font-weight: 800;
+    }
+
+    .btn-worksheet:hover:not(:disabled) {
+      background: var(--gold-hover);
+      border-color: var(--paper);
+      color: var(--navy-deep);
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .btn-speak {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: var(--paper);
+    }
+
+    .btn-speak:hover:not(:disabled) {
+      background: var(--navy);
+      border-color: var(--navy);
+    }
+
+    .btn-stop {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+      color: var(--rose);
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: var(--rose);
+      color: var(--paper);
+    }
+
+    .btn-success {
+      background: var(--green);
+      border-color: var(--green);
+      color: var(--paper);
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: var(--green-dark);
+      border-color: var(--green-dark);
+    }
+
+    .btn-amber {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: var(--paper);
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: var(--amber-ink);
+      border-color: var(--amber-ink);
+    }
+
+    .btn-chip.active,
+    .btn-preset.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    /* Mode Tabs Bar */
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      background: var(--cream);
+      border-bottom: 2px solid var(--line);
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1 1 auto;
+    }
+
+    .mode-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 9px 16px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mode-tab:hover {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .mode-tab.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+
+    /* Main Content */
+    main {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .mode-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .mode-panel.hidden,
+    .hidden {
+      display: none !important;
+    }
+
+    .goal-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--sky-bg);
+      border: 1px solid var(--line);
+    }
+
+    .goal-text {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .preset-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preset-label {
+      font-weight: 800;
+      color: var(--navy);
+      font-size: 0.95rem;
+    }
+
+    /* Stage Shell */
+    .stage-shell {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .stage-head {
+      background: linear-gradient(90deg, var(--navy), var(--blue-mid));
+      color: var(--paper);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stage-head-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+
+    .stage-head-sub {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--gold-soft);
+    }
+
+    /* Mode 1: Axis Controls + SVG Bar Chart */
+    .axis-control-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      background: var(--cream);
+      border-bottom: 2px solid var(--line);
+    }
+
+    .axis-toggle-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .axis-toggle-btn {
+      min-height: 46px;
+      padding: 8px 16px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.98rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .axis-toggle-btn:hover {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .axis-toggle-btn.active-normal {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+      box-shadow: 0 3px 10px var(--shadow);
+    }
+
+    .axis-toggle-btn.active-broken {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: var(--paper);
+      box-shadow: 0 3px 10px var(--shadow);
+    }
+
+    .scale-select-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .scale-select {
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--navy);
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .chart-stage-wrap {
+      padding: 14px 16px 10px;
+      background: linear-gradient(180deg, var(--surface) 0%, var(--paper) 100%);
+    }
+
+    .bar-chart-svg {
+      display: block;
+      width: 100%;
+      max-width: 860px;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    .chart-bar-hit {
+      cursor: pointer;
+    }
+
+    .axis-insight-banner {
+      padding: 12px 16px;
+      border-top: 2px solid var(--line);
+      font-size: 0.98rem;
+      font-weight: 700;
+      line-height: 1.5;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .axis-insight-banner.is-normal {
+      background: var(--blue-soft);
+      color: var(--navy-deep);
+    }
+
+    .axis-insight-banner.is-broken {
+      background: var(--amber-soft);
+      color: var(--amber-ink);
+    }
+
+    .axis-insight-banner.is-note {
+      background: var(--teal-soft);
+      color: var(--teal-ink);
+    }
+
+    /* Editable Bar Value Controls */
+    .editor-shell {
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .editor-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .editor-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .bar-editor-card {
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: var(--paper);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .bar-editor-card.selected {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px var(--gold);
+    }
+
+    .bar-editor-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 0.94rem;
+      color: var(--navy);
+    }
+
+    .bar-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .bar-swatch.c0 { background: var(--bar-c1); }
+    .bar-swatch.c1 { background: var(--bar-c2); }
+    .bar-swatch.c2 { background: var(--bar-c3); }
+    .bar-swatch.c3 { background: var(--bar-c4); }
+
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stepper-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0;
+      border-radius: 10px;
+      border: 2px solid var(--line);
+      background: var(--surface);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 1.2rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .stepper-btn:hover {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .val-input {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 6px 6px;
+      border-radius: 10px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 1.05rem;
+      text-align: center;
+    }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .summary-card {
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      background: var(--paper);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .summary-card.highlight {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .summary-label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .summary-card.highlight .summary-label {
+      color: var(--gold-deep);
+    }
+
+    .summary-val {
+      font-size: clamp(1.1rem, 2vw, 1.48rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .summary-sub {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* Mode 2: Interactive Two-Way Table Explorer */
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      background: var(--cream);
+      border-bottom: 2px solid var(--line);
+    }
+
+    .toggle-hide-btn {
+      min-height: 46px;
+      padding: 8px 16px;
+      border-radius: 14px;
+      border: 2px solid var(--navy);
+      background: var(--paper);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.96rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toggle-hide-btn:hover {
+      background: var(--sky-bg);
+    }
+
+    .toggle-hide-btn.active {
+      background: var(--purple);
+      border-color: var(--purple);
+      color: var(--paper);
+      box-shadow: 0 3px 10px var(--shadow);
+    }
+
+    .two-way-wrap {
+      overflow-x: auto;
+      padding: 14px;
+      background: var(--paper);
+    }
+
+    .two-way-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 1rem;
+      min-width: 310px;
+    }
+
+    .two-way-table th,
+    .two-way-table td {
+      border: 1.5px solid var(--line);
+      padding: 6px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .two-way-table thead th {
+      background: var(--navy);
+      color: var(--paper);
+      font-weight: 800;
+      padding: 10px 8px;
+    }
+
+    .two-way-table thead th.col-total-head {
+      background: var(--teal);
+    }
+
+    .two-way-table thead th.col-active-head {
+      background: var(--blue);
+      box-shadow: inset 0 -4px 0 var(--gold);
+    }
+
+    .two-way-table tbody th.row-head {
+      background: var(--sky-bg);
+      color: var(--navy-deep);
+      font-weight: 800;
+      text-align: left;
+      padding: 10px 12px;
+      white-space: nowrap;
+    }
+
+    .two-way-table tbody th.row-head.row-active-head {
+      background: var(--gold-soft);
+      color: var(--navy-deep);
+      box-shadow: inset 4px 0 0 var(--navy);
+    }
+
+    .two-way-table tfoot th.total-row-head {
+      background: var(--teal-soft);
+      color: var(--teal-ink);
+      font-weight: 800;
+      text-align: left;
+      padding: 10px 12px;
+    }
+
+    .two-way-table td.hl-row {
+      background: var(--blue-soft);
+    }
+
+    .two-way-table td.hl-col {
+      background: var(--teal-soft);
+    }
+
+    .two-way-table td.hl-row.hl-col {
+      background: var(--gold-soft);
+    }
+
+    .cell-btn {
+      width: 100%;
+      min-width: 52px;
+      min-height: 46px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 1.08rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cell-btn:hover {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .cell-btn.is-total {
+      color: var(--teal-ink);
+      background: var(--teal-soft);
+      border-color: var(--teal-line);
+    }
+
+    .cell-btn.is-grand {
+      color: var(--navy-deep);
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      font-size: 1.16rem;
+    }
+
+    .cell-btn.is-selected {
+      background: var(--navy);
+      color: var(--paper);
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px var(--gold);
+    }
+
+    .cell-btn.is-hidden-cell {
+      background: var(--purple-soft);
+      border: 2px dashed var(--purple);
+      color: var(--purple-ink);
+    }
+
+    .cell-btn.is-hidden-cell.is-selected {
+      background: var(--purple);
+      border-style: solid;
+      color: var(--paper);
+      box-shadow: 0 0 0 3px var(--gold);
+    }
+
+    .cell-btn.is-revealed-cell {
+      background: var(--green-soft);
+      border: 2px solid var(--green);
+      color: var(--green-ink);
+    }
+
+    .cell-btn.is-revealed-cell.is-selected {
+      background: var(--green);
+      color: var(--paper);
+      box-shadow: 0 0 0 3px var(--gold);
+    }
+
+    .table-spotlight {
+      border-top: 2px solid var(--blue-line);
+      background: var(--blue-soft);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .spotlight-title {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--navy-deep);
+    }
+
+    .formula-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .formula-line {
+      background: var(--paper);
+      border: 1.5px solid var(--blue-line);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .fill-exercise-box {
+      border: 2px solid var(--purple-line);
+      background: var(--purple-soft);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .fill-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .fill-input {
+      width: 112px;
+      min-height: 44px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 2px solid var(--purple);
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 1.12rem;
+      text-align: center;
+    }
+
+    .fill-feedback {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .fill-feedback.ok { color: var(--green-ink); }
+    .fill-feedback.retry { color: var(--amber-ink); }
+
+    /* Mode 3: Practice */
+    .practice-card {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--paper);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .practice-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .practice-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--navy);
+      color: var(--paper);
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .practice-count-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      border: 1px solid var(--green-line);
+      color: var(--green-ink);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .practice-prompt {
+      margin: 0;
+      font-size: clamp(1.1rem, 2.2vw, 1.4rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      line-height: 1.4;
+    }
+
+    .practice-visual {
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: var(--cream);
+      padding: 12px 14px;
+      overflow-x: auto;
+    }
+
+    .practice-svg {
+      display: block;
+      width: 100%;
+      max-width: 640px;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    .practice-mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.96rem;
+      background: var(--paper);
+    }
+
+    .practice-mini-table th,
+    .practice-mini-table td {
+      padding: 8px 10px;
+      border: 1.5px solid var(--line);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .practice-mini-table th {
+      background: var(--navy);
+      color: var(--paper);
+      font-weight: 800;
+    }
+
+    .practice-mini-table th.sub-head {
+      background: var(--sky-bg);
+      color: var(--navy-deep);
+      text-align: left;
+    }
+
+    .practice-mini-table td.missing-cell {
+      background: var(--purple-soft);
+      color: var(--purple-ink);
+      font-weight: 800;
+      font-size: 1.15rem;
+      border: 2px dashed var(--purple);
+    }
+
+    .practice-mini-table td.total-cell {
+      background: var(--teal-soft);
+      color: var(--teal-ink);
+      font-weight: 800;
+    }
+
+    .practice-choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .choice-btn {
+      min-height: 56px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 1.04rem;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .choice-letter {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      border-radius: 999px;
+      background: var(--sky-bg);
+      border: 2px solid var(--navy);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .choice-btn.is-correct {
+      border-color: var(--green);
+      background: var(--green-soft);
+      color: var(--green-ink);
+    }
+
+    .choice-btn.is-correct .choice-letter {
+      background: var(--green);
+      border-color: var(--green);
+      color: var(--paper);
+    }
+
+    .choice-btn.is-wrong {
+      border-color: var(--rose);
+      background: var(--rose-soft);
+      color: var(--rose);
+    }
+
+    .choice-btn.is-wrong .choice-letter {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: var(--paper);
+    }
+
+    .practice-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hint-box {
+      border: 2px solid var(--amber-line);
+      background: var(--amber-soft);
+      color: var(--amber-ink);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .feedback-box {
+      min-height: 24px;
+      border-radius: 14px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .feedback-box.ok {
+      padding: 12px 14px;
+      border: 2px solid var(--green);
+      background: var(--green-soft);
+      color: var(--green-ink);
+    }
+
+    .feedback-box.retry {
+      padding: 12px 14px;
+      border: 2px solid var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber-ink);
+    }
+
+    /* Audio Bar */
+    .audio-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .tts-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+
+    .tts-badge.speaking {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold-deep);
+    }
+
+    .tts-badge.unavailable {
+      background: var(--amber-soft);
+      border-color: var(--amber-line);
+      color: var(--amber-ink);
+    }
+
+    footer {
+      padding: 10px 16px;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .editor-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 6px;
+      }
+      .app {
+        border-radius: 16px;
+        min-height: calc(100vh - 12px);
+      }
+      .topbar {
+        padding: 10px 12px;
+      }
+      .mode-bar {
+        padding: 8px 10px;
+      }
+      .mode-tab {
+        flex: 1 1 auto;
+        padding: 8px 10px;
+        font-size: 0.92rem;
+      }
+      main {
+        padding: 10px;
+        gap: 12px;
+      }
+      .editor-grid {
+        grid-template-columns: 1fr;
+      }
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .practice-choices {
+        grid-template-columns: 1fr;
+      }
+      .two-way-wrap {
+        padding: 8px;
+      }
+      .two-way-table {
+        font-size: 0.9rem;
+      }
+      .two-way-table th,
+      .two-way-table td {
+        padding: 4px;
+      }
+      .two-way-table tbody th.row-head,
+      .two-way-table tfoot th.total-row-head {
+        padding: 8px 6px;
+      }
+      .cell-btn {
+        min-width: 44px;
+        padding: 4px;
+        font-size: 0.96rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .btn:active {
+        transform: none !important;
+      }
+    }
+  </style>
 </head>
 <body>
-<div class="main-container">
-    <div class="sidebar">
-        <button type="button" class="btn btn-back" id="btnBack">← กลับคลังสื่อ</button>
-        <h2>📊 ข้อมูล Hub</h2>
-        <div class="field-group">
-            <label class="field-label" for="topic">หัวข้อ</label>
-            <select id="topic" class="select-field">
-                <option value="bar">📊 แผนภูมิแท่ง</option>
-                <option value="picto">🖼️ แผนภาพรูปภาพ</option>
-                <option value="table">📋 ตารางข้อมูล</option>
-                <option value="quiz">✏️ ฝึกอ่านกราฟ</option>
-            </select>
+  <div class="app">
+    <header class="topbar">
+      <button type="button" class="btn btn-back" id="btnBack" aria-label="กลับหน้าหลักคลังสื่อ">← กลับ</button>
+      <div class="topbar-title-wrap">
+        <h1>แผนภูมิแท่ง (ย่นระยะ) และตารางสองทาง ป.4</h1>
+        <div class="topbar-sub">
+          <span class="pill">ชั้น ป.4</span>
+          <span class="pill">ค 3.1 ป.4/1</span>
+          <span class="pill">สื่อการสอน</span>
         </div>
-        <div id="ctrlBar">
-            <p class="field-label">ชุดข้อมูล</p>
-            <div class="preset-btns" id="presets"></div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-worksheet" id="btnWorksheet" href="/games/math/data-chart-worksheet.html" target="_blank" rel="noopener">📝 เปิดใบงานแผนภูมิแท่ง &amp; ตารางสองทาง ป.4</a>
+        <button type="button" class="btn btn-back" id="btnFullscreen" aria-label="สลับโหมดเต็มจอ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg> เต็มจอ</button>
+      </div>
+    </header>
+
+    <nav class="mode-bar" aria-label="เลือกโหมดการเรียนรู้">
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab active" data-mode="learn" id="tabLearn" aria-pressed="true">📊 แผนภูมิแท่ง &amp; การย่นระยะ</button>
+        <button type="button" class="mode-tab" data-mode="table" id="tabTable" aria-pressed="false">📋 ตารางสองทาง</button>
+        <button type="button" class="mode-tab" data-mode="practice" id="tabPractice" aria-pressed="false">✏️ ฝึกคิดสั้น</button>
+      </div>
+    </nav>
+
+    <main>
+      <!-- MODE 1: INTERACTIVE BAR CHART + BROKEN-AXIS TOGGLE -->
+      <section class="mode-panel" id="panelLearn" aria-labelledby="tabLearn">
+        <div class="goal-strip">
+          <p class="goal-text">เป้าหมาย: สังเกตความแตกต่างของแผนภูมิแท่งแบบเริ่มจาก 0 กับแบบย่นระยะแกนตั้ง (⚡) บนข้อมูลชุดเดียวกัน เพื่อให้เห็นความต่างของข้อมูลได้ชัดเจนขึ้น</p>
         </div>
-        <button type="button" class="btn btn-random" onclick="randomAction()">🎲 สุ่ม</button>
-        <button type="button" class="btn btn-answer" onclick="showAnswer()">✅ แสดงเฉลย</button>
-    </div>
-    <div class="display-area">
-        <h1 id="mainTitle" class="main-title">แผนภูมิแท่ง — อ่านและเปรียบเทียบ</h1>
-        <div id="viewChart"><svg class="chart-svg" id="chart" viewBox="0 0 520 320"></svg></div>
-        <div id="viewTable" class="hidden table-wrap"><table id="dataTable"></table></div>
-        <div id="viewQuiz" class="hidden">
-            <p class="practice-q" id="prQ">—</p>
-            <div class="choices" id="prChoices"></div>
+
+        <div class="preset-row" aria-label="เลือกชุดข้อมูลตัวอย่าง">
+          <span class="preset-label">ชุดข้อมูลตัวอย่าง:</span>
+          <button type="button" class="btn btn-preset active" data-bar-preset="books" aria-pressed="true">📚 หนังสือ ป.4 (110–132)</button>
+          <button type="button" class="btn btn-preset" data-bar-preset="rain" aria-pressed="false">🌧️ ปริมาณน้ำฝน (210–245)</button>
+          <button type="button" class="btn btn-preset" data-bar-preset="savings" aria-pressed="false">🏦 เงินออม (510–560)</button>
+          <button type="button" class="btn btn-preset" data-bar-preset="fruit" aria-pressed="false">🥭 ผลไม้ที่ชอบ (12–22)</button>
         </div>
-        <div id="explain" class="explain-box">กดแสดงเฉลยเพื่อดูคำอธิบาย</div>
-        <div class="footer">ป.4-5 · คู่ <a href="/games/math/bar-chart-media.html">bar-chart-media</a></div>
-    </div>
-</div>
-<script>
-const GAME_SLUG='math-data-hub';
-if(window.KAMPAI)window.KAMPAI.setSlug(GAME_SLUG);
-document.getElementById('btnBack').onclick=()=>{if(KAMPAI&&KAMPAI.goHome)KAMPAI.goHome();else location.href='/h/nattapong';};
-const COLORS=['#059669','#2563eb','#ea580c','#c026d3','#0891b2'];
-const PRESETS=[
-    {title:'ผลไม้ที่ชอบ (คน)',labels:['มะม่วง','ส้ม','กล้วย','แอปเปิ้ล'],values:[12,8,15,6]},
-    {title:'สัตว์เลี้ยงในห้อง (ตัว)',labels:['หมา','แมว','ปลา','นก'],values:[5,9,4,3]},
-    {title:'กีฬาที่เล่น (ครั้ง/สัปดาห์)',labels:['ฟุตบอล','วอลเลย์','วิ่ง','ว่ายน้ำ'],values:[10,7,14,5]},
-];
-const QUIZ=[
-    {preset:0,q:'ผลไม้ใดได้คะแนนมากที่สุด?',opts:['มะม่วง','ส้ม','กล้วย','แอปเปิ้ล'],a:2},
-    {preset:0,q:'กล้วยได้กี่คะแนน?',opts:['12','8','15','6'],a:2},
-    {preset:0,q:'มะม่วงมากกว่าแอปเปิ้ลกี่คะแนน?',opts:['4','6','8','2'],a:1},
-    {preset:1,q:'สัตว์เลี้ยงใดมีมากที่สุด?',opts:['หมา','แมว','ปลา','นก'],a:1},
-    {preset:2,q:'กีฬาใดเล่นบ่อยที่สุด?',opts:['ฟุตบอล','วอลเลย์','วิ่ง','ว่ายน้ำ'],a:2},
-];
-const TITLES={bar:'แผนภูมิแท่ง — อ่านและเปรียบเทียบ',picto:'แผนภาพรูปภาพ — สัญลักษณ์แทนจำนวน',table:'ตารางข้อมูล — อ่านค่าจากตาราง',quiz:'ฝึกอ่านกราฟและตาราง'};
-let topic='bar',data=JSON.parse(JSON.stringify(PRESETS[0])),quizItem=null;
-function drawBar(){
-    const max=Math.max(...data.values,1),scale=200/max,barW=72,gap=24,startX=60,baseY=260;
-    let svg=`<line x1="50" y1="${baseY}" x2="500" y2="${baseY}" stroke="#94a3b8" stroke-width="2"/>`;
-    data.labels.forEach((lbl,i)=>{
-        const h=data.values[i]*scale,x=startX+i*(barW+gap),y=baseY-h,c=COLORS[i%COLORS.length];
-        svg+=`<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="8" fill="${c}"/>`;
-        svg+=`<text x="${x+barW/2}" y="${y-8}" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="16" font-weight="800" fill="${c}">${data.values[i]}</text>`;
-        svg+=`<text x="${x+barW/2}" y="${baseY+22}" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="13" font-weight="700" fill="#334155">${lbl}</text>`;
-    });
-    document.getElementById('chart').innerHTML=svg;
-}
-function drawPicto(){
-    const max=Math.max(...data.values,1),cell=28,gap=16,startX=80,baseY=260;
-    let svg=`<line x1="50" y1="${baseY}" x2="500" y2="${baseY}" stroke="#94a3b8" stroke-width="2"/>`;
-    data.labels.forEach((lbl,i)=>{
-        const n=data.values[i],x=startX+i*(cell*5+gap);
-        for(let r=0;r<n;r++){
-            const col=r%5,row=Math.floor(r/5);
-            svg+=`<text x="${x+col*cell}" y="${baseY-12-row*cell}" font-size="22">⭐</text>`;
+
+        <div class="stage-shell">
+          <div class="stage-head">
+            <span class="stage-head-title" id="chartStageTitle">📊 จำนวนหนังสือในมุมอ่าน ป.4 (เล่ม)</span>
+            <span class="stage-head-sub" id="chartStageBadge">โหมด: แกนปกติ (เริ่ม 0)</span>
+          </div>
+
+          <div class="axis-control-bar">
+            <div class="axis-toggle-group" role="group" aria-label="สลับรูปแบบแกนตั้ง">
+              <button type="button" class="axis-toggle-btn active-normal" id="btnAxisNormal" aria-pressed="true">📏 แกนปกติ (เริ่ม 0)</button>
+              <button type="button" class="axis-toggle-btn" id="btnAxisBroken" aria-pressed="false">⚡ ย่นระยะแกนตั้ง (⚡)</button>
+            </div>
+            <div class="scale-select-group">
+              <label class="preset-label" for="selBarScale">ระยะห่างช่องสเกล:</label>
+              <select id="selBarScale" class="scale-select">
+                <option value="auto">อัตโนมัติ (แนะนำ)</option>
+                <option value="5">ช่องละ 5</option>
+                <option value="10">ช่องละ 10</option>
+                <option value="20">ช่องละ 20</option>
+                <option value="25">ช่องละ 25</option>
+                <option value="50">ช่องละ 50</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="chart-stage-wrap">
+            <svg id="barChartSvg" class="bar-chart-svg" viewBox="0 0 820 330" role="img" aria-label="แผนภูมิแท่งโต้ตอบแสดงการย่นระยะแกนตั้ง"></svg>
+          </div>
+
+          <div class="axis-insight-banner is-normal" id="axisInsightBanner" aria-live="polite"></div>
+        </div>
+
+        <div class="editor-shell">
+          <div class="editor-head">
+            <span class="preset-label">🛠️ ปรับค่าแต่ละแท่งเพื่อทดลองดูผลบนกราฟทันที (แตะแท่งกราฟเพื่อไฮไลต์ได้)</span>
+            <button type="button" class="btn" id="btnResetBarValues">↺ คืนค่าเริ่มต้น</button>
+          </div>
+          <div class="editor-grid" id="barEditorGrid"></div>
+        </div>
+
+        <div class="summary-grid" aria-live="polite">
+          <div class="summary-card">
+            <span class="summary-label">มากที่สุด</span>
+            <span class="summary-val" id="statMax">—</span>
+            <span class="summary-sub" id="statMaxSub">—</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">น้อยที่สุด</span>
+            <span class="summary-val" id="statMin">—</span>
+            <span class="summary-sub" id="statMinSub">—</span>
+          </div>
+          <div class="summary-card highlight">
+            <span class="summary-label">ต่างกัน (มากสุด − น้อยสุด)</span>
+            <span class="summary-val" id="statDiff">—</span>
+            <span class="summary-sub" id="statDiffSub">—</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">รวมทั้งหมด</span>
+            <span class="summary-val" id="statSum">—</span>
+            <span class="summary-sub" id="statSumSub">—</span>
+          </div>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakBar">🔊 ฟังอธิบายแผนภูมิแท่ง</button>
+          <button type="button" class="btn btn-stop" id="btnStopLearn">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- MODE 2: INTERACTIVE TWO-WAY TABLE EXPLORER -->
+      <section class="mode-panel hidden" id="panelTable" aria-labelledby="tabTable">
+        <div class="goal-strip">
+          <p class="goal-text">เป้าหมาย: อ่านตารางสองทาง (หัวข้อแถว × หัวข้อคอลัมน์) สังเกตความสัมพันธ์ของผลรวมแถว ผลรวมคอลัมน์ และฝึกเติมช่องที่หายไปด้วยการบวกหรือลบ</p>
+        </div>
+
+        <div class="preset-row" aria-label="เลือกชุดตารางสองทาง">
+          <span class="preset-label">ชุดตารางตัวอย่าง:</span>
+          <button type="button" class="btn btn-preset active" data-table-preset="clubs" aria-pressed="true">🎵 ชมรม ป.4 (ชาย–หญิง)</button>
+          <button type="button" class="btn btn-preset" data-table-preset="drinks" aria-pressed="false">🧃 ยอดขายเครื่องดื่ม (3 ช่วงเวลา)</button>
+          <button type="button" class="btn btn-preset" data-table-preset="library" aria-pressed="false">📖 หนังสือที่ยืมห้องสมุด</button>
+        </div>
+
+        <div class="stage-shell">
+          <div class="stage-head">
+            <span class="stage-head-title" id="tableStageTitle">📋 จำนวนนักเรียนที่เลือกชมรม ป.4 (คน)</span>
+            <span class="stage-head-sub" id="tableStageSub">แตะช่องใดก็ได้ในตารางเพื่อดูความสัมพันธ์ของแถวและคอลัมน์</span>
+          </div>
+
+          <div class="table-toolbar">
+            <div class="preset-row">
+              <button type="button" class="toggle-hide-btn" id="btnToggleHideCells" aria-pressed="false">🙈 ซ่อนบางช่องเพื่อฝึกเติม: ปิด</button>
+              <button type="button" class="btn hidden" id="btnRevealAllHidden">👁 เฉลยทุกช่องที่ซ่อน</button>
+            </div>
+            <span class="preset-label" id="tableHiddenStatus">แสดงข้อมูลครบทุกช่อง</span>
+          </div>
+
+          <div class="two-way-wrap">
+            <table class="two-way-table" id="twoWayTable"></table>
+          </div>
+
+          <div class="table-spotlight" aria-live="polite">
+            <h2 class="spotlight-title" id="tableSpotlightTitle">ความสัมพันธ์ของช่องที่เลือก</h2>
+            <div class="formula-chips" id="tableFormulaChips"></div>
+
+            <div class="fill-exercise-box hidden" id="fillExerciseBox">
+              <p class="preset-label" id="fillPromptText">ลองเติมตัวเลขของช่องที่ซ่อนไว้:</p>
+              <div class="fill-row">
+                <input type="number" class="fill-input" id="inputFillCell" min="0" max="9999" aria-label="กรอกคำตอบของช่องที่ซ่อน">
+                <button type="button" class="btn btn-primary" id="btnCheckFill">✓ ตรวจคำตอบ</button>
+                <button type="button" class="btn" id="btnRevealOneCell">👁 เปิดเฉลยช่องนี้</button>
+              </div>
+              <p class="fill-feedback" id="fillFeedback" role="status"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakTable">🔊 ฟังอธิบายตารางสองทาง</button>
+          <button type="button" class="btn btn-stop" id="btnStopTable">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- MODE 3: NON-COMPETITIVE PRACTICE -->
+      <section class="mode-panel hidden" id="panelPractice" aria-labelledby="tabPractice">
+        <div class="goal-strip">
+          <p class="goal-text">เป้าหมาย: ฝึกคิดสั้นเรื่องการอ่านแผนภูมิแท่งย่นระยะ การเติมช่องว่างตารางสองทาง และโจทย์ปัญหาข้อมูลแบบค่อย ๆ คิด พร้อมเหตุผล (ไม่ใช่เกมแข่งขัน)</p>
+        </div>
+
+        <div class="preset-row" aria-label="เลือกประเภทโจทย์ฝึกคิด">
+          <span class="preset-label">เลือกแนวโจทย์:</span>
+          <button type="button" class="btn btn-chip active" data-practice-type="mixed" aria-pressed="true">🔀 ผสมทุกแบบ</button>
+          <button type="button" class="btn btn-chip" data-practice-type="brokenBar" aria-pressed="false">📊 แผนภูมิแท่งย่นระยะ</button>
+          <button type="button" class="btn btn-chip" data-practice-type="twoWayCell" aria-pressed="false">📋 เติมช่องตารางสองทาง</button>
+          <button type="button" class="btn btn-chip" data-practice-type="dataProblem" aria-pressed="false">🧩 โจทย์ปัญหาข้อมูล</button>
+        </div>
+
+        <div class="practice-card">
+          <div class="practice-header">
+            <span class="practice-tag" id="practiceCounter">ข้อที่ 1 · แผนภูมิแท่งย่นระยะ</span>
+            <div class="preset-row">
+              <span class="practice-count-pill" id="practiceDonePill">ฝึกคิดสำเร็จแล้ว 0 ข้อ</span>
+              <button type="button" class="btn" id="btnNewPractice">🎲 เปลี่ยนโจทย์</button>
+            </div>
+          </div>
+
+          <p class="practice-prompt" id="practicePrompt"></p>
+          <div class="practice-visual" id="practiceVisual"></div>
+
+          <div class="practice-choices" id="practiceChoices" role="group" aria-label="ตัวเลือกคำตอบ"></div>
+
+          <div class="practice-actions">
+            <button type="button" class="btn" id="btnToggleHint">💡 ดูคำใบ้</button>
+            <button type="button" class="btn btn-success" id="btnNextPractice" disabled>ข้อถัดไป →</button>
+          </div>
+
+          <div class="hint-box hidden" id="practiceHint"></div>
+          <div class="feedback-box" id="practiceFeedback" aria-live="polite"></div>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakPractice">🔊 ฟังโจทย์ / อธิบาย</button>
+          <button type="button" class="btn btn-stop" id="btnStopPractice">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      สื่อการสอนคณิตศาสตร์ ป.4 (ค 3.1 ป.4/1 แผนภูมิแท่งที่มีการย่นระยะและตารางสองทาง) · ใช้เพื่อการเรียนรู้ในห้องเรียน ไม่มีคะแนนแข่งขัน · โรงเรียนบ้านคำไผ่
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MEDIA_SLUG = 'math-data-hub';
+      if (window.KAMPAI && typeof window.KAMPAI.setSlug === 'function') {
+        window.KAMPAI.setSlug('math-data-hub');
+      }
+
+      const $ = function (id) { return document.getElementById(id); };
+
+      const BAR_COLORS = ['#1d4ed8', '#0f766e', '#b45309', '#6d28d9'];
+      const BAR_PRESETS = {
+        books: {
+          id: 'books',
+          title: 'จำนวนหนังสือในมุมอ่านห้อง ป.4 (เล่ม)',
+          unit: 'เล่ม',
+          xTitle: 'ห้องเรียน',
+          yTitle: 'จำนวนหนังสือ (เล่ม)',
+          labels: ['ป.4/1', 'ป.4/2', 'ป.4/3', 'ป.4/4'],
+          values: [110, 125, 118, 132]
+        },
+        rain: {
+          id: 'rain',
+          title: 'ปริมาณน้ำฝนรายเดือนในหมู่บ้าน (มิลลิเมตร)',
+          unit: 'มม.',
+          xTitle: 'เดือน',
+          yTitle: 'ปริมาณน้ำฝน (มม.)',
+          labels: ['ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.'],
+          values: [210, 235, 220, 245]
+        },
+        savings: {
+          id: 'savings',
+          title: 'ยอดเงินออมธนาคารโรงเรียน ป.4 รายสัปดาห์ (บาท)',
+          unit: 'บาท',
+          xTitle: 'สัปดาห์',
+          yTitle: 'จำนวนเงิน (บาท)',
+          labels: ['สัปดาห์ 1', 'สัปดาห์ 2', 'สัปดาห์ 3', 'สัปดาห์ 4'],
+          values: [510, 540, 525, 560]
+        },
+        fruit: {
+          id: 'fruit',
+          title: 'ผลไม้ที่นักเรียน ป.4 ชอบรับประทาน (คน)',
+          unit: 'คน',
+          xTitle: 'ชนิดผลไม้',
+          yTitle: 'จำนวนนักเรียน (คน)',
+          labels: ['มะม่วง', 'ส้ม', 'แตงโม', 'กล้วย'],
+          values: [12, 18, 15, 22]
         }
-        svg+=`<text x="${x+cell*2}" y="${baseY+22}" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="13" font-weight="700" fill="#334155">${lbl} (${n})</text>`;
-    });
-    document.getElementById('chart').innerHTML=svg;
-}
-function drawTable(){
-    const rows=data.labels.map((l,i)=>`<tr><td>${l}</td><td>${data.values[i]}</td></tr>`).join('');
-    document.getElementById('dataTable').innerHTML=`<thead><tr><th>รายการ</th><th>จำนวน</th></tr></thead><tbody>${rows}</tbody>`;
-}
-function explainData(){
-    const maxI=data.values.indexOf(Math.max(...data.values));
-    const minI=data.values.indexOf(Math.min(...data.values));
-    const diff=data.values[maxI]-data.values[minI];
-    return `<strong>${data.title}</strong><br>${data.labels[maxI]} มากที่สุด (${data.values[maxI]}) · ${data.labels[minI]} น้อยที่สุด (${data.values[minI]}) · ต่างกัน ${diff}`;
-}
-function render(){
-    document.getElementById('viewChart').classList.toggle('hidden',topic==='table'||topic==='quiz');
-    document.getElementById('viewTable').classList.toggle('hidden',topic!=='table');
-    document.getElementById('viewQuiz').classList.toggle('hidden',topic!=='quiz');
-    document.getElementById('ctrlBar').classList.toggle('hidden',topic==='quiz');
-    if(topic==='bar')drawBar();
-    else if(topic==='picto')drawPicto();
-    else if(topic==='table')drawTable();
-    else if(topic==='quiz')nextQuiz();
-    document.getElementById('explain').innerHTML=topic==='quiz'?'เลือกคำตอบที่ถูกต้อง':explainData();
-}
-function nextQuiz(){
-    quizItem=QUIZ[Math.floor(Math.random()*QUIZ.length)];
-    data=JSON.parse(JSON.stringify(PRESETS[quizItem.preset]));
-    document.getElementById('prQ').textContent=quizItem.q;
-    const el=document.getElementById('prChoices');
-    el.innerHTML=quizItem.opts.map((o,i)=>`<button type="button" class="choice" data-i="${i}">${o}</button>`).join('');
-    el.querySelectorAll('.choice').forEach(btn=>{
-        btn.onclick=()=>{
-            const ok=+btn.dataset.i===quizItem.a;
-            btn.classList.add(ok?'ok':'no');
-            el.querySelectorAll('.choice').forEach(b=>{b.disabled=true;if(+b.dataset.i===quizItem.a)b.classList.add('ok');});
-            document.getElementById('explain').innerHTML=ok?'✓ ถูกต้อง!':`✗ คำตอบ: ${quizItem.opts[quizItem.a]}`;
+      };
+
+      const TABLE_PRESETS = {
+        clubs: {
+          id: 'clubs',
+          title: 'จำนวนนักเรียน ป.4 ที่เลือกเข้าชมรม (คน)',
+          unit: 'คน',
+          rowHeaderTitle: 'ชมรม',
+          rows: ['ชมรมดนตรี', 'ชมรมกีฬา', 'ชมรมศิลปะ'],
+          cols: ['ชาย', 'หญิง'],
+          grid: [
+            [14, 18],
+            [22, 12],
+            [9, 15]
+          ],
+          hiddenCells: ['cell:0:1', 'rowTotal:1', 'colTotal:0']
+        },
+        drinks: {
+          id: 'drinks',
+          title: 'ยอดขายเครื่องดื่มสหกรณ์โรงเรียน (แก้ว)',
+          unit: 'แก้ว',
+          rowHeaderTitle: 'เครื่องดื่ม',
+          rows: ['น้ำส้มคั้น', 'น้ำมะตูม', 'นมจืด'],
+          cols: ['เช้า', 'กลางวัน', 'บ่าย'],
+          grid: [
+            [16, 24, 15],
+            [12, 20, 13],
+            [18, 22, 10]
+          ],
+          hiddenCells: ['cell:0:1', 'rowTotal:1', 'colTotal:0']
+        },
+        library: {
+          id: 'library',
+          title: 'จำนวนหนังสือที่นักเรียนยืมจากห้องสมุด (เล่ม)',
+          unit: 'เล่ม',
+          rowHeaderTitle: 'วัน',
+          rows: ['วันจันทร์', 'วันอังคาร', 'วันพุธ'],
+          cols: ['นิทาน', 'สารคดี'],
+          grid: [
+            [25, 17],
+            [19, 21],
+            [28, 15]
+          ],
+          hiddenCells: ['cell:0:1', 'rowTotal:1', 'colTotal:0']
+        }
+      };
+
+      // ─── Pure Scale & Geometry Helpers ─────────────────────────────────────────
+      function pickAutoStep(span) {
+        const candidates = [2, 5, 10, 20, 25, 50, 100, 200];
+        const safeSpan = Math.max(4, span);
+        for (let i = 0; i < candidates.length; i++) {
+          const steps = Math.ceil(safeSpan / candidates[i]);
+          if (steps >= 4 && steps <= 8) return candidates[i];
+        }
+        return candidates[candidates.length - 1];
+      }
+
+      function computeBarScale(values, brokenAxis, scaleMode) {
+        const safeVals = values.map(function (v) { return Math.max(0, Math.round(Number(v) || 0)); });
+        const minVal = Math.min.apply(null, safeVals);
+        const maxVal = Math.max.apply(null, safeVals);
+        const span = Math.max(maxVal - minVal, 10);
+
+        let step = scaleMode === 'auto'
+          ? pickAutoStep(brokenAxis ? span + 10 : Math.max(maxVal, 10))
+          : Number(scaleMode) || 10;
+
+        let effectiveBroken = false;
+        let breakStart = 0;
+        let yMax = Math.max(step * 2, Math.ceil(Math.max(maxVal, 1) / step) * step);
+
+        if (brokenAxis) {
+          let candidateStart = Math.floor((minVal - step) / step) * step;
+          if (step === 5 && candidateStart >= 100 && candidateStart % 10 === 5 && ((yMax - (candidateStart - 5)) / step) <= 8) {
+            candidateStart -= 5;
+          }
+          if (candidateStart > step) {
+            effectiveBroken = true;
+            breakStart = candidateStart;
+            if (yMax <= breakStart + step) {
+              yMax = breakStart + step * 2;
+            }
+          }
+        }
+
+        const totalSteps = Math.max(1, Math.round((yMax - breakStart) / step));
+        const labelStride = totalSteps > 10 ? Math.ceil(totalSteps / 8) : 1;
+        const ticks = [];
+        for (let k = 0; k <= totalSteps; k++) {
+          if (k === 0 || k === totalSteps || k % labelStride === 0) {
+            ticks.push(breakStart + k * step);
+          }
+        }
+
+        return {
+          minVal: minVal,
+          maxVal: maxVal,
+          step: step,
+          effectiveBroken: effectiveBroken,
+          breakStart: breakStart,
+          yMax: yMax,
+          ticks: ticks,
+          labelStride: labelStride
         };
-    });
-}
-function randomAction(){
-    if(topic==='quiz')nextQuiz();
-    else{data=JSON.parse(JSON.stringify(PRESETS[Math.floor(Math.random()*PRESETS.length)]));
-        document.querySelectorAll('#presets button').forEach((b,i)=>b.classList.toggle('on',PRESETS[i].title===data.title));
-        render();}
-}
-function showAnswer(){
-    if(topic==='quiz'&&quizItem)document.getElementById('explain').innerHTML=`คำตอบ: <strong>${quizItem.opts[quizItem.a]}</strong>`;
-    else document.getElementById('explain').innerHTML=explainData();
-}
-document.getElementById('presets').innerHTML=PRESETS.map((p,i)=>`<button type="button" class="${i===0?'on':''}">${p.title.split('(')[0].trim()}</button>`).join('');
-document.getElementById('presets').querySelectorAll('button').forEach((btn,i)=>{
-    btn.onclick=()=>{data=JSON.parse(JSON.stringify(PRESETS[i]));document.querySelectorAll('#presets button').forEach((b,j)=>b.classList.toggle('on',j===i));render();};
-});
-document.getElementById('topic').onchange=e=>{topic=e.target.value;document.getElementById('mainTitle').textContent=TITLES[topic];render();};
-render();
-</script>
+      }
+
+      function buildBarChartSvgMarkup(opts) {
+        const labels = opts.labels;
+        const values = opts.values;
+        const unit = opts.unit || '';
+        const yTitle = opts.yTitle || '';
+        const brokenAxis = Boolean(opts.brokenAxis);
+        const scaleMode = opts.scaleMode || 'auto';
+        const selectedBar = typeof opts.selectedBar === 'number' ? opts.selectedBar : -1;
+        const interactive = Boolean(opts.interactive);
+        const compact = Boolean(opts.compact);
+
+        const sc = computeBarScale(values, brokenAxis, scaleMode);
+        const W = compact ? 620 : 820;
+        const H = compact ? 250 : 330;
+        const padLeft = compact ? 74 : 96;
+        const padRight = 28;
+        const plotTop = compact ? 30 : 42;
+        const plotBottom = compact ? 204 : 272;
+        const breakZoneH = sc.effectiveBroken ? (compact ? 30 : 38) : 0;
+        const scaleBottom = plotBottom - breakZoneH;
+        const plotW = W - padLeft - padRight;
+        const scaleH = scaleBottom - plotTop;
+
+        function valToY(v) {
+          if (!sc.effectiveBroken) {
+            return plotBottom - (v / sc.yMax) * (plotBottom - plotTop);
+          }
+          if (v <= sc.breakStart) return scaleBottom;
+          return scaleBottom - ((v - sc.breakStart) / (sc.yMax - sc.breakStart)) * scaleH;
+        }
+
+        let svg = '';
+        svg += '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="14" fill="#ffffff"/>';
+
+        // Y-axis title
+        if (yTitle) {
+          svg += '<text x="18" y="' + Math.round((plotTop + plotBottom) / 2) + '" transform="rotate(-90 18 ' + Math.round((plotTop + plotBottom) / 2) + ')" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="' + (compact ? 12 : 14) + '" font-weight="800" fill="#17345f">' + yTitle + '</text>';
+        }
+
+        // Break zone band if broken
+        if (sc.effectiveBroken) {
+          svg += '<rect x="' + padLeft + '" y="' + scaleBottom + '" width="' + plotW + '" height="' + breakZoneH + '" fill="#fffbeb"/>';
+          svg += '<text x="' + (padLeft + plotW - 10) + '" y="' + (scaleBottom + Math.round(breakZoneH / 2) + 5) + '" text-anchor="end" font-family="Sarabun,sans-serif" font-size="' + (compact ? 11 : 13) + '" font-weight="800" fill="#b45309">⚡ ย่นระยะช่วง 0 ถึง ' + sc.breakStart + '</text>';
+        }
+
+        // Gridlines & Y tick labels
+        sc.ticks.forEach(function (tv) {
+          const y = valToY(tv);
+          svg += '<line x1="' + padLeft + '" y1="' + y.toFixed(1) + '" x2="' + (W - padRight) + '" y2="' + y.toFixed(1) + '" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 4"/>';
+          svg += '<line x1="' + (padLeft - 6) + '" y1="' + y.toFixed(1) + '" x2="' + padLeft + '" y2="' + y.toFixed(1) + '" stroke="#17345f" stroke-width="2"/>';
+          svg += '<text x="' + (padLeft - 11) + '" y="' + (y + 5).toFixed(1) + '" text-anchor="end" font-family="Sarabun,sans-serif" font-size="' + (compact ? 12 : 14) + '" font-weight="800" fill="#14263d">' + tv + '</text>';
+        });
+
+        // 0 tick label when broken
+        if (sc.effectiveBroken) {
+          svg += '<line x1="' + (padLeft - 6) + '" y1="' + plotBottom + '" x2="' + padLeft + '" y2="' + plotBottom + '" stroke="#17345f" stroke-width="2"/>';
+          svg += '<text x="' + (padLeft - 11) + '" y="' + (plotBottom + 5) + '" text-anchor="end" font-family="Sarabun,sans-serif" font-size="' + (compact ? 12 : 14) + '" font-weight="800" fill="#14263d">0</text>';
+        }
+
+        // Y-axis line (with bold zigzag if broken)
+        if (sc.effectiveBroken) {
+          const zTop = scaleBottom + 4;
+          const zBot = plotBottom - 4;
+          const zMid1 = zTop + (zBot - zTop) * 0.25;
+          const zMid2 = zTop + (zBot - zTop) * 0.5;
+          const zMid3 = zTop + (zBot - zTop) * 0.75;
+          svg += '<line x1="' + padLeft + '" y1="' + (plotTop - 12) + '" x2="' + padLeft + '" y2="' + zTop.toFixed(1) + '" stroke="#17345f" stroke-width="2.8"/>';
+          svg += '<polyline points="' +
+            padLeft + ',' + zTop.toFixed(1) + ' ' +
+            (padLeft - 9) + ',' + zMid1.toFixed(1) + ' ' +
+            (padLeft + 9) + ',' + zMid2.toFixed(1) + ' ' +
+            (padLeft - 9) + ',' + zMid3.toFixed(1) + ' ' +
+            padLeft + ',' + zBot.toFixed(1) +
+            '" fill="none" stroke="#b45309" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>';
+          svg += '<line x1="' + padLeft + '" y1="' + zBot.toFixed(1) + '" x2="' + padLeft + '" y2="' + plotBottom + '" stroke="#17345f" stroke-width="2.8"/>';
+        } else {
+          svg += '<line x1="' + padLeft + '" y1="' + (plotTop - 12) + '" x2="' + padLeft + '" y2="' + plotBottom + '" stroke="#17345f" stroke-width="2.8"/>';
+        }
+        // Y arrow head
+        svg += '<polygon points="' + padLeft + ',' + (plotTop - 18) + ' ' + (padLeft - 6) + ',' + (plotTop - 8) + ' ' + (padLeft + 6) + ',' + (plotTop - 8) + '" fill="#17345f"/>';
+
+        // Bars
+        const n = labels.length;
+        const slotW = plotW / n;
+        const barW = Math.min(compact ? 72 : 96, slotW * 0.54);
+
+        for (let i = 0; i < n; i++) {
+          const v = values[i];
+          const cx = padLeft + slotW * (i + 0.5);
+          const x = cx - barW / 2;
+          const yTop = valToY(v);
+          const h = Math.max(4, plotBottom - yTop);
+          const color = BAR_COLORS[i % BAR_COLORS.length];
+          const isSel = selectedBar === i;
+
+          svg += '<g' + (interactive ? ' class="chart-bar-hit" data-bar-idx="' + i + '" tabindex="0" role="button" aria-label="' + labels[i] + ' ' + v + ' ' + unit + '"' : '') + '>';
+          if (isSel) {
+            svg += '<rect x="' + (x - 5).toFixed(1) + '" y="' + (yTop - 5).toFixed(1) + '" width="' + (barW + 10).toFixed(1) + '" height="' + (h + 5).toFixed(1) + '" rx="10" fill="none" stroke="#f4b942" stroke-width="4"/>';
+          }
+          svg += '<rect x="' + x.toFixed(1) + '" y="' + yTop.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="8" fill="' + color + '"/>';
+          // Value label on top
+          svg += '<text x="' + cx.toFixed(1) + '" y="' + Math.max(plotTop - 6, yTop - 8).toFixed(1) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="' + (compact ? 14 : 16) + '" font-weight="800" fill="' + color + '">' + v + '</text>';
+          // Category label below X-axis
+          svg += '<text x="' + cx.toFixed(1) + '" y="' + (plotBottom + (compact ? 22 : 26)) + '" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="' + (compact ? 13 : 15) + '" font-weight="800" fill="#17345f">' + labels[i] + '</text>';
+          svg += '</g>';
+        }
+
+        // X-axis line on top of bar bottoms
+        svg += '<line x1="' + padLeft + '" y1="' + plotBottom + '" x2="' + (W - padRight + 6) + '" y2="' + plotBottom + '" stroke="#17345f" stroke-width="2.8"/>';
+
+        return { svg: svg, scale: sc };
+      }
+
+      // ─── Two-Way Table Pure Math Helper ────────────────────────────────────────
+      function computeTableTotals(grid) {
+        const rows = grid.length;
+        const cols = grid[0].length;
+        const rowTotals = [];
+        const colTotals = [];
+        for (let c = 0; c < cols; c++) colTotals[c] = 0;
+        let grandTotal = 0;
+        for (let r = 0; r < rows; r++) {
+          let rSum = 0;
+          for (let c = 0; c < cols; c++) {
+            rSum += grid[r][c];
+            colTotals[c] += grid[r][c];
+          }
+          rowTotals[r] = rSum;
+          grandTotal += rSum;
+        }
+        return { rowTotals: rowTotals, colTotals: colTotals, grandTotal: grandTotal };
+      }
+
+      // ─── Mode 3: Practice Bank (12 verified Grade 4 ค 3.1 ป.4/1 questions) ─────
+      function buildPracticeTableHtml(rows, cols, grid, missingKey) {
+        const totals = computeTableTotals(grid);
+        let h = '<table class="practice-mini-table"><thead><tr><th>รายการ</th>';
+        cols.forEach(function (c) { h += '<th>' + c + '</th>'; });
+        h += '<th>รวม</th></tr></thead><tbody>';
+        rows.forEach(function (rLabel, r) {
+          h += '<tr><th class="sub-head">' + rLabel + '</th>';
+          cols.forEach(function (_, c) {
+            const key = 'cell:' + r + ':' + c;
+            if (key === missingKey) {
+              h += '<td class="missing-cell">?</td>';
+            } else {
+              h += '<td>' + grid[r][c] + '</td>';
+            }
+          });
+          const rtKey = 'rowTotal:' + r;
+          h += rtKey === missingKey
+            ? '<td class="missing-cell">?</td>'
+            : '<td class="total-cell">' + totals.rowTotals[r] + '</td>';
+          h += '</tr>';
+        });
+        h += '<tr><th class="sub-head">รวมทั้งหมด</th>';
+        cols.forEach(function (_, c) {
+          const ctKey = 'colTotal:' + c;
+          h += ctKey === missingKey
+            ? '<td class="missing-cell">?</td>'
+            : '<td class="total-cell">' + totals.colTotals[c] + '</td>';
+        });
+        h += missingKey === 'grand'
+          ? '<td class="missing-cell">?</td>'
+          : '<td class="total-cell">' + totals.grandTotal + '</td>';
+        h += '</tr></tbody></table>';
+        return h;
+      }
+
+      function buildPracticeBarHtml(title, labels, values, unit) {
+        const res = buildBarChartSvgMarkup({
+          labels: labels,
+          values: values,
+          unit: unit,
+          yTitle: unit,
+          brokenAxis: true,
+          scaleMode: 'auto',
+          interactive: false,
+          compact: true
+        });
+        return '<p style="margin:0 0 6px;font-weight:800;color:#17345f;text-align:center;">📊 ' + title + '</p>' +
+          '<svg class="practice-svg" viewBox="0 0 620 250" role="img" aria-label="' + title + '">' + res.svg + '</svg>';
+      }
+
+      const PRACTICE_BANK = {
+        brokenBar: [
+          {
+            prompt: 'จากแผนภูมิแท่งที่มีการย่นระยะแกนตั้ง ห้องใดมีหนังสือมากที่สุด และมีกี่เล่ม?',
+            visual: buildPracticeBarHtml('จำนวนหนังสือมุมอ่าน ป.4 (เล่ม)', ['ป.4/1', 'ป.4/2', 'ป.4/3', 'ป.4/4'], [110, 125, 118, 132], 'เล่ม'),
+            choices: [
+              { text: 'ป.4/4 จำนวน 132 เล่ม', ok: true },
+              { text: 'ป.4/2 จำนวน 125 เล่ม', ok: false, why: 'ป.4/2 มี 125 เล่ม แต่แท่งของ ป.4/4 สูงกว่าที่ 132 เล่ม' },
+              { text: 'ป.4/4 จำนวน 32 เล่ม', ok: false, why: 'อย่าลืมดูการย่นระยะแกนตั้ง (⚡) ที่ข้ามจาก 0 ไป 100 ค่าจริงจึงเป็น 132 เล่ม' },
+              { text: 'ป.4/3 จำนวน 118 เล่ม', ok: false, why: 'ป.4/3 มี 118 เล่ม ยังน้อยกว่า ป.4/2 และ ป.4/4' }
+            ],
+            hint: 'มองหาแท่งที่สูงที่สุดแล้วอ่านตัวเลขบนยอดแท่งและเทียบกับแกนตั้งหลังเครื่องหมายย่นระยะ ⚡',
+            explanation: 'แท่งที่สูงที่สุดคือ ป.4/4 มีจำนวนหนังสือ 132 เล่ม (แกนตั้งย่นระยะจาก 0 ไปเริ่มที่ 100)',
+            speakText: 'จากแผนภูมิแท่งย่นระยะจำนวนหนังสือมุมอ่าน ป.4 ห้องใดมีหนังสือมากที่สุด และมีกี่เล่ม'
+          },
+          {
+            prompt: 'จากแผนภูมิแท่งย่นระยะ ปริมาณน้ำฝนเดือนตุลาคมมากกว่าเดือนกรกฎาคมกี่มิลลิเมตร?',
+            visual: buildPracticeBarHtml('ปริมาณน้ำฝนรายเดือน (มิลลิเมตร)', ['ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.'], [210, 235, 220, 245], 'มม.'),
+            choices: [
+              { text: '35 มิลลิเมตร', ok: true },
+              { text: '25 มิลลิเมตร', ok: false, why: 'เดือน ต.ค. คือ 245 มม. และ ก.ค. คือ 210 มม. ลบกันได้ 245 − 210 = 35 มม.' },
+              { text: '15 มิลลิเมตร', ok: false, why: '15 มม. คือผลต่างระหว่าง ก.ย. (220) กับ ส.ค. (235) ไม่ใช่ ต.ค. กับ ก.ค.' },
+              { text: '45 มิลลิเมตร', ok: false, why: '245 − 210 = 35 มม. (245 − 200 จึงจะเป็น 45)' }
+            ],
+            hint: 'อ่านค่าของเดือน ต.ค. (245) และเดือน ก.ค. (210) แล้วนำมาลบกัน',
+            explanation: 'เดือน ต.ค. มีปริมาณน้ำฝน 245 มม. เดือน ก.ค. มี 210 มม. ต่างกัน 245 − 210 = 35 มิลลิเมตร',
+            speakText: 'จากแผนภูมิแท่งย่นระยะ ปริมาณน้ำฝนเดือนตุลาคมมากกว่าเดือนกรกฎาคมกี่มิลลิเมตร'
+          },
+          {
+            prompt: 'เหตุใดแผนภูมิเงินออมด้านล่างจึงใช้สัญลักษณ์ย่นระยะ (⚡) ระหว่าง 0 ถึง 500?',
+            visual: buildPracticeBarHtml('ยอดเงินออมธนาคารโรงเรียน (บาท)', ['สัปดาห์ 1', 'สัปดาห์ 2', 'สัปดาห์ 3', 'สัปดาห์ 4'], [510, 540, 525, 560], 'บาท'),
+            choices: [
+              { text: 'เพราะข้อมูลทุกแท่งมีค่าสูงและใกล้เคียงกัน การย่นระยะช่วยให้เห็นความต่างชัดขึ้น', ok: true },
+              { text: 'เพราะต้องการลบเงินออมออก 500 บาทจากทุกสัปดาห์', ok: false, why: 'การย่นระยะไม่ได้เปลี่ยนค่าข้อมูลจริง เพียงแต่ย่อช่วงที่ไม่มีแท่งข้อมูล' },
+              { text: 'เพราะสัปดาห์ที่ 4 มีเงินออมเป็น 4 เท่าของสัปดาห์ที่ 1', ok: false, why: 'ระวัง! 560 ไม่ใช่ 4 เท่าของ 510 ความสูงแท่งที่ดูต่างกันมากเกิดจากการย่นระยะแกนตั้ง' },
+              { text: 'เพราะแผนภูมิแท่งทุกอันต้องย่นระยะเสมอ', ok: false, why: 'ถ้าข้อมูลเริ่มใกล้ 0 เช่น 5 ถึง 20 ไม่จำเป็นต้องย่นระยะ' }
+            ],
+            hint: 'สังเกตว่าข้อมูลทั้ง 4 สัปดาห์อยู่ระหว่าง 510 ถึง 560 ซึ่งห่างจาก 0 มากแต่ค่าใกล้เคียงกัน',
+            explanation: 'การย่นระยะแกนตั้ง (⚡) ใช้เมื่อข้อมูลทุกแท่งมีค่ามากและใกล้เคียงกัน เพื่อขยายช่วงข้อมูลให้เปรียบเทียบความแตกต่างได้ง่าย โดยค่าจริงยังคงเดิม',
+            speakText: 'เหตุใดแผนภูมิเงินออมนี้จึงใช้สัญลักษณ์ย่นระยะระหว่าง 0 ถึง 500'
+          },
+          {
+            prompt: 'จากแผนภูมิคะแนนสะสมความดี สีแดงได้คะแนนน้อยกว่าสีน้ำเงินกี่คะแนน?',
+            visual: buildPracticeBarHtml('คะแนนสะสมความดี 4 สี (คะแนน)', ['สีแดง', 'สีเหลือง', 'สีเขียว', 'สีน้ำเงิน'], [86, 94, 90, 102], 'คะแนน'),
+            choices: [
+              { text: '16 คะแนน', ok: true },
+              { text: '12 คะแนน', ok: false, why: 'สีน้ำเงิน 102 คะแนน และสีแดง 86 คะแนน ลบกันได้ 102 − 86 = 16 คะแนน' },
+              { text: '14 คะแนน', ok: false, why: 'ลองตรวจการลบอีกครั้ง: 86 + 14 = 100 แต่สีน้ำเงินได้ 102 คะแนน' },
+              { text: '22 คะแนน', ok: false, why: '102 − 80 = 22 แต่สีแดงได้ 86 คะแนน ไม่ใช่ 80' }
+            ],
+            hint: 'นำคะแนนสีน้ำเงิน (102) ลบด้วยคะแนนสีแดง (86)',
+            explanation: 'สีน้ำเงิน 102 คะแนน สีแดง 86 คะแนน ดังนั้นสีแดงน้อยกว่าสีน้ำเงิน 102 − 86 = 16 คะแนน',
+            speakText: 'จากแผนภูมิคะแนนสะสมความดี สีแดงได้คะแนนน้อยกว่าสีน้ำเงินกี่คะแนน'
+          }
+        ],
+        twoWayCell: [
+          {
+            prompt: 'ดูตารางสองทางแสดงนักเรียน ป.4 ที่เลือกชมรม จำนวนนักเรียนหญิงชมรมดนตรี (?) คือเท่าไร?',
+            visual: buildPracticeTableHtml(['ชมรมดนตรี', 'ชมรมกีฬา', 'ชมรมศิลปะ'], ['ชาย', 'หญิง'], [[14, 18], [22, 12], [9, 15]], 'cell:0:1'),
+            choices: [
+              { text: '18 คน', ok: true },
+              { text: '16 คน', ok: false, why: 'ชมรมดนตรีมีทั้งหมด 32 คน เป็นชาย 14 คน ดังนั้นหญิง = 32 − 14 = 18 คน' },
+              { text: '20 คน', ok: false, why: 'ถ้าหญิง 20 คน รวมกับชาย 14 คนจะได้ 34 คน ซึ่งเกินผลรวมแถว 32 คน' },
+              { text: '46 คน', ok: false, why: 'ต้องนำผลรวมแถวมาลบออก (32 − 14) ไม่ใช่นำมาบวกกัน' }
+            ],
+            hint: 'ดูแถวชมรมดนตรี: ชาย 14 + หญิง (?) = 32 หรือดูคอลัมน์หญิง: (?) + 12 + 15 = 45',
+            explanation: 'คิดจากแถวชมรมดนตรี: 32 − 14 = 18 คน (ตรวจจากคอลัมน์หญิง: 18 + 12 + 15 = 45 ตรงกันพอดี)',
+            speakText: 'ดูตารางสองทางชมรม ป.4 ชมรมดนตรีมีนักเรียนรวม 32 คน เป็นชาย 14 คน นักเรียนหญิงในช่องเครื่องหมายคำถามคือกี่คน'
+          },
+          {
+            prompt: 'ดูตารางสองทางยอดขายเครื่องดื่มสหกรณ์ ยอดขายรวมช่วงเช้า (?) เป็นกี่แก้ว?',
+            visual: buildPracticeTableHtml(['น้ำส้มคั้น', 'น้ำมะตูม', 'นมจืด'], ['เช้า', 'กลางวัน', 'บ่าย'], [[16, 24, 15], [12, 20, 13], [18, 22, 10]], 'colTotal:0'),
+            choices: [
+              { text: '46 แก้ว', ok: true },
+              { text: '38 แก้ว', ok: false, why: 'บวกให้ครบทั้ง 3 แถวในคอลัมน์เช้า: 16 + 12 + 18 = 46 แก้ว' },
+              { text: '56 แก้ว', ok: false, why: '16 + 12 = 28 แล้วบวกอีก 18 ได้ 46 ไม่ใช่ 56' },
+              { text: '44 แก้ว', ok: false, why: 'ตรวจหลักหน่วย: 6 + 2 + 8 = 16 ลงท้ายด้วย 6 คำตอบคือ 46 แก้ว' }
+            ],
+            hint: 'บวกตัวเลขทุกช่องในคอลัมน์ "เช้า": 16 + 12 + 18',
+            explanation: 'ผลรวมคอลัมน์เช้า = 16 + 12 + 18 = 46 แก้ว (ตรวจกับรวมทั้งหมด: 46 + 66 + 38 = 150 แก้ว)',
+            speakText: 'ดูตารางสองทางยอดขายเครื่องดื่ม ช่วงเช้าขายน้ำส้ม 16 แก้ว น้ำมะตูม 12 แก้ว นมจืด 18 แก้ว รวมช่วงเช้าขายได้กี่แก้ว'
+          },
+          {
+            prompt: 'ดูตารางสองทางหนังสือที่ยืมจากห้องสมุด จำนวนหนังสือสารคดีที่ยืมในวันอังคาร (?) คือกี่เล่ม?',
+            visual: buildPracticeTableHtml(['วันจันทร์', 'วันอังคาร', 'วันพุธ'], ['นิทาน', 'สารคดี'], [[25, 17], [19, 21], [28, 15]], 'cell:1:1'),
+            choices: [
+              { text: '21 เล่ม', ok: true },
+              { text: '19 เล่ม', ok: false, why: 'วันอังคารยืมรวม 40 เล่ม เป็นนิทาน 19 เล่ม ดังนั้นสารคดี = 40 − 19 = 21 เล่ม' },
+              { text: '23 เล่ม', ok: false, why: 'ถ้าสารคดี 23 เล่ม รวมกับนิทาน 19 เล่มจะได้ 42 เล่ม เกิน 40 เล่ม' },
+              { text: '17 เล่ม', ok: false, why: '17 เล่มเป็นจำนวนหนังสือสารคดีของวันจันทร์ ไม่ใช่วันอังคาร' }
+            ],
+            hint: 'ใช้แถววันอังคาร: 40 − 19 หรือใช้คอลัมน์สารคดี: 53 − (17 + 15)',
+            explanation: 'วันอังคารยืมรวม 40 เล่ม หักนิทาน 19 เล่ม เหลือสารคดี 40 − 19 = 21 เล่ม (ตรวจแนวตั้ง: 17 + 21 + 15 = 53)',
+            speakText: 'วันอังคารยืมหนังสือรวม 40 เล่ม เป็นนิทาน 19 เล่ม จะเป็นหนังสือสารคดีกี่เล่ม'
+          },
+          {
+            prompt: 'ดูตารางสองทางจำนวนกล้าไม้ที่นักเรียนปลูก ผลรวมกล้าไม้ทั้งหมด (?) คือกี่ต้น?',
+            visual: buildPracticeTableHtml(['ป.4', 'ป.5', 'ป.6'], ['ไม้ดอก', 'ไม้ผล'], [[18, 12], [20, 15], [16, 19]], 'grand'),
+            choices: [
+              { text: '100 ต้น', ok: true },
+              { text: '90 ต้น', ok: false, why: 'รวมผลรวมแถว: 30 + 35 + 35 = 100 ต้น (หรือรวมคอลัมน์: 54 + 46 = 100 ต้น)' },
+              { text: '95 ต้น', ok: false, why: '35 + 35 = 70 แล้วบวก ป.4 อีก 30 ต้น เป็น 100 ต้น' },
+              { text: '110 ต้น', ok: false, why: '54 + 46 = 100 ต้น ไม่ใช่ 110 ต้น' }
+            ],
+            hint: 'บวกผลรวมของแต่ละแถว (30 + 35 + 35) หรือบวกผลรวมของแต่ละคอลัมน์ (54 + 46) จะได้เท่ากัน',
+            explanation: 'ผลรวมแถว 30 + 35 + 35 = 100 ต้น และผลรวมคอลัมน์ 54 + 46 = 100 ต้น ตรงกันพอดี',
+            speakText: 'ดูตารางสองทางจำนวนกล้าไม้ที่ปลูก ป.4 ปลูก 30 ต้น ป.5 ปลูก 35 ต้น ป.6 ปลูก 35 ต้น รวมกล้าไม้ทั้งหมดกี่ต้น'
+          }
+        ],
+        dataProblem: [
+          {
+            prompt: 'จากแผนภูมิแท่งย่นระยะ ห้อง ป.4/1 และ ป.4/3 มีหนังสือรวมกันทั้งหมดกี่เล่ม?',
+            visual: buildPracticeBarHtml('จำนวนหนังสือมุมอ่าน ป.4 (เล่ม)', ['ป.4/1', 'ป.4/2', 'ป.4/3', 'ป.4/4'], [110, 125, 118, 132], 'เล่ม'),
+            choices: [
+              { text: '228 เล่ม', ok: true },
+              { text: '235 เล่ม', ok: false, why: '235 เป็นผลรวมของ ป.4/1 (110) กับ ป.4/2 (125) แต่โจทย์ถาม ป.4/1 กับ ป.4/3' },
+              { text: '218 เล่ม', ok: false, why: '110 + 118 = 228 เล่ม (100 + 118 จึงจะได้ 218)' },
+              { text: '250 เล่ม', ok: false, why: 'ป.4/1 มี 110 เล่ม และ ป.4/3 มี 118 เล่ม บวกกันได้ 228 เล่ม' }
+            ],
+            hint: 'อ่านค่า ป.4/1 (110) และ ป.4/3 (118) แล้วนำมาบวกกัน',
+            explanation: 'ป.4/1 มี 110 เล่ม + ป.4/3 มี 118 เล่ม = 228 เล่ม',
+            speakText: 'จากแผนภูมิแท่งย่นระยะ ห้อง ป.4 ทับ 1 และ ป.4 ทับ 3 มีหนังสือรวมกันทั้งหมดกี่เล่ม'
+          },
+          {
+            prompt: 'จากตารางชมรม ป.4 ชมรมที่มีสมาชิกมากที่สุด มีสมาชิกมากกว่าชมรมที่มีสมาชิกน้อยที่สุดกี่คน?',
+            visual: buildPracticeTableHtml(['ชมรมดนตรี', 'ชมรมกีฬา', 'ชมรมศิลปะ'], ['ชาย', 'หญิง'], [[14, 18], [22, 12], [9, 15]], ''),
+            choices: [
+              { text: '10 คน', ok: true },
+              { text: '8 คน', ok: false, why: 'ชมรมกีฬา 34 คน (มากที่สุด) ชมรมศิลปะ 24 คน (น้อยที่สุด) ต่างกัน 34 − 24 = 10 คน' },
+              { text: '12 คน', ok: false, why: '34 − 24 = 10 คน ลองเทียบจากคอลัมน์ "รวม" ของแต่ละชมรม' },
+              { text: '2 คน', ok: false, why: '2 คนเป็นผลต่างระหว่างชมรมกีฬา (34) กับชมรมดนตรี (32) แต่ชมรมที่น้อยที่สุดคือศิลปะ (24)' }
+            ],
+            hint: 'ดูคอลัมน์ "รวม" ของแต่ละชมรม: ดนตรี 32, กีฬา 34, ศิลปะ 24 แล้วหาผลต่างมากสุดกับน้อยสุด',
+            explanation: 'ชมรมกีฬา 34 คน (มากสุด) − ชมรมศิลปะ 24 คน (น้อยสุด) = 10 คน',
+            speakText: 'จากตารางชมรม ป.4 ชมรมที่มีสมาชิกมากที่สุด มีสมาชิกมากกว่าชมรมที่มีสมาชิกน้อยที่สุดกี่คน'
+          },
+          {
+            prompt: 'จากตารางหนังสือที่ยืมห้องสมุด ตลอด 3 วัน นักเรียนยืมนิทานมากกว่าสารคดีกี่เล่ม?',
+            visual: buildPracticeTableHtml(['วันจันทร์', 'วันอังคาร', 'วันพุธ'], ['นิทาน', 'สารคดี'], [[25, 17], [19, 21], [28, 15]], ''),
+            choices: [
+              { text: '19 เล่ม', ok: true },
+              { text: '13 เล่ม', ok: false, why: 'ดูแถว "รวมทั้งหมด": นิทาน 72 เล่ม สารคดี 53 เล่ม ต่างกัน 72 − 53 = 19 เล่ม' },
+              { text: '21 เล่ม', ok: false, why: '72 − 53: 53 + 19 = 72 ดังนั้นต่างกัน 19 เล่ม' },
+              { text: '125 เล่ม', ok: false, why: '125 เล่มคือผลรวมทั้งหมด (72 + 53) แต่โจทย์ถามว่ามากกว่ากันกี่เล่ม ต้องใช้การลบ' }
+            ],
+            hint: 'ดูที่แถว "รวมทั้งหมด" ด้านล่างสุด เปรียบเทียบผลรวมคอลัมน์นิทาน (72) กับสารคดี (53)',
+            explanation: 'รวม 3 วัน ยืมนิทาน 72 เล่ม ยืมสารคดี 53 เล่ม ต่างกัน 72 − 53 = 19 เล่ม',
+            speakText: 'จากตารางหนังสือที่ยืมห้องสมุด ตลอด 3 วัน นักเรียนยืมนิทานมากกว่าสารคดีกี่เล่ม'
+          },
+          {
+            prompt: 'สัปดาห์ที่ 1 นักเรียนออมเงินได้ 510 บาท ถ้าต้องการออมให้ถึงเป้าหมาย 600 บาท ต้องออมเพิ่มอีกกี่บาท?',
+            visual: buildPracticeBarHtml('ยอดเงินออมธนาคารโรงเรียน (บาท)', ['สัปดาห์ 1', 'สัปดาห์ 2', 'สัปดาห์ 3', 'สัปดาห์ 4'], [510, 540, 525, 560], 'บาท'),
+            choices: [
+              { text: '90 บาท', ok: true },
+              { text: '40 บาท', ok: false, why: '40 บาทเป็นส่วนที่ขาดของสัปดาห์ที่ 4 (560) แต่โจทย์ถามสัปดาห์ที่ 1 (510)' },
+              { text: '60 บาท', ok: false, why: '60 บาทเป็นส่วนที่ขาดของสัปดาห์ที่ 2 (540) แต่สัปดาห์ที่ 1 ออมได้ 510 บาท' },
+              { text: '75 บาท', ok: false, why: '75 บาทเป็นส่วนที่ขาดของสัปดาห์ที่ 3 (525) สำหรับสัปดาห์ที่ 1 คือ 600 − 510 = 90 บาท' }
+            ],
+            hint: 'อ่านค่าสัปดาห์ที่ 1 จากแผนภูมิแท่ง (510 บาท) แล้วหาว่า 600 − 510 เท่ากับเท่าไร',
+            explanation: 'เป้าหมาย 600 บาท − ออมได้แล้ว 510 บาท = ต้องออมเพิ่มอีก 90 บาท',
+            speakText: 'สัปดาห์ที่ 1 ออมเงินได้ 510 บาท ถ้าต้องการออมให้ถึงเป้าหมาย 600 บาท ต้องออมเพิ่มอีกกี่บาท'
+          }
+        ]
+      };
+
+      const PRACTICE_ORDER = ['brokenBar', 'twoWayCell', 'dataProblem'];
+      const TYPE_LABELS = {
+        brokenBar: 'แผนภูมิแท่งย่นระยะ',
+        twoWayCell: 'เติมช่องตารางสองทาง',
+        dataProblem: 'โจทย์ปัญหาข้อมูล'
+      };
+
+      // ─── Application State ─────────────────────────────────────────────────────
+      const state = {
+        mode: 'learn',
+        // Mode 1: Bar Chart
+        barPresetId: 'books',
+        barValues: BAR_PRESETS.books.values.slice(),
+        brokenAxis: false,
+        scaleMode: 'auto',
+        selectedBar: 0,
+        // Mode 2: Two-Way Table
+        tablePresetId: 'clubs',
+        selectedCellKey: 'cell:0:0',
+        hideMode: false,
+        revealedHiddenKeys: [],
+        // Mode 3: Practice (independent counters per question type)
+        practiceFilter: 'mixed',
+        deckCounters: { brokenBar: 0, twoWayCell: 0, dataProblem: 0 },
+        mixedCursor: 0,
+        practiceQuestionType: 'brokenBar',
+        practiceQuestion: null,
+        practiceNumber: 0,
+        practiceSolved: false,
+        practiceDoneCount: 0,
+        practiceHintOpen: false,
+        // Speech
+        speaking: false,
+        speechToken: 0,
+        speechWatchTimer: null
+      };
+
+      // ─── Speech / Thai TTS (User-triggered only, strict cancellation) ──────────
+      function isSpeechSupported() {
+        return typeof window !== 'undefined' &&
+          Boolean(window.speechSynthesis) &&
+          typeof window.speechSynthesis.speak === 'function' &&
+          typeof window.SpeechSynthesisUtterance === 'function';
+      }
+
+      function updateSpeechBadges() {
+        const supported = isSpeechSupported();
+        document.querySelectorAll('[data-tts-status]').forEach(function (el) {
+          el.classList.remove('speaking', 'unavailable');
+          if (!supported) {
+            el.classList.add('unavailable');
+            el.textContent = 'ไม่มีเสียงพูดในอุปกรณ์นี้ (อ่านข้อความบนจอแทนได้)';
+          } else if (state.speaking) {
+            el.classList.add('speaking');
+            el.textContent = '🔊 กำลังอ่านออกเสียง...';
+          } else {
+            el.textContent = 'พร้อมอ่านออกเสียง (กดปุ่มเพื่อฟัง)';
+          }
+        });
+      }
+
+      function stopSpeech() {
+        state.speechToken += 1;
+        if (state.speechWatchTimer) {
+          clearTimeout(state.speechWatchTimer);
+          state.speechWatchTimer = null;
+        }
+        try {
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.stopSpeak === 'function') {
+            window.KAMPAI.sound.stopSpeak();
+          }
+        } catch (_e) { /* ignore */ }
+        try {
+          if (isSpeechSupported()) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_e) { /* ignore */ }
+        state.speaking = false;
+        updateSpeechBadges();
+      }
+
+      function speakThai(text) {
+        if (!text) return;
+        stopSpeech();
+        if (!isSpeechSupported()) {
+          updateSpeechBadges();
+          return;
+        }
+        const token = ++state.speechToken;
+        state.speaking = true;
+        updateSpeechBadges();
+
+        try {
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.speak === 'function') {
+            if (typeof window.KAMPAI.sound.unlock === 'function') {
+              window.KAMPAI.sound.unlock();
+            }
+            window.speechSynthesis.cancel();
+            window.KAMPAI.sound.speak(text, 'th-TH', false);
+            const watchEnd = function (elapsed) {
+              if (token !== state.speechToken) return;
+              const stillTalking = Boolean(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending));
+              if (!stillTalking || elapsed > 20000) {
+                state.speaking = false;
+                state.speechWatchTimer = null;
+                updateSpeechBadges();
+                return;
+              }
+              state.speechWatchTimer = setTimeout(function () { watchEnd(elapsed + 250); }, 250);
+            };
+            state.speechWatchTimer = setTimeout(function () { watchEnd(350); }, 350);
+            return;
+          }
+        } catch (_e) { /* fall through to direct SpeechSynthesis */ }
+
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'th-TH';
+          u.rate = 0.92;
+          u.pitch = 1.04;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const thVoice = voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('th') === 0; });
+          if (thVoice) u.voice = thVoice;
+          const finish = function () {
+            if (token !== state.speechToken) return;
+            state.speaking = false;
+            updateSpeechBadges();
+          };
+          u.onend = finish;
+          u.onerror = finish;
+          window.speechSynthesis.speak(u);
+        } catch (_e) {
+          state.speaking = false;
+          updateSpeechBadges();
+        }
+      }
+
+      // ─── Mode 1 Render: Bar Chart + Broken Axis ────────────────────────────────
+      function getBarStats() {
+        const preset = BAR_PRESETS[state.barPresetId];
+        const vals = state.barValues;
+        let maxIdx = 0;
+        let minIdx = 0;
+        let sum = 0;
+        for (let i = 0; i < vals.length; i++) {
+          sum += vals[i];
+          if (vals[i] > vals[maxIdx]) maxIdx = i;
+          if (vals[i] < vals[minIdx]) minIdx = i;
+        }
+        return {
+          preset: preset,
+          maxIdx: maxIdx,
+          minIdx: minIdx,
+          maxVal: vals[maxIdx],
+          minVal: vals[minIdx],
+          diff: vals[maxIdx] - vals[minIdx],
+          sum: sum
+        };
+      }
+
+      function renderBarChart() {
+        const stats = getBarStats();
+        const preset = stats.preset;
+        const result = buildBarChartSvgMarkup({
+          labels: preset.labels,
+          values: state.barValues,
+          unit: preset.unit,
+          yTitle: preset.yTitle,
+          brokenAxis: state.brokenAxis,
+          scaleMode: state.scaleMode,
+          selectedBar: state.selectedBar,
+          interactive: true,
+          compact: false
+        });
+        const sc = result.scale;
+
+        $('barChartSvg').innerHTML = result.svg;
+        $('chartStageTitle').textContent = '📊 ' + preset.title;
+        $('chartStageBadge').textContent = state.brokenAxis
+          ? (sc.effectiveBroken ? 'โหมด: ย่นระยะแกนตั้ง ⚡ (0 → ' + sc.breakStart + ' · ช่องละ ' + sc.step + ')' : 'โหมด: ย่นระยะแกนตั้ง (ข้อมูลใกล้ 0 แสดงจาก 0)')
+          : 'โหมด: แกนปกติ เริ่ม 0 (ช่องละ ' + sc.step + ')';
+
+        // Sync preset active states
+        document.querySelectorAll('[data-bar-preset]').forEach(function (btn) {
+          const active = btn.dataset.barPreset === state.barPresetId;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        // Sync axis toggle states
+        const btnNormal = $('btnAxisNormal');
+        const btnBroken = $('btnAxisBroken');
+        btnNormal.classList.toggle('active-normal', !state.brokenAxis);
+        btnNormal.setAttribute('aria-pressed', String(!state.brokenAxis));
+        btnBroken.classList.toggle('active-broken', state.brokenAxis);
+        btnBroken.setAttribute('aria-pressed', String(state.brokenAxis));
+        $('selBarScale').value = state.scaleMode;
+
+        // Insight banner
+        const banner = $('axisInsightBanner');
+        const selLabel = preset.labels[state.selectedBar];
+        const selVal = state.barValues[state.selectedBar];
+        const strideNote = sc.labelStride > 1 ? ' (แสดงตัวเลขทุก ' + (sc.step * sc.labelStride) + ' เพื่อให้อ่านแกนง่าย)' : '';
+        banner.className = 'axis-insight-banner ' + (state.brokenAxis ? (sc.effectiveBroken ? 'is-broken' : 'is-note') : 'is-normal');
+        if (state.brokenAxis && sc.effectiveBroken) {
+          banner.innerHTML = '<span>⚡</span><span><strong>ย่นระยะแกนตั้ง (0 ⚡ ' + sc.breakStart + '):</strong> ข้ามช่วงที่ไม่มีจุดข้อมูล ทำให้เห็นความต่างระหว่าง ' +
+            preset.labels[stats.minIdx] + ' (' + stats.minVal + ') กับ ' + preset.labels[stats.maxIdx] + ' (' + stats.maxVal + ') ชัดเจนขึ้น! <strong>ข้อควรระวัง:</strong> ต้องอ่านค่าจากแกนตั้งเสมอ ไม่เทียบเฉพาะความสูงแท่ง · แท่งที่เลือก: <strong>' + selLabel + ' = ' + selVal + ' ' + preset.unit + '</strong>' + strideNote + '</span>';
+        } else if (state.brokenAxis && !sc.effectiveBroken) {
+          banner.innerHTML = '<span>ℹ️</span><span><strong>ข้อมูลต่ำสุดอยู่ที่ ' + stats.minVal + ' ' + preset.unit + ' (ใกล้ 0):</strong> จึงแสดงแกนตั้งเริ่มจาก 0 ตามปกติ ลองเลือกชุดข้อมูลที่ค่าสูง (เช่น 110–132) เพื่อสังเกตการย่นระยะ · แท่งที่เลือก: <strong>' + selLabel + ' = ' + selVal + ' ' + preset.unit + '</strong></span>';
+        } else {
+          banner.innerHTML = '<span>📏</span><span><strong>แกนปกติ (เริ่มจาก 0 ถึง ' + sc.yMax + '):</strong> แสดงสัดส่วนจริงเทียบกับ 0 แต่เมื่อข้อมูลทุกแท่งมีค่าใกล้เคียงกัน (' + stats.minVal + '–' + stats.maxVal + ') ยอดแท่งจะดูสูงพอ ๆ กัน ลองกดปุ่ม <strong>“⚡ ย่นระยะแกนตั้ง”</strong> เพื่อเปรียบเทียบ! · แท่งที่เลือก: <strong>' + selLabel + ' = ' + selVal + ' ' + preset.unit + '</strong>' + strideNote + '</span>';
+        }
+
+        // Editor cards
+        $('barEditorGrid').innerHTML = preset.labels.map(function (lbl, i) {
+          const v = state.barValues[i];
+          return (
+            '<div class="bar-editor-card' + (state.selectedBar === i ? ' selected' : '') + '">' +
+              '<label class="bar-editor-label" for="barInput' + i + '">' +
+                '<span class="bar-swatch c' + i + '" aria-hidden="true"></span>' +
+                '<span>' + lbl + ' (' + preset.unit + ')</span>' +
+              '</label>' +
+              '<div class="stepper-row">' +
+                '<button type="button" class="stepper-btn" data-bar-delta="-5" data-bar-i="' + i + '" aria-label="ลดค่า ' + lbl + ' ทีละ 5">−</button>' +
+                '<input type="number" class="val-input" id="barInput' + i + '" data-bar-input="' + i + '" min="0" max="999" value="' + v + '">' +
+                '<button type="button" class="stepper-btn" data-bar-delta="5" data-bar-i="' + i + '" aria-label="เพิ่มค่า ' + lbl + ' ทีละ 5">+</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        // Summary cards
+        $('statMax').textContent = stats.maxVal + ' ' + preset.unit;
+        $('statMaxSub').textContent = preset.labels[stats.maxIdx];
+        $('statMin').textContent = stats.minVal + ' ' + preset.unit;
+        $('statMinSub').textContent = preset.labels[stats.minIdx];
+        $('statDiff').textContent = stats.diff + ' ' + preset.unit;
+        $('statDiffSub').textContent = stats.maxVal + ' − ' + stats.minVal;
+        $('statSum').textContent = stats.sum + ' ' + preset.unit;
+        $('statSumSub').textContent = state.barValues.join(' + ');
+      }
+
+      // ─── Mode 2 Render: Two-Way Table Explorer ─────────────────────────────────
+      function getCurrentTable() {
+        const ds = TABLE_PRESETS[state.tablePresetId];
+        const totals = computeTableTotals(ds.grid);
+        return { ds: ds, totals: totals };
+      }
+
+      function isCellCurrentlyHidden(key, ds) {
+        return state.hideMode && ds.hiddenCells.indexOf(key) !== -1 && state.revealedHiddenKeys.indexOf(key) === -1;
+      }
+
+      function getCellMeta(key, ds, totals) {
+        if (key === 'grand') {
+          return {
+            kind: 'grand',
+            row: -1,
+            col: -1,
+            value: totals.grandTotal,
+            title: 'ช่อง “รวมทั้งหมด” (มุมขวาล่าง)',
+            formulas: [
+              'คิดจากผลรวมทุกแถว: ' + totals.rowTotals.join(' + ') + ' = ' + totals.grandTotal + ' ' + ds.unit,
+              'คิดจากผลรวมทุกคอลัมน์: ' + totals.colTotals.join(' + ') + ' = ' + totals.grandTotal + ' ' + ds.unit + ' (ต้องเท่ากันเสมอ!)'
+            ],
+            speak: 'ผลรวมทั้งหมดของตารางคือ ' + totals.grandTotal + ' ' + ds.unit + ' คิดจากผลรวมทุกแถว ' + totals.rowTotals.join(' บวก ') + ' ซึ่งเท่ากับผลรวมทุกคอลัมน์ ' + totals.colTotals.join(' บวก ')
+          };
+        }
+        const parts = key.split(':');
+        if (parts[0] === 'rowTotal') {
+          const r = Number(parts[1]);
+          const rowVals = ds.grid[r];
+          return {
+            kind: 'rowTotal',
+            row: r,
+            col: -1,
+            value: totals.rowTotals[r],
+            title: 'ผลรวมแถว “' + ds.rows[r] + '”',
+            formulas: [
+              'บวกทุกคอลัมน์ในแถว ' + ds.rows[r] + ': ' + rowVals.join(' + ') + ' = ' + totals.rowTotals[r] + ' ' + ds.unit,
+              'ตรวจสอบกับรวมทั้งหมด: ' + totals.grandTotal + ' − (' + totals.rowTotals.filter(function (_, idx) { return idx !== r; }).join(' + ') + ') = ' + totals.rowTotals[r] + ' ' + ds.unit
+            ],
+            clueFormulas: [
+              'วิธีหาคำตอบ: บวกข้อมูลทุกช่องในแถว ' + ds.rows[r] + ' คือ ' + rowVals.join(' + ') + ' = ?'
+            ],
+            speak: 'ผลรวมแถว ' + ds.rows[r] + ' เท่ากับ ' + rowVals.join(' บวก ') + ' ได้ ' + totals.rowTotals[r] + ' ' + ds.unit
+          };
+        }
+        if (parts[0] === 'colTotal') {
+          const c = Number(parts[1]);
+          const colVals = ds.grid.map(function (row) { return row[c]; });
+          return {
+            kind: 'colTotal',
+            row: -1,
+            col: c,
+            value: totals.colTotals[c],
+            title: 'ผลรวมคอลัมน์ “' + ds.cols[c] + '”',
+            formulas: [
+              'บวกทุกแถวในคอลัมน์ ' + ds.cols[c] + ': ' + colVals.join(' + ') + ' = ' + totals.colTotals[c] + ' ' + ds.unit,
+              'ตรวจสอบกับรวมทั้งหมด: ' + totals.grandTotal + ' − (' + totals.colTotals.filter(function (_, idx) { return idx !== c; }).join(' + ') + ') = ' + totals.colTotals[c] + ' ' + ds.unit
+            ],
+            clueFormulas: [
+              'วิธีหาคำตอบ: บวกข้อมูลทุกช่องในคอลัมน์ ' + ds.cols[c] + ' คือ ' + colVals.join(' + ') + ' = ?'
+            ],
+            speak: 'ผลรวมคอลัมน์ ' + ds.cols[c] + ' เท่ากับ ' + colVals.join(' บวก ') + ' ได้ ' + totals.colTotals[c] + ' ' + ds.unit
+          };
+        }
+        const r = Number(parts[1]);
+        const c = Number(parts[2]);
+        const val = ds.grid[r][c];
+        const rowVals = ds.grid[r];
+        const colVals = ds.grid.map(function (row) { return row[c]; });
+        const otherInRow = rowVals.filter(function (_, idx) { return idx !== c; });
+        const otherInCol = colVals.filter(function (_, idx) { return idx !== r; });
+        const sumOtherRow = otherInRow.reduce(function (a, b) { return a + b; }, 0);
+        const sumOtherCol = otherInCol.reduce(function (a, b) { return a + b; }, 0);
+
+        return {
+          kind: 'cell',
+          row: r,
+          col: c,
+          value: val,
+          title: 'ช่องข้อมูล: “' + ds.rows[r] + ' × ' + ds.cols[c] + '”',
+          formulas: [
+            'ความสัมพันธ์แนวนอน (แถว ' + ds.rows[r] + '): ' + rowVals.join(' + ') + ' = ' + totals.rowTotals[r] + '  →  หาช่องนี้ได้จาก ' + totals.rowTotals[r] + ' − ' + sumOtherRow + ' = ' + val + ' ' + ds.unit,
+            'ความสัมพันธ์แนวตั้ง (คอลัมน์ ' + ds.cols[c] + '): ' + colVals.join(' + ') + ' = ' + totals.colTotals[c] + '  →  หาช่องนี้ได้จาก ' + totals.colTotals[c] + ' − ' + sumOtherCol + ' = ' + val + ' ' + ds.unit
+          ],
+          clueFormulas: [
+            'คิดแนวนอน (แถว ' + ds.rows[r] + '): รวมแถว ' + totals.rowTotals[r] + ' − (' + otherInRow.join(' + ') + ') = ?',
+            'คิดแนวตั้ง (คอลัมน์ ' + ds.cols[c] + '): รวมคอลัมน์ ' + totals.colTotals[c] + ' − (' + otherInCol.join(' + ') + ') = ?'
+          ],
+          speak: ds.rows[r] + ' คอลัมน์ ' + ds.cols[c] + ' มีจำนวน ' + val + ' ' + ds.unit + ' คิดจากผลรวมแถว ' + totals.rowTotals[r] + ' ลบ ' + sumOtherRow + ' เท่ากับ ' + val
+        };
+      }
+
+      function renderTwoWayTable() {
+        const pack = getCurrentTable();
+        const ds = pack.ds;
+        const totals = pack.totals;
+        const selMeta = getCellMeta(state.selectedCellKey, ds, totals);
+        const selIsHidden = isCellCurrentlyHidden(state.selectedCellKey, ds);
+
+        document.querySelectorAll('[data-table-preset]').forEach(function (btn) {
+          const active = btn.dataset.tablePreset === state.tablePresetId;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        $('tableStageTitle').textContent = '📋 ' + ds.title;
+
+        const btnHide = $('btnToggleHideCells');
+        btnHide.classList.toggle('active', state.hideMode);
+        btnHide.setAttribute('aria-pressed', String(state.hideMode));
+        btnHide.textContent = state.hideMode ? '🙈 ซ่อนบางช่องเพื่อฝึกเติม: เปิดอยู่' : '🙈 ซ่อนบางช่องเพื่อฝึกเติม: ปิด';
+
+        const remainingHidden = ds.hiddenCells.filter(function (k) {
+          return state.revealedHiddenKeys.indexOf(k) === -1;
+        });
+        $('btnRevealAllHidden').classList.toggle('hidden', !state.hideMode || remainingHidden.length === 0);
+
+        if (!state.hideMode) {
+          $('tableHiddenStatus').textContent = 'แสดงข้อมูลครบทุกช่อง';
+        } else if (remainingHidden.length === 0) {
+          $('tableHiddenStatus').textContent = '✅ เปิดครบทุกช่องที่ซ่อนแล้ว (' + ds.hiddenCells.length + ' / ' + ds.hiddenCells.length + ' ช่อง)';
+        } else {
+          $('tableHiddenStatus').textContent = 'ซ่อนอยู่ ' + remainingHidden.length + ' จาก ' + ds.hiddenCells.length + ' ช่อง (แตะช่อง ? เพื่อฝึกเติม)';
+        }
+
+        // Build Table HTML
+        const hlRow = selMeta.row;
+        const hlCol = selMeta.col;
+        const hlAllRowTotals = selMeta.kind === 'grand';
+        const hlAllColTotals = selMeta.kind === 'grand';
+
+        let html = '<thead><tr><th>' + ds.rowHeaderTitle + '</th>';
+        ds.cols.forEach(function (cLabel, c) {
+          const activeHead = (hlCol === c || selMeta.kind === 'rowTotal') ? ' class="col-active-head"' : '';
+          html += '<th' + activeHead + '>' + cLabel + '</th>';
+        });
+        html += '<th class="col-total-head">รวม (' + ds.unit + ')</th></tr></thead><tbody>';
+
+        ds.rows.forEach(function (rLabel, r) {
+          const rowActive = (hlRow === r || selMeta.kind === 'colTotal') ? ' row-active-head' : '';
+          html += '<tr><th class="row-head' + rowActive + '">' + rLabel + '</th>';
+          ds.cols.forEach(function (_, c) {
+            const key = 'cell:' + r + ':' + c;
+            const hidden = isCellCurrentlyHidden(key, ds);
+            const wasRevealed = state.hideMode && ds.hiddenCells.indexOf(key) !== -1 && !hidden;
+            const isSel = state.selectedCellKey === key;
+            const tdClasses = [];
+            if (hlRow === r) tdClasses.push('hl-row');
+            if (hlCol === c) tdClasses.push('hl-col');
+            const btnClasses = ['cell-btn'];
+            if (hidden) btnClasses.push('is-hidden-cell');
+            if (wasRevealed) btnClasses.push('is-revealed-cell');
+            if (isSel) btnClasses.push('is-selected');
+            html += '<td' + (tdClasses.length ? ' class="' + tdClasses.join(' ') + '"' : '') + '>' +
+              '<button type="button" class="' + btnClasses.join(' ') + '" data-cell-key="' + key + '" aria-pressed="' + String(isSel) + '">' +
+              (hidden ? '?' : ds.grid[r][c]) +
+              '</button></td>';
+          });
+
+          // Row total cell
+          const rtKey = 'rowTotal:' + r;
+          const rtHidden = isCellCurrentlyHidden(rtKey, ds);
+          const rtRevealed = state.hideMode && ds.hiddenCells.indexOf(rtKey) !== -1 && !rtHidden;
+          const rtSel = state.selectedCellKey === rtKey;
+          const rtTdClasses = [];
+          if (hlRow === r || hlAllRowTotals) rtTdClasses.push('hl-row');
+          const rtBtnClasses = ['cell-btn', 'is-total'];
+          if (rtHidden) rtBtnClasses.push('is-hidden-cell');
+          if (rtRevealed) rtBtnClasses.push('is-revealed-cell');
+          if (rtSel) rtBtnClasses.push('is-selected');
+          html += '<td' + (rtTdClasses.length ? ' class="' + rtTdClasses.join(' ') + '"' : '') + '>' +
+            '<button type="button" class="' + rtBtnClasses.join(' ') + '" data-cell-key="' + rtKey + '" aria-pressed="' + String(rtSel) + '">' +
+            (rtHidden ? '?' : totals.rowTotals[r]) +
+            '</button></td></tr>';
+        });
+
+        html += '</tbody><tfoot><tr><th class="total-row-head">รวมทั้งหมด</th>';
+        ds.cols.forEach(function (_, c) {
+          const ctKey = 'colTotal:' + c;
+          const ctHidden = isCellCurrentlyHidden(ctKey, ds);
+          const ctRevealed = state.hideMode && ds.hiddenCells.indexOf(ctKey) !== -1 && !ctHidden;
+          const ctSel = state.selectedCellKey === ctKey;
+          const ctTdClasses = [];
+          if (hlCol === c || hlAllColTotals) ctTdClasses.push('hl-col');
+          const ctBtnClasses = ['cell-btn', 'is-total'];
+          if (ctHidden) ctBtnClasses.push('is-hidden-cell');
+          if (ctRevealed) ctBtnClasses.push('is-revealed-cell');
+          if (ctSel) ctBtnClasses.push('is-selected');
+          html += '<td' + (ctTdClasses.length ? ' class="' + ctTdClasses.join(' ') + '"' : '') + '>' +
+            '<button type="button" class="' + ctBtnClasses.join(' ') + '" data-cell-key="' + ctKey + '" aria-pressed="' + String(ctSel) + '">' +
+            (ctHidden ? '?' : totals.colTotals[c]) +
+            '</button></td>';
+        });
+
+        // Grand total cell
+        const gSel = state.selectedCellKey === 'grand';
+        html += '<td class="' + (gSel ? 'hl-row hl-col' : '') + '">' +
+          '<button type="button" class="cell-btn is-grand' + (gSel ? ' is-selected' : '') + '" data-cell-key="grand" aria-pressed="' + String(gSel) + '">' +
+          totals.grandTotal +
+          '</button></td></tr></tfoot>';
+
+        $('twoWayTable').innerHTML = html;
+
+        // Spotlight explanation
+        $('tableSpotlightTitle').textContent = selIsHidden
+          ? '❓ ช่องที่ซ่อนไว้ — ' + selMeta.title
+          : '🔎 ' + selMeta.title + ' = ' + selMeta.value + ' ' + ds.unit;
+
+        const linesToShow = selIsHidden && selMeta.clueFormulas ? selMeta.clueFormulas : selMeta.formulas;
+        $('tableFormulaChips').innerHTML = linesToShow.map(function (line) {
+          return '<div class="formula-line">' + line + '</div>';
+        }).join('');
+
+        // Fill exercise box when a hidden cell is selected
+        const fillBox = $('fillExerciseBox');
+        fillBox.classList.toggle('hidden', !selIsHidden);
+        if (selIsHidden) {
+          $('fillPromptText').textContent = '✏️ ลองหาค่าของ ' + selMeta.title + ' (' + ds.unit + ') แล้วกรอกตรวจคำตอบ หรือกดเปิดเฉลย:';
+        }
+      }
+
+      // ─── Mode 3 Render: Practice (Independent Deck Counters) ───────────────────
+      function getNextPracticeQuestion() {
+        let qType = state.practiceFilter;
+        if (qType === 'mixed') {
+          qType = PRACTICE_ORDER[state.mixedCursor % PRACTICE_ORDER.length];
+          state.mixedCursor += 1;
+        }
+        const deck = PRACTICE_BANK[qType];
+        const idx = state.deckCounters[qType] % deck.length;
+        state.deckCounters[qType] += 1;
+        return {
+          type: qType,
+          data: deck[idx]
+        };
+      }
+
+      function loadNewPracticeQuestion() {
+        stopSpeech();
+        const picked = getNextPracticeQuestion();
+        state.practiceQuestionType = picked.type;
+        state.practiceQuestion = picked.data;
+        state.practiceNumber += 1;
+        state.practiceSolved = false;
+        state.practiceHintOpen = false;
+        renderPractice();
+      }
+
+      function renderPractice() {
+        const q = state.practiceQuestion;
+        if (!q) return;
+
+        document.querySelectorAll('[data-practice-type]').forEach(function (btn) {
+          const active = btn.dataset.practiceType === state.practiceFilter;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        $('practiceCounter').textContent = 'ข้อที่ ' + state.practiceNumber + ' · ' + TYPE_LABELS[state.practiceQuestionType];
+        $('practiceDonePill').textContent = 'ฝึกคิดสำเร็จแล้ว ' + state.practiceDoneCount + ' ข้อ';
+        $('practicePrompt').textContent = q.prompt;
+        $('practiceVisual').innerHTML = q.visual;
+        $('practiceHint').textContent = '💡 คำใบ้: ' + q.hint;
+        $('practiceHint').classList.toggle('hidden', !state.practiceHintOpen);
+
+        const letters = ['ก', 'ข', 'ค', 'ง'];
+        const offset = (state.practiceNumber + state.deckCounters[state.practiceQuestionType]) % q.choices.length;
+        const rotated = q.choices.map(function (_, i) {
+          const origIdx = (i + offset) % q.choices.length;
+          return { origIdx: origIdx, item: q.choices[origIdx] };
+        });
+
+        $('practiceChoices').innerHTML = rotated.map(function (entry, pos) {
+          return (
+            '<button type="button" class="choice-btn" data-choice-orig="' + entry.origIdx + '">' +
+              '<span class="choice-letter">' + letters[pos] + '</span>' +
+              '<span>' + entry.item.text + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        $('practiceFeedback').textContent = '';
+        $('practiceFeedback').className = 'feedback-box';
+        $('btnNextPractice').disabled = true;
+      }
+
+      function handlePracticeChoice(origIdx, btnEl) {
+        const q = state.practiceQuestion;
+        if (!q || state.practiceSolved) return;
+        stopSpeech();
+        const choice = q.choices[origIdx];
+        if (!choice) return;
+
+        if (choice.ok) {
+          state.practiceSolved = true;
+          state.practiceDoneCount += 1;
+          btnEl.classList.add('is-correct');
+          document.querySelectorAll('#practiceChoices .choice-btn').forEach(function (b) {
+            b.disabled = true;
+          });
+          $('practiceDonePill').textContent = 'ฝึกคิดสำเร็จแล้ว ' + state.practiceDoneCount + ' ข้อ';
+          $('practiceFeedback').className = 'feedback-box ok';
+          $('practiceFeedback').textContent = '✅ ถูกต้อง! ' + q.explanation;
+          $('btnNextPractice').disabled = false;
+        } else {
+          btnEl.classList.add('is-wrong');
+          btnEl.disabled = true;
+          $('practiceFeedback').className = 'feedback-box retry';
+          $('practiceFeedback').textContent = '💡 ลองคิดใหม่อีกครั้งนะ: ' + choice.why;
+        }
+      }
+
+      // ─── Mode Switching ────────────────────────────────────────────────────────
+      function switchMode(newMode) {
+        stopSpeech();
+        state.mode = newMode;
+        const panels = {
+          learn: $('panelLearn'),
+          table: $('panelTable'),
+          practice: $('panelPractice')
+        };
+        Object.keys(panels).forEach(function (k) {
+          panels[k].classList.toggle('hidden', k !== newMode);
+        });
+        document.querySelectorAll('.mode-tab').forEach(function (tab) {
+          const active = tab.dataset.mode === newMode;
+          tab.classList.toggle('active', active);
+          tab.setAttribute('aria-pressed', String(active));
+        });
+        if (newMode === 'practice' && !state.practiceQuestion) {
+          loadNewPracticeQuestion();
+        }
+      }
+
+      // ─── Event Wiring ──────────────────────────────────────────────────────────
+      $('btnBack').addEventListener('click', function () {
+        stopSpeech();
+        if (window.KAMPAI && typeof window.KAMPAI.goHome === 'function') {
+          window.KAMPAI.goHome();
+        } else {
+          window.location.href = '/educational-hub';
+        }
+      });
+
+      $('btnFullscreen').addEventListener('click', function () {
+        if (!document.fullscreenElement) {
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          }
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(function () {});
+        }
+      });
+
+      document.querySelectorAll('.mode-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          switchMode(tab.dataset.mode);
+        });
+      });
+
+      // Mode 1 Events
+      document.querySelectorAll('[data-bar-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech();
+          const pid = btn.dataset.barPreset;
+          if (!BAR_PRESETS[pid]) return;
+          state.barPresetId = pid;
+          state.barValues = BAR_PRESETS[pid].values.slice();
+          state.scaleMode = 'auto';
+          state.selectedBar = 0;
+          renderBarChart();
+        });
+      });
+
+      $('btnAxisNormal').addEventListener('click', function () {
+        stopSpeech();
+        state.brokenAxis = false;
+        renderBarChart();
+      });
+
+      $('btnAxisBroken').addEventListener('click', function () {
+        stopSpeech();
+        state.brokenAxis = true;
+        renderBarChart();
+      });
+
+      $('selBarScale').addEventListener('change', function (e) {
+        stopSpeech();
+        state.scaleMode = e.target.value;
+        renderBarChart();
+      });
+
+      $('btnResetBarValues').addEventListener('click', function () {
+        stopSpeech();
+        state.barValues = BAR_PRESETS[state.barPresetId].values.slice();
+        state.scaleMode = 'auto';
+        renderBarChart();
+      });
+
+      $('barChartSvg').addEventListener('click', function (e) {
+        const hit = e.target.closest('[data-bar-idx]');
+        if (!hit) return;
+        stopSpeech();
+        state.selectedBar = Number(hit.dataset.barIdx);
+        renderBarChart();
+      });
+
+      $('barChartSvg').addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const hit = e.target.closest('[data-bar-idx]');
+        if (!hit) return;
+        e.preventDefault();
+        stopSpeech();
+        state.selectedBar = Number(hit.dataset.barIdx);
+        renderBarChart();
+      });
+
+      $('barEditorGrid').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-bar-delta]');
+        if (!btn) return;
+        stopSpeech();
+        const idx = Number(btn.dataset.barI);
+        const delta = Number(btn.dataset.barDelta);
+        state.barValues[idx] = Math.max(0, Math.min(999, state.barValues[idx] + delta));
+        state.selectedBar = idx;
+        renderBarChart();
+      });
+
+      $('barEditorGrid').addEventListener('change', function (e) {
+        const inp = e.target.closest('[data-bar-input]');
+        if (!inp) return;
+        stopSpeech();
+        const idx = Number(inp.dataset.barInput);
+        const val = Math.max(0, Math.min(999, Math.round(Number(inp.value) || 0)));
+        state.barValues[idx] = val;
+        state.selectedBar = idx;
+        renderBarChart();
+      });
+
+      $('btnSpeakBar').addEventListener('click', function () {
+        const stats = getBarStats();
+        const sc = computeBarScale(state.barValues, state.brokenAxis, state.scaleMode);
+        const axisText = (state.brokenAxis && sc.effectiveBroken)
+          ? 'ขณะนี้เปิดโหมดย่นระยะแกนตั้ง ข้ามจาก 0 ไปเริ่มที่ ' + sc.breakStart + ' เพิ่มทีละ ' + sc.step + ' ทำให้เห็นความต่างของแต่ละแท่งชัดเจนขึ้น'
+          : 'ขณะนี้ใช้แกนปกติเริ่มจาก 0 เพิ่มทีละ ' + sc.step;
+        const fullText = stats.preset.title + ' ' + axisText +
+          ' มากที่สุดคือ ' + stats.preset.labels[stats.maxIdx] + ' ' + stats.maxVal + ' ' + stats.preset.unit +
+          ' น้อยที่สุดคือ ' + stats.preset.labels[stats.minIdx] + ' ' + stats.minVal + ' ' + stats.preset.unit +
+          ' ต่างกัน ' + stats.diff + ' ' + stats.preset.unit +
+          ' และรวมทั้งหมด ' + stats.sum + ' ' + stats.preset.unit;
+        speakThai(fullText);
+      });
+
+      $('btnStopLearn').addEventListener('click', stopSpeech);
+
+      // Mode 2 Events
+      document.querySelectorAll('[data-table-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopSpeech();
+          const pid = btn.dataset.tablePreset;
+          if (!TABLE_PRESETS[pid]) return;
+          state.tablePresetId = pid;
+          state.revealedHiddenKeys = [];
+          state.selectedCellKey = state.hideMode ? TABLE_PRESETS[pid].hiddenCells[0] : 'cell:0:0';
+          $('inputFillCell').value = '';
+          $('fillFeedback').textContent = '';
+          $('fillFeedback').className = 'fill-feedback';
+          renderTwoWayTable();
+        });
+      });
+
+      $('btnToggleHideCells').addEventListener('click', function () {
+        stopSpeech();
+        state.hideMode = !state.hideMode;
+        state.revealedHiddenKeys = [];
+        const ds = TABLE_PRESETS[state.tablePresetId];
+        if (state.hideMode) {
+          state.selectedCellKey = ds.hiddenCells[0];
+        }
+        $('inputFillCell').value = '';
+        $('fillFeedback').textContent = '';
+        $('fillFeedback').className = 'fill-feedback';
+        renderTwoWayTable();
+      });
+
+      $('btnRevealAllHidden').addEventListener('click', function () {
+        stopSpeech();
+        const ds = TABLE_PRESETS[state.tablePresetId];
+        state.revealedHiddenKeys = ds.hiddenCells.slice();
+        $('fillFeedback').textContent = '';
+        $('fillFeedback').className = 'fill-feedback';
+        renderTwoWayTable();
+      });
+
+      $('twoWayTable').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-cell-key]');
+        if (!btn) return;
+        stopSpeech();
+        state.selectedCellKey = btn.dataset.cellKey;
+        $('inputFillCell').value = '';
+        $('fillFeedback').textContent = '';
+        $('fillFeedback').className = 'fill-feedback';
+        renderTwoWayTable();
+      });
+
+      $('btnCheckFill').addEventListener('click', function () {
+        stopSpeech();
+        const pack = getCurrentTable();
+        const meta = getCellMeta(state.selectedCellKey, pack.ds, pack.totals);
+        const raw = $('inputFillCell').value.trim();
+        const ans = Number(raw);
+        const fb = $('fillFeedback');
+        if (raw === '' || !Number.isFinite(ans)) {
+          fb.className = 'fill-feedback retry';
+          fb.textContent = '💡 กรุณากรอกตัวเลขก่อนกดตรวจคำตอบ';
+          return;
+        }
+        if (ans === meta.value) {
+          if (state.revealedHiddenKeys.indexOf(state.selectedCellKey) === -1) {
+            state.revealedHiddenKeys.push(state.selectedCellKey);
+          }
+          fb.className = 'fill-feedback ok';
+          fb.textContent = '✅ ถูกต้อง! คำตอบคือ ' + meta.value + ' ' + pack.ds.unit;
+          renderTwoWayTable();
+        } else {
+          fb.className = 'fill-feedback retry';
+          fb.textContent = '💡 ยังไม่ตรงนะ ลองใช้ความสัมพันธ์ของแถวหรือคอลัมน์ด้านบนคิดอีกครั้ง';
+        }
+      });
+
+      $('btnRevealOneCell').addEventListener('click', function () {
+        stopSpeech();
+        if (state.revealedHiddenKeys.indexOf(state.selectedCellKey) === -1) {
+          state.revealedHiddenKeys.push(state.selectedCellKey);
+        }
+        $('fillFeedback').textContent = '';
+        $('fillFeedback').className = 'fill-feedback';
+        renderTwoWayTable();
+      });
+
+      $('btnSpeakTable').addEventListener('click', function () {
+        const pack = getCurrentTable();
+        const meta = getCellMeta(state.selectedCellKey, pack.ds, pack.totals);
+        if (isCellCurrentlyHidden(state.selectedCellKey, pack.ds)) {
+          speakThai('ช่องนี้ถูกซ่อนไว้เพื่อฝึกเติม ' + (meta.clueFormulas ? meta.clueFormulas[0].replace('?', 'เท่าไร') : ''));
+        } else {
+          speakThai(pack.ds.title + ' ' + meta.speak);
+        }
+      });
+
+      $('btnStopTable').addEventListener('click', stopSpeech);
+
+      // Mode 3 Events
+      document.querySelectorAll('[data-practice-type]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.practiceFilter = btn.dataset.practiceType;
+          loadNewPracticeQuestion();
+        });
+      });
+
+      $('btnNewPractice').addEventListener('click', loadNewPracticeQuestion);
+      $('btnNextPractice').addEventListener('click', loadNewPracticeQuestion);
+
+      $('btnToggleHint').addEventListener('click', function () {
+        state.practiceHintOpen = !state.practiceHintOpen;
+        $('practiceHint').classList.toggle('hidden', !state.practiceHintOpen);
+      });
+
+      $('practiceChoices').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-choice-orig]');
+        if (!btn) return;
+        handlePracticeChoice(Number(btn.dataset.choiceOrig), btn);
+      });
+
+      $('btnSpeakPractice').addEventListener('click', function () {
+        const q = state.practiceQuestion;
+        if (!q) return;
+        const fbText = $('practiceFeedback').textContent.replace(/^[✅💡]\s*/, '');
+        speakThai(state.practiceSolved && fbText ? fbText : q.speakText);
+      });
+
+      $('btnStopPractice').addEventListener('click', stopSpeech);
+
+      // Lifecycle cancellation
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) stopSpeech();
+      });
+      window.addEventListener('pagehide', stopSpeech);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') stopSpeech();
+      });
+
+      // Read-only QA & state inspection hook (MEDIA.md)
+      window.getState = function () {
+        const stats = getBarStats();
+        const sc = computeBarScale(state.barValues, state.brokenAxis, state.scaleMode);
+        const pack = getCurrentTable();
+        return Object.freeze({
+          slug: MEDIA_SLUG,
+          mode: state.mode,
+          barChart: Object.freeze({
+            presetId: state.barPresetId,
+            brokenAxis: state.brokenAxis,
+            effectiveBroken: sc.effectiveBroken,
+            breakStart: sc.breakStart,
+            scaleMode: state.scaleMode,
+            step: sc.step,
+            yMax: sc.yMax,
+            labels: Object.freeze(stats.preset.labels.slice()),
+            values: Object.freeze(state.barValues.slice()),
+            selectedBar: state.selectedBar,
+            maxVal: stats.maxVal,
+            minVal: stats.minVal,
+            diff: stats.diff,
+            sum: stats.sum
+          }),
+          twoWayTable: Object.freeze({
+            presetId: state.tablePresetId,
+            hideMode: state.hideMode,
+            hiddenKeys: Object.freeze(pack.ds.hiddenCells.slice()),
+            revealedKeys: Object.freeze(state.revealedHiddenKeys.slice()),
+            selectedCellKey: state.selectedCellKey,
+            rowTotals: Object.freeze(pack.totals.rowTotals.slice()),
+            colTotals: Object.freeze(pack.totals.colTotals.slice()),
+            grandTotal: pack.totals.grandTotal
+          }),
+          practice: Object.freeze({
+            filterType: state.practiceFilter,
+            questionType: state.practiceQuestionType,
+            questionNumber: state.practiceNumber,
+            solved: state.practiceSolved,
+            doneCount: state.practiceDoneCount,
+            deckCounters: Object.freeze({
+              brokenBar: state.deckCounters.brokenBar,
+              twoWayCell: state.deckCounters.twoWayCell,
+              dataProblem: state.deckCounters.dataProblem
+            })
+          }),
+          speaking: state.speaking
+        });
+      };
+
+      // Boot
+      updateSpeechBadges();
+      renderBarChart();
+      renderTwoWayTable();
+    })();
+  </script>
 </body>
 </html>
