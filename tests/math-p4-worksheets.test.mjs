@@ -136,6 +136,7 @@ test('WORKSHEET_KEY_PATHS entries all resolve to existing files on disk', () => 
   assert.equal(keyPaths['math-word-problem-p4'], '/games/math/word-problem-hub-worksheet.html');
   assert.equal(keyPaths['math/math-fraction-hub'], '/games/math/math-fraction-hub-worksheet.html');
   assert.equal(keyPaths['time-p4'], '/games/math/time-p4-worksheet.html');
+  assert.equal(keyPaths['math-data-p4'], '/games/math/data-chart-worksheet.html');
 
   const missing = Object.entries(keyPaths)
     .filter(([, p]) => !fs.existsSync(publicUrlToDiskPath(p)))
@@ -2441,4 +2442,316 @@ test('TimeP4Worksheet renders SVG timelines, schedule tables, conversion & word 
   const htmlWord = elements.get('pages').innerHTML;
   assert.equal((htmlWord.match(/class="[^"]*tm-word-steps[^"]*"/g) || []).length, 6);
   assert.equal((htmlWord.match(/class="[^"]*tm-step-row[^"]*"/g) || []).length, 18, 'expected 3 step rows per word_time card (6 x 3 = 18)');
+});
+
+function loadDataChartP4WorksheetContext() {
+  const htmlPath = path.join(MATH_DIR, 'data-chart-worksheet.html');
+  assert.ok(fs.existsSync(htmlPath), `Missing worksheet file: ${htmlPath}`);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const scriptMatches = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  const inlineScript = scriptMatches
+    .map((m) => m[1])
+    .find((code) => code.includes('DataChartP4Worksheet'));
+  assert.ok(inlineScript, 'Could not find inline script exporting DataChartP4Worksheet');
+
+  const elements = new Map();
+  const makeEl = (id, defaults = {}) => {
+    const el = {
+      id,
+      value: defaults.value ?? '',
+      innerHTML: '',
+      textContent: '',
+      hidden: false,
+      disabled: false,
+      dataset: { ...(defaults.dataset || {}) },
+      classList: {
+        add() {},
+        remove() {},
+        toggle() {},
+      },
+      addEventListener() {},
+      onclick: null,
+      onchange: null,
+      oninput: null,
+    };
+    elements.set(id, el);
+    return el;
+  };
+  makeEl('selStyle', { value: 'standard' });
+  makeEl('selPageCount', { value: '1' });
+  makeEl('selTopic', { value: 'mixed' });
+  makeEl('selCount', { value: '4', dataset: { standardCount: '5' } });
+  makeEl('inpSchool', { value: 'โรงเรียนบ้านคำไผ่' });
+  makeEl('selTeacher', { value: '' });
+  makeEl('btnRandom');
+  makeEl('answerStepLabel');
+  makeEl('btnAnswerPrev');
+  makeEl('btnAnswerNext');
+  makeEl('btnAnswers');
+  makeEl('btnPrint');
+  makeEl('pages');
+
+  const sandbox = {
+    console: { log() {}, warn() {}, error: console.error },
+    Math,
+    Date,
+    Number,
+    String,
+    Array,
+    Object,
+    Set,
+    Map,
+    Error,
+    RangeError,
+    URLSearchParams,
+    encodeURIComponent,
+    location: { origin: 'http://localhost', href: 'http://localhost/games/math/data-chart-worksheet.html', search: '' },
+    document: {
+      getElementById: (id) => elements.get(id) || null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      body: { classList: { add() {}, remove() {}, toggle() {} } },
+    },
+    KampaiWorksheet: {
+      loadTeachers: () => Promise.resolve([]),
+      loadSetsModule: () => Promise.reject(new Error('offline unit test')),
+      printA4: () => {},
+    },
+    KampaiQR: {
+      toDataUrl: () => 'data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E',
+    },
+  };
+  sandbox.window = sandbox;
+
+  vm.runInNewContext(inlineScript, sandbox, { filename: 'data-chart-worksheet.html' });
+  assert.ok(sandbox.window.DataChartP4Worksheet, 'window.DataChartP4Worksheet must be exported');
+  return { api: sandbox.window.DataChartP4Worksheet, elements, render: sandbox.window.render, html };
+}
+
+function stripHiddenDataChartAnswers(html) {
+  let out = html;
+  let prev;
+  do {
+    prev = out;
+    out = out
+      .replace(/<g\b[^>]*class="[^"]*\bdc-ans\b[^"]*"[^>]*>[\s\S]*?<\/g>/gi, '')
+      .replace(/<(span|text|div)\b[^>]*class="[^"]*\bdc-ans\b[^"]*"[^>]*>[\s\S]*?<\/\1>/gi, '');
+  } while (out !== prev);
+  return out;
+}
+
+test('data-chart-worksheet.html has Grade 4 metadata (ค 3.1 ป.4/1), standalone A4 v2.0.0 assets, :root-only colors, and required scaffold tokens', () => {
+  const htmlPath = path.join(MATH_DIR, 'data-chart-worksheet.html');
+  assert.ok(fs.existsSync(htmlPath), `Missing worksheet file: ${htmlPath}`);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.match(html, /worksheet-source-media"\s+content="\/games\/math\/math-data-hub\/index\.html"/);
+  assert.match(html, /curriculum-indicators"\s+content="ค 3\.1 ป\.4\/1"/);
+  assert.match(html, /worksheet-modes\.css\?v=2\.0\.0/);
+  assert.match(html, /worksheet-modes\.js\?v=2\.0\.0/);
+  assert.match(html, /worksheet-runtime\.js\?v=2\.0\.0/);
+  assert.match(html, /kampai-qr\.js\?v=1\.196\.0/);
+  assert.equal(html.includes('worksheet-topic.js'), false, 'must be standalone A4 Gold-Standard, not legacy worksheet-topic.js');
+  assert.ok(html.includes('mini-table'), 'must preserve mini-table verifier token');
+  assert.ok(html.includes('chart-grid'), 'must preserve chart-grid verifier token');
+  assert.ok(html.includes('scale-box'), 'must preserve scale-box verifier token');
+
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(styleMatch, 'Missing <style> block');
+  const styleWithoutRoot = styleMatch[1].replace(/:root\s*\{[\s\S]*?\}/, '');
+  const strayHex = styleWithoutRoot.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
+  assert.deepEqual(strayHex, [], `Found hardcoded hex colors outside :root: ${strayHex.join(', ')}`);
+});
+
+test('DataChartP4Worksheet buildTwoWayTable enforces rowSums === colSums === grandTotal and valid blank cells', () => {
+  const { api } = loadDataChartP4WorksheetContext();
+  assert.equal(Object.isFrozen(api), true);
+  assert.equal(typeof api.buildBarChartSvg, 'function');
+  assert.equal(typeof api.buildTwoWayTable, 'function');
+  assert.equal(typeof api.generateDataProblem, 'function');
+
+  const tbl = api.buildTwoWayTable({
+    title: 'จำนวนนักเรียน ป.4 ที่ยืมหนังสือห้องสมุด',
+    rowHeader: 'เพศ',
+    rowLabels: ['ชาย', 'หญิง'],
+    colLabels: ['นิทาน', 'วิทย์', 'การ์ตูน'],
+    cells: [
+      [14, 18, 12],
+      [20, 15, 11],
+    ],
+    unit: 'คน',
+  });
+
+  assert.deepEqual(Array.from(tbl.rowSums), [44, 46]);
+  assert.deepEqual(Array.from(tbl.colSums), [34, 33, 23]);
+  assert.equal(tbl.grandTotal, 90);
+  assert.equal(tbl.rowSumTotal, 90);
+  assert.equal(tbl.colSumTotal, 90);
+  assert.ok(tbl.blanks.length >= 2 && tbl.blanks.length <= 3, `expected 2-3 blanks, got ${tbl.blanks.length}`);
+  assert.match(tbl.html, /class="[^"]*mini-table[^"]*"/);
+  assert.match(tbl.html, /class="[^"]*dc-ans[^"]*"/);
+});
+
+test('DataChartP4Worksheet buildBarChartSvg renders accurate normal, broken-axis (ย่นระยะ), and drawable chart-grid SVGs', () => {
+  const { api } = loadDataChartP4WorksheetContext();
+
+  // Standard bar chart (startValue = 0)
+  const normalSvg = api.buildBarChartSvg({
+    title: 'ผลไม้ยอดนิยมในสหกรณ์โรงเรียน',
+    unit: 'ผล',
+    categories: ['มะม่วง', 'ชมพู่', 'ฝรั่ง', 'แตงโม'],
+    values: [15, 25, 10, 20],
+    step: 5,
+    startValue: 0,
+    maxValue: 30,
+    mode: 'read',
+  });
+  assert.match(normalSvg, /^<svg\b/);
+  assert.equal(normalSvg.includes('data-axis-break="true"'), false, 'standard bar chart must not render axis break');
+  const normalBars = [...normalSvg.matchAll(/<rect\b[^>]*class="[^"]*dc-bar\b[^"]*"[^>]*data-value="(\d+)"[^>]*data-bar-top="([\d.]+)"[^>]*data-bar-height="([\d.]+)"/g)];
+  assert.equal(normalBars.length, 4, 'expected 4 data bars in standard bar chart');
+  // Higher value => smaller y (higher bar) and larger height
+  const nH = normalBars.map((m) => ({ v: Number(m[1]), top: Number(m[2]), h: Number(m[3]) }));
+  assert.ok(nH[1].h > nH[3].h && nH[3].h > nH[0].h && nH[0].h > nH[2].h, 'normal bar heights must strictly match values');
+  // Check exact proportionality: v=20 should be exactly 2x height of v=10
+  assert.ok(Math.abs(nH[3].h / nH[2].h - 2.0) < 0.02, `expected 20/10 height ratio = 2.0, got ${nH[3].h / nH[2].h}`);
+
+  // Broken-axis bar chart (startValue > 0)
+  const brokenSvg = api.buildBarChartSvg({
+    title: 'เงินออมนักเรียน ป.4 เดือนมิถุนายน',
+    unit: 'บาท',
+    categories: ['ต้นกล้า', 'น้ำใส', 'ภูผา', 'ใบเตย'],
+    values: [220, 260, 240, 280],
+    step: 20,
+    startValue: 200,
+    maxValue: 300,
+    mode: 'broken',
+  });
+  assert.match(brokenSvg, /data-start-value="200"/);
+  assert.match(brokenSvg, /data-axis-break="true"/);
+  assert.match(brokenSvg, /class="[^"]*dc-axis-break[^"]*"/);
+  const brokenBars = [...brokenSvg.matchAll(/<rect\b[^>]*class="[^"]*dc-bar\b[^"]*"[^>]*data-value="(\d+)"[^>]*data-bar-top="([\d.]+)"[^>]*data-bar-height="([\d.]+)"/g)];
+  assert.equal(brokenBars.length, 4, 'expected 4 data bars in broken-axis bar chart');
+  const bH = brokenBars.map((m) => ({ v: Number(m[1]), top: Number(m[2]), h: Number(m[3]) }));
+  // Values 220, 240, 260, 280 are evenly spaced by 20 -> bar top differences must be equal!
+  const diff1 = bH[0].top - bH[2].top; // 220 -> 240
+  const diff2 = bH[2].top - bH[1].top; // 240 -> 260
+  const diff3 = bH[1].top - bH[3].top; // 260 -> 280
+  assert.ok(diff1 > 5, `expected positive top-Y step above break, got ${diff1}`);
+  assert.ok(Math.abs(diff1 - diff2) <= 0.3 && Math.abs(diff2 - diff3) <= 0.3, `broken-axis scale must be linear above startValue: ${diff1}, ${diff2}, ${diff3}`);
+
+  // Drawable bar chart (mode = 'draw')
+  const drawSvg = api.buildBarChartSvg({
+    title: 'จำนวนส้มที่เก็บได้จากสวนเกษตร',
+    unit: 'ผล',
+    categories: ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสฯ'],
+    values: [10, 20, 15, 25],
+    step: 5,
+    startValue: 0,
+    maxValue: 30,
+    mode: 'draw',
+  });
+  assert.match(drawSvg, /class="[^"]*chart-grid[^"]*"/);
+  assert.match(drawSvg, /class="[^"]*dc-bar-ans[^"]*"/);
+  const visibleDrawSvg = stripHiddenDataChartAnswers(drawSvg);
+  assert.equal(visibleDrawSvg.includes('dc-bar-ans'), false, 'bar_draw answer bars must stay hidden inside .dc-ans');
+});
+
+test('DataChartP4Worksheet generateDataProblem produces authentic Thai school data with zero corporate labels across all topics', () => {
+  const { api } = loadDataChartP4WorksheetContext();
+  let seed = 20260520;
+  const detRng = {
+    randomInt(min, max) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return min + ((seed >>> 16) % (max - min + 1));
+    },
+  };
+
+  const bannedRe = /\b(?:Q[1-4]|Group\s*[A-D]|Team\s*[A-D]|Item\s*[A-D])\b/i;
+  const checkLabelsAuthentic = (labels, ctx) => {
+    for (const lbl of labels) {
+      assert.equal(bannedRe.test(lbl), false, `Found banned corporate label "${lbl}" in ${ctx}`);
+      assert.equal(/^[A-D]$/i.test(lbl.trim()), false, `Found single-letter label "${lbl}" in ${ctx}`);
+      assert.match(lbl, /[\u0E00-\u0E7F]/, `Expected Thai elementary label, got "${lbl}" in ${ctx}`);
+    }
+  };
+
+  // 1. bar_read
+  const usedRead = new Set();
+  for (let i = 0; i < 8; i++) {
+    const p = api.generateDataProblem('bar_read', { rng: detRng, usedKeys: usedRead, index: i });
+    assert.equal(p.topic, 'bar_read');
+    assert.equal(p.startValue, 0);
+    assert.equal(p.categories.length, 4);
+    assert.equal(p.values.length, 4);
+    assert.equal(p.subQuestions.length, 2);
+    checkLabelsAuthentic(p.categories, 'bar_read');
+  }
+  assert.equal(usedRead.size, 8);
+
+  // 2. bar_broken
+  const usedBroken = new Set();
+  for (let i = 0; i < 8; i++) {
+    const p = api.generateDataProblem('bar_broken', { rng: detRng, usedKeys: usedBroken, index: i });
+    assert.equal(p.topic, 'bar_broken');
+    assert.ok(p.startValue > 0, `bar_broken must have startValue > 0, got ${p.startValue}`);
+    assert.ok(p.values.every((v) => v >= p.startValue && v <= p.maxValue), 'bar_broken values must lie within [startValue, maxValue]');
+    assert.equal(p.subQuestions.length, 2);
+    checkLabelsAuthentic(p.categories, 'bar_broken');
+  }
+  assert.equal(usedBroken.size, 8);
+
+  // 3. two_way
+  const usedTwoWay = new Set();
+  for (let i = 0; i < 8; i++) {
+    const p = api.generateDataProblem('two_way', { rng: detRng, usedKeys: usedTwoWay, index: i });
+    assert.equal(p.topic, 'two_way');
+    const t = p.table;
+    const sumRows = t.rowSums.reduce((a, b) => a + b, 0);
+    const sumCols = t.colSums.reduce((a, b) => a + b, 0);
+    assert.equal(sumRows, t.grandTotal);
+    assert.equal(sumCols, t.grandTotal);
+    assert.equal(t.rowSumTotal, t.grandTotal);
+    assert.equal(t.colSumTotal, t.grandTotal);
+    assert.ok(t.blanks.length >= 2 && t.blanks.length <= 3);
+    checkLabelsAuthentic([...t.rowLabels, ...t.colLabels], 'two_way');
+  }
+  assert.equal(usedTwoWay.size, 8);
+
+  // 4. bar_draw
+  const usedDraw = new Set();
+  for (let i = 0; i < 8; i++) {
+    const p = api.generateDataProblem('bar_draw', { rng: detRng, usedKeys: usedDraw, index: i });
+    assert.equal(p.topic, 'bar_draw');
+    assert.equal(p.startValue, 0);
+    assert.equal(p.categories.length, 4);
+    assert.ok(p.values.every((v) => v % p.step === 0 || (v * 2) % p.step === 0), 'bar_draw values must align cleanly to step or half-step');
+    checkLabelsAuthentic(p.categories, 'bar_draw');
+  }
+  assert.equal(usedDraw.size, 8);
+});
+
+test('DataChartP4Worksheet renders mini-table, chart-grid, scale-box and keeps teacher answers inside .dc-ans', () => {
+  const { elements, render } = loadDataChartP4WorksheetContext();
+
+  elements.get('selTopic').value = 'mixed';
+  elements.get('selCount').value = '4';
+  render();
+  const htmlMixed = elements.get('pages').innerHTML;
+  assert.match(htmlMixed, /class="[^"]*mini-table[^"]*"/);
+  assert.match(htmlMixed, /class="[^"]*chart-grid[^"]*"/);
+  assert.match(htmlMixed, /class="[^"]*scale-box[^"]*"/);
+  assert.match(htmlMixed, /data-axis-break="true"/);
+
+  // Zero corporate labels anywhere in rendered mixed sheet
+  const plainText = htmlMixed.replace(/<[^>]+>/g, ' ');
+  assert.equal(/\bQ[1-4]\b/.test(plainText), false, 'Rendered sheet must not contain Q1-Q4 corporate labels');
+
+  // Verify bar_draw renders mini-table + chart-grid and hides answer bars inside .dc-ans
+  elements.get('selTopic').value = 'bar_draw';
+  elements.get('selCount').value = '4';
+  render();
+  const htmlDraw = elements.get('pages').innerHTML;
+  assert.equal((htmlDraw.match(/class="[^"]*mini-table[^"]*"/g) || []).length, 4);
+  assert.equal((htmlDraw.match(/class="[^"]*chart-grid[^"]*"/g) || []).length, 4);
+  assert.equal(stripHiddenDataChartAnswers(htmlDraw).includes('dc-bar-ans'), false);
 });

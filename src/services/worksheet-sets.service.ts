@@ -41,6 +41,7 @@ export const WORKSHEET_KEY_PATHS: Record<string, string> = {
   'math-word-problem-p4': '/games/math/word-problem-hub-worksheet.html',
   'math/math-fraction-hub': '/games/math/math-fraction-hub-worksheet.html',
   'time-p4': '/games/math/time-p4-worksheet.html',
+  'math-data-p4': '/games/math/data-chart-worksheet.html',
 };
 
 export function worksheetOpenUrl(set: Pick<WorksheetSet, 'id' | 'worksheet_key' | 'seed'>): string {

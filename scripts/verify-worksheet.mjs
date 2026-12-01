@@ -104,6 +104,7 @@ function verifyFile(file) {
         'public/games/math/math-decimal-hub-worksheet.html',
         'public/games/math/angle-worksheet.html',
         'public/games/math/time-p4-worksheet.html',
+        'public/games/math/data-chart-worksheet.html',
     ]);
     if (freshOpenTargets.has(relative)) {
         check(
