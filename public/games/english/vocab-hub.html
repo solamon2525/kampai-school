@@ -393,6 +393,7 @@ body::before{content:'';position:fixed;inset:0;
 /* ===== PLAY AREA (choice / match / listen) ===== */
 #play{display:none;flex:1;flex-direction:column;padding:1.5vh 3vw}
 #play.show{display:flex}
+#play.grid-scroll-mode{min-height:0;flex:1 1 auto;width:100%;overflow-y:auto;overflow-x:hidden;padding:6px 10px 18px;scroll-behavior:smooth}
 
 /* choice + listen */
 .play-wrap{display:flex;flex-direction:column;height:100%;gap:2vh}
@@ -601,8 +602,8 @@ body::before{content:'';position:fixed;inset:0;
 .badge-score-blue{color:#60a5fa}
 .math-story-txt{font-size:clamp(14px,2.2vh,20px);color:#fff;font-weight:700;line-height:1.35;text-align:center;max-width:680px}
 
-/* Math Question 5x5 Grid Board — Compact Full-Screen Fit */
-.math-shell.grid-mode{width:min(1080px,96vw);margin:auto;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0 8px 6px}
+/* Math Question & Topic Bingo 5x5 Grid Board — Full-Bleed Cell Visuals & PC Edge-to-Edge Square Grid */
+.math-shell.grid-mode{width:min(960px,96vw);margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 0 8px}
 .math-grid-toolbar{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%}
 .math-grid-row{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
 .math-shell.grid-mode .math-grid-row:first-child .math-chip{min-height:38px;padding:6px 14px;font-size:15px}
@@ -610,44 +611,75 @@ body::before{content:'';position:fixed;inset:0;
 .math-grid-row-sub .math-chip.math-op{min-width:34px;min-height:32px;padding:2px 8px;font-size:18px;border-radius:10px}
 .math-settings-group{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
 
-.math-grid-container{width:min(860px,94vw,calc((100vh - 225px) * 1.25));max-width:100%;display:flex;flex-direction:column;align-items:center;gap:5px;margin:0 auto}
-.math-grid-meta{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:clamp(13px,1.8vh,15px);color:#fff;font-weight:700;min-height:34px;flex-wrap:wrap}
+.math-grid-container{width:min(780px,96vw);max-width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 auto}
+.math-grid-sticky-top{position:sticky;top:0;z-index:25;width:100%;display:flex;flex-direction:column;gap:6px;padding:6px 10px;border-radius:14px;background:rgba(13,71,161,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.math-grid-meta{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:clamp(13px,1.8vh,16px);color:#fff;font-weight:700;min-height:34px;flex-wrap:wrap}
 .math-grid-actions{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
-.math-btn-replay,.math-btn-reset,.math-btn-pic-pass,.math-btn-pic-reveal{min-height:34px;padding:4px 12px;font-size:13px;border-radius:10px}
+.math-btn-replay,.math-btn-reset,.math-btn-pic-pass,.math-btn-pic-reveal{min-height:36px;padding:5px 13px;font-size:13.5px;border-radius:10px}
 .math-btn-replay{background:rgba(255,213,79,.2);border-color:#FFD54F;color:#FFE082;font-weight:800}
 .math-btn-replay:disabled,.math-btn-replay.is-exhausted{opacity:.45;cursor:not-allowed;filter:grayscale(.45);border-color:rgba(255,255,255,.25);color:rgba(255,255,255,.72);background:rgba(255,255,255,.08)}
 .math-btn-pic-reveal{background:rgba(56,189,248,.22);border-color:#7dd3fc;color:#e0f2fe;font-weight:800}
 .math-btn-pic-reveal:hover{background:rgba(56,189,248,.36)}
 .math-btn-pic-pass{background:#22c55e;border-color:#86efac;color:#052e16;font-weight:900}
 .math-btn-pic-pass:hover{background:#4ade80}
-.math-pic-gate-bar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 12px;border-radius:12px;background:rgba(255,213,79,.16);border:2px solid #FFD54F;color:#fff;flex-wrap:wrap}
+.math-pic-gate-bar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;border-radius:12px;background:rgba(255,213,79,.16);border:2px solid #FFD54F;color:#fff;flex-wrap:wrap}
 .math-pic-gate-info{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 220px}
 .math-pic-gate-actions{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
-.math-pic-gate-preview{width:40px;height:40px;border-radius:8px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;padding:2px}
+.math-pic-gate-preview{width:52px;height:52px;border-radius:10px;background:#fffdf5;border:1.5px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;padding:0}
 .math-pic-gate-preview img{width:100%;height:100%;object-fit:contain}
-.math-pic-gate-text{font-size:clamp(13px,1.8vh,16px);font-weight:800;color:#FFE082;line-height:1.25}
-.math-pic-answer-en{font-size:clamp(16px,2.2vh,21px);font-weight:900;color:#fff;line-height:1.15}
-.math-pic-answer-sub{font-size:clamp(12px,1.6vh,14px);font-weight:700;color:#FFE082;line-height:1.2}
-.math-cell-pic-label{position:absolute;bottom:3px;left:4px;right:4px;background:rgba(15,23,42,.82);color:#FFE082;font-size:clamp(10px,1.3vh,12px);font-weight:800;padding:1px 4px;border-radius:6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2}
-.math-grid-board{width:100%;aspect-ratio:5/4;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:7px}
-@media (max-width:767px){.math-grid-container{width:min(540px,94vw)}.math-grid-board{aspect-ratio:1}}
-.math-cell{min-height:0;border-radius:12px;border:2px solid rgba(255,255,255,.24);background:rgba(255,255,255,.08);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:transform .12s ease,border-color .12s ease,background .12s ease;padding:4px;position:relative;user-select:none;overflow:hidden}
-.math-cell:hover,.math-cell:focus-visible{transform:scale(1.04);border-color:#FFD54F}
-.math-cell-num{position:absolute;top:4px;left:6px;font-size:clamp(10px,1.35vh,13px);font-weight:800;opacity:.9;line-height:1;z-index:2;text-shadow:0 1px 2px rgba(0,0,0,.45)}
-.math-cell-icon{font-size:clamp(20px,3vh,30px);line-height:1;margin-top:4px}
-.math-cell-pic{width:80%;height:80%;display:flex;align-items:center;justify-content:center;pointer-events:none;margin-top:4px}
-.math-cell-pic img{width:100%;height:100%;object-fit:contain;border-radius:8px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
-.math-cell-pic-fallback{font-size:clamp(26px,4.4vh,48px);line-height:1}
-.math-cell.pic_asking{background:rgba(255,213,79,.22);border-color:#FFD54F;box-shadow:0 0 0 3px rgba(255,213,79,.45);animation:math-pulse 1.6s infinite}
+.math-pic-gate-preview .math-cell-swatch-chip{width:100%;height:100%;display:block;background:var(--swatch-bg,#ffd54f)}
+.math-pic-gate-preview .math-cell-clue{font-size:13px;font-weight:900;color:#172554;padding:2px;line-height:1.1;text-align:center}
+.math-pic-gate-text{font-size:clamp(14px,1.9vh,18px);font-weight:800;color:#FFE082;line-height:1.25}
+.math-pic-answer-en{font-size:clamp(16px,2.3vh,22px);font-weight:900;color:#fff;line-height:1.15}
+.math-pic-answer-sub{font-size:clamp(12px,1.65vh,15px);font-weight:700;color:#FFE082;line-height:1.2}
+.math-cell-pic-label{position:absolute;bottom:6px;left:6px;right:6px;background:rgba(15,23,42,.88);color:#FFE082;font-size:clamp(11px,1.25vw,19px);font-weight:800;padding:3px 6px;border-radius:8px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.math-grid-board{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.math-cell{aspect-ratio:1/1;min-height:0;border-radius:14px;border:2.5px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:border-color .14s ease,box-shadow .14s ease,background .14s ease,transform .12s ease;padding:4px;position:relative;user-select:none;overflow:hidden}
+.math-cell:hover,.math-cell:focus-visible{border-color:#FFD54F;box-shadow:0 0 0 3px rgba(255,213,79,.55),0 8px 20px rgba(0,0,0,.28);outline:none}
+.math-cell.has-visual{padding:0;background:#fffdf5;border-color:rgba(255,255,255,.46)}
+.math-cell.has-swatch{background:var(--swatch-bg,#ffd54f)}
+.math-cell-swatch{width:100%;height:100%;display:block;background:var(--swatch-bg,#ffd54f);box-shadow:inset 0 0 0 2px rgba(255,255,255,.32)}
+.math-cell.has-clue{padding:24px 6px 8px;background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.07));border-color:rgba(255,224,130,.38)}
+.math-cell-clue{font-size:clamp(13px,2.2vw,34px);font-weight:900;color:#FFE082;line-height:1.2;text-align:center;word-break:break-word;padding:0 4px;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+.math-cell-num{position:absolute;top:5px;left:6px;font-size:clamp(10px,1.1vw,15px);font-weight:900;opacity:.95;line-height:1.15;z-index:3;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.math-cell.has-visual .math-cell-num,.math-cell.has-clue .math-cell-num{top:6px;left:6px;padding:2px 8px;border-radius:999px;background:rgba(15,23,42,.82);color:#FFE082;text-shadow:none;box-shadow:0 2px 6px rgba(0,0,0,.28)}
+.math-cell-icon{font-size:clamp(22px,3.2vw,44px);line-height:1;margin-top:4px}
+.math-cell-pic{width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;margin:0}
+.math-cell-pic img{width:100%;height:100%;object-fit:contain;border-radius:0;filter:none}
+.math-cell-pic-fallback{font-size:clamp(26px,4.4vw,64px);line-height:1;color:#172554}
+.math-cell.pic_asking{border-color:#FFD54F;box-shadow:0 0 0 4px #FFD54F,0 10px 24px rgba(0,0,0,.35);animation:math-pulse 1.6s infinite}
+.math-cell.pic_asking:not(.has-visual){background:rgba(255,213,79,.22)}
 .math-cell.asking{background:#FFD54F;color:#172554;border-color:#FFF3B0;animation:math-pulse 1.6s infinite}
-.math-cell.asking .math-cell-num{color:#172554;opacity:.9;text-shadow:none}
-.math-cell.asking .math-cell-icon{font-size:clamp(24px,3.6vh,34px)}
-.math-cell-replay-badge{font-size:clamp(10px,1.25vh,12px);font-weight:800;color:#172554;background:rgba(255,255,255,.68);padding:1px 6px;border-radius:999px;margin-top:2px;line-height:1.2}
-.math-cell.solved{background:#15803d;color:#fff;border-color:#86efac}
-.math-cell.solved .math-cell-ans{font-size:clamp(18px,3vh,30px);font-weight:900;line-height:1;margin-top:6px}
-.math-cell.solved .math-cell-eq{font-size:clamp(10px,1.4vh,12px);opacity:.9;font-weight:700;margin-top:2px}
-.math-cell.active-focus{outline:3px solid #FFD54F;outline-offset:2px}
-@keyframes math-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,213,79,.7)}50%{box-shadow:0 0 0 8px rgba(255,213,79,0)}}
+.math-cell.asking .math-cell-num{color:#172554;background:rgba(255,255,255,.55);padding:2px 7px;border-radius:999px;opacity:.95;text-shadow:none}
+.math-cell.asking .math-cell-icon{font-size:clamp(26px,3.8vw,56px)}
+.math-cell-replay-badge{font-size:clamp(10px,1.15vw,16px);font-weight:800;color:#172554;background:rgba(255,255,255,.74);padding:2px 8px;border-radius:999px;margin-top:4px;line-height:1.2}
+.math-cell.solved{background:#15803d;color:#fff;border-color:#86efac;padding:22px 6px 6px}
+.math-cell.solved .math-cell-num{top:5px;left:6px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.28);color:#fff;text-shadow:none}
+.math-cell.solved .math-cell-ans{font-size:clamp(14px,2.2vw,36px);font-weight:900;line-height:1.12;margin-top:4px;text-align:center;word-break:break-word}
+.math-cell.solved .math-cell-eq{font-size:clamp(10px,1.25vw,20px);opacity:.92;font-weight:700;margin-top:4px;text-align:center;line-height:1.2}
+.math-cell.active-focus{box-shadow:0 0 0 4px #FFD54F,0 8px 20px rgba(0,0,0,.32)}
+@media (min-width:960px){
+  #play.grid-scroll-mode{padding:8px 12px 24px}
+  .math-shell.grid-mode{width:100%;max-width:none;margin:0;padding:0 0 12px;gap:8px}
+  .math-grid-container{width:100%;max-width:none;margin:0;gap:10px}
+  .math-grid-board{width:100%;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,0.8vw,14px)}
+  .math-cell{border-radius:16px;border-width:3px}
+  .math-pic-gate-preview{width:60px;height:60px}
+}
+@media (max-width:767px){
+  .math-grid-container{width:min(540px,96vw);gap:5px}
+  .math-grid-sticky-top{padding:4px 7px;gap:4px;border-radius:11px}
+  .math-pic-gate-bar{padding:5px 8px;gap:6px}
+  .math-pic-gate-preview{width:40px;height:40px;border-radius:8px}
+  .math-pic-gate-actions{width:100%;display:flex;gap:6px}
+  .math-pic-gate-actions>button{flex:1 1 0;min-height:36px;padding:4px 8px;font-size:12.5px}
+  .math-grid-board{gap:6px}
+  .math-cell{border-radius:10px}
+  .math-cell.has-visual .math-cell-num,.math-cell.has-clue .math-cell-num{top:3px;left:3px;padding:1px 5px;font-size:10px}
+  .math-cell.has-clue{padding:16px 3px 4px}
+  .math-cell.solved{padding:16px 3px 4px}
+}
+@keyframes math-pulse{0%,100%{box-shadow:0 0 0 3px rgba(255,213,79,.85)}50%{box-shadow:0 0 0 8px rgba(255,213,79,.15)}}
 
 #hub-view .hub-btn-math{background:var(--vh-gold-light,#fff4d6);border-color:rgba(183,124,11,0.35);color:#7c4a00;font-weight:700}
 #hub-view .hub-btn-math:hover{background:#ffe8a3;border-color:var(--vh-gold,#b77c0b)}
@@ -2727,7 +2759,7 @@ function setMode(m){
   quizCtrl.classList.remove('show');
   winEl.classList.remove('show');
   tcard.classList.remove('flipped');
-  playEl.classList.remove('show'); playEl.innerHTML='';
+  playEl.classList.remove('show','grid-scroll-mode'); delete playEl.dataset.gridDevice; playEl.innerHTML='';
   
   // Hide/Show containers
   tfGame.style.display = (m==='tf')?'flex':'none';
@@ -3062,6 +3094,44 @@ function mathSpeakQuestion(q){
 function mathSpeakAnswer(q){
   mathSpeakParts(mathAnswerSpeakParts(q));
 }
+function isDesktopGridViewport(){
+  return !!(window.matchMedia && window.matchMedia('(min-width: 960px)').matches);
+}
+function syncGridDeviceAttr(){
+  if(!playEl) return;
+  if(playEl.classList.contains('grid-scroll-mode')){
+    playEl.dataset.gridDevice = isDesktopGridViewport() ? 'desktop' : 'compact';
+  } else {
+    delete playEl.dataset.gridDevice;
+  }
+}
+function bingoSpeakWord(item){
+  if(!item) return '';
+  return String(item.en || item.label || '').replace(/\s*–\s*/g, ' for ');
+}
+function bingoClueText(item, slug){
+  if(!item) return '❓';
+  const s = item.sourceSlug || slug;
+  if(s === 'alphabet') return item.label || item.en || '';
+  return item.meaning || item.th || item.label || item.en || '';
+}
+function fillShuffledSlots(list, count){
+  if(!Array.isArray(list) || !list.length) return [];
+  const out = [];
+  while(out.length < count){
+    const batch = shuffle(list);
+    if(out.length > 0 && batch.length > 1 && batch[0] === out[out.length - 1]){
+      const swapIdx = 1 + Math.floor(Math.random() * (batch.length - 1));
+      const tmp = batch[0];
+      batch[0] = batch[swapIdx];
+      batch[swapIdx] = tmp;
+    }
+    for(let i = 0; i < batch.length && out.length < count; i++){
+      out.push(batch[i]);
+    }
+  }
+  return out;
+}
 function setMathVoiceGender(gender){
   mathVoiceGender = gender === 'male' ? 'male' : 'female';
   try{ localStorage.setItem('kvh_math_voice', mathVoiceGender); }catch(_){}
@@ -3074,10 +3144,12 @@ function setMathVoiceGender(gender){
     if(mathGridActiveIndex !== null && mathGridCells[mathGridActiveIndex]){
       const cell = mathGridCells[mathGridActiveIndex];
       if(cell.status === 'solved'){
-        if(cell.vocabItem) mathSpeakParts([cell.vocabItem.en]);
+        if(cell.vocabItem) mathSpeakParts([bingoSpeakWord(cell.vocabItem)]);
         else mathSpeakAnswer(cell.q);
+      } else if(cell.status === 'pic_asking' && cell.picRevealed && cell.picItem){
+        mathSpeakParts([bingoSpeakWord(cell.picItem)]);
       } else if(cell.status === 'asking'){
-        if(cell.vocabItem) mathSpeakParts([cell.vocabItem.en]);
+        if(cell.vocabItem) mathSpeakParts([bingoSpeakWord(cell.vocabItem)]);
         else if((cell.replaysLeft ?? MATH_GRID_MAX_REPLAYS) > 0) mathSpeakQuestion(cell.q);
       }
     }
@@ -3098,24 +3170,53 @@ function pickMathGridPictureItems(count){
       candidates.push(item);
     });
   });
-  const shuffled = shuffle(candidates);
-  if(!shuffled.length) return [];
-  const out = [];
-  for(let i = 0; i < count; i++){
-    out.push(shuffled[i % shuffled.length]);
-  }
-  return out;
+  return fillShuffledSlots(candidates, count);
 }
-function mathGridCellPicHtml(item){
+function pickTopicBingoItems(slug, count){
+  if(slug === 'starred'){
+    const starredPool = Array.isArray(allItems) && allItems.length ? allItems : [];
+    return starredPool.length >= count ? shuffle(starredPool).slice(0, count) : fillShuffledSlots(starredPool, count);
+  }
+  const scoped = Array.isArray(allItems) && allItems.length ? allItems : topicItemsForScope(slug);
+  const full = Array.isArray(TOPICS[slug]) && TOPICS[slug].length ? TOPICS[slug] : scoped;
+  const hasTopicImages = full.some(it => it && it.image);
+  if(hasTopicImages){
+    const primaryImgs = shuffle(scoped.filter(it => it && it.image));
+    const seen = new Set(primaryImgs.map(it => it.en));
+    const extraImgs = shuffle(full.filter(it => it && it.image && !seen.has(it.en)));
+    const combinedImgs = primaryImgs.concat(extraImgs);
+    if(combinedImgs.length >= count){
+      return shuffle(combinedImgs.slice(0, count));
+    }
+    return fillShuffledSlots(combinedImgs, count);
+  }
+  if(slug === 'colors'){
+    const primaryColors = shuffle(scoped.filter(it => it && it.bgColor));
+    const seen = new Set(primaryColors.map(it => it.en));
+    const extraColors = shuffle(full.filter(it => it && it.bgColor && !seen.has(it.en)));
+    const combinedColors = primaryColors.concat(extraColors);
+    if(combinedColors.length >= count){
+      return shuffle(combinedColors.slice(0, count));
+    }
+    return fillShuffledSlots(combinedColors, count);
+  }
+  const base = scoped.length ? scoped : full;
+  return base.length >= count ? shuffle(base).slice(0, count) : fillShuffledSlots(base, count);
+}
+function mathGridCellPicHtml(item, isPreview){
   if(!item) return '<span class="math-cell-icon">❓</span>';
   if(item.image){
     const fallback = escapeHtml(item.emoji || item.th || item.en || '🖼️');
+    const altLabel = escapeHtml(item.meaning || item.th || 'ทายภาพคำศัพท์');
     return '<span class="math-cell-pic">'
-      + '<img class="vocab-image" src="' + escapeHtml(item.image) + '" alt="ทายภาพคำศัพท์" decoding="sync">'
+      + '<img class="vocab-image" src="' + escapeHtml(item.image) + '" alt="' + altLabel + '" decoding="sync">'
       + '<span class="image-fallback math-cell-pic-fallback">' + fallback + '</span>'
       + '</span>';
   }
-  return '<span class="math-cell-pic-fallback">' + escapeHtml(item.emoji || '🖼️') + '</span>';
+  if(item.bgColor){
+    return '<span class="' + (isPreview ? 'math-cell-swatch-chip' : 'math-cell-swatch') + '" style="--swatch-bg:' + escapeHtml(item.bgColor) + '" aria-hidden="true"></span>';
+  }
+  return '<span class="math-cell-clue">' + escapeHtml(bingoClueText(item, currentSlug)) + '</span>';
 }
 function startMathQuestion(){
   try{KAMPAI.beginRound();}catch(_){}
@@ -3142,10 +3243,11 @@ function initMysteryGrid(){
   gridBlueCells.clear();
   gridWinningCells.clear();
   gridTeamTurn = 'red';
+  if(playEl) playEl.scrollTop = 0;
 
   const isNumbers = currentSlug === 'numbers';
-  const pool = Array.isArray(allItems) && allItems.length ? allItems : (TOPICS[currentSlug] || []);
   const picPool = isNumbers ? pickMathGridPictureItems(25) : [];
+  const vocabPool = isNumbers ? [] : pickTopicBingoItems(currentSlug, 25);
 
   for(let i = 0; i < 25; i++){
     if(isNumbers){
@@ -3159,10 +3261,12 @@ function initMysteryGrid(){
         team: null
       });
     } else {
-      const vItem = pool[i % pool.length];
+      const vItem = vocabPool[i] || null;
       mathGridCells.push({
         id: i + 1,
         vocabItem: vItem,
+        picItem: vItem,
+        picRevealed: false,
         replaysLeft: MATH_GRID_MAX_REPLAYS,
         status: 'closed',
         team: null
@@ -3243,6 +3347,11 @@ function bindMathSettingsEvents(){
   });
 }
 function renderMathGrid(){
+  const prevScrollTop = playEl ? playEl.scrollTop : 0;
+  playEl.classList.add('show', 'grid-scroll-mode');
+  syncGridDeviceAttr();
+
+  const isNumbers = currentSlug === 'numbers';
   const openedCount = mathGridCells.filter(c => c.status === 'solved').length;
   const activeCell = mathGridActiveIndex !== null ? mathGridCells[mathGridActiveIndex] : null;
 
@@ -3257,6 +3366,7 @@ function renderMathGrid(){
   const cellsHtml = mathGridCells.map((c, idx) => {
     const isFocus = mathGridActiveIndex === idx;
     let cls = 'math-cell ' + c.status;
+    let styleAttr = '';
     if(c.team === 'red') cls += ' team-red';
     if(c.team === 'blue') cls += ' team-blue';
     if(gridWinningCells.has(idx)) cls += ' bingo-highlight';
@@ -3265,8 +3375,16 @@ function renderMathGrid(){
     let inner = '';
     if(c.status === 'closed' || c.status === 'pic_asking'){
       if(c.picItem){
-        inner = '<span class="math-cell-num">#' + c.id + '</span>' + mathGridCellPicHtml(c.picItem)
-          + (c.status === 'pic_asking' && c.picRevealed ? '<span class="math-cell-pic-label">' + escapeHtml(c.picItem.en) + '</span>' : '');
+        if(c.picItem.image){
+          cls += ' has-visual has-pic';
+        } else if(c.picItem.bgColor){
+          cls += ' has-visual has-swatch';
+          styleAttr = ' style="--swatch-bg:' + escapeHtml(c.picItem.bgColor) + '"';
+        } else {
+          cls += ' has-clue';
+        }
+        inner = '<span class="math-cell-num">#' + c.id + '</span>' + mathGridCellPicHtml(c.picItem, false)
+          + (c.status === 'pic_asking' && c.picRevealed ? '<span class="math-cell-pic-label">' + escapeHtml(c.picItem.en || c.picItem.label) + '</span>' : '');
       } else {
         inner = '<span class="math-cell-num">#' + c.id + '</span><span class="math-cell-icon">❓</span>';
       }
@@ -3277,16 +3395,19 @@ function renderMathGrid(){
     } else {
       const badge = c.team === 'red' ? '🔴' : c.team === 'blue' ? '🔵' : '✓';
       if(c.vocabItem){
+        const subParts = [];
+        if(c.vocabItem.th) subParts.push('[' + escapeHtml(c.vocabItem.th) + ']');
+        if(c.vocabItem.meaning) subParts.push(escapeHtml(c.vocabItem.meaning));
         inner = '<span class="math-cell-num">#' + c.id + ' ' + badge + '</span>'
-          + '<span class="math-cell-ans" style="font-size:clamp(12px,1.9vh,16px)">' + c.vocabItem.en + '</span>'
-          + '<span class="math-cell-eq">' + (c.vocabItem.icon || c.vocabItem.th || '') + '</span>';
+          + '<span class="math-cell-ans">' + escapeHtml(c.vocabItem.en || c.vocabItem.label) + '</span>'
+          + (subParts.length ? '<span class="math-cell-eq">' + subParts.join(' · ') + '</span>' : '');
       } else {
         inner = '<span class="math-cell-num">#' + c.id + ' ' + badge + '</span>'
           + '<span class="math-cell-ans">' + c.q.answer + '</span>'
           + '<span class="math-cell-eq">' + c.q.a + c.q.op + c.q.b + '</span>';
       }
     }
-    return '<button type="button" class="' + cls + '" data-grid-cell="' + idx + '" aria-label="ช่องที่ ' + c.id + '">' + inner + '</button>';
+    return '<button type="button" class="' + cls + '"' + styleAttr + ' data-grid-cell="' + idx + '" aria-label="ช่องที่ ' + c.id + '">' + inner + '</button>';
   }).join('');
 
   const replayLeft = activeCell ? (activeCell.replaysLeft ?? MATH_GRID_MAX_REPLAYS) : MATH_GRID_MAX_REPLAYS;
@@ -3307,18 +3428,30 @@ function renderMathGrid(){
     const readingParts = [];
     if(pItem.th) readingParts.push('[' + escapeHtml(pItem.th) + ']');
     if(pItem.meaning) readingParts.push(escapeHtml(pItem.meaning));
+    const itemSlug = pItem.sourceSlug || currentSlug;
+    let gateQuestionText = '🖼️ ช่อง #' + activeCell.id + ': ภาพนี้พูดภาษาอังกฤษว่าอะไร?';
+    if(!pItem.image){
+      if(pItem.bgColor) gateQuestionText = '🎨 ช่อง #' + activeCell.id + ': สีนี้พูดภาษาอังกฤษว่าอะไร?';
+      else if(itemSlug === 'alphabet') gateQuestionText = '🔤 ช่อง #' + activeCell.id + ': ตัวอักษรนี้อ่านและแทนคำศัพท์อะไร?';
+      else gateQuestionText = '📅 ช่อง #' + activeCell.id + ': คำนี้พูดภาษาอังกฤษว่าอะไร?';
+    }
     const infoTextHtml = isPicRevealed
-      ? '<div><div class="math-pic-answer-en">เฉลย #' + activeCell.id + ': ' + escapeHtml(pItem.en) + '</div>'
+      ? '<div><div class="math-pic-answer-en">เฉลย #' + activeCell.id + ': ' + escapeHtml(pItem.en || pItem.label) + '</div>'
         + (readingParts.length ? '<div class="math-pic-answer-sub">' + readingParts.join(' · ') + '</div>' : '')
         + '</div>'
-      : '<span class="math-pic-gate-text">🖼️ ช่อง #' + activeCell.id + ': ภาพนี้พูดภาษาอังกฤษว่าอะไร?</span>';
+      : '<span class="math-pic-gate-text">' + gateQuestionText + '</span>';
+    const revealLabel = isNumbers ? '👁️ เฉลยภาพ' : '👁️ เฉลยคำศัพท์';
     const revealBtnHtml = isPicRevealed
       ? '<button type="button" class="math-secondary math-btn-pic-reveal" id="math-grid-pic-speak">🔊 ฟังคำศัพท์</button>'
-      : '<button type="button" class="math-secondary math-btn-pic-reveal" id="math-grid-pic-reveal">👁️ เฉลยภาพ</button>';
-    const passBtnText = isPicRevealed ? '➡️ เปิดโจทย์เลข' : '✅ ทายถูก → เปิดโจทย์เลข';
+      : '<button type="button" class="math-secondary math-btn-pic-reveal" id="math-grid-pic-reveal">' + revealLabel + '</button>';
+    const passBtnText = isNumbers
+      ? (isPicRevealed ? '➡️ เปิดโจทย์เลข' : '✅ ทายถูก → เปิดโจทย์เลข')
+      : (gridPlayMode === 'battle'
+          ? ('✅ ตอบถูก → แต้มทีม' + (gridTeamTurn === 'red' ? 'แดง' : 'น้ำเงิน'))
+          : '✅ ตอบถูก (ยึดช่อง)');
     picGateBarHtml = '<div class="math-pic-gate-bar" id="math-pic-gate-bar">'
       + '<div class="math-pic-gate-info">'
-      + '<span class="math-pic-gate-preview">' + mathGridCellPicHtml(pItem) + '</span>'
+      + '<span class="math-pic-gate-preview">' + mathGridCellPicHtml(pItem, true) + '</span>'
       + infoTextHtml
       + '</div>'
       + '<div class="math-pic-gate-actions">'
@@ -3331,6 +3464,7 @@ function renderMathGrid(){
   playEl.innerHTML = '<div class="math-shell grid-mode">'
     + renderMathGridSettingsHtml()
     + '<div class="math-grid-container">'
+    + '<div class="math-grid-sticky-top">'
     + statusBarHtml
     + '<div class="math-grid-meta">'
     + '<span>' + (gridPlayMode === 'battle' ? '🏆 บิงโก 5 แถว' : 'เฉลยแล้ว <b>' + openedCount + '/25</b> ช่อง') + '</span>'
@@ -3341,13 +3475,17 @@ function renderMathGrid(){
     + '</div>'
     + '</div>'
     + picGateBarHtml
+    + '</div>'
     + '<div class="math-grid-board">'
     + cellsHtml
     + '</div>'
     + '</div>'
     + '</div>';
 
-  setScore('Math Grid · ' + (gridPlayMode==='battle' ? '🔴 ' + gridRedCells.size + ' : 🔵 ' + gridBlueCells.size : openedCount + '/25 ช่อง'));
+  if(prevScrollTop > 0) playEl.scrollTop = prevScrollTop;
+
+  const modeTitle = isNumbers ? 'Math Grid' : 'Bingo 5×5';
+  setScore(modeTitle + ' · ' + (gridPlayMode==='battle' ? '🔴 ' + gridRedCells.size + ' : 🔵 ' + gridBlueCells.size : openedCount + '/25 ช่อง'));
   bindMathSettingsEvents();
 
   document.querySelectorAll('[data-grid-cell]').forEach(btn => {
@@ -3361,12 +3499,15 @@ function renderMathGrid(){
 
   const btnPicSpeak = document.getElementById('math-grid-pic-speak');
   if(btnPicSpeak && activeCell && activeCell.status === 'pic_asking' && activeCell.picItem){
-    btnPicSpeak.onclick = () => mathSpeakParts([activeCell.picItem.en]);
+    btnPicSpeak.onclick = () => mathSpeakParts([bingoSpeakWord(activeCell.picItem)]);
   }
 
   const btnPicPass = document.getElementById('math-grid-pic-pass');
   if(btnPicPass && activeCell && activeCell.status === 'pic_asking'){
-    btnPicPass.onclick = () => unlockMathGridQuestion(mathGridActiveIndex);
+    btnPicPass.onclick = () => {
+      if(activeCell.q) unlockMathGridQuestion(mathGridActiveIndex);
+      else solveMathGridCell(mathGridActiveIndex);
+    };
   }
 
   const btnReset = document.getElementById('math-grid-reset');
@@ -3382,7 +3523,7 @@ function renderMathGrid(){
       if(left <= 0) return;
       activeCell.replaysLeft = left - 1;
       renderMathGrid();
-      if(activeCell.vocabItem) mathSpeakParts([activeCell.vocabItem.en]);
+      if(activeCell.vocabItem) mathSpeakParts([bingoSpeakWord(activeCell.vocabItem)]);
       else mathSpeakQuestion(activeCell.q);
     };
   }
@@ -3415,7 +3556,7 @@ function revealMathGridPicture(idx){
   cell.picRevealed = true;
   mathGridActiveIndex = idx;
   renderMathGrid();
-  mathSpeakParts([cell.picItem.en]);
+  mathSpeakParts([bingoSpeakWord(cell.picItem)]);
 }
 function unlockMathGridQuestion(idx){
   const cell = mathGridCells[idx];
@@ -3424,14 +3565,14 @@ function unlockMathGridQuestion(idx){
   mathGridActiveIndex = idx;
   try{ KAMPAI.sound.correct(); }catch(_){}
   renderMathGrid();
-  if(cell.vocabItem) mathSpeakParts([cell.vocabItem.en]);
+  if(cell.vocabItem) mathSpeakParts([bingoSpeakWord(cell.vocabItem)]);
   else mathSpeakQuestion(cell.q);
 }
 function handleMathGridCellClick(idx){
   const cell = mathGridCells[idx];
   if(!cell) return;
   if(cell.status === 'closed'){
-    if(cell.q && cell.picItem){
+    if(cell.picItem){
       cell.status = 'pic_asking';
       mathGridActiveIndex = idx;
       renderMathGrid();
@@ -3439,17 +3580,18 @@ function handleMathGridCellClick(idx){
       cell.status = 'asking';
       mathGridActiveIndex = idx;
       renderMathGrid();
-      if(cell.vocabItem) mathSpeakParts([cell.vocabItem.en]);
+      if(cell.vocabItem) mathSpeakParts([bingoSpeakWord(cell.vocabItem)]);
       else mathSpeakQuestion(cell.q);
     }
   } else if(cell.status === 'pic_asking'){
-    unlockMathGridQuestion(idx);
+    if(cell.q) unlockMathGridQuestion(idx);
+    else solveMathGridCell(idx);
   } else if(cell.status === 'asking'){
     solveMathGridCell(idx);
   } else {
     mathGridActiveIndex = idx;
     renderMathGrid();
-    if(cell.vocabItem) mathSpeakParts([cell.vocabItem.en]);
+    if(cell.vocabItem) mathSpeakParts([bingoSpeakWord(cell.vocabItem)]);
     else mathSpeakAnswer(cell.q);
   }
 }
@@ -3473,7 +3615,7 @@ function solveMathGridCell(idx){
   try{ KAMPAI.sound.correct(); }catch(_){}
   renderMathGrid();
 
-  if(cell.vocabItem) mathSpeakParts([cell.vocabItem.en]);
+  if(cell.vocabItem) mathSpeakParts([bingoSpeakWord(cell.vocabItem)]);
   else mathSpeakAnswer(cell.q);
 
   if(gridPlayMode === 'battle'){
@@ -3496,6 +3638,8 @@ function solveMathGridCell(idx){
   }
 }
 function renderMathQuestion(){
+  playEl.classList.remove('grid-scroll-mode');
+  syncGridDeviceAttr();
   mathLocked=false; mathQuestion=makeMathQuestion();
   const q=mathQuestion, answerWord=numberWord(q.answer);
   const cfg=mathRange();
@@ -4818,6 +4962,7 @@ btnReading.addEventListener('click',e=>{
 });
 let visualResizeTimer=null;
 window.addEventListener('resize',()=>{
+  syncGridDeviceAttr();
   clearTimeout(visualResizeTimer);
   visualResizeTimer=setTimeout(()=>{
     if(!currentSlug || !isVisualTopic || mode!=='auto') return;
