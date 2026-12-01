@@ -71,11 +71,13 @@ try {
   await page.selectOption('#selPageCount', '6');
   assert.equal(await page.$$eval('#pages > .sheet', (els) => els.length), 6);
 
-  // 3. Test rect-area-worksheet.html preserves special option 11 + default 11 + adds 1..10
+  // 3. Test rect-area-worksheet.html defaults to 1 page, preserves special option 11 + adds 1..10
   await page.goto(`${baseUrl}/games/math/rect-area-worksheet.html`, { waitUntil: 'networkidle' });
   const rectOpts = await page.$$eval('#selPageCount option', (opts) => opts.map((o) => o.value));
   assert.deepEqual(rectOpts, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
-  assert.equal(await page.$eval('#selPageCount', (el) => el.value), '11');
+  assert.equal(await page.$eval('#selPageCount', (el) => el.value), '1');
+  await page.selectOption('#selPageCount', '11');
+  assert.equal(await page.$$eval('#pages > .sheet', (els) => els.length), 11);
   await page.selectOption('#selPageCount', '8');
   assert.equal(await page.$$eval('#pages > .sheet', (els) => els.length), 8);
 
