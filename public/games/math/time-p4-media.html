@@ -1,0 +1,2956 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <script src="/games/kampai-sdk.js?v=1.181.0"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="kampai-content-kind" content="teaching-media">
+  <meta name="curriculum-indicators" content="ค 2.1 ป.4/1">
+  <title>สื่อการสอนเวลาและเส้นเวลา ป.4 — โรงเรียนบ้านคำไผ่</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --navy: #17345f;
+      --navy-deep: #0f2544;
+      --blue: #1d4ed8;
+      --blue-mid: #1d5ba3;
+      --blue-soft: #eff6ff;
+      --blue-line: #93c5fd;
+      --sky-bg: #eef6ff;
+      --cream: #fffaf0;
+      --paper: #ffffff;
+      --surface: #f8fafc;
+      --surface-muted: #f1f5f9;
+      --ink: #14263d;
+      --muted: #455a74;
+      --line: #c4d4e5;
+      --gold: #f4b942;
+      --gold-hover: #f8ca62;
+      --gold-deep: #784b00;
+      --gold-soft: #fff6db;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --teal-line: #5eead4;
+      --teal-ink: #134e4a;
+      --green: #15803d;
+      --green-dark: #166534;
+      --green-soft: #ecfdf5;
+      --green-line: #86efac;
+      --green-ink: #14532d;
+      --amber: #b45309;
+      --amber-ink: #7c2d12;
+      --amber-soft: #fffbeb;
+      --amber-line: #fcd34d;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --purple-line: #c4b5fd;
+      --purple-ink: #4c1d95;
+      --rose: #be123c;
+      --rose-soft: #fff1f2;
+      --rose-line: #fda4af;
+      --disabled-bg: #e2e8f0;
+      --disabled-ink: #475569;
+      --shadow: rgba(23, 52, 95, 0.14);
+      --white-alpha: rgba(255, 255, 255, 0.16);
+      --white-alpha-hover: rgba(255, 255, 255, 0.26);
+      --white-border: rgba(255, 255, 255, 0.42);
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: 'Sarabun', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(155deg, var(--sky-bg) 0%, var(--cream) 100%);
+      overflow-x: clip;
+    }
+
+    body {
+      padding: 12px;
+      line-height: 1.48;
+    }
+
+    button, input, select, a {
+      font: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .app {
+      max-width: 1240px;
+      min-height: calc(100vh - 24px);
+      margin: 0 auto;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 22px;
+      box-shadow: 0 18px 42px var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(115deg, var(--navy-deep), var(--navy) 55%, var(--blue-mid));
+      color: var(--paper);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-title-wrap {
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: clamp(1.1rem, 2.2vw, 1.55rem);
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--paper);
+    }
+
+    .topbar-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--white-alpha);
+      color: var(--paper);
+      border: 1px solid var(--white-border);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons (Guaranteed >= 44x44px touch targets) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      background: var(--disabled-bg);
+      border-color: var(--line);
+      color: var(--disabled-ink);
+      cursor: not-allowed;
+    }
+
+    .btn-back {
+      background: var(--white-alpha);
+      border-color: var(--white-border);
+      color: var(--paper);
+    }
+
+    .btn-back:hover:not(:disabled) {
+      background: var(--white-alpha-hover);
+      border-color: var(--paper);
+    }
+
+    .btn-worksheet {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--navy-deep);
+      font-weight: 800;
+    }
+
+    .btn-worksheet:hover:not(:disabled) {
+      background: var(--gold-hover);
+      border-color: var(--paper);
+      color: var(--navy-deep);
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .btn-speak {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: var(--paper);
+    }
+
+    .btn-speak:hover:not(:disabled) {
+      background: var(--navy);
+      border-color: var(--navy);
+    }
+
+    .btn-stop {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+      color: var(--rose);
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: var(--rose);
+      color: var(--paper);
+    }
+
+    .btn-success {
+      background: var(--green);
+      border-color: var(--green);
+      color: var(--paper);
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: var(--green-dark);
+      border-color: var(--green-dark);
+    }
+
+    .btn-teal {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: var(--paper);
+    }
+
+    .btn-teal:hover:not(:disabled) {
+      background: var(--teal-ink);
+      border-color: var(--teal-ink);
+    }
+
+    .btn-chip.active,
+    .btn-preset.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    /* Mode Tabs Bar */
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      background: var(--cream);
+      border-bottom: 2px solid var(--line);
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1 1 auto;
+    }
+
+    .mode-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 9px 16px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mode-tab:hover {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .mode-tab.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+
+    /* Main Content */
+    main {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .mode-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .mode-panel.hidden {
+      display: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .goal-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--sky-bg);
+      border: 1px solid var(--line);
+    }
+
+    .goal-text {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    /* Audio Bar */
+    .audio-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .tts-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+
+    .tts-badge.speaking {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold-deep);
+    }
+
+    .tts-badge.unavailable {
+      background: var(--amber-soft);
+      border-color: var(--amber-line);
+      color: var(--amber-ink);
+    }
+
+    /* Preset / Control Row */
+    .preset-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preset-label {
+      font-weight: 800;
+      color: var(--navy);
+      font-size: 0.95rem;
+    }
+
+    /* Mode 1: Timeline Hopper */
+    .custom-time-box {
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: var(--cream);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .custom-time-grid {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .time-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .time-group-label {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .time-pair-inputs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .time-input {
+      width: 72px;
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 1.05rem;
+      text-align: center;
+    }
+
+    .time-colon {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .time-unit-suffix {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .form-error {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--rose);
+    }
+
+    .stage-shell {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .stage-head {
+      background: linear-gradient(90deg, var(--navy), var(--blue-mid));
+      color: var(--paper);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stage-head-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+
+    .stage-head-sub {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--gold-soft);
+    }
+
+    .timeline-svg-wrap {
+      padding: 12px 14px 6px;
+      background: linear-gradient(180deg, var(--surface) 0%, var(--paper) 100%);
+    }
+
+    .timeline-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 270px;
+    }
+
+    .step-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: var(--cream);
+      border-top: 2px solid var(--line);
+    }
+
+    .step-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .step-indicator {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--navy);
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 14px;
+    }
+
+    .hops-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--paper);
+      border-top: 1px solid var(--line);
+    }
+
+    .hop-card {
+      text-align: left;
+      width: 100%;
+      min-height: 64px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .hop-card:hover {
+      border-color: var(--navy);
+    }
+
+    .hop-card.revealed.kind-bridge {
+      border-color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    .hop-card.revealed.kind-hour {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .hop-card.revealed.kind-min {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .hop-card.pending {
+      border-style: dashed;
+      border-color: var(--line);
+      background: var(--surface-muted);
+    }
+
+    .hop-card.current {
+      box-shadow: 0 0 0 3px var(--gold);
+    }
+
+    .hop-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hop-step-num {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .hop-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--paper);
+      background: var(--navy);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hop-badge.kind-bridge { background: var(--teal); }
+    .hop-badge.kind-hour { background: var(--blue); }
+    .hop-badge.kind-min { background: var(--amber); }
+    .hop-badge.pending { background: var(--muted); }
+
+    .hop-card-desc {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .hop-card.pending .hop-card-desc {
+      color: var(--muted);
+    }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .summary-card {
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      background: var(--paper);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .summary-card.highlight {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .summary-label {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .summary-card.highlight .summary-label {
+      color: var(--gold-deep);
+    }
+
+    .summary-val {
+      font-size: clamp(1.25rem, 2.4vw, 1.85rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .summary-sub {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .equation-banner {
+      border: 2px solid var(--blue-line);
+      background: var(--blue-soft);
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: clamp(0.98rem, 1.7vw, 1.15rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+    }
+
+    /* Mode 2: Conversion Ladder & Schedule Explorer */
+    .ladder-card {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .ladder-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      padding: 12px;
+      background: var(--cream);
+    }
+
+    .ladder-btn {
+      min-height: 86px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 10px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .ladder-btn:hover {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .ladder-btn.active {
+      border-color: var(--navy);
+      background: var(--navy);
+      color: var(--paper);
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+
+    .ladder-pair {
+      font-size: 0.98rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .ladder-factor {
+      display: inline-flex;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      background: var(--gold-soft);
+      color: var(--gold-deep);
+      border: 1px solid var(--gold);
+    }
+
+    .ladder-btn.active .ladder-factor {
+      background: var(--gold);
+      color: var(--navy-deep);
+    }
+
+    .ladder-fact {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .ladder-btn.active .ladder-fact {
+      color: var(--gold-soft);
+    }
+
+    .ladder-rule-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 9px 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .converter-shell {
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      background: var(--paper);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .converter-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .direction-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .converter-inputs-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--sky-bg);
+      border: 1px solid var(--line);
+    }
+
+    .conv-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .conv-field label {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .conv-number-input {
+      width: 116px;
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 2px solid var(--navy);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 1.18rem;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .conv-result-box {
+      border: 2px solid var(--teal);
+      background: var(--teal-soft);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .conv-result-main {
+      font-size: clamp(1.3rem, 2.6vw, 2rem);
+      font-weight: 800;
+      color: var(--teal-ink);
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .conv-step-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .conv-blocks-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .conv-block {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      background: var(--navy);
+      color: var(--paper);
+    }
+
+    .conv-block.rem {
+      background: var(--amber);
+      color: var(--paper);
+    }
+
+    .conv-block.summary-pill {
+      background: var(--gold);
+      color: var(--navy-deep);
+    }
+
+    /* Schedule Explorer Card */
+    .schedule-card {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .schedule-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: var(--cream);
+      border-bottom: 2px solid var(--line);
+    }
+
+    .schedule-table-wrap {
+      overflow-x: auto;
+      padding: 12px 14px;
+    }
+
+    .schedule-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.96rem;
+    }
+
+    .schedule-table th {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--navy);
+      color: var(--paper);
+      font-weight: 800;
+    }
+
+    .schedule-table th:first-child { border-radius: 10px 0 0 0; }
+    .schedule-table th:last-child { border-radius: 0 10px 0 0; }
+
+    .schedule-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .schedule-row-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--navy);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .schedule-row-btn:hover {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .schedule-table tr.selected-row td {
+      background: var(--gold-soft);
+    }
+
+    .schedule-table tr.selected-row .schedule-row-btn {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--paper);
+    }
+
+    .schedule-spotlight {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      background: var(--blue-soft);
+      border-top: 2px solid var(--blue-line);
+    }
+
+    .schedule-spotlight-text {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--navy-deep);
+    }
+
+    /* Mode 3: Practice */
+    .practice-card {
+      border: 2px solid var(--navy);
+      border-radius: 18px;
+      background: var(--paper);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .practice-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .practice-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--navy);
+      color: var(--paper);
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .practice-count-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      border: 1px solid var(--green-line);
+      color: var(--green-ink);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .practice-prompt {
+      margin: 0;
+      font-size: clamp(1.12rem, 2.2vw, 1.42rem);
+      font-weight: 800;
+      color: var(--navy-deep);
+      line-height: 1.4;
+    }
+
+    .practice-visual {
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: var(--cream);
+      padding: 12px 14px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .practice-mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    .practice-mini-table th,
+    .practice-mini-table td {
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      text-align: left;
+    }
+
+    .practice-mini-table th {
+      background: var(--navy);
+      color: var(--paper);
+      font-weight: 800;
+    }
+
+    .practice-mini-table td {
+      background: var(--paper);
+      font-weight: 700;
+    }
+
+    .practice-choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .choice-btn {
+      min-height: 56px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 1.05rem;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: var(--sky-bg);
+    }
+
+    .choice-letter {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      border-radius: 999px;
+      background: var(--sky-bg);
+      border: 2px solid var(--navy);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .choice-btn.is-correct {
+      border-color: var(--green);
+      background: var(--green-soft);
+      color: var(--green-ink);
+    }
+
+    .choice-btn.is-correct .choice-letter {
+      background: var(--green);
+      border-color: var(--green);
+      color: var(--paper);
+    }
+
+    .choice-btn.is-wrong {
+      border-color: var(--rose);
+      background: var(--rose-soft);
+      color: var(--rose);
+    }
+
+    .choice-btn.is-wrong .choice-letter {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: var(--paper);
+    }
+
+    .practice-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hint-box {
+      border: 2px solid var(--amber-line);
+      background: var(--amber-soft);
+      color: var(--amber-ink);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .feedback-box {
+      min-height: 24px;
+      border-radius: 14px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .feedback-box.ok {
+      padding: 12px 14px;
+      border: 2px solid var(--green);
+      background: var(--green-soft);
+      color: var(--green-ink);
+    }
+
+    .feedback-box.retry {
+      padding: 12px 14px;
+      border: 2px solid var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber-ink);
+    }
+
+    footer {
+      padding: 10px 16px;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .ladder-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 6px;
+      }
+      .app {
+        border-radius: 16px;
+        min-height: calc(100vh - 12px);
+      }
+      .topbar {
+        padding: 10px 12px;
+      }
+      .mode-bar {
+        padding: 8px 10px;
+      }
+      .mode-tab {
+        flex: 1 1 auto;
+        padding: 8px 10px;
+        font-size: 0.92rem;
+      }
+      main {
+        padding: 10px;
+        gap: 12px;
+      }
+      .ladder-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 8px;
+      }
+      .ladder-btn:last-child {
+        grid-column: 1 / -1;
+      }
+      .practice-choices {
+        grid-template-columns: 1fr;
+      }
+      .time-input {
+        width: 64px;
+      }
+      .schedule-table-wrap {
+        padding: 10px;
+      }
+      .schedule-table thead {
+        display: none;
+      }
+      .schedule-table,
+      .schedule-table tbody,
+      .schedule-table tr,
+      .schedule-table td {
+        display: block;
+        width: 100%;
+      }
+      .schedule-table tr {
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        margin-bottom: 10px;
+        padding: 8px 10px;
+        background: var(--paper);
+      }
+      .schedule-table tr.selected-row {
+        border-color: var(--navy);
+        background: var(--gold-soft);
+      }
+      .schedule-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 0;
+        border-bottom: none;
+        font-size: 0.94rem;
+      }
+      .schedule-table td::before {
+        content: attr(data-label);
+        font-weight: 800;
+        color: var(--muted);
+        flex-shrink: 0;
+      }
+      .schedule-table td:last-child {
+        padding-top: 8px;
+      }
+      .schedule-table td:last-child::before {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .btn:active,
+      .hop-card:hover,
+      .ladder-btn:hover {
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button type="button" class="btn btn-back" id="btnBack" aria-label="กลับหน้าหลักคลังสื่อ">← กลับ</button>
+      <div class="topbar-title-wrap">
+        <h1>เวลาและเส้นเวลา ป.4</h1>
+        <div class="topbar-sub">
+          <span class="pill">ชั้น ป.4</span>
+          <span class="pill">ค 2.1 ป.4/1</span>
+          <span class="pill">สื่อการสอน</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-worksheet" id="btnWorksheet" href="/games/math/time-p4-worksheet.html" target="_blank" rel="noopener">📝 เปิดใบงานเวลา ป.4</a>
+        <button type="button" class="btn btn-back" id="btnFullscreen" aria-label="สลับโหมดเต็มจอ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg> เต็มจอ</button>
+      </div>
+    </header>
+
+    <nav class="mode-bar" aria-label="เลือกโหมดการเรียนรู้">
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab active" data-mode="learn" id="tabLearn" aria-pressed="true">⏱️ กระโดดบนเส้นเวลา</button>
+        <button type="button" class="mode-tab" data-mode="convert" id="tabConvert" aria-pressed="false">🔄 แปลงหน่วย &amp; ตารางเวลา</button>
+        <button type="button" class="mode-tab" data-mode="practice" id="tabPractice" aria-pressed="false">✏️ ฝึกคิดสั้น</button>
+      </div>
+    </nav>
+
+    <main>
+      <!-- MODE 1: INTERACTIVE TIMELINE HOPPER -->
+      <section class="mode-panel" id="panelLearn" aria-labelledby="tabLearn">
+        <div class="goal-strip">
+          <p class="goal-text">เป้าหมาย: หาระยะเวลาจากเวลาเริ่มต้นถึงเวลาสิ้นสุด ด้วยการกระโดดทีละขั้นบนเส้นเวลา (เติมให้ครบชั่วโมง → กระโดดเป็นชั่วโมงเต็ม → บวกนาทีที่เหลือ)</p>
+        </div>
+
+        <div class="preset-row" aria-label="ตัวอย่างเวลาด่วน">
+          <span class="preset-label">ตัวอย่างด่วน:</span>
+          <button type="button" class="btn btn-preset active" data-time-preset="08:45,11:20">08:45 → 11:20</button>
+          <button type="button" class="btn btn-preset" data-time-preset="08:30,11:15">08:30 → 11:15</button>
+          <button type="button" class="btn btn-preset" data-time-preset="13:20,16:05">13:20 → 16:05</button>
+          <button type="button" class="btn btn-preset" data-time-preset="09:10,09:55">09:10 → 09:55</button>
+          <button type="button" class="btn btn-preset" data-time-preset="07:00,12:30">07:00 → 12:30</button>
+          <button type="button" class="btn" id="btnRandomTime">🎲 สุ่มเวลา</button>
+          <button type="button" class="btn" id="btnToggleCustomTime" aria-expanded="false">⚙️ กำหนดเวลาเอง</button>
+        </div>
+
+        <div class="custom-time-box hidden" id="customTimeBox">
+          <div class="custom-time-grid">
+            <div class="time-group">
+              <span class="time-group-label">เวลาเริ่มต้น (ระบบ 24 ชม.)</span>
+              <div class="time-pair-inputs">
+                <input type="number" class="time-input" id="inputStartH" min="0" max="23" value="8" aria-label="ชั่วโมงเริ่มต้น">
+                <span class="time-colon">:</span>
+                <input type="number" class="time-input" id="inputStartM" min="0" max="59" value="45" aria-label="นาทีเริ่มต้น">
+                <span class="time-unit-suffix">น.</span>
+              </div>
+            </div>
+            <div class="time-group">
+              <span class="time-group-label">เวลาสิ้นสุด (ระบบ 24 ชม.)</span>
+              <div class="time-pair-inputs">
+                <input type="number" class="time-input" id="inputEndH" min="0" max="23" value="11" aria-label="ชั่วโมงสิ้นสุด">
+                <span class="time-colon">:</span>
+                <input type="number" class="time-input" id="inputEndM" min="0" max="59" value="20" aria-label="นาทีสิ้นสุด">
+                <span class="time-unit-suffix">น.</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnApplyCustomTime">✓ แสดงบนเส้นเวลา</button>
+          </div>
+          <p class="form-error" id="customTimeError" role="alert"></p>
+        </div>
+
+        <div class="stage-shell">
+          <div class="stage-head">
+            <span class="stage-head-title" id="timelineStageTitle">⏱️ เส้นเวลากระโดดทีละขั้น: 08:45 น. → 11:20 น.</span>
+            <span class="stage-head-sub">แตะปุ่มขั้นถัดไป หรือแตะการ์ดแต่ละขั้นเพื่อดูการกระโดด</span>
+          </div>
+
+          <div class="timeline-svg-wrap">
+            <svg id="timelineSvg" class="timeline-svg" viewBox="0 0 880 212" role="img" aria-label="เส้นเวลาแสดงการกระโดดหาระยะเวลา"></svg>
+          </div>
+
+          <div class="step-toolbar">
+            <div class="step-controls">
+              <button type="button" class="btn" id="btnStepReset">⏮ เริ่มทีละขั้น</button>
+              <button type="button" class="btn" id="btnStepPrev">◀ ย้อนขั้น</button>
+              <button type="button" class="btn btn-primary" id="btnStepNext">▶ ขั้นถัดไป</button>
+              <button type="button" class="btn btn-teal" id="btnStepAll">⏩ แสดงทุกขั้น</button>
+            </div>
+            <span class="step-indicator" id="stepIndicator">แสดงแล้ว 3 / 3 ขั้น</span>
+          </div>
+
+          <div class="hops-list" id="hopsList" aria-label="รายการขั้นกระโดดบนเส้นเวลา"></div>
+        </div>
+
+        <div class="equation-banner" id="timelineEquation" aria-live="polite"></div>
+
+        <div class="summary-grid" aria-live="polite">
+          <div class="summary-card">
+            <span class="summary-label">เวลาเริ่มต้น</span>
+            <span class="summary-val" id="outStartTime">08:45 น.</span>
+            <span class="summary-sub" id="outStartWords">8 นาฬิกา 45 นาที</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">เวลาสิ้นสุด</span>
+            <span class="summary-val" id="outEndTime">11:20 น.</span>
+            <span class="summary-sub" id="outEndWords">11 นาฬิกา 20 นาที</span>
+          </div>
+          <div class="summary-card highlight">
+            <span class="summary-label">ระยะเวลารวม</span>
+            <span class="summary-val" id="outDuration">2 ชม. 35 นาที</span>
+            <span class="summary-sub" id="outTotalMinutes">รวมทั้งหมด 155 นาที</span>
+          </div>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakTimeline">🔊 ฟังอธิบายเส้นเวลา</button>
+          <button type="button" class="btn btn-stop" id="btnStopLearn">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- MODE 2: UNIT CONVERSION LAB & SCHEDULE EXPLORER -->
+      <section class="mode-panel hidden" id="panelConvert" aria-labelledby="tabConvert">
+        <div class="goal-strip">
+          <p class="goal-text">เป้าหมาย: เปรียบเทียบและแปลงหน่วยเวลา (วินาที นาที ชั่วโมง วัน สัปดาห์ เดือน ปี) พร้อมอ่านตารางเวลาในชีวิตจริง</p>
+        </div>
+
+        <div class="ladder-card">
+          <div class="stage-head">
+            <span class="stage-head-title">⏳ บันไดความสัมพันธ์ของหน่วยเวลา</span>
+            <span class="stage-head-sub">แตะคู่หน่วยที่ต้องการเพื่อทดลองแปลงหน่วยทีละขั้น</span>
+          </div>
+          <div class="ladder-grid" id="ladderGrid" role="group" aria-label="เลือกคู่หน่วยเวลา"></div>
+          <div class="ladder-rule-bar">
+            <span>💡 หลักจำง่าย: <strong>หน่วยใหญ่ → หน่วยเล็ก ใช้คูณ (×)</strong> · <strong>หน่วยเล็ก → หน่วยใหญ่ ใช้หาร (÷)</strong></span>
+            <span>📅 เสริมความรู้: 1 ปี = 365 วัน (ปีอธิกสุรทิน 366 วัน) · 1 เดือน ≈ 30 วัน</span>
+          </div>
+        </div>
+
+        <div class="converter-shell">
+          <div class="converter-top">
+            <span class="preset-label" id="convPairHeading">คู่หน่วยที่เลือก: นาที ↔ ชั่วโมง (60 นาที = 1 ชั่วโมง)</span>
+            <div class="direction-group" role="group" aria-label="เลือกทิศทางการแปลงหน่วย">
+              <button type="button" class="btn btn-chip active" id="btnDirSmallToLarge" aria-pressed="true"></button>
+              <button type="button" class="btn btn-chip" id="btnDirLargeToSmall" aria-pressed="false"></button>
+            </div>
+          </div>
+
+          <div class="preset-row" id="convPresetsRow" aria-label="ตัวอย่างแปลงหน่วยด่วน"></div>
+
+          <div class="converter-inputs-row">
+            <div class="conv-field" id="convMainField">
+              <label for="inputConvMain" id="labelConvMain">จำนวนนาที</label>
+              <input type="number" class="conv-number-input" id="inputConvMain" min="0" max="9999" value="150">
+            </div>
+            <div class="conv-field hidden" id="convSubField">
+              <label for="inputConvSub" id="labelConvSub">บวกเศษนาที (ถ้ามี)</label>
+              <input type="number" class="conv-number-input" id="inputConvSub" min="0" max="59" value="0">
+            </div>
+            <button type="button" class="btn btn-primary" id="btnConvertNow">🔄 คำนวณและแสดงวิธีคิด</button>
+          </div>
+          <p class="form-error" id="convError" role="alert"></p>
+
+          <div class="conv-result-box" aria-live="polite">
+            <div class="conv-result-main" id="convResultMain"></div>
+            <div class="conv-step-lines" id="convStepLines"></div>
+            <div class="conv-blocks-wrap" id="convBlocksWrap" aria-label="แผนภาพกลุ่มหน่วยเวลา"></div>
+          </div>
+        </div>
+
+        <div class="schedule-card">
+          <div class="stage-head">
+            <span class="stage-head-title">🗓️ สำรวจตารางเวลาในชีวิตจริง</span>
+            <span class="stage-head-sub">เลือกช่วงเวลาเพื่อดูระยะเวลาและส่งไปดูเส้นเวลาได้ทันที</span>
+          </div>
+          <div class="schedule-controls">
+            <div class="preset-row">
+              <button type="button" class="btn btn-chip active" data-schedule="train" id="btnSchedTrain" aria-pressed="true">🚆 ตารางรถไฟสายอีสาน</button>
+              <button type="button" class="btn btn-chip" data-schedule="school" id="btnSchedSchool" aria-pressed="false">🏫 ตารางเรียน ป.4 บ้านคำไผ่</button>
+            </div>
+            <span class="preset-label" id="scheduleNote">ขบวน 21 ด่วนพิเศษ กรุงเทพฯ อภิวัฒน์ – อุบลราชธานี</span>
+          </div>
+          <div class="schedule-table-wrap">
+            <table class="schedule-table" id="scheduleTable"></table>
+          </div>
+          <div class="schedule-spotlight" aria-live="polite">
+            <p class="schedule-spotlight-text" id="scheduleSpotlightText"></p>
+            <button type="button" class="btn btn-primary" id="btnSendToTimeline">⏱️ ดูช่วงเวลานี้บนเส้นเวลา</button>
+          </div>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakConvert">🔊 ฟังวิธีแปลงหน่วย</button>
+          <button type="button" class="btn btn-teal" id="btnSpeakSchedule">🔊 ฟังสรุปตารางเวลา</button>
+          <button type="button" class="btn btn-stop" id="btnStopConvert">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- MODE 3: NON-COMPETITIVE PRACTICE -->
+      <section class="mode-panel hidden" id="panelPractice" aria-labelledby="tabPractice">
+        <div class="goal-strip">
+          <p class="goal-text">เป้าหมาย: ฝึกคิดสั้นเรื่องการแปลงหน่วยเวลา การหาระยะเวลา และโจทย์ตารางเวลาแบบค่อย ๆ คิด พร้อมคำอธิบายเหตุผล (ไม่ใช่เกมแข่งขัน)</p>
+        </div>
+
+        <div class="preset-row" aria-label="เลือกประเภทโจทย์ฝึกคิด">
+          <span class="preset-label">เลือกแนวโจทย์:</span>
+          <button type="button" class="btn btn-chip active" data-practice-type="mixed" aria-pressed="true">🔀 ผสมทุกแบบ</button>
+          <button type="button" class="btn btn-chip" data-practice-type="convert" aria-pressed="false">🔄 แปลงหน่วยเวลา</button>
+          <button type="button" class="btn btn-chip" data-practice-type="elapsed" aria-pressed="false">⏱️ หาระยะเวลา</button>
+          <button type="button" class="btn btn-chip" data-practice-type="schedule" aria-pressed="false">🗓️ โจทย์ตารางเวลา</button>
+        </div>
+
+        <div class="practice-card">
+          <div class="practice-header">
+            <span class="practice-tag" id="practiceCounter">ข้อที่ 1 · แปลงหน่วยเวลา</span>
+            <div class="preset-row">
+              <span class="practice-count-pill" id="practiceDonePill">ฝึกคิดสำเร็จแล้ว 0 ข้อ</span>
+              <button type="button" class="btn" id="btnNewPractice">🎲 เปลี่ยนโจทย์</button>
+            </div>
+          </div>
+
+          <p class="practice-prompt" id="practicePrompt"></p>
+          <div class="practice-visual" id="practiceVisual"></div>
+
+          <div class="practice-choices" id="practiceChoices" role="group" aria-label="ตัวเลือกคำตอบ"></div>
+
+          <div class="practice-actions">
+            <button type="button" class="btn" id="btnToggleHint">💡 ดูคำใบ้</button>
+            <button type="button" class="btn btn-success" id="btnNextPractice" disabled>ข้อถัดไป →</button>
+          </div>
+
+          <div class="hint-box hidden" id="practiceHint"></div>
+          <div class="feedback-box" id="practiceFeedback" aria-live="polite"></div>
+        </div>
+
+        <div class="audio-bar">
+          <button type="button" class="btn btn-speak" id="btnSpeakPractice">🔊 ฟังโจทย์ / อธิบาย</button>
+          <button type="button" class="btn btn-stop" id="btnStopPractice">⏹ หยุด</button>
+          <span class="tts-badge" data-tts-status role="status" aria-live="polite"></span>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      สื่อการสอนคณิตศาสตร์ ป.4 (ค 2.1 ป.4/1 เรื่องเวลาและระยะเวลา) · ใช้เพื่อการเรียนรู้ในห้องเรียน ไม่มีคะแนนแข่งขัน · โรงเรียนบ้านคำไผ่
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MEDIA_SLUG = 'time-p4-media';
+      if (window.KAMPAI && typeof window.KAMPAI.setSlug === 'function') {
+        window.KAMPAI.setSlug('time-p4-media');
+      }
+
+      // ─── Pure Time Math Helpers ────────────────────────────────────────────────
+      function pad2(n) {
+        return String(Math.max(0, Math.floor(Number(n) || 0))).padStart(2, '0');
+      }
+
+      function parseTimeStr(hhmm) {
+        const parts = String(hhmm || '08:00').split(':').map(Number);
+        const h = Math.max(0, Math.min(23, Math.floor(parts[0] || 0)));
+        const m = Math.max(0, Math.min(59, Math.floor(parts[1] || 0)));
+        return h * 60 + m;
+      }
+
+      function formatTime24(totalMin) {
+        const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.floor(Number(totalMin) || 0)));
+        const h = Math.floor(clamped / 60);
+        const m = clamped % 60;
+        return pad2(h) + ':' + pad2(m);
+      }
+
+      function formatTimeSpoken(totalMin) {
+        const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.floor(Number(totalMin) || 0)));
+        const h = Math.floor(clamped / 60);
+        const m = clamped % 60;
+        return m === 0 ? (h + ' นาฬิกาตรง') : (h + ' นาฬิกา ' + m + ' นาที');
+      }
+
+      function formatDurationShort(totalMin) {
+        const mins = Math.max(0, Math.floor(Number(totalMin) || 0));
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        if (h > 0 && m > 0) return h + ' ชม. ' + m + ' นาที';
+        if (h > 0) return h + ' ชม.';
+        return m + ' นาที';
+      }
+
+      function formatDurationFull(totalMin) {
+        const mins = Math.max(0, Math.floor(Number(totalMin) || 0));
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        if (h > 0 && m > 0) return h + ' ชั่วโมง ' + m + ' นาที';
+        if (h > 0) return h + ' ชั่วโมง';
+        return m + ' นาที';
+      }
+
+      function computeTimelineHops(startMin, endMin) {
+        const s = Math.max(0, Math.floor(Number(startMin) || 0));
+        const e = Math.max(s + 1, Math.floor(Number(endMin) || s + 1));
+        const hops = [];
+        const startH = Math.floor(s / 60);
+        const endH = Math.floor(e / 60);
+
+        if (startH === endH) {
+          const diff = e - s;
+          hops.push({
+            from: s,
+            to: e,
+            deltaMin: diff,
+            kind: 'min',
+            label: '+' + diff + ' นาที',
+            desc: 'อยู่ในชั่วโมงเดียวกัน บวก ' + diff + ' นาที ถึง ' + formatTime24(e) + ' น.',
+            speak: 'บวก ' + diff + ' นาที ถึงเวลา ' + formatTimeSpoken(e)
+          });
+          return hops;
+        }
+
+        let cur = s;
+        if (cur % 60 !== 0) {
+          const toWhole = 60 - (cur % 60);
+          const next = cur + toWhole;
+          hops.push({
+            from: cur,
+            to: next,
+            deltaMin: toWhole,
+            kind: 'bridge',
+            label: '+' + toWhole + ' นาที',
+            desc: 'เติมให้ครบชั่วโมงที่ ' + formatTime24(next) + ' น.',
+            speak: 'กระโดด ' + toWhole + ' นาที ให้ครบชั่วโมงที่ ' + formatTimeSpoken(next)
+          });
+          cur = next;
+        }
+
+        const fullHours = Math.floor((e - cur) / 60);
+        if (fullHours > 0) {
+          const next = cur + fullHours * 60;
+          hops.push({
+            from: cur,
+            to: next,
+            deltaMin: fullHours * 60,
+            hours: fullHours,
+            kind: 'hour',
+            label: '+' + fullHours + ' ชม.',
+            desc: 'กระโดดทีละชั่วโมงเต็ม ' + fullHours + ' ชั่วโมง ถึง ' + formatTime24(next) + ' น.',
+            speak: 'กระโดด ' + fullHours + ' ชั่วโมงเต็ม ถึงเวลา ' + formatTimeSpoken(next)
+          });
+          cur = next;
+        }
+
+        const rem = e - cur;
+        if (rem > 0) {
+          hops.push({
+            from: cur,
+            to: e,
+            deltaMin: rem,
+            kind: 'min',
+            label: '+' + rem + ' นาที',
+            desc: 'บวกเศษนาทีที่เหลืออีก ' + rem + ' นาที ถึง ' + formatTime24(e) + ' น.',
+            speak: 'บวกอีก ' + rem + ' นาที ถึงเวลาสิ้นสุด ' + formatTimeSpoken(e)
+          });
+        }
+
+        return hops;
+      }
+
+      // ─── Unit Conversion Pairs ─────────────────────────────────────────────────
+      const UNIT_PAIRS = [
+        {
+          id: 'sec-min',
+          small: 'วินาที',
+          large: 'นาที',
+          largeShort: 'นาที',
+          factor: 60,
+          fact: '60 วินาที = 1 นาที',
+          presets: [
+            { dir: 'smallToLarge', main: 120, sub: 0, label: '120 วินาที' },
+            { dir: 'smallToLarge', main: 150, sub: 0, label: '150 วินาที' },
+            { dir: 'smallToLarge', main: 205, sub: 0, label: '205 วินาที' },
+            { dir: 'largeToSmall', main: 3, sub: 20, label: '3 นาที 20 วินาที' }
+          ]
+        },
+        {
+          id: 'min-hour',
+          small: 'นาที',
+          large: 'ชั่วโมง',
+          largeShort: 'ชม.',
+          factor: 60,
+          fact: '60 นาที = 1 ชั่วโมง',
+          presets: [
+            { dir: 'smallToLarge', main: 150, sub: 0, label: '150 นาที' },
+            { dir: 'smallToLarge', main: 90, sub: 0, label: '90 นาที' },
+            { dir: 'smallToLarge', main: 200, sub: 0, label: '200 นาที' },
+            { dir: 'largeToSmall', main: 2, sub: 35, label: '2 ชม. 35 นาที' }
+          ]
+        },
+        {
+          id: 'hour-day',
+          small: 'ชั่วโมง',
+          large: 'วัน',
+          largeShort: 'วัน',
+          factor: 24,
+          fact: '24 ชั่วโมง = 1 วัน',
+          presets: [
+            { dir: 'smallToLarge', main: 48, sub: 0, label: '48 ชั่วโมง' },
+            { dir: 'smallToLarge', main: 54, sub: 0, label: '54 ชั่วโมง' },
+            { dir: 'smallToLarge', main: 75, sub: 0, label: '75 ชั่วโมง' },
+            { dir: 'largeToSmall', main: 2, sub: 6, label: '2 วัน 6 ชั่วโมง' }
+          ]
+        },
+        {
+          id: 'day-week',
+          small: 'วัน',
+          large: 'สัปดาห์',
+          largeShort: 'สัปดาห์',
+          factor: 7,
+          fact: '7 วัน = 1 สัปดาห์',
+          presets: [
+            { dir: 'smallToLarge', main: 21, sub: 0, label: '21 วัน' },
+            { dir: 'smallToLarge', main: 25, sub: 0, label: '25 วัน' },
+            { dir: 'smallToLarge', main: 30, sub: 0, label: '30 วัน' },
+            { dir: 'largeToSmall', main: 3, sub: 4, label: '3 สัปดาห์ 4 วัน' }
+          ]
+        },
+        {
+          id: 'month-year',
+          small: 'เดือน',
+          large: 'ปี',
+          largeShort: 'ปี',
+          factor: 12,
+          fact: '12 เดือน = 1 ปี',
+          presets: [
+            { dir: 'smallToLarge', main: 24, sub: 0, label: '24 เดือน' },
+            { dir: 'smallToLarge', main: 30, sub: 0, label: '30 เดือน' },
+            { dir: 'smallToLarge', main: 40, sub: 0, label: '40 เดือน' },
+            { dir: 'largeToSmall', main: 2, sub: 5, label: '2 ปี 5 เดือน' }
+          ]
+        }
+      ];
+
+      function getUnitPair(id) {
+        return UNIT_PAIRS.find(function (p) { return p.id === id; }) || UNIT_PAIRS[1];
+      }
+
+      function convertTimeUnit(pairId, direction, mainVal, subVal) {
+        const pair = getUnitPair(pairId);
+        const f = pair.factor;
+        const m = Math.max(0, Math.floor(Number(mainVal) || 0));
+        const s = Math.max(0, Math.floor(Number(subVal) || 0));
+
+        if (direction === 'smallToLarge') {
+          const q = Math.floor(m / f);
+          const r = m % f;
+          const resultShort = q > 0 && r > 0
+            ? (q + ' ' + pair.largeShort + ' ' + r + ' ' + pair.small)
+            : (q > 0 ? (q + ' ' + pair.largeShort) : (r + ' ' + pair.small));
+          const resultFull = q > 0 && r > 0
+            ? (q + ' ' + pair.large + ' ' + r + ' ' + pair.small)
+            : (q > 0 ? (q + ' ' + pair.large) : (r + ' ' + pair.small));
+          const formula = m + ' ' + pair.small + ' = ' + m + ' ÷ ' + f + ' = ' + resultShort;
+          const step1 = 'ขั้นที่ 1: รู้ว่า ' + pair.fact + ' (แปลงจากหน่วยเล็ก → หน่วยใหญ่ ให้ใช้การหาร ÷ ' + f + ')';
+          const step2 = r > 0
+            ? ('ขั้นที่ 2: ' + m + ' ÷ ' + f + ' ได้ ' + q + ' เศษ ' + r + ' → เท่ากับ ' + resultFull)
+            : ('ขั้นที่ 2: ' + m + ' ÷ ' + f + ' ได้ ' + q + ' ลงตัว → เท่ากับ ' + resultFull);
+          const speak = m + ' ' + pair.small + ' แปลงเป็น' + pair.large + ' นำ ' + m + ' หารด้วย ' + f + ' ได้ ' + resultFull;
+          return {
+            pair: pair,
+            direction: direction,
+            quotient: q,
+            remainder: r,
+            totalSmall: m,
+            resultShort: resultShort,
+            resultFull: resultFull,
+            formula: formula,
+            steps: [step1, step2],
+            speak: speak
+          };
+        } else {
+          const product = m * f;
+          const total = product + s;
+          const inputLabel = s > 0
+            ? (m + ' ' + pair.largeShort + ' ' + s + ' ' + pair.small)
+            : (m + ' ' + pair.large);
+          const inputFull = s > 0
+            ? (m + ' ' + pair.large + ' ' + s + ' ' + pair.small)
+            : (m + ' ' + pair.large);
+          const formula = s > 0
+            ? (inputLabel + ' = (' + m + ' × ' + f + ') + ' + s + ' = ' + total + ' ' + pair.small)
+            : (inputLabel + ' = ' + m + ' × ' + f + ' = ' + total + ' ' + pair.small);
+          const step1 = 'ขั้นที่ 1: รู้ว่า ' + pair.fact + ' (แปลงจากหน่วยใหญ่ → หน่วยเล็ก ให้ใช้การคูณ × ' + f + ')';
+          const step2 = s > 0
+            ? ('ขั้นที่ 2: (' + m + ' × ' + f + ') + ' + s + ' = ' + product + ' + ' + s + ' = ' + total + ' ' + pair.small)
+            : ('ขั้นที่ 2: ' + m + ' × ' + f + ' = ' + total + ' ' + pair.small);
+          const speak = inputFull + ' แปลงเป็น' + pair.small + ' นำ ' + m + ' คูณ ' + f + (s > 0 ? ' แล้วบวกอีก ' + s : '') + ' ได้ ' + total + ' ' + pair.small;
+          return {
+            pair: pair,
+            direction: direction,
+            quotient: m,
+            remainder: s,
+            totalSmall: total,
+            resultShort: total + ' ' + pair.small,
+            resultFull: total + ' ' + pair.small,
+            formula: formula,
+            steps: [step1, step2],
+            speak: speak
+          };
+        }
+      }
+
+      window.TimeP4Core = Object.freeze({
+        parseTimeStr: parseTimeStr,
+        formatTime24: formatTime24,
+        formatDurationShort: formatDurationShort,
+        formatDurationFull: formatDurationFull,
+        computeTimelineHops: computeTimelineHops,
+        convertTimeUnit: convertTimeUnit
+      });
+
+      // ─── Realistic Thai Schedules (Mode 2) ─────────────────────────────────────
+      const SCHEDULES = {
+        train: {
+          title: 'ขบวน 21 ด่วนพิเศษ กรุงเทพฯ อภิวัฒน์ – อุบลราชธานี',
+          headers: ['ช่วงการเดินทาง', 'เวลาออก', 'เวลาถึง', 'ระยะเวลา', 'สำรวจ'],
+          rows: [
+            { label: 'กรุงเทพฯ อภิวัฒน์ → สระบุรี', start: '06:10', end: '07:55' },
+            { label: 'สระบุรี → นครราชสีมา', start: '07:55', end: '10:15' },
+            { label: 'นครราชสีมา → บุรีรัมย์', start: '10:15', end: '12:05' },
+            { label: 'บุรีรัมย์ → อุบลราชธานี', start: '12:05', end: '14:30' },
+            { label: 'ตลอดสาย (กรุงเทพฯ → อุบลฯ)', start: '06:10', end: '14:30' }
+          ]
+        },
+        school: {
+          title: 'ตารางเรียน ป.4 โรงเรียนบ้านคำไผ่ (วันจันทร์)',
+          headers: ['กิจกรรม / รายวิชา', 'เริ่ม', 'สิ้นสุด', 'ระยะเวลา', 'สำรวจ'],
+          rows: [
+            { label: 'เข้าแถวเคารพธงชาติและโฮมรูม', start: '08:00', end: '08:30' },
+            { label: 'คาบ 1–2 คณิตศาสตร์และภาษาไทย', start: '08:30', end: '10:30' },
+            { label: 'พักเบรกช่วงเช้า', start: '10:30', end: '10:45' },
+            { label: 'คาบ 3 วิทยาศาสตร์และเทคโนโลยี', start: '10:45', end: '11:45' },
+            { label: 'คาบ 4–5 ภาษาอังกฤษและชุมนุม', start: '12:45', end: '14:45' }
+          ]
+        }
+      };
+
+      // ─── Practice Question Banks (Independent Deck Counters per Type!) ─────────
+      const PRACTICE_BANK = {
+        convert: [
+          {
+            prompt: '150 นาที คิดเป็นกี่ชั่วโมง กี่นาที?',
+            visual: '🔄 แปลงหน่วย: <strong>150 นาที</strong> → ชั่วโมงและนาที (จำไว้: 60 นาที = 1 ชั่วโมง)',
+            choices: [
+              { text: '2 ชั่วโมง 30 นาที', ok: true },
+              { text: '1 ชั่วโมง 50 นาที', ok: false, why: 'ระวังอย่าใช้หลักร้อย! 1 ชั่วโมงมี 60 นาที ไม่ใช่ 100 นาที ลองนำ 150 ÷ 60' },
+              { text: '2 ชั่วโมง 50 นาที', ok: false, why: '2 ชั่วโมงคือ 120 นาที เหลืออีก 150 − 120 = 30 นาที ไม่ใช่ 50 นาที' },
+              { text: '3 ชั่วโมง', ok: false, why: '3 ชั่วโมงเท่ากับ 180 นาที ซึ่งมากกว่า 150 นาที ลองคิดใหม่อีกครั้ง' }
+            ],
+            hint: 'นำ 150 ÷ 60 จะได้กี่ชั่วโมง และเหลือเศษกี่นาที? (60 × 2 = 120)',
+            explanation: '150 ÷ 60 = 2 เศษ 30 เพราะ 60 × 2 = 120 และ 150 − 120 = 30 ดังนั้น 150 นาที = 2 ชั่วโมง 30 นาที',
+            speakText: '150 นาที คิดเป็นกี่ชั่วโมง กี่นาที'
+          },
+          {
+            prompt: '3 นาที 25 วินาที คิดเป็นกี่วินาทีทั้งหมด?',
+            visual: '🔄 แปลงหน่วย: <strong>3 นาที 25 วินาที</strong> → วินาที (60 วินาที = 1 นาที)',
+            choices: [
+              { text: '205 วินาที', ok: true },
+              { text: '325 วินาที', ok: false, why: '1 นาทีมี 60 วินาที ไม่ใช่ 100 วินาที ต้องนำ 3 × 60 แล้วบวก 25' },
+              { text: '180 วินาที', ok: false, why: '180 วินาทีคือ 3 นาที อย่าลืมบวกอีก 25 วินาทีที่เหลือด้วยนะ' },
+              { text: '145 วินาที', ok: false, why: '3 × 60 = 180 แล้วบวก 25 ต้องได้มากกว่า 180 วินาที' }
+            ],
+            hint: 'หน่วยใหญ่ → หน่วยเล็ก ใช้คูณ: (3 × 60) + 25 = ?',
+            explanation: '3 นาที = 3 × 60 = 180 วินาที เมื่อบวกเพิ่มอีก 25 วินาที จะได้ 180 + 25 = 205 วินาที',
+            speakText: '3 นาที 25 วินาที คิดเป็นกี่วินาทีทั้งหมด'
+          },
+          {
+            prompt: '54 ชั่วโมง คิดเป็นกี่วัน กี่ชั่วโมง?',
+            visual: '🔄 แปลงหน่วย: <strong>54 ชั่วโมง</strong> → วันและชั่วโมง (24 ชั่วโมง = 1 วัน)',
+            choices: [
+              { text: '2 วัน 6 ชั่วโมง', ok: true },
+              { text: '2 วัน 4 ชั่วโมง', ok: false, why: '2 วันเท่ากับ 48 ชั่วโมง ลองลบดู: 54 − 48 = 6 ชั่วโมง' },
+              { text: '3 วัน 6 ชั่วโมง', ok: false, why: '3 วันเท่ากับ 72 ชั่วโมง ซึ่งมากกว่า 54 ชั่วโมงแล้ว' },
+              { text: '1 วัน 30 ชั่วโมง', ok: false, why: '30 ชั่วโมงยังเกิน 1 วัน (24 ชม.) ต้องจัดกลุ่มเพิ่มอีก 1 วัน' }
+            ],
+            hint: '1 วัน = 24 ชั่วโมง ดังนั้น 2 วัน = 48 ชั่วโมง แล้วเหลืออีกกี่ชั่วโมงจึงครบ 54?',
+            explanation: '54 ÷ 24 = 2 เศษ 6 (24 × 2 = 48 และ 54 − 48 = 6) ดังนั้น 54 ชั่วโมง = 2 วัน 6 ชั่วโมง',
+            speakText: '54 ชั่วโมง คิดเป็นกี่วัน กี่ชั่วโมง'
+          },
+          {
+            prompt: '30 เดือน คิดเป็นกี่ปี กี่เดือน?',
+            visual: '🔄 แปลงหน่วย: <strong>30 เดือน</strong> → ปีและเดือน (12 เดือน = 1 ปี)',
+            choices: [
+              { text: '2 ปี 6 เดือน', ok: true },
+              { text: '3 ปี', ok: false, why: '3 ปีคือ 3 × 12 = 36 เดือน ซึ่งมากกว่า 30 เดือน' },
+              { text: '2 ปี 4 เดือน', ok: false, why: '2 ปีคือ 24 เดือน ลองลบ 30 − 24 เหลือกี่เดือน?' },
+              { text: '2 ปี 10 เดือน', ok: false, why: '24 + 10 = 34 เดือน ซึ่งเกิน 30 เดือนแล้ว' }
+            ],
+            hint: '1 ปี = 12 เดือน · 2 ปี = 24 เดือน · เหลืออีกกี่เดือนถึง 30 เดือน?',
+            explanation: '30 ÷ 12 = 2 เศษ 6 (12 × 2 = 24 และ 30 − 24 = 6) ดังนั้น 30 เดือน = 2 ปี 6 เดือน',
+            speakText: '30 เดือน คิดเป็นกี่ปี กี่เดือน'
+          },
+          {
+            prompt: '4 สัปดาห์ 5 วัน คิดเป็นกี่วันทั้งหมด?',
+            visual: '🔄 แปลงหน่วย: <strong>4 สัปดาห์ 5 วัน</strong> → วัน (7 วัน = 1 สัปดาห์)',
+            choices: [
+              { text: '33 วัน', ok: true },
+              { text: '28 วัน', ok: false, why: '28 วันคือ 4 สัปดาห์พอดี อย่าลืมบวกอีก 5 วันนะ' },
+              { text: '45 วัน', ok: false, why: '1 สัปดาห์มี 7 วัน ไม่ใช่ 10 วัน ต้องใช้ 4 × 7 แล้วบวก 5' },
+              { text: '35 วัน', ok: false, why: '35 วันคือ 5 สัปดาห์เต็ม แต่โจทย์คือ 4 สัปดาห์ 5 วัน' }
+            ],
+            hint: 'นำ 4 × 7 ได้กี่วัน แล้วบวกเพิ่มอีก 5 วัน',
+            explanation: '4 สัปดาห์ = 4 × 7 = 28 วัน บวกอีก 5 วัน เป็น 28 + 5 = 33 วัน',
+            speakText: '4 สัปดาห์ 5 วัน คิดเป็นกี่วันทั้งหมด'
+          }
+        ],
+        elapsed: [
+          {
+            prompt: 'แก้วเริ่มทำการบ้านเวลา 08:45 น. และเสร็จเวลา 11:20 น. แก้วใช้เวลากี่ชั่วโมง กี่นาที?',
+            visual: '⏱️ เส้นเวลา: <strong>08:45 น.</strong> ──▶ 09:00 น. ──▶ 11:00 น. ──▶ <strong>11:20 น.</strong>',
+            choices: [
+              { text: '2 ชั่วโมง 35 นาที', ok: true },
+              { text: '3 ชั่วโมง 25 นาที', ok: false, why: 'ระวังลบเลขนาทีสลับข้าง! จาก 08:45 ไป 09:00 ใช้ 15 นาที แล้ว +2 ชม. +20 นาที' },
+              { text: '2 ชั่วโมง 25 นาที', ok: false, why: '15 นาที + 20 นาที = 35 นาที ลองบวกเศษนาทีอีกครั้งนะ' },
+              { text: '3 ชั่วโมง 35 นาที', ok: false, why: 'จาก 09:00 ถึง 11:00 ห่างกัน 2 ชั่วโมง ไม่ใช่ 3 ชั่วโมง' }
+            ],
+            hint: 'กระโดด 3 ขั้น: 08:45 → 09:00 (+15 นาที) → 11:00 (+2 ชม.) → 11:20 (+20 นาที)',
+            explanation: 'กระโดดจาก 08:45 → 09:00 (+15 นาที) → 11:00 (+2 ชม.) → 11:20 (+20 นาที) รวม 2 ชั่วโมง 35 นาที',
+            speakText: 'แก้วเริ่มทำการบ้านเวลา 8 นาฬิกา 45 นาที และเสร็จเวลา 11 นาฬิกา 20 นาที แก้วใช้เวลากี่ชั่วโมง กี่นาที'
+          },
+          {
+            prompt: 'การแข่งขันฟุตบอลเริ่มเวลา 14:30 น. แข่งขันนาน 1 ชั่วโมง 45 นาที จะจบเวลาใด?',
+            visual: '⏱️ เริ่มเวลา <strong>14:30 น.</strong> + <strong>1 ชั่วโมง 45 นาที</strong> = <strong>? น.</strong>',
+            choices: [
+              { text: '16:15 น.', ok: true },
+              { text: '15:75 น.', ok: false, why: 'นาทีเกิน 60 แล้ว! ต้องทด 60 นาทีเป็น 1 ชั่วโมง เหลือเศษ 15 นาที' },
+              { text: '16:05 น.', ok: false, why: '30 นาที + 45 นาที = 75 นาที = 1 ชั่วโมง 15 นาที' },
+              { text: '15:15 น.', ok: false, why: 'อย่าลืมทดเพิ่มอีก 1 ชั่วโมงจาก 75 นาทีนะ!' }
+            ],
+            hint: 'บวก 1 ชม. ก่อนเป็น 15:30 น. แล้วกระโดดอีก 30 นาทีเป็น 16:00 น. เหลืออีก 15 นาที',
+            explanation: '14:30 + 1 ชม. = 15:30 น. จากนั้น +30 นาที = 16:00 น. และ +15 นาที = 16:15 น.',
+            speakText: 'การแข่งขันฟุตบอลเริ่มเวลา 14 นาฬิกา 30 นาที แข่งขันนาน 1 ชั่วโมง 45 นาที จะจบเวลาใด'
+          },
+          {
+            prompt: 'ต้นกล้าฝึกเป่าขลุ่ยตั้งแต่ 13:20 น. ถึง 15:05 น. ต้นกล้าฝึกนานเท่าไร?',
+            visual: '⏱️ เส้นเวลา: <strong>13:20 น.</strong> ──▶ 14:00 น. ──▶ 15:00 น. ──▶ <strong>15:05 น.</strong>',
+            choices: [
+              { text: '1 ชั่วโมง 45 นาที', ok: true },
+              { text: '2 ชั่วโมง 15 นาที', ok: false, why: '13:20 ถึง 15:20 จึงจะครบ 2 ชั่วโมง แต่ 15:05 ยังไม่ถึง 15:20' },
+              { text: '1 ชั่วโมง 25 นาที', ok: false, why: 'จาก 13:20 ไป 14:00 ใช้ 40 นาที แล้วบวกอีก 5 นาที เป็น 45 นาที' },
+              { text: '1 ชั่วโมง 55 นาที', ok: false, why: '40 นาที + 5 นาที = 45 นาที ลองตรวจการบวกอีกครั้ง' }
+            ],
+            hint: '13:20 → 14:00 (+40 นาที) → 15:00 (+1 ชม.) → 15:05 (+5 นาที)',
+            explanation: '40 นาที + 1 ชั่วโมง + 5 นาที = 1 ชั่วโมง 45 นาที',
+            speakText: 'ต้นกล้าฝึกเป่าขลุ่ยตั้งแต่ 13 นาฬิกา 20 นาที ถึง 15 นาฬิกา 5 นาที ต้นกล้าฝึกนานเท่าไร'
+          },
+          {
+            prompt: 'ภาพยนตร์จบเวลา 18:10 น. ถ้าภาพยนตร์เรื่องนี้ยาว 2 ชั่วโมง 20 นาที ภาพยนตร์เริ่มฉายเวลาใด?',
+            visual: '⏱️ เวลาเริ่ม <strong>? น.</strong> + <strong>2 ชั่วโมง 20 นาที</strong> ──▶ จบเวลา <strong>18:10 น.</strong>',
+            choices: [
+              { text: '15:50 น.', ok: true },
+              { text: '16:10 น.', ok: false, why: '16:10 + 2 ชม. = 18:10 น. ยังไม่ได้ถอยหลังอีก 20 นาทีนะ' },
+              { text: '15:90 น.', ok: false, why: '1 ชั่วโมงมี 60 นาที ถอยจาก 16:00 น. ไป 10 นาที จะเป็น 15:50 น.' },
+              { text: '16:30 น.', ok: false, why: 'เวลาเริ่มต้องน้อยกว่า 16:10 น. ต้องถอยหลัง ไม่ใช่เดินหน้า' }
+            ],
+            hint: 'ถอยหลัง 2 ชม. จาก 18:10 → 16:10 น. แล้วถอยอีก 10 นาที → 16:00 น. แล้วถอยอีก 10 นาที!',
+            explanation: 'ถอยหลัง 2 ชั่วโมงจาก 18:10 น. ได้ 16:10 น. แล้วถอยอีก 20 นาที (ถอย 10 นาทีเป็น 16:00 น. และอีก 10 นาทีเป็น 15:50 น.)',
+            speakText: 'ภาพยนตร์จบเวลา 18 นาฬิกา 10 นาที ถ้าภาพยนตร์เรื่องนี้ยาว 2 ชั่วโมง 20 นาที ภาพยนตร์เริ่มฉายเวลาใด'
+          }
+        ],
+        schedule: [
+          {
+            prompt: 'ดูตารางรถไฟด้านล่าง รถไฟเดินทางจากสระบุรีถึงนครราชสีมาใช้เวลานานเท่าไร?',
+            visual: '🚆 <strong>ตารางรถไฟขบวน 21</strong><table class="practice-mini-table"><thead><tr><th>สถานี</th><th>เวลา</th></tr></thead><tbody><tr><td>กรุงเทพฯ อภิวัฒน์</td><td>06:10 น.</td></tr><tr><td>สระบุรี</td><td>07:55 น.</td></tr><tr><td>นครราชสีมา</td><td>10:15 น.</td></tr></tbody></table>',
+            choices: [
+              { text: '2 ชั่วโมง 20 นาที', ok: true },
+              { text: '3 ชั่วโมง 40 นาที', ok: false, why: 'ลองกระโดดบนเส้นเวลา: 07:55 → 08:00 (+5 นาที) → 10:00 (+2 ชม.) → 10:15 (+15 นาที)' },
+              { text: '2 ชั่วโมง 40 นาที', ok: false, why: '5 นาที + 15 นาที = 20 นาที ไม่ใช่ 40 นาที' },
+              { text: '3 ชั่วโมง 20 นาที', ok: false, why: 'จาก 08:00 ถึง 10:00 ห่างกัน 2 ชั่วโมง ไม่ใช่ 3 ชั่วโมง' }
+            ],
+            hint: 'ดูเวลาที่สระบุรี (07:55 น.) ถึงนครราชสีมา (10:15 น.) แล้วกระโดดเติมให้ครบ 08:00 น. ก่อน',
+            explanation: '07:55 → 08:00 (+5 นาที) → 10:00 (+2 ชม.) → 10:15 (+15 นาที) รวม 2 ชั่วโมง 20 นาที',
+            speakText: 'รถไฟออกจากสระบุรีเวลา 7 นาฬิกา 55 นาที ถึงนครราชสีมาเวลา 10 นาฬิกา 15 นาที ใช้เวลานานเท่าไร'
+          },
+          {
+            prompt: 'ดูตารางทัศนศึกษาด้านล่าง ช่วงชมพิพิธภัณฑ์และทำกิจกรรมกลุ่มใช้เวลารวมกันกี่นาที?',
+            visual: '🚌 <strong>กำหนดการทัศนศึกษา ป.4</strong><table class="practice-mini-table"><thead><tr><th>กิจกรรม</th><th>เวลา</th></tr></thead><tbody><tr><td>ชมพิพิธภัณฑ์วิทยาศาสตร์</td><td>09:15 – 10:30 น.</td></tr><tr><td>ทำกิจกรรมกลุ่มทดลอง</td><td>10:30 – 11:15 น.</td></tr></tbody></table>',
+            choices: [
+              { text: '120 นาที (2 ชั่วโมง)', ok: true },
+              { text: '100 นาที', ok: false, why: 'จาก 09:15 ถึง 11:15 ครบ 2 ชั่วโมงพอดี ซึ่ง 2 × 60 = 120 นาที' },
+              { text: '90 นาที', ok: false, why: '90 นาทีคือ 1 ชั่วโมง 30 นาที แต่เวลาจริงตั้งแต่ 09:15 ถึง 11:15 คือ 2 ชั่วโมง' },
+              { text: '135 นาที', ok: false, why: '09:15 ถึง 11:15 นาฬิกาเศษนาทีตรงกัน (15 นาที) ห่างกัน 2 ชั่วโมงพอดี = 120 นาที' }
+            ],
+            hint: 'สังเกตเวลาเริ่ม 09:15 น. ถึงจบทั้งสองกิจกรรม 11:15 น. ห่างกันกี่ชั่วโมง แล้วแปลงเป็นนาที (× 60)',
+            explanation: 'ตั้งแต่ 09:15 น. ถึง 11:15 น. เป็นเวลา 2 ชั่วโมงพอดี แปลงเป็นนาทีได้ 2 × 60 = 120 นาที',
+            speakText: 'ชมพิพิธภัณฑ์เวลา 9 นาฬิกา 15 นาที ถึง 10 นาฬิกา 30 นาที และทำกิจกรรมกลุ่มต่อถึง 11 นาฬิกา 15 นาที รวมเวลากี่นาที'
+          },
+          {
+            prompt: 'ดูตารางเรียน ป.4 ถ้าเด็กชายปั้นเรียนวิทยาศาสตร์แล้วพักกลางวันต่อทันที จะใช้เวลาทั้งสองช่วงรวมกันเท่าไร?',
+            visual: '🏫 <strong>ตารางเรียน ป.4</strong><table class="practice-mini-table"><thead><tr><th>รายการ</th><th>เวลา</th></tr></thead><tbody><tr><td>วิทยาศาสตร์</td><td>10:45 – 11:45 น.</td></tr><tr><td>พักกลางวัน</td><td>11:45 – 12:45 น.</td></tr></tbody></table>',
+            choices: [
+              { text: '2 ชั่วโมง', ok: true },
+              { text: '1 ชั่วโมง 45 นาที', ok: false, why: 'วิทยาศาสตร์ 1 ชั่วโมง + พักกลางวัน 1 ชั่วโมง รวมเป็น 2 ชั่วโมง' },
+              { text: '2 ชั่วโมง 30 นาที', ok: false, why: '10:45 → 11:45 (1 ชม.) และ 11:45 → 12:45 (1 ชม.) รวม 2 ชั่วโมงพอดี' },
+              { text: '1 ชั่วโมง', ok: false, why: 'โจทย์ถามรวมทั้งสองช่วง คือตั้งแต่ 10:45 น. ถึง 12:45 น.' }
+            ],
+            hint: 'หาเวลาแต่ละช่วง: 10:45–11:45 และ 11:45–12:45 แล้วนำมารวมกัน',
+            explanation: 'ช่วงที่ 1 (10:45–11:45) = 1 ชั่วโมง ช่วงที่ 2 (11:45–12:45) = 1 ชั่วโมง รวมเป็น 2 ชั่วโมง',
+            speakText: 'เรียนวิทยาศาสตร์เวลา 10 นาฬิกา 45 นาที ถึง 11 นาฬิกา 45 นาที และพักกลางวันถึง 12 นาฬิกา 45 นาที รวมเวลากี่ชั่วโมง'
+          },
+          {
+            prompt: 'รถโดยสารออกจากขอนแก่นเวลา 09:25 น. ถึงอุดรธานีเวลา 11:10 น. รถโดยสารใช้เวลาเดินทางนานเท่าไร?',
+            visual: '🚌 <strong>ตารางรถโดยสารสายขอนแก่น – อุดรธานี</strong><table class="practice-mini-table"><thead><tr><th>ต้นทาง</th><th>เวลาออก</th><th>ปลายทาง</th><th>เวลาถึง</th></tr></thead><tbody><tr><td>ขอนแก่น</td><td>09:25 น.</td><td>อุดรธานี</td><td>11:10 น.</td></tr></tbody></table>',
+            choices: [
+              { text: '1 ชั่วโมง 45 นาที', ok: true },
+              { text: '2 ชั่วโมง 15 นาที', ok: false, why: '09:25 ถึง 11:25 จึงจะครบ 2 ชั่วโมง แต่ถึงก่อนตั้งแต่ 11:10 น.' },
+              { text: '1 ชั่วโมง 35 นาที', ok: false, why: 'จาก 09:25 → 10:00 ใช้ 35 นาที แล้วบวกอีก 10 นาทีเป็น 45 นาที' },
+              { text: '2 ชั่วโมง 45 นาที', ok: false, why: 'จาก 10:00 ถึง 11:00 ห่างกัน 1 ชั่วโมง ไม่ใช่ 2 ชั่วโมง' }
+            ],
+            hint: 'กระโดดบนเส้นเวลา: 09:25 → 10:00 (+35 นาที) → 11:00 (+1 ชม.) → 11:10 (+10 นาที)',
+            explanation: '35 นาที + 1 ชั่วโมง + 10 นาที = 1 ชั่วโมง 45 นาที',
+            speakText: 'รถโดยสารออกจากขอนแก่นเวลา 9 นาฬิกา 25 นาที ถึงอุดรธานีเวลา 11 นาฬิกา 10 นาที ใช้เวลาเดินทางนานเท่าไร'
+          }
+        ]
+      };
+
+      // ─── Deterministic-friendly RNG ────────────────────────────────────────────
+      function mulberry32(seed) {
+        return function () {
+          seed |= 0;
+          seed = (seed + 0x6D2B79F5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const urlParams = new URLSearchParams(window.location.search);
+      const rng = mulberry32(Number(urlParams.get('seed')) || 402141);
+      function randInt(min, max) {
+        return min + Math.floor(rng() * (max - min + 1));
+      }
+
+      // ─── Application State ─────────────────────────────────────────────────────
+      const PRACTICE_ORDER = ['convert', 'elapsed', 'schedule'];
+      const TYPE_LABELS = {
+        convert: 'แปลงหน่วยเวลา',
+        elapsed: 'หาระยะเวลา',
+        schedule: 'โจทย์ตารางเวลา'
+      };
+
+      const state = {
+        mode: 'learn',
+        // Mode 1: Timeline
+        startMin: parseTimeStr('08:45'),
+        endMin: parseTimeStr('11:20'),
+        stepIndex: 3, // initialized to full hops count for default 08:45 -> 11:20
+        // Mode 2: Conversion & Schedule
+        convPairId: 'min-hour',
+        convDir: 'smallToLarge',
+        convMain: 150,
+        convSub: 0,
+        activeSchedule: 'train',
+        selectedScheduleRow: 0,
+        // Mode 3: Practice (independent counters per question type!)
+        practiceFilter: 'mixed',
+        deckCounters: { convert: 0, elapsed: 0, schedule: 0 },
+        mixedCursor: 0,
+        practiceQuestionType: 'convert',
+        practiceQuestion: null,
+        practiceNumber: 0,
+        practiceSolved: false,
+        practiceDoneCount: 0,
+        practiceHintOpen: false,
+        // Speech
+        speaking: false,
+        speechToken: 0,
+        speechWatchTimer: null
+      };
+
+      const $ = function (id) { return document.getElementById(id); };
+
+      // ─── Speech / Thai TTS (User-triggered only, strict cancellation) ──────────
+      function isSpeechSupported() {
+        return typeof window !== 'undefined' &&
+          Boolean(window.speechSynthesis) &&
+          typeof window.speechSynthesis.speak === 'function' &&
+          typeof window.SpeechSynthesisUtterance === 'function';
+      }
+
+      function updateSpeechBadges() {
+        const supported = isSpeechSupported();
+        document.querySelectorAll('[data-tts-status]').forEach(function (el) {
+          el.classList.remove('speaking', 'unavailable');
+          if (!supported) {
+            el.classList.add('unavailable');
+            el.textContent = 'ไม่มีเสียงพูดในอุปกรณ์นี้ (อ่านข้อความบนจอแทนได้)';
+          } else if (state.speaking) {
+            el.classList.add('speaking');
+            el.textContent = '🔊 กำลังอ่านออกเสียง...';
+          } else {
+            el.textContent = 'พร้อมอ่านออกเสียง (กดปุ่มเพื่อฟัง)';
+          }
+        });
+      }
+
+      function stopSpeech() {
+        state.speechToken += 1;
+        if (state.speechWatchTimer) {
+          clearTimeout(state.speechWatchTimer);
+          state.speechWatchTimer = null;
+        }
+        try {
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.stopSpeak === 'function') {
+            window.KAMPAI.sound.stopSpeak();
+          }
+        } catch (_e) { /* ignore */ }
+        try {
+          if (isSpeechSupported()) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_e) { /* ignore */ }
+        state.speaking = false;
+        updateSpeechBadges();
+      }
+
+      function speakThai(text) {
+        if (!text) return;
+        stopSpeech();
+        if (!isSpeechSupported()) {
+          updateSpeechBadges();
+          return;
+        }
+        const token = ++state.speechToken;
+        state.speaking = true;
+        updateSpeechBadges();
+
+        try {
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.speak === 'function') {
+            if (typeof window.KAMPAI.sound.unlock === 'function') {
+              window.KAMPAI.sound.unlock();
+            }
+            window.speechSynthesis.cancel();
+            window.KAMPAI.sound.speak(text, 'th-TH', false);
+            const watchEnd = function (elapsed) {
+              if (token !== state.speechToken) return;
+              const stillTalking = Boolean(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending));
+              if (!stillTalking || elapsed > 20000) {
+                state.speaking = false;
+                state.speechWatchTimer = null;
+                updateSpeechBadges();
+                return;
+              }
+              state.speechWatchTimer = setTimeout(function () { watchEnd(elapsed + 250); }, 250);
+            };
+            state.speechWatchTimer = setTimeout(function () { watchEnd(350); }, 350);
+            return;
+          }
+        } catch (_e) { /* fall through to direct SpeechSynthesis */ }
+
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'th-TH';
+          u.rate = 0.92;
+          u.pitch = 1.04;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const thVoice = voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('th') === 0; });
+          if (thVoice) u.voice = thVoice;
+          const finish = function () {
+            if (token !== state.speechToken) return;
+            state.speaking = false;
+            updateSpeechBadges();
+          };
+          u.onend = finish;
+          u.onerror = finish;
+          window.speechSynthesis.speak(u);
+        } catch (_e) {
+          state.speaking = false;
+          updateSpeechBadges();
+        }
+      }
+
+      // ─── Mode 1: Interactive Timeline Hopper ───────────────────────────────────
+      const HOP_COLORS = {
+        bridge: '#0f766e',
+        hour: '#1d4ed8',
+        min: '#b45309'
+      };
+
+      function buildTimelineSvg(startMin, endMin, hops, stepIndex) {
+        const svg = $('timelineSvg');
+        const totalMin = endMin - startMin;
+        const leftX = 76;
+        const rightX = 804;
+        const spanW = rightX - leftX;
+        const lineY = 126;
+
+        // Compute hybrid node positions (55% equal spacing + 45% proportional) to prevent label overlap
+        const nodes = [startMin];
+        hops.forEach(function (h) { nodes.push(h.to); });
+
+        const nHops = hops.length;
+        const xs = [leftX];
+        let acc = 0;
+        for (let i = 0; i < nHops; i++) {
+          const equalFrac = 1 / nHops;
+          const propFrac = hops[i].deltaMin / totalMin;
+          acc += (0.55 * equalFrac + 0.45 * propFrac);
+          xs.push(i === nHops - 1 ? rightX : Math.round(leftX + acc * spanW));
+        }
+
+        let markup = '';
+        markup += '<defs>';
+        Object.keys(HOP_COLORS).forEach(function (k) {
+          markup += '<marker id="arrow-' + k + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">' +
+            '<path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="' + HOP_COLORS[k] + '" />' +
+          '</marker>';
+        });
+        markup += '</defs>';
+
+        // Base track
+        markup += '<rect x="' + (leftX - 18) + '" y="' + (lineY - 6) + '" width="' + (spanW + 36) + '" height="12" rx="6" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.5" />';
+
+        // Highlighted active progress bar on track
+        if (stepIndex > 0) {
+          const progEndX = xs[Math.min(stepIndex, nHops)];
+          markup += '<rect x="' + leftX + '" y="' + (lineY - 5) + '" width="' + Math.max(0, progEndX - leftX) + '" height="10" rx="5" fill="#17345f" />';
+        }
+
+        // Jump arcs (revealed vs ghost dashed preview)
+        for (let i = 0; i < nHops; i++) {
+          const hop = hops[i];
+          const x1 = xs[i];
+          const x2 = xs[i + 1];
+          const midX = (x1 + x2) / 2;
+          const dist = x2 - x1;
+          const arcH = Math.min(112, Math.max(66, dist * 0.34));
+          const ctrlY = lineY - arcH;
+          const revealed = i < stepIndex;
+          const color = HOP_COLORS[hop.kind] || '#17345f';
+          const pathD = 'M ' + x1 + ' ' + (lineY - 12) + ' Q ' + midX + ' ' + ctrlY + ' ' + x2 + ' ' + (lineY - 14);
+
+          if (revealed) {
+            markup += '<path d="' + pathD + '" fill="none" stroke="' + color + '" stroke-width="4.5" stroke-linecap="round" marker-end="url(#arrow-' + hop.kind + ')" />';
+            // Pill badge at peak of quadratic curve: y(0.5) = 0.25*y0 + 0.5*ctrlY + 0.25*y2
+            const peakY = Math.round(0.5 * (lineY - 13) + 0.5 * ctrlY) - 14;
+            const badgeW = Math.max(88, hop.label.length * 10.5 + 24);
+            markup += '<rect x="' + (midX - badgeW / 2) + '" y="' + (peakY - 15) + '" width="' + badgeW + '" height="30" rx="15" fill="' + color + '" />';
+            markup += '<text x="' + midX + '" y="' + (peakY + 5) + '" text-anchor="middle" fill="#ffffff" font-family="Sarabun, sans-serif" font-size="16" font-weight="800">' + hop.label + '</text>';
+          } else {
+            markup += '<path d="' + pathD + '" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="7 6" stroke-linecap="round" />';
+            const peakY = Math.round(0.5 * (lineY - 13) + 0.5 * ctrlY) - 10;
+            markup += '<rect x="' + (midX - 38) + '" y="' + (peakY - 13) + '" width="76" height="26" rx="13" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" />';
+            markup += '<text x="' + midX + '" y="' + (peakY + 4) + '" text-anchor="middle" fill="#455a74" font-family="Sarabun, sans-serif" font-size="13.5" font-weight="700">ขั้นที่ ' + (i + 1) + '</text>';
+          }
+        }
+
+        // Checkpoint nodes and time labels
+        for (let i = 0; i < nodes.length; i++) {
+          const cx = xs[i];
+          const isStart = i === 0;
+          const isEnd = i === nodes.length - 1;
+          const reached = i <= stepIndex;
+          const fill = isStart ? '#0f766e' : (isEnd && reached ? '#b45309' : (reached ? '#17345f' : '#ffffff'));
+          const stroke = isStart ? '#0f766e' : (isEnd ? '#b45309' : '#17345f');
+          const r = (isStart || isEnd) ? 13 : 10;
+
+          markup += '<circle cx="' + cx + '" cy="' + lineY + '" r="' + r + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3.5" />';
+          if (reached) {
+            markup += '<circle cx="' + cx + '" cy="' + lineY + '" r="4" fill="#ffffff" />';
+          }
+
+          // Time pill below node
+          const tText = formatTime24(nodes[i]) + ' น.';
+          const boxW = 92;
+          const boxY = lineY + 22;
+          const boxFill = (isStart || (isEnd && reached)) ? '#17345f' : (reached ? '#eef6ff' : '#f8fafc');
+          const boxStroke = (isStart || isEnd) ? '#17345f' : '#93c5fd';
+          const textFill = (isStart || (isEnd && reached)) ? '#ffffff' : '#14263d';
+
+          markup += '<rect x="' + (cx - boxW / 2) + '" y="' + boxY + '" width="' + boxW + '" height="30" rx="9" fill="' + boxFill + '" stroke="' + boxStroke + '" stroke-width="1.8" />';
+          markup += '<text x="' + cx + '" y="' + (boxY + 20) + '" text-anchor="middle" fill="' + textFill + '" font-family="Sarabun, sans-serif" font-size="15.5" font-weight="800">' + tText + '</text>';
+
+          if (isStart) {
+            markup += '<text x="' + cx + '" y="' + (boxY + 47) + '" text-anchor="middle" fill="#0f766e" font-family="Sarabun, sans-serif" font-size="13.5" font-weight="800">เวลาเริ่มต้น</text>';
+          } else if (isEnd) {
+            markup += '<text x="' + cx + '" y="' + (boxY + 47) + '" text-anchor="middle" fill="#7c2d12" font-family="Sarabun, sans-serif" font-size="13.5" font-weight="800">เวลาสิ้นสุด</text>';
+          } else {
+            markup += '<text x="' + cx + '" y="' + (boxY + 47) + '" text-anchor="middle" fill="#455a74" font-family="Sarabun, sans-serif" font-size="13" font-weight="700">จุดพักเต็ม ชม.</text>';
+          }
+        }
+
+        svg.innerHTML = markup;
+        svg.setAttribute(
+          'aria-label',
+          'เส้นเวลาจาก ' + formatTime24(startMin) + ' น. ถึง ' + formatTime24(endMin) + ' น. รวมระยะเวลา ' + formatDurationFull(totalMin)
+        );
+      }
+
+      function renderTimeline() {
+        const hops = computeTimelineHops(state.startMin, state.endMin);
+        if (state.stepIndex > hops.length) state.stepIndex = hops.length;
+        if (state.stepIndex < 0) state.stepIndex = 0;
+
+        const startLabel = formatTime24(state.startMin) + ' น.';
+        const endLabel = formatTime24(state.endMin) + ' น.';
+        const totalMin = state.endMin - state.startMin;
+
+        $('timelineStageTitle').textContent = '⏱️ เส้นเวลากระโดดทีละขั้น: ' + startLabel + ' → ' + endLabel;
+        buildTimelineSvg(state.startMin, state.endMin, hops, state.stepIndex);
+
+        $('stepIndicator').textContent = 'แสดงแล้ว ' + state.stepIndex + ' / ' + hops.length + ' ขั้น';
+        $('btnStepReset').disabled = state.stepIndex === 0;
+        $('btnStepPrev').disabled = state.stepIndex === 0;
+        $('btnStepNext').disabled = state.stepIndex >= hops.length;
+        $('btnStepAll').disabled = state.stepIndex >= hops.length;
+
+        // Render clickable hop cards
+        $('hopsList').innerHTML = hops.map(function (hop, idx) {
+          const revealed = idx < state.stepIndex;
+          const isCurrent = idx === state.stepIndex - 1;
+          const classes = ['hop-card', revealed ? 'revealed' : 'pending', 'kind-' + hop.kind];
+          if (isCurrent) classes.push('current');
+          return (
+            '<button type="button" class="' + classes.join(' ') + '" data-hop-idx="' + idx + '" aria-pressed="' + String(revealed) + '">' +
+              '<div class="hop-card-top">' +
+                '<span class="hop-step-num">ขั้นที่ ' + (idx + 1) + ' (' + formatTime24(hop.from) + ' → ' + formatTime24(hop.to) + ')</span>' +
+                '<span class="hop-badge ' + (revealed ? ('kind-' + hop.kind) : 'pending') + '">' + (revealed ? hop.label : 'แตะเพื่อเปิด') + '</span>' +
+              '</div>' +
+              '<span class="hop-card-desc">' + (revealed ? hop.desc : 'กดขั้นถัดไปหรือแตะการ์ดนี้เพื่อดูการกระโดดขั้นที่ ' + (idx + 1)) + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        // Equation banner
+        if (state.stepIndex === 0) {
+          $('timelineEquation').textContent = 'พร้อมเริ่มกระโดดจาก ' + startLabel + ' ไปยัง ' + endLabel + ' — กด "▶ ขั้นถัดไป" เพื่อเริ่มกระโดดทีละขั้น';
+        } else if (state.stepIndex < hops.length) {
+          const revealedHops = hops.slice(0, state.stepIndex);
+          const partialMin = revealedHops.reduce(function (sum, h) { return sum + h.deltaMin; }, 0);
+          const expr = revealedHops.map(function (h) { return h.label.replace(/^\+/, ''); }).join(' + ');
+          $('timelineEquation').textContent = 'กระโดดไปแล้ว: ' + expr + ' = ' + formatDurationShort(partialMin) + ' (ถึงเวลา ' + formatTime24(revealedHops[revealedHops.length - 1].to) + ' น. แล้ว)';
+        } else {
+          const expr = hops.map(function (h) { return h.label.replace(/^\+/, ''); }).join(' + ');
+          $('timelineEquation').textContent = 'สรุปรวมทุกขั้น: ' + expr + ' = ' + formatDurationShort(totalMin) + ' (' + formatDurationFull(totalMin) + ')';
+        }
+
+        // Readout cards
+        $('outStartTime').textContent = startLabel;
+        $('outStartWords').textContent = formatTimeSpoken(state.startMin);
+        $('outEndTime').textContent = endLabel;
+        $('outEndWords').textContent = formatTimeSpoken(state.endMin);
+        $('outDuration').textContent = formatDurationShort(totalMin);
+        $('outTotalMinutes').textContent = 'รวมทั้งหมด ' + totalMin + ' นาที (' + formatDurationFull(totalMin) + ')';
+
+        // Sync preset active state & custom inputs
+        const presetKey = formatTime24(state.startMin) + ',' + formatTime24(state.endMin);
+        document.querySelectorAll('[data-time-preset]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.timePreset === presetKey);
+        });
+        $('inputStartH').value = String(Math.floor(state.startMin / 60));
+        $('inputStartM').value = String(state.startMin % 60);
+        $('inputEndH').value = String(Math.floor(state.endMin / 60));
+        $('inputEndM').value = String(state.endMin % 60);
+      }
+
+      function setTimelinePair(startMin, endMin, revealAll) {
+        stopSpeech();
+        state.startMin = startMin;
+        state.endMin = endMin;
+        const hops = computeTimelineHops(startMin, endMin);
+        state.stepIndex = revealAll ? hops.length : 0;
+        $('customTimeError').textContent = '';
+        renderTimeline();
+      }
+
+      // ─── Mode 2: Conversion Lab & Schedule Explorer ────────────────────────────
+      function buildLadderDom() {
+        $('ladderGrid').innerHTML = UNIT_PAIRS.map(function (pair) {
+          return (
+            '<button type="button" class="ladder-btn" data-pair-id="' + pair.id + '" aria-pressed="false">' +
+              '<span class="ladder-pair">' + pair.small + ' ↔ ' + pair.large + '</span>' +
+              '<span class="ladder-factor">×' + pair.factor + ' / ÷' + pair.factor + '</span>' +
+              '<span class="ladder-fact">' + pair.fact + '</span>' +
+            '</button>'
+          );
+        }).join('');
+      }
+
+      function renderConversion() {
+        const pair = getUnitPair(state.convPairId);
+        document.querySelectorAll('[data-pair-id]').forEach(function (btn) {
+          const active = btn.dataset.pairId === pair.id;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        $('convPairHeading').textContent = 'คู่หน่วยที่เลือก: ' + pair.small + ' ↔ ' + pair.large + ' (' + pair.fact + ')';
+
+        const btnS2L = $('btnDirSmallToLarge');
+        const btnL2S = $('btnDirLargeToSmall');
+        btnS2L.textContent = pair.small + ' → ' + pair.large + ' (÷ ' + pair.factor + ')';
+        btnL2S.textContent = pair.large + ' → ' + pair.small + ' (× ' + pair.factor + ')';
+        btnS2L.classList.toggle('active', state.convDir === 'smallToLarge');
+        btnL2S.classList.toggle('active', state.convDir === 'largeToSmall');
+        btnS2L.setAttribute('aria-pressed', String(state.convDir === 'smallToLarge'));
+        btnL2S.setAttribute('aria-pressed', String(state.convDir === 'largeToSmall'));
+
+        // Presets row
+        $('convPresetsRow').innerHTML = '<span class="preset-label">ลองค่าตัวอย่าง:</span>' +
+          pair.presets.map(function (p, i) {
+            const isActive = state.convDir === p.dir && state.convMain === p.main && state.convSub === p.sub;
+            return '<button type="button" class="btn btn-preset' + (isActive ? ' active' : '') + '" data-conv-preset="' + i + '">' + p.label + '</button>';
+          }).join('');
+
+        // Input labels & visibility
+        if (state.convDir === 'smallToLarge') {
+          $('labelConvMain').textContent = 'จำนวน' + pair.small;
+          $('convSubField').classList.add('hidden');
+        } else {
+          $('labelConvMain').textContent = 'จำนวน' + pair.large;
+          $('labelConvSub').textContent = 'บวกเพิ่ม (' + pair.small + ')';
+          $('convSubField').classList.remove('hidden');
+        }
+        $('inputConvMain').value = String(state.convMain);
+        $('inputConvSub').value = String(state.convSub);
+
+        // Compute & render result
+        const res = convertTimeUnit(pair.id, state.convDir, state.convMain, state.convDir === 'largeToSmall' ? state.convSub : 0);
+        $('convResultMain').textContent = res.formula;
+        $('convStepLines').innerHTML = res.steps.map(function (line) {
+          return '<div>' + line + '</div>';
+        }).join('');
+
+        // Visual group blocks (cap at 8 full blocks so layout stays crisp)
+        let blocksHtml = '';
+        const showBlocks = Math.min(res.quotient, 8);
+        for (let i = 0; i < showBlocks; i++) {
+          blocksHtml += '<span class="conv-block">1 ' + pair.largeShort + ' (' + pair.factor + ' ' + pair.small + ')</span>';
+        }
+        if (res.quotient > 8) {
+          blocksHtml += '<span class="conv-block">… รวม ' + res.quotient + ' ' + pair.large + '</span>';
+        }
+        if (res.remainder > 0) {
+          blocksHtml += '<span class="conv-block rem">+ เศษ ' + res.remainder + ' ' + pair.small + '</span>';
+        }
+        if (res.quotient === 0 && res.remainder === 0) {
+          blocksHtml += '<span class="conv-block">0 ' + pair.small + '</span>';
+        }
+        blocksHtml += '<span class="conv-block summary-pill">= ' + res.resultFull + '</span>';
+        $('convBlocksWrap').innerHTML = blocksHtml;
+      }
+
+      function renderSchedule() {
+        const sched = SCHEDULES[state.activeSchedule] || SCHEDULES.train;
+        $('btnSchedTrain').classList.toggle('active', state.activeSchedule === 'train');
+        $('btnSchedSchool').classList.toggle('active', state.activeSchedule === 'school');
+        $('btnSchedTrain').setAttribute('aria-pressed', String(state.activeSchedule === 'train'));
+        $('btnSchedSchool').setAttribute('aria-pressed', String(state.activeSchedule === 'school'));
+        $('scheduleNote').textContent = sched.title;
+
+        if (state.selectedScheduleRow >= sched.rows.length) state.selectedScheduleRow = 0;
+
+        let html = '<thead><tr>' + sched.headers.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>';
+        sched.rows.forEach(function (row, idx) {
+          const dur = parseTimeStr(row.end) - parseTimeStr(row.start);
+          const isSel = idx === state.selectedScheduleRow;
+          html += '<tr class="' + (isSel ? 'selected-row' : '') + '">' +
+            '<td data-label="' + sched.headers[0] + '">' + row.label + '</td>' +
+            '<td data-label="' + sched.headers[1] + '">' + row.start + ' น.</td>' +
+            '<td data-label="' + sched.headers[2] + '">' + row.end + ' น.</td>' +
+            '<td data-label="' + sched.headers[3] + '">' + formatDurationShort(dur) + '</td>' +
+            '<td><button type="button" class="schedule-row-btn" data-sched-row="' + idx + '" aria-pressed="' + String(isSel) + '">' + (isSel ? 'กำลังดู' : 'เลือกช่วงนี้') + '</button></td>' +
+          '</tr>';
+        });
+        html += '</tbody>';
+        $('scheduleTable').innerHTML = html;
+
+        const activeRow = sched.rows[state.selectedScheduleRow];
+        const dur = parseTimeStr(activeRow.end) - parseTimeStr(activeRow.start);
+        $('scheduleSpotlightText').textContent = '📌 ' + activeRow.label + ': เวลา ' + activeRow.start + ' น. – ' + activeRow.end + ' น. ใช้เวลา ' + formatDurationFull(dur) + ' (' + dur + ' นาที)';
+      }
+
+      // ─── Mode 3: Non-Competitive Practice (Independent Deck Counters!) ─────────
+      function getNextPracticeQuestion() {
+        let qType = state.practiceFilter;
+        if (qType === 'mixed') {
+          qType = PRACTICE_ORDER[state.mixedCursor % PRACTICE_ORDER.length];
+          state.mixedCursor += 1;
+        }
+        const deck = PRACTICE_BANK[qType];
+        const idx = state.deckCounters[qType] % deck.length;
+        state.deckCounters[qType] += 1;
+        return {
+          type: qType,
+          data: deck[idx]
+        };
+      }
+
+      function loadNewPracticeQuestion() {
+        stopSpeech();
+        const picked = getNextPracticeQuestion();
+        state.practiceQuestionType = picked.type;
+        state.practiceQuestion = picked.data;
+        state.practiceNumber += 1;
+        state.practiceSolved = false;
+        state.practiceHintOpen = false;
+        renderPractice();
+      }
+
+      function renderPractice() {
+        const q = state.practiceQuestion;
+        if (!q) return;
+
+        document.querySelectorAll('[data-practice-type]').forEach(function (btn) {
+          const active = btn.dataset.practiceType === state.practiceFilter;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        $('practiceCounter').textContent = 'ข้อที่ ' + state.practiceNumber + ' · ' + TYPE_LABELS[state.practiceQuestionType];
+        $('practiceDonePill').textContent = 'ฝึกคิดสำเร็จแล้ว ' + state.practiceDoneCount + ' ข้อ';
+        $('practicePrompt').textContent = q.prompt;
+        $('practiceVisual').innerHTML = q.visual;
+        $('practiceHint').textContent = '💡 คำใบ้: ' + q.hint;
+        $('practiceHint').classList.toggle('hidden', !state.practiceHintOpen);
+
+        const letters = ['ก', 'ข', 'ค', 'ง'];
+        // Deterministic rotation of choice order per question number so correct answer isn't always ก
+        const offset = (state.practiceNumber + state.deckCounters[state.practiceQuestionType]) % q.choices.length;
+        const rotated = q.choices.map(function (_, i) {
+          const origIdx = (i + offset) % q.choices.length;
+          return { origIdx: origIdx, item: q.choices[origIdx] };
+        });
+
+        $('practiceChoices').innerHTML = rotated.map(function (entry, pos) {
+          return (
+            '<button type="button" class="choice-btn" data-choice-orig="' + entry.origIdx + '">' +
+              '<span class="choice-letter">' + letters[pos] + '</span>' +
+              '<span>' + entry.item.text + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        $('practiceFeedback').textContent = '';
+        $('practiceFeedback').className = 'feedback-box';
+        $('btnNextPractice').disabled = true;
+      }
+
+      function handlePracticeChoice(origIdx, btnEl) {
+        const q = state.practiceQuestion;
+        if (!q || state.practiceSolved) return;
+        stopSpeech();
+        const choice = q.choices[origIdx];
+        if (!choice) return;
+
+        if (choice.ok) {
+          state.practiceSolved = true;
+          state.practiceDoneCount += 1;
+          btnEl.classList.add('is-correct');
+          document.querySelectorAll('#practiceChoices .choice-btn').forEach(function (b) {
+            b.disabled = true;
+          });
+          $('practiceDonePill').textContent = 'ฝึกคิดสำเร็จแล้ว ' + state.practiceDoneCount + ' ข้อ';
+          $('practiceFeedback').className = 'feedback-box ok';
+          $('practiceFeedback').textContent = '✅ ถูกต้อง! ' + q.explanation;
+          $('btnNextPractice').disabled = false;
+        } else {
+          btnEl.classList.add('is-wrong');
+          btnEl.disabled = true;
+          $('practiceFeedback').className = 'feedback-box retry';
+          $('practiceFeedback').textContent = '💡 ลองคิดใหม่อีกครั้งนะ: ' + choice.why;
+        }
+      }
+
+      // ─── Mode Switching ────────────────────────────────────────────────────────
+      function switchMode(newMode) {
+        stopSpeech();
+        state.mode = newMode;
+        const panels = {
+          learn: $('panelLearn'),
+          convert: $('panelConvert'),
+          practice: $('panelPractice')
+        };
+        Object.keys(panels).forEach(function (k) {
+          panels[k].classList.toggle('hidden', k !== newMode);
+        });
+        document.querySelectorAll('.mode-tab').forEach(function (tab) {
+          const active = tab.dataset.mode === newMode;
+          tab.classList.toggle('active', active);
+          tab.setAttribute('aria-pressed', String(active));
+        });
+        if (newMode === 'practice' && !state.practiceQuestion) {
+          loadNewPracticeQuestion();
+        }
+      }
+
+      // ─── Event Wiring ──────────────────────────────────────────────────────────
+      $('btnBack').addEventListener('click', function () {
+        stopSpeech();
+        if (window.KAMPAI && typeof window.KAMPAI.goHome === 'function') {
+          window.KAMPAI.goHome();
+        } else {
+          window.location.href = '/educational-hub';
+        }
+      });
+
+      $('btnFullscreen').addEventListener('click', function () {
+        if (!document.fullscreenElement) {
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          }
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(function () {});
+        }
+      });
+
+      document.querySelectorAll('.mode-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          switchMode(tab.dataset.mode);
+        });
+      });
+
+      // Mode 1 Events
+      document.querySelectorAll('[data-time-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const parts = btn.dataset.timePreset.split(',');
+          setTimelinePair(parseTimeStr(parts[0]), parseTimeStr(parts[1]), true);
+        });
+      });
+
+      $('btnRandomTime').addEventListener('click', function () {
+        const startH = randInt(6, 15);
+        const startM = randInt(0, 11) * 5;
+        const durMin = randInt(7, 56) * 5; // 35 min to 4 hr 40 min
+        const s = startH * 60 + startM;
+        const e = Math.min(23 * 60 + 55, s + durMin);
+        setTimelinePair(s, e, true);
+      });
+
+      $('btnToggleCustomTime').addEventListener('click', function () {
+        const box = $('customTimeBox');
+        const opening = box.classList.contains('hidden');
+        box.classList.toggle('hidden', !opening);
+        $('btnToggleCustomTime').setAttribute('aria-expanded', String(opening));
+      });
+
+      $('btnApplyCustomTime').addEventListener('click', function () {
+        stopSpeech();
+        const sh = Math.floor(Number($('inputStartH').value));
+        const sm = Math.floor(Number($('inputStartM').value));
+        const eh = Math.floor(Number($('inputEndH').value));
+        const em = Math.floor(Number($('inputEndM').value));
+
+        if (!Number.isFinite(sh) || !Number.isFinite(sm) || !Number.isFinite(eh) || !Number.isFinite(em) ||
+            sh < 0 || sh > 23 || eh < 0 || eh > 23 || sm < 0 || sm > 59 || em < 0 || em > 59) {
+          $('customTimeError').textContent = 'กรุณาใส่ชั่วโมงระหว่าง 0–23 และนาทีระหว่าง 0–59';
+          return;
+        }
+        const s = sh * 60 + sm;
+        const e = eh * 60 + em;
+        if (e <= s) {
+          $('customTimeError').textContent = 'เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น (ภายในวันเดียวกัน)';
+          return;
+        }
+        setTimelinePair(s, e, true);
+      });
+
+      $('btnStepReset').addEventListener('click', function () {
+        stopSpeech();
+        state.stepIndex = 0;
+        renderTimeline();
+      });
+
+      $('btnStepPrev').addEventListener('click', function () {
+        stopSpeech();
+        if (state.stepIndex > 0) {
+          state.stepIndex -= 1;
+          renderTimeline();
+        }
+      });
+
+      $('btnStepNext').addEventListener('click', function () {
+        stopSpeech();
+        const hops = computeTimelineHops(state.startMin, state.endMin);
+        if (state.stepIndex < hops.length) {
+          state.stepIndex += 1;
+          renderTimeline();
+        }
+      });
+
+      $('btnStepAll').addEventListener('click', function () {
+        stopSpeech();
+        const hops = computeTimelineHops(state.startMin, state.endMin);
+        state.stepIndex = hops.length;
+        renderTimeline();
+      });
+
+      $('hopsList').addEventListener('click', function (e) {
+        const card = e.target.closest('[data-hop-idx]');
+        if (!card) return;
+        stopSpeech();
+        const idx = Number(card.dataset.hopIdx);
+        state.stepIndex = idx + 1;
+        renderTimeline();
+      });
+
+      $('btnSpeakTimeline').addEventListener('click', function () {
+        const hops = computeTimelineHops(state.startMin, state.endMin);
+        const totalMin = state.endMin - state.startMin;
+        const stepSpeech = hops.map(function (h, i) {
+          return 'ขั้นที่ ' + (i + 1) + ' ' + h.speak;
+        }).join(' ');
+        const fullText = 'หาระยะเวลาจาก ' + formatTimeSpoken(state.startMin) + ' ถึง ' + formatTimeSpoken(state.endMin) + ' ' +
+          stepSpeech + ' รวมเป็นระยะเวลา ' + formatDurationFull(totalMin);
+        speakThai(fullText);
+      });
+
+      $('btnStopLearn').addEventListener('click', stopSpeech);
+
+      // Mode 2 Events
+      $('ladderGrid').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-pair-id]');
+        if (!btn) return;
+        stopSpeech();
+        const pair = getUnitPair(btn.dataset.pairId);
+        state.convPairId = pair.id;
+        state.convDir = pair.presets[0].dir;
+        state.convMain = pair.presets[0].main;
+        state.convSub = pair.presets[0].sub;
+        $('convError').textContent = '';
+        renderConversion();
+      });
+
+      $('btnDirSmallToLarge').addEventListener('click', function () {
+        stopSpeech();
+        state.convDir = 'smallToLarge';
+        const pair = getUnitPair(state.convPairId);
+        const p = pair.presets.find(function (x) { return x.dir === 'smallToLarge'; }) || pair.presets[0];
+        state.convMain = p.main;
+        state.convSub = 0;
+        $('convError').textContent = '';
+        renderConversion();
+      });
+
+      $('btnDirLargeToSmall').addEventListener('click', function () {
+        stopSpeech();
+        state.convDir = 'largeToSmall';
+        const pair = getUnitPair(state.convPairId);
+        const p = pair.presets.find(function (x) { return x.dir === 'largeToSmall'; }) || { main: 2, sub: 0 };
+        state.convMain = p.main;
+        state.convSub = p.sub;
+        $('convError').textContent = '';
+        renderConversion();
+      });
+
+      $('convPresetsRow').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-conv-preset]');
+        if (!btn) return;
+        stopSpeech();
+        const pair = getUnitPair(state.convPairId);
+        const p = pair.presets[Number(btn.dataset.convPreset)];
+        if (!p) return;
+        state.convDir = p.dir;
+        state.convMain = p.main;
+        state.convSub = p.sub;
+        $('convError').textContent = '';
+        renderConversion();
+      });
+
+      function applyConversionInputs() {
+        stopSpeech();
+        const pair = getUnitPair(state.convPairId);
+        const mainVal = Math.floor(Number($('inputConvMain').value));
+        const subVal = state.convDir === 'largeToSmall' ? Math.floor(Number($('inputConvSub').value || 0)) : 0;
+        if (!Number.isFinite(mainVal) || mainVal < 0 || mainVal > 9999) {
+          $('convError').textContent = 'กรุณาใส่ตัวเลขระหว่าง 0 ถึง 9,999';
+          return;
+        }
+        if (state.convDir === 'largeToSmall' && (!Number.isFinite(subVal) || subVal < 0 || subVal >= pair.factor)) {
+          $('convError').textContent = 'เศษ' + pair.small + 'ควรอยู่ระหว่าง 0 ถึง ' + (pair.factor - 1);
+          return;
+        }
+        $('convError').textContent = '';
+        state.convMain = mainVal;
+        state.convSub = subVal;
+        renderConversion();
+      }
+
+      $('btnConvertNow').addEventListener('click', applyConversionInputs);
+      $('inputConvMain').addEventListener('change', applyConversionInputs);
+      $('inputConvSub').addEventListener('change', applyConversionInputs);
+
+      $('btnSchedTrain').addEventListener('click', function () {
+        stopSpeech();
+        state.activeSchedule = 'train';
+        state.selectedScheduleRow = 0;
+        renderSchedule();
+      });
+
+      $('btnSchedSchool').addEventListener('click', function () {
+        stopSpeech();
+        state.activeSchedule = 'school';
+        state.selectedScheduleRow = 0;
+        renderSchedule();
+      });
+
+      $('scheduleTable').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-sched-row]');
+        if (!btn) return;
+        stopSpeech();
+        state.selectedScheduleRow = Number(btn.dataset.schedRow);
+        renderSchedule();
+      });
+
+      $('btnSendToTimeline').addEventListener('click', function () {
+        const sched = SCHEDULES[state.activeSchedule] || SCHEDULES.train;
+        const row = sched.rows[state.selectedScheduleRow] || sched.rows[0];
+        setTimelinePair(parseTimeStr(row.start), parseTimeStr(row.end), true);
+        switchMode('learn');
+      });
+
+      $('btnSpeakConvert').addEventListener('click', function () {
+        const res = convertTimeUnit(state.convPairId, state.convDir, state.convMain, state.convDir === 'largeToSmall' ? state.convSub : 0);
+        speakThai(res.speak);
+      });
+
+      $('btnSpeakSchedule').addEventListener('click', function () {
+        const sched = SCHEDULES[state.activeSchedule] || SCHEDULES.train;
+        const row = sched.rows[state.selectedScheduleRow] || sched.rows[0];
+        const dur = parseTimeStr(row.end) - parseTimeStr(row.start);
+        speakThai(row.label + ' เริ่มเวลา ' + formatTimeSpoken(parseTimeStr(row.start)) + ' ถึงเวลา ' + formatTimeSpoken(parseTimeStr(row.end)) + ' ใช้ระยะเวลา ' + formatDurationFull(dur));
+      });
+
+      $('btnStopConvert').addEventListener('click', stopSpeech);
+
+      // Mode 3 Events
+      document.querySelectorAll('[data-practice-type]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.practiceFilter = btn.dataset.practiceType;
+          loadNewPracticeQuestion();
+        });
+      });
+
+      $('btnNewPractice').addEventListener('click', loadNewPracticeQuestion);
+      $('btnNextPractice').addEventListener('click', loadNewPracticeQuestion);
+
+      $('btnToggleHint').addEventListener('click', function () {
+        state.practiceHintOpen = !state.practiceHintOpen;
+        $('practiceHint').classList.toggle('hidden', !state.practiceHintOpen);
+      });
+
+      $('practiceChoices').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-choice-orig]');
+        if (!btn) return;
+        handlePracticeChoice(Number(btn.dataset.choiceOrig), btn);
+      });
+
+      $('btnSpeakPractice').addEventListener('click', function () {
+        const q = state.practiceQuestion;
+        if (!q) return;
+        const fbText = $('practiceFeedback').textContent.replace(/^[✅💡]\s*/, '');
+        speakThai(state.practiceSolved && fbText ? fbText : q.speakText);
+      });
+
+      $('btnStopPractice').addEventListener('click', stopSpeech);
+
+      // Lifecycle cancellation
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) stopSpeech();
+      });
+      window.addEventListener('pagehide', stopSpeech);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') stopSpeech();
+      });
+
+      // Read-only QA & state inspection hook (MEDIA.md)
+      window.getState = function () {
+        const hops = computeTimelineHops(state.startMin, state.endMin);
+        const totalMin = state.endMin - state.startMin;
+        const conv = convertTimeUnit(state.convPairId, state.convDir, state.convMain, state.convDir === 'largeToSmall' ? state.convSub : 0);
+        const sched = SCHEDULES[state.activeSchedule] || SCHEDULES.train;
+        const activeRow = sched.rows[state.selectedScheduleRow] || sched.rows[0];
+        return Object.freeze({
+          slug: MEDIA_SLUG,
+          mode: state.mode,
+          timeline: Object.freeze({
+            startMin: state.startMin,
+            endMin: state.endMin,
+            startLabel: formatTime24(state.startMin) + ' น.',
+            endLabel: formatTime24(state.endMin) + ' น.',
+            totalMinutes: totalMin,
+            durationShort: formatDurationShort(totalMin),
+            durationFull: formatDurationFull(totalMin),
+            hopsCount: hops.length,
+            stepIndex: state.stepIndex
+          }),
+          conversion: Object.freeze({
+            pairId: state.convPairId,
+            direction: state.convDir,
+            inputMain: state.convMain,
+            inputSub: state.convSub,
+            resultShort: conv.resultShort,
+            resultFull: conv.resultFull,
+            formula: conv.formula
+          }),
+          schedule: Object.freeze({
+            activeSchedule: state.activeSchedule,
+            selectedRow: state.selectedScheduleRow,
+            rowLabel: activeRow.label,
+            start: activeRow.start,
+            end: activeRow.end
+          }),
+          practice: Object.freeze({
+            filterType: state.practiceFilter,
+            questionType: state.practiceQuestionType,
+            questionNumber: state.practiceNumber,
+            solved: state.practiceSolved,
+            doneCount: state.practiceDoneCount,
+            deckCounters: Object.freeze({
+              convert: state.deckCounters.convert,
+              elapsed: state.deckCounters.elapsed,
+              schedule: state.deckCounters.schedule
+            })
+          }),
+          speaking: state.speaking
+        });
+      };
+
+      // Boot
+      buildLadderDom();
+      updateSpeechBadges();
+      renderTimeline();
+      renderConversion();
+      renderSchedule();
+    })();
+  </script>
+</body>
+</html>

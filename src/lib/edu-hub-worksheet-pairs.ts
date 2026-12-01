@@ -78,6 +78,8 @@ const EXTRA_PAIRS: Record<string, string> = {
   // Math P.4 Wave 1
   '/games/math/large-numbers-p4-media.html': '/games/math/large-numbers-p4-worksheet.html',
   '/games/math/add-sub-p4-media.html': '/games/math/add-sub-p4-worksheet.html',
+  // Math P.4 Wave 5
+  '/games/math/time-p4-media.html': '/games/math/time-p4-worksheet.html',
 };
 
 function conventionPair(url: string): string | null {
