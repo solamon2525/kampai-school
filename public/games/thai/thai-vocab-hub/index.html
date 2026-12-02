@@ -81,6 +81,7 @@
         <button type="button" class="cbtn" id="btn-decoder-theater-toggle" onclick="window.ThaiSpellingDecoder && window.ThaiSpellingDecoder.open()" title="โรงละครถอดหน้ากากตัวสะกด (Consonant Mask-Off Studio)">🎭 ถอดหน้ากากตัวสะกด</button>
         <button type="button" class="cbtn" id="btn-sound-twins-toggle" onclick="window.ThaiSoundTwins && window.ThaiSoundTwins.open()" title="วงล้อคำพ้องเสียงต่างรูปสะกด และลานประลองปราสาท 4 ตระกูลเสียง">🔔 คำพ้องเสียงแฝด</button>
         <button type="button" class="cbtn" id="btn-reading-theater-toggle" onclick="window.ThaiReadingTrainer && window.ThaiReadingTrainer.open()" title="ห้องเรียนฝึกอ่านคำยากและคำราชาศัพท์">📖 ฝึกอ่านคำยาก-ราชาศัพท์</button>
+        <button type="button" class="cbtn" id="btn-dictation-toggle" onclick="window.ThaiDictationTrainer && window.ThaiDictationTrainer.open()" title="สตูดิโอเขียนตามคำบอกและฝึกอ่านออกเสียงอัจฉริยะ">🎙️ เขียนตามคำบอกอัจฉริยะ</button>
     </div>
     <div id="missed-banner" class="missed-banner missed-banner-click" style="display:none" aria-live="polite" role="button" tabindex="0" title="คลิกเพื่อฝึกคำที่เคยพลาด"></div>
     <!-- Search Results View -->
@@ -697,6 +698,7 @@ window.KampaiVersus = window.KampaiVersus || { create:function(){return{availabl
 <script src="data.js"></script>
 <script src="vocab-sheet-100.js"></script>
 <script src="worksheet-generator.js"></script>
+<script src="dictation-trainer.js"></script>
 <script src="classroom-tools.js"></script>
 <script src="studio-challenge.js"></script>
 <script src="vowel-morph.js"></script>
