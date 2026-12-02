@@ -112,9 +112,9 @@ try {
           const cs = getComputedStyle(b);
           if (cs.display === 'none' || cs.visibility === 'hidden') return false;
           const r = b.getBoundingClientRect();
-          return r.width > 0 && r.height > 0 && (r.height < 40);
+          return r.width > 0 && r.height > 0 && (r.width < 44 || r.height < 44);
         })
-        .map((b) => ({ id: b.id, text: b.textContent.trim(), h: b.getBoundingClientRect().height }));
+        .map((b) => ({ id: b.id, text: b.textContent.trim(), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height }));
     });
     assert.deepEqual(smallButtons, [], `Buttons too small for touch targets: ${JSON.stringify(smallButtons)}`);
 
@@ -151,18 +151,28 @@ try {
     assert.equal(secondState.revealed, false);
     assert.equal(secondState.speaking, false);
 
-    await page.fill('#dt-input', 'ทดสอบผิด');
+    await page.fill('#dt-input', 'ทดสอบผิด' + 'ก'.repeat(25));
     await page.click('#dt-btn-submit');
     await page.waitForSelector('#dt-answer-box', { state: 'visible' });
 
     const afterWrong = await page.evaluate(() => window.ThaiDictationTrainer.getState());
     assert.equal(afterWrong.wrongCount, 1, 'Expected wrongCount === 1');
     assert.equal(afterWrong.missedWords.length, 1, 'Expected missedWords.length === 1');
+    assert.ok((await page.locator('#dt-diff-row .diff-char-extra').count()) >= 1, 'Extra trailing typed characters must appear in diff row');
 
-    // 5. Switch to Paper/Board mode & verify revealAnswer shows large projected word + reading + meaning
+    // Verify submitTyped after revealAnswer() is ignored
+    await page.click('#dt-btn-next');
+    await page.click('#dt-btn-reveal');
+    await page.evaluate(() => window.ThaiDictationTrainer.submitTyped('ทดสอบหลังเฉลย'));
+    const afterRevealedSubmit = await page.evaluate(() => window.ThaiDictationTrainer.getState());
+    assert.equal(afterRevealedSubmit.wrongCount, 1, 'submitTyped must be ignored when revealed === true');
+
+    // 5. Switch to Paper/Board mode & verify revealAnswer shows large projected word + reading + meaning and hides typed feedback/diff
     await page.click('#dt-tab-board');
     const boardState = await page.evaluate(() => window.ThaiDictationTrainer.getState());
     assert.equal(boardState.mode, 'board', 'Mode must switch to board');
+    assert.equal(await page.isVisible('#dt-feedback-badge'), false, 'Board mode must hide #dt-feedback-badge');
+    assert.equal(await page.isVisible('#dt-diff-row'), false, 'Board mode must hide #dt-diff-row');
 
     await page.click('#dt-btn-next');
     await page.click('#dt-btn-board-reveal');
@@ -172,7 +182,8 @@ try {
     assert.equal(await page.isVisible('#dt-answer-reading'), true);
     assert.equal(await page.isVisible('#dt-answer-meaning'), true);
 
-    // 6. Verify customWords option (used by Task 5 Teacher Pinned Basket) + .irreg-char highlighting on irregular word
+    // 6. Verify customWords option (used by Task 5 Teacher Pinned Basket) + no Leitner pollution + .irreg-char highlighting on irregular word
+    const leitnerBeforeCustom = await page.evaluate(() => window.localStorage.getItem('tvh_leitner_misspelled'));
     await page.evaluate(() => {
       window.ThaiDictationTrainer.open({
         customWords: [
@@ -193,6 +204,8 @@ try {
     await page.click('#dt-btn-submit');
     await page.waitForSelector('#dt-answer-word .irreg-char', { state: 'visible' });
     assert.ok((await page.locator('#dt-answer-word .irreg-char').count()) >= 1, 'อนุญาต must display .irreg-char span');
+    const leitnerAfterCustom = await page.evaluate(() => window.localStorage.getItem('tvh_leitner_misspelled'));
+    assert.equal(leitnerAfterCustom, leitnerBeforeCustom, 'customWords without _categorySlug must not pollute category Leitner storage');
 
     // Verify speakCurrent(), stopSpeak(), prev(), and summary screen
     await page.click('#dt-btn-speak');

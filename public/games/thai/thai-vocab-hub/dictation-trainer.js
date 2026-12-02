@@ -234,7 +234,7 @@
   function buildCharDiffHtml(attempt, target) {
     const tG = segmentGraphemes(target);
     const aG = segmentGraphemes(attempt);
-    return tG.map((ch, idx) => {
+    const parts = tG.map((ch, idx) => {
       if (idx >= aG.length) {
         return `<span class="diff-char missing" title="ขาดตัวอักษร">${sanitize(ch)}</span>`;
       }
@@ -242,7 +242,11 @@
         return `<span class="diff-char ok">${sanitize(ch)}</span>`;
       }
       return `<span class="diff-char wrong" title="พิมพ์เป็น ${sanitize(aG[idx])}">${sanitize(ch)}</span>`;
-    }).join('');
+    });
+    for (let i = tG.length; i < aG.length; i++) {
+      parts.push(`<span class="diff-char wrong diff-char-extra" title="เกินมา">${sanitize(aG[i])}</span>`);
+    }
+    return parts.join('');
   }
 
   function cancelSpeechEngines() {
@@ -743,7 +747,7 @@
         answerBox.classList.toggle('is-board', isBoard);
 
         if (feedbackBadge) {
-          if (state.lastCheck) {
+          if (!isBoard && state.lastCheck) {
             feedbackBadge.style.display = 'inline-flex';
             feedbackBadge.className = `dt-feedback-badge ${state.lastCheck.correct ? 'is-ok' : 'is-wrong'}`;
             feedbackBadge.textContent = state.lastCheck.correct
@@ -755,7 +759,7 @@
         }
 
         if (diffRow) {
-          if (state.lastCheck && !state.lastCheck.correct) {
+          if (!isBoard && state.lastCheck && !state.lastCheck.correct) {
             diffRow.style.display = 'flex';
             diffRow.innerHTML = buildCharDiffHtml(state.lastCheck.typed, state.lastCheck.target);
           } else {
@@ -1021,7 +1025,7 @@
     submitTyped(text) {
       const item = getCurrentWord();
       if (!item) return;
-      if (state.answered) return;
+      if (state.answered || state.revealed) return;
 
       const inputEl = document.getElementById('dt-input');
       const raw = text !== undefined ? String(text) : (inputEl ? inputEl.value : '');
@@ -1050,8 +1054,11 @@
         target: cleanTarget,
       };
 
-      const slug = item._categorySlug || state.categorySlug;
-      updateLeitnerProgress(slug, cleanTarget, isCorrect);
+      const hasCustom = Array.isArray(state.customWords) && state.customWords.length > 0;
+      const slug = hasCustom ? (item._categorySlug || '') : (item._categorySlug || state.categorySlug);
+      if (slug) {
+        updateLeitnerProgress(slug, cleanTarget, isCorrect);
+      }
 
       if (isCorrect) {
         state.correctCount += 1;
