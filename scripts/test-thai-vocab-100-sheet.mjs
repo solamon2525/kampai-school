@@ -87,4 +87,90 @@ const htmlLandscape = api.render100SheetDocument({
 assert.ok(htmlLandscape.includes('size: A4 landscape'), 'must include A4 landscape @page rule');
 assert.ok(!htmlLandscape.includes('<section class="sheet teacher-key-sheet">'), 'must omit teacher key when disabled');
 
-console.log('✅ Task 1 & 2 unit tests passed!');
+// Task 3: Thai ก-ฮ sorting
+const thCollator = new Intl.Collator('th');
+for (let i = 1; i < built.sets[0].length; i++) {
+  const prev = built.sets[0][i - 1].word;
+  const curr = built.sets[0][i].word;
+  assert.ok(thCollator.compare(prev, curr) <= 0, `set must be sorted ก-ฮ: "${prev}" <= "${curr}"`);
+}
+const unsortedBuilt = api.build100WordSets({ pool: realPool, setSize: 100, setCount: 1, mixMode: 'random', sortThai: false, seed: 12345 });
+let hasOutOfOrder = false;
+for (let i = 1; i < unsortedBuilt.sets[0].length; i++) {
+  if (thCollator.compare(unsortedBuilt.sets[0][i - 1].word, unsortedBuilt.sets[0][i].word) > 0) {
+    hasOutOfOrder = true;
+    break;
+  }
+}
+assert.ok(hasOutOfOrder, 'sortThai: false must preserve random order');
+
+// Task 4: Syllable counting
+assert.equal(api.countWordSyllables({ word: 'กะเพรา', reading: 'กะ-เพรา' }), 2);
+assert.equal(api.countWordSyllables({ word: 'อนุญาต', reading: 'อะ-นุ-ยาด' }), 3);
+assert.equal(api.countWordSyllables({ word: 'ศพ', reading: 'สบ' }), 1);
+assert.equal(api.countWordSyllables({ word: 'หมอกหนาทึบ', reading: 'หมอกหนาทึบ' }), 3);
+
+// Task 5: Irregular final consonant spans & toggle
+const testCasesIrreg = [
+  { item: { word: 'ศพ', reading: 'สบ' }, expectedChar: 'พ', expectedMatra: 'kob' },
+  { item: { word: 'เสร็จ', reading: 'เส็ด' }, expectedChar: 'จ', expectedMatra: 'kod' },
+  { item: { word: 'ควร', reading: 'ควร' }, expectedChar: 'ร', expectedMatra: 'kon' },
+  { item: { word: 'สวาท', reading: 'สะ-หวาด' }, expectedChar: 'ท', expectedMatra: 'kod' },
+  { item: { word: 'เกตุ', reading: 'เกด' }, expectedChar: 'ตุ', expectedMatra: 'kod' },
+  { item: { word: 'ธาตุ', reading: 'ทาด' }, expectedChar: 'ตุ', expectedMatra: 'kod' },
+  { item: { word: 'ประสิทธิภาพ', reading: 'ประ-สิท-ธิ-ภาพ' }, expectedChar: 'พ', expectedMatra: 'kob' },
+];
+for (const tc of testCasesIrreg) {
+  const spans = api.findIrregularConsonantSpans(tc.item);
+  assert.ok(spans.size >= 1, `${tc.item.word} must detect irregular final consonant`);
+  const html = api.formatWordHtml(tc.item, { highlightIrregular: true });
+  assert.ok(html.includes(`irreg-${tc.expectedMatra}`), `${tc.item.word} must include class irreg-${tc.expectedMatra}`);
+  assert.ok(html.includes(`>${tc.expectedChar}<`), `${tc.item.word} must wrap "${tc.expectedChar}" specifically, got: ${html}`);
+  const plain = api.formatWordHtml(tc.item, { highlightIrregular: false });
+  assert.equal(plain, tc.item.word, 'highlightIrregular: false must return uncolored text');
+}
+
+// Check Prateep (ประทีป) highlights final ป, not initial ป
+const prateepHtml = api.formatWordHtml({ word: 'ประทีป', reading: 'ประ-ทีบ' }, { highlightIrregular: true });
+assert.ok(prateepHtml.startsWith('ประที<span class="irreg-char irreg-kob"'), `ประทีป must highlight final ป only, got: ${prateepHtml}`);
+
+// Regular words must NOT have irregular spans
+for (const reg of [
+  { word: 'กด', reading: 'กด' },
+  { word: 'สวน', reading: 'สวน' },
+  { word: 'สยาม', reading: 'สะ-หยาม' },
+  { word: 'รัก', reading: 'รัก' },
+  { word: 'ปลาสลิด', reading: 'ปลาสลิด' },
+  { word: 'พละกำลัง', reading: 'พละกำลัง' },
+  { word: 'กระทู้', reading: 'กระ-ทู้' },
+  { word: 'กระแส', reading: 'กระ-แส' },
+  { word: 'หลับใหล', reading: 'หลับใหล' },
+  { word: 'ไพร', reading: 'ไพร' },
+]) {
+  const spans = api.findIrregularConsonantSpans(reg);
+  assert.equal(spans.size, 0, `${reg.word} is regular and must have 0 irregular spans`);
+}
+
+// ทัศนคติ (ทัด-สะ-นะ-คะ-ติ) must highlight ศ only (not sounded ติ)
+const thatsaHtml = api.formatWordHtml({ word: 'ทัศนคติ', reading: 'ทัด-สะ-นะ-คะ-ติ' }, { highlightIrregular: true });
+assert.ok(thatsaHtml.includes('>ศ<') && !thatsaHtml.includes('>ติ<'), `ทัศนคติ must highlight ศ only, got: ${thatsaHtml}`);
+
+// จรรยาบรรณ must not flag ร inside จรร/บรร as irregular final (only ณ if present)
+const chanyaHtml = api.formatWordHtml({ word: 'จรรยาบรรณ', reading: 'จัน-ยา-บัน' }, { highlightIrregular: true });
+assert.ok(!chanyaHtml.includes('>ร<'), `จรรยาบรรณ must not highlight ร inside รร, got: ${chanyaHtml}`);
+
+// Per-cell and global syllable visibility + irregular toggle classes in document HTML
+const htmlOverrides = api.render100SheetDocument({
+  sets: built.sets.slice(0, 1),
+  categoriesSummary: '4 หมวด',
+  grade: 'all',
+  preset: '5x20-portrait',
+  showSyllables: true,
+  highlightIrregular: false,
+  syllableOverrides: { '0:0': false },
+});
+assert.ok(htmlOverrides.includes('is-irregular-off'), 'must add is-irregular-off when highlightIrregular is false');
+assert.ok(htmlOverrides.includes('data-cell-key="0:0"'), 'must render data-cell-key for per-cell toggle');
+assert.ok(htmlOverrides.includes('cell-syllable-hidden" data-cell-key="0:0"'), 'override 0:0=false must hide syllable on cell 0');
+
+console.log('✅ All 100-word sheet unit tests passed!');

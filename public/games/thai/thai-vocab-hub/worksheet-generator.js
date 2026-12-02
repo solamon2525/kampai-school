@@ -275,6 +275,9 @@
               </div>
 
               <div class="ws100-toggles">
+                <label><input type="checkbox" id="ws100-sort-thai" checked> เรียงคำศัพท์ ก–ฮ</label>
+                <label><input type="checkbox" id="ws100-syllables" checked> แสดงจำนวนพยางค์ (ปิด/เปิดรายคำได้)</label>
+                <label><input type="checkbox" id="ws100-irregular-color" checked> เน้นสีตัวสะกดไม่ตรงมาตรา</label>
                 <label><input type="checkbox" id="ws100-numbers" checked> แสดงเลขข้อ 1–100</label>
                 <label><input type="checkbox" id="ws100-reading"> แสดงคำอ่าน [...]</label>
                 <label><input type="checkbox" id="ws100-checkbox"> ช่องติ๊กทดสอบอ่าน ☐</label>
@@ -367,6 +370,9 @@
       const mixMode = document.getElementById('ws100-mix').value;
       const preset = document.getElementById('ws100-preset').value;
       const setCount = Number(document.getElementById('ws100-set-count').value) || 1;
+      const sortThai = document.getElementById('ws100-sort-thai').checked;
+      const showSyllables = document.getElementById('ws100-syllables').checked;
+      const highlightIrregular = document.getElementById('ws100-irregular-color').checked;
       const showNumbers = document.getElementById('ws100-numbers').checked;
       const showReading = document.getElementById('ws100-reading').checked;
       const showCheckbox = document.getElementById('ws100-checkbox').checked;
@@ -380,6 +386,9 @@
         preset,
         grade,
         categoriesSummary,
+        sortThai,
+        showSyllables,
+        highlightIrregular,
         showNumbers,
         showReading,
         showCheckbox,

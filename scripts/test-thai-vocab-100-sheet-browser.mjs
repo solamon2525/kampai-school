@@ -57,6 +57,17 @@ try {
   const summaryText = await page.textContent('#ws100-pool-summary');
   assert.ok(summaryText && summaryText.includes('เลือก 4 หมวด'), `Summary must reflect 4 categories, got: ${summaryText}`);
 
+  // Verify new modal checkboxes exist and default to checked
+  assert.equal(await page.isChecked('#ws100-sort-thai'), true, 'Sort ก-ฮ checkbox must default to checked');
+  assert.equal(await page.isChecked('#ws100-syllables'), true, 'Syllable count checkbox must default to checked');
+  assert.equal(await page.isChecked('#ws100-irregular-color'), true, 'Irregular spelling color checkbox must default to checked');
+
+  // Ensure deterministic selection containing irregular words (misspelled + homophones + blends + leading)
+  await page.click('#ws100-btn-clear');
+  for (const slug of ['misspelled', 'homophones', 'blends', 'leading']) {
+    await page.check(`#ws100-cat-grid input[value="${slug}"]`);
+  }
+
   // Check modal has zero horizontal overflow at 1280x720
   const modalOverflowDesktop = await page.locator('#tvh-worksheet-modal .tvh-modal-card').evaluate(el => el.scrollWidth > el.clientWidth + 1);
   assert.equal(modalOverflowDesktop, false, 'Modal must have no horizontal overflow at 1280x720');
@@ -66,16 +77,78 @@ try {
     desktopCtx.waitForEvent('page'),
     page.click('button:has-text("เปิดหน้าพิมพ์ / Export PDF")'),
   ]);
-  await popup.waitForLoadState('domcontentloaded');
   popup.on('pageerror', (err) => pageErrors.push(`popup: ${err.message}`));
+  await popup.waitForFunction(
+    () => document.querySelectorAll('.student-sheet .vocab-cell[data-cell-key]').length === 100 && !!document.getElementById('btn-toggle-syllables-100')
+  );
 
   const cellCount = await popup.locator('.student-sheet .vocab-cell').count();
   assert.equal(cellCount, 100, 'Preview sheet must render exactly 100 vocabulary cells');
+
+  // Verify Thai ก-ฮ sort order across all 100 words
+  const wordsOnSheet = await popup.locator('.student-sheet .vocab-cell .cell-word').allTextContents();
+  const collator = new Intl.Collator('th');
+  for (let i = 1; i < wordsOnSheet.length; i++) {
+    assert.ok(
+      collator.compare(wordsOnSheet[i - 1].trim(), wordsOnSheet[i].trim()) <= 0,
+      `Sheet words must be sorted ก-ฮ: "${wordsOnSheet[i - 1]}" before "${wordsOnSheet[i]}"`
+    );
+  }
+
+  // Verify syllable badges are visible initially & support per-word and global toggles
+  const visibleSylInitial = await popup.locator('.student-sheet .vocab-cell .cell-syllable').evaluateAll(
+    els => els.filter(el => getComputedStyle(el).display !== 'none').length
+  );
+  assert.equal(visibleSylInitial, 100, 'All 100 syllable badges must be visible initially');
+
+  // Click first cell to hide syllable count for a single word ("บางคำ")
+  await popup.locator('.student-sheet .vocab-cell[data-cell-key="0:0"]').click();
+  const visibleAfterCellHide = await popup.locator('.student-sheet .vocab-cell .cell-syllable').evaluateAll(
+    els => els.filter(el => getComputedStyle(el).display !== 'none').length
+  );
+  assert.equal(visibleAfterCellHide, 99, 'Clicking a cell must hide its syllable badge individually');
+
+  // Toggle all OFF, then click cell #2 to reveal a single word while others stay hidden
+  await popup.click('#btn-toggle-syllables-100');
+  const visibleAllOff = await popup.locator('.student-sheet .vocab-cell .cell-syllable').evaluateAll(
+    els => els.filter(el => getComputedStyle(el).display !== 'none').length
+  );
+  assert.equal(visibleAllOff, 0, 'Toggling all syllables OFF must hide all 100 badges');
+
+  await popup.locator('.student-sheet .vocab-cell[data-cell-key="0:1"]').click();
+  const visibleOneOn = await popup.locator('.student-sheet .vocab-cell .cell-syllable').evaluateAll(
+    els => els.filter(el => getComputedStyle(el).display !== 'none').length
+  );
+  assert.equal(visibleOneOn, 1, 'Clicking a cell while all OFF must reveal that specific word syllable badge');
+
+  // Toggle all back ON for A4 fit check
+  await popup.click('#btn-toggle-syllables-100');
+  const visibleAllOn = await popup.locator('.student-sheet .vocab-cell .cell-syllable').evaluateAll(
+    els => els.filter(el => getComputedStyle(el).display !== 'none').length
+  );
+  assert.equal(visibleAllOn, 100, 'Toggling all syllables ON must restore all 100 badges');
+
+  // Verify irregular final consonant character coloring & toggle ON/OFF
+  const irregCount = await popup.locator('.student-sheet .irreg-char').count();
+  assert.ok(irregCount > 0, 'Sheet with misspelled/homophones/blends/leading must highlight irregular final consonants');
+  const irregColorOn = await popup.locator('.student-sheet .irreg-char').first().evaluate(el => getComputedStyle(el).color);
+  assert.notEqual(irregColorOn, 'rgb(15, 23, 42)', 'Irregular character color must stand out from default dark text');
+
+  await popup.click('#btn-toggle-irregular-100');
+  const isIrregOffClass = await popup.locator('#sheet-pages-wrap').evaluate(el => el.classList.contains('is-irregular-off'));
+  assert.equal(isIrregOffClass, true, 'Toggling irregular color OFF must add is-irregular-off class');
+  const irregColorOff = await popup.locator('.student-sheet .irreg-char').first().evaluate(el => getComputedStyle(el).color);
+  assert.equal(irregColorOff, 'rgb(15, 23, 42)', 'When irregular color is OFF, character color must revert to default text color');
+  await popup.click('#btn-toggle-irregular-100');
 
   // Check A4 toolbar buttons exist
   assert.equal(await popup.locator('.preview-toolbar button:has-text("สั่งพิมพ์")').isVisible(), true);
   assert.equal(await popup.locator('.preview-toolbar button:has-text("บันทึกเป็น PDF")').isVisible(), true);
   assert.equal(await popup.locator('#btn-reroll-100').isVisible(), true);
+  assert.equal(await popup.locator('#btn-toggle-sort-100').isVisible(), true);
+  assert.equal(await popup.locator('#btn-toggle-syllables-100').isVisible(), true);
+  assert.equal(await popup.locator('#btn-partial-syllables-100').isVisible(), true);
+  assert.equal(await popup.locator('#btn-toggle-irregular-100').isVisible(), true);
 
   // Check A4 student sheet fits within 1 A4 portrait page height (281mm ~= 1062px at 96dpi, allow 2px rounding)
   const sheetMetrics = await popup.locator('.student-sheet').first().evaluate(el => ({
