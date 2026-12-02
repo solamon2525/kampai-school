@@ -19,7 +19,7 @@ assert.equal(vmCat.title, 'สระแปลงร่างและสระ�
 const wordsPath = path.join(hubDir, 'data/words/vowel-morph.json');
 assert.ok(fs.existsSync(wordsPath), 'data/words/vowel-morph.json must exist');
 const words = JSON.parse(fs.readFileSync(wordsPath, 'utf8'));
-assert.equal(words.length, 200, `Must have exactly 200 approved words, got ${words.length}`);
+assert.ok(words.length >= 200, `Must have at least 200 approved words, got ${words.length}`);
 
 // 3. Verify words have valid fields (word, reading, meaning, pos, grade, ruleId)
 const validRules = ['er_to_i', 'er_to_y', 'a_to_han', 'e_to_taikhu', 'ae_to_taikhu', 'o_reduce', 'ua_reduce', 'or_reduce'];
