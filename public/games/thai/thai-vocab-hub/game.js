@@ -473,6 +473,7 @@ function safeInitHubGrid() {
   initHubData();
   setupHubSearchInput();
   mountFontSizeSlider();
+  if (typeof syncPinnedUI === 'function') syncPinnedUI();
   requestAnimationFrame(initHubGrid);
 }
 
@@ -544,10 +545,14 @@ function scheduleGridSpanFit(force) {
 }
 
 /** วัดว่าข้อความล้นช่องหรือไม่ — ขยายการ์ดข้าม 2–3 คอลัมน์แทนการตัดบรรทัด */
+let pendingSpanRefit = false;
 function fitGridWordSpans(force) {
   const grid = document.getElementById('words-grid');
   if (!grid || currentMode !== 'auto') return;
-  if (gridSpanFitting) return;
+  if (gridSpanFitting) {
+    if (force) pendingSpanRefit = true;
+    return;
+  }
 
   const w = Math.round(grid.clientWidth);
   if (!force && w === lastGridFitWidth && grid.dataset.spansReady === '1') return;
@@ -575,8 +580,13 @@ function fitGridWordSpans(force) {
     }
   });
 
+  let autoMaxSpan = 3;
+  if (gridCols === 'auto' && typeof getComputedStyle === 'function') {
+    const colTracks = getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).filter(Boolean).length;
+    if (colTracks > 0) autoMaxSpan = Math.min(3, colTracks);
+  }
   const maxSpan = gridCols === 'auto'
-    ? 3
+    ? autoMaxSpan
     : Math.min(parseInt(gridCols, 10) >= 8 ? 4 : 3, parseInt(gridCols, 10) || 3);
 
   if (maxSpan < 2) {
@@ -595,6 +605,10 @@ function fitGridWordSpans(force) {
     lastGridObservedWidth = lastGridFitWidth;
     grid.dataset.spansReady = '1';
     gridSpanFitting = false;
+    if (pendingSpanRefit) {
+      pendingSpanRefit = false;
+      fitGridWordSpans(true);
+    }
   }
 
   function runPass() {
@@ -771,8 +785,50 @@ const GRID_VIEW_OPTIONS = [
   { value: 'missed', label: 'คำที่พลาด' },
   { value: 'storyboard', label: '🎬 ภาพเรื่องราว' },
 ];
+const GRID_SYLLABLE_OPTIONS = [
+  { id: 'btn-filter-syl-all', value: 'all', label: 'ทุกพยางค์' },
+  { id: 'btn-filter-syl-1', value: '1', label: '1 พยางค์' },
+  { id: 'btn-filter-syl-2', value: '2', label: '2 พยางค์' },
+  { id: 'btn-filter-syl-3', value: '3+', label: '3+ พยางค์' },
+];
 let gridGradeFilter = 'all';
 let gridViewMode = 'all';
+let gridSyllableFilter = 'all';
+let gridIrregularOnly = false;
+
+function getWordSyllableCount(item) {
+  if (window.ThaiVocabSheet100 && typeof window.ThaiVocabSheet100.countWordSyllables === 'function') {
+    return window.ThaiVocabSheet100.countWordSyllables(item);
+  }
+  if (item && typeof item.syllableCount === 'number' && item.syllableCount > 0) {
+    return item.syllableCount;
+  }
+  const r = String((item && item.reading) || '').replace(/[\[\]]/g, '').trim();
+  if (r && /[-\s]/.test(r)) {
+    return r.split(/[-\s]+/).filter(Boolean).length || 1;
+  }
+  return 1;
+}
+
+function hasWordIrregularSpelling(item) {
+  if (window.ThaiVocabSheet100 && typeof window.ThaiVocabSheet100.findIrregularConsonantSpans === 'function') {
+    return window.ThaiVocabSheet100.findIrregularConsonantSpans(item).size > 0;
+  }
+  return Boolean(getWordIrregularSpelling(item));
+}
+
+function setGridSyllableFilter(value) {
+  if (!GRID_SYLLABLE_OPTIONS.some((o) => o.value === value)) return;
+  gridSyllableFilter = value;
+  updateGridFilterPickerUI();
+  if (currentMode === 'auto') renderWordsGrid();
+}
+
+function toggleGridIrregularOnly() {
+  gridIrregularOnly = !gridIrregularOnly;
+  updateGridFilterPickerUI();
+  if (currentMode === 'auto') renderWordsGrid();
+}
 
 function loadGridFilterPrefs() {
   const g = localStorage.getItem(GRID_GRADE_KEY);
@@ -801,15 +857,22 @@ function reshuffleGridSample() {
   if (currentMode === 'auto' && gridViewMode === 'sample') renderWordsGrid();
 }
 
-function getGridDisplayWords() {
-  let words = fullCategoryWords;
-  if (gridGradeFilter !== 'all') {
-    words = words.filter((w) => w.grade === gridGradeFilter);
+function matchesGridWordFilters(w) {
+  if (gridGradeFilter !== 'all' && w.grade !== gridGradeFilter) return false;
+  if (gridSyllableFilter !== 'all') {
+    const syl = getWordSyllableCount(w);
+    if (gridSyllableFilter === '1' && syl !== 1) return false;
+    if (gridSyllableFilter === '2' && syl !== 2) return false;
+    if (gridSyllableFilter === '3+' && syl < 3) return false;
   }
+  if (gridIrregularOnly && !hasWordIrregularSpelling(w)) return false;
+  return true;
+}
+
+function getGridDisplayWords() {
+  let words = fullCategoryWords.filter(matchesGridWordFilters);
   if (gridViewMode === 'missed') {
-    words = getMissedWordsInCategory().filter((w) =>
-      gridGradeFilter === 'all' || w.grade === gridGradeFilter
-    );
+    words = getMissedWordsInCategory().filter(matchesGridWordFilters);
   } else if (gridViewMode === 'storyboard') {
     words = words.filter((w) => w.images && w.images.length > 0);
   } else if (gridViewMode === 'sample' && words.length > RANDOM_SAMPLE) {
@@ -934,6 +997,16 @@ function updateGridFilterPickerUI() {
     xrayBtn.classList.toggle('active', xrayScannerActive);
     xrayBtn.setAttribute('aria-pressed', xrayScannerActive ? 'true' : 'false');
   }
+  document.querySelectorAll('.grid-syl-btn').forEach((btn) => {
+    const active = btn.dataset.syl === gridSyllableFilter;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const irregBtn = document.getElementById('btn-filter-irreg-only');
+  if (irregBtn) {
+    irregBtn.classList.toggle('active', Boolean(gridIrregularOnly));
+    irregBtn.setAttribute('aria-pressed', gridIrregularOnly ? 'true' : 'false');
+  }
 }
 
 function buildGridFilterPickers(header) {
@@ -986,6 +1059,33 @@ function buildGridFilterPickers(header) {
 
   wrap.appendChild(gradeBlock);
   wrap.appendChild(viewBlock);
+
+  const sylBlock = document.createElement('div');
+  sylBlock.className = 'grid-filter-group grid-filter-syllable-group';
+  sylBlock.innerHTML = '<span class="grid-size-label">พยางค์/ตัวสะกด</span>';
+  const sylBtns = document.createElement('div');
+  sylBtns.className = 'grid-size-btns';
+  GRID_SYLLABLE_OPTIONS.forEach((opt) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = opt.id;
+    btn.className = 'grid-size-btn grid-syl-btn';
+    btn.dataset.syl = opt.value;
+    btn.textContent = opt.label;
+    btn.addEventListener('click', () => setGridSyllableFilter(opt.value));
+    sylBtns.appendChild(btn);
+  });
+  const irregBtn = document.createElement('button');
+  irregBtn.type = 'button';
+  irregBtn.id = 'btn-filter-irreg-only';
+  irregBtn.className = `grid-size-btn grid-irreg-btn${gridIrregularOnly ? ' active' : ''}`;
+  irregBtn.textContent = 'เฉพาะไม่ตรงมาตรา';
+  irregBtn.setAttribute('aria-pressed', gridIrregularOnly ? 'true' : 'false');
+  irregBtn.setAttribute('title', 'แสดงเฉพาะคำที่มีตัวสะกดไม่ตรงมาตรา');
+  irregBtn.addEventListener('click', toggleGridIrregularOnly);
+  sylBtns.appendChild(irregBtn);
+  sylBlock.appendChild(sylBtns);
+  wrap.appendChild(sylBlock);
 
   if (activeCategorySlug === 'spelling' || hasIrregularSpellingWords(fullCategoryWords)) {
     const xrayBlock = document.createElement('div');
@@ -1339,6 +1439,7 @@ function createSearchCardElement(item) {
   const storyboardBadge = hasStoryboard
     ? `<button type="button" class="badge-storyboard-trigger" title="มีภาพเรื่องราว ${item.images.length} ตอน" aria-label="ดูภาพเรื่องราว ${item.word}">🎬 ${item.images.length} ตอน</button>`
     : '';
+  const isPinned = window.ThaiVocabPins ? window.ThaiVocabPins.has(item.word) : false;
 
   card.innerHTML = `
     <div class="hub-search-card-top">
@@ -1361,9 +1462,31 @@ function createSearchCardElement(item) {
     ${exampleHtml}
     <div class="hub-search-footer">
       <span class="hub-search-cat-label">${item.categoryIcon} ${item.categoryTitle}</span>
-      <button type="button" class="hub-search-jump-btn" aria-label="เรียนรู้คำนี้">เรียนคำนี้ →</button>
+      <div class="hub-search-footer-actions">
+        <button type="button" class="grid-pin-btn search-pin-btn${isPinned ? ' is-pinned' : ''}" data-word="${escapeHtmlAttr(item.word)}" aria-pressed="${isPinned ? 'true' : 'false'}" aria-label="ปักหมุดคำว่า ${escapeHtmlAttr(item.word)}" title="${isPinned ? 'นำออกจากตะกร้าคำครู' : 'ปักหมุดคำนี้ใส่ตะกร้าครู'}">${isPinned ? '⭐' : '☆'}</button>
+        <button type="button" class="hub-search-jump-btn" aria-label="เรียนรู้คำนี้">เรียนคำนี้ →</button>
+      </div>
     </div>
   `;
+
+  const searchPinBtn = card.querySelector('.grid-pin-btn');
+  if (searchPinBtn) {
+    searchPinBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.ThaiVocabPins) {
+        window.ThaiVocabPins.toggle(Object.assign({}, item, { _categorySlug: item.categorySlug || '' }));
+      }
+    });
+    searchPinBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.stopPropagation();
+        e.preventDefault();
+        if (window.ThaiVocabPins) {
+          window.ThaiVocabPins.toggle(Object.assign({}, item, { _categorySlug: item.categorySlug || '' }));
+        }
+      }
+    });
+  }
 
   const readBtn = card.querySelector('.badge-reading-trigger');
   if (readBtn) {
@@ -1586,6 +1709,8 @@ async function loadAndSelectCategory(slug) {
 
 function selectCategory(slug) {
   activeCategorySlug = slug;
+  gridSyllableFilter = 'all';
+  gridIrregularOnly = false;
   if (slug !== 'spelling') {
     xrayScannerActive = false;
   }
@@ -1807,6 +1932,7 @@ function createGridCardElement(item, idx, leitnerMap) {
   const xrayUnmaskBtn = isXrayActive
     ? `<button type="button" class="btn-card-unmask touch-target" title="ถอดหน้ากากตัวสะกดคำว่า ${item.word}" aria-label="ถอดหน้ากากตัวสะกดคำว่า ${item.word}" onclick="event.stopPropagation(); window.ThaiSpellingDecoder && window.ThaiSpellingDecoder.open('${item.word}')">✨ ถอดหน้ากาก</button>`
     : '';
+  const isPinned = window.ThaiVocabPins ? window.ThaiVocabPins.has(item.word) : false;
 
   card.innerHTML = `
     <div class="grid-flip-inner">
@@ -1824,6 +1950,7 @@ function createGridCardElement(item, idx, leitnerMap) {
         ${readingBadge}
         ${storyboardBadge}
         ${xrayUnmaskBtn}
+        <button type="button" class="grid-pin-btn${isPinned ? ' is-pinned' : ''}" data-word="${escapeHtmlAttr(item.word)}" aria-pressed="${isPinned ? 'true' : 'false'}" aria-label="ปักหมุดคำว่า ${escapeHtmlAttr(item.word)}" title="${isPinned ? 'นำออกจากตะกร้าคำครู' : 'ปักหมุดคำนี้ใส่ตะกร้าครู'}">${isPinned ? '⭐' : '☆'}</button>
       </div>
       <div class="grid-flip-face grid-flip-back">
         <span class="grid-reading">[ ${item.reading} ]</span>
@@ -1891,6 +2018,25 @@ function createGridCardElement(item, idx, leitnerMap) {
     sayBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       speakThai(item.word);
+    });
+  }
+
+  const pinBtn = card.querySelector('.grid-pin-btn');
+  if (pinBtn) {
+    pinBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.ThaiVocabPins) {
+        window.ThaiVocabPins.toggle(Object.assign({}, item, { _categorySlug: activeCategorySlug || item.categorySlug || '' }));
+      }
+    });
+    pinBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.stopPropagation();
+        e.preventDefault();
+        if (window.ThaiVocabPins) {
+          window.ThaiVocabPins.toggle(Object.assign({}, item, { _categorySlug: activeCategorySlug || item.categorySlug || '' }));
+        }
+      }
     });
   }
 
@@ -1965,7 +2111,9 @@ function renderWordsGrid() {
       ? 'ไม่มีคำที่เคยพลาดในหมวดนี้'
       : gridViewMode === 'storyboard'
         ? 'ไม่มีคำที่มีภาพเรื่องราวในตัวกรองนี้'
-        : 'ไม่มีคำในชั้นที่เลือก — ลองเปลี่ยนตัวกรอง';
+        : (gridSyllableFilter !== 'all' || gridIrregularOnly)
+          ? 'ไม่พบคำศัพท์ตามตัวกรองพยางค์/ตัวสะกดที่เลือก — ลองเปลี่ยนตัวกรอง'
+          : 'ไม่มีคำในชั้นที่เลือก — ลองเปลี่ยนตัวกรอง';
     grid.appendChild(empty);
     applyGridColsLayout();
     stopAutoplay();
@@ -3453,6 +3601,184 @@ window.selectCategory = selectCategory;
 window.getWordIrregularSpelling = getWordIrregularSpelling;
 window.hasIrregularSpellingWords = hasIrregularSpellingWords;
 window.toggleXrayScanner = toggleXrayScanner;
+window.setGridSyllableFilter = setGridSyllableFilter;
+window.toggleGridIrregularOnly = toggleGridIrregularOnly;
+
+// ═══ TEACHER PINNED WORD BASKET (window.ThaiVocabPins) ═══
+const PINS_STORAGE_KEY = 'tvh_teacher_pins_v1';
+
+function escapeHtmlAttr(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function normalizePinWord(wordObj) {
+  if (!wordObj) return null;
+  if (typeof wordObj === 'string') {
+    const clean = wordObj.trim();
+    if (!clean) return null;
+    const found = (fullCategoryWords || []).find((w) => w && w.word === clean);
+    return normalizePinWord(found || { word: clean });
+  }
+  const cleanWord = String(wordObj.word || '').trim();
+  if (!cleanWord) return null;
+  return {
+    word: cleanWord,
+    reading: String(wordObj.reading || ''),
+    meaning: String(wordObj.meaning || ''),
+    grade: String(wordObj.grade || ''),
+    pos: String(wordObj.pos || ''),
+    example: String(wordObj.example || ''),
+    _categorySlug: String(wordObj._categorySlug || wordObj.categorySlug || activeCategorySlug || ''),
+  };
+}
+
+function loadPinnedWords() {
+  try {
+    const raw = localStorage.getItem(PINS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < parsed.length; i++) {
+      const item = normalizePinWord(parsed[i]);
+      if (item && !seen.has(item.word)) {
+        seen.add(item.word);
+        out.push(item);
+      }
+    }
+    return out;
+  } catch (_) {
+    return [];
+  }
+}
+
+let pinnedWordsList = loadPinnedWords();
+
+function savePinnedWords() {
+  try {
+    localStorage.setItem(PINS_STORAGE_KEY, JSON.stringify(pinnedWordsList));
+  } catch (_) {}
+}
+
+function syncPinnedUI() {
+  const count = pinnedWordsList.length;
+  const badge = document.getElementById('hub-pins-badge');
+  if (badge) badge.textContent = String(count);
+
+  const bar = document.getElementById('tvh-pins-bar');
+  if (bar) bar.classList.toggle('is-empty', count === 0);
+
+  const pinSet = new Set(pinnedWordsList.map((p) => p.word));
+  document.querySelectorAll('.grid-pin-btn').forEach((btn) => {
+    const w = String(btn.dataset.word || '').trim();
+    const isPinned = pinSet.has(w);
+    btn.classList.toggle('is-pinned', isPinned);
+    btn.setAttribute('aria-pressed', isPinned ? 'true' : 'false');
+    btn.textContent = isPinned ? '⭐' : '☆';
+    btn.title = isPinned ? 'นำออกจากตะกร้าคำครู' : 'ปักหมุดคำนี้ใส่ตะกร้าครู';
+  });
+}
+
+window.ThaiVocabPins = {
+  toggle(wordObj) {
+    const item = normalizePinWord(wordObj);
+    if (!item) return false;
+    const idx = pinnedWordsList.findIndex((p) => p.word === item.word);
+    let pinnedNow = false;
+    if (idx !== -1) {
+      pinnedWordsList.splice(idx, 1);
+      pinnedNow = false;
+    } else {
+      pinnedWordsList.push(item);
+      pinnedNow = true;
+    }
+    savePinnedWords();
+    syncPinnedUI();
+    return pinnedNow;
+  },
+
+  has(word) {
+    const clean = typeof word === 'string'
+      ? word.trim()
+      : String((word && word.word) || '').trim();
+    if (!clean) return false;
+    return pinnedWordsList.some((p) => p.word === clean);
+  },
+
+  list() {
+    return pinnedWordsList.map((p) => Object.assign({}, p));
+  },
+
+  clear() {
+    pinnedWordsList = [];
+    savePinnedWords();
+    syncPinnedUI();
+  },
+
+  count() {
+    return pinnedWordsList.length;
+  },
+
+  openWorksheet() {
+    const pinned = this.list();
+    if (!pinned.length) {
+      if (typeof showToast === 'function') {
+        showToast('ยังไม่มีคำที่ปักหมุด — กด ☆ บนการ์ดคำศัพท์เพื่อเลือกคำ', 'wrong');
+      }
+      return null;
+    }
+    if (!window.ThaiVocabSheet100 || typeof window.ThaiVocabSheet100.openPreviewWindow !== 'function') {
+      if (typeof showToast === 'function') {
+        showToast('ระบบใบงานกำลังโหลด กรุณารอสักครู่', 'wrong');
+      }
+      return null;
+    }
+    const sortedPool = window.ThaiVocabSheet100.sortWordsThai(pinned);
+    const win = window.ThaiVocabSheet100.openPreviewWindow({
+      pool: sortedPool,
+      setSize: Math.min(100, sortedPool.length),
+      setCount: Math.max(1, Math.ceil(sortedPool.length / 100)),
+      mixMode: 'sequential',
+      sortThai: true,
+      showSyllables: true,
+      highlightIrregular: true,
+      includeTeacherKey: true,
+      grade: 'all',
+      categoriesSummary: `คำที่ครูปักหมุด (${sortedPool.length} คำ)`,
+      title: 'ใบงานคำศัพท์ที่ครูปักหมุด',
+    });
+    if (!win && typeof showToast === 'function') {
+      showToast('เบราว์เซอร์บล็อกหน้าต่างป็อปอัป กรุณาอนุญาตป็อปอัป', 'wrong');
+    }
+    return win;
+  },
+
+  openDictation() {
+    const pinned = this.list();
+    if (!pinned.length) {
+      if (typeof showToast === 'function') {
+        showToast('ยังไม่มีคำที่ปักหมุด — กด ☆ บนการ์ดคำศัพท์เพื่อเลือกคำ', 'wrong');
+      }
+      return false;
+    }
+    if (!window.ThaiDictationTrainer || typeof window.ThaiDictationTrainer.open !== 'function') {
+      if (typeof showToast === 'function') {
+        showToast('ระบบเขียนตามคำบอกกำลังโหลด กรุณารอสักครู่', 'wrong');
+      }
+      return false;
+    }
+    window.ThaiDictationTrainer.open({ customWords: pinned });
+    return true;
+  },
+};
+
+syncPinnedUI();
 
 if (typeof window !== 'undefined') {
   window.addEventListener('spelling-decoder-loaded', () => {

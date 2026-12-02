@@ -41,6 +41,20 @@
     <span class="tvh-fs-icon tvh-fs-icon-lg" aria-hidden="true">Aa</span>
 </div>
 
+<!-- Teacher Pinned Word Basket Bar (accessible from Hub & Topic View) -->
+<div id="tvh-pins-bar" class="tvh-pins-bar" role="region" aria-label="ตะกร้าคำศัพท์ที่ครูปักหมุด">
+    <div class="tvh-pins-info">
+        <span class="tvh-pins-label">⭐ ตะกร้าคำครู:</span>
+        <span id="hub-pins-badge" class="tvh-pins-badge" aria-live="polite">0</span>
+        <span class="tvh-pins-unit">คำ</span>
+    </div>
+    <div class="tvh-pins-actions">
+        <button type="button" class="cbtn tvh-pins-btn" id="btn-open-pins-sheet" onclick="window.ThaiVocabPins && window.ThaiVocabPins.openWorksheet()" title="เปิดใบงาน A4 จากคำที่ปักหมุด">🖨️ ใบงาน A4 จากคำที่เลือก</button>
+        <button type="button" class="cbtn tvh-pins-btn" id="btn-open-pins-dictation" onclick="window.ThaiVocabPins && window.ThaiVocabPins.openDictation()" title="เปิดเขียนตามคำบอกจากคำที่ปักหมุด">🎙️ เขียนตามคำบอก</button>
+        <button type="button" class="cbtn tvh-pins-btn tvh-pins-clear-btn" id="btn-clear-pins" onclick="window.ThaiVocabPins && window.ThaiVocabPins.clear()" title="ล้างคำที่ปักหมุดทั้งหมด">🗑️ ล้าง</button>
+    </div>
+</div>
+
 <!-- HUB VIEW (Category select) -->
 <div id="hub-view">
     <button class="cbtn" style="align-self:flex-start;margin-bottom:8px" onclick="KAMPAI.goHome()">← กลับหน้าหลัก</button>

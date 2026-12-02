@@ -7654,3 +7654,205 @@ body.modal-open {
     flex: 1 1 0;
   }
 }
+
+/* ═══ TASK 5: TEACHER PINNED WORD BASKET & SYLLABLE/IRREGULAR FILTERS ═══ */
+#hub-view,
+#topic-view {
+  flex: 1 1 0%;
+  min-height: 0;
+  height: auto;
+}
+
+body.projector-mode #tvh-pins-bar {
+  display: none !important;
+}
+
+.tvh-pins-bar {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 190px 8px 16px;
+  background: rgba(15, 23, 42, 0.85);
+  border-bottom: 1px solid rgba(251, 191, 36, 0.28);
+  z-index: 30;
+}
+
+.tvh-pins-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.tvh-pins-label {
+  color: #fde68a;
+}
+
+.tvh-pins-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #fbbf24;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.tvh-pins-unit {
+  color: #e2e8f0;
+}
+
+.tvh-pins-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tvh-pins-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.tvh-pins-btn:hover {
+  background: #334155;
+  border-color: #fbbf24;
+}
+
+.tvh-pins-bar.is-empty .tvh-pins-clear-btn {
+  opacity: 0.72;
+}
+
+.grid-filter-syllable-group .grid-size-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.72);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.grid-filter-syllable-group .grid-size-btn:hover {
+  background: rgba(30, 41, 59, 0.95);
+  color: #ffffff;
+}
+
+.grid-filter-syllable-group .grid-size-btn.active {
+  background: #fbbf24;
+  border-color: #fde68a;
+  color: #0f172a;
+  font-weight: 800;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+}
+
+.grid-pin-btn {
+  position: absolute;
+  bottom: clamp(4px, 5cqmin, 8px);
+  right: clamp(4px, 5cqmin, 8px);
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  z-index: 3;
+  transition: transform 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.grid-pin-btn:hover {
+  background: rgba(30, 41, 59, 0.95);
+  border-color: #fbbf24;
+  transform: scale(1.06);
+}
+
+.grid-pin-btn.is-pinned {
+  background: #fbbf24;
+  color: #0f172a;
+  border-color: #fde68a;
+  box-shadow: 0 2px 8px rgba(251, 191, 36, 0.45);
+}
+
+.words-grid:is([data-grid-cols="8"], [data-grid-cols="9"], [data-grid-cols="10"]) .grid-pin-btn {
+  bottom: 2px;
+  right: 2px;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  font-size: 12px;
+}
+
+.hub-search-footer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hub-search-card .search-pin-btn {
+  position: static;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .tvh-pins-bar {
+    padding: 44px 10px 6px 10px;
+    gap: 6px;
+  }
+  .tvh-pins-actions {
+    width: 100%;
+  }
+  .tvh-pins-btn {
+    flex: 1 1 auto;
+    font-size: 12.5px;
+    padding: 8px 10px;
+  }
+  #topic-view.auto-grid-mode {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  #topic-view.auto-grid-mode #play-area {
+    flex: 1 0 auto;
+    overflow-y: visible;
+    overflow-x: hidden;
+  }
+}

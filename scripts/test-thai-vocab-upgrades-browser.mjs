@@ -248,11 +248,163 @@ try {
     assert.ok(cancelAfterClose > cancelBeforeClose, 'close() must call speechSynthesis.cancel()');
     assert.ok(stopAfterClose > stopBeforeClose, 'close() must call KAMPAI.sound.stopSpeak()');
 
+    // ─── Task 5: Topic View Syllable/Irregular-Spelling Filter & Teacher Pinned Word Basket ───
+    await page.evaluate(() => {
+      localStorage.removeItem('tvh_teacher_pins_v1');
+      if (window.ThaiVocabPins && typeof window.ThaiVocabPins.clear === 'function') {
+        window.ThaiVocabPins.clear();
+      }
+    });
+
+    // Open 'misspelled' category into Topic View
+    await page.click('.hub-card[data-slug="misspelled"]');
+    await page.waitForSelector('#topic-view', { state: 'visible' });
+    await page.waitForSelector('#btn-filter-syl-2', { state: 'visible' });
+    await page.waitForFunction(() => {
+      const expected = window.getGridDisplayWords ? window.getGridDisplayWords().length : 0;
+      return expected > 0 && document.querySelectorAll('#words-grid .grid-flip-card').length === expected;
+    });
+
+    const totalMisspelled = await page.evaluate(() => window.getGridDisplayWords().length);
+    assert.ok(totalMisspelled > 10, `Expected > 10 words in misspelled, got ${totalMisspelled}`);
+
+    // Verify Topic View overflow & touch targets >= 44x44 for filter pills and pins bar
+    const topicOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+    assert.equal(topicOverflow, false, `Topic View document horizontal overflow at ${vp.width}x${vp.height}`);
+
+    const smallTask5Btns = await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('#tvh-pins-bar button, .grid-filter-syllable-group button'));
+      return btns
+        .filter((b) => {
+          const cs = getComputedStyle(b);
+          if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+          const r = b.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && (r.width < 44 || r.height < 44);
+        })
+        .map((b) => ({ id: b.id, text: b.textContent.trim(), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height }));
+    });
+    assert.deepEqual(smallTask5Btns, [], `Task 5 buttons too small for touch targets at ${vp.width}x${vp.height}: ${JSON.stringify(smallTask5Btns)}`);
+
+    // Filter by 2 syllables
+    await page.click('#btn-filter-syl-2');
+    await page.waitForFunction(() => {
+      const expected = window.getGridDisplayWords().length;
+      return document.querySelectorAll('#words-grid .grid-flip-card').length === expected;
+    });
+    const syl2Check = await page.evaluate(() => {
+      const words = window.getGridDisplayWords();
+      const cards = document.querySelectorAll('#words-grid .grid-flip-card');
+      const nonTwo = words.filter((w) => window.ThaiVocabSheet100.countWordSyllables(w) !== 2).map((w) => w.word);
+      return { count: words.length, cardCount: cards.length, nonTwo };
+    });
+    assert.ok(syl2Check.count > 0 && syl2Check.count < totalMisspelled, `2-syllable filter should narrow words (got ${syl2Check.count}/${totalMisspelled})`);
+    assert.equal(syl2Check.cardCount, syl2Check.count);
+    assert.deepEqual(syl2Check.nonTwo, [], `Non-2-syllable words leaked through #btn-filter-syl-2: ${syl2Check.nonTwo.join(', ')}`);
+
+    // Restore all syllables via #btn-filter-syl-all
+    await page.click('#btn-filter-syl-all');
+    await page.waitForFunction((expected) => document.querySelectorAll('#words-grid .grid-flip-card').length === expected, totalMisspelled);
+
+    // Filter by irregular spelling only
+    await page.click('#btn-filter-irreg-only');
+    await page.waitForFunction(() => {
+      const expected = window.getGridDisplayWords().length;
+      return document.querySelectorAll('#words-grid .grid-flip-card').length === expected;
+    });
+    const irregCheck = await page.evaluate(() => {
+      const words = window.getGridDisplayWords();
+      const cards = document.querySelectorAll('#words-grid .grid-flip-card');
+      const regular = words.filter((w) => window.ThaiVocabSheet100.findIrregularConsonantSpans(w).size === 0).map((w) => w.word);
+      return { count: words.length, cardCount: cards.length, regular };
+    });
+    assert.ok(irregCheck.count > 0, 'Irregular-only filter must show at least 1 card in misspelled');
+    assert.equal(irregCheck.cardCount, irregCheck.count);
+    assert.deepEqual(irregCheck.regular, [], `Non-irregular words leaked through #btn-filter-irreg-only: ${irregCheck.regular.join(', ')}`);
+
+    // Toggle irregular-only off to see all words again
+    await page.click('#btn-filter-irreg-only');
+    await page.waitForFunction(
+      (expected) => document.querySelectorAll('#words-grid .grid-flip-card').length === expected && document.getElementById('words-grid')?.dataset?.spansReady === '1',
+      totalMisspelled
+    );
+
+    // Teacher Pinned Word Basket: clicking #btn-open-pins-sheet when 0 pinned must not crash or open popup
+    let unexpectedPopup = false;
+    const onUnexpectedPopup = () => { unexpectedPopup = true; };
+    ctx.on('page', onUnexpectedPopup);
+    await page.click('#btn-open-pins-sheet');
+    await page.waitForTimeout(150);
+    ctx.off('page', onUnexpectedPopup);
+    assert.equal(unexpectedPopup, false, 'Opening pinned sheet with 0 pinned words must not open popup');
+    assert.equal(await page.evaluate(() => window.ThaiVocabPins.count()), 0);
+
+    // Pin 3 distinct cards via .grid-pin-btn (must NOT flip cards)
+    const pinnedWordsExpected = [];
+    const cardsLocator = page.locator('#words-grid .grid-flip-card');
+    for (let i = 0; i < 3; i++) {
+      const card = cardsLocator.nth(i);
+      const wordText = await card.locator('.grid-word-text').textContent();
+      pinnedWordsExpected.push(wordText.trim());
+      await card.locator('.grid-pin-btn').click();
+      const isFlipped = await card.evaluate((el) => el.classList.contains('flipped'));
+      assert.equal(isFlipped, false, 'Clicking .grid-pin-btn must stopPropagation and not flip card');
+    }
+
+    assert.equal(await page.evaluate(() => window.ThaiVocabPins.count()), 3, 'ThaiVocabPins.count() must be 3');
+    const badgeTextBeforeReload = (await page.textContent('#hub-pins-badge')).trim();
+    assert.ok(badgeTextBeforeReload.includes('3'), `Expected #hub-pins-badge to show 3, got: ${badgeTextBeforeReload}`);
+
+    // Reload page and verify localStorage persistence (tvh_teacher_pins_v1)
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => !!window.ThaiVocabPins && !!window.ThaiVocabSheet100 && !!window.ThaiDictationTrainer);
+    assert.equal(await page.evaluate(() => window.ThaiVocabPins.count()), 3, 'Pinned words must persist across reload');
+    const storedRaw = await page.evaluate(() => window.localStorage.getItem('tvh_teacher_pins_v1'));
+    assert.ok(storedRaw && JSON.parse(storedRaw).length === 3, 'localStorage tvh_teacher_pins_v1 must store 3 pinned words');
+
+    const hubOverflowAfterReload = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+    assert.equal(hubOverflowAfterReload, false, `Hub View horizontal overflow with pins bar at ${vp.width}x${vp.height}`);
+
+    // Open pinned A4 sheet via #btn-open-pins-sheet
+    const [pinsPopup] = await Promise.all([
+      ctx.waitForEvent('page'),
+      page.click('#btn-open-pins-sheet'),
+    ]);
+    pinsPopup.on('pageerror', (err) => pageErrors.push(`pinsPopup(${vp.width}): ${err.message}`));
+    await pinsPopup.waitForFunction(
+      () => document.querySelectorAll('.student-sheet .vocab-cell[data-cell-key]').length === 3
+    );
+    const sheetWords = await pinsPopup.locator('.student-sheet .vocab-cell[data-cell-key] .cell-word').allTextContents();
+    const sortedExpected = [...pinnedWordsExpected].sort((a, b) => a.localeCompare(b, 'th'));
+    assert.deepEqual(
+      sheetWords.map((s) => s.trim()),
+      sortedExpected,
+      'Pinned A4 sheet must render exact 3 pinned words'
+    );
+    await pinsPopup.close();
+
+    // Open Smart Dictation from pinned words via #btn-open-pins-dictation
+    await page.click('#btn-open-pins-dictation');
+    await page.waitForSelector('#modal-dictation-trainer', { state: 'visible' });
+    await page.waitForSelector('#dt-session-view', { state: 'visible' });
+    const pinsDictState = await page.evaluate(() => window.ThaiDictationTrainer.getState());
+    assert.equal(pinsDictState.open, true);
+    assert.equal(pinsDictState.started, true);
+    assert.equal(pinsDictState.total, 3, 'Pinned dictation session must have total === 3');
+    assert.equal(pinsDictState.speaking, false, 'Pinned dictation must not autoplay');
+    await page.click('#dt-close-btn');
+    await page.waitForSelector('#modal-dictation-trainer', { state: 'hidden' });
+
+    // Clear pins via #btn-clear-pins
+    await page.click('#btn-clear-pins');
+    assert.equal(await page.evaluate(() => window.ThaiVocabPins.count()), 0, 'Clearing pins must reset count to 0');
+    const badgeAfterClear = (await page.textContent('#hub-pins-badge')).trim();
+    assert.ok(badgeAfterClear.includes('0'), `Expected #hub-pins-badge to show 0 after clear, got: ${badgeAfterClear}`);
+
     await ctx.close();
   }
 
   assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
-  console.log('✅ Smart Dictation Studio E2E tests passed on 1280x720 and 360x800!');
+  console.log('✅ Smart Dictation Studio + Task 5 Filter & Teacher Pinned Basket E2E tests passed on 1280x720 and 360x800!');
 } finally {
   await browser.close();
   server.close();

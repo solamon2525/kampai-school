@@ -187,11 +187,34 @@
     const answerLabel = document.getElementById('ws-answer-key-label');
     if (!typeEl || !panel100) return;
     const is100 = typeEl.value === 'vocab-sheet-100';
+    const isPinned = typeEl.value === 'pinned-words';
     panel100.style.display = is100 ? 'flex' : 'none';
     if (answerLabel) {
-      answerLabel.textContent = is100
+      answerLabel.textContent = (is100 || isPinned)
         ? 'แนบแผ่นคำอ่านและคำศัพท์สำหรับครู (หน้าถัดไป)'
         : 'แนบแผ่นเฉลยสำหรับครู (Answer Key)';
+    }
+  }
+
+  function syncPinnedWorksheetOption() {
+    const typeEl = document.getElementById('ws-type');
+    if (!typeEl) return;
+    const pinCount = (window.ThaiVocabPins && typeof window.ThaiVocabPins.count === 'function')
+      ? window.ThaiVocabPins.count()
+      : 0;
+    let opt = typeEl.querySelector('option[value="pinned-words"]');
+    if (pinCount > 0) {
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.value = 'pinned-words';
+        typeEl.appendChild(opt);
+      }
+      opt.textContent = `⭐ คำที่ครูปักหมุดไว้ (${pinCount} คำ)`;
+    } else if (opt) {
+      if (typeEl.value === 'pinned-words') {
+        typeEl.value = 'vocab-sheet-100';
+      }
+      opt.remove();
     }
   }
 
@@ -317,6 +340,7 @@
     modal.dataset.catTitle = activeCat ? activeCat.title : 'คลังคำศัพท์ภาษาไทย';
 
     render100CategoryList();
+    syncPinnedWorksheetOption();
     if (!activeCat) {
       document.getElementById('ws-type').value = 'vocab-sheet-100';
     } else if (activeCat.slug) {
@@ -339,6 +363,39 @@
     const type = document.getElementById('ws-type').value;
     const grade = document.getElementById('ws-grade').value;
     const includeAnswerKey = document.getElementById('ws-answer-key').checked;
+
+    if (type === 'pinned-words') {
+      const pinned = (window.ThaiVocabPins && typeof window.ThaiVocabPins.list === 'function')
+        ? window.ThaiVocabPins.list()
+        : [];
+      if (!pinned.length) {
+        alert('ยังไม่มีคำศัพท์ที่ครูปักหมุดไว้ครับ');
+        return;
+      }
+      if (!window.ThaiVocabSheet100) {
+        alert('ระบบสร้างชุดคำศัพท์กำลังโหลด กรุณาลองอีกครั้งครับ');
+        return;
+      }
+      closeModal();
+      const sortedPool = window.ThaiVocabSheet100.sortWordsThai(pinned);
+      const win = window.ThaiVocabSheet100.openPreviewWindow({
+        pool: sortedPool,
+        setSize: Math.min(100, sortedPool.length),
+        setCount: Math.max(1, Math.ceil(sortedPool.length / 100)),
+        mixMode: 'sequential',
+        sortThai: true,
+        showSyllables: true,
+        highlightIrregular: true,
+        includeTeacherKey: includeAnswerKey,
+        grade: 'all',
+        categoriesSummary: `คำที่ครูปักหมุด (${sortedPool.length} คำ)`,
+        title: 'ใบงานคำศัพท์ที่ครูปักหมุด',
+      });
+      if (!win) {
+        alert('เบราว์เซอร์บล็อกหน้าต่างป็อปอัป กรุณาอนุญาตป็อปอัปเพื่อให้ระบบเปิดหน้าพรีวิวพิมพ์/PDF ได้ครับ');
+      }
+      return;
+    }
 
     if (type === 'vocab-sheet-100') {
       if (!window.ThaiVocabSheet100) {
