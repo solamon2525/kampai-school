@@ -290,6 +290,29 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.8.52',
+        date: '2 ธ.ค. 2569',
+        title: 'Thai Vocab Hub: คัดกรองและขยายคลังคำศัพท์ 7,060 คำ (แยกหมวดชัด 0 คำซ้ำ) + เขียนตามคำบอกอัจฉริยะ, ตัวกรองพยางค์ & ตะกร้าคำศัพท์ครู',
+        description:
+            'ยกระดับสื่อการสอนคลังคำศัพท์ภาษาไทย ป.4–ป.6 (/games/thai/thai-vocab-hub) ทั้งด้านคุณภาพข้อมูลคำศัพท์และเครื่องมือห้องเรียน: ล้างคำหลุดหมวดและคำอ่านผิด/placeholder ใน 6 หมวด ขยาย 9 หมวดหลักด้วยคำศัพท์สั้นกระชับใช้งานจริงตามหลักราชบัณฑิตยสภา (รวม 7,060 คำอนุมัติ, 0 คำซ้ำใน 14 หมวดหลัก) พร้อมเพิ่มโหมดเขียนตามคำบอกอัจฉริยะ (Smart Dictation), ตัวกรองจำนวนพยางค์/คำไม่ตรงมาตราในหน้ารายการ และตะกร้าปักหมุดคำศัพท์ครูที่เชื่อมตรงสู่ใบงาน A4 และเขียนตามคำบอก',
+        type: 'feature',
+        author: 'ครูณัฐพงศ์ สิงห์ชมภู',
+        tags: [
+            'Thai Vocab Hub',
+            'Vocab Curation',
+            'Smart Dictation',
+            'Syllable Filter',
+            'Teacher Pin Basket',
+        ],
+        badge: 'bg-primary',
+        items: [
+            'Strict Vocab Quality Gate & Cleanup: เพิ่ม scripts/audit-thai-vocab-strict.mjs และล้างคำหลุดหมวด/วลียาว/คำอ่านผิดใน royal, leading, blends, difficult, loanwords, p5-focus, idioms พร้อมคงภาพ pilot ราชาศัพท์ 25 คำ และภาพสำนวน 10 เรื่องครบถ้วน',
+            'Core Category Expansion & Deduplication: ขยาย 9 หมวดหลัก (misspelled, homophones, classifiers, spelling, synonyms, antonyms, livedead, reduplication, vowel-morph) รวม 7,060 คำ สมดุล ป.4–ป.6 และแยกคำซ้ำข้าม 14 หมวดหลักเหลือ 0 รายการ',
+            'Smart Dictation Studio (dictation-trainer.js): โหมดเขียนตามคำบอกอัจฉริยะ รองรับทั้งพิมพ์ตอบบนจอและฉายจอเขียนลงสมุด ปรับความเร็วเสียงพูด 0.75×/0.9×/1.0× มีคำใบ้พยางค์ ตรวจคำพร้อมเน้นสีตัวสะกดไม่ตรงมาตรา และเก็บคำผิดเข้าแถบทบทวนอัตโนมัติ',
+            'Topic View Syllable/Irregular Filters & Teacher Pin Basket: กรองคำตามจำนวนพยางค์ (1 / 2 / 3+ พยางค์) หรือเฉพาะคำไม่ตรงมาตรา และปักหมุดคำศัพท์ข้ามหมวด (localStorage) เพื่อสั่งสร้างใบงาน A4 หรือเปิดเขียนตามคำบอกจากชุดคำที่เลือกได้ทันที',
+        ],
+    },
+    {
         version: 'v2.8.51',
         date: '2 ธ.ค. 2569',
         title: 'Thai Vocab Hub (ใบงาน 100 คำ A4): เรียงลำดับ ก–ฮ อัตโนมัติ, นับพยางค์เปิด/ปิดรายคำได้ & เน้นสีเฉพาะตัวสะกดไม่ตรงมาตรา',
