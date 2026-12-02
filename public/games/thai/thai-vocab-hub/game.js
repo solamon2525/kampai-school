@@ -157,17 +157,50 @@ function applyMissedFromSdk(sdk) {
   updateGridFilterPickerUI();
 }
 
+function loadLocalDictationMissed() {
+  try {
+    const raw = localStorage.getItem('tvh_dictation_missed');
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((item) => (typeof item === 'string' ? { word: item.trim() } : item))
+      .filter((item) => item && typeof item.word === 'string' && item.word.trim());
+  } catch (_) {
+    return [];
+  }
+}
+
+function getCombinedMissedWords() {
+  const seen = new Set();
+  const out = [];
+  const append = (list) => {
+    if (!Array.isArray(list)) return;
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      const w = m && typeof m.word === 'string' ? m.word.trim() : '';
+      if (!w || seen.has(w)) continue;
+      seen.add(w);
+      out.push(m);
+    }
+  };
+  append(serverMissedWords);
+  append(loadLocalDictationMissed());
+  return out;
+}
+
 function renderMissedBanner() {
   const el = document.getElementById('missed-banner');
   if (!el) return;
-  if (!serverMissedWords.length) {
+  const combined = getCombinedMissedWords();
+  if (!combined.length) {
     el.style.display = 'none';
     return;
   }
-  const top = serverMissedWords.slice(0, 5);
-  const more = serverMissedWords.length - top.length;
+  const top = combined.slice(0, 5);
+  const more = combined.length - top.length;
   const sample = top.map((m) => m.word).join(', ');
-  el.textContent = `📝 คำที่เคยพลาด (${serverMissedWords.length}): ${sample}${more > 0 ? ` +${more}` : ''} — แตะเพื่อฝึก`;
+  el.textContent = `📝 คำที่เคยพลาด (${combined.length}): ${sample}${more > 0 ? ` +${more}` : ''} — แตะเพื่อฝึก`;
   el.style.display = 'block';
 }
 
@@ -183,8 +216,9 @@ function mountMissedBannerClick() {
 }
 
 function startPracticeMissedFromHub() {
-  if (!serverMissedWords.length) return;
-  const missedSet = new Set(serverMissedWords.map((m) => m.word));
+  const combined = getCombinedMissedWords();
+  if (!combined.length) return;
+  const missedSet = new Set(combined.map((m) => m.word));
   const cat = CATEGORIES.find((c) => (ALL_WORDS[c.slug] || []).some((w) => missedSet.has(w.word)));
   if (!cat) return;
   practiceMissedOnEnter = true;
@@ -192,8 +226,9 @@ function startPracticeMissedFromHub() {
 }
 
 function getMissedWordsInCategory() {
-  if (!serverMissedWords.length) return [];
-  const missedSet = new Set(serverMissedWords.map((m) => m.word));
+  const combined = getCombinedMissedWords();
+  if (!combined.length) return [];
+  const missedSet = new Set(combined.map((m) => m.word));
   return fullCategoryWords.filter((w) => missedSet.has(w.word));
 }
 
@@ -473,6 +508,7 @@ function safeInitHubGrid() {
   initHubData();
   setupHubSearchInput();
   mountFontSizeSlider();
+  renderMissedBanner();
   if (typeof syncPinnedUI === 'function') syncPinnedUI();
   requestAnimationFrame(initHubGrid);
 }
@@ -983,7 +1019,7 @@ function updateGridFilterPickerUI() {
     reshuffleBtn.style.display = gridViewMode === 'sample' ? 'inline-flex' : 'none';
   }
   document.querySelectorAll('.grid-view-btn[data-view="missed"]').forEach((btn) => {
-    btn.style.display = serverMissedWords.length ? '' : 'none';
+    btn.style.display = getCombinedMissedWords().length ? '' : 'none';
   });
   const sbCount = fullCategoryWords.filter((w) => w.images && w.images.length > 0).length;
   document.querySelectorAll('.grid-view-btn[data-view="storyboard"]').forEach((btn) => {
@@ -3527,6 +3563,8 @@ patchKampaiExit();
 document.addEventListener('keydown', (e) => {
   const sbModal = document.getElementById('idiom-storyboard-modal');
   if (sbModal && sbModal.style.display !== 'none') return;
+  const dtModal = document.getElementById('modal-dictation-trainer');
+  if (dtModal && dtModal.style.display !== 'none') return;
   const topicView = document.getElementById('topic-view');
   if (!topicView || topicView.style.display === 'none') return;
 
@@ -3658,7 +3696,7 @@ function loadPinnedWords() {
   }
 }
 
-let pinnedWordsList = loadPinnedWords();
+var pinnedWordsList = loadPinnedWords();
 
 function savePinnedWords() {
   try {
@@ -3773,6 +3811,7 @@ window.ThaiVocabPins = {
       }
       return false;
     }
+    if (typeof stopAutoplay === 'function') stopAutoplay();
     window.ThaiDictationTrainer.open({ customWords: pinned });
     return true;
   },

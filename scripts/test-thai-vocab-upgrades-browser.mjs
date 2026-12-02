@@ -159,6 +159,10 @@ try {
     assert.equal(afterWrong.wrongCount, 1, 'Expected wrongCount === 1');
     assert.equal(afterWrong.missedWords.length, 1, 'Expected missedWords.length === 1');
     assert.ok((await page.locator('#dt-diff-row .diff-char-extra').count()) >= 1, 'Extra trailing typed characters must appear in diff row');
+    const missedBannerText = await page.locator('#missed-banner').textContent();
+    const missedBannerDisplay = await page.locator('#missed-banner').evaluate((el) => getComputedStyle(el).display);
+    assert.notEqual(missedBannerDisplay, 'none', '#missed-banner must become visible after Smart Dictation wrong answer');
+    assert.ok(missedBannerText && missedBannerText.includes(secondState.currentWord.word), `#missed-banner must include missed word "${secondState.currentWord.word}", got: ${missedBannerText}`);
 
     // Verify submitTyped after revealAnswer() is ignored
     await page.click('#dt-btn-next');
