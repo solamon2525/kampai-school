@@ -602,16 +602,21 @@ body::before{content:'';position:fixed;inset:0;
 .badge-score-blue{color:#60a5fa}
 .math-story-txt{font-size:clamp(14px,2.2vh,20px);color:#fff;font-weight:700;line-height:1.35;text-align:center;max-width:680px}
 
-/* Math Question & Topic Bingo 5x5 Grid Board — Full-Bleed Cell Visuals & PC Edge-to-Edge Square Grid */
-.math-shell.grid-mode{width:min(960px,96vw);margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 0 8px}
+/* Math Question & Topic Bingo Grid Board — Dynamic 3x3/4x4/5x5 & 4-Level Live Zoom */
+.math-shell.grid-mode{width:100%;max-width:none;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 0 8px}
 .math-grid-toolbar{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%}
 .math-grid-row{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
-.math-shell.grid-mode .math-grid-row:first-child .math-chip{min-height:38px;padding:6px 14px;font-size:15px}
-.math-grid-row-sub .math-chip{min-height:32px;padding:3px 11px;font-size:13.5px;border-radius:10px}
+.math-shell.grid-mode .math-grid-row:first-child .math-chip{min-height:36px;padding:5px 13px;font-size:14.5px}
+.math-grid-row-sub .math-chip,.math-grid-row-layout .math-chip{min-height:32px;padding:3px 10px;font-size:13px;border-radius:10px}
 .math-grid-row-sub .math-chip.math-op{min-width:34px;min-height:32px;padding:2px 8px;font-size:18px;border-radius:10px}
-.math-settings-group{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.math-settings-group{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.math-settings-label{font-size:12.5px;font-weight:800;color:rgba(255,224,130,.92);margin-right:2px;white-space:nowrap}
 
-.math-grid-container{width:min(780px,96vw);max-width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 auto}
+.math-grid-container{width:100%;max-width:none;display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 auto;transition:width .16s ease}
+.math-grid-container[data-grid-zoom="full"]{width:100%}
+.math-grid-container[data-grid-zoom="large"]{width:min(720px,90vw)}
+.math-grid-container[data-grid-zoom="medium"]{width:min(560px,80vw)}
+.math-grid-container[data-grid-zoom="fit"]{width:var(--grid-fit-width,min(460px,70vw))}
 .math-grid-sticky-top{position:sticky;top:0;z-index:25;width:100%;display:flex;flex-direction:column;gap:6px;padding:6px 10px;border-radius:14px;background:rgba(13,71,161,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .math-grid-meta{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:clamp(13px,1.8vh,16px);color:#fff;font-weight:700;min-height:34px;flex-wrap:wrap}
 .math-grid-actions{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -633,7 +638,7 @@ body::before{content:'';position:fixed;inset:0;
 .math-pic-answer-en{font-size:clamp(16px,2.3vh,22px);font-weight:900;color:#fff;line-height:1.15}
 .math-pic-answer-sub{font-size:clamp(12px,1.65vh,15px);font-weight:700;color:#FFE082;line-height:1.2}
 .math-cell-pic-label{position:absolute;bottom:6px;left:6px;right:6px;background:rgba(15,23,42,.88);color:#FFE082;font-size:clamp(11px,1.25vw,19px);font-weight:800;padding:3px 6px;border-radius:8px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.math-grid-board{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.math-grid-board{width:100%;display:grid;grid-template-columns:repeat(var(--grid-cols,5),minmax(0,1fr));gap:8px}
 .math-cell{aspect-ratio:1/1;min-height:0;border-radius:14px;border:2.5px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:border-color .14s ease,box-shadow .14s ease,background .14s ease,transform .12s ease;padding:4px;position:relative;user-select:none;overflow:hidden}
 .math-cell:hover,.math-cell:focus-visible{border-color:#FFD54F;box-shadow:0 0 0 3px rgba(255,213,79,.55),0 8px 20px rgba(0,0,0,.28);outline:none}
 .math-cell.has-visual{padding:0;background:#fffdf5;border-color:rgba(255,255,255,.46)}
@@ -658,16 +663,31 @@ body::before{content:'';position:fixed;inset:0;
 .math-cell.solved .math-cell-ans{font-size:clamp(14px,2.2vw,36px);font-weight:900;line-height:1.12;margin-top:4px;text-align:center;word-break:break-word}
 .math-cell.solved .math-cell-eq{font-size:clamp(10px,1.25vw,20px);opacity:.92;font-weight:700;margin-top:4px;text-align:center;line-height:1.2}
 .math-cell.active-focus{box-shadow:0 0 0 4px #FFD54F,0 8px 20px rgba(0,0,0,.32)}
+.math-grid-container[data-grid-zoom="fit"] .math-grid-board{gap:6px}
+.math-grid-container[data-grid-zoom="fit"] .math-cell{border-radius:10px;border-width:2px}
+.math-grid-container[data-grid-zoom="fit"] .math-cell.has-visual .math-cell-num,.math-grid-container[data-grid-zoom="fit"] .math-cell.has-clue .math-cell-num{top:3px;left:4px;padding:1px 5px;font-size:clamp(9px,0.9vw,12px)}
+.math-grid-container[data-grid-zoom="fit"] .math-cell.solved{padding:14px 3px 3px}
+.math-grid-container[data-grid-zoom="fit"] .math-cell.solved .math-cell-ans{font-size:clamp(11px,1.35vw,20px)}
+.math-grid-container[data-grid-zoom="fit"] .math-cell.solved .math-cell-eq{font-size:clamp(9px,0.95vw,13px);margin-top:2px}
+.math-grid-container[data-grid-zoom="fit"] .math-cell-pic-label{font-size:clamp(9px,0.95vw,13px);padding:1px 4px;bottom:3px;left:3px;right:3px}
 @media (min-width:960px){
   #play.grid-scroll-mode{padding:8px 12px 24px}
-  .math-shell.grid-mode{width:100%;max-width:none;margin:0;padding:0 0 12px;gap:8px}
-  .math-grid-container{width:100%;max-width:none;margin:0;gap:10px}
-  .math-grid-board{width:100%;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,0.8vw,14px)}
+  .math-shell.grid-mode{width:100%;max-width:none;margin:0;padding:0 0 12px;gap:7px}
+  .math-grid-container{margin:0 auto;gap:9px}
+  .math-grid-container[data-grid-zoom="full"]{width:100%;max-width:none}
+  .math-grid-container[data-grid-zoom="large"]{width:min(1520px,80vw)}
+  .math-grid-container[data-grid-zoom="medium"]{width:min(1140px,60vw)}
+  .math-grid-container[data-grid-zoom="fit"]{width:var(--grid-fit-width,min(760px,46vw))}
+  .math-grid-board{width:100%;grid-template-columns:repeat(var(--grid-cols,5),minmax(0,1fr));gap:clamp(8px,0.8vw,14px)}
   .math-cell{border-radius:16px;border-width:3px}
   .math-pic-gate-preview{width:60px;height:60px}
 }
 @media (max-width:767px){
-  .math-grid-container{width:min(540px,96vw);gap:5px}
+  .math-grid-container[data-grid-zoom="full"]{width:96vw}
+  .math-grid-container[data-grid-zoom="large"]{width:89vw}
+  .math-grid-container[data-grid-zoom="medium"]{width:80vw}
+  .math-grid-container[data-grid-zoom="fit"]{width:var(--grid-fit-width,68vw)}
+  .math-grid-container{gap:5px}
   .math-grid-sticky-top{padding:4px 7px;gap:4px;border-radius:11px}
   .math-pic-gate-bar{padding:5px 8px;gap:6px}
   .math-pic-gate-preview{width:40px;height:40px;border-radius:8px}
@@ -2146,11 +2166,46 @@ let gridTeamTurn = 'red';  // 'red' | 'blue'
 let gridRedCells = new Set(), gridBlueCells = new Set();
 let gridWinningCells = new Set();
 let mathProblemType = 'equation'; // 'equation' | 'story' | 'mixed'
-const gridBingoLines = [
-  [0,1,2,3,4], [5,6,7,8,9], [10,11,12,13,14], [15,16,17,18,19], [20,21,22,23,24],
-  [0,5,10,15,20], [1,6,11,16,21], [2,7,12,17,22], [3,8,13,18,23], [4,9,14,19,24],
-  [0,6,12,18,24], [4,8,12,16,20]
-];
+let gridBoardSize = (function(){
+  try{
+    const n = Number(localStorage.getItem('kvh_bingo_board_size'));
+    return [3, 4, 5].includes(n) ? n : 5;
+  }catch(_){ return 5; }
+})();
+let gridZoomMode = (function(){
+  try{
+    const z = localStorage.getItem('kvh_bingo_zoom_mode');
+    return ['fit', 'medium', 'large', 'full'].includes(z) ? z : 'full';
+  }catch(_){ return 'full'; }
+})();
+function getBingoLines(size){
+  const n = [3, 4, 5].includes(Number(size)) ? Number(size) : 5;
+  const lines = [];
+  for(let r = 0; r < n; r++){
+    const row = [];
+    for(let c = 0; c < n; c++) row.push(r * n + c);
+    lines.push(row);
+  }
+  for(let c = 0; c < n; c++){
+    const col = [];
+    for(let r = 0; r < n; r++) col.push(r * n + c);
+    lines.push(col);
+  }
+  const diag1 = [], diag2 = [];
+  for(let i = 0; i < n; i++){
+    diag1.push(i * n + i);
+    diag2.push(i * n + (n - 1 - i));
+  }
+  lines.push(diag1, diag2);
+  return lines;
+}
+function syncBingoModeButtonLabels(){
+  const dim = gridBoardSize + '×' + gridBoardSize;
+  if(modeBtns && modeBtns.bingo){
+    modeBtns.bingo.textContent = '🎲 บิงโก ' + dim;
+  }
+}
+syncBingoModeButtonLabels();
 
 // Flash Enhancements state
 let flashHistory = []; // ดัชนีที่กดปุ่ม Next / Know ไปแล้ว เพื่อให้ย้อนดูได้
@@ -2510,6 +2565,7 @@ function showHub(){
   clearInterval(wsTimer); wsTimer = null;
   clearTimeout(lbTimer); lbTimer = null;
   if(window.speechSynthesis) cancelSpeech();
+  mathSpeakCancel();
   currentSlug='';
   hubView.style.display='';
   topicView.classList.remove('show');
@@ -2755,6 +2811,7 @@ function setMode(m){
   clearInterval(tfTimer); tfTimer=null;
   clearInterval(wsTimer); wsTimer=null;
   if(window.speechSynthesis) cancelSpeech();
+  mathSpeakCancel();
   Object.keys(modeBtns).forEach(k=>modeBtns[k] && modeBtns[k].classList.toggle('on',k===m));
   quizCtrl.classList.remove('show');
   winEl.classList.remove('show');
@@ -3236,7 +3293,29 @@ function startBingoGrid(){
   initMysteryGrid();
   renderMathGrid();
 }
+function syncBingoFitSize(){
+  if(!playEl || !playEl.classList.contains('grid-scroll-mode')) return;
+  const container = playEl.querySelector('.math-grid-container');
+  if(!container) return;
+  const toolbar = playEl.querySelector('.math-grid-toolbar');
+  const sticky = playEl.querySelector('.math-grid-sticky-top');
+  const gateBar = document.getElementById('math-pic-gate-bar');
+  const style = getComputedStyle(playEl);
+  const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+  const padY = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+  const availW = Math.max(200, playEl.clientWidth - padX);
+  const toolbarH = toolbar ? toolbar.offsetHeight : 0;
+  const stickyTotalH = sticky ? sticky.offsetHeight : 0;
+  const gateH = gateBar ? gateBar.offsetHeight + 6 : 0;
+  const stickyBaseH = Math.max(42, stickyTotalH - gateH);
+  const availH = Math.max(170, playEl.clientHeight - padY - toolbarH - stickyBaseH - 22);
+  const isDesktop = isDesktopGridViewport();
+  const maxRatio = isDesktop ? 0.50 : 0.70;
+  const fitPx = Math.max(170, Math.floor(Math.min(availH, availW * maxRatio)));
+  container.style.setProperty('--grid-fit-width', fitPx + 'px');
+}
 function initMysteryGrid(){
+  mathSpeakCancel();
   mathGridCells = [];
   mathGridActiveIndex = null;
   gridRedCells.clear();
@@ -3244,12 +3323,14 @@ function initMysteryGrid(){
   gridWinningCells.clear();
   gridTeamTurn = 'red';
   if(playEl) playEl.scrollTop = 0;
+  syncBingoModeButtonLabels();
 
+  const totalCells = gridBoardSize * gridBoardSize;
   const isNumbers = currentSlug === 'numbers';
-  const picPool = isNumbers ? pickMathGridPictureItems(25) : [];
-  const vocabPool = isNumbers ? [] : pickTopicBingoItems(currentSlug, 25);
+  const picPool = isNumbers ? pickMathGridPictureItems(totalCells) : [];
+  const vocabPool = isNumbers ? [] : pickTopicBingoItems(currentSlug, totalCells);
 
-  for(let i = 0; i < 25; i++){
+  for(let i = 0; i < totalCells; i++){
     if(isNumbers){
       mathGridCells.push({
         id: i + 1,
@@ -3275,7 +3356,8 @@ function initMysteryGrid(){
   }
 }
 function checkBingoWinner(){
-  for(const line of gridBingoLines){
+  const lines = getBingoLines(gridBoardSize);
+  for(const line of lines){
     if(line.every(idx => gridRedCells.has(idx))){
       line.forEach(idx => gridWinningCells.add(idx));
       return 'red';
@@ -3289,16 +3371,32 @@ function checkBingoWinner(){
 }
 function renderMathGridSettingsHtml(){
   const isNumbers = currentSlug === 'numbers';
+  const dim = gridBoardSize + '×' + gridBoardSize;
   return '<div class="math-grid-toolbar">'
     + '<div class="math-grid-row">'
     + (isNumbers ? '<div class="math-settings-group" aria-label="รูปแบบคำตอบ">'
     + '<button type="button" class="math-chip' + (mathFormat==='reveal'?' on':'') + '" data-math-format="reveal">คิดแล้วเฉลย</button>'
     + '<button type="button" class="math-chip' + (mathFormat==='choice'?' on':'') + '" data-math-format="choice">เลือกตอบ</button>'
-    + '<button type="button" class="math-chip' + (mathFormat==='grid'?' on':'') + '" data-math-format="grid">กระดาน 5×5</button>'
+    + '<button type="button" class="math-chip' + (mathFormat==='grid'?' on':'') + '" data-math-format="grid">กระดาน ' + dim + '</button>'
     + '</div>' : '')
     + '<div class="math-settings-group" aria-label="โหมดการเล่น">'
     + '<button type="button" class="math-chip' + (gridPlayMode==='solo'?' on':'') + '" data-grid-mode="solo">👤 เล่นเดี่ยว</button>'
     + '<button type="button" class="math-chip' + (gridPlayMode==='battle'?' on':'') + '" data-grid-mode="battle">👥 แข่ง 2 ทีม (บิงโก)</button>'
+    + '</div>'
+    + '</div>'
+    + '<div class="math-grid-row math-grid-row-layout">'
+    + '<div class="math-settings-group" role="group" aria-label="จำนวนช่องตาราง">'
+    + '<span class="math-settings-label">ตาราง:</span>'
+    + '<button type="button" class="math-chip' + (gridBoardSize===3?' on':'') + '" data-grid-board-size="3" aria-pressed="' + (gridBoardSize===3) + '">3×3</button>'
+    + '<button type="button" class="math-chip' + (gridBoardSize===4?' on':'') + '" data-grid-board-size="4" aria-pressed="' + (gridBoardSize===4) + '">4×4</button>'
+    + '<button type="button" class="math-chip' + (gridBoardSize===5?' on':'') + '" data-grid-board-size="5" aria-pressed="' + (gridBoardSize===5) + '">5×5</button>'
+    + '</div>'
+    + '<div class="math-settings-group" role="group" aria-label="ขนาดแสดงภาพ">'
+    + '<span class="math-settings-label">ขนาดภาพ:</span>'
+    + '<button type="button" class="math-chip' + (gridZoomMode==='fit'?' on':'') + '" data-grid-zoom="fit" aria-pressed="' + (gridZoomMode==='fit') + '" title="ย่อพอดีความสูงจอ เห็นครบทุกแถวไม่ต้องเลื่อน">📐 พอดีจอ</button>'
+    + '<button type="button" class="math-chip' + (gridZoomMode==='medium'?' on':'') + '" data-grid-zoom="medium" aria-pressed="' + (gridZoomMode==='medium') + '">กลาง</button>'
+    + '<button type="button" class="math-chip' + (gridZoomMode==='large'?' on':'') + '" data-grid-zoom="large" aria-pressed="' + (gridZoomMode==='large') + '">ใหญ่</button>'
+    + '<button type="button" class="math-chip' + (gridZoomMode==='full'?' on':'') + '" data-grid-zoom="full" aria-pressed="' + (gridZoomMode==='full') + '" title="ขยายกว้างเต็มขอบจอ รูปใหญ่สุด">🖥️ เต็มขอบจอ</button>'
     + '</div>'
     + '</div>'
     + '<div class="math-grid-row math-grid-row-sub">'
@@ -3338,6 +3436,23 @@ function bindMathSettingsEvents(){
   });
   document.querySelectorAll('[data-grid-mode]').forEach(btn=>btn.onclick=()=>{
     gridPlayMode = btn.dataset.gridMode;
+    renderMathGrid();
+  });
+  document.querySelectorAll('[data-grid-board-size]').forEach(btn=>btn.onclick=()=>{
+    const nextSize = Number(btn.dataset.gridBoardSize);
+    if(![3, 4, 5].includes(nextSize) || nextSize === gridBoardSize) return;
+    gridBoardSize = nextSize;
+    try{ localStorage.setItem('kvh_bingo_board_size', String(gridBoardSize)); }catch(_){}
+    syncBingoModeButtonLabels();
+    initMysteryGrid();
+    renderMathGrid();
+  });
+  document.querySelectorAll('[data-grid-zoom]').forEach(btn=>btn.onclick=()=>{
+    const nextZoom = btn.dataset.gridZoom;
+    if(!['fit', 'medium', 'large', 'full'].includes(nextZoom) || nextZoom === gridZoomMode) return;
+    gridZoomMode = nextZoom;
+    try{ localStorage.setItem('kvh_bingo_zoom_mode', gridZoomMode); }catch(_){}
+    if(nextZoom === 'fit' && playEl) playEl.scrollTop = 0;
     renderMathGrid();
   });
   document.querySelectorAll('[data-problem-type]').forEach(btn=>btn.onclick=()=>{
@@ -3461,13 +3576,16 @@ function renderMathGrid(){
       + '</div>';
   }
 
+  const totalCells = mathGridCells.length || (gridBoardSize * gridBoardSize);
+  const dim = gridBoardSize + '×' + gridBoardSize;
+
   playEl.innerHTML = '<div class="math-shell grid-mode">'
     + renderMathGridSettingsHtml()
-    + '<div class="math-grid-container">'
+    + '<div class="math-grid-container" data-grid-zoom="' + gridZoomMode + '" data-grid-cols="' + gridBoardSize + '">'
     + '<div class="math-grid-sticky-top">'
     + statusBarHtml
     + '<div class="math-grid-meta">'
-    + '<span>' + (gridPlayMode === 'battle' ? '🏆 บิงโก 5 แถว' : 'เฉลยแล้ว <b>' + openedCount + '/25</b> ช่อง') + '</span>'
+    + '<span>' + (gridPlayMode === 'battle' ? '🏆 บิงโกเรียง ' + gridBoardSize + ' ช่อง' : 'เฉลยแล้ว <b>' + openedCount + '/' + totalCells + '</b> ช่อง') + '</span>'
     + '<div class="math-grid-actions">'
     + replayBtnHtml
     + (gridPlayMode === 'battle' && activeCell && activeCell.status === 'solved' ? '<button type="button" class="math-secondary" id="math-grid-switch-team" style="font-size:11px;padding:3px 8px">🔄 สลับแต้มให้อีกทีม</button>' : '')
@@ -3476,16 +3594,17 @@ function renderMathGrid(){
     + '</div>'
     + picGateBarHtml
     + '</div>'
-    + '<div class="math-grid-board">'
+    + '<div class="math-grid-board" style="--grid-cols:' + gridBoardSize + '">'
     + cellsHtml
     + '</div>'
     + '</div>'
     + '</div>';
 
-  if(prevScrollTop > 0) playEl.scrollTop = prevScrollTop;
+  syncBingoFitSize();
+  if(prevScrollTop > 0 && gridZoomMode !== 'fit') playEl.scrollTop = prevScrollTop;
 
-  const modeTitle = isNumbers ? 'Math Grid' : 'Bingo 5×5';
-  setScore(modeTitle + ' · ' + (gridPlayMode==='battle' ? '🔴 ' + gridRedCells.size + ' : 🔵 ' + gridBlueCells.size : openedCount + '/25 ช่อง'));
+  const modeTitle = (isNumbers ? 'Math Grid ' : 'Bingo ') + dim;
+  setScore(modeTitle + ' · ' + (gridPlayMode==='battle' ? '🔴 ' + gridRedCells.size + ' : 🔵 ' + gridBlueCells.size : openedCount + '/' + totalCells + ' ช่อง'));
   bindMathSettingsEvents();
 
   document.querySelectorAll('[data-grid-cell]').forEach(btn => {
@@ -3624,7 +3743,7 @@ function solveMathGridCell(idx){
       try{ KAMPAI.sound.gameOver(); }catch(_){}
       renderMathGrid();
       setTimeout(() => {
-        showWin('🏆', 'BINGO! ทีม' + (winner === 'red' ? 'สีแดง' : 'สีน้ำเงิน') + ' ชนะ!', 'เรียงต่อกันครบ 5 ช่อง ยอดเยี่ยมมาก!', '⭐⭐⭐');
+        showWin('🏆', 'BINGO! ทีม' + (winner === 'red' ? 'สีแดง' : 'สีน้ำเงิน') + ' ชนะ!', 'เรียงต่อกันครบ ' + gridBoardSize + ' ช่อง ยอดเยี่ยมมาก!', '⭐⭐⭐');
       }, 1000);
       return;
     }
@@ -3632,8 +3751,10 @@ function solveMathGridCell(idx){
 
   const allSolved = mathGridCells.every(c => c.status === 'solved');
   if(allSolved){
+    const totalCells = mathGridCells.length;
+    const dim = gridBoardSize + '×' + gridBoardSize;
     setTimeout(() => {
-      showWin('🎉', 'พิชิตกระดานคำถาม 5×5 ครบทุกช่อง!', 'ตอบครบทั้ง <b>25</b> ข้อ ยอดเยี่ยมมาก!', '⭐⭐⭐');
+      showWin('🎉', 'พิชิตกระดานคำถาม ' + dim + ' ครบทุกช่อง!', 'ตอบครบทั้ง <b>' + totalCells + '</b> ข้อ ยอดเยี่ยมมาก!', '⭐⭐⭐');
     }, 1200);
   }
 }
@@ -3676,7 +3797,7 @@ function renderMathQuestion(){
     + '<div class="math-settings" aria-label="รูปแบบคำตอบ">'
     + '<button type="button" class="math-chip' + (mathFormat==='reveal'?' on':'') + '" data-math-format="reveal">คิดแล้วเฉลย</button>'
     + '<button type="button" class="math-chip' + (mathFormat==='choice'?' on':'') + '" data-math-format="choice">เลือกตอบ</button>'
-    + '<button type="button" class="math-chip' + (mathFormat==='grid'?' on':'') + '" data-math-format="grid">กระดาน 5×5</button>'
+    + '<button type="button" class="math-chip' + (mathFormat==='grid'?' on':'') + '" data-math-format="grid">กระดาน ' + gridBoardSize + '×' + gridBoardSize + '</button>'
     + '</div>'
     + '<div class="math-settings" aria-label="ประเภทโจทย์">'
     + '<button type="button" class="math-chip' + (mathProblemType==='equation'?' on':'') + '" data-problem-type="equation">🔢 ตัวเลข</button>'
@@ -3809,6 +3930,7 @@ function pauseAuto(){
   btnPause.title='กดเพื่อเริ่มเล่นต่อเนื่องอัตโนมัติ';
   btnPause.classList.add('on');
   if(window.speechSynthesis) cancelSpeech();
+  mathSpeakCancel();
 }
 function resumeAuto(){
   if(mode!=='auto'||!autoPaused) return;
@@ -3860,6 +3982,7 @@ function closeLightbox(){
   clearTimeout(lbTimer);
   lbPlayRunning = false;
   if(window.speechSynthesis) cancelSpeech();
+  mathSpeakCancel();
   lightboxOverlay.classList.remove('show');
   setTimeout(() => {
     if(!isLightboxActive) lightboxOverlay.style.display = 'none';
@@ -4005,6 +4128,7 @@ function toggleLbPlay(){
   } else {
     clearTimeout(lbTimer);
     if(window.speechSynthesis) cancelSpeech();
+  mathSpeakCancel();
   }
 }
 
@@ -4790,6 +4914,7 @@ function spellNext(){ clearTimeout(spStepTimer); spPos++; renderSpell(); }
 function renderSpell(){
   clearTimeout(spStepTimer);
   if(window.speechSynthesis) cancelSpeech();
+  mathSpeakCancel();
   spGen++; const myGen = spGen;
   if(spPos>=spOrder.length) spPos=0;                 // วน loop
   const item = allItems[spOrder[spPos]];
@@ -4963,6 +5088,7 @@ btnReading.addEventListener('click',e=>{
 let visualResizeTimer=null;
 window.addEventListener('resize',()=>{
   syncGridDeviceAttr();
+  syncBingoFitSize();
   clearTimeout(visualResizeTimer);
   visualResizeTimer=setTimeout(()=>{
     if(!currentSlug || !isVisualTopic || mode!=='auto') return;
@@ -4971,6 +5097,7 @@ window.addEventListener('resize',()=>{
       const preserved=curItem;
       clearTimeout(timer);
       if(window.speechSynthesis) cancelSpeech();
+  mathSpeakCancel();
       autoPaused=true;
       btnPause.textContent='▶ เล่นต่อเนื่อง';
       btnPause.title='กดเพื่อเริ่มเล่นต่อเนื่องอัตโนมัติ';
@@ -5054,6 +5181,7 @@ btnVoice.addEventListener('click',e=>{
   applyVoiceMode();
   saveVoiceModeForTopic();
   if(window.speechSynthesis) cancelSpeech();
+  mathSpeakCancel();
 });
 applyVoiceMode();
 
@@ -5238,6 +5366,7 @@ testActions.restart.addEventListener('click',()=>{
   clearTimeout(timer);
   clearTimeout(spStepTimer);
   if(window.speechSynthesis) cancelSpeech();
+  mathSpeakCancel();
   showTopic(currentSlug||'fruits');
   try{KAMPAI.beginRound();}catch(_){}
 });
