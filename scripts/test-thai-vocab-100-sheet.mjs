@@ -109,6 +109,8 @@ assert.equal(api.countWordSyllables({ word: 'กะเพรา', reading: 'ก�
 assert.equal(api.countWordSyllables({ word: 'อนุญาต', reading: 'อะ-นุ-ยาด' }), 3);
 assert.equal(api.countWordSyllables({ word: 'ศพ', reading: 'สบ' }), 1);
 assert.equal(api.countWordSyllables({ word: 'หมอกหนาทึบ', reading: 'หมอกหนาทึบ' }), 3);
+assert.equal(api.countWordSyllables({ word: 'เดรส', reading: 'เดรด' }), 1);
+assert.equal(api.countWordSyllables({ word: 'ฟลุต', reading: 'ฟลุด' }), 1);
 
 // Task 5: Irregular final consonant spans & toggle
 const testCasesIrreg = [

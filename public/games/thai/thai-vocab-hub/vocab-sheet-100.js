@@ -106,9 +106,10 @@
 
   const SILENT_TAIL_RE = /(?:[ก-ฮ][ก-ฮ][\u0E31\u0E34-\u0E3A]?\u0E4C|[ก-ฮ][\u0E31\u0E34-\u0E3A]?\u0E4C)/g;
   const THAI_INITIAL_CLUSTER = '(?:ห[งญนมยรลว]|[กขคตปผพ][รลว]|ทร|[ก-ฮ])';
+  const THAI_VOWEL_CLUSTER = '(?:ห[งญนมยรลว]|[กขคตปผพบดฟ][รลว]|ทร|[ก-ฮ])';
   const THAI_ATTACHED_VOWEL_RE = /^[\u0E30-\u0E39\u0E45\u0E47]/;
-  const THAI_LEADING_SYL_RE = new RegExp(`^(?:เ${THAI_INITIAL_CLUSTER}(?:ียะ|ีย|ือะ|ือ|าะ|อะ|[ิีึือาัะ็])?|แ${THAI_INITIAL_CLUSTER}[ะ็]?|โ${THAI_INITIAL_CLUSTER}ะ?|[ใไ]${THAI_INITIAL_CLUSTER})`);
-  const THAI_VOWEL_SYL_RE = new RegExp(`^${THAI_INITIAL_CLUSTER}(?:ัวะ|ัว|รร[ก-ฮ]?|[ะาำิีึืุูั็]|อ(?![\\u0E30-\\u0E39\\u0E45\\u0E47]))`);
+  const THAI_LEADING_SYL_RE = new RegExp(`^(?:เ${THAI_VOWEL_CLUSTER}(?:ียะ|ีย|ือะ|ือ|าะ|อะ|[ิีึือาัะ็])?|แ${THAI_VOWEL_CLUSTER}[ะ็]?|โ${THAI_VOWEL_CLUSTER}ะ?|[ใไ]${THAI_VOWEL_CLUSTER})`);
+  const THAI_VOWEL_SYL_RE = new RegExp(`^${THAI_VOWEL_CLUSTER}(?:ัวะ|ัว|รร[ก-ฮ]?|[ะาำิีึืุูั็]|อ(?![\\u0E30-\\u0E39\\u0E45\\u0E47]))`);
   const THAI_CVC_SYL_RE = new RegExp(`^${THAI_INITIAL_CLUSTER}[ก-ฮ]`);
 
   function segmentThaiGraphemes(str) {

@@ -78,6 +78,7 @@ try {
     page.click('button:has-text("เปิดหน้าพิมพ์ / Export PDF")'),
   ]);
   popup.on('pageerror', (err) => pageErrors.push(`popup: ${err.message}`));
+  await popup.waitForLoadState('load');
   await popup.waitForFunction(
     () => document.querySelectorAll('.student-sheet .vocab-cell[data-cell-key]').length === 100 && !!document.getElementById('btn-toggle-syllables-100')
   );
