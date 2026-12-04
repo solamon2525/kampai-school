@@ -219,6 +219,17 @@
     .questions.sw-words-grid.cols-6 {
       grid-template-columns: repeat(6, minmax(0, 1fr));
     }
+    .questions.sw-words-grid.compact-20 {
+      gap: 4px;
+    }
+    .questions.sw-words-grid.compact-20 .q.word-card {
+      min-height: 36px;
+      padding: 4px 5px 3px;
+    }
+    .questions.sw-words-grid.compact-20 .word-main {
+      font-size: 14px;
+      padding-top: 5px;
+    }
 
     .q.word-card {
       border: 1px solid var(--ws-soft-border);
@@ -285,7 +296,7 @@
       display: flex;
       align-items: baseline;
       gap: 8px;
-      margin: 4px 0 8px;
+      margin: 4px 0 18px;
       font-size: 13px;
       font-weight: 700;
     }
@@ -298,11 +309,17 @@
     .writing-lines-wrap {
       display: flex;
       flex-direction: column;
-      gap: 9px;
-      margin-top: 4px;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .writing-lines-wrap.compact-lines {
+      gap: 6px;
+    }
+    .writing-lines-wrap.compact-lines .writing-line {
+      height: 25px;
     }
     .writing-lines-wrap.lines-12 {
-      gap: 12.5px;
+      gap: 11px;
     }
     .writing-line {
       position: relative;
@@ -414,6 +431,8 @@
         <option value="10" selected>10 คำ</option>
         <option value="8">8 คำ</option>
         <option value="12">12 คำ</option>
+        <option value="15">15 คำ</option>
+        <option value="20">20 คำ</option>
       </select>
       <select class="t-select" id="selLineCount" aria-label="จำนวนบรรทัด">
         <option value="15" selected>15 บรรทัด (ครึ่งบรรทัด)</option>
@@ -524,7 +543,10 @@
         seed: pageSeed,
       });
 
-      const gridClass = cfg.wordCount === 8 ? 'cols-4' : cfg.wordCount === 12 ? 'cols-6' : '';
+      const gridClass = [
+        cfg.wordCount === 8 ? 'cols-4' : cfg.wordCount === 12 ? 'cols-6' : '',
+        cfg.wordCount >= 15 ? 'compact-20' : '',
+      ].filter(Boolean).join(' ');
       const wordsHtml = picked.words.map((item, idx) => {
         const word = typeof item === 'string' ? item : String(item?.word || '');
         const meta = (typeof item === 'object' && item && (item.reading || item.meaning)) ? item : findVocabMeta(word);
@@ -593,7 +615,7 @@
               <span>ชื่อเรื่อง</span>
               <span class="story-title-line"></span>
             </div>
-            <div class="writing-lines-wrap${cfg.lineCount === 12 ? ' lines-12' : ''}">
+            <div class="writing-lines-wrap${cfg.lineCount === 12 ? ' lines-12' : ''}${cfg.wordCount >= 15 && cfg.lineCount === 15 ? ' compact-lines' : ''}">
               ${linesHtml}
             </div>
           </div>

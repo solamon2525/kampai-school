@@ -340,7 +340,7 @@
   function pickSentenceWords(options) {
     const opts = options || {};
     const source = opts.source || 'theme';
-    const count = Math.max(4, Math.min(15, Number(opts.count) || 10));
+    const count = Math.max(4, Math.min(20, Number(opts.count) || 10));
     const seed = opts.seed != null ? Number(opts.seed) : (Date.now() & 0x7fffffff);
     const rng = mulberry32(seed);
     const shouldSort = opts.sortThai !== false;
@@ -840,7 +840,7 @@
     align-items: flex-end;
     gap: 6px;
     margin-top: 1mm;
-    margin-bottom: 1mm;
+    margin-bottom: 4.5mm;
     flex-shrink: 0;
   }
   .story-title-lbl {
@@ -976,6 +976,8 @@
           <option value="8" ${opts.count === 8 ? 'selected' : ''}>8 คำ</option>
           <option value="10" ${opts.count === 10 ? 'selected' : ''}>10 คำ</option>
           <option value="12" ${opts.count === 12 ? 'selected' : ''}>12 คำ</option>
+          <option value="15" ${opts.count === 15 ? 'selected' : ''}>15 คำ</option>
+          <option value="20" ${opts.count === 20 ? 'selected' : ''}>20 คำ</option>
         </select>` : ''}
       <button type="button" class="pbtn ${showMidline ? 'is-active' : ''}" id="btn-toggle-midline">${showMidline ? '📏 เส้นครึ่งบรรทัด: เปิด' : '📏 เส้นครึ่งบรรทัด: ปิด'}</button>
       <button type="button" class="pbtn" id="btn-toggle-line-density">${opts.lineCount === 12 ? '📝 บรรทัด: 12 (กว้าง)' : '📝 บรรทัด: 15 (ปกติ)'}</button>
