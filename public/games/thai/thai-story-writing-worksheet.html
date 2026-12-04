@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="worksheet-source-media" content="/games/thai/thai-vocab-hub/index.html" />
+  <meta name="curriculum-indicators" content="ท 2.1 ป.4/1,ท 2.1 ป.4/2,ท 2.1 ป.4/7,ท 4.1 ป.4/1" />
+  <title>ใบงานแต่งเรื่องจากคำบังคับและคัดลายมือ ป.4–ป.6 — โรงเรียนบ้านคำไผ่</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="/games/worksheet-modes.css?v=2.0.0" rel="stylesheet" />
+  <style>
+    :root {
+      --ws-ink: #0f172a;
+      --ws-muted: #475569;
+      --ws-border: #334155;
+      --ws-soft-border: #cbd5e1;
+      --ws-line: #64748b;
+      --ws-midline: #94a3b8;
+      --ws-surface: #f8fafc;
+      --ws-accent: #1d4ed8;
+      --ws-accent-soft: #eff6ff;
+      --ws-gold: #b45309;
+      --ws-gold-soft: #fef3c7;
+      --ws-coda-red: #b91c1c;
+      --ws-coda-blue: #1d4ed8;
+      --ws-coda-green: #15803d;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Sarabun', sans-serif;
+      color: var(--ws-ink);
+      background: #e2e8f0;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.25);
+    }
+    .toolbar h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toolbar-ctrls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .t-select, .t-input {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+    }
+    .t-input { width: 150px; }
+    .t-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      cursor: pointer;
+      user-select: none;
+    }
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      cursor: pointer;
+    }
+    .btn:hover { background: #334155; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.primary { background: #2563eb; border-color: #3b82f6; }
+    .btn.primary:hover { background: #1d4ed8; }
+    .btn.green { background: #15803d; border-color: #22c55e; }
+    .btn.green:hover { background: #166534; }
+
+    .pages {
+      padding: 18px 12px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      color: var(--ws-ink);
+      padding: 11mm 13mm 10mm;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      page-break-after: always;
+    }
+    .sheet:last-child { page-break-after: auto; }
+
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 2px solid var(--ws-ink);
+      padding-bottom: 6px;
+    }
+    .sheet-school {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ws-muted);
+    }
+    .sheet-title {
+      margin: 2px 0 0;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .sheet-meta {
+      text-align: right;
+      font-size: 11px;
+      color: var(--ws-muted);
+      line-height: 1.45;
+      flex-shrink: 0;
+    }
+    .sheet-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ws-accent-soft);
+      border: 1px solid #bfdbfe;
+      color: var(--ws-accent);
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .student-bar {
+      display: grid;
+      grid-template-columns: 2.2fr 0.75fr 0.75fr 0.9fr;
+      gap: 10px;
+      font-size: 12.5px;
+      padding: 6px 10px;
+      border: 1px solid var(--ws-soft-border);
+      border-radius: 8px;
+      background: var(--ws-surface);
+    }
+    .student-field {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .student-dots {
+      flex: 1;
+      border-bottom: 1px dotted var(--ws-line);
+      min-width: 24px;
+      height: 14px;
+    }
+
+    .section-box {
+      border: 1.5px solid var(--ws-border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: #ffffff;
+    }
+    .section-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .section-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ws-ink);
+    }
+    .section-sub {
+      font-size: 11.5px;
+      color: var(--ws-muted);
+    }
+
+    .questions.sw-words-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .questions.sw-words-grid.cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .questions.sw-words-grid.cols-6 {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .q.word-card {
+      border: 1px solid var(--ws-soft-border);
+      border-radius: 8px;
+      padding: 6px 6px 5px;
+      background: var(--ws-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 44px;
+      position: relative;
+      gap: 2px;
+    }
+    .q-num {
+      position: absolute;
+      top: 3px;
+      left: 5px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--ws-muted);
+    }
+    .q-syl {
+      position: absolute;
+      top: 3px;
+      right: 5px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--ws-accent);
+      background: var(--ws-accent-soft);
+      border-radius: 4px;
+      padding: 0 4px;
+    }
+    .word-main {
+      font-size: 15.5px;
+      font-weight: 800;
+      line-height: 1.25;
+      padding-top: 6px;
+      word-break: keep-all;
+    }
+    .q-ans {
+      font-size: 10px;
+      line-height: 1.25;
+      color: var(--ws-gold);
+      background: var(--ws-gold-soft);
+      border-radius: 4px;
+      padding: 1px 5px;
+      margin-top: 2px;
+      max-width: 100%;
+    }
+    body:not(.show-answers) .q:not(.revealed) .q-ans {
+      display: none;
+    }
+
+    /* Irregular coda colors from ThaiVocabSheet100 */
+    .coda-k { color: var(--ws-coda-red); }
+    .coda-d { color: var(--ws-coda-blue); }
+    .coda-n { color: var(--ws-coda-green); }
+    .coda-p { color: #7c3aed; }
+    .coda-silent { color: #64748b; text-decoration: underline dotted; }
+
+    .story-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 4px 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .story-title-line {
+      flex: 1;
+      border-bottom: 1.5px solid var(--ws-border);
+      height: 18px;
+    }
+
+    .writing-lines-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 4px;
+    }
+    .writing-lines-wrap.lines-12 {
+      gap: 12.5px;
+    }
+    .writing-line {
+      position: relative;
+      height: 28px;
+      border-top: 1px solid var(--ws-line);
+      border-bottom: 1.5px solid var(--ws-border);
+      display: flex;
+      align-items: center;
+    }
+    .writing-lines-wrap.lines-12 .writing-line {
+      height: 33px;
+    }
+    .midline-guide {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      border-top: 1px dashed var(--ws-midline);
+      pointer-events: none;
+    }
+    .writing-line.no-half .midline-guide {
+      display: none;
+    }
+
+    .sheet-footer {
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid var(--ws-soft-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--ws-muted);
+      gap: 8px;
+    }
+    .checklist-pill {
+      background: var(--ws-surface);
+      border: 1px solid var(--ws-soft-border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      color: var(--ws-ink);
+    }
+
+    @media (max-width: 900px) {
+      .pages { padding: 10px 6px 28px; }
+      .sheet {
+        width: 100%;
+        min-height: auto;
+        padding: 14px 12px;
+      }
+      .sheet-head { flex-direction: column; }
+      .sheet-meta { text-align: left; }
+      .student-bar { grid-template-columns: 1fr 1fr; }
+      .questions.sw-words-grid,
+      .questions.sw-words-grid.cols-4,
+      .questions.sw-words-grid.cols-6 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .t-input { width: 120px; }
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      .toolbar { display: none !important; }
+      .pages { padding: 0; gap: 0; }
+      .sheet {
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        margin: 0;
+        box-shadow: none;
+        padding: 10mm 12mm 9mm;
+        overflow: hidden;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <h1>✍️ ใบงานแต่งเรื่องจากคำบังคับและคัดลายมือ</h1>
+    <div class="toolbar-ctrls">
+      <select class="t-select" id="selStyle" aria-label="รูปแบบใบงาน">
+        <option value="standard">มาตรฐาน</option>
+        <option value="progressive">บันไดระดับ</option>
+        <option value="booklet">รวมเล่ม</option>
+      </select>
+      <select class="t-select" id="selPageCount" aria-label="จำนวนหน้า">
+        <option value="1">1 หน้า</option>
+        <option value="2">2 หน้า</option>
+        <option value="3">3 หน้า</option>
+      </select>
+      <select class="t-select" id="selTheme" aria-label="ชุดคำศัพท์/ธีม">
+        <option value="auto">ธีม: สุ่มให้เข้ากัน</option>
+        <option value="school">🏫 ชีวิตในโรงเรียน</option>
+        <option value="nature">🌿 ธรรมชาติและสิ่งแวดล้อม</option>
+        <option value="family">🏡 ครอบครัวและบ้านแสนสุข</option>
+        <option value="adventure">🧭 การผจญภัยและการเรียนรู้</option>
+        <option value="virtue">💛 คุณธรรมและความมีน้ำใจ</option>
+        <option value="community">🏘️ ชุมชนและอาชีพ</option>
+        <option value="vocab_hub">📚 สุ่มจากคลังคำศัพท์ (คัดกรองไม่ปนหมวด)</option>
+      </select>
+      <select class="t-select" id="selWordCount" aria-label="จำนวนคำบังคับ">
+        <option value="10" selected>10 คำ</option>
+        <option value="8">8 คำ</option>
+        <option value="12">12 คำ</option>
+      </select>
+      <select class="t-select" id="selLineCount" aria-label="จำนวนบรรทัด">
+        <option value="15" selected>15 บรรทัด (ครึ่งบรรทัด)</option>
+        <option value="12">12 บรรทัด (โปร่งอ่านง่าย)</option>
+      </select>
+      <label class="t-check"><input type="checkbox" id="chkHalfLine" checked /> เส้นครึ่งบรรทัด</label>
+      <label class="t-check"><input type="checkbox" id="chkSyllable" /> เลขพยางค์</label>
+      <label class="t-check"><input type="checkbox" id="chkSpellingColor" /> สีตัวสะกด</label>
+      <input class="t-input" id="inpSchool" value="โรงเรียนบ้านคำไผ่" aria-label="ชื่อโรงเรียน" />
+      <select class="t-select" id="selTeacher" aria-label="ครูผู้สอน">
+        <option value="">-- เลือกครูผู้สอน --</option>
+      </select>
+      <button class="btn primary" id="btnRandom">🎲 สุ่มชุดใหม่</button>
+      <button class="btn" id="btnAnswerPrev" title="ซ่อนคำใบ้ข้อล่าสุด">◀ ย้อน</button>
+      <button class="btn" id="btnAnswerNext" title="เปิดคำใบ้ทีละคำ">▶ คำใบ้ถัดไป</button>
+      <button class="btn" id="btnAnswers">👁 คำใบ้ครูทั้งหมด</button>
+      <button class="btn green" id="btnPrint">🖨 พิมพ์ A4</button>
+    </div>
+  </header>
+
+  <main class="pages" id="pages">
+    <section class="sheet">
+      <div class="questions">
+        <article class="q">กำลังสร้างใบงาน...</article>
+      </div>
+    </section>
+  </main>
+
+  <script src="/games/worksheet-runtime.js?v=2.0.0"></script>
+  <script src="/games/thai/thai-vocab-hub/data.js"></script>
+  <script src="/games/thai/thai-vocab-hub/vocab-sheet-100.js"></script>
+  <script src="/games/thai/thai-vocab-hub/sentence-sheet.js"></script>
+  <script>
+    const WORKSHEET_KEY = 'thai-story-writing';
+    const SET_TITLE_PREFIX = 'ใบงานแต่งเรื่องจากคำบังคับ';
+    let renderSeed = Math.floor(Math.random() * 900000) + 100000;
+    let setsUi = null;
+    let revealCount = 0;
+
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function currentConfig() {
+      return {
+        style: document.getElementById('selStyle')?.value || 'standard',
+        pageCount: Number(document.getElementById('selPageCount')?.value || 1),
+        themeId: document.getElementById('selTheme')?.value || 'auto',
+        wordCount: Number(document.getElementById('selWordCount')?.value || 10),
+        lineCount: Number(document.getElementById('selLineCount')?.value || 15),
+        halfLine: Boolean(document.getElementById('chkHalfLine')?.checked),
+        showSyllables: Boolean(document.getElementById('chkSyllable')?.checked),
+        showSpellingColors: Boolean(document.getElementById('chkSpellingColor')?.checked),
+        school: document.getElementById('inpSchool')?.value || 'โรงเรียนบ้านคำไผ่',
+        teacher: document.getElementById('selTeacher')?.value || '',
+      };
+    }
+
+    function applyConfig(cfg) {
+      if (!cfg) return;
+      if (cfg.style && document.getElementById('selStyle')) document.getElementById('selStyle').value = cfg.style;
+      if (cfg.pageCount && document.getElementById('selPageCount')) document.getElementById('selPageCount').value = String(cfg.pageCount);
+      if (cfg.themeId && document.getElementById('selTheme')) document.getElementById('selTheme').value = cfg.themeId;
+      if (cfg.wordCount && document.getElementById('selWordCount')) document.getElementById('selWordCount').value = String(cfg.wordCount);
+      if (cfg.lineCount && document.getElementById('selLineCount')) document.getElementById('selLineCount').value = String(cfg.lineCount);
+      if (typeof cfg.halfLine === 'boolean' && document.getElementById('chkHalfLine')) document.getElementById('chkHalfLine').checked = cfg.halfLine;
+      if (typeof cfg.showSyllables === 'boolean' && document.getElementById('chkSyllable')) document.getElementById('chkSyllable').checked = cfg.showSyllables;
+      if (typeof cfg.showSpellingColors === 'boolean' && document.getElementById('chkSpellingColor')) document.getElementById('chkSpellingColor').checked = cfg.showSpellingColors;
+      if (cfg.school && document.getElementById('inpSchool')) document.getElementById('inpSchool').value = cfg.school;
+      if (typeof cfg.teacher === 'string' && document.getElementById('selTeacher')) document.getElementById('selTeacher').value = cfg.teacher;
+    }
+
+    function findVocabMeta(word) {
+      const wordsMap = window.GAME_DATA?.words || {};
+      for (const list of Object.values(wordsMap)) {
+        if (!Array.isArray(list)) continue;
+        const found = list.find((item) => item && item.word === word);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function formatWordHtml(word, showSpellingColors) {
+      if (showSpellingColors && window.ThaiVocabSheet100?.renderWordMarkup) {
+        return window.ThaiVocabSheet100.renderWordMarkup(word, { colorCoda: true });
+      }
+      return escapeHtml(word);
+    }
+
+    function countSyllables(word) {
+      if (window.ThaiVocabSheet100?.countThaiSyllables) {
+        return window.ThaiVocabSheet100.countThaiSyllables(word);
+      }
+      return 1;
+    }
+
+    function buildPageHtml(pageIndex, totalPages, cfg) {
+      const pageSeed = renderSeed + pageIndex * 977;
+      const picked = window.ThaiSentenceSheet.pickSentenceWords({
+        source: cfg.themeId === 'vocab_hub' ? 'category' : 'theme',
+        themeId: cfg.themeId === 'vocab_hub' ? 'auto' : cfg.themeId,
+        categorySlug: 'lesson',
+        count: cfg.wordCount,
+        seed: pageSeed,
+      });
+
+      const gridClass = cfg.wordCount === 8 ? 'cols-4' : cfg.wordCount === 12 ? 'cols-6' : '';
+      const wordsHtml = picked.words.map((item, idx) => {
+        const word = typeof item === 'string' ? item : String(item?.word || '');
+        const meta = (typeof item === 'object' && item && (item.reading || item.meaning)) ? item : findVocabMeta(word);
+        const syl = countSyllables(word);
+        const sylBadge = cfg.showSyllables ? `<span class="q-syl">${syl} พยางค์</span>` : '';
+        const hintText = meta
+          ? `${meta.reading ? `อ่าน: ${meta.reading} · ` : ''}${meta.meaning || ''}`
+          : `${syl} พยางค์ · ใช้เชื่อมเป็นเรื่องราว`;
+        const revealedCls = idx < revealCount ? ' revealed' : '';
+        return `
+          <article class="q word-card${revealedCls}" data-word-idx="${idx}">
+            <span class="q-num">${idx + 1}</span>
+            ${sylBadge}
+            <div class="word-main">${formatWordHtml(word, cfg.showSpellingColors)}</div>
+            <div class="q-ans">${escapeHtml(hintText)}</div>
+          </article>
+        `;
+      }).join('');
+
+      const linesHtml = Array.from({ length: cfg.lineCount }, () => `
+        <div class="writing-line${cfg.halfLine ? '' : ' no-half'}">
+          <div class="midline-guide"></div>
+        </div>
+      `).join('');
+
+      const teacherLabel = cfg.teacher ? `ครูผู้สอน: ${escapeHtml(cfg.teacher)}` : 'ครูผู้สอน: ........................................';
+      const styleLabel = cfg.style === 'progressive' ? 'บันไดระดับ' : cfg.style === 'booklet' ? 'รวมเล่ม' : 'มาตรฐาน';
+
+      return `
+        <section class="sheet" data-page="${pageIndex + 1}">
+          <div class="sheet-head">
+            <div>
+              <div class="sheet-school">${escapeHtml(cfg.school)} · กลุ่มสาระการเรียนรู้ภาษาไทย (ป.4–ป.6)</div>
+              <h2 class="sheet-title">ใบงานที่ 1: แต่งเรื่องจากคำบังคับและคัดลายมือ</h2>
+            </div>
+            <div class="sheet-meta">
+              <span class="sheet-badge">${escapeHtml(picked.sourceLabel)}</span>
+              <div>ชุดที่ #${pageSeed} · ${styleLabel} · หน้า ${pageIndex + 1}/${totalPages}</div>
+              <div>ตัวชี้วัด ท 2.1 ป.4/1, ป.4/2, ป.4/7</div>
+            </div>
+          </div>
+
+          <div class="student-bar">
+            <div class="student-field"><span>ชื่อ–สกุล</span><span class="student-dots"></span></div>
+            <div class="student-field"><span>ชั้น</span><span class="student-dots"></span></div>
+            <div class="student-field"><span>เลขที่</span><span class="student-dots"></span></div>
+            <div class="student-field"><span>วันที่</span><span class="student-dots"></span></div>
+          </div>
+
+          <div class="section-box">
+            <div class="section-hdr">
+              <div class="section-title">ส่วนที่ 1: คำบังคับประจำเรื่อง (${picked.words.length} คำ)</div>
+              <div class="section-sub">อ่านออกเสียงให้คล่อง แล้วนำคำทั้งหมดมาเรียบเรียงเป็นเรื่องราว 1 เรื่อง</div>
+            </div>
+            <div class="questions sw-words-grid ${gridClass}">
+              ${wordsHtml}
+            </div>
+          </div>
+
+          <div class="section-box" style="flex:1; display:flex; flex-direction:column;">
+            <div class="section-hdr">
+              <div class="section-title">ส่วนที่ 2: พื้นที่คัดลายมือและแต่งเรื่อง (${cfg.lineCount} บรรทัด)</div>
+              <div class="section-sub">คัดลายมือตัวบรรจง${cfg.halfLine ? 'ครึ่งบรรทัด' : 'เต็มบรรทัด'} ใช้คำบังคับให้ครบและตั้งชื่อเรื่อง</div>
+            </div>
+            <div class="story-title-row">
+              <span>ชื่อเรื่อง</span>
+              <span class="story-title-line"></span>
+            </div>
+            <div class="writing-lines-wrap${cfg.lineCount === 12 ? ' lines-12' : ''}">
+              ${linesHtml}
+            </div>
+          </div>
+
+          <div class="sheet-footer">
+            <div class="checklist-pill">☐ ใช้คำบังคับครบ ${picked.words.length} คำ &nbsp; ☐ เนื้อเรื่องต่อเนื่อง &nbsp; ☐ ลายมือสะอาดอ่านง่าย</div>
+            <div>${teacherLabel}</div>
+          </div>
+        </section>
+      `;
+    }
+
+    function syncRevealButtons() {
+      const total = document.querySelectorAll('#pages .q').length;
+      const prevBtn = document.getElementById('btnAnswerPrev');
+      const nextBtn = document.getElementById('btnAnswerNext');
+      if (prevBtn) prevBtn.disabled = revealCount <= 0;
+      if (nextBtn) nextBtn.disabled = revealCount >= total;
+    }
+
+    function render() {
+      const cfg = currentConfig();
+      const pagesEl = document.getElementById('pages');
+      if (!pagesEl) return;
+      const html = Array.from({ length: cfg.pageCount }, (_, i) => buildPageHtml(i, cfg.pageCount, cfg)).join('');
+      pagesEl.innerHTML = html;
+      syncRevealButtons();
+    }
+
+    function revealNext() {
+      const total = document.querySelectorAll('#pages .q').length;
+      if (revealCount < total) revealCount += 1;
+      render();
+    }
+
+    function revealPrev() {
+      if (revealCount > 0) revealCount -= 1;
+      render();
+    }
+
+    function toggleAllAnswers() {
+      document.body.classList.toggle('show-answers');
+    }
+
+    function randomize() {
+      renderSeed = Math.floor(Math.random() * 900000) + 100000;
+      revealCount = 0;
+      const url = new URL(window.location.href);
+      url.searchParams.delete('seed');
+      window.history.replaceState({}, '', url.toString());
+      render();
+      if (setsUi?.refreshSuggestedTitle) setsUi.refreshSuggestedTitle(true);
+    }
+
+    function applySetState(state) {
+      if (state?.config) applyConfig(state.config);
+      if (state?.seed != null) renderSeed = Number(state.seed);
+      if (state?.setId && setsUi?.setCurrentSetId) setsUi.setCurrentSetId(state.setId);
+      revealCount = 0;
+      render();
+    }
+
+    async function bootSets() {
+      try {
+        const Sets = await window.KampaiWorksheet.loadSetsModule();
+        const fromUrl = Sets.getConfigFromUrl();
+        if (fromUrl.seed != null) renderSeed = Number(fromUrl.seed);
+        else renderSeed = Sets.newSeed();
+        setsUi = Sets.mountToolbar({
+          worksheetKey: WORKSHEET_KEY,
+          titlePrefix: SET_TITLE_PREFIX,
+          initialSetId: fromUrl.setId || '',
+          getState: () => ({
+            seed: renderSeed,
+            config: currentConfig(),
+            title: document.getElementById('kampaiSetTitle')?.value || '',
+          }),
+          applyState: applySetState,
+        });
+        if (fromUrl.setId) {
+          const row = await Sets.load(fromUrl.setId);
+          if (row) {
+            applyConfig(row.config || {});
+            renderSeed = Number(row.seed);
+            if (setsUi?.markTitleLoaded) setsUi.markTitleLoaded(row.title || '');
+            if (setsUi?.setCurrentSetId) setsUi.setCurrentSetId(row.id);
+            render();
+            return;
+          }
+        }
+        render();
+        if (setsUi?.refreshSuggestedTitle) setsUi.refreshSuggestedTitle(false);
+      } catch (err) {
+        console.warn('worksheet sets unavailable', err);
+        render();
+      }
+    }
+
+    ['selStyle', 'selPageCount', 'selTheme', 'selWordCount', 'selLineCount', 'chkHalfLine', 'chkSyllable', 'chkSpellingColor', 'selTeacher'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.onchange = () => {
+          render();
+          if (setsUi?.refreshSuggestedTitle) setsUi.refreshSuggestedTitle(true);
+        };
+      }
+    });
+    document.getElementById('inpSchool').oninput = render;
+    document.getElementById('btnRandom').onclick = randomize;
+    document.getElementById('btnAnswerPrev').onclick = revealPrev;
+    document.getElementById('btnAnswerNext').onclick = revealNext;
+    document.getElementById('btnAnswers').onclick = toggleAllAnswers;
+    document.getElementById('btnPrint').onclick = () => window.KampaiWorksheet.printA4();
+
+    window.KampaiWorksheet.loadTeachers();
+    bootSets();
+  </script>
+  <script src="/games/worksheet-modes.js?v=2.0.0"></script>
+</body>
+</html>
