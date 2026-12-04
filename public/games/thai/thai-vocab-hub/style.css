@@ -7856,3 +7856,20 @@ body.projector-mode #tvh-pins-bar {
     overflow-x: hidden;
   }
 }
+
+.ws-sent-textarea {
+  width: 100%;
+  min-height: 70px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 13.5px;
+  resize: vertical;
+}
+.ws-sent-textarea:focus {
+  outline: 2px solid #fbbf24;
+  border-color: #fbbf24;
+}

@@ -50,6 +50,7 @@
     </div>
     <div class="tvh-pins-actions">
         <button type="button" class="cbtn tvh-pins-btn" id="btn-open-pins-sheet" onclick="window.ThaiVocabPins && window.ThaiVocabPins.openWorksheet()" title="เปิดใบงาน A4 จากคำที่ปักหมุด">🖨️ ใบงาน A4 จากคำที่เลือก</button>
+        <button type="button" class="cbtn tvh-pins-btn" id="btn-open-pins-sentence" onclick="window.ThaiVocabPins && window.ThaiVocabPins.openSentenceWorksheet()" title="เปิดใบงานแต่งเรื่องจากคำที่ปักหมุด">✍️ แต่งเรื่อง A4</button>
         <button type="button" class="cbtn tvh-pins-btn" id="btn-open-pins-dictation" onclick="window.ThaiVocabPins && window.ThaiVocabPins.openDictation()" title="เปิดเขียนตามคำบอกจากคำที่ปักหมุด">🎙️ เขียนตามคำบอก</button>
         <button type="button" class="cbtn tvh-pins-btn tvh-pins-clear-btn" id="btn-clear-pins" onclick="window.ThaiVocabPins && window.ThaiVocabPins.clear()" title="ล้างคำที่ปักหมุดทั้งหมด">🗑️ ล้าง</button>
     </div>
@@ -711,6 +712,7 @@ window.KampaiVersus = window.KampaiVersus || { create:function(){return{availabl
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="vocab-sheet-100.js"></script>
+<script src="sentence-sheet.js"></script>
 <script src="worksheet-generator.js"></script>
 <script src="dictation-trainer.js"></script>
 <script src="classroom-tools.js"></script>

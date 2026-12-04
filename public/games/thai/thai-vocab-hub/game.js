@@ -3797,6 +3797,38 @@ window.ThaiVocabPins = {
     return win;
   },
 
+  openSentenceWorksheet() {
+    const pinned = this.list();
+    if (!pinned.length) {
+      if (typeof showToast === 'function') {
+        showToast('ยังไม่มีคำที่ปักหมุด — กด ☆ บนการ์ดคำศัพท์เพื่อเลือกคำ', 'wrong');
+      }
+      return null;
+    }
+    if (!window.ThaiSentenceSheet || typeof window.ThaiSentenceSheet.openPreviewWindow !== 'function') {
+      if (typeof showToast === 'function') {
+        showToast('ระบบใบงานแต่งเรื่องกำลังโหลด กรุณารอสักครู่', 'wrong');
+      }
+      return null;
+    }
+    const win = window.ThaiSentenceSheet.openPreviewWindow({
+      source: 'pinned',
+      pinnedWords: pinned,
+      count: Math.min(15, Math.max(4, pinned.length)),
+      sortThai: true,
+      showMidline: true,
+      lineCount: 15,
+      showSyllables: true,
+      highlightIrregular: true,
+      includeTeacherKey: true,
+      grade: 'all',
+    });
+    if (!win && typeof showToast === 'function') {
+      showToast('เบราว์เซอร์บล็อกหน้าต่างป็อปอัป กรุณาอนุญาตป็อปอัป', 'wrong');
+    }
+    return win;
+  },
+
   openDictation() {
     const pinned = this.list();
     if (!pinned.length) {

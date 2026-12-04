@@ -181,18 +181,55 @@
       : `ℹ️ เลือก ${slugs.length} หมวด · มี ${pool.length} คำ (แนะนำเลือกเพิ่มให้ครบ 100 คำ หรือพิมพ์ตามจำนวนที่มี)`;
   }
 
+  function toggleSentenceSourceUI() {
+    const srcEl = document.getElementById('ws-sent-source');
+    const themeGroup = document.getElementById('ws-sent-theme-group');
+    const catGroup = document.getElementById('ws-sent-cat-group');
+    const customGroup = document.getElementById('ws-sent-custom-group');
+    if (!srcEl) return;
+    const src = srcEl.value;
+    if (themeGroup) themeGroup.style.display = src === 'theme' ? 'flex' : 'none';
+    if (catGroup) catGroup.style.display = src === 'category' ? 'flex' : 'none';
+    if (customGroup) customGroup.style.display = src === 'custom' ? 'flex' : 'none';
+  }
+
+  function populateSentenceSelectors(activeSlug) {
+    const themeEl = document.getElementById('ws-sent-theme');
+    if (themeEl && !themeEl.dataset.populated && window.ThaiSentenceSheet) {
+      const themes = window.ThaiSentenceSheet.STORY_THEMES || [];
+      themeEl.innerHTML = `<option value="auto" selected>🎲 สุ่มธีมเนื้อเรื่องอัตโนมัติ (แนะนำ)</option>` +
+        themes.map((t) => `<option value="${sanitize(t.id)}">${sanitize(t.icon)} ${sanitize(t.title)}</option>`).join('');
+      themeEl.dataset.populated = '1';
+    }
+    const catEl = document.getElementById('ws-sent-category');
+    if (catEl && !catEl.dataset.populated) {
+      const cats = (window.GAME_DATA && window.GAME_DATA.categories) || [];
+      catEl.innerHTML = cats.map((c) => `<option value="${sanitize(c.slug)}">${sanitize(c.icon || '📚')} ${sanitize(c.title || c.slug)}</option>`).join('');
+      catEl.dataset.populated = '1';
+    }
+    if (catEl && activeSlug) {
+      catEl.value = activeSlug;
+    }
+    toggleSentenceSourceUI();
+  }
+
   function toggleWorksheetModeUI() {
     const typeEl = document.getElementById('ws-type');
     const panel100 = document.getElementById('ws-100-panel');
+    const panelSentence = document.getElementById('ws-sentence-panel');
     const answerLabel = document.getElementById('ws-answer-key-label');
     if (!typeEl || !panel100) return;
     const is100 = typeEl.value === 'vocab-sheet-100';
+    const isSentence = typeEl.value === 'sentence-writing';
     const isPinned = typeEl.value === 'pinned-words';
     panel100.style.display = is100 ? 'flex' : 'none';
+    if (panelSentence) panelSentence.style.display = isSentence ? 'flex' : 'none';
     if (answerLabel) {
       answerLabel.textContent = (is100 || isPinned)
         ? 'แนบแผ่นคำอ่านและคำศัพท์สำหรับครู (หน้าถัดไป)'
-        : 'แนบแผ่นเฉลยสำหรับครู (Answer Key)';
+        : (isSentence
+            ? 'แนบแนวทางการสอน/ความหมายคำศัพท์สำหรับครู (หน้าถัดไป)'
+            : 'แนบแผ่นเฉลยสำหรับครู (Answer Key)');
     }
   }
 
@@ -237,6 +274,7 @@
               <label for="ws-type">รูปแบบใบงาน:</label>
               <select id="ws-type" class="tvh-select">
                 <option value="vocab-sheet-100">📋 ชุดคำศัพท์ 100 คำ (ตารางเต็มแผ่น A4 เลือก/สุ่มหลายหมวด)</option>
+                <option value="sentence-writing">✍️ ใบงานคัดลายมือและแต่งเรื่องจากคำบังคับ (8–12 คำ)</option>
                 <option value="dictation-10">✍️ ใบงานเขียนตามคำบอก (10 ข้อ)</option>
                 <option value="dictation-20" selected>✍️ ใบงานเขียนตามคำบอก (20 ข้อ)</option>
                 <option value="matching-10">🔗 ใบงานโยงเส้นจับคู่ความหมาย (10 ข้อ)</option>
@@ -307,6 +345,56 @@
               </div>
             </div>
 
+            <div id="ws-sentence-panel" class="ws100-panel" style="display:none">
+              <div class="ws100-section-head">
+                <span>ตั้งค่าใบงาน 2 ส่วน (ส่วนที่ 1 คำบังคับเกี่ยวเนื่องกัน · ส่วนที่ 2 คัดลายมือและแต่ง 1 เรื่อง):</span>
+              </div>
+              <div class="ws100-options-grid">
+                <div class="tvh-form-group">
+                  <label for="ws-sent-source">แหล่งคำบังคับ:</label>
+                  <select id="ws-sent-source" class="tvh-select">
+                    <option value="theme" selected>🎯 สุ่มตามธีมเนื้อเรื่อง (แต่งเรื่องง่าย)</option>
+                    <option value="category">📚 สุ่มจากหมวดเดียวในคลัง</option>
+                    <option value="pinned">⭐ คำที่ครูปักหมุดไว้</option>
+                    <option value="custom">✏️ พิมพ์คำบังคับเอง</option>
+                  </select>
+                </div>
+                <div class="tvh-form-group" id="ws-sent-theme-group">
+                  <label for="ws-sent-theme">ธีมเนื้อเรื่อง:</label>
+                  <select id="ws-sent-theme" class="tvh-select"></select>
+                </div>
+                <div class="tvh-form-group" id="ws-sent-cat-group" style="display:none">
+                  <label for="ws-sent-category">เลือกหมวดคำศัพท์:</label>
+                  <select id="ws-sent-category" class="tvh-select"></select>
+                </div>
+                <div class="tvh-form-group">
+                  <label for="ws-sent-count">จำนวนคำบังคับ:</label>
+                  <select id="ws-sent-count" class="tvh-select">
+                    <option value="8">8 คำ</option>
+                    <option value="10" selected>10 คำ (แนะนำ)</option>
+                    <option value="12">12 คำ</option>
+                  </select>
+                </div>
+                <div class="tvh-form-group">
+                  <label for="ws-sent-lines">จำนวนบรรทัดแต่งเรื่อง:</label>
+                  <select id="ws-sent-lines" class="tvh-select">
+                    <option value="15" selected>15 บรรทัด (ปกติ)</option>
+                    <option value="12">12 บรรทัด (กว้างพิเศษ)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="tvh-form-group" id="ws-sent-custom-group" style="display:none">
+                <label for="ws-sent-custom">พิมพ์คำบังคับ (คั่นด้วยจุลภาค , หรือขึ้นบรรทัดใหม่):</label>
+                <textarea id="ws-sent-custom" class="ws-sent-textarea" rows="3" placeholder="เช่น นักเรียน, ห้องสมุด, อ่าน, เขียน, เพื่อน, แบ่งปัน, ตั้งใจ, ขยัน, สามัคคี, ภูมิใจ"></textarea>
+              </div>
+              <div class="ws100-toggles">
+                <label><input type="checkbox" id="ws-sent-midline" checked> เส้นประแบ่งครึ่งบรรทัด</label>
+                <label><input type="checkbox" id="ws-sent-sort" checked> เรียงคำบังคับ ก–ฮ</label>
+                <label><input type="checkbox" id="ws-sent-syllables" checked> แสดงจำนวนพยางค์</label>
+                <label><input type="checkbox" id="ws-sent-irreg" checked> เน้นสีตัวสะกดไม่ตรงมาตรา</label>
+              </div>
+            </div>
+
             <div class="tvh-form-group tvh-checkbox-group">
               <label>
                 <input type="checkbox" id="ws-answer-key" checked>
@@ -323,6 +411,7 @@
       document.body.appendChild(modal);
 
       document.getElementById('ws-type').addEventListener('change', toggleWorksheetModeUI);
+      document.getElementById('ws-sent-source').addEventListener('change', toggleSentenceSourceUI);
       document.getElementById('ws-grade').addEventListener('change', () => {
         render100CategoryList();
       });
@@ -340,6 +429,7 @@
     modal.dataset.catTitle = activeCat ? activeCat.title : 'คลังคำศัพท์ภาษาไทย';
 
     render100CategoryList();
+    populateSentenceSelectors(activeCat ? activeCat.slug : '');
     syncPinnedWorksheetOption();
     if (!activeCat) {
       document.getElementById('ws-type').value = 'vocab-sheet-100';
@@ -363,6 +453,56 @@
     const type = document.getElementById('ws-type').value;
     const grade = document.getElementById('ws-grade').value;
     const includeAnswerKey = document.getElementById('ws-answer-key').checked;
+
+    if (type === 'sentence-writing') {
+      if (!window.ThaiSentenceSheet) {
+        alert('ระบบสร้างใบงานแต่งเรื่องกำลังโหลด กรุณาลองอีกครั้งครับ');
+        return;
+      }
+      const source = document.getElementById('ws-sent-source').value;
+      const themeId = document.getElementById('ws-sent-theme').value;
+      const categorySlug = document.getElementById('ws-sent-category').value;
+      const count = Number(document.getElementById('ws-sent-count').value) || 10;
+      const lineCount = Number(document.getElementById('ws-sent-lines').value) || 15;
+      const customWordsText = document.getElementById('ws-sent-custom').value;
+      const showMidline = document.getElementById('ws-sent-midline').checked;
+      const sortThai = document.getElementById('ws-sent-sort').checked;
+      const showSyllables = document.getElementById('ws-sent-syllables').checked;
+      const highlightIrregular = document.getElementById('ws-sent-irreg').checked;
+      const pinnedWords = (window.ThaiVocabPins && typeof window.ThaiVocabPins.list === 'function')
+        ? window.ThaiVocabPins.list()
+        : [];
+
+      if (source === 'pinned' && !pinnedWords.length) {
+        alert('ยังไม่มีคำศัพท์ที่ครูปักหมุดไว้ กรุณากด ☆ บนการ์ดคำศัพท์หรือเลือกแหล่งคำอื่นครับ');
+        return;
+      }
+      if (source === 'custom' && !window.ThaiSentenceSheet.parseCustomWordsText(customWordsText).length) {
+        alert('กรุณาพิมพ์คำบังคับอย่างน้อย 1 คำครับ');
+        return;
+      }
+
+      closeModal();
+      const win = window.ThaiSentenceSheet.openPreviewWindow({
+        source,
+        themeId,
+        categorySlug,
+        pinnedWords,
+        customWordsText,
+        count,
+        lineCount,
+        showMidline,
+        sortThai,
+        showSyllables,
+        highlightIrregular,
+        includeTeacherKey: includeAnswerKey,
+        grade,
+      });
+      if (!win) {
+        alert('เบราว์เซอร์บล็อกหน้าต่างป็อปอัป กรุณาอนุญาตป็อปอัปเพื่อให้ระบบเปิดหน้าพรีวิวพิมพ์/PDF ได้ครับ');
+      }
+      return;
+    }
 
     if (type === 'pinned-words') {
       const pinned = (window.ThaiVocabPins && typeof window.ThaiVocabPins.list === 'function')
