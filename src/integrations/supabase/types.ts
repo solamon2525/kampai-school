@@ -11452,6 +11452,22 @@ export type Database = {
           wins: number
         }[]
       }
+      get_parent_savings_custody: {
+        Args: { p_student_id: string }
+        Returns: {
+          available_to_withdraw: number
+          custodian_administrator_id: string
+          custodian_key: string
+          custodian_name: string
+          custodian_photo_url: string
+          custodian_staff_id: string
+          deposit_count: number
+          net_balance: number
+          total_deposits: number
+          total_withdrawals: number
+          withdraw_count: number
+        }[]
+      }
       get_parent_savings_history: {
         Args: { p_limit?: number; p_student_id: string }
         Returns: {
@@ -11600,6 +11616,23 @@ export type Database = {
           txn_id: string
         }[]
       }
+      get_school_savings_custody: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          available_to_withdraw: number
+          custodian_administrator_id: string
+          custodian_key: string
+          custodian_name: string
+          custodian_photo_url: string
+          custodian_staff_id: string
+          deposit_count: number
+          net_balance: number
+          student_id: string
+          total_deposits: number
+          total_withdrawals: number
+          withdraw_count: number
+        }[]
+      }
       get_storage_usage: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -11652,6 +11685,22 @@ export type Database = {
       }
       get_student_savings_custody: {
         Args: { p_student_id: string }
+        Returns: {
+          available_to_withdraw: number
+          custodian_administrator_id: string
+          custodian_key: string
+          custodian_name: string
+          custodian_photo_url: string
+          custodian_staff_id: string
+          deposit_count: number
+          net_balance: number
+          total_deposits: number
+          total_withdrawals: number
+          withdraw_count: number
+        }[]
+      }
+      get_student_savings_custody_by_code: {
+        Args: { p_code: string }
         Returns: {
           available_to_withdraw: number
           custodian_administrator_id: string

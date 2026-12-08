@@ -37,6 +37,7 @@
     "verify:media:matrix": "node scripts/verify-media-matrix.mjs",
     "compare:learning-artifact": "node scripts/compare-learning-artifact.mjs",
     "test:learning-preferences": "node scripts/test-learning-preferences.mjs",
+    "test:savings-custodian": "node scripts/test-savings-custodian-limit.mjs",
     "test:virtue-bank-naming": "node scripts/test-virtue-bank-naming.mjs",
     "audit:covers": "node scripts/audit-cover-safe-top.mjs",
     "fix:covers-safe-top": "node scripts/reframe-cover-safe-top.mjs --all-risky",

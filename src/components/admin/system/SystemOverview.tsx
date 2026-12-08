@@ -290,6 +290,15 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.8.58',
+        date: '8 ธ.ค. 2569',
+        title: 'ธนาคารพอเพียง: แสดงยอดเงินฝากรายครูผู้รับฝากทุกจุดและชุดทดสอบลิมิตการถอน 3 กรณี',
+        items: [
+            'เพิ่มคอมโพเนนต์ SavingsCustodianList และ SavingsCustodianChips + ตัวช่วย buildSavingsCustodySummary และ Migration 614 (get_parent_savings_custody, get_school_savings_custody, get_student_savings_custody_by_code) เพื่อแสดง "เงินฝากของเด็กอยู่กับครูคนไหนบ้าง" ใน StudentSummaryTab, StudentStatementDialog, StudentPassbookDialog (ทั้งพรีวิว/พิมพ์ A4/CSV), SavingsBankParentView และ DigitalPassbook (/savings-bank)',
+            'เพิ่มสคริปต์ทดสอบอัตโนมัติ scripts/test-savings-custodian-limit.mjs (pnpm test:savings-custodian) พิสูจน์สถานการณ์จริง: ฝากครู A 100 ฿ → ถอนครู A 60 ฿ (สำเร็จ เหลือ 40 ฿) → ถอนครู B 10 ฿ (ถูกปฏิเสธ INSUFFICIENT_CUSTODIAN_BALANCE) → ถอนครู A 50 ฿ (ถูกปฏิเสธ)',
+        ],
+    },
+    {
         version: 'v2.8.57',
         date: '8 ธ.ค. 2569',
         title: 'ธนาคารพอเพียง: การ์ดสรุปยอดบัญชีก่อนฝาก-ถอน และลิมิตการถอนแยกตามครูผู้รับฝาก',

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Download,
   LayoutGrid,
@@ -11,12 +12,15 @@ import {
 import { cn } from '@/lib/utils';
 import { downloadCSV } from '@/lib/export';
 import {
+  savingsCustodyService,
   savingsViewPreferenceService,
   type SavingsSummarySortBy,
   type SavingsSummaryViewMode,
   type SavingsStudentSummary,
+  type SchoolStudentSavingsCustody,
 } from '@/services/savings.service';
 import { PersonAvatar } from '@/components/shared/PersonAvatar';
+import { SavingsCustodianChips } from '@/components/savings/SavingsCustodianList';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -97,6 +101,26 @@ export const StudentSummaryTab = ({ summaries }: Props) => {
       setPrefLoading(false);
     });
   }, []);
+
+  const schoolCustodyQuery = useQuery({
+    queryKey: ['savings-bank', 'school-custody'],
+    queryFn: async () => {
+      const { data, error } = await savingsCustodyService.getAllForSchool();
+      if (error) throw error;
+      return (data ?? []) as SchoolStudentSavingsCustody[];
+    },
+    staleTime: 30_000,
+  });
+
+  const custodyByStudent = useMemo(() => {
+    const map = new Map<string, SchoolStudentSavingsCustody[]>();
+    for (const row of schoolCustodyQuery.data ?? []) {
+      const list = map.get(row.student_id) ?? [];
+      list.push(row);
+      map.set(row.student_id, list);
+    }
+    return map;
+  }, [schoolCustodyQuery.data]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -351,6 +375,7 @@ tr:nth-child(even){background:#f8fafc}
                 <tr>
                   <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-slate-600">#</th>
                   <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-slate-600">นักเรียน</th>
+                  <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-slate-600">อยู่กับครู</th>
                   <th className="p-3 text-center text-xs font-bold uppercase tracking-wider text-slate-600">ชั้น</th>
                   <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-slate-600">ครั้งฝาก</th>
                   <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-slate-600">ยอดฝาก</th>
@@ -380,6 +405,9 @@ tr:nth-child(even){background:#f8fafc}
                           สมุดคู่ฝาก A4
                         </Button>
                       </div>
+                    </td>
+                    <td className="p-3 max-w-[260px]">
+                      <SavingsCustodianChips custodyRows={custodyByStudent.get(s.student_id ?? '') ?? []} />
                     </td>
                     <td className="p-3 text-center">
                       <Badge variant="outline" className="text-xs font-semibold">
@@ -449,6 +477,13 @@ tr:nth-child(even){background:#f8fafc}
                     <span>ฝาก {Number(s.deposit_count ?? 0)} ครั้ง</span>
                     <span>ถอน {Number(s.withdraw_count ?? 0)} ครั้ง</span>
                   </div>
+                  <div className="w-full pt-1 border-t border-border/60 text-left">
+                    <p className="text-[10px] font-semibold text-muted-foreground mb-1">อยู่กับครู:</p>
+                    <SavingsCustodianChips
+                      custodyRows={custodyByStudent.get(s.student_id ?? '') ?? []}
+                      maxVisible={2}
+                    />
+                  </div>
                   <div className="w-full flex items-center gap-1 mt-1">
                     <Button variant="outline" size="sm" className="flex-1 text-[11px] h-7 px-1" disabled={!s.student_id} onClick={() => setStatementStudentId(s.student_id)} aria-label={`ดูรายงาน Statement ${s.full_name ?? 'นักเรียน'}`}>
                       Statement
@@ -505,6 +540,12 @@ tr:nth-child(even){background:#f8fafc}
                             <div className="flex items-center gap-2">
                               <PersonAvatar name={s.full_name ?? '?'} photoUrl={s.photo_url} size="xs" />
                               <span className="font-semibold text-slate-900 text-xs">{s.full_name}</span>
+                            </div>
+                            <div className="mt-1.5">
+                              <SavingsCustodianChips
+                                custodyRows={custodyByStudent.get(s.student_id ?? '') ?? []}
+                                maxVisible={2}
+                              />
                             </div>
                             <div className="flex items-center gap-1.5 mt-2">
                               <Button variant="outline" size="sm" disabled={!s.student_id} onClick={() => setStatementStudentId(s.student_id)} aria-label={`ดูรายละเอียด ${s.full_name ?? 'นักเรียน'}`}>

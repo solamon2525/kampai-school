@@ -15,6 +15,7 @@ import {
   type SavingsGoal,
 } from '@/services';
 import { SaverTierBadge } from '@/components/savings/SaverTierBadge';
+import { SavingsCustodianList } from '@/components/savings/SavingsCustodianList';
 import { PersonAvatar } from '@/components/shared/PersonAvatar';
 import { formatThaiDateMedium } from '@/lib/thaiDate';
 import { SavingsGoalCard } from '@/components/savings/SavingsGoalCard';
@@ -38,19 +39,25 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
   const query = useQuery({
     queryKey: ['savings-bank', 'parent', studentId],
     queryFn: async () => {
-      const [s, t] = await Promise.all([
+      const [s, t, c] = await Promise.all([
         savingsSummaryService.getForParent(studentId),
         savingsParentService.getHistory(studentId),
+        savingsParentService.getCustody(studentId),
       ]);
       if (s.error) throw s.error;
       if (t.error) throw t.error;
       if (!s.data) throw new Error('ไม่พบข้อมูลหรือไม่มีสิทธิ์ดูข้อมูลนักเรียนคนนี้');
-      return { summary: s.data, transactions: t.data ?? [] };
+      return {
+        summary: s.data,
+        transactions: t.data ?? [],
+        custody: c.error ? [] : (c.data ?? []),
+      };
     },
     enabled: Boolean(studentId),
   });
   const summary = query.data?.summary;
   const transactions = query.data?.transactions ?? [];
+  const custodyRows = query.data?.custody ?? [];
 
   const [goalDialogOpen, setGoalDialogOpen] = useState(false);
   const goalsQuery = useQuery({
@@ -260,8 +267,15 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
       </div>
 
       {tab === 'overview' && (
-        <div className="bg-card rounded-2xl shadow-sm ring-1 ring-border p-6 space-y-4">
-          <h3 className="text-lg font-extrabold text-slate-900">เกี่ยวกับธนาคารพอเพียง</h3>
+        <div className="space-y-4">
+          <SavingsCustodianList
+            custodyRows={custodyRows}
+            title="เงินฝากของบุตรหลานอยู่กับครูคนไหนบ้าง"
+            subtitle="การถอนเงินแต่ละครั้งจะถอนได้ไม่เกินยอดที่ฝากไว้กับครูผู้รับฝากท่านนั้น"
+          />
+
+          <div className="bg-card rounded-2xl shadow-sm ring-1 ring-border p-6 space-y-4">
+            <h3 className="text-lg font-extrabold text-slate-900">เกี่ยวกับธนาคารพอเพียง</h3>
           <p className="text-slate-700 font-medium leading-relaxed">
             ธนาคารพอเพียงคือระบบฝากเงินสำหรับนักเรียน — สอนวินัยการออมตามหลักปรัชญาเศรษฐกิจพอเพียง
           </p>
@@ -285,6 +299,7 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
               ดูยอดและประวัติได้ตลอดเวลา
             </li>
           </ul>
+          </div>
         </div>
       )}
 
@@ -315,6 +330,9 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
                     </th>
                     <th className="text-right px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
                       คงเหลือ
+                    </th>
+                    <th className="text-left px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
+                      ครูผู้รับฝาก
                     </th>
                   </tr>
                 </thead>
@@ -352,6 +370,9 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums text-slate-700 font-semibold">
                         {fmtBaht(Number(t.balance_after))}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground font-medium whitespace-nowrap">
+                        {t.recorded_by || '—'}
                       </td>
                     </tr>
                   ))}

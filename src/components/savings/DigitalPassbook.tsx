@@ -9,15 +9,21 @@ import {
 } from 'lucide-react';
 import { PersonAvatar } from '@/components/shared/PersonAvatar';
 import { SaverTierBadge } from './SaverTierBadge';
+import { SavingsCustodianList } from './SavingsCustodianList';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { formatThaiDateMedium } from '@/lib/thaiDate';
 import { PASSBOOK_SCHOOL_TITLE, getPassbookTransactionMeta } from '@/lib/passbookDisplay';
-import type { StudentSavingsLookup, SavingsHistoryRow } from '@/services/savings.service';
+import type {
+  StudentSavingsLookup,
+  SavingsHistoryRow,
+  StudentSavingsCustody,
+} from '@/services/savings.service';
 
 interface Props {
   student: StudentSavingsLookup & { student_code?: string | null };
   history: SavingsHistoryRow[];
+  custodyRows?: StudentSavingsCustody[];
   studentDepositCount: number | null;
   studentCode?: string | null;
 }
@@ -27,7 +33,13 @@ const fmtBaht = (n: number | null | undefined) => {
   return `${Number(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ฿`;
 };
 
-export const DigitalPassbook = ({ student, history, studentDepositCount, studentCode }: Props) => {
+export const DigitalPassbook = ({
+  student,
+  history,
+  custodyRows,
+  studentDepositCount,
+  studentCode,
+}: Props) => {
   const currentBalance = Number(student.current_balance ?? 0);
 
   // Take recent 6 transactions for passbook page
@@ -103,6 +115,15 @@ export const DigitalPassbook = ({ student, history, studentDepositCount, student
         </div>
       </div>
 
+      {custodyRows && (
+        <SavingsCustodianList
+          custodyRows={custodyRows}
+          compact
+          title="เงินฝากอยู่กับครูคนไหนบ้าง"
+          subtitle="ถอนเงินได้ไม่เกินยอดคงเหลือที่ฝากไว้กับครูผู้รับฝากท่านนั้น"
+        />
+      )}
+
       {/* Passbook Lines (Simulated Bank Statement Rows) */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
@@ -129,6 +150,7 @@ export const DigitalPassbook = ({ student, history, studentDepositCount, student
                   <th className="px-3.5 py-2.5 text-center w-20">ประเภท</th>
                   <th className="px-3.5 py-2.5 text-right w-28">จำนวนเงิน</th>
                   <th className="px-3.5 py-2.5 text-right w-32">ยอดคงเหลือ</th>
+                  <th className="px-3.5 py-2.5 text-left w-36">ผู้รับฝาก/ผู้บันทึก</th>
                   <th className="px-3.5 py-2.5 text-center w-36">ตราประทับ</th>
                 </tr>
               </thead>
@@ -160,6 +182,9 @@ export const DigitalPassbook = ({ student, history, studentDepositCount, student
                       </td>
                       <td className="px-3.5 py-2.5 text-right font-bold text-foreground tabular-nums">
                         {fmtBaht(h.balance_after)}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-left text-xs font-sans text-muted-foreground">
+                        {h.recorded_by || 'จนท.'}
                       </td>
                       <td className="px-3.5 py-2 text-center">
                         <div

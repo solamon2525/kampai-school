@@ -32,6 +32,7 @@ import {
   type StudentSavingsLookup,
   type SavingsHistoryRow,
   type SavingsGoal,
+  type StudentSavingsCustody,
 } from '@/services/savings.service';
 import { SaverTierBadge } from '@/components/savings/SaverTierBadge';
 import { SaverPodium } from '@/components/savings/SaverPodium';
@@ -84,6 +85,7 @@ export default function SavingsBank() {
   const [student, setStudent] = useState<StudentSavingsLookup | null>(null);
   const [studentDepositCount, setStudentDepositCount] = useState<number | null>(null);
   const [history, setHistory] = useState<SavingsHistoryRow[]>([]);
+  const [custodyRows, setCustodyRows] = useState<StudentSavingsCustody[]>([]);
   const [goals, setGoals] = useState<SavingsGoal[]>([]);
   const [goalDialogOpen, setGoalDialogOpen] = useState(false);
 
@@ -139,29 +141,33 @@ export default function SavingsBank() {
     setStudent(null);
     setVerifiedCode('');
     setHistory([]);
+    setCustodyRows([]);
     setGoals([]);
     setStudentDepositCount(null);
 
-    const { data, error } = await savingsLookupService.lookupStudent(trimmed);
-    if (error) {
-      toast({ title: 'ค้นหาไม่สำเร็จ', description: savingsErrorMessage(error), variant: 'destructive' });
+    const [lookupRes, histRes, custodyRes] = await Promise.all([
+      savingsLookupService.lookupStudent(trimmed),
+      savingsLookupService.getStudentHistory(trimmed, 50),
+      savingsLookupService.getStudentCustody(trimmed),
+    ]);
+    if (lookupRes.error) {
+      toast({ title: 'ค้นหาไม่สำเร็จ', description: savingsErrorMessage(lookupRes.error), variant: 'destructive' });
       setSearching(false);
       return;
     }
-    const row = (data as StudentSavingsLookup[] | null)?.[0];
+    const row = (lookupRes.data as StudentSavingsLookup[] | null)?.[0];
     if (!row) {
       toast({ title: 'ไม่พบนักเรียน', description: 'กรุณาตรวจสอบรหัสนักเรียน', variant: 'destructive' });
       setSearching(false);
       return;
     }
+    const histRows = (histRes.data as SavingsHistoryRow[] | null) ?? [];
+    setHistory(histRows);
+    setCustodyRows(custodyRes.error ? [] : (custodyRes.data ?? []));
+    setStudentDepositCount(histRows.filter((h) => h.transaction_type === 'deposit').length);
     setStudent(row);
     setVerifiedCode(trimmed);
     reloadGoals(trimmed);
-
-    const { data: histData } = await savingsLookupService.getStudentHistory(trimmed, 50);
-    const histRows = (histData as SavingsHistoryRow[] | null) ?? [];
-    setHistory(histRows);
-    setStudentDepositCount(histRows.filter((h) => h.transaction_type === 'deposit').length);
     setSearching(false);
   };
 
@@ -557,6 +563,7 @@ export default function SavingsBank() {
                     <DigitalPassbook
                       student={student}
                       history={history}
+                      custodyRows={custodyRows}
                       studentDepositCount={studentDepositCount}
                       studentCode={verifiedCode}
                     />

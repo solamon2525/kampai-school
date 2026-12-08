@@ -4,10 +4,11 @@ import { format, isValid, parseISO } from 'date-fns';
 import { th } from 'date-fns/locale';
 import { BookOpen, Printer, Download, Sparkles, CheckCircle2 } from 'lucide-react';
 import { savingsStatementService } from '@/services/savings.service';
-import { buildSavingsStatement, safeStatementCell } from '@/lib/savings-statement';
+import { buildSavingsCustodySummary, buildSavingsStatement, safeStatementCell } from '@/lib/savings-statement';
 import { downloadCSV } from '@/lib/export';
 import { cn } from '@/lib/utils';
 import { PersonAvatar } from '@/components/shared/PersonAvatar';
+import { SavingsCustodianList } from '@/components/savings/SavingsCustodianList';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -16,6 +17,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+
+const HTML_ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (ch) => HTML_ENTITIES[ch] ?? ch);
 
 const money = (value: number) =>
   value.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -51,6 +63,10 @@ export function StudentPassbookDialog({ studentId, open, onOpenChange }: Props) 
 
   const statement = useMemo(() => {
     return query.data ? buildSavingsStatement(query.data.rows) : null;
+  }, [query.data]);
+
+  const custodyRows = useMemo(() => {
+    return query.data ? buildSavingsCustodySummary(query.data.rows) : [];
   }, [query.data]);
 
   const ready = Boolean(statement && query.data && !query.isFetching && !query.isError);
@@ -257,6 +273,16 @@ export function StudentPassbookDialog({ studentId, open, onOpenChange }: Props) 
     // ── Left Page (Cover & Student Profile) ──────────────────────
     const left = doc.createElement('div');
     left.className = 'page-half left-cover';
+    const activeCustodians = custodyRows.filter((c) => Number(c.available_to_withdraw ?? 0) > 0);
+    const custodianPrintRows = activeCustodians.length > 0
+      ? activeCustodians
+          .slice(0, 5)
+          .map(
+            (c) =>
+              `<div class="info-row" style="font-size:10px;margin-bottom:3px"><span class="info-label">${escapeHtml(c.custodian_name)}</span><span class="info-val">${money(Number(c.available_to_withdraw ?? 0))} ฿</span></div>`,
+          )
+          .join('')
+      : '<div style="font-size:10px;color:#64748b">ไม่มียอดคงเหลือค้างฝากกับครู</div>';
 
     left.innerHTML = `
       <div class="header-logo">
@@ -268,15 +294,15 @@ export function StudentPassbookDialog({ studentId, open, onOpenChange }: Props) 
       <div class="info-box">
         <div class="info-row">
           <span class="info-label">ชื่อ–นามสกุล:</span>
-          <span class="info-val">${student.full_name ?? '—'}</span>
+          <span class="info-val">${escapeHtml(student.full_name ?? '—')}</span>
         </div>
         <div class="info-row">
           <span class="info-label">รหัสประจำตัว:</span>
-          <span class="info-val">${student.student_code ?? '—'}</span>
+          <span class="info-val">${escapeHtml(student.student_code ?? '—')}</span>
         </div>
         <div class="info-row">
           <span class="info-label">ระดับชั้น:</span>
-          <span class="info-val">ชั้น ${student.class_name ?? '—'}</span>
+          <span class="info-val">ชั้น ${escapeHtml(student.class_name ?? '—')}</span>
         </div>
         <div class="info-row">
           <span class="info-label">วันที่ออกเล่ม:</span>
@@ -288,6 +314,11 @@ export function StudentPassbookDialog({ studentId, open, onOpenChange }: Props) 
             ${money(Number(student.current_balance ?? 0))} บาท
           </span>
         </div>
+      </div>
+
+      <div class="info-box" style="margin-bottom:8px;padding:8px 10px;">
+        <div style="font-size:10px;font-weight:700;color:#334155;margin-bottom:4px;">เงินฝากอยู่กับครูผู้รับฝาก:</div>
+        ${custodianPrintRows}
       </div>
 
       <div class="sufficiency-box">
@@ -399,10 +430,14 @@ export function StudentPassbookDialog({ studentId, open, onOpenChange }: Props) 
       r.notes ?? '',
     ]);
 
+    const custodianRowsCsv = custodyRows
+      .filter((c) => c.available_to_withdraw > 0)
+      .map((c) => ['ครูผู้ถือฝาก', c.custodian_name, 'คงเหลือ', c.available_to_withdraw, '', '', '']);
+
     downloadCSV(
       `passbook-${student.student_code || studentId}.csv`,
       [`สมุดบัญชีเงินฝาก ธนาคารพอเพียง - ${student.full_name}`],
-      [headers, ...dataRows].map((row) => row.map(safeStatementCell)),
+      [...custodianRowsCsv, [], headers, ...dataRows].map((row) => row.map(safeStatementCell)),
     );
   };
 
@@ -461,6 +496,8 @@ export function StudentPassbookDialog({ studentId, open, onOpenChange }: Props) 
                   </p>
                 </div>
               </div>
+
+              <SavingsCustodianList custodyRows={custodyRows} compact />
 
               {/* Passbook Visual Preview Card */}
               <div className="border-2 border-dashed border-amber-300 rounded-xl p-4 bg-amber-500/5 space-y-3">

@@ -132,9 +132,16 @@ export type StudentSavingsCustody = {
   available_to_withdraw: number;
 };
 
+export type SchoolStudentSavingsCustody = StudentSavingsCustody & {
+  student_id: string;
+};
+
 export const savingsCustodyService = {
   getForStudent: (studentId: string) =>
     supabase.rpc('get_student_savings_custody', { p_student_id: studentId }),
+
+  getAllForSchool: () =>
+    supabase.rpc('get_school_savings_custody'),
 };
 
 // ─── Transactions ─────────────────────────────────────────────────────────────
@@ -345,6 +352,9 @@ export const savingsSummaryService = {
 export const savingsParentService = {
   getHistory: (studentId: string, limit = 100) =>
     supabase.rpc('get_parent_savings_history', { p_student_id: studentId, p_limit: limit }).returns<SavingsHistoryRow[]>(),
+
+  getCustody: (studentId: string) =>
+    supabase.rpc('get_parent_savings_custody', { p_student_id: studentId }).returns<StudentSavingsCustody[]>(),
 };
 
 // ─── Recorder Summary (per teacher who recorded transactions) ─────────────────
@@ -468,6 +478,11 @@ export const savingsLookupService = {
     supabase
       .rpc('get_savings_history' as never, { p_code: code, p_limit: limit } as never)
       .returns<SavingsHistoryRow[]>(),
+
+  getStudentCustody: (code: string) =>
+    supabase
+      .rpc('get_student_savings_custody_by_code', { p_code: code })
+      .returns<StudentSavingsCustody[]>(),
 };
 
 // ─── Savings Goals (กระปุกออมเป้าหมาย) ─────────────────────────────────────────

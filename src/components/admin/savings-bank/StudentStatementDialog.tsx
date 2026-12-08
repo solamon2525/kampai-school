@@ -6,10 +6,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { format, isValid, parseISO } from 'date-fns';
 import { th } from 'date-fns/locale';
 import { savingsStatementService } from '@/services/savings.service';
-import { buildSavingsStatement, safeStatementCell } from '@/lib/savings-statement';
+import { buildSavingsCustodySummary, buildSavingsStatement, safeStatementCell } from '@/lib/savings-statement';
 import { downloadCSV } from '@/lib/export';
 import { cn } from '@/lib/utils';
 import { PersonAvatar } from '@/components/shared/PersonAvatar';
+import { SavingsCustodianList } from '@/components/savings/SavingsCustodianList';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -36,6 +37,7 @@ export function StudentStatementDialog({ studentId, open, onOpenChange }: Props)
     queryFn: ({ signal }) => savingsStatementService.get(studentId, signal), enabled: open,
     staleTime: 0, gcTime: 0, retry: 1, refetchOnMount: 'always' });
   const statement = useMemo(() => query.data ? buildSavingsStatement(query.data.rows, range.start, range.end) : null, [query.data, range]);
+  const custodyRows = useMemo(() => query.data ? buildSavingsCustodySummary(query.data.rows) : [], [query.data]);
   const ready = !!statement && !!query.data && !query.isFetching && !query.isError;
   const student = query.data?.student;
   const pageCount = Math.max(1, Math.ceil((statement?.rows.length ?? 0) / 50));
@@ -52,6 +54,9 @@ export function StudentStatementDialog({ studentId, open, onOpenChange }: Props)
     ['ยอดยกมา', statement.opening], ['ฝากรวม', statement.deposits, 'ครั้ง', statement.depositCount],
     ['ถอนรวม', statement.withdrawals, 'ครั้ง', statement.withdrawCount],
     ['ยอดปลายช่วง', statement.closing], ['ยอดปัจจุบันทั้งบัญชี', statement.current],
+    ...custodyRows
+      .filter(c => c.available_to_withdraw > 0)
+      .map(c => ['ครูผู้ถือฝาก', c.custodian_name, 'คงเหลือ (บาท)', c.available_to_withdraw]),
   ] : [];
   const exportCSV = () => {
     if (!ready) return;
@@ -101,6 +106,7 @@ export function StudentStatementDialog({ studentId, open, onOpenChange }: Props)
               <p>รหัส {student.student_code ?? '—'} · ชั้น {student.class_name ?? '—'}</p>
               <p className={cn('font-semibold')}>ยอดปัจจุบันทั้งบัญชี {money(statement.current)} บาท</p></div>
           </div>
+          <SavingsCustodianList custodyRows={custodyRows} compact />
         </>}
         <Form {...form}><form onSubmit={form.handleSubmit(value => { setRange({ start: value.start ?? '', end: value.end ?? '' }); setPage(0); })} className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end')}>
           {(['start', 'end'] as const).map(name => <FormField key={name} control={form.control} name={name} render={({ field }) =>
