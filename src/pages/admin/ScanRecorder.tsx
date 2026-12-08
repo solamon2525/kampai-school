@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +25,7 @@ import {
     wasteCategoriesService,
     wastePromotionsService,
     wasteSummaryService,
+    savingsCustodyService,
     savingsTransactionsService,
     savingsErrorMessage,
     savingsSummaryService,
@@ -37,7 +38,11 @@ import type {
     WastePromotion,
     WasteStudentSummary,
 } from '@/services/waste-bank.service';
-import type { SavingsStudentSummary } from '@/services/savings.service';
+import type { SavingsStudentSummary, StudentSavingsCustody } from '@/services/savings.service';
+import {
+    SavingsAccountPreviewCard,
+    findCustodianRow,
+} from '@/components/admin/savings-bank/SavingsAccountPreviewCard';
 import { computeRowPromotionPoints } from '@/lib/wasteBankHelpers';
 import { getBangkokTodayIso } from '@/lib/thaiDate';
 
@@ -155,6 +160,29 @@ export default function ScanRecorder() {
             if (c) setConductSummary(c);
         })();
     }, [student]);
+
+    const custodyQuery = useQuery({
+        queryKey: ['savings-account-preview', student?.id],
+        enabled: Boolean(student?.id),
+        queryFn: async () => {
+            const { data, error } = await savingsCustodyService.getForStudent(student!.id);
+            if (error) throw error;
+            return (data ?? []) as StudentSavingsCustody[];
+        },
+    });
+    const custodyRows = custodyQuery.data ?? [];
+    const matchedCustodian = findCustodianRow(custodyRows, recorder.staffId, recorder.administratorId);
+    const totalStudentBalance = Number(savingsSummary?.current_balance ?? 0);
+    const custodianAvailable =
+        recorder.staffId || recorder.administratorId
+            ? Math.max(0, Math.min(totalStudentBalance, Number(matchedCustodian?.available_to_withdraw ?? 0)))
+            : 0;
+    const parsedSavingsAmt = Number(amount);
+    const withdrawExceedsCustodian =
+        mode === 'form-withdraw' &&
+        Boolean(student) &&
+        Boolean(recorder.staffId || recorder.administratorId) &&
+        (custodianAvailable <= 0 || (Number.isFinite(parsedSavingsAmt) && parsedSavingsAmt > custodianAvailable));
 
     const handleScanned = async (studentId: string) => {
         const { data, error } = await studentsService.getById(studentId);
@@ -276,14 +304,38 @@ export default function ScanRecorder() {
         savingLockRef.current = true;
         setSaving(true);
         try {
-            const currentBalance = Number(savingsSummary?.current_balance ?? 0);
-            if (type === 'withdraw' && amt > currentBalance) {
-                toast({
-                    title: 'ถอนไม่ได้',
-                    description: `ยอดคงเหลือเพียง ${fmtBaht(currentBalance)}`,
-                    variant: 'destructive',
-                });
-                return;
+            const [{ data: latestSummary }, { data: custodyData, error: custodyError }] = await Promise.all([
+                savingsSummaryService.getForStudent(student.id),
+                savingsCustodyService.getForStudent(student.id),
+            ]);
+            if (custodyError) throw custodyError;
+            const currentBalance = Number(latestSummary?.current_balance ?? savingsSummary?.current_balance ?? 0);
+            if (type === 'withdraw') {
+                if (amt > currentBalance) {
+                    toast({
+                        title: 'ถอนไม่ได้',
+                        description: `ยอดคงเหลือรวมเพียง ${fmtBaht(currentBalance)}`,
+                        variant: 'destructive',
+                    });
+                    return;
+                }
+                const custodian = findCustodianRow(
+                    (custodyData ?? []) as StudentSavingsCustody[],
+                    recorder.staffId,
+                    recorder.administratorId,
+                );
+                const custodianAvail = Math.max(
+                    0,
+                    Math.min(currentBalance, Number(custodian?.available_to_withdraw ?? 0)),
+                );
+                if (amt > custodianAvail) {
+                    toast({
+                        title: 'ถอนข้ามครูผู้รับฝากไม่ได้',
+                        description: `${recorder.name} มียอดที่นักเรียนฝากไว้เพียง ${fmtBaht(custodianAvail)}`,
+                        variant: 'destructive',
+                    });
+                    return;
+                }
             }
             const term = await termService.getActive();
             const { data: saved, error } = await savingsTransactionsService.insert({
@@ -309,6 +361,7 @@ export default function ScanRecorder() {
                 queryClient.invalidateQueries({ queryKey: ['savings-stats'] }),
                 queryClient.invalidateQueries({ queryKey: ['savings-bank'] }),
                 queryClient.invalidateQueries({ queryKey: ['savings-statement'] }),
+                queryClient.invalidateQueries({ queryKey: ['savings-account-preview'] }),
                 queryClient.invalidateQueries({ queryKey: ['student-three-banks'] }),
             ]);
             toast({
@@ -467,7 +520,7 @@ export default function ScanRecorder() {
             {(mode === 'picking' || mode.startsWith('form-')) && (
                 <Card>
                     <CardContent className="p-3">
-                        <RecorderSelect label="ผู้บันทึก" value={recorder} onChange={setRecorder} required />
+                        <RecorderSelect label="ผู้บันทึก" value={recorder} onChange={setRecorder} lockForNonAdmin required />
                     </CardContent>
                 </Card>
             )}
@@ -610,13 +663,22 @@ export default function ScanRecorder() {
                                 <ArrowLeft className="w-3.5 h-3.5" /> เปลี่ยน
                             </Button>
                         </div>
-                        {mode === 'form-withdraw' && (
-                            <div className="flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-md p-2 text-sm">
-                                <Wallet className="w-4 h-4 text-rose-700" />
-                                <span className="text-rose-900">ยอดคงเหลือ:</span>
-                                <span className="font-bold text-rose-700">{fmtBaht(savingsSummary?.current_balance)}</span>
-                            </div>
-                        )}
+                        <SavingsAccountPreviewCard
+                            studentName={student.name}
+                            studentClass={student.class}
+                            studentPhotoUrl={student.photo_url}
+                            summary={savingsSummary}
+                            custodyRows={custodyRows}
+                            loading={custodyQuery.isLoading}
+                            isError={custodyQuery.isError}
+                            onRetry={() => void custodyQuery.refetch()}
+                            selectedStaffId={recorder.staffId}
+                            selectedAdministratorId={recorder.administratorId}
+                            selectedRecorderName={recorder.name}
+                            transactionType={mode === 'form-deposit' ? 'deposit' : 'withdraw'}
+                            pendingAmount={Number.isFinite(parsedSavingsAmt) ? parsedSavingsAmt : 0}
+                            onFillMaxWithdraw={(maxAmt) => setAmount(String(maxAmt))}
+                        />
                         <div className="space-y-1">
                             <Label className="text-xs">จำนวนเงิน (บาท)</Label>
                             <Input
@@ -655,7 +717,7 @@ export default function ScanRecorder() {
                         </div>
                         <Button
                             onClick={() => handleSubmitSavings(mode === 'form-deposit' ? 'deposit' : 'withdraw')}
-                            disabled={saving}
+                            disabled={saving || withdrawExceedsCustodian}
                             className={`w-full gap-2 ${mode === 'form-deposit' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-rose-600 hover:bg-rose-700'}`}
                         >
                             <Check className="w-4 h-4" />

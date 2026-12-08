@@ -11650,6 +11650,22 @@ export type Database = {
           summary_notes: string
         }[]
       }
+      get_student_savings_custody: {
+        Args: { p_student_id: string }
+        Returns: {
+          available_to_withdraw: number
+          custodian_administrator_id: string
+          custodian_key: string
+          custodian_name: string
+          custodian_photo_url: string
+          custodian_staff_id: string
+          deposit_count: number
+          net_balance: number
+          total_deposits: number
+          total_withdrawals: number
+          withdraw_count: number
+        }[]
+      }
       get_student_savings_goals: {
         Args: { p_student_id: string }
         Returns: {

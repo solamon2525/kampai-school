@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import {
+  savingsCustodyService,
   savingsTransactionsService,
   savingsErrorMessage,
   savingsSummaryService,
@@ -44,7 +45,12 @@ import type {
   SavingsTransaction,
   SavingsStudentSummary,
   SavingsTransactionType,
+  StudentSavingsCustody,
 } from '@/services/savings.service';
+import {
+  SavingsAccountPreviewCard,
+  findCustodianRow,
+} from './SavingsAccountPreviewCard';
 import { TermBanner } from '@/components/admin/waste-bank/TermBanner';
 import {
   RecorderSelect,
@@ -209,10 +215,54 @@ export const SavingsBankManagement = () => {
       queryClient.invalidateQueries({ queryKey: ['savings-stats'] }),
       queryClient.invalidateQueries({ queryKey: ['savings-bank'] }),
       queryClient.invalidateQueries({ queryKey: ['savings-statement'] }),
+      queryClient.invalidateQueries({ queryKey: ['savings-account-preview'] }),
       queryClient.invalidateQueries({ queryKey: ['public-hero-profile'] }),
       queryClient.invalidateQueries({ queryKey: ['student-three-banks'] }),
     ]);
   };
+
+  const accountPreviewQuery = useQuery({
+    queryKey: ['savings-account-preview', form.student_id],
+    enabled: Boolean(form.student_id),
+    queryFn: async () => {
+      const [summaryRes, custodyRes] = await Promise.all([
+        savingsSummaryService.getForStudent(form.student_id),
+        savingsCustodyService.getForStudent(form.student_id),
+      ]);
+      if (summaryRes.error) throw summaryRes.error;
+      if (custodyRes.error) throw custodyRes.error;
+      return {
+        summary: (summaryRes.data ?? null) as unknown as SavingsStudentSummary | null,
+        custodyRows: (custodyRes.data ?? []) as StudentSavingsCustody[],
+      };
+    },
+  });
+
+  const selectedStudentOpt = useMemo(
+    () => studentOptions.find((s) => s.id === form.student_id) ?? null,
+    [studentOptions, form.student_id],
+  );
+  const previewSummary =
+    accountPreviewQuery.data?.summary ??
+    summaries.find((s) => s.student_id === form.student_id) ??
+    null;
+  const previewCustodyRows = accountPreviewQuery.data?.custodyRows ?? [];
+  const matchedCustodian = findCustodianRow(
+    previewCustodyRows,
+    recorder.staffId,
+    recorder.administratorId,
+  );
+  const totalStudentBalance = Number(previewSummary?.current_balance ?? 0);
+  const custodianAvailable =
+    recorder.staffId || recorder.administratorId
+      ? Math.max(0, Math.min(totalStudentBalance, Number(matchedCustodian?.available_to_withdraw ?? 0)))
+      : 0;
+  const parsedAmount = Number(form.amount);
+  const withdrawExceedsCustodian =
+    form.transaction_type === 'withdraw' &&
+    Boolean(form.student_id) &&
+    Boolean(recorder.staffId || recorder.administratorId) &&
+    (custodianAvailable <= 0 || (Number.isFinite(parsedAmount) && parsedAmount > custodianAvailable));
 
   const refreshAll = async () => {
     setIsRefreshing(true);
@@ -270,12 +320,27 @@ export const SavingsBankManagement = () => {
     setIsSubmitting(true);
     try {
       if (form.transaction_type === 'withdraw') {
-        const { data: summary } = await savingsSummaryService.getForStudent(form.student_id);
-        const current = summary?.current_balance ?? 0;
-        if (amount > Number(current)) {
+        const [{ data: summary }, { data: custodyData, error: custodyError }] = await Promise.all([
+          savingsSummaryService.getForStudent(form.student_id),
+          savingsCustodyService.getForStudent(form.student_id),
+        ]);
+        if (custodyError) throw custodyError;
+        const current = Number(summary?.current_balance ?? 0);
+        if (amount > current) {
           toast({
             title: 'ถอนไม่ได้',
-            description: `ยอดคงเหลือเพียง ${fmtBaht(Number(current))} — ถอนเกินยอด`,
+            description: `ยอดคงเหลือรวมเพียง ${fmtBaht(current)} — ถอนเกินยอด`,
+            variant: 'destructive',
+          });
+          return;
+        }
+        const rows = (custodyData ?? []) as StudentSavingsCustody[];
+        const custodian = findCustodianRow(rows, recorder.staffId, recorder.administratorId);
+        const custodianAvail = Math.max(0, Math.min(current, Number(custodian?.available_to_withdraw ?? 0)));
+        if (amount > custodianAvail) {
+          toast({
+            title: 'ถอนข้ามครูผู้รับฝากไม่ได้',
+            description: `${recorder.name} มียอดเงินฝากของนักเรียนคนนี้เพียง ${fmtBaht(custodianAvail)} (ถอนได้เฉพาะกับครูที่รับฝากเงินไว้เท่านั้น)`,
             variant: 'destructive',
           });
           return;
@@ -616,6 +681,26 @@ export const SavingsBankManagement = () => {
               </div>
             )}
 
+            {/* Account Preview Card (deposits, withdrawals, total & per-custodian limits) */}
+            {form.student_id && (
+              <SavingsAccountPreviewCard
+                studentName={selectedStudentOpt?.name ?? form.student_name}
+                studentClass={form.student_class || selectedStudentOpt?.class}
+                studentPhotoUrl={selectedStudentOpt?.photo_url ?? previewSummary?.photo_url ?? null}
+                summary={previewSummary}
+                custodyRows={previewCustodyRows}
+                loading={accountPreviewQuery.isLoading}
+                isError={accountPreviewQuery.isError}
+                onRetry={() => void accountPreviewQuery.refetch()}
+                selectedStaffId={recorder.staffId}
+                selectedAdministratorId={recorder.administratorId}
+                selectedRecorderName={recorder.name}
+                transactionType={form.transaction_type}
+                pendingAmount={Number.isFinite(parsedAmount) ? parsedAmount : 0}
+                onFillMaxWithdraw={(maxAmt) => setForm((p) => ({ ...p, amount: String(maxAmt) }))}
+              />
+            )}
+
             {/* Amount + Date */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -673,11 +758,11 @@ export const SavingsBankManagement = () => {
               />
             </div>
 
-            <RecorderSelect value={recorder} onChange={setRecorder} required />
+            <RecorderSelect value={recorder} onChange={setRecorder} lockForNonAdmin required />
 
             <Button
               onClick={handleSubmit}
-              disabled={isSubmitting}
+              disabled={isSubmitting || withdrawExceedsCustodian}
               size="lg"
               className={cn(
                 'w-full text-base font-extrabold shadow-lg active:translate-y-px',

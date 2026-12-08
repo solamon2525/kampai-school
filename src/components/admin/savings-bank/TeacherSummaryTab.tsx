@@ -103,6 +103,7 @@ export const TeacherSummaryTab = () => {
                     <TableHead className="text-right">ยอดฝากรวม</TableHead>
                     <TableHead className="text-right">ครั้งถอน</TableHead>
                     <TableHead className="text-right">ยอดถอนรวม</TableHead>
+                    <TableHead className="text-right">เงินสดในความดูแล</TableHead>
                     <TableHead className="text-right">รวมทั้งหมด</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -110,6 +111,7 @@ export const TeacherSummaryTab = () => {
                   {rows.map((r, idx) => {
                     const totalTxn = r.deposit_count + r.withdraw_count;
                     const totalAmount = r.total_deposits + r.total_withdrawals;
+                    const netCustody = r.total_deposits - r.total_withdrawals;
                     return (
                       <TableRow key={r.recorded_by_staff_id ?? r.recorder_name}>
                         <TableCell className="text-center text-muted-foreground text-xs">
@@ -136,6 +138,9 @@ export const TeacherSummaryTab = () => {
                         </TableCell>
                         <TableCell className="text-right text-sm text-rose-600 font-medium">
                           {fmtBaht(r.total_withdrawals)}
+                        </TableCell>
+                        <TableCell className="text-right text-sm font-bold tabular-nums text-primary">
+                          {fmtBaht(netCustody)}
                         </TableCell>
                         <TableCell className="text-right">
                           <Badge variant="secondary" className="font-semibold tabular-nums">

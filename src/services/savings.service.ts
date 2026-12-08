@@ -11,6 +11,14 @@ export type PublicSavingsSummary = Database['public']['Functions']['get_public_s
 
 export const savingsErrorMessage = (error: unknown): string => {
   const message = error && typeof error === 'object' && 'message' in error ? String(error.message) : '';
+  if (message.includes('INSUFFICIENT_CUSTODIAN_BALANCE')) {
+    const match = message.match(/AVAILABLE=(\d+(?:\.\d+)?)/);
+    const avail = match ? Number(match[1]).toLocaleString('th-TH', { maximumFractionDigits: 0 }) : null;
+    return avail !== null
+      ? `ยอดเงินที่ฝากไว้กับครูผู้รับฝากรายนี้มีเพียง ${avail} ฿ — ถอนได้เฉพาะยอดที่ฝากกับครูผู้รับฝากเท่านั้น`
+      : 'ยอดเงินที่ฝากไว้กับครูผู้รับฝากรายนี้ไม่เพียงพอ — ถอนได้เฉพาะกับครูผู้รับฝากเท่านั้น';
+  }
+  if (message.includes('RECORDER_REQUIRED')) return 'กรุณาเลือกผู้บันทึกก่อนทำรายการ';
   if (message.includes('INSUFFICIENT_BALANCE')) return 'ยอดเงินไม่พอ หรือรายการนี้ทำให้ยอดย้อนหลังติดลบ กรุณาตรวจสอบประวัติ';
   if (message.includes('INVALID_AMOUNT')) return 'กรุณากรอกจำนวนเต็มบาทที่มากกว่า 0 และน้อยกว่า 100,000,000';
   if (message.includes('INVALID_TITLE')) return 'ชื่อเป้าหมายต้องมีความยาวอย่างน้อย 2 ตัวอักษร';
@@ -108,6 +116,25 @@ export type PublicSavingsTransaction = {
   photo_url: string | null;
   transaction_type: SavingsTransactionType;
   transaction_date: string;
+};
+
+export type StudentSavingsCustody = {
+  custodian_key: string;
+  custodian_staff_id: string | null;
+  custodian_administrator_id: string | null;
+  custodian_name: string;
+  custodian_photo_url: string | null;
+  deposit_count: number;
+  withdraw_count: number;
+  total_deposits: number;
+  total_withdrawals: number;
+  net_balance: number;
+  available_to_withdraw: number;
+};
+
+export const savingsCustodyService = {
+  getForStudent: (studentId: string) =>
+    supabase.rpc('get_student_savings_custody', { p_student_id: studentId }),
 };
 
 // ─── Transactions ─────────────────────────────────────────────────────────────

@@ -290,6 +290,15 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.8.57',
+        date: '8 ธ.ค. 2569',
+        title: 'ธนาคารพอเพียง: การ์ดสรุปยอดบัญชีก่อนฝาก-ถอน และลิมิตการถอนแยกตามครูผู้รับฝาก',
+        items: [
+            'สร้างคอมโพเนนต์ SavingsAccountPreviewCard แสดงยอดฝากรวม ยอดถอนรวม ยอดคงเหลือรวม และยอดคงเหลือแยกตามครูผู้รับฝากแต่ละคนทันทีที่เลือกนักเรียนทั้งใน SavingsBankManagement และ ScanRecorder',
+            'บังคับกติกาถอนเงินได้เฉพาะยอดที่นักเรียนฝากไว้กับครูผู้ทำรายการคนนั้นทั้งฝั่งหน้าบ้านและ PostgreSQL RPC (Migration 613: get_student_savings_custody, record_savings_transaction, update_savings_transaction, delete_savings_transaction) พร้อมล็อก RecorderSelect สำหรับบัญชีครูทั่วไป และเพิ่มคอลัมน์เงินสดในความดูแลใน TeacherSummaryTab',
+        ],
+    },
+    {
         version: 'v2.8.56',
         date: '8 ธ.ค. 2569',
         title: 'แยกแสดงราคารวมและยอดคงเหลือหลังแลกของรางวัลระหว่างแต้มขยะกับคะแนนความดี',

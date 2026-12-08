@@ -31,6 +31,7 @@ interface Props {
   required?: boolean;
   className?: string;
   placeholder?: string;
+  lockForNonAdmin?: boolean;
 }
 
 export const RecorderSelect = ({
@@ -40,26 +41,39 @@ export const RecorderSelect = ({
   required,
   className,
   placeholder = 'เลือกครู/ผอ.',
+  lockForNonAdmin = false,
 }: Props) => {
   const { data: options = [], isLoading } = useRecorderOptions();
-  const { staffId, administratorId } = useAuth();
+  const { staffId, administratorId, isAdmin } = useAuth();
+  const lockedToSelf = lockForNonAdmin && !isAdmin && Boolean(staffId || administratorId);
 
   useEffect(() => {
     if (isLoading || options.length === 0) return;
-    if (value.staffId || value.administratorId) return;
     const match = options.find(
       (o) =>
         (o.source === 'staff' && o.id === staffId) ||
         (o.source === 'administrator' && o.id === administratorId),
     );
-    if (match) {
-      onChange({
-        staffId: match.source === 'staff' ? match.id : null,
-        administratorId: match.source === 'administrator' ? match.id : null,
-        name: match.name,
-      });
+    if (!match) return;
+    if (lockedToSelf) {
+      const nextStaffId = match.source === 'staff' ? match.id : null;
+      const nextAdminId = match.source === 'administrator' ? match.id : null;
+      if (value.staffId !== nextStaffId || value.administratorId !== nextAdminId || value.name !== match.name) {
+        onChange({
+          staffId: nextStaffId,
+          administratorId: nextAdminId,
+          name: match.name,
+        });
+      }
+      return;
     }
-  }, [isLoading, options, staffId, administratorId, value.staffId, value.administratorId, onChange]);
+    if (value.staffId || value.administratorId) return;
+    onChange({
+      staffId: match.source === 'staff' ? match.id : null,
+      administratorId: match.source === 'administrator' ? match.id : null,
+      name: match.name,
+    });
+  }, [isLoading, options, staffId, administratorId, lockedToSelf, value.staffId, value.administratorId, value.name, onChange]);
 
   const selectedKey = value.staffId
     ? `staff:${value.staffId}`
@@ -85,7 +99,7 @@ export const RecorderSelect = ({
             name: opt.name,
           });
         }}
-        disabled={isLoading}
+        disabled={isLoading || lockedToSelf}
       >
         <SelectTrigger>
           <SelectValue placeholder={isLoading ? 'กำลังโหลด...' : placeholder} />
@@ -104,6 +118,11 @@ export const RecorderSelect = ({
           ))}
         </SelectContent>
       </Select>
+      {lockedToSelf && (
+        <p className="text-[11px] text-muted-foreground">
+          บัญชีครู: บันทึกในนามตนเองอัตโนมัติ (ถอนได้เฉพาะยอดที่ฝากกับตนเอง)
+        </p>
+      )}
     </div>
   );
 };
