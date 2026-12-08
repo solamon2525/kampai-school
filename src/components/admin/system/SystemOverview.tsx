@@ -290,6 +290,15 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.8.56',
+        date: '8 ธ.ค. 2569',
+        title: 'แยกแสดงราคารวมและยอดคงเหลือหลังแลกของรางวัลระหว่างแต้มขยะกับคะแนนความดี',
+        items: [
+            'สร้างคอมโพเนนต์กลาง RewardRedemptionBreakdown.tsx แยกแสดงยอดหักและยอดคงเหลือ (ก่อนแลก → หลังแลก) ของแต้มธนาคารขยะและคะแนนความดีพร้อมแลกออกจากกัน ไม่นำมาบวกรวมกัน',
+            'อัปเดตหน้าต่างยืนยันการแลกรางวัลใน RewardClaimDialog.tsx, AdminDirectRedeemDialog.tsx และ WasteBankParentView.tsx ให้แสดงยอดแยกตามกระเป๋าตรงกันทุกจุด',
+        ],
+    },
+    {
         version: 'v2.8.55',
         date: '8 ธ.ค. 2569',
         title: 'Security Hardening, 3-Bank Consistency, Frontend DESIGN.md & Performance Cleanup',

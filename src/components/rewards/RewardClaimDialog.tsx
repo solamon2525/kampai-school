@@ -18,9 +18,9 @@ import {
   type Reward,
   type StudentBalanceLookup,
 } from '@/services/waste-bank.service';
-import { cn } from '@/lib/utils';
 import { PersonAvatar } from '@/components/shared/PersonAvatar';
 import { RewardCostDisplay } from './RewardCostDisplay';
+import { RewardRedemptionBreakdown } from './RewardRedemptionBreakdown';
 import { canAffordReward, maxAffordableQuantity } from './reward-cost';
 import { getFirstName, speakThai, thaiNumberToWords } from '@/lib/thaiSpeech';
 
@@ -107,7 +107,7 @@ export function RewardClaimDialog({
       setErrorMsg(mapError(error.message));
       return;
     }
-    const row = Array.isArray(data) ? data[0] : data;
+    const row = !data ? null : Array.isArray(data) ? data[0] : data;
     if (!row || !row.student_id) {
       setErrorMsg(ERROR_MAP.STUDENT_NOT_FOUND);
       return;
@@ -146,8 +146,6 @@ export function RewardClaimDialog({
 
   if (!reward) return null;
 
-  const wasteTotal = reward.waste_points_cost * quantity;
-  const virtueTotal = reward.virtue_points_cost * quantity;
   const insufficient = student !== null && !canAffordReward(reward, student, quantity);
 
   if (successClaimId) {
@@ -165,7 +163,7 @@ export function RewardClaimDialog({
           </DialogHeader>
 
           <div className="flex flex-col items-center justify-center p-6 space-y-4 bg-muted/40 rounded-2xl border border-border">
-            <div className="bg-white p-3.5 rounded-xl shadow-sm border border-border">
+            <div className="bg-card p-3.5 rounded-xl shadow-sm border border-border">
               <QRCode value={`kampai-claim:${successClaimId}`} size={160} />
             </div>
 
@@ -298,62 +296,16 @@ export function RewardClaimDialog({
                 </div>
               </div>
 
-              {/* Total cost breakdown */}
-              <div
-                className={cn(
-                  'p-3 rounded-xl border-2',
-                  insufficient
-                    ? 'bg-rose-50 border-rose-200'
-                    : 'bg-amber-50 border-amber-200',
-                )}
-              >
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>
-                    ราคาต่อชิ้น × {quantity}
-                  </span>
-                  <span>รวมที่จะหัก</span>
-                </div>
-                <div className="flex justify-between items-baseline mt-0.5">
-                  <span
-                    className={cn(
-                      'text-2xl font-extrabold tabular-nums',
-                      insufficient ? 'text-rose-700' : 'text-amber-700',
-                    )}
-                  >
-                    −{wasteTotal + virtueTotal}
-                  </span>
-                  <span className="text-xs text-muted-foreground">แต้ม</span>
-                </div>
-                <div className="mt-2 pt-2 border-t border-current/20 text-sm flex items-center gap-1.5">
-                  {insufficient ? (
-                    <>
-                      <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                      <span className="text-rose-700 text-xs font-semibold">
-                        {student.waste_points_available < wasteTotal && student.virtue_points_available < virtueTotal
-                          ? 'แต้มขยะและคะแนนความดีไม่เพียงพอ'
-                          : student.waste_points_available < wasteTotal
-                          ? 'แต้มธนาคารขยะไม่เพียงพอ'
-                          : student.virtue_points_available < virtueTotal
-                          ? `คะแนนความดีไม่พอ (มี ${student.virtue_points_available} / ต้องใช้ ${virtueTotal}) — ตรวจสอบคะแนนสุทธิหลังหักพฤติกรรม`
-                          : 'คะแนนไม่พอ — ตรวจยอดขยะและความดีที่ต้องใช้'}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>
-                        หลังแลก: ขยะ <strong>{student.waste_points_available - wasteTotal}</strong> · ความดี <strong>{student.virtue_points_available - virtueTotal}</strong>
-                      </span>
-                    </>
-                  )}
-                </div>
-                {virtueTotal > 0 && (
-                  <div className="mt-2.5 pt-2 border-t border-amber-300/40 text-[11px] text-amber-900 flex items-start gap-1.5">
-                    <span className="text-amber-600 font-bold shrink-0">✨</span>
-                    <span>หักเฉพาะคะแนนความดีพร้อมแลก — คะแนนสะสมเกียรติยศ ({student.virtue_points_earned}) และอันดับฮีโร่จะไม่ลดลง</span>
-                  </div>
-                )}
-              </div>
+              {/* Itemized cost breakdown per wallet */}
+              <RewardRedemptionBreakdown
+                wasteUnitCost={reward.waste_points_cost}
+                virtueUnitCost={reward.virtue_points_cost}
+                quantity={quantity}
+                wasteAvailable={student.waste_points_available}
+                virtueAvailable={student.virtue_points_available}
+                virtueEarned={student.virtue_points_earned}
+                stock={reward.stock}
+              />
             </div>
           )}
 

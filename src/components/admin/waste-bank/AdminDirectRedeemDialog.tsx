@@ -27,7 +27,7 @@ import {
   type StudentBalanceLookup,
 } from '@/services/waste-bank.service';
 import { PersonAvatar } from '@/components/shared/PersonAvatar';
-import { RewardCostDisplay } from '@/components/rewards/RewardCostDisplay';
+import { RewardRedemptionBreakdown } from '@/components/rewards/RewardRedemptionBreakdown';
 import { getFirstName, speakThai, thaiNumberToWords } from '@/lib/thaiSpeech';
 
 interface AdminDirectRedeemDialogProps {
@@ -132,7 +132,7 @@ export function AdminDirectRedeemDialog({
       setErrorMsg(mapError(error.message));
       return;
     }
-    const row = Array.isArray(data) ? data[0] : data;
+    const row = !data ? null : Array.isArray(data) ? data[0] : data;
     if (!row || !row.student_id) {
       setErrorMsg(ERROR_MAP.STUDENT_NOT_FOUND);
       return;
@@ -324,34 +324,16 @@ export function AdminDirectRedeemDialog({
                 </div>
               </div>
 
-              {/* การ์ดสรุปยอดการหักแต้ม */}
-              <div className="p-3 rounded-xl border border-border bg-card space-y-1.5 text-xs">
-                <div className="flex justify-between items-center text-muted-foreground">
-                  <span>ราคาต่อชิ้น:</span>
-                  <RewardCostDisplay waste={selectedReward.waste_points_cost} virtue={selectedReward.virtue_points_cost} />
-                </div>
-                <div className="border-t border-border pt-1.5 flex justify-between items-center font-bold">
-                  <span>รวมคะแนนที่จะหัก:</span>
-                  <div className="text-right space-x-2">
-                    {wasteTotal > 0 && (
-                      <span className={isWasteAffordable ? 'text-emerald-700' : 'text-destructive font-black'}>
-                        -{wasteTotal} แต้มขยะ
-                      </span>
-                    )}
-                    {virtueTotal > 0 && (
-                      <span className={isVirtueAffordable ? 'text-amber-700' : 'text-destructive font-black'}>
-                        -{virtueTotal} คะแนนความดี
-                      </span>
-                    )}
-                  </div>
-                </div>
-                {virtueTotal > 0 && (
-                  <p className="text-[11px] text-muted-foreground mt-1.5 flex items-center gap-1">
-                    <span className="text-amber-600 font-bold">✨</span>
-                    <span>หักเฉพาะคะแนนความดีพร้อมแลก — คะแนนสะสมเกียรติยศและอันดับในหอเกียรติยศจะไม่ถูกลดทอน</span>
-                  </p>
-                )}
-              </div>
+              {/* การ์ดสรุปยอดการหักแต้ม (แยกกระเป๋าขยะและความดี) */}
+              <RewardRedemptionBreakdown
+                wasteUnitCost={selectedReward.waste_points_cost}
+                virtueUnitCost={selectedReward.virtue_points_cost}
+                quantity={quantity}
+                wasteAvailable={student.waste_points_available}
+                virtueAvailable={student.virtue_points_available}
+                virtueEarned={student.virtue_points_earned}
+                stock={selectedReward.stock}
+              />
 
               {/* แจ้งเตือนกรณีคะแนนไม่พอ */}
               {!canAfford && (

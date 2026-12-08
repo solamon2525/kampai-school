@@ -567,9 +567,15 @@ export const WasteBankParentView = ({ studentId, studentName }: Props) => {
         title="ยืนยันการขอแลกรางวัล"
         description={
           claimTarget
-            ? `ยืนยันส่งคำขอแลก "${claimTarget.name}" (แต้มขยะ ${Number(
-                claimTarget.waste_points_cost ?? claimTarget.points_cost ?? 0,
-              )} + คะแนนความดี ${Number(claimTarget.virtue_points_cost ?? 0)}) สำหรับ ${displayName}?`
+            ? (() => {
+                const wasteCost = Number(claimTarget.waste_points_cost ?? claimTarget.points_cost ?? 0);
+                const virtueCost = Number(claimTarget.virtue_points_cost ?? 0);
+                const parts: string[] = [];
+                if (wasteCost > 0) parts.push(`แต้มธนาคารขยะ ${wasteCost.toLocaleString('th-TH')} แต้ม`);
+                if (virtueCost > 0) parts.push(`คะแนนความดีพร้อมแลก ${virtueCost.toLocaleString('th-TH')} คะแนน`);
+                const costText = parts.length > 0 ? ` (${parts.join(' · ')})` : '';
+                return `ยืนยันส่งคำขอแลก "${claimTarget.name}"${costText} สำหรับ ${displayName}?`;
+              })()
             : ''
         }
         confirmText="ยืนยันแลกรางวัล"
