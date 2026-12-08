@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { pageViewsService } from '@/services/page-views.service';
 
 function getOrCreateSessionId(): string {
     const key = 'pv_session_id';
@@ -23,11 +23,11 @@ export const usePageView = () => {
         lastPath.current = path;
 
         const sessionId = getOrCreateSessionId();
-        supabase.from('page_views').insert({
+        void pageViewsService.track({
             page_path: path,
             session_id: sessionId,
             referrer: document.referrer || null,
             user_agent: navigator.userAgent || null,
-        } as any).then(() => {});
+        });
     }, [location.pathname]);
 };

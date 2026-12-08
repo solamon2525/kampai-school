@@ -149,6 +149,8 @@ export type StudentBalanceLookup = {
   class_name: string | null;
   photo_url: string | null;
   waste_points_earned: number;
+  waste_points_spent?: number;
+  waste_points_pending?: number;
   waste_points_available: number;
   virtue_points_earned: number;
   virtue_points_spent: number;

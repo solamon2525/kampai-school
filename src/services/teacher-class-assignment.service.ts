@@ -239,32 +239,30 @@ export const teacherClassAssignmentService = {
     const { academic_year, teacher_id, class_names, notes } = payload;
     if (!class_names || class_names.length === 0) return;
 
-    for (const className of class_names) {
-      // ปลดครูคนเดิมออก
-      await supabase
-        .from('teacher_class_assignments' as any)
-        .delete()
-        .eq('academic_year', academic_year)
-        .eq('class_name', className)
-        .eq('is_primary_homeroom', true)
-        .neq('teacher_id', teacher_id);
+    const now = new Date().toISOString();
+    const { error: delErr } = await supabase
+      .from('teacher_class_assignments' as any)
+      .delete()
+      .eq('academic_year', academic_year)
+      .in('class_name', class_names)
+      .eq('is_primary_homeroom', true)
+      .neq('teacher_id', teacher_id);
+    if (delErr) throw delErr;
 
-      // มอบหมายครูคนใหม่
-      await supabase
-        .from('teacher_class_assignments' as any)
-        .upsert(
-          {
-            academic_year,
-            class_name: className,
-            teacher_id,
-            is_primary_homeroom: true,
-            is_multi_grade: class_names.length > 1,
-            notes: notes || (class_names.length > 1 ? `สอนควบชั้น ${class_names.join(' และ ')}` : `ครูประจำชั้น ${className}`),
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'academic_year,class_name,teacher_id' }
-        );
-    }
+    const rows = class_names.map((className) => ({
+      academic_year,
+      class_name: className,
+      teacher_id,
+      is_primary_homeroom: true,
+      is_multi_grade: class_names.length > 1,
+      notes: notes || (class_names.length > 1 ? `สอนควบชั้น ${class_names.join(' และ ')}` : `ครูประจำชั้น ${className}`),
+      updated_at: now,
+    }));
+
+    const { error: upsertErr } = await supabase
+      .from('teacher_class_assignments' as any)
+      .upsert(rows, { onConflict: 'academic_year,class_name,teacher_id' });
+    if (upsertErr) throw upsertErr;
 
     await this.syncMultiGradeFlags(academic_year);
   },

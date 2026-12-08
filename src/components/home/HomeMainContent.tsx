@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, type ReactNode } from 'react';
+import { useEffect, useState, useRef, lazy, Suspense, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
@@ -8,9 +8,7 @@ import { useSchoolSettings } from '@/hooks/useSchoolSettings';
 import { useGamePreviewTiming } from '@/hooks/useGamePreviewTiming';
 import { MapEmbed } from '@/components/MapEmbed';
 import { conductService, type ConductRecord, type HeroProfile, type TopHeroRpcRow } from '@/services/conduct.service';
-import {
-  Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer
-} from 'recharts';
+const VirtueRadarChart = lazy(() => import('@/components/home/VirtueRadarChart'));
 import {
   staggerContainerVariants,
   staggerItemVariants,
@@ -196,14 +194,16 @@ export const useHomeMainBlocks = () => {
       .order('sort_order', { ascending: true })
       .order('published_at', { ascending: false, nullsFirst: false })
       .limit(12)
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) console.error('[HomeMainContent] news fetch error:', error);
         const items = (data as NewsItem[] | null) ?? [];
         setNews(items.slice(0, 6));
         setBlogNews(items);
       });
 
     // เกมที่ปักหมุดขึ้นโซน "เกมแนะนำ" หน้าแรก (เลือกจากหลังบ้าน GamesTab)
-    educationalHubService.listFeaturedGames().then(({ data }) => {
+    educationalHubService.listFeaturedGames().then(({ data, error }) => {
+      if (error) console.error('[HomeMainContent] featured games fetch error:', error);
       setFeaturedGames((data as unknown as EduHubItem[] | null) ?? []);
     });
 
@@ -215,7 +215,10 @@ export const useHomeMainBlocks = () => {
       .gte('event_date', new Date().toISOString().slice(0, 10))
       .order('event_date', { ascending: true })
       .limit(5)
-      .then(({ data }) => { setEvents(data ?? []); });
+      .then(({ data, error }) => {
+        if (error) console.error('[HomeMainContent] events fetch error:', error);
+        setEvents(data ?? []);
+      });
 
     // Fetch documents (schema: is_published + no `category` string column — use category_id FK)
     supabase
@@ -224,7 +227,8 @@ export const useHomeMainBlocks = () => {
       .eq('is_published', true)
       .order('created_at', { ascending: false })
       .limit(4)
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) console.error('[HomeMainContent] documents fetch error:', error);
         if (data && data.length > 0) {
           setDocuments(data.map((d) => ({ id: d.id, title: d.title, category: null, file_url: d.file_url ?? '#' })));
         } else {
@@ -239,7 +243,8 @@ export const useHomeMainBlocks = () => {
       .eq('is_active', true)
       .order('order_position', { ascending: true })
       .limit(6)
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) console.error('[HomeMainContent] faq fetch error:', error);
         if (data && data.length > 0) setFaqItems(data);
         else setFaqItems([
           { id: 'd1', question: 'สมัครเรียนต้องทำอย่างไร?', answer: 'สามารถสมัครผ่านทางเว็บไซต์หรือติดต่อสำนักงานโรงเรียนโดยตรง' },
@@ -255,7 +260,8 @@ export const useHomeMainBlocks = () => {
       .eq('is_active', true)
       .order('order_position', { ascending: true })
       .limit(4)
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) console.error('[HomeMainContent] testimonials fetch error:', error);
         if (data && data.length > 0) setTestimonials(data as any);
         else setTestimonials([
           { id: 't1', name: 'คุณสมศรี ใจดี',     role: 'ผู้ปกครอง', quote: 'โรงเรียนมีคุณภาพ ดูแลนักเรียนดีมาก ลูกของฉันมีความสุขกับการมาโรงเรียนทุกวัน', rating: 5 },
@@ -270,7 +276,8 @@ export const useHomeMainBlocks = () => {
       .eq('is_active', true)
       .order('order_position', { ascending: true })
       .limit(8)
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) console.error('[HomeMainContent] partners fetch error:', error);
         if (data && data.length > 0) {
           // Hotfix: Auto-replace broken wikimedia URLs with local assets if they were saved in the DB
           const sanitizedData = (data as any[]).map(p => {
@@ -360,7 +367,8 @@ export const useHomeMainBlocks = () => {
       .select('image_url, title, order_position, image_fit')
       .eq('is_active', true)
       .order('order_position', { ascending: true })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) console.error('[HomeMainContent] hero_slides fetch error:', error);
         if (data && data.length > 0) {
           setSlides((data as { image_url: string; title: string | null; order_position: number; image_fit: string }[]).map(s => ({
             url: s.image_url,
@@ -616,27 +624,9 @@ export const useHomeMainBlocks = () => {
             ผังคุณธรรม 5 มิติ
           </h4>
           <div className="h-44 w-full flex items-center justify-center min-h-[176px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
-                <PolarGrid stroke="#e2e8f0" strokeDasharray="3 3" />
-                <PolarAngleAxis
-                  dataKey="name"
-                  tick={{ fill: '#475569', fontSize: 8, fontWeight: 700 }}
-                />
-                <PolarRadiusAxis
-                  angle={30}
-                  domain={[0, maxVirtueScore]}
-                  tick={false}
-                />
-                <Radar
-                  name="คะแนนพลังความดี"
-                  dataKey="score"
-                  stroke="#d97706"
-                  fill="#f59e0b"
-                  fillOpacity={0.3}
-                />
-              </RadarChart>
-            </ResponsiveContainer>
+            <Suspense fallback={<div className="h-44 w-full rounded-xl bg-muted/40 animate-pulse" />}>
+              <VirtueRadarChart data={radarData} maxVirtueScore={maxVirtueScore} />
+            </Suspense>
           </div>
         </div>
       </div>

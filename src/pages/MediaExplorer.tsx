@@ -194,7 +194,7 @@ export default function MediaExplorer() {
                         </div>
 
                         {/* Search Input */}
-                        <div className="relative min-w-[240px] sm:w-72">
+                        <div className="relative w-full sm:w-72">
                             <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
                             <Input
                                 type="text"

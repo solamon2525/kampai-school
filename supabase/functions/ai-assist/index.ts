@@ -11,6 +11,18 @@ const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
 const MODEL_FAST = Deno.env.get('ANTHROPIC_MODEL_FAST') ?? 'claude-haiku-4-5';
 const MODEL_SMART = Deno.env.get('ANTHROPIC_MODEL_SMART') ?? 'claude-sonnet-4-5';
 
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+
 type Mode = 'lesson_plan' | 'exam_questions' | 'report_comment' | 'free';
 
 interface RequestBody {
@@ -84,9 +96,10 @@ function buildUserMessage(mode: Mode, input: Record<string, string>, notes?: str
 
 Deno.serve(async (req: Request) => {
   const startedAt = Date.now();
-  if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
   if (!ANTHROPIC_API_KEY) {
-    return new Response(JSON.stringify({ error: 'ANTHROPIC_API_KEY not configured' }), { status: 500 });
+    return json({ error: 'ai_not_configured' }, 500);
   }
 
   const authHeader = req.headers.get('Authorization') ?? '';
@@ -94,7 +107,7 @@ Deno.serve(async (req: Request) => {
     global: { headers: { Authorization: authHeader } },
   });
   const { data: userResp } = await sb.auth.getUser();
-  if (!userResp?.user) return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 });
+  if (!userResp?.user) return json({ error: 'unauthorized' }, 401);
 
   const { data: roleRow } = await sb
     .from('user_roles')
@@ -103,21 +116,21 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
   const role = (roleRow as { role?: string } | null)?.role;
   if (role !== 'admin' && role !== 'teacher') {
-    return new Response(JSON.stringify({ error: 'forbidden' }), { status: 403 });
+    return json({ error: 'forbidden' }, 403);
   }
 
   let body: RequestBody;
   try {
     body = await req.json();
   } catch {
-    return new Response(JSON.stringify({ error: 'invalid json' }), { status: 400 });
+    return json({ error: 'invalid_json' }, 400);
   }
   if (!body.mode || !body.input) {
-    return new Response(JSON.stringify({ error: 'mode and input required' }), { status: 400 });
+    return json({ error: 'mode_and_input_required' }, 400);
   }
 
   const systemPrompt = SYSTEM_PROMPTS[body.mode];
-  if (!systemPrompt) return new Response(JSON.stringify({ error: 'unknown mode' }), { status: 400 });
+  if (!systemPrompt) return json({ error: 'unknown_mode' }, 400);
 
   const userMessage = buildUserMessage(body.mode, body.input, body.notes);
   const model = body.mode === 'report_comment' ? MODEL_FAST : MODEL_SMART;
@@ -157,19 +170,16 @@ Deno.serve(async (req: Request) => {
       duration_ms: Date.now() - startedAt,
     });
 
-    return new Response(
-      JSON.stringify({
-        text,
-        model,
-        usage: {
-          input_tokens: usage.input_tokens,
-          output_tokens: usage.output_tokens,
-          cached: usage.cache_read_input_tokens ?? 0,
-        },
-        duration_ms: Date.now() - startedAt,
-      }),
-      { headers: { 'Content-Type': 'application/json' } },
-    );
+    return json({
+      text,
+      model,
+      usage: {
+        input_tokens: usage.input_tokens,
+        output_tokens: usage.output_tokens,
+        cached: usage.cache_read_input_tokens ?? 0,
+      },
+      duration_ms: Date.now() - startedAt,
+    });
   } catch (e: any) {
     await admin.from('ai_assist_log').insert({
       user_id: userResp.user.id,
@@ -179,6 +189,6 @@ Deno.serve(async (req: Request) => {
       duration_ms: Date.now() - startedAt,
       error: e?.message ?? String(e),
     });
-    return new Response(JSON.stringify({ error: e?.message ?? 'AI call failed' }), { status: 502 });
+    return json({ error: 'ai_call_failed' }, 502);
   }
 });

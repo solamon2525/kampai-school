@@ -258,9 +258,21 @@ export const WasteBankParentView = ({ studentId, studentName }: Props) => {
             </div>
 
             {dualBalance && (
-              <p className="text-xs text-muted-foreground">
-                คะแนนความดีสะสมเกียรติยศ {dualBalance.virtue_points_earned} คะแนน — การแลกรางวัลจะใช้เฉพาะคะแนนความดีพร้อมแลก โดยไม่ลดอันดับเกียรติยศ
-              </p>
+              <div className="text-xs text-muted-foreground space-y-1">
+                {(dualBalance.waste_points_spent !== undefined || dualBalance.waste_points_pending !== undefined) && (
+                  <p>
+                    แต้มขยะ: สะสม {dualBalance.waste_points_earned}
+                    {(dualBalance.waste_points_spent ?? 0) > 0 ? ` · ใช้แลกแล้ว ${dualBalance.waste_points_spent}` : ''}
+                    {(dualBalance.waste_points_pending ?? 0) > 0 ? ` · รออนุมัติ ${dualBalance.waste_points_pending}` : ''}
+                    {' '}→ คงเหลือพร้อมแลก <strong className="text-emerald-700">{dualBalance.waste_points_available}</strong> แต้ม
+                  </p>
+                )}
+                <p>
+                  คะแนนความดีปีการศึกษา {dualBalance.virtue_academic_year}: สะสมเกียรติยศ {dualBalance.virtue_points_earned} คะแนน
+                  {dualBalance.virtue_points_spent > 0 ? ` · ใช้แลกแล้ว ${dualBalance.virtue_points_spent}` : ''}
+                  {' '}— การแลกรางวัลจะใช้เฉพาะคะแนนความดีพร้อมแลก โดยไม่ลดอันดับเกียรติยศ
+                </p>
+              </div>
             )}
             {missingCodeNotice}
           </CardContent>

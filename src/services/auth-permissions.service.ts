@@ -27,4 +27,25 @@ export const authPermissionsService = {
       signal.removeEventListener('abort', cancel);
     }
   },
+
+  async listUsersWithLinks() {
+    const [rolesRes, staffRes, studentsRes, permRes] = await Promise.all([
+      supabase.from('user_roles').select('*').order('created_at', { ascending: true }),
+      supabase.from('staff').select('id, name, photo_url').order('name'),
+      supabase.from('students').select('id, name, class, photo_url').order('name'),
+      supabase.from('user_menu_permissions').select('user_id, menu_ids'),
+    ]);
+
+    if (rolesRes.error) throw rolesRes.error;
+    if (staffRes.error) throw staffRes.error;
+    if (studentsRes.error) throw studentsRes.error;
+    if (permRes.error) throw permRes.error;
+
+    return {
+      roles: rolesRes.data ?? [],
+      staff: staffRes.data ?? [],
+      students: studentsRes.data ?? [],
+      menuPerms: permRes.data ?? [],
+    };
+  },
 };

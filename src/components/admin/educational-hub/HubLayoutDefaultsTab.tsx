@@ -183,7 +183,7 @@ export const HubLayoutDefaultsTab = () => {
                 {/* Lock toggle */}
                 <div className={cn(
                     'flex items-start justify-between gap-3 p-3 rounded-lg border-2 transition-colors',
-                    form.is_locked ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/20' : 'border-border',
+                    form.is_locked ? 'border-amber-400 bg-amber-50' : 'border-border',
                 )}>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
@@ -196,7 +196,7 @@ export const HubLayoutDefaultsTab = () => {
                                 {form.is_locked ? 'ล็อกการแสดงผล' : 'ไม่ล็อก (เป็นแค่ค่าเริ่มต้น)'}
                             </span>
                             {form.is_locked && (
-                                <Badge variant="secondary" className="text-[10px] bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100">
+                                <Badge variant="secondary" className="text-[10px] bg-amber-100 text-amber-900">
                                     บังคับใช้กับทุกคน
                                 </Badge>
                             )}

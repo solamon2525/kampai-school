@@ -3,7 +3,8 @@ import { RolePortalLayout } from '@/components/portal/RolePortalLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { useLinkedRecord } from '@/hooks/useLinkedRecord';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { staffService } from '@/services/staff.service';
+import { PersonAvatar } from '@/components/shared/PersonAvatar';
 import { QuickMenu } from '@/components/admin/shared/QuickMenu';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useNavigate } from 'react-router-dom';
@@ -23,17 +24,21 @@ export default function TeacherDashboard() {
         queryKey: ['staff-self', link?.staff_id],
         enabled: !!link?.staff_id,
         queryFn: async () => {
-            const { data } = await supabase.from('staff').select('name, position').eq('id', link!.staff_id!).maybeSingle();
+            const { data, error } = await staffService.getById(link!.staff_id!);
+            if (error) throw error;
             return data;
         },
     });
 
     return (
         <RolePortalLayout title="Portal ครู" subtitle="ครู/บุคลากร" menu={TEACHER_MENU} accent="teacher">
-            <div className="p-8 space-y-6">
-                <div>
-                    <h1 className="text-3xl font-bold">สวัสดี {staff?.name || 'คุณครู'}</h1>
-                    <p className="text-muted-foreground mt-1">{staff?.position || 'ครู/บุคลากร'}</p>
+            <div className="p-4 sm:p-8 space-y-6">
+                <div className="flex items-center gap-4">
+                    <PersonAvatar name={staff?.name || 'คุณครู'} photoUrl={staff?.photo_url} size="lg" />
+                    <div>
+                        <h1 className="text-2xl sm:text-3xl font-bold">สวัสดี {staff?.name || 'คุณครู'}</h1>
+                        <p className="text-muted-foreground mt-1">{staff?.position || 'ครู/บุคลากร'}</p>
+                    </div>
                 </div>
 
                 {!link?.staff_id && (
@@ -77,5 +82,3 @@ export default function TeacherDashboard() {
         </RolePortalLayout>
     );
 }
-
-export { MENU as TEACHER_MENU };

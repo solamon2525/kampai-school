@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { authPermissionsService } from '@/services/auth-permissions.service';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -127,28 +128,16 @@ export const UserRolesManagement = () => {
     const fetchData = async () => {
         setLoading(true);
         try {
-            const [rolesRes, staffRes, studentsRes, permRes] = await Promise.all([
-                supabase.from('user_roles' as any).select('*').order('created_at', { ascending: true }),
-                supabase.from('staff').select('id, name').order('name'),
-                supabase.from('students').select('id, name, class').order('name'),
-                supabase.from('user_menu_permissions' as any).select('user_id, menu_ids'),
-            ]);
-
-            if (rolesRes.error) {
-                console.warn('user_roles:', rolesRes.error.message);
-            } else {
-                setRows((rolesRes.data as UserRoleRow[]) || []);
-            }
-            if (!staffRes.error) setStaff((staffRes.data as StaffOpt[]) || []);
-            if (!studentsRes.error) setStudents((studentsRes.data as StudentOpt[]) || []);
-            
-            if (!permRes.error && permRes.data) {
-                const mapping: Record<string, string[]> = {};
-                permRes.data.forEach((p: any) => {
-                    mapping[p.user_id] = p.menu_ids || [];
-                });
-                setPermissions(mapping);
-            }
+            const { roles, staff: staffList, students: studentList, menuPerms } =
+                await authPermissionsService.listUsersWithLinks();
+            setRows(roles as UserRoleRow[]);
+            setStaff(staffList as StaffOpt[]);
+            setStudents(studentList as StudentOpt[]);
+            const mapping: Record<string, string[]> = {};
+            menuPerms.forEach((p: { user_id: string; menu_ids: string[] | null }) => {
+                mapping[p.user_id] = p.menu_ids || [];
+            });
+            setPermissions(mapping);
         } catch {
             // silent
         }
@@ -359,8 +348,8 @@ export const UserRolesManagement = () => {
                                                         
                                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                             {MENU_GROUPS.map((group) => (
-                                                                <div key={group.category} className="space-y-1.5 p-2.5 bg-white/40 dark:bg-black/10 rounded-md border border-slate-100 dark:border-white/5">
-                                                                    <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wide px-1.5 mb-1">{group.category}</h4>
+                                                                <div key={group.category} className="space-y-1.5 p-2.5 bg-card/40 rounded-md border border-border">
+                                                                    <h4 className="text-[11px] font-bold text-muted-foreground uppercase tracking-wide px-1.5 mb-1">{group.category}</h4>
                                                                     <div className="space-y-1">
                                                                         {group.items.map((item) => {
                                                                             const hasPerm = (permissions[row.user_id] || []).includes(item.id);
@@ -370,17 +359,17 @@ export const UserRolesManagement = () => {
                                                                                     className={`flex items-center justify-between p-2 rounded-md border text-xs cursor-pointer select-none transition-all duration-150 ${
                                                                                         hasPerm
                                                                                             ? 'bg-primary/5 border-primary/20 hover:bg-primary/10'
-                                                                                            : 'bg-transparent border-transparent hover:bg-slate-50 dark:hover:bg-white/5'
+                                                                                            : 'bg-transparent border-transparent hover:bg-muted/50'
                                                                                     }`}
                                                                                 >
-                                                                                    <span className={`font-medium ${hasPerm ? 'text-primary' : 'text-slate-600 dark:text-slate-300'}`}>
+                                                                                    <span className={`font-medium ${hasPerm ? 'text-primary' : 'text-muted-foreground'}`}>
                                                                                         {item.label}
                                                                                     </span>
                                                                                     <input
                                                                                         type="checkbox"
                                                                                         checked={hasPerm}
                                                                                         onChange={() => togglePermission(row.user_id, item.id)}
-                                                                                        className="w-4 h-4 rounded text-primary focus:ring-primary border-slate-300 dark:border-slate-700"
+                                                                                        className="w-4 h-4 rounded text-primary focus:ring-primary border-border"
                                                                                     />
                                                                                 </label>
                                                                             );

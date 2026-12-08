@@ -7,7 +7,7 @@ interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
 export const Skeleton = ({ className, ...props }: SkeletonProps) => {
   return (
     <div
-      className={cn("animate-pulse rounded-md bg-muted/70 dark:bg-muted/40", className)}
+      className={cn("animate-pulse rounded-md bg-muted/70", className)}
       {...props}
     />
   );
@@ -38,7 +38,7 @@ export const TableSkeleton = ({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
   return (
     <div className="border rounded-2xl bg-card overflow-hidden shadow-sm">
       {/* Header Row */}
-      <div className="flex items-center gap-4 px-6 py-4 border-b bg-muted/40 dark:bg-muted/10">
+      <div className="flex items-center gap-4 px-6 py-4 border-b bg-muted/40">
         {Array.from({ length: cols }).map((_, i) => (
           <Skeleton 
             key={`th-${i}`} 
@@ -101,7 +101,7 @@ export const DashboardSkeleton = () => {
           <Skeleton className="h-5 w-1/3" />
           <div className="border rounded-2xl bg-card p-4 shadow-sm space-y-3">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={`action-${i}`} className="flex items-center gap-3 p-2 rounded-xl bg-muted/20 dark:bg-muted/5">
+              <div key={`action-${i}`} className="flex items-center gap-3 p-2 rounded-xl bg-muted/20">
                 <Skeleton className="w-9 h-9 rounded-lg flex-shrink-0" />
                 <div className="space-y-1.5 flex-1 min-w-0">
                   <Skeleton className="h-3.5 w-1/2" />

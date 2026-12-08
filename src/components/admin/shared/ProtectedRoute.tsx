@@ -9,7 +9,7 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute = ({ children, requireAdmin = false }: ProtectedRouteProps) => {
-  const { session, isAdmin, loading, authError } = useAuth();
+  const { session, role, isAdmin, loading, authError } = useAuth();
 
   if (loading) {
     return (
@@ -23,6 +23,14 @@ const ProtectedRoute = ({ children, requireAdmin = false }: ProtectedRouteProps)
 
   if (!session) {
     return <Navigate to="/admin" replace />;
+  }
+
+  if (role === 'parent') {
+    return <Navigate to="/parent" replace />;
+  }
+
+  if (role !== 'admin' && role !== 'teacher') {
+    return <Navigate to="/" replace />;
   }
 
   if (requireAdmin && !isAdmin) {

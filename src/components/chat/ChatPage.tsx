@@ -12,7 +12,6 @@ import { useActiveChild } from '@/hooks/useActiveChild';
 import { chatService, type ChatThread } from '@/services/chat.service';
 import { staffService } from '@/services/staff.service';
 import { ChatWindow } from './ChatWindow';
-import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 
 /**
@@ -38,66 +37,16 @@ export const ChatPage = () => {
   const { data: staff = [] } = useQuery({
     queryKey: ['staff-with-userids'],
     enabled: role === 'parent' && newDialogOpen,
-    queryFn: async () => {
-      // Get teachers via user_roles join
-      const { data: roleRows } = await supabase
-        .from('user_roles' as any)
-        .select('user_id, staff_id, role')
-        .eq('role', 'teacher');
-      const staffIds = ((roleRows as any[]) ?? []).map((r) => r.staff_id).filter(Boolean);
-      if (!staffIds.length) return [];
-      const { data: staffRows } = await supabase
-        .from('staff')
-        .select('id, name, position, photo_url')
-        .in('id', staffIds);
-      const idToUserId = new Map<string, string>();
-      for (const r of (roleRows as any[]) ?? []) if (r.staff_id) idToUserId.set(r.staff_id, r.user_id);
-      return (staffRows ?? []).map((s: any) => ({
-        ...s,
-        user_id: idToUserId.get(s.id),
-      })).filter((s: any) => s.user_id);
-    },
+    queryFn: () => chatService.listTeachersForParent(),
   });
 
   // Resolve thread metadata: who is the OTHER party?
   const { data: peerMap = {} } = useQuery({
     queryKey: ['chat-peers', threads.map((t) => t.id).join(',')],
     enabled: threads.length > 0,
-    queryFn: async () => {
+    queryFn: () => {
       const otherUserIds = threads.map((t) => (user?.id === t.parent_user_id ? t.teacher_user_id : t.parent_user_id));
-      // Try to find their staff or student profile via user_roles
-      const { data: rows } = await supabase
-        .from('user_roles' as any)
-        .select('user_id, role, staff_id, student_id')
-        .in('user_id', otherUserIds);
-      const map: Record<string, { name: string; photo?: string | null; role: string }> = {};
-
-      // Load staff profiles
-      const staffIds = ((rows as any[]) ?? []).map((r) => r.staff_id).filter(Boolean);
-      const studentIds = ((rows as any[]) ?? []).map((r) => r.student_id).filter(Boolean);
-      const [staffData, studentData] = await Promise.all([
-        staffIds.length
-          ? supabase.from('staff').select('id, name, photo_url').in('id', staffIds)
-          : Promise.resolve({ data: [] } as any),
-        studentIds.length
-          ? supabase.from('students').select('id, name, photo_url, parent_name').in('id', studentIds)
-          : Promise.resolve({ data: [] } as any),
-      ]);
-      const staffById = new Map<string, any>((staffData.data ?? []).map((s: any) => [s.id, s]));
-      const studentById = new Map<string, any>((studentData.data ?? []).map((s: any) => [s.id, s]));
-
-      for (const r of (rows as any[]) ?? []) {
-        if (r.staff_id && staffById.has(r.staff_id)) {
-          const s = staffById.get(r.staff_id);
-          map[r.user_id] = { name: s.name, photo: s.photo_url, role: 'teacher' };
-        } else if (r.student_id && studentById.has(r.student_id)) {
-          const s = studentById.get(r.student_id);
-          map[r.user_id] = { name: s.parent_name ?? `ผู้ปกครองของ ${s.name}`, photo: null, role: 'parent' };
-        } else {
-          map[r.user_id] = { name: 'ผู้ใช้', role: r.role };
-        }
-      }
-      return map;
+      return chatService.resolveThreadPeers(otherUserIds);
     },
   });
 

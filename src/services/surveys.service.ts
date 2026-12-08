@@ -95,7 +95,10 @@ export const surveysService = {
           is_required: q.is_required,
         })),
       );
-      if (qErr) throw qErr;
+      if (qErr) {
+        await supabase.from('surveys' as any).delete().eq('id', (survey as Survey).id);
+        throw qErr;
+      }
     }
     return survey as Survey;
   },

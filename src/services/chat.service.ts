@@ -174,4 +174,68 @@ export const chatService = {
       .is('read_at', null);
     return count ?? 0;
   },
+
+  async listTeachersForParent(): Promise<Array<{ id: string; name: string; position: string | null; photo_url: string | null; user_id: string }>> {
+    const { data: roleRows, error: rErr } = await supabase
+      .from('user_roles' as never)
+      .select('user_id, staff_id, role')
+      .eq('role', 'teacher');
+    if (rErr) throw rErr;
+    const typedRoles = (roleRows as Array<{ user_id: string; staff_id: string | null }> | null) ?? [];
+    const staffIds = typedRoles.map((r) => r.staff_id).filter((id): id is string => Boolean(id));
+    if (!staffIds.length) return [];
+    const { data: staffRows, error: sErr } = await supabase
+      .from('staff')
+      .select('id, name, position, photo_url')
+      .in('id', staffIds);
+    if (sErr) throw sErr;
+    const idToUserId = new Map<string, string>();
+    for (const r of typedRoles) if (r.staff_id) idToUserId.set(r.staff_id, r.user_id);
+    return (staffRows ?? [])
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        position: s.position,
+        photo_url: s.photo_url,
+        user_id: idToUserId.get(s.id) ?? '',
+      }))
+      .filter((s) => Boolean(s.user_id));
+  },
+
+  async resolveThreadPeers(otherUserIds: string[]): Promise<Record<string, { name: string; photo?: string | null; role: string }>> {
+    if (!otherUserIds.length) return {};
+    const { data: rows, error: rErr } = await supabase
+      .from('user_roles' as never)
+      .select('user_id, role, staff_id, student_id')
+      .in('user_id', otherUserIds);
+    if (rErr) throw rErr;
+    const typedRows = (rows as Array<{ user_id: string; role: string; staff_id: string | null; student_id: string | null }> | null) ?? [];
+    const map: Record<string, { name: string; photo?: string | null; role: string }> = {};
+    const staffIds = typedRows.map((r) => r.staff_id).filter((id): id is string => Boolean(id));
+    const studentIds = typedRows.map((r) => r.student_id).filter((id): id is string => Boolean(id));
+    const [staffData, studentData] = await Promise.all([
+      staffIds.length
+        ? supabase.from('staff').select('id, name, photo_url').in('id', staffIds)
+        : Promise.resolve({ data: [] as Array<{ id: string; name: string; photo_url: string | null }>, error: null }),
+      studentIds.length
+        ? supabase.from('students').select('id, name, photo_url, parent_name').in('id', studentIds)
+        : Promise.resolve({ data: [] as Array<{ id: string; name: string; photo_url: string | null; parent_name: string | null }>, error: null }),
+    ]);
+    if (staffData.error) throw staffData.error;
+    if (studentData.error) throw studentData.error;
+    const staffById = new Map((staffData.data ?? []).map((s) => [s.id, s]));
+    const studentById = new Map((studentData.data ?? []).map((s) => [s.id, s]));
+    for (const r of typedRows) {
+      if (r.staff_id && staffById.has(r.staff_id)) {
+        const s = staffById.get(r.staff_id)!;
+        map[r.user_id] = { name: s.name, photo: s.photo_url, role: 'teacher' };
+      } else if (r.student_id && studentById.has(r.student_id)) {
+        const s = studentById.get(r.student_id)!;
+        map[r.user_id] = { name: s.parent_name ?? `ผู้ปกครองของ ${s.name}`, photo: s.photo_url ?? null, role: 'parent' };
+      } else {
+        map[r.user_id] = { name: 'ผู้ใช้', role: r.role };
+      }
+    }
+    return map;
+  },
 };

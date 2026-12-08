@@ -144,29 +144,23 @@ export const attendanceService = {
    */
   async notifyAbsenceParents(studentIds: string[], attendanceDate?: string) {
     try {
-      // Resolve student names for the push body
-      const { data: students } = await supabase
-        .from('students')
-        .select('id, name, class')
-        .in('id', studentIds);
+      // Resolve student names + parent user_ids in two batched calls
+      const [{ data: students }, { data: parentRows }] = await Promise.all([
+        supabase.from('students').select('id, name, class').in('id', studentIds),
+        supabase.rpc('parents_of_students' as any, { p_student_ids: studentIds }),
+      ]);
 
-      const parentMap = new Map<string, { user_ids: string[]; name: string; cls?: string }>();
-      for (const sid of studentIds) {
-        const s = students?.find((x: any) => x.id === sid);
-        const { data: rows } = await supabase.rpc('parents_of_student' as any, { p_student_id: sid });
-        const userIds = (rows as any[] | null)?.map((r) => r.user_id) ?? [];
-        if (userIds.length) {
-          parentMap.set(sid, { user_ids: userIds, name: s?.name ?? '', cls: s?.class ?? undefined });
-        }
-      }
+      const studentById = new Map<string, { name?: string; class?: string }>(
+        (students ?? []).map((s: any) => [s.id, s]),
+      );
 
       // Group by parent (each parent gets ONE push covering their children)
       const byParent = new Map<string, string[]>();
-      for (const [, info] of parentMap) {
-        for (const uid of info.user_ids) {
-          if (!byParent.has(uid)) byParent.set(uid, []);
-          byParent.get(uid)!.push(info.name);
-        }
+      for (const row of (parentRows as Array<{ student_id: string; user_id: string }> | null) ?? []) {
+        const s = studentById.get(row.student_id);
+        if (!s?.name) continue;
+        if (!byParent.has(row.user_id)) byParent.set(row.user_id, []);
+        byParent.get(row.user_id)!.push(s.name);
       }
 
       await Promise.all(

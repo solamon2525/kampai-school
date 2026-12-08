@@ -80,15 +80,19 @@ serve(async (req) => {
     if (roleError) {
       // rollback: ลบ user ที่สร้างไป
       await adminClient.auth.admin.deleteUser(newUser.user.id);
-      return json({ error: 'สร้าง role ไม่สำเร็จ: ' + roleError.message }, 500);
+      console.error('create-teacher-account role insert failed:', roleError.message);
+      return json({ error: 'สร้าง role ไม่สำเร็จ' }, 500);
     }
 
     // อัปเดต staff.email ด้วย
-    await adminClient.from('staff').update({ email }).eq('id', staffId);
+    const { error: updateErr } = await adminClient.from('staff').update({ email }).eq('id', staffId);
+    if (updateErr) {
+      console.error('create-teacher-account email sync failed:', updateErr.message);
+    }
 
     return json({ success: true, userId: newUser.user.id });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    return json({ error: message }, 500);
+    console.error('create-teacher-account error:', err);
+    return json({ error: 'internal_error' }, 500);
   }
 });

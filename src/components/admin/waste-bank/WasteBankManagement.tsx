@@ -446,6 +446,11 @@ export const WasteBankManagement = () => {
       void queryClient.invalidateQueries({ queryKey: ['waste-transactions'] });
       void queryClient.invalidateQueries({ queryKey: ['waste-classroom-league'] });
       void queryClient.invalidateQueries({ queryKey: ['waste-bank-showcase', 'public-results'] });
+      void queryClient.invalidateQueries({ queryKey: ['waste-bank'] });
+      void queryClient.invalidateQueries({ queryKey: ['parent-waste-balance'] });
+      void queryClient.invalidateQueries({ queryKey: ['public-hero-profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['top-heroes'] });
+      void queryClient.invalidateQueries({ queryKey: ['public-top-heroes'] });
       void queryClient.invalidateQueries({ queryKey: ['student-three-banks'] });
     } finally {
       submitLockRef.current = false;
@@ -479,6 +484,12 @@ export const WasteBankManagement = () => {
       void queryClient.invalidateQueries({ queryKey: ['waste-transactions'] });
       void queryClient.invalidateQueries({ queryKey: ['waste-classroom-league'] });
       void queryClient.invalidateQueries({ queryKey: ['waste-bank-showcase', 'public-results'] });
+      void queryClient.invalidateQueries({ queryKey: ['waste-bank'] });
+      void queryClient.invalidateQueries({ queryKey: ['parent-waste-balance'] });
+      void queryClient.invalidateQueries({ queryKey: ['public-hero-profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['top-heroes'] });
+      void queryClient.invalidateQueries({ queryKey: ['public-top-heroes'] });
+      void queryClient.invalidateQueries({ queryKey: ['student-three-banks'] });
     }
   };
 
@@ -1264,6 +1275,10 @@ export const WasteBankManagement = () => {
             void queryClient.invalidateQueries({ queryKey: ['waste-transactions'] });
             void queryClient.invalidateQueries({ queryKey: ['waste-classroom-league'] });
             void queryClient.invalidateQueries({ queryKey: ['waste-bank-showcase', 'public-results'] });
+            void queryClient.invalidateQueries({ queryKey: ['waste-bank'] });
+            void queryClient.invalidateQueries({ queryKey: ['parent-waste-balance'] });
+            void queryClient.invalidateQueries({ queryKey: ['public-hero-profile'] });
+            void queryClient.invalidateQueries({ queryKey: ['student-three-banks'] });
           }}
         />
       )}

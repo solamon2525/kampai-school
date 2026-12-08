@@ -7,7 +7,9 @@ import { useLinkedRecord } from '@/hooks/useLinkedRecord';
 import { useActiveChild } from '@/hooks/useActiveChild';
 import { ChildSwitcher } from '@/components/parent/ChildSwitcher';
 import { PARENT_MENU } from './ParentDashboard';
-import { ClipboardCheck, PenLine, Star, Recycle, Wallet, Trophy } from 'lucide-react';
+import { ClipboardCheck, PenLine, Star, Recycle, Wallet, Trophy, RefreshCw } from 'lucide-react';
+import { PersonAvatar } from '@/components/shared/PersonAvatar';
+import { Button } from '@/components/ui/button';
 import { ListSkeleton } from '@/components/ui/loading-skeletons';
 import { EmptyState } from '@/components/ui/empty-state';
 import { NoDataIllustration } from '@/components/ui/empty-illustrations';
@@ -108,7 +110,7 @@ export default function ParentChildView({ view }: Props) {
     const cfg = CONFIG[view];
     const Icon = cfg.icon;
 
-    const { data: records, isLoading } = useQuery({
+    const { data: records, isLoading, isError, error, refetch } = useQuery({
         queryKey: ['parent-view', view, studentId],
         enabled: !!studentId && ['attendance', 'scores'].includes(view),
         queryFn: async () => {
@@ -132,9 +134,12 @@ export default function ParentChildView({ view }: Props) {
                             <Icon className="w-6 h-6 text-primary" /> {cfg.title}
                         </h1>
                         {activeChild && (
-                            <p className="text-sm text-muted-foreground mt-1">
-                                {activeChild.name} {activeChild.class ? `(${activeChild.class}${activeChild.room ? `/${activeChild.room}` : ''})` : ''}
-                            </p>
+                            <div className="flex items-center gap-2 mt-2">
+                                <PersonAvatar name={activeChild.name} photoUrl={activeChild.photo_url} size="xs" />
+                                <p className="text-sm text-muted-foreground">
+                                    {activeChild.name} {activeChild.class ? `(${activeChild.class}${activeChild.room ? `/${activeChild.room}` : ''})` : ''}
+                                </p>
+                            </div>
                         )}
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
@@ -167,6 +172,13 @@ export default function ParentChildView({ view }: Props) {
                             <p className="text-destructive font-medium text-sm">บัญชียังไม่ได้เชื่อมกับนักเรียน กรุณาติดต่อผู้ดูแลระบบ</p>
                         ) : isLoading ? (
                             <ListSkeleton count={4} showAvatar={false} />
+                        ) : isError ? (
+                            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-center space-y-2">
+                                <p className="text-sm text-destructive">โหลดข้อมูลไม่สำเร็จ: {(error as Error)?.message}</p>
+                                <Button size="sm" variant="outline" onClick={() => void refetch()}>
+                                    <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> ลองใหม่
+                                </Button>
+                            </div>
                         ) : !records || records.length === 0 ? (
                             <EmptyState
                                 variant="inline"

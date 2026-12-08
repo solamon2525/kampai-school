@@ -355,8 +355,8 @@ export function TeacherListManagement() {
               className={cn(
                 'font-semibold',
                 withAccountCount === teachers.length && teachers.length > 0
-                  ? 'text-green-600 dark:text-green-400'
-                  : 'text-yellow-600 dark:text-yellow-400',
+                  ? 'text-green-600'
+                  : 'text-yellow-600',
               )}
             >
               {withAccountCount}/{teachers.length}
@@ -371,7 +371,7 @@ export function TeacherListManagement() {
       </div>
 
       {/* Info banner */}
-      <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/40 px-4 py-3 text-sm text-blue-800 dark:text-blue-300">
+      <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
           กดปุ่ม <strong>สร้าง Account</strong> เพื่อตั้ง email + รหัสผ่านให้ครู —
@@ -430,15 +430,15 @@ export function TeacherListManagement() {
                     <td className="px-4 py-3 font-medium text-foreground">{teacher.name}</td>
                     <td className="px-4 py-3">
                       {teacher.staff_type === 'admin' ? (
-                        <Badge variant="outline" className="border-amber-500 text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                        <Badge variant="outline" className="border-amber-500 text-amber-700 whitespace-nowrap">
                           ผู้บริหาร
                         </Badge>
                       ) : teacher.staff_type === 'support' ? (
-                        <Badge variant="outline" className="border-slate-400 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                        <Badge variant="outline" className="border-slate-400 text-slate-600 whitespace-nowrap">
                           ธุรการ
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="border-blue-500 text-blue-700 dark:text-blue-400 whitespace-nowrap">
+                        <Badge variant="outline" className="border-blue-500 text-blue-700 whitespace-nowrap">
                           ครู
                         </Badge>
                       )}
@@ -457,7 +457,7 @@ export function TeacherListManagement() {
                         hasAdminAccount ? (
                           <Badge
                             variant="outline"
-                            className="border-amber-500 text-amber-700 dark:text-amber-400 gap-1 whitespace-nowrap"
+                            className="border-amber-500 text-amber-700 gap-1 whitespace-nowrap"
                           >
                             <ShieldCheck className="h-3 w-3" />
                             Admin
@@ -465,7 +465,7 @@ export function TeacherListManagement() {
                         ) : (
                           <Badge
                             variant="outline"
-                            className="border-yellow-500 text-yellow-700 dark:text-yellow-400 gap-1 whitespace-nowrap"
+                            className="border-yellow-500 text-yellow-700 gap-1 whitespace-nowrap"
                           >
                             <AlertCircle className="h-3 w-3" />
                             ยังไม่มี
@@ -474,7 +474,7 @@ export function TeacherListManagement() {
                       ) : isAdmin ? (
                         <Badge
                           variant="outline"
-                          className="border-amber-500 text-amber-700 dark:text-amber-400 gap-1 whitespace-nowrap"
+                          className="border-amber-500 text-amber-700 gap-1 whitespace-nowrap"
                         >
                           <ShieldCheck className="h-3 w-3" />
                           Admin
@@ -482,7 +482,7 @@ export function TeacherListManagement() {
                       ) : hasTeacherAccount ? (
                         <Badge
                           variant="outline"
-                          className="border-green-500 text-green-700 dark:text-green-400 gap-1 whitespace-nowrap"
+                          className="border-green-500 text-green-700 gap-1 whitespace-nowrap"
                         >
                           <ShieldCheck className="h-3 w-3" />
                           มี Account
@@ -490,7 +490,7 @@ export function TeacherListManagement() {
                       ) : (
                         <Badge
                           variant="outline"
-                          className="border-yellow-500 text-yellow-700 dark:text-yellow-400 gap-1 whitespace-nowrap"
+                          className="border-yellow-500 text-yellow-700 gap-1 whitespace-nowrap"
                         >
                           <AlertCircle className="h-3 w-3" />
                           ยังไม่มี
@@ -513,7 +513,7 @@ export function TeacherListManagement() {
                             <Button
                               size="icon"
                               variant="ghost"
-                              className="h-8 w-8 text-blue-600 dark:text-blue-400"
+                              className="h-8 w-8 text-blue-600"
                               title="รีเซ็ตรหัสผ่าน"
                               onClick={() => openResetPassword(teacher)}
                             >
@@ -523,7 +523,7 @@ export function TeacherListManagement() {
                             <Button
                               size="icon"
                               variant="ghost"
-                              className="h-8 w-8 text-green-600 dark:text-green-400"
+                              className="h-8 w-8 text-green-600"
                               title="สร้าง Account"
                               onClick={() => openCreateAccount(teacher)}
                             >
@@ -535,7 +535,7 @@ export function TeacherListManagement() {
                             <Button
                               size="icon"
                               variant="ghost"
-                              className="h-8 w-8 text-blue-600 dark:text-blue-400"
+                              className="h-8 w-8 text-blue-600"
                               title="รีเซ็ตรหัสผ่าน"
                               onClick={() => openResetPassword(teacher)}
                             >
@@ -545,7 +545,7 @@ export function TeacherListManagement() {
                             <Button
                               size="icon"
                               variant="ghost"
-                              className="h-8 w-8 text-green-600 dark:text-green-400"
+                              className="h-8 w-8 text-green-600"
                               title="สร้าง Account"
                               onClick={() => openCreateAccount(teacher)}
                             >
@@ -721,7 +721,7 @@ export function TeacherListManagement() {
             <div className="space-y-1">
               <Label htmlFor="create-email">
                 อีเมล{' '}
-                <span className="text-xs text-blue-600 dark:text-blue-400">(ใช้สำหรับ login)</span>
+                <span className="text-xs text-blue-600">(ใช้สำหรับ login)</span>
               </Label>
               <Input
                 id="create-email"

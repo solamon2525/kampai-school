@@ -92,28 +92,28 @@ const STATUS_CONFIG: Record<
   present: {
     label: 'มา',
     color: 'text-green-700',
-    bg: 'bg-white border-green-300 text-green-700 hover:bg-green-50',
+    bg: 'bg-card border-green-300 text-green-700 hover:bg-green-50',
     activeBg: 'bg-green-500 border-green-500 text-white',
     activeText: 'มาเรียน',
   },
   absent: {
     label: 'ขาด',
     color: 'text-red-700',
-    bg: 'bg-white border-red-300 text-red-700 hover:bg-red-50',
+    bg: 'bg-card border-red-300 text-red-700 hover:bg-red-50',
     activeBg: 'bg-red-500 border-red-500 text-white',
     activeText: 'ขาด',
   },
   late: {
     label: 'สาย',
     color: 'text-yellow-700',
-    bg: 'bg-white border-yellow-300 text-yellow-700 hover:bg-yellow-50',
+    bg: 'bg-card border-yellow-300 text-yellow-700 hover:bg-yellow-50',
     activeBg: 'bg-yellow-500 border-yellow-500 text-white',
     activeText: 'มาสาย',
   },
   leave: {
     label: 'ลา',
     color: 'text-blue-700',
-    bg: 'bg-white border-blue-300 text-blue-700 hover:bg-blue-50',
+    bg: 'bg-card border-blue-300 text-blue-700 hover:bg-blue-50',
     activeBg: 'bg-blue-500 border-blue-500 text-white',
     activeText: 'ลา',
   },
@@ -565,7 +565,7 @@ export const AttendanceManagement = () => {
             onClick={() => setActiveTab(key)}
             className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
               activeTab === key
-                ? 'bg-white text-blue-700 shadow-sm'
+                ? 'bg-card text-blue-700 shadow-sm'
                 : 'text-gray-600 hover:text-gray-800'
             }`}
           >
@@ -635,7 +635,7 @@ export const AttendanceManagement = () => {
 
           {/* Weekend warning */}
           {isWeekend(checkinDate) && (
-            <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/50 rounded-lg p-4 flex items-start gap-3 text-red-800 dark:text-red-300">
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3 text-red-800">
               <span className="text-xl shrink-0">⚠️</span>
               <div>
                 <h4 className="font-semibold text-sm">ไม่สามารถบันทึกเวลาเรียนในวันเสาร์-อาทิตย์ได้</h4>
@@ -735,7 +735,7 @@ export const AttendanceManagement = () => {
                           'flex items-center gap-2 sm:gap-3 px-2 py-2 rounded-md min-w-0 transition-colors',
                           'odd:bg-muted/30',
                           !currentStatus &&
-                            'ring-1 ring-amber-300 bg-amber-50/40 dark:bg-amber-950/20'
+                            'ring-1 ring-amber-300 bg-amber-50/40'
                         )}
                       >
                         <span className="w-6 shrink-0 text-center text-xs sm:text-sm font-semibold text-muted-foreground tabular-nums">
@@ -976,7 +976,7 @@ export const AttendanceManagement = () => {
                           <SelectItem key={s.id} value={s.id}>
                             <div className="flex items-center gap-2">
                               {s.photo_url ? (
-                                <img src={s.photo_url} alt={s.name} className="w-6 h-6 rounded-full object-cover" />
+                                <PersonAvatar name={s.name} photoUrl={s.photo_url} size="xs" />
                               ) : (
                                 <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-[10px] font-bold text-blue-600">{s.name.slice(0,1)}</div>
                               )}
@@ -999,7 +999,7 @@ export const AttendanceManagement = () => {
               <Card>
                 <CardContent className="pt-6 flex flex-col items-center text-center gap-3">
                   {indivStudent.photo_url ? (
-                    <img src={indivStudent.photo_url} alt={indivStudent.name} className="w-24 h-24 rounded-full object-cover border-4 border-blue-100" />
+                    <PersonAvatar name={indivStudent.name} photoUrl={indivStudent.photo_url} className="w-24 h-24 text-3xl border-4 border-primary/20" />
                   ) : (
                     <div className="w-24 h-24 rounded-full bg-blue-100 flex items-center justify-center text-3xl font-bold text-blue-600">
                       {indivStudent.name.slice(0,1)}

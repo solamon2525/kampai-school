@@ -1800,7 +1800,7 @@ ${mediaInstruction}
                     className={cn(
                       "text-[11px] font-bold px-1.5 py-0.5 rounded-full shrink-0",
                       selectedSubject === 'all'
-                        ? "bg-white/25 text-white"
+                        ? "bg-primary-foreground/25 text-primary-foreground"
                         : "bg-muted text-muted-foreground"
                     )}
                   >
@@ -1831,7 +1831,7 @@ ${mediaInstruction}
                       <span
                         className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
                           isSelected
-                            ? 'bg-white/25 text-white'
+                            ? 'bg-primary-foreground/25 text-primary-foreground'
                             : 'bg-muted text-muted-foreground'
                         }`}
                       >
@@ -2654,7 +2654,7 @@ ${mediaInstruction}
                           <img
                             src={newQImageUrl}
                             alt="พรีวิวภาพประกอบ"
-                            className="h-16 w-16 object-contain rounded border border-border bg-white"
+                            className="h-16 w-16 object-contain rounded border border-border bg-card"
                           />
                           <div className="text-xs">
                             <div className="font-semibold text-foreground">ตัวอย่างภาพประกอบโจทย์</div>
@@ -3078,7 +3078,7 @@ ${mediaInstruction}
                                         <FileText className="h-3.5 w-3.5 text-violet-600 shrink-0" />
                                         แนวคำตอบ / ขั้นตอนการแสดงวิธีทำ
                                       </span>
-                                      <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-violet-300 text-violet-800 bg-white font-bold shadow-xs">
+                                      <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-violet-300 text-violet-800 bg-card font-bold shadow-xs">
                                         คะแนนเต็ม {(q.rubric as any)?.full_score || 5} คะแนน
                                       </Badge>
                                     </div>

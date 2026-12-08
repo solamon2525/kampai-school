@@ -368,8 +368,14 @@ export const ConductManagement = () => {
     const triggerRefresh = useCallback(() => {
         setRefreshKey(k => k + 1);
         queryClient.invalidateQueries({ queryKey: ['conduct-scores'] });
+        queryClient.invalidateQueries({ queryKey: ['conduct-records'] });
+        queryClient.invalidateQueries({ queryKey: ['top-heroes'] });
         queryClient.invalidateQueries({ queryKey: ['public-top-heroes'] });
+        queryClient.invalidateQueries({ queryKey: ['hall-of-fame-heroes'] });
         queryClient.invalidateQueries({ queryKey: ['public-hero-profile'] });
+        queryClient.invalidateQueries({ queryKey: ['public-student-accumulated-score'] });
+        queryClient.invalidateQueries({ queryKey: ['waste-bank'] });
+        queryClient.invalidateQueries({ queryKey: ['parent-waste-balance'] });
         queryClient.invalidateQueries({ queryKey: ['student-three-banks'] });
     }, [queryClient]);
 

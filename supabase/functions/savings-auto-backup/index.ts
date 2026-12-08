@@ -3,8 +3,17 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
 };
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 // Helper to encode string to Base64 (needed for Resend attachment payload in Edge Functions)
 function toBase64(str: string): string {
@@ -34,14 +43,41 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
     const FROM_EMAIL = Deno.env.get('NOTIFICATION_FROM_EMAIL') || 'news@school.ac.th';
 
-    if (!RESEND_API_KEY) {
-      throw new Error('Missing environment variable: RESEND_API_KEY');
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+
+    // Require either valid x-cron-secret or authenticated admin user
+    const cronSecret = req.headers.get('x-cron-secret');
+    const expectedCron = Deno.env.get('CRON_SECRET');
+    const isCron = Boolean(cronSecret && expectedCron && cronSecret === expectedCron);
+
+    if (!isCron) {
+      const authHeader = req.headers.get('Authorization');
+      if (!authHeader) return json({ error: 'Unauthorized' }, 401);
+
+      const callerClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: authHeader } },
+      });
+      const { data: { user }, error: userError } = await callerClient.auth.getUser();
+      if (userError || !user) return json({ error: 'Unauthorized' }, 401);
+
+      const { data: roleRow } = await adminClient
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .eq('role', 'admin')
+        .maybeSingle();
+
+      if (!roleRow) return json({ error: 'Forbidden: admin required' }, 403);
     }
 
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+    if (!RESEND_API_KEY) {
+      console.error('Missing environment variable: RESEND_API_KEY');
+      return json({ error: 'backup_not_configured' }, 500);
+    }
 
     // 1. Fetch backup settings from school_settings
     const { data: settings } = await adminClient
@@ -97,9 +133,9 @@ serve(async (req) => {
     const rowsHtml = summaries.map((s, idx) => `
       <tr>
         <td style="text-align: center; border: 1px solid #cbd5e1; padding: 8px;">${idx + 1}</td>
-        <td style="text-align: center; border: 1px solid #cbd5e1; padding: 8px;">${s.student_code || '—'}</td>
-        <td style="font-weight: 600; border: 1px solid #cbd5e1; padding: 8px;">${s.full_name || '—'}</td>
-        <td style="text-align: center; border: 1px solid #cbd5e1; padding: 8px;">${s.class_name || '—'}</td>
+        <td style="text-align: center; border: 1px solid #cbd5e1; padding: 8px;">${escapeHtml(s.student_code || '—')}</td>
+        <td style="font-weight: 600; border: 1px solid #cbd5e1; padding: 8px;">${escapeHtml(s.full_name || '—')}</td>
+        <td style="text-align: center; border: 1px solid #cbd5e1; padding: 8px;">${escapeHtml(s.class_name || '—')}</td>
         <td style="text-align: right; border: 1px solid #cbd5e1; padding: 8px; font-family: monospace;">${Number(s.total_deposits ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
         <td style="text-align: right; border: 1px solid #cbd5e1; padding: 8px; font-family: monospace;">${Number(s.total_withdrawals ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
         <td style="text-align: right; border: 1px solid #cbd5e1; padding: 8px; font-family: monospace; font-weight: 700;">${Number(s.current_balance ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>

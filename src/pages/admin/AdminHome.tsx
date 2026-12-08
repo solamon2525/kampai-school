@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import {
   Settings, Newspaper, Image, Calendar, Users, UserCog, Briefcase,
   FileText, GraduationCap, HardDrive, Database,
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { useQuery } from '@tanstack/react-query';
+import { adminHomeService } from '@/services/admin-home.service';
 import { QuickMenu } from '@/components/admin/shared/QuickMenu';
 
 // Supabase Free Plan limits
@@ -28,61 +28,20 @@ const formatBytes = (bytes: number) => {
 const AdminHome = () => {
   const navigate = useNavigate();
 
-  const [stats, setStats] = useState({
-    news: 0,
-    gallery: 0,
-    events: 0,
-    administrators: 0,
-    staff: 0,
-    admissions: 0,
+  const { data: stats = { news: 0, gallery: 0, events: 0, administrators: 0, staff: 0, admissions: 0 }, isLoading: loading } = useQuery({
+    queryKey: ['admin-home-stats'],
+    queryFn: () => adminHomeService.getStats(),
+    staleTime: 60_000,
   });
-  const [loading, setLoading] = useState(true);
-  const [bucketUsage, setBucketUsage] = useState<BucketUsage[]>([]);
-  const [dbSize, setDbSize] = useState<number>(0);
 
-  useEffect(() => {
-    fetchStats();
-    fetchStorageUsage();
-  }, []);
-
-  const fetchStats = async () => {
-    try {
-      const [newsRes, galleryRes, eventsRes, adminsRes, staffRes, admissionsRes] = await Promise.all([
-        supabase.from('news').select('id', { count: 'exact', head: true }),
-        supabase.from('gallery_albums' as any).select('id', { count: 'exact', head: true }),
-        supabase.from('events').select('id', { count: 'exact', head: true }),
-        supabase.from('administrators').select('id', { count: 'exact', head: true }),
-        supabase.from('staff').select('id', { count: 'exact', head: true }),
-        supabase.from('admissions').select('id', { count: 'exact', head: true }),
-      ]);
-
-      setStats({
-        news: newsRes.count || 0,
-        gallery: galleryRes.count || 0,
-        events: eventsRes.count || 0,
-        administrators: adminsRes.count || 0,
-        staff: staffRes.count || 0,
-        admissions: admissionsRes.count || 0,
-      });
-    } catch (error) {
-      console.error('Error fetching stats:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchStorageUsage = async () => {
-    try {
-      const [storageRes, dbRes] = await Promise.all([
-        supabase.rpc('get_storage_usage' as any),
-        supabase.rpc('get_db_size' as any),
-      ]);
-      if (storageRes.data) setBucketUsage(storageRes.data as BucketUsage[]);
-      if (dbRes.data) setDbSize(Number(dbRes.data));
-    } catch {
-      // silently fail — widget จะซ่อน
-    }
-  };
+  const { data: storageData } = useQuery({
+    queryKey: ['admin-home-storage'],
+    queryFn: () => adminHomeService.getStorageUsage(),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const bucketUsage = storageData?.bucketUsage ?? [];
+  const dbSize = storageData?.dbSize ?? 0;
 
   return (
     <div className="p-4 sm:p-8">

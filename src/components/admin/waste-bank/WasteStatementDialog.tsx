@@ -191,6 +191,13 @@ export const WasteStatementDialog = ({
   const availablePoints = Number(student?.available_points ?? 0);
   const totalEarnedAll = Number(student?.total_points_earned ?? 0);
   const totalSpentAll = Number(student?.total_points_spent ?? 0);
+  const pendingWastePoints = useMemo(() => {
+    const claims = statementQuery.data?.claims ?? [];
+    return claims.reduce((sum, c) => {
+      if (c.status !== 'pending') return sum;
+      return sum + Number(c.waste_points_used ?? c.points_used ?? 0);
+    }, 0);
+  }, [statementQuery.data?.claims]);
   const activeTerm = statementQuery.data?.activeTerm;
   const printedDateText = formatThaiDateFull(new Date().toISOString());
 
@@ -379,6 +386,11 @@ export const WasteStatementDialog = ({
                     {availablePoints.toLocaleString('th-TH')}{' '}
                     <span className="text-xs font-normal text-primary/80">แต้ม</span>
                   </p>
+                  {pendingWastePoints > 0 && (
+                    <p className="text-[10px] text-amber-700 font-medium tabular-nums">
+                      กันไว้รออนุมัติ {pendingWastePoints.toLocaleString('th-TH')} แต้ม
+                    </p>
+                  )}
                 </div>
               </div>
 

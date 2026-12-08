@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useActiveChild } from '@/hooks/useActiveChild';
 import { ChildSwitcher } from '@/components/parent/ChildSwitcher';
 import { LineConnectCard } from '@/components/parent/LineConnectCard';
+import { PersonAvatar } from '@/components/shared/PersonAvatar';
 
 const MENU = [
     { id: 'dashboard', label: 'แดชบอร์ด', icon: LayoutDashboard, path: '/parent' },
@@ -28,14 +29,19 @@ export default function ParentDashboard() {
         <RolePortalLayout title="Portal ผู้ปกครอง" subtitle="ผู้ปกครอง" menu={MENU} accent="parent">
             <div className="p-8 space-y-6">
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-                    <div>
-                        <h1 className="text-3xl font-bold">ผู้ปกครองของ {activeChild?.name || 'นักเรียน'}</h1>
+                    <div className="flex items-center gap-4">
                         {activeChild && (
-                            <p className="text-muted-foreground mt-1">
-                                {activeChild.class ? `${activeChild.class}${activeChild.room ? `/${activeChild.room}` : ''} • ` : ''}
-                                {activeChild.student_code ? `รหัส ${activeChild.student_code}` : ''}
-                            </p>
+                            <PersonAvatar name={activeChild.name} photoUrl={activeChild.photo_url} size="lg" />
                         )}
+                        <div>
+                            <h1 className="text-3xl font-bold">ผู้ปกครองของ {activeChild?.name || 'นักเรียน'}</h1>
+                            {activeChild && (
+                                <p className="text-muted-foreground mt-1">
+                                    {activeChild.class ? `${activeChild.class}${activeChild.room ? `/${activeChild.room}` : ''} • ` : ''}
+                                    {activeChild.student_code ? `รหัส ${activeChild.student_code}` : ''}
+                                </p>
+                            )}
+                        </div>
                     </div>
                     {kids.length > 0 && <ChildSwitcher />}
                 </div>

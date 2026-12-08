@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import SchoolLogoMark from '@/components/SchoolLogoMark';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -26,6 +26,7 @@ const AdminLogin = () => {
 
   // Password Recovery Mode (เมื่อผู้ใช้คลิกลิงก์กู้คืนรหัสผ่านจากอีเมล)
   const [isRecoveryMode, setIsRecoveryMode] = useState(false);
+  const isRecoveryRef = useRef(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -47,12 +48,20 @@ const AdminLogin = () => {
 
   const redirectByRole = async (userId: string) => {
     const pending = safeRedirect(searchParams.get('redirect'));
-    const { data } = await supabase
-      .from('user_roles' as any)
+    const { data, error } = await supabase
+      .from('user_roles')
       .select('role')
       .eq('user_id', userId)
       .maybeSingle();
-    const role = (data as any)?.role ?? 'admin';
+    if (error) {
+      toast({ title: 'ไม่สามารถตรวจสอบสิทธิ์ได้', description: 'กรุณาลองใหม่อีกครั้ง', variant: 'destructive' });
+      return;
+    }
+    const role = data?.role ?? null;
+    if (!role || !['admin', 'teacher', 'parent', 'viewer'].includes(role)) {
+      toast({ title: 'บัญชีนี้ยังไม่ได้รับสิทธิ์เข้าใช้งาน', variant: 'destructive' });
+      return;
+    }
 
     if (pending) {
       const teacherPaths = pending.startsWith('/teacher');
@@ -71,6 +80,7 @@ const AdminLogin = () => {
 
     if (role === 'teacher') navigate('/teacher');
     else if (role === 'parent') navigate('/parent');
+    else if (role === 'viewer') navigate('/');
     else navigate('/admin/dashboard');
   };
 
@@ -78,13 +88,15 @@ const AdminLogin = () => {
     // ตรวจสอบว่ามาจากการคลิกลิงก์ Recovery Email หรือไม่
     const hash = window.location.hash || '';
     if (hash.includes('type=recovery')) {
+      isRecoveryRef.current = true;
       setIsRecoveryMode(true);
     }
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
+        isRecoveryRef.current = true;
         setIsRecoveryMode(true);
-      } else if (event === 'SIGNED_IN' && session?.user && !isRecoveryMode) {
+      } else if (event === 'SIGNED_IN' && session?.user && !isRecoveryRef.current) {
         redirectByRole(session.user.id);
       }
     });

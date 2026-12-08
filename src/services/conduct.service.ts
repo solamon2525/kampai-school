@@ -533,19 +533,20 @@ export const conductService = {
       .eq('student_id', studentId)
       .order('created_at', { ascending: false }),
 
-  /** ค้นหานักเรียนที่ active จากรหัสนักเรียนสำหรับหน้าสาธารณะ (/virtue-bank) */
+  /** ค้นหานักเรียนที่ active จากรหัสนักเรียนสำหรับหน้าสาธารณะ (/virtue-bank) ผ่าน safe RPC */
   resolvePublicStudentByCode: async (code: string) => {
     const trimmed = code.trim();
     if (!trimmed) {
       return { data: null, error: null };
     }
-    const { data, error } = await supabase
-      .from('students')
-      .select('id, student_code, name, class, room, photo_url')
-      .eq('student_code', trimmed)
-      .eq('is_active', true)
-      .maybeSingle();
-    return { data, error };
+    const { data, error } = await supabase.rpc('resolve_student_by_code', {
+      p_student_code: trimmed,
+    });
+    const row = Array.isArray(data) ? data[0] : (data ?? null);
+    return {
+      data: row as { id: string; student_code: string; name: string; class: string; room: string | null; photo_url: string | null } | null,
+      error,
+    };
   },
 
   /** คำนวณคะแนนสะสมความดีของนักเรียนคนเดียวตามปีการศึกษา (Optimistic / Pre-fetch) */
@@ -599,38 +600,49 @@ export const conductService = {
     return scoreMap;
   },
 
-  /** ดึงเฉพาะคะแนน "บวก" สำหรับหน้าสาธารณะ (hall of fame) — รวม photo_url และรองรับสูงสุด 2,000 รายการ */
-  getPublicPositive: (semester?: string, academicYear?: string) => {
-    let q = supabase
-      .from('conduct_scores')
-      .select('*, students(name, class, photo_url)')
-      .eq('type', 'add')
-      .order('created_at', { ascending: false })
-      .range(0, 1999);
-    if (semester) q = q.eq('semester', semester);
-    if (academicYear) q = q.eq('academic_year', academicYear);
-    return q;
+  /** ดึงเฉพาะคะแนน "บวก" สำหรับหน้าสาธารณะ (hall of fame) ผ่าน safe RPC — รวม photo_url */
+  getPublicPositive: async (semester?: string, academicYear?: string) => {
+    const { data, error } = await supabase.rpc('get_public_conduct_feed' as never, {
+      p_academic_year: academicYear ?? null,
+      p_semester: semester ?? null,
+      p_limit: 2000,
+    } as never);
+    if (error) return { data: null, error };
+    const mapped = ((data as Array<{
+      id: string;
+      student_id: string;
+      type: string;
+      score: number;
+      category: string;
+      reason: string;
+      recorded_by: string | null;
+      academic_year: string;
+      semester: string;
+      created_at: string;
+      student_name: string;
+      student_class: string;
+      student_photo_url: string | null;
+    }> | null) ?? []).map((r) => ({
+      ...r,
+      students: {
+        name: r.student_name,
+        class: r.student_class,
+        photo_url: r.student_photo_url,
+      },
+    }));
+    return { data: mapped, error: null };
   },
 
   /** บันทึกคะแนนความดี */
   insert: (record: ConductInsert) =>
     supabase.from('conduct_scores').insert(record as never),
 
-  /** บันทึกคะแนนความดีหลายคนพร้อมกัน (batch insert with chunking and transient retry for network resiliency) */
+  /** บันทึกคะแนนความดีหลายคนพร้อมกันแบบ atomic (RPC) */
   insertBulk: async (records: ConductInsert[]) => {
     if (records.length === 0) return { data: null, error: null };
-    const CHUNK_SIZE = 50;
-    for (let i = 0; i < records.length; i += CHUNK_SIZE) {
-      const chunk = records.slice(i, i + CHUNK_SIZE);
-      let res = await supabase.from('conduct_scores').insert(chunk as never[]);
-      if (res.error) {
-        // Retry once after brief pause on transient school Wi-Fi glitch
-        await new Promise(r => setTimeout(r, 600));
-        res = await supabase.from('conduct_scores').insert(chunk as never[]);
-        if (res.error) return res;
-      }
-    }
-    return { data: null, error: null };
+    return supabase.rpc('insert_conduct_scores_bulk' as never, {
+      p_records: records,
+    } as never);
   },
 
   /** ลบประวัติคะแนน */
@@ -904,51 +916,9 @@ export const conductService = {
       }, { onConflict: 'class,room' });
   },
 
-  /** รวมคะแนน XP ทั้งหมดของห้องเรียนในปัจจุบัน */
-  getClassroomXpSum: async (className: string, roomName: string, semester?: string, academicYear?: string): Promise<number> => {
-    // 1. ดึง ID นักเรียนทั้งหมดในห้องเรียนนี้
-    let studentQuery = supabase
-      .from('students')
-      .select('id')
-      .eq('class', className)
-      .eq('is_active', true);
-    
-    if (roomName) {
-      studentQuery = studentQuery.eq('room', roomName);
-    }
-    
-    const { data: studentIds, error: studentError } = await studentQuery;
-    if (studentError || !studentIds || studentIds.length === 0) return 0;
-    
-    const ids = studentIds.map(s => s.id);
-
-    // 2. ดึงประวัติและคำนวณ XP สุทธิของแต่ละคน แล้วนำมารวมกัน (ป้องกันการหักลบข้ามคน และไม่หักลบรายการแลกรางวัล)
-    let activeSem = semester;
-    let activeYear = academicYear;
-
-    if (!activeSem || !activeYear) {
-      const activeTerm = await termService.getActive();
-      if (!activeSem) activeSem = activeTerm?.sem || '1';
-      if (!activeYear) activeYear = activeTerm?.year || (new Date().getFullYear() + 543).toString();
-    }
-
-    const { data: scores, error: conductError } = await supabase
-      .from('conduct_scores')
-      .select('student_id, score, type, category, reward_claim_id')
-      .in('student_id', ids)
-      .eq('semester', activeSem)
-      .eq('academic_year', activeYear)
-      .order('created_at', { ascending: true });
-
-    if (conductError || !scores) return 0;
-
-    const grouped: Record<string, ConductScoreMetricInput[]> = {};
-    scores.forEach(s => {
-      if (!grouped[s.student_id]) grouped[s.student_id] = [];
-      grouped[s.student_id].push(s);
-    });
-
-    return ids.reduce((acc, id) => acc + computeVirtueSummary(grouped[id] || []).honorXp, 0);
+  /** รวมคะแนน XP ทั้งหมดของห้องเรียนในปัจจุบัน (ผ่าน safe RPC ไม่ query students ตรง) */
+  getClassroomXpSum: async (className: string, roomName: string, _semester?: string, _academicYear?: string): Promise<number> => {
+    return conductService.getClassroomXpSumOptimized(className, roomName);
   },
 
   // ─── Classroom Privilege Tokens (คูปองสิทธิ์พิเศษในห้องเรียน) ───

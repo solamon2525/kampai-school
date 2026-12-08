@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { specialNeedsService } from '@/services/academic.service';
 import { studentsService } from '@/services/students.service';
 import { ThaiDatePicker } from '@/components/shared/ThaiDatePicker';
+import { PersonAvatar } from '@/components/shared/PersonAvatar';
+import { ConfirmDialog } from '@/components/admin/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,7 +13,17 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, RefreshCw } from 'lucide-react';
+
+interface StudentSummaryRef {
+  student_code: string | null;
+  name: string;
+  first_name: string | null;
+  last_name: string | null;
+  class: string;
+  room: string | null;
+  photo_url: string | null;
+}
 
 interface SpecialNeed {
   id: string;
@@ -23,10 +36,25 @@ interface SpecialNeed {
   start_date: string;
   end_date: string | null;
   notes: string | null;
-  students?: { student_code: string; first_name: string; last_name: string; class_level: string; class_room: string } | null;
+  students?: StudentSummaryRef | null;
 }
 
-interface StudentOption { id: string; student_code: string; first_name: string; last_name: string; class_level: string; class_room: string; }
+interface StudentOption {
+  id: string;
+  student_code: string | null;
+  name: string;
+  first_name: string | null;
+  last_name: string | null;
+  class: string;
+  room: string | null;
+  photo_url: string | null;
+}
+
+const getStudentDisplayName = (s?: { name?: string | null; first_name?: string | null; last_name?: string | null } | null) =>
+  s ? (s.first_name || s.last_name ? `${s.first_name ?? ''} ${s.last_name ?? ''}`.trim() : s.name || '-') : '-';
+
+const getStudentClassLabel = (s?: { class?: string | null; room?: string | null } | null) =>
+  s?.class ? `${s.class}${s.room ? `/${s.room}` : ''}` : '';
 
 const NEED_TYPES = ['บกพร่องทางการเรียน','พิการ','ด้อยโอกาส','ปัญญาเจริญ','สุขภาพจิต','อื่นๆ'];
 const STATUS_COLOR: Record<string, string> = {
@@ -50,37 +78,52 @@ const emptyForm = {
 };
 
 export const SpecialNeedsManagement = () => {
-  const [records, setRecords] = useState<SpecialNeed[]>([]);
-  const [students, setStudents] = useState<StudentOption[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [studentSearch, setStudentSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('ทั้งหมด');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<SpecialNeed | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  const fetchRecords = async () => {
-    setLoading(true);
-    const { data } = await specialNeedsService.getAll();
-    setRecords((data as SpecialNeed[]) || []);
-    setLoading(false);
-  };
+  const {
+    data: records = [],
+    isLoading: loading,
+    isError,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['special-needs-records'],
+    queryFn: async () => {
+      const { data, error } = await specialNeedsService.getAll();
+      if (error) throw error;
+      return (data as SpecialNeed[]) || [];
+    },
+  });
 
-  useEffect(() => { fetchRecords(); }, []);
-  useEffect(() => {
-    studentsService.getAcademicOptions().then(({ data }) => setStudents((data as StudentOption[]) || []));
-  }, []);
+  const { data: students = [] } = useQuery({
+    queryKey: ['academic-student-options'],
+    queryFn: async () => {
+      const { data, error } = await studentsService.getAcademicOptions();
+      if (error) throw error;
+      return (data as StudentOption[]) || [];
+    },
+  });
 
   const filteredStudents = studentSearch
-    ? students.filter(s => `${s.first_name} ${s.last_name}`.includes(studentSearch) || s.student_code.includes(studentSearch))
+    ? students.filter(
+        (s) =>
+          getStudentDisplayName(s).includes(studentSearch) ||
+          (s.student_code ?? '').includes(studentSearch),
+      )
     : students;
 
   const filtered = records.filter(r => {
     if (filterStatus !== 'ทั้งหมด' && r.status !== filterStatus) return false;
     if (search) {
-      const name = r.students ? `${r.students.first_name} ${r.students.last_name}` : '';
+      const name = getStudentDisplayName(r.students);
       if (!name.includes(search)) return false;
     }
     return true;
@@ -97,26 +140,46 @@ export const SpecialNeedsManagement = () => {
     setDialogOpen(true);
   };
 
-  const handleSubmit = async () => {
+  const saveMutation = useMutation({
+    mutationFn: async (payload: Record<string, unknown>) => {
+      const { error } = editing
+        ? await specialNeedsService.update(editing.id, payload)
+        : await specialNeedsService.insert(payload);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: editing ? 'แก้ไขสำเร็จ' : 'เพิ่มสำเร็จ' });
+      setDialogOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ['special-needs-records'] });
+    },
+    onError: (err: Error) => {
+      toast({ title: 'เกิดข้อผิดพลาด', description: err.message, variant: 'destructive' });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await specialNeedsService.delete(id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: 'ลบสำเร็จ' });
+      setDeleteId(null);
+      void queryClient.invalidateQueries({ queryKey: ['special-needs-records'] });
+    },
+    onError: (err: Error) => {
+      toast({ title: 'ลบไม่สำเร็จ', description: err.message, variant: 'destructive' });
+    },
+  });
+
+  const handleSubmit = () => {
     if (!form.student_id || !form.need_type) { toast({ title: 'กรุณาเลือกนักเรียนและประเภท', variant: 'destructive' }); return; }
-    const payload = {
+    saveMutation.mutate({
       student_id: form.student_id, need_type: form.need_type,
       description: form.description || null, support_plan: form.support_plan || null,
       support_by: form.support_by || null, status: form.status,
       start_date: form.start_date, end_date: form.end_date || null, notes: form.notes || null,
-    };
-    const { error } = editing
-      ? await specialNeedsService.update(editing.id, payload)
-      : await specialNeedsService.insert(payload);
-    if (error) { toast({ title: 'เกิดข้อผิดพลาด', description: error.message, variant: 'destructive' }); return; }
-    toast({ title: editing ? 'แก้ไขสำเร็จ' : 'เพิ่มสำเร็จ' });
-    setDialogOpen(false); fetchRecords();
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!confirm('ยืนยันการลบ?')) return;
-    await specialNeedsService.delete(id);
-    toast({ title: 'ลบสำเร็จ' }); fetchRecords();
+    });
   };
 
   const selectedStudent = students.find(s => s.id === form.student_id);
@@ -138,29 +201,37 @@ export const SpecialNeedsManagement = () => {
         <Button onClick={openAdd} size="sm" className="ml-auto"><Plus className="w-4 h-4 mr-1" />เพิ่มข้อมูล</Button>
       </div>
 
-      {loading ? <p className="text-center text-muted-foreground py-8">กำลังโหลด...</p> : (
+      {loading ? <p className="text-center text-muted-foreground py-8">กำลังโหลด...</p> : isError ? (
+        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-center space-y-2">
+          <p className="text-sm text-destructive">โหลดข้อมูลไม่สำเร็จ: {(queryError as Error)?.message}</p>
+          <Button size="sm" variant="outline" onClick={() => void refetch()}>
+            <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> ลองใหม่
+          </Button>
+        </div>
+      ) : (
         <div className="space-y-2">
           {filtered.length === 0 && <p className="text-center text-muted-foreground py-8">ไม่พบข้อมูล</p>}
           {filtered.map(r => (
-            <div key={r.id} className="flex items-start gap-3 p-3 border rounded-lg hover:bg-gray-50">
+            <div key={r.id} className="flex items-start gap-3 p-3 border border-border rounded-lg hover:bg-muted/40">
+              <PersonAvatar name={getStudentDisplayName(r.students)} photoUrl={r.students?.photo_url} size="sm" className="mt-0.5 shrink-0" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-medium text-sm">
-                    {r.students ? `${r.students.first_name} ${r.students.last_name}` : '-'}
+                    {getStudentDisplayName(r.students)}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {r.students ? `${r.students.class_level}/${r.students.class_room}` : ''}
+                    {getStudentClassLabel(r.students)}
                   </span>
                   <Badge className={`text-xs ${NEED_COLOR[r.need_type] || ''}`}>{r.need_type}</Badge>
                   <Badge className={`text-xs ${STATUS_COLOR[r.status]}`}>{r.status}</Badge>
                 </div>
-                {r.description && <p className="text-xs text-gray-600 mt-1 truncate">{r.description}</p>}
+                {r.description && <p className="text-xs text-muted-foreground mt-1 truncate">{r.description}</p>}
                 {r.support_by && <p className="text-xs text-muted-foreground">ผู้ดูแล: {r.support_by}</p>}
                 <p className="text-xs text-muted-foreground">เริ่ม: {r.start_date}</p>
               </div>
               <div className="flex gap-1 flex-shrink-0">
                 <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(r)}><Pencil className="w-3.5 h-3.5" /></Button>
-                <Button size="icon" variant="ghost" className="h-7 w-7 text-red-500" onClick={() => handleDelete(r.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setDeleteId(r.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
               </div>
             </div>
           ))}
@@ -175,16 +246,18 @@ export const SpecialNeedsManagement = () => {
               <Label className="text-xs">ค้นหานักเรียน</Label>
               <Input placeholder="พิมพ์ชื่อ/รหัส..." value={studentSearch} onChange={e => setStudentSearch(e.target.value)} className="h-8 text-sm mb-1" />
               {selectedStudent && (
-                <div className="text-xs bg-blue-50 border border-blue-200 rounded p-2 mb-1">
-                  เลือก: {selectedStudent.first_name} {selectedStudent.last_name} ({selectedStudent.class_level}/{selectedStudent.class_room})
+                <div className="text-xs bg-primary/10 border border-primary/20 rounded p-2 mb-1 flex items-center gap-2">
+                  <PersonAvatar name={getStudentDisplayName(selectedStudent)} photoUrl={selectedStudent.photo_url} size="xs" />
+                  <span>เลือก: {getStudentDisplayName(selectedStudent)} ({getStudentClassLabel(selectedStudent)})</span>
                 </div>
               )}
               {studentSearch && (
-                <div className="max-h-32 overflow-y-auto border rounded text-xs">
+                <div className="max-h-32 overflow-y-auto border border-border rounded text-xs">
                   {filteredStudents.slice(0, 10).map(s => (
                     <button key={s.id} onClick={() => { setForm(f => ({ ...f, student_id: s.id })); setStudentSearch(''); }}
-                      className="w-full text-left px-2 py-1 hover:bg-blue-50 border-b last:border-0">
-                      {s.first_name} {s.last_name} — {s.class_level}/{s.class_room} ({s.student_code})
+                      className="w-full text-left px-2 py-1 hover:bg-muted border-b border-border last:border-0 flex items-center gap-2">
+                      <PersonAvatar name={getStudentDisplayName(s)} photoUrl={s.photo_url} size="xs" />
+                      <span>{getStudentDisplayName(s)} — {getStudentClassLabel(s)} ({s.student_code})</span>
                     </button>
                   ))}
                 </div>
@@ -233,10 +306,21 @@ export const SpecialNeedsManagement = () => {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>ยกเลิก</Button>
-            <Button onClick={handleSubmit}>บันทึก</Button>
+            <Button onClick={handleSubmit} disabled={saveMutation.isPending}>
+              {saveMutation.isPending ? 'กำลังบันทึก...' : 'บันทึก'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={deleteId !== null}
+        onOpenChange={(open) => { if (!open) setDeleteId(null); }}
+        onConfirm={() => { if (deleteId) deleteMutation.mutate(deleteId); }}
+        title="ยืนยันการลบข้อมูล"
+        description="ต้องการลบข้อมูลนักเรียนที่ต้องการความช่วยเหลือรายการนี้ใช่หรือไม่?"
+        confirmText="ลบข้อมูล"
+      />
     </div>
   );
 };

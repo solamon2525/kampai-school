@@ -23,7 +23,7 @@ export default defineConfig(() => ({
       includeAssets: ["favicon.ico", "icons/apple-touch-icon-180x180.png"],
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff,woff2}"],
-        globIgnores: ["games/**"],
+        globIgnores: ["games/**", "training/**", "3d/**"],
       },
       devOptions: { enabled: false },
       selfDestroying: true, // ← ปิด SW/PWA ชั่วคราว — เปิดกลับ: ลบบรรทัดนี้ออก
@@ -47,7 +47,10 @@ export default defineConfig(() => ({
           "motion-vendor": ["framer-motion"],
           "supabase-vendor": ["@supabase/supabase-js"],
           // CCTV: leaflet + hls แยก vendor chunk ของตัวเอง (self-contained, ไม่ co-bundle กับ d3/recharts)
-          "leaflet-vendor": ["leaflet", "react-leaflet"],
+          "leaflet-vendor": ["leaflet", "react-leaflet", "hls.js"],
+          // Heavy lazy-only admin/export vendors isolated from main bundle
+          "pdf-vendor": ["@react-pdf/renderer"],
+          "xlsx-vendor": ["xlsx"],
         },
       },
     },

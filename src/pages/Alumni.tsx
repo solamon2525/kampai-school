@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { th } from 'date-fns/locale';
 import { GraduationCap, Plus, Calendar, MapPin, Users, Loader2, Check } from 'lucide-react';
@@ -17,6 +17,7 @@ import { PersonAvatar } from '@/components/shared/PersonAvatar';
 import { alumniService } from '@/services/alumni.service';
 
 const Alumni = () => {
+  const queryClient = useQueryClient();
   const [submitOpen, setSubmitOpen] = useState(false);
   const [rsvpFor, setRsvpFor] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -70,6 +71,7 @@ const Alumni = () => {
     onSuccess: () => {
       setRsvpFor(null);
       setRsvpForm({ guest_name: '', guest_phone: '', party_size: 1, notes: '' });
+      void queryClient.invalidateQueries({ queryKey: ['alumni-events'] });
       toast.success('ขอบคุณ — RSVP สำเร็จ');
     },
     onError: (e: Error) => toast.error(e.message),

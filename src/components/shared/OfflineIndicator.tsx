@@ -53,7 +53,7 @@ export const OfflineIndicator = () => {
         >
           {!isOnline ? (
             /* --- Offline Mode (Red Warning Banner) --- */
-            <div className="flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-destructive/95 dark:bg-red-950/95 text-white shadow-lg border border-destructive/20 backdrop-blur-md">
+            <div className="flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-destructive/95 text-destructive-foreground shadow-lg border border-destructive/20 backdrop-blur-md">
               <div className="flex items-center gap-3">
                 <div className="p-1.5 rounded-lg bg-white/10 animate-pulse">
                   <WifiOff className="w-4 h-4 text-white" />
@@ -72,7 +72,7 @@ export const OfflineIndicator = () => {
             </div>
           ) : wasOffline ? (
             /* --- Restored Mode (Green Success Banner) --- */
-            <div className="flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-emerald-600/95 dark:bg-emerald-900/95 text-white shadow-lg border border-emerald-500/20 backdrop-blur-md">
+            <div className="flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-emerald-600/95 text-primary-foreground shadow-lg border border-emerald-500/20 backdrop-blur-md">
               <div className="p-1.5 rounded-lg bg-white/10">
                 <Wifi className="w-4 h-4 text-white" />
               </div>

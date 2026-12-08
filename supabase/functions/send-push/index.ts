@@ -7,11 +7,21 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY')!;
-const VAPID_PRIVATE_KEY = Deno.env.get('VAPID_PRIVATE_KEY')!;
+const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY');
+const VAPID_PRIVATE_KEY = Deno.env.get('VAPID_PRIVATE_KEY');
 const VAPID_SUBJECT = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@kampai-school.vercel.app';
 
-webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
 
 interface PushPayload {
   user_ids?: string[];
@@ -24,9 +34,16 @@ interface PushPayload {
 }
 
 Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') {
-    return new Response('Method not allowed', { status: 405 });
+    return json({ error: 'method_not_allowed' }, 405);
   }
+
+  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+    console.error('VAPID keys not configured');
+    return json({ error: 'push_not_configured' }, 500);
+  }
+  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
 
   // Only admins (or service-role calls) may broadcast
   const authHeader = req.headers.get('Authorization') ?? '';
@@ -35,7 +52,7 @@ Deno.serve(async (req: Request) => {
   });
   const { data: userResp } = await supabase.auth.getUser();
   if (!userResp?.user) {
-    return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 });
+    return json({ error: 'unauthorized' }, 401);
   }
   const { data: roleRow } = await supabase
     .from('user_roles')
@@ -43,12 +60,17 @@ Deno.serve(async (req: Request) => {
     .eq('user_id', userResp.user.id)
     .maybeSingle();
   if (roleRow?.role !== 'admin') {
-    return new Response(JSON.stringify({ error: 'forbidden' }), { status: 403 });
+    return json({ error: 'forbidden' }, 403);
   }
 
-  const payload = (await req.json()) as PushPayload;
+  let payload: PushPayload;
+  try {
+    payload = (await req.json()) as PushPayload;
+  } catch {
+    return json({ error: 'invalid_json' }, 400);
+  }
   if (!payload.title || !payload.body) {
-    return new Response(JSON.stringify({ error: 'title and body required' }), { status: 400 });
+    return json({ error: 'title_and_body_required' }, 400);
   }
 
   // Use service role for the actual subscription lookup (bypass RLS for fanout)
@@ -57,7 +79,10 @@ Deno.serve(async (req: Request) => {
   if (payload.user_ids?.length) query = query.in('user_id', payload.user_ids);
   if (payload.topic) query = query.contains('topics', [payload.topic]);
   const { data: subs, error } = await query;
-  if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+  if (error) {
+    console.error('push_subscriptions query failed:', error.message);
+    return json({ error: 'subscription_lookup_failed' }, 500);
+  }
 
   const notification = JSON.stringify({
     title: payload.title,
@@ -103,7 +128,5 @@ Deno.serve(async (req: Request) => {
     await admin.from('push_subscriptions').delete().in('id', pruned);
   }
 
-  return new Response(JSON.stringify({ sent, failed, pruned: pruned.length, total: subs?.length ?? 0 }), {
-    headers: { 'Content-Type': 'application/json' },
-  });
+  return json({ sent, failed, pruned: pruned.length, total: subs?.length ?? 0 });
 });

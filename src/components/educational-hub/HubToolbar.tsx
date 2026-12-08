@@ -126,7 +126,7 @@ export const HubToolbar = ({
                     {readonly && (
                         <Badge
                             variant="secondary"
-                            className="text-[10px] gap-1 bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100"
+                            className="text-[10px] gap-1 bg-amber-100 text-amber-900"
                             title="แอดมินล็อกการแสดงผลไว้ — ผู้ใช้ทุกคนเห็นเหมือนกัน"
                         >
                             <Lock className="h-3 w-3" />

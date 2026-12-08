@@ -265,7 +265,7 @@ const SiteHeader = () => {
             </div>
             <span className="text-sm font-bold text-white leading-tight">{settings.school_name}</span>
           </div>
-          <button onClick={() => setMobileOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20">
+          <button onClick={() => setMobileOpen(false)} aria-label="ปิดเมนู" className="w-8 h-8 flex items-center justify-center rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20">
             <X className="w-4 h-4" />
           </button>
         </div>

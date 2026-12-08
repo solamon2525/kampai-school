@@ -145,7 +145,10 @@ Deno.serve(async (req: Request) => {
     .limit(1)
     .maybeSingle();
 
-  if (cfgErr) return json({ error: 'config_read_failed', detail: cfgErr.message }, 500);
+  if (cfgErr) {
+    console.error('facebook_feed_config read failed:', cfgErr.message);
+    return json({ error: 'config_read_failed' }, 500);
+  }
   if (!config) return json({ error: 'config_missing', detail: 'No facebook_feed_config row.' }, 400);
   if (!config.enabled) return json({ ok: true, skipped: 'disabled' });
 

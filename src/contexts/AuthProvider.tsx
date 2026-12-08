@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { authPermissionsService } from '@/services/auth-permissions.service';
@@ -106,21 +106,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Stale cached data cannot grant access during refresh or after a failed read.
   const readyPermissions = !loading && !authError && userId ? permissions.data : undefined;
   const role: UserRole = readyPermissions?.role ?? null;
-  const retryAuth = () => {
+  const { refetch: refetchPermissions } = permissions;
+  const retryAuth = useCallback(() => {
     if (sessionError || !identity.ready) {
       setSessionError(false);
       setIdentity(previous => ({ ...previous, ready: false }));
       setSessionAttempt(previous => previous + 1);
     } else {
-      void permissions.refetch();
+      void refetchPermissions();
     }
-  };
-  return <AuthContext.Provider value={{
-    session, user: session?.user ?? null, role,
+  }, [sessionError, identity.ready, refetchPermissions]);
+
+  const contextValue = useMemo<AuthContextValue>(() => ({
+    session,
+    user: session?.user ?? null,
+    role,
     staffId: readyPermissions?.staff_id ?? null,
     administratorId: readyPermissions?.administrator_id ?? null,
-    isAdmin: role === 'admin', isTeacher: role === 'teacher', isParent: role === 'parent',
-    loading, authError, retryAuth, userEmail: session?.user.email ?? '',
+    isAdmin: role === 'admin',
+    isTeacher: role === 'teacher',
+    isParent: role === 'parent',
+    loading,
+    authError,
+    retryAuth,
+    userEmail: session?.user.email ?? '',
     allowedMenus: readyPermissions?.allowedMenus ?? [],
-  }}>{children}</AuthContext.Provider>;
+  }), [session, role, readyPermissions, loading, authError, retryAuth]);
+
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 };

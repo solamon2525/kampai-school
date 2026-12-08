@@ -147,7 +147,7 @@ export const RolePortalLayout = ({ children, title, subtitle, menu, accent }: Ro
             </aside>
             <div className="lg:hidden sticky top-0 z-40 flex items-center gap-2 px-4 py-3 bg-card border-b print:hidden">
                 <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                    <SheetTrigger asChild><Button variant="ghost" size="icon"><Menu className="w-5 h-5" /></Button></SheetTrigger>
+                    <SheetTrigger asChild><Button variant="ghost" size="icon" aria-label="เปิดเมนู"><Menu className="w-5 h-5" /></Button></SheetTrigger>
                     <SheetContent side="left" className="p-0 w-72"><Sidebar /></SheetContent>
                 </Sheet>
                 <h1 className="font-bold text-primary text-sm truncate flex-1">{title}</h1>

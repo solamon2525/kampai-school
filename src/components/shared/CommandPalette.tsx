@@ -114,7 +114,7 @@ export const CommandPalette = () => {
         <CommandEmpty>ไม่พบผลลัพธ์</CommandEmpty>
 
         {/* Live search results — show first when user is typing */}
-        {(['student', 'staff', 'news'] as SearchResultType[]).map((type) => {
+        {(['student', 'staff', 'news', 'document'] as SearchResultType[]).map((type) => {
           const items = groupedResults[type];
           if (!items.length) return null;
           const Icon = RESULT_ICONS[type];

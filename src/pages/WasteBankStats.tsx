@@ -20,7 +20,6 @@ import {
   wasteSummaryService,
   wasteTransactionsService,
   wasteCategoriesService,
-  studentsService,
   type WasteCategory,
   type WasteStudentSummary,
 } from '@/services';
@@ -165,27 +164,25 @@ const WasteBankStats = () => {
   const loadData = async () => {
     const startISO = daysAgoISO(89); // last 90 days for category chips + chart
     const endISO = todayISO();
-    const [summaryRes, categoriesRes, txRes, studentsRes] = await Promise.all([
+    const [summaryRes, categoriesRes, txRes] = await Promise.all([
       wasteSummaryService.getAll(),
       wasteCategoriesService.getActive(),
       wasteTransactionsService.getInDateRange(startISO, endISO),
-      studentsService.getActive(),
     ]);
     if (summaryRes.data) {
-      const active = (summaryRes.data as WasteStudentSummary[]).filter(
+      const allSummaries = summaryRes.data as WasteStudentSummary[];
+      const active = allSummaries.filter(
         (s) => Number(s.total_transactions ?? 0) > 0,
       );
       setSummaries(active);
-    }
-    if (categoriesRes.data) setCategories(categoriesRes.data as WasteCategory[]);
-    if (txRes.data) setRecentTx(txRes.data as DatedTx[]);
-    if (studentsRes.data) {
       const m = new Map<string, string | null>();
-      for (const s of studentsRes.data as Array<{ id: string; photo_url: string | null }>) {
-        m.set(s.id, s.photo_url);
+      for (const s of allSummaries) {
+        if (s.student_id) m.set(s.student_id, s.photo_url ?? null);
       }
       setPhotoMap(m);
     }
+    if (categoriesRes.data) setCategories(categoriesRes.data as WasteCategory[]);
+    if (txRes.data) setRecentTx(txRes.data as DatedTx[]);
     setUpdatedAt(new Date());
     setIsLoading(false);
   };

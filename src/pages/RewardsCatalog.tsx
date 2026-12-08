@@ -394,7 +394,8 @@ function BalanceCheckDialog({
       setErr(error.message ?? 'เกิดข้อผิดพลาด');
       return;
     }
-    const row = Array.isArray(data) ? data[0] : data;
+    const rows = Array.isArray(data) ? data : data ? [data] : [];
+    const row = rows[0] ?? null;
     if (!row || !row.student_id) {
       setLoading(false);
       setErr('ไม่พบนักเรียนที่ใช้รหัสนี้');
@@ -481,7 +482,11 @@ function BalanceCheckDialog({
                   <div className="bg-white/90 p-2.5 rounded-lg border border-emerald-100 text-center">
                     <div className="text-[11px] font-semibold text-emerald-900">🌱 แต้มธนาคารขยะ</div>
                     <div className="mt-1 text-base font-black text-emerald-700">{student.waste_points_available} <span className="text-[10px] font-normal text-muted-foreground">พร้อมแลก</span></div>
-                    <div className="text-[10px] text-muted-foreground">สะสมตลอด {student.waste_points_earned}</div>
+                    <div className="text-[10px] text-muted-foreground">
+                      สะสมตลอด {student.waste_points_earned}
+                      {(student.waste_points_spent ?? 0) > 0 && ` · ใช้แล้ว ${student.waste_points_spent}`}
+                      {(student.waste_points_pending ?? 0) > 0 && ` · รออนุมัติ ${student.waste_points_pending}`}
+                    </div>
                   </div>
                   <div className="bg-white/90 p-2.5 rounded-lg border border-amber-100 text-center">
                     <div className="text-[11px] font-semibold text-amber-900">🌟 คะแนนความดี ({student.virtue_academic_year})</div>

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { SEOHead } from '@/components/SEOHead';
 import SiteHeader from '@/components/SiteHeader';
 import HomeHeaderZone from '@/components/home/HomeHeaderZone';
@@ -22,7 +23,24 @@ const getVisibleBlocks = (zone?: { blocks: string[]; hidden: string[] }): string
   return zone.blocks.filter((id) => !zone.hidden.includes(id));
 };
 
+const useIsDesktop = () => {
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  );
+
+  useEffect(() => {
+    const mql = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mql.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+
+  return isDesktop;
+};
+
 const Index = () => {
+  const isDesktop = useIsDesktop();
   const { settings } = useSchoolSettings();
 
   const leftBlocksMap = useHomeLeftBlocks();
@@ -88,34 +106,36 @@ const Index = () => {
 
       {/* 3-Column Layout */}
       <main className="flex-1 max-w-7xl mx-auto w-full px-3 py-4 overflow-x-hidden min-w-0">
-        {/* Desktop: 3 columns */}
-        <div className="hidden lg:grid grid-cols-[240px_1fr_240px] gap-4 items-start">
-          <aside className="min-w-0 overflow-hidden">{renderZone(layout?.left, ['principal', 'menu'], 'flex flex-col gap-3 w-full')}</aside>
-          <section aria-label="เนื้อหาหลัก" className="min-w-0 overflow-hidden">{renderZone(layout?.main, ['hero', 'featured_hero', 'featured_games', 'news', 'facebook_feed', 'about'], 'flex flex-col gap-4 w-full')}</section>
-          <aside className="min-w-0 overflow-hidden">{renderZone(layout?.right, ['categories', 'gallery', 'services', 'social', 'stats'], 'flex flex-col gap-3 w-full')}</aside>
-        </div>
-
-        {/* Mobile: custom order from MobileLayoutManager, or fallback to default stacking */}
-        <div className="lg:hidden flex flex-col gap-4 min-w-0">
-          {mobileBlocks ? (
-            // Use admin-configured mobile order
-            mobileBlocks
-              .filter((id) => !mobileHidden.includes(id))
-              .map((id) => {
-                const block = allBlocksMap[id as keyof typeof allBlocksMap];
-                return block ? <div key={id} className="min-w-0 overflow-hidden">{block}</div> : null;
-              })
-          ) : (
-            // Default: main then sidebars
-            <>
-              <div className="min-w-0 overflow-hidden">{renderZone(layout?.main, ['hero', 'featured_hero', 'featured_games', 'news', 'facebook_feed', 'about'], 'flex flex-col gap-4 w-full')}</div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
-                <aside className="min-w-0 overflow-hidden">{renderZone(layout?.left, ['principal', 'menu'], 'flex flex-col gap-3 w-full')}</aside>
-                <aside className="min-w-0 overflow-hidden">{renderZone(layout?.right, ['categories', 'gallery', 'services', 'social', 'stats'], 'flex flex-col gap-3 w-full')}</aside>
-              </div>
-            </>
-          )}
-        </div>
+        {isDesktop ? (
+          /* Desktop: 3 columns */
+          <div className="grid grid-cols-[240px_1fr_240px] gap-4 items-start">
+            <aside className="min-w-0 overflow-hidden">{renderZone(layout?.left, ['principal', 'menu'], 'flex flex-col gap-3 w-full')}</aside>
+            <section aria-label="เนื้อหาหลัก" className="min-w-0 overflow-hidden">{renderZone(layout?.main, ['hero', 'featured_hero', 'featured_games', 'news', 'facebook_feed', 'about'], 'flex flex-col gap-4 w-full')}</section>
+            <aside className="min-w-0 overflow-hidden">{renderZone(layout?.right, ['categories', 'gallery', 'services', 'social', 'stats'], 'flex flex-col gap-3 w-full')}</aside>
+          </div>
+        ) : (
+          /* Mobile: custom order from MobileLayoutManager, or fallback to default stacking */
+          <div className="flex flex-col gap-4 min-w-0">
+            {mobileBlocks ? (
+              // Use admin-configured mobile order
+              mobileBlocks
+                .filter((id) => !mobileHidden.includes(id))
+                .map((id) => {
+                  const block = allBlocksMap[id as keyof typeof allBlocksMap];
+                  return block ? <div key={id} className="min-w-0 overflow-hidden">{block}</div> : null;
+                })
+            ) : (
+              // Default: main then sidebars
+              <>
+                <div className="min-w-0 overflow-hidden">{renderZone(layout?.main, ['hero', 'featured_hero', 'featured_games', 'news', 'facebook_feed', 'about'], 'flex flex-col gap-4 w-full')}</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
+                  <aside className="min-w-0 overflow-hidden">{renderZone(layout?.left, ['principal', 'menu'], 'flex flex-col gap-3 w-full')}</aside>
+                  <aside className="min-w-0 overflow-hidden">{renderZone(layout?.right, ['categories', 'gallery', 'services', 'social', 'stats'], 'flex flex-col gap-3 w-full')}</aside>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </main>
 
       {/* Footer — use custom footer zone if configured, otherwise default */}

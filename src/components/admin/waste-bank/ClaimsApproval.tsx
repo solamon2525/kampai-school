@@ -71,6 +71,11 @@ export const ClaimsApproval = ({ onAction }: ClaimsApprovalProps) => {
     void queryClient.invalidateQueries({ queryKey: ['hall-of-fame-heroes'] });
     void queryClient.invalidateQueries({ queryKey: ['waste-student-summaries'] });
     void queryClient.invalidateQueries({ queryKey: ['waste-student-statement'] });
+    void queryClient.invalidateQueries({ queryKey: ['waste-bank'] });
+    void queryClient.invalidateQueries({ queryKey: ['parent-waste-balance'] });
+    void queryClient.invalidateQueries({ queryKey: ['public-hero-profile'] });
+    void queryClient.invalidateQueries({ queryKey: ['public-student-accumulated-score'] });
+    void queryClient.invalidateQueries({ queryKey: ['student-three-banks'] });
     onAction?.();
   };
 

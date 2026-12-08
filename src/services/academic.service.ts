@@ -5,7 +5,7 @@ export const classScheduleService = {
   getAll: (academicYear: string, semester: number) =>
     supabase
       .from('class_schedules')
-      .select('*, staff(name)')
+      .select('*, staff(name, photo_url)')
       .eq('academic_year', academicYear)
       .eq('semester', semester)
       .order('day_of_week')
@@ -26,7 +26,7 @@ export const lessonPlanService = {
   getAll: (academicYear: string, semester: number) =>
     supabase
       .from('lesson_plans')
-      .select('*, staff(name)')
+      .select('*, staff(name, photo_url)')
       .eq('academic_year', academicYear)
       .eq('semester', semester)
       .order('grade')
@@ -84,7 +84,7 @@ export const specialNeedsService = {
   getAll: () =>
     supabase
       .from('student_special_needs')
-      .select('*, students(student_code, first_name, last_name, class_level, class_room, photo_url)')
+      .select('*, students(student_code, name, first_name, last_name, class, room, photo_url)')
       .order('created_at', { ascending: false }),
 
   countByStudent: (studentId: string) =>
@@ -108,7 +108,7 @@ export const counselingService = {
   getAll: () =>
     supabase
       .from('counseling_records')
-      .select('*, students(student_code, first_name, last_name, class_level, class_room)')
+      .select('*, students(student_code, name, first_name, last_name, class, room, photo_url)')
       .order('session_date', { ascending: false }),
 
   countByStudent: (studentId: string) =>
@@ -132,7 +132,7 @@ export const supervisionService = {
   getAll: () =>
     supabase
       .from('supervision_records')
-      .select('*, staff(name)')
+      .select('*, staff(name, photo_url)')
       .order('visit_date', { ascending: false }),
 
   insert: (data: Record<string, unknown>) =>

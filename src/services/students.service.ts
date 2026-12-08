@@ -67,7 +67,7 @@ export const studentsService = {
   getAcademicOptions: () =>
     supabase
       .from('students')
-      .select('id, student_code, first_name, last_name, class_level, class_room')
+      .select('id, student_code, name, first_name, last_name, class, room, photo_url')
       .order('first_name'),
 
   /** ดึงนักเรียนในชั้นเรียนที่กำหนด (active เท่านั้น) — รองรับทั้ง unauthenticated (exam/games) และ teacher/admin */
@@ -96,7 +96,19 @@ export const studentsService = {
     supabase.from('students').select('*').eq('id', id).single(),
 
   /** ดึงนักเรียนจากรหัสนักเรียน หรือ UUID (รองรับ URL สั้น /virtue-bank/<code>) */
-  getByCodeOrId: (identifier: string) => {
+  getByCodeOrId: async (identifier: string) => {
+    try {
+      const { data: rpcData, error: rpcError } = await (supabase.rpc as any)('resolve_student_by_code', {
+        p_student_code: identifier,
+      });
+      const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
+      if (!rpcError && row) {
+        return { data: row as StudentRow, error: null };
+      }
+    } catch {
+      // ignore and fallback to direct table query for authenticated staff/parent
+    }
+
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
     return isUuid
       ? supabase.from('students').select('*').eq('id', identifier).maybeSingle()

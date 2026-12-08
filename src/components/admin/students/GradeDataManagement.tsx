@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { gradeDataService } from '@/services/student-portal-admin.service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,7 +40,7 @@ export const GradeDataManagement = () => {
     const fetchData = async () => {
         try {
             setLoading(true);
-            const { data, error } = await supabase.from('grade_data').select('*').order('order_position', { ascending: true });
+            const { data, error } = await gradeDataService.getAll();
             if (error) throw error;
             setGrades(data || []);
         } catch (error) {
@@ -69,12 +69,12 @@ export const GradeDataManagement = () => {
         e.preventDefault();
         try {
             if (editingItem) {
-                const { error } = await supabase.from('grade_data').update({ level: formData.level, rooms: formData.rooms, students: formData.students, boys: formData.boys, girls: formData.girls, is_active: formData.is_active }).eq('id', editingItem.id);
+                const { error } = await gradeDataService.update(editingItem.id, { level: formData.level, rooms: formData.rooms, students: formData.students, boys: formData.boys, girls: formData.girls, is_active: formData.is_active });
                 if (error) throw error;
                 toast({ title: 'สำเร็จ', description: 'แก้ไขเรียบร้อยแล้ว' });
             } else {
                 const maxOrder = grades.length > 0 ? Math.max(...grades.map(g => g.order_position)) : 0;
-                const { error } = await supabase.from('grade_data').insert({ ...formData, order_position: maxOrder + 1 });
+                const { error } = await gradeDataService.insert({ ...formData, order_position: maxOrder + 1 });
                 if (error) throw error;
                 toast({ title: 'สำเร็จ', description: 'เพิ่มเรียบร้อยแล้ว' });
             }
@@ -89,7 +89,7 @@ export const GradeDataManagement = () => {
     const handleDelete = async (id: string) => {
         if (!confirm('ต้องการลบหรือไม่?')) return;
         try {
-            const { error } = await supabase.from('grade_data').delete().eq('id', id);
+            const { error } = await gradeDataService.delete(id);
             if (error) throw error;
             toast({ title: 'สำเร็จ', description: 'ลบเรียบร้อยแล้ว' });
             fetchData();

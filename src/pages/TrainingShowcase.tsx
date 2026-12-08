@@ -208,7 +208,7 @@ export default function TrainingShowcasePublic() {
                     <div className={cn(isDark && 'dark bg-slate-950 text-slate-100 -mx-2 px-2 py-4 rounded-2xl')}>
                         <div className="flex items-center justify-between mb-3 flex-wrap gap-3">
                             <h2 className="font-bold text-lg md:text-xl flex items-center gap-2">
-                                <Award className="w-5 h-5 text-violet-600 dark:text-violet-400" />
+                                <Award className="w-5 h-5 text-violet-600" />
                                 เกียรติบัตร
                             </h2>
                             <ViewModeSwitcher

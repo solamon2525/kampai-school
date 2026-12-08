@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { studentStatsService } from '@/services/student-portal-admin.service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -49,7 +49,7 @@ export const StudentStatsManagement = () => {
     const fetchData = async () => {
         try {
             setLoading(true);
-            const { data, error } = await supabase.from('student_stats').select('*').order('order_position', { ascending: true });
+            const { data, error } = await studentStatsService.getAll();
             if (error) throw error;
             setStats(data || []);
         } catch (error) {
@@ -78,12 +78,12 @@ export const StudentStatsManagement = () => {
         e.preventDefault();
         try {
             if (editingItem) {
-                const { error } = await supabase.from('student_stats').update({ label: formData.label, value: formData.value, icon: formData.icon, color: formData.color, is_active: formData.is_active }).eq('id', editingItem.id);
+                const { error } = await studentStatsService.update(editingItem.id, { label: formData.label, value: formData.value, icon: formData.icon, color: formData.color, is_active: formData.is_active });
                 if (error) throw error;
                 toast({ title: 'สำเร็จ', description: 'แก้ไขเรียบร้อยแล้ว' });
             } else {
                 const maxOrder = stats.length > 0 ? Math.max(...stats.map(s => s.order_position)) : 0;
-                const { error } = await supabase.from('student_stats').insert({ ...formData, order_position: maxOrder + 1 });
+                const { error } = await studentStatsService.insert({ ...formData, order_position: maxOrder + 1 });
                 if (error) throw error;
                 toast({ title: 'สำเร็จ', description: 'เพิ่มเรียบร้อยแล้ว' });
             }
@@ -98,7 +98,7 @@ export const StudentStatsManagement = () => {
     const handleDelete = async (id: string) => {
         if (!confirm('ต้องการลบหรือไม่?')) return;
         try {
-            const { error } = await supabase.from('student_stats').delete().eq('id', id);
+            const { error } = await studentStatsService.delete(id);
             if (error) throw error;
             toast({ title: 'สำเร็จ', description: 'ลบเรียบร้อยแล้ว' });
             fetchData();

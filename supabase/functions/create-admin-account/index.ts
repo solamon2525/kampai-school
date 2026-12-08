@@ -79,15 +79,19 @@ serve(async (req) => {
 
     if (roleError) {
       await adminClient.auth.admin.deleteUser(newUser.user.id);
-      return json({ error: 'สร้าง role ไม่สำเร็จ: ' + roleError.message }, 500);
+      console.error('create-admin-account role insert failed:', roleError.message);
+      return json({ error: 'สร้าง role ไม่สำเร็จ' }, 500);
     }
 
     // อัปเดต administrators.email
-    await adminClient.from('administrators').update({ email }).eq('id', administratorId);
+    const { error: updateErr } = await adminClient.from('administrators').update({ email }).eq('id', administratorId);
+    if (updateErr) {
+      console.error('create-admin-account email sync failed:', updateErr.message);
+    }
 
     return json({ success: true, userId: newUser.user.id });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    return json({ error: message }, 500);
+    console.error('create-admin-account error:', err);
+    return json({ error: 'internal_error' }, 500);
   }
 });

@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Switch } from '@/components/ui/switch';
 import { Plus, Edit, Trash2, Crown, Upload, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { PersonAvatar } from '@/components/shared/PersonAvatar';
 import { deleteStorageImage } from '@/utils/storageUtils';
 import { compressImage, compressionPresets } from '@/utils/imageUtils';
 
@@ -184,7 +185,7 @@ export const StudentCouncilManagement = () => {
                         <Card key={member.id} className={`${!member.is_active ? 'opacity-50' : ''}`}>
                             <CardContent className="p-4 text-center">
                                 {member.image_url ? (
-                                    <img src={member.image_url} alt={member.name} className="w-16 h-16 rounded-full object-cover mx-auto mb-3" />
+                                    <PersonAvatar name={member.name} photoUrl={member.image_url} className="w-16 h-16 text-xl mx-auto mb-3" />
                                 ) : (
                                     <div className="w-16 h-16 rounded-full bg-accent flex items-center justify-center mx-auto mb-3">
                                         <span className="text-xl font-bold text-accent-foreground">{member.initial || member.name.charAt(0)}</span>
@@ -213,7 +214,7 @@ export const StudentCouncilManagement = () => {
                             <div className="flex items-center gap-4">
                                 {formData.image_url ? (
                                     <div className="relative">
-                                        <img src={formData.image_url} alt="Preview" className="w-16 h-16 rounded-full object-cover" />
+                                        <PersonAvatar name={formData.name || 'Preview'} photoUrl={formData.image_url} className="w-16 h-16 text-xl" />
                                         <button type="button" onClick={handleRemoveImage} className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5">
                                             <X className="w-3 h-3" />
                                         </button>

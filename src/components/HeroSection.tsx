@@ -130,14 +130,14 @@ const HeroSection = () => {
         <>
           <button
             onClick={prevSlide}
-            className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-black/40 hover:bg-black/60 text-white rounded-full flex items-center justify-center transition-colors"
+            className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-foreground/40 hover:bg-foreground/60 text-primary-foreground rounded-full flex items-center justify-center transition-colors"
             aria-label="ภาพก่อนหน้า"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
           <button
             onClick={nextSlide}
-            className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-black/40 hover:bg-black/60 text-white rounded-full flex items-center justify-center transition-colors"
+            className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-foreground/40 hover:bg-foreground/60 text-primary-foreground rounded-full flex items-center justify-center transition-colors"
             aria-label="ภาพถัดไป"
           >
             <ChevronRight className="w-6 h-6" />
@@ -207,7 +207,7 @@ const HeroSection = () => {
             <button
               key={i}
               onClick={() => setCurrentSlide(i)}
-              className={`rounded-full transition-all duration-300 ${i === currentSlide ? 'bg-white w-6 h-2.5' : 'bg-white/50 w-2.5 h-2.5'}`}
+              className={`rounded-full transition-all duration-300 ${i === currentSlide ? 'bg-primary-foreground w-6 h-2.5' : 'bg-primary-foreground/50 w-2.5 h-2.5'}`}
               aria-label={`ไปยังภาพที่ ${i + 1}`}
             />
           ))}

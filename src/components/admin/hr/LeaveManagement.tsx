@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { leaveService } from '@/services/hr.service';
+import { staffService } from '@/services/staff.service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ThaiDatePicker } from '@/components/shared/ThaiDatePicker';
@@ -74,16 +75,13 @@ export default function LeaveManagement() {
   }, []);
 
   async function fetchStaff() {
-    const { data } = await supabase.from('staff').select('id, name').order('name');
+    const { data } = await staffService.getNameOptions();
     setStaffList(data || []);
   }
 
   async function fetchRecords() {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('leave_requests')
-      .select('*, staff:staff_id(id, name)')
-      .order('created_at', { ascending: false });
+    const { data, error } = await leaveService.getAll();
     if (error) toast.error('โหลดข้อมูลไม่สำเร็จ');
     else setRecords(data || []);
     setLoading(false);
@@ -138,11 +136,11 @@ export default function LeaveManagement() {
       attachment_url: form.attachment_url || null,
     };
     if (editing) {
-      const { error } = await supabase.from('leave_requests').update(payload).eq('id', editing.id);
+      const { error } = await leaveService.update(editing.id, payload);
       if (error) { toast.error('บันทึกไม่สำเร็จ'); return; }
       toast.success('แก้ไขสำเร็จ');
     } else {
-      const { error } = await supabase.from('leave_requests').insert(payload);
+      const { error } = await leaveService.insert(payload);
       if (error) { toast.error('บันทึกไม่สำเร็จ'); return; }
       toast.success('เพิ่มข้อมูลสำเร็จ');
     }
@@ -152,7 +150,7 @@ export default function LeaveManagement() {
 
   async function handleDelete(id: string) {
     if (!confirm('ยืนยันการลบ?')) return;
-    const { error } = await supabase.from('leave_requests').delete().eq('id', id);
+    const { error } = await leaveService.delete(id);
     if (error) toast.error('ลบไม่สำเร็จ');
     else { toast.success('ลบสำเร็จ'); fetchRecords(); }
   }
@@ -160,17 +158,14 @@ export default function LeaveManagement() {
   const [signApproveTarget, setSignApproveTarget] = useState<LeaveRequest | null>(null);
 
   async function quickReject(id: string) {
-    const { error } = await supabase.from('leave_requests').update({ status: 'ไม่อนุมัติ', approved_at: new Date().toISOString() }).eq('id', id);
+    const { error } = await leaveService.update(id, { status: 'ไม่อนุมัติ', approved_at: new Date().toISOString() });
     if (error) toast.error('อัพเดตไม่สำเร็จ');
     else { toast.success('ไม่อนุมัติ'); fetchRecords(); }
   }
 
   /** flip status → อนุมัติ หลัง e-Signature upload สำเร็จ */
   async function handleSignatureSuccess(req: LeaveRequest, signerName: string) {
-    const { error } = await supabase
-      .from('leave_requests')
-      .update({ status: 'อนุมัติ', approved_by: signerName, approved_at: new Date().toISOString() })
-      .eq('id', req.id);
+    const { error } = await leaveService.update(req.id, { status: 'อนุมัติ', approved_by: signerName, approved_at: new Date().toISOString() });
     if (error) toast.error('อัพเดตสถานะไม่สำเร็จ: ' + error.message);
     else { toast.success('อนุมัติเรียบร้อยแล้ว'); fetchRecords(); }
   }

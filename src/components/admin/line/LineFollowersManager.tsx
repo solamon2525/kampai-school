@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { PersonAvatar } from '@/components/shared/PersonAvatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -72,7 +73,7 @@ export const LineFollowersManager = () => {
   const Row = ({ link }: { link: LineLink }) => (
     <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card hover:bg-muted/40 transition">
       {link.picture_url ? (
-        <img src={link.picture_url} alt="" className="w-10 h-10 rounded-full border border-border flex-shrink-0" />
+        <PersonAvatar name={link.display_name || 'LINE User'} photoUrl={link.picture_url} size="md" className="border border-border flex-shrink-0" />
       ) : (
         <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
           <MessageCircle className="w-5 h-5 text-muted-foreground" />
@@ -202,7 +203,7 @@ export const LineFollowersManager = () => {
             {activeLink && (
               <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/40 border border-border">
                 {activeLink.picture_url && (
-                  <img src={activeLink.picture_url} className="w-10 h-10 rounded-full" alt="" />
+                  <PersonAvatar name={activeLink.display_name || 'LINE User'} photoUrl={activeLink.picture_url} size="md" className="flex-shrink-0" />
                 )}
                 <div>
                   <p className="text-sm font-medium">{activeLink.display_name}</p>

@@ -202,20 +202,11 @@ export const curriculumService = {
         eduHubItemId: string,
         indicatorIds: string[],
     ): Promise<{ error: Error | null }> => {
-        const del = await supabase
-            .from('indicator_games' as never)
-            .delete()
-            .eq('edu_hub_item_id', eduHubItemId);
-        if (del.error) return { error: del.error as Error };
-        if (indicatorIds.length === 0) return { error: null };
-        const rows = indicatorIds.map((id, index) => ({
-            indicator_id: id,
-            edu_hub_item_id: eduHubItemId,
-            mapping_role: index === 0 ? 'primary' : 'supporting',
-            sort_order: index,
-        }));
-        const ins = await supabase.from('indicator_games' as never).insert(rows as never);
-        return { error: (ins.error as Error | null) ?? null };
+        const { error } = await supabase.rpc('set_game_indicators' as never, {
+            p_edu_hub_item_id: eduHubItemId,
+            p_indicator_ids: indicatorIds,
+        } as never);
+        return { error: (error as Error | null) ?? null };
     },
 
     /** ตัวชี้วัดที่ผูกกับเกมหลายรายการ — สำหรับแถบสไลด์บนการ์ด (batch) */
@@ -432,18 +423,11 @@ export const curriculumService = {
         lessonPlanId: string,
         indicatorIds: string[],
     ): Promise<{ error: Error | null }> => {
-        const del = await supabase
-            .from('indicator_lesson_plans' as never)
-            .delete()
-            .eq('lesson_plan_id', lessonPlanId);
-        if (del.error) return { error: del.error as Error };
-        if (indicatorIds.length === 0) return { error: null };
-        const rows = indicatorIds.map((id) => ({
-            indicator_id: id,
-            lesson_plan_id: lessonPlanId,
-        }));
-        const ins = await supabase.from('indicator_lesson_plans' as never).insert(rows as never);
-        return { error: (ins.error as Error | null) ?? null };
+        const { error } = await supabase.rpc('set_lesson_plan_indicators' as never, {
+            p_lesson_plan_id: lessonPlanId,
+            p_indicator_ids: indicatorIds,
+        } as never);
+        return { error: (error as Error | null) ?? null };
     },
 
     // ─── ความก้าวหน้า ────────────────────────────────────────────────────────

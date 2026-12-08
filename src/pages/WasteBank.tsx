@@ -35,7 +35,6 @@ import {
   wasteSummaryService,
   wasteTransactionsService,
   wastePromotionsService,
-  studentsService,
   type WasteStudentSummary,
   type WasteTransaction,
   type WastePromotion,
@@ -201,27 +200,25 @@ const WasteBank = () => {
   }, []);
 
   const loadData = async () => {
-    const [summaryRes, txRes, studentsRes, promoRes] = await Promise.all([
+    const [summaryRes, txRes, promoRes] = await Promise.all([
       wasteSummaryService.getAll(),
       wasteTransactionsService.getRecent(10),
-      studentsService.getActive(),
       wastePromotionsService.getActive(),
     ]);
     if (summaryRes.data) {
       // Only show students with at least 1 transaction in rankings
-      const active = (summaryRes.data as WasteStudentSummary[]).filter(
+      const allSummaries = summaryRes.data as WasteStudentSummary[];
+      const active = allSummaries.filter(
         (s) => Number(s.total_transactions ?? 0) > 0,
       );
       setSummaries(active);
-    }
-    if (txRes.data) setRecentTx(txRes.data as WasteTransaction[]);
-    if (studentsRes.data) {
       const m = new Map<string, string | null>();
-      for (const s of studentsRes.data as Array<{ id: string; photo_url: string | null }>) {
-        m.set(s.id, s.photo_url);
+      for (const s of allSummaries) {
+        if (s.student_id) m.set(s.student_id, s.photo_url ?? null);
       }
       setPhotoMap(m);
     }
+    if (txRes.data) setRecentTx(txRes.data as WasteTransaction[]);
     if (promoRes.data) {
       setActivePromos(promoRes.data as WastePromotion[]);
     }

@@ -290,6 +290,15 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.8.55',
+        date: '8 ธ.ค. 2569',
+        title: 'Security Hardening, 3-Bank Consistency, Frontend DESIGN.md & Performance Cleanup',
+        items: [
+            'Frontend & DESIGN.md: แก้ไข export ที่ซ้ำใน TeacherDashboard, เปิดสิทธิ์ครูเข้า `/teacher/exam`, lazy-load NotFound, เพิ่มเอกสารใน CommandPalette, ปรับ ContactSection เป็น React Hook Form + Zod, ย้าย Staff/UserRolesManagement/TeacherDashboard เข้า service layer, ลบ `dark:` และสี hardcode, ใช้ `<PersonAvatar>` พร้อม `photo_url` และเพิ่ม `aria-label`/responsive บนมือถือ 360×800',
+            'Security & 3-Bank Consistency: ปรับปรุง RLS/RPC (Migration 612), ซิงค์ยอดเงินออม/แต้มขยะ/คะแนนความดี, แยกตัวช่วย OOXML และปรับลด bundle หน้าแรก',
+        ],
+    },
+    {
         version: 'v2.8.54',
         date: '4 ธ.ค. 2569',
         title: 'เผยแพร่และปักหมุดใบงานแต่งเรื่องจากคำบังคับและคัดลายมือบนคลังใบงาน',

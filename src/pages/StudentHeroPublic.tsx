@@ -24,6 +24,7 @@ import QRCode from 'react-qr-code';
 import { PersonAvatar } from '@/components/shared/PersonAvatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { studentCompanionQueryKey, studentPetService } from '@/services/student-pet.service';
+import { rewardClaimsService } from '@/services/waste-bank.service';
 import { PetVisual } from '@/components/games/PetVisual';
 import { useToast } from '@/hooks/use-toast';
 import SiteHeader from '@/components/SiteHeader';
@@ -349,11 +350,22 @@ export default function StudentHeroPublic() {
 
   const queryClient = useQueryClient();
 
-  // 6. Fetch Student Accumulated & Available Points
+  // 6. Fetch Student Accumulated & Available Points (prefer SECURITY DEFINER lookupStudent when student_code exists so deduct + pending claims match /rewards and /my)
   const { data: scoreData, refetch: refetchScores } = useQuery({
-    queryKey: ['public-student-accumulated-score', realStudentId],
+    queryKey: ['public-student-accumulated-score', realStudentId, student?.student_code],
     enabled: !!realStudentId,
     queryFn: async () => {
+      if (student?.student_code) {
+        const { data, error } = await rewardClaimsService.lookupStudent(student.student_code);
+        const rows = Array.isArray(data) ? data : data ? [data] : [];
+        const row = rows[0] ?? null;
+        if (!error && row) {
+          return {
+            total: Number(row.virtue_points_earned ?? 0),
+            available: Number(row.virtue_points_available ?? 0),
+          };
+        }
+      }
       return await conductService.getAccumulatedScore(realStudentId!);
     },
   });

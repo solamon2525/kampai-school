@@ -8,7 +8,7 @@
  * The runtime caching strategies below mirror what vite.config.ts used to
  * configure inline — keep them in sync if you change one.
  */
-import { precacheAndRoute } from 'workbox-precaching';
+import { precacheAndRoute, matchPrecache } from 'workbox-precaching';
 import { registerRoute, NavigationRoute } from 'workbox-routing';
 import { CacheFirst, NetworkFirst, NetworkOnly } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
@@ -54,8 +54,7 @@ const navHandler = new NavigationRoute(
     try {
       return await fetch((event as FetchEvent).request);
     } catch {
-      const cache = await caches.open('workbox-precache-v2');
-      const match = await cache.match('/index.html');
+      const match = await matchPrecache('/index.html');
       return match ?? new Response('Offline', { status: 503 });
     }
   },

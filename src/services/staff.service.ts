@@ -16,7 +16,7 @@ export const staffService = {
 
   /** Lightweight name options สำหรับ dropdown — ใช้ใน academic cluster (lesson plan / supervision / class schedule) */
   getNameOptions: () =>
-    supabase.from('staff').select('id, name').order('name'),
+    supabase.from('staff').select('id, name, photo_url').order('name'),
 
   getTeachers: () =>
     supabase

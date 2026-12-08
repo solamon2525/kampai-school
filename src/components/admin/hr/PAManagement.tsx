@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { paAssessmentService } from '@/services/hr.service';
+import { staffService } from '@/services/staff.service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -76,16 +77,13 @@ export default function PAManagement() {
   }, []);
 
   async function fetchStaff() {
-    const { data } = await supabase.from('staff').select('id, name').order('name');
+    const { data } = await staffService.getNameOptions();
     setStaffList(data || []);
   }
 
   async function fetchRecords() {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('pa_assessments')
-      .select('*, staff:staff_id(id, name)')
-      .order('academic_year', { ascending: false });
+    const { data, error } = await paAssessmentService.getAll();
     if (error) toast.error('โหลดข้อมูลไม่สำเร็จ');
     else setRecords(data || []);
     setLoading(false);
@@ -133,11 +131,11 @@ export default function PAManagement() {
       notes: form.notes || null,
     };
     if (editing) {
-      const { error } = await supabase.from('pa_assessments').update(payload).eq('id', editing.id);
+      const { error } = await paAssessmentService.update(editing.id, payload);
       if (error) { toast.error('บันทึกไม่สำเร็จ'); return; }
       toast.success('แก้ไขสำเร็จ');
     } else {
-      const { error } = await supabase.from('pa_assessments').insert(payload);
+      const { error } = await paAssessmentService.insert(payload);
       if (error) { toast.error('บันทึกไม่สำเร็จ'); return; }
       toast.success('เพิ่มข้อมูลสำเร็จ');
     }
@@ -147,7 +145,7 @@ export default function PAManagement() {
 
   async function handleDelete(id: string) {
     if (!confirm('ยืนยันการลบ?')) return;
-    const { error } = await supabase.from('pa_assessments').delete().eq('id', id);
+    const { error } = await paAssessmentService.delete(id);
     if (error) toast.error('ลบไม่สำเร็จ');
     else { toast.success('ลบสำเร็จ'); fetchRecords(); }
   }

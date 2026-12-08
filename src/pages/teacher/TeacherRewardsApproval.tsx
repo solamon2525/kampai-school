@@ -14,7 +14,7 @@ export default function TeacherRewardsApproval() {
     >
       <div className="p-4 md:p-8 space-y-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center text-amber-600 dark:text-amber-400">
+          <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center text-amber-600">
             <Gift className="w-6 h-6" />
           </div>
           <div>

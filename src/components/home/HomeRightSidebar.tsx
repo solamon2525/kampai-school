@@ -347,53 +347,18 @@ const categoryLinks = [
   { label: 'ประกาศจัดซื้อจัดจ้าง', href: '/news', color: 'text-red-700', dot: 'bg-red-500' },
 ];
 
-// Real visitor counter from page_views table (with localStorage cache fallback)
-interface VisitorStats {
-  today: number;
-  yesterday: number;
-  thisWeek: number;
-  thisMonth: number;
-  thisYear: number;
-  total: number;
-}
-
-const fetchVisitorStats = async (): Promise<VisitorStats> => {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
-  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toISOString();
-  const weekAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7).toISOString();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-  const yearStart = new Date(now.getFullYear(), 0, 1).toISOString();
-
-  const queries = await Promise.all([
-    supabase.from('page_views').select('*', { count: 'exact', head: true }).gte('visited_at', today),
-    supabase.from('page_views').select('*', { count: 'exact', head: true }).gte('visited_at', yesterday).lt('visited_at', today),
-    supabase.from('page_views').select('*', { count: 'exact', head: true }).gte('visited_at', weekAgo),
-    supabase.from('page_views').select('*', { count: 'exact', head: true }).gte('visited_at', monthStart),
-    supabase.from('page_views').select('*', { count: 'exact', head: true }).gte('visited_at', yearStart),
-    supabase.from('page_views').select('*', { count: 'exact', head: true }),
-  ]);
-
-  return {
-    today: queries[0].count ?? 0,
-    yesterday: queries[1].count ?? 0,
-    thisWeek: queries[2].count ?? 0,
-    thisMonth: queries[3].count ?? 0,
-    thisYear: queries[4].count ?? 0,
-    total: queries[5].count ?? 0,
-  };
-};
+import { useQuery } from '@tanstack/react-query';
+import { pageViewsService, type VisitorStats } from '@/services/page-views.service';
 
 export const useHomeRightBlocks = () => {
   const { settings } = useSchoolSettings();
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
-  const [visitorStats, setVisitorStats] = useState<VisitorStats>({ today: 0, yesterday: 0, thisWeek: 0, thisMonth: 0, thisYear: 0, total: 0 });
-
-  useEffect(() => {
-    fetchVisitorStats().then(setVisitorStats).catch(() => {
-      // Silent fallback to zeros if page_views unavailable
-    });
-  }, []);
+  const { data: visitorStats = { today: 0, yesterday: 0, thisWeek: 0, thisMonth: 0, thisYear: 0, total: 0 } } = useQuery<VisitorStats>({
+    queryKey: ['visitor-stats'],
+    queryFn: () => pageViewsService.getStats(),
+    staleTime: 60_000,
+    retry: false,
+  });
   const [documents, setDocuments] = useState<{ id: string; title: string; category: string | null; file_url: string }[]>([]);
 
   useEffect(() => {

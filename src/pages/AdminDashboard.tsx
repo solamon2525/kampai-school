@@ -138,9 +138,9 @@ const AdminDashboard = () => {
             <Route path="theme" element={<PermissionGuard menuId="theme"><ThemeManager /></PermissionGuard>} />
             <Route path="menu" element={<PermissionGuard menuId="menu"><MenuManager /></PermissionGuard>} />
             <Route path="hero-slides" element={<PermissionGuard menuId="hero-slides"><HeroSlidesManagement /></PermissionGuard>} />
-            <Route path="news" element={<NewsManagement />} />
+            <Route path="news" element={<PermissionGuard menuId="news"><NewsManagement /></PermissionGuard>} />
             <Route path="gallery" element={<PermissionGuard menuId="gallery"><GalleryManagement /></PermissionGuard>} />
-            <Route path="events" element={<EventsManagement />} />
+            <Route path="events" element={<PermissionGuard menuId="events"><EventsManagement /></PermissionGuard>} />
             {/* ศูนย์เอกสารโรงเรียน */}
             <Route path="docs-hub" element={<PermissionGuard menuId="docs-hub"><DocsHubDashboard /></PermissionGuard>} />
             <Route path="budget" element={<PermissionGuard menuId="budget"><BudgetManagement /></PermissionGuard>} />
@@ -161,27 +161,27 @@ const AdminDashboard = () => {
             <Route path="leave" element={<PermissionGuard menuId="leave"><LeaveManagement /></PermissionGuard>} />
             <Route path="training" element={<PermissionGuard menuId="training"><TrainingManagement /></PermissionGuard>} />
             <Route path="pa" element={<PermissionGuard menuId="pa"><PAManagement /></PermissionGuard>} />
-            <Route path="self-development" element={<SelfDevelopmentHub />} />
+            <Route path="self-development" element={<PermissionGuard menuId="self-development"><SelfDevelopmentHub /></PermissionGuard>} />
             {/* ฝ่ายวิชาการ */}
             <Route path="academic" element={<PermissionGuard menuId="academic"><AcademicManagement /></PermissionGuard>} />
             {/* ข้อมูลโรงเรียน */}
             <Route path="milestones" element={<PermissionGuard menuId="milestones"><MilestonesManagement /></PermissionGuard>} />
             <Route path="facilities" element={<PermissionGuard menuId="facilities"><FacilitiesManagement /></PermissionGuard>} />
-            <Route path="staff" element={<StaffManagement />} />
-            <Route path="teachers" element={<TeacherListManagement />} />
+            <Route path="staff" element={<PermissionGuard menuId="staff"><StaffManagement /></PermissionGuard>} />
+            <Route path="teachers" element={<PermissionGuard menuId="teachers"><TeacherListManagement /></PermissionGuard>} />
             <Route path="administrators" element={<PermissionGuard menuId="administrators"><AdministratorsManagement /></PermissionGuard>} />
-            <Route path="students" element={<StudentsManagement />} />
+            <Route path="students" element={<PermissionGuard menuId="students"><StudentsManagement /></PermissionGuard>} />
             <Route path="curriculum" element={<PermissionGuard menuId="curriculum"><CurriculumManagement /></PermissionGuard>} />
             <Route path="activities" element={<PermissionGuard menuId="activities"><ActivitiesManagement /></PermissionGuard>} />
             {/* ระบบบริการ */}
-            <Route path="scan" element={<ScanRecorder />} />
+            <Route path="scan" element={<PermissionGuard menuId="scan"><ScanRecorder /></PermissionGuard>} />
             <Route path="waste-bank" element={<PermissionGuard menuId="waste-bank"><WasteBankManagement /></PermissionGuard>} />
             <Route path="savings-bank" element={<PermissionGuard menuId="savings-bank"><SavingsBankManagement /></PermissionGuard>} />
             <Route path="reading-bank" element={<PermissionGuard menuId="reading-bank"><ReadingBankManagement /></PermissionGuard>} />
-            <Route path="egg-farm" element={<EggFarmManagement />} />
-            <Route path="attendance" element={<AttendanceManagement />} />
-            <Route path="scores" element={<ScoresManagement />} />
-            <Route path="conduct" element={<ConductManagement />} />
+            <Route path="egg-farm" element={<PermissionGuard menuId="egg-farm"><EggFarmManagement /></PermissionGuard>} />
+            <Route path="attendance" element={<PermissionGuard menuId="attendance"><AttendanceManagement /></PermissionGuard>} />
+            <Route path="scores" element={<PermissionGuard menuId="scores"><ScoresManagement /></PermissionGuard>} />
+            <Route path="conduct" element={<PermissionGuard menuId="conduct"><ConductManagement /></PermissionGuard>} />
             <Route path="documents" element={<PermissionGuard menuId="documents"><DocumentsManagement /></PermissionGuard>} />
             <Route path="educational-hub" element={<PermissionGuard menuId="educational-hub"><EduHubManagement /></PermissionGuard>} />
             <Route path="games" element={<PermissionGuard menuId="games"><GamePlayDashboard /></PermissionGuard>} />
@@ -189,27 +189,27 @@ const AdminDashboard = () => {
             <Route path="online-stats" element={<PermissionGuard menuId="online-stats"><OnlineMatchDashboard /></PermissionGuard>} />
             <Route path="analytics" element={<PermissionGuard menuId="analytics"><AnalyticsManagement /></PermissionGuard>} />
             {/* อื่นๆ */}
-            <Route path="admissions" element={<AdmissionsManagement />} />
-            <Route path="messages" element={<MessagesManagement />} />
+            <Route path="admissions" element={<PermissionGuard menuId="admissions"><AdmissionsManagement /></PermissionGuard>} />
+            <Route path="messages" element={<PermissionGuard menuId="messages"><MessagesManagement /></PermissionGuard>} />
             <Route path="faq" element={<PermissionGuard menuId="faq"><FaqManagement /></PermissionGuard>} />
             {/* ระบบ */}
             <Route path="system-overview" element={<PermissionGuard menuId="system-overview"><SystemOverview /></PermissionGuard>} />
-            <Route path="second-brain" element={<SecondBrainAdmin />} />
+            <Route path="second-brain" element={<PermissionGuard menuId="second-brain"><SecondBrainAdmin /></PermissionGuard>} />
             <Route path="tip-prompt" element={<PermissionGuard menuId="tip-prompt"><TipPromptManager /></PermissionGuard>} />
-            <Route path="ai-assist" element={<AiAssistPanel />} />
+            <Route path="ai-assist" element={<PermissionGuard menuId="ai-assist"><AiAssistPanel /></PermissionGuard>} />
             <Route path="line" element={<PermissionGuard menuId="line"><LineFollowersManager /></PermissionGuard>} />
             <Route path="facebook-feed" element={<PermissionGuard menuId="facebook-feed"><FacebookFeedManager /></PermissionGuard>} />
-            <Route path="health" element={<HealthManagement />} />
+            <Route path="health" element={<PermissionGuard menuId="health"><HealthManagement /></PermissionGuard>} />
             <Route path="dmc-export" element={<PermissionGuard menuId="dmc-export"><DmcExportPanel /></PermissionGuard>} />
             <Route path="pdpa" element={<PermissionGuard menuId="pdpa"><PdpaDashboard /></PermissionGuard>} />
             <Route path="emergency" element={<PermissionGuard menuId="emergency"><EmergencyAlertPanel /></PermissionGuard>} />
             <Route path="donations" element={<PermissionGuard menuId="donations"><DonationsManagement /></PermissionGuard>} />
-            <Route path="dismissal" element={<DismissalManagement />} />
+            <Route path="dismissal" element={<PermissionGuard menuId="dismissal"><DismissalManagement /></PermissionGuard>} />
             <Route path="surveys" element={<PermissionGuard menuId="surveys"><SurveyManagement /></PermissionGuard>} />
             <Route path="alumni" element={<PermissionGuard menuId="alumni"><AlumniManagement /></PermissionGuard>} />
-            <Route path="class-photos" element={<ClassPhotosManagement />} />
-            <Route path="papor" element={<PaporGenerator />} />
-            <Route path="notifications" element={<NotificationsManagement />} />
+            <Route path="class-photos" element={<PermissionGuard menuId="class-photos"><ClassPhotosManagement /></PermissionGuard>} />
+            <Route path="papor" element={<PermissionGuard menuId="papor"><PaporGenerator /></PermissionGuard>} />
+            <Route path="notifications" element={<PermissionGuard menuId="notifications"><NotificationsManagement /></PermissionGuard>} />
             <Route path="dashboard-school" element={<PermissionGuard menuId="dashboard-school"><DashboardSchoolManagement /></PermissionGuard>} />
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />

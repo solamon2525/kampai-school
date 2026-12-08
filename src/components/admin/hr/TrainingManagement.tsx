@@ -18,7 +18,7 @@ import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Search, FileText, Award, LayoutDashboard, ListTodo, ScanLine, Loader2 } from 'lucide-react';
 import CertificateViewer from './CertificateViewer';
 import { ImageUpload } from '@/components/admin/shared/ImageUpload';
-import { supabase } from '@/integrations/supabase/client';
+import { staffService } from '@/services/staff.service';
 import { trainingService, type TrainingRecord } from '@/services/training.service';
 import { TrainingShowcase } from './TrainingShowcase';
 import { runCertOCR } from './CertOCR';
@@ -71,7 +71,7 @@ export default function TrainingManagement() {
     }, []);
 
     async function fetchStaff() {
-        const { data } = await supabase.from('staff').select('id, name').order('name');
+        const { data } = await staffService.getNameOptions();
         setStaffList(data || []);
     }
 

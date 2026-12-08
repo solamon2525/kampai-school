@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { studentShowcaseService } from '@/services/student-portal-admin.service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -210,7 +211,7 @@ export const StudentsManagement = () => {
     const handleDeleteAchievement = async (id: string) => {
         if (!confirm('ต้องการลบผลงานนี้หรือไม่?')) return;
         try {
-            const { error } = await supabase.from('student_achievements').delete().eq('id', id);
+            const { error } = await studentShowcaseService.deleteAchievement(id);
             if (error) throw error;
             toast({ title: 'สำเร็จ', description: 'ลบผลงานเรียบร้อยแล้ว' });
             fetchData();
@@ -222,7 +223,7 @@ export const StudentsManagement = () => {
     const handleDeleteActivity = async (id: string) => {
         if (!confirm('ต้องการลบกิจกรรมนี้หรือไม่?')) return;
         try {
-            const { error } = await supabase.from('student_activities').delete().eq('id', id);
+            const { error } = await studentShowcaseService.deleteActivity(id);
             if (error) throw error;
             toast({ title: 'สำเร็จ', description: 'ลบกิจกรรมเรียบร้อยแล้ว' });
             fetchData();

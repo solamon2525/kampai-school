@@ -1,8 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import SiteHeader from '@/components/SiteHeader';
 import Footer from '@/components/Footer';
-import { supabase } from '@/integrations/supabase/client';
+import { staffService, administratorsService } from '@/services/staff.service';
+import { settingsService } from '@/services/settings.service';
+import { cn } from '@/lib/utils';
 import { useSchoolSettings } from '@/hooks/useSchoolSettings';
 import { SEOHead } from '@/components/SEOHead';
 import { motion } from 'framer-motion';
@@ -91,8 +94,8 @@ const StaffDirCSS = () => (
       --sd-base:   hsl(var(--primary) / 0.65);
       --sd-pale:   hsl(var(--secondary));
       /* Fixed gold accent (school brand secondary — independent of theme) */
-      --sd-acc:    #FACC15;
-      --sd-acc-dk: #B45309;
+      --sd-acc:    hsl(var(--accent));
+      --sd-acc-dk: hsl(var(--primary));
       --sd-shd:    0 2px 12px hsl(var(--foreground) / 0.10);
       --sd-shd-h:  0 14px 40px hsl(var(--foreground) / 0.25);
       --sd-subj-math: oklch(62% 0.14 235);
@@ -367,7 +370,7 @@ const SectionDivider = ({ title, count, icon }: { title: string; count: number; 
 // ── Photo Box ──────────────────────────────────────────────────────────────────
 const PhotoBox = ({ url, name, className = '' }: { url: string | null; name: string; className?: string }) =>
   url ? (
-    <img src={url} alt={name} className={className} />
+    <img src={url} alt={name} className={cn('object-cover', className)} />
   ) : (
     <div className={`sd-photo-init${className ? ' ' + className : ''}`}>{getInitials(name)}</div>
   );
@@ -598,7 +601,7 @@ const StaffModal = ({ person, open, onClose, phone, email }: {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-2xl p-0 overflow-hidden gap-0" style={{ borderRadius: 20 }}>
-        <div className="grid" style={{ gridTemplateColumns: '220px 1fr' }}>
+        <div className="grid grid-cols-1 sm:grid-cols-[220px_1fr]">
           {/* Photo side */}
           <div className="relative" style={{ minHeight: 320, background: 'linear-gradient(160deg, var(--sd-mid), var(--sd-base))' }}>
             {person.photo_url ? (
@@ -611,7 +614,7 @@ const StaffModal = ({ person, open, onClose, phone, email }: {
             <div className="absolute inset-0" style={{
               background: 'linear-gradient(to bottom, transparent 55%, oklch(12% 0.10 255 / .9) 100%)',
               display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
-              padding: '16px', color: '#fff',
+              padding: '16px', color: 'hsl(var(--primary-foreground))',
             }}>
               <span className={`sd-badge ${sc} mb-2`}>{label}</span>
               <p className="font-bold text-base leading-tight">{person.name}</p>
@@ -720,46 +723,46 @@ const StaffModal = ({ person, open, onClose, phone, email }: {
 // ── Main Component ─────────────────────────────────────────────────────────────
 const Staff = () => {
   const { settings } = useSchoolSettings();
-  const [administrators, setAdministrators] = useState<Administrator[]>([]);
-  const [teachingStaff, setTeachingStaff]   = useState<StaffMember[]>([]);
-  const [supportStaff, setSupportStaff]     = useState<StaffMember[]>([]);
-  const [loading, setLoading]               = useState(true);
-  const [searchQ, setSearchQ]               = useState('');
-  const [viewMode, setViewMode]             = useState<'grid' | 'list'>('grid');
-  const [flippedId, setFlippedId]           = useState<string | null>(null);
-  const [modalPerson, setModalPerson]       = useState<ModalPerson | null>(null);
-  const [modalOpen, setModalOpen]           = useState(false);
-  const [teachingCols, setTeachingCols]     = useState('4');
-  const [supportCols, setSupportCols]       = useState('4');
-
-  useEffect(() => { fetchAll(); }, []);
-
-  const fetchAll = async () => {
-    try {
+  const { data: staffBundle, isLoading: loading, isError, refetch } = useQuery({
+    queryKey: ['public-staff-directory'],
+    queryFn: async () => {
       const [adminsRes, staffRes, settingsRes] = await Promise.all([
-        supabase.from('administrators').select('*').order('order_position'),
-        supabase.from('staff').select('*').order('order_position'),
-        supabase.from('school_settings')
-          .select('key, value')
-          .in('key', ['staff_teaching_columns', 'staff_support_columns']),
+        administratorsService.getAll(),
+        staffService.getAll(),
+        settingsService.getByKeys(['staff_teaching_columns', 'staff_support_columns']),
       ]);
-      if (adminsRes.data) setAdministrators(adminsRes.data);
-      if (staffRes.data) {
-        setTeachingStaff(staffRes.data.filter(s => s.staff_type === 'teaching'));
-        setSupportStaff(staffRes.data.filter(s => s.staff_type === 'support'));
-      }
-      if (settingsRes.data) {
-        settingsRes.data.forEach((s: { key: string; value: string }) => {
-          if (s.key === 'staff_teaching_columns') setTeachingCols(s.value || '4');
-          if (s.key === 'staff_support_columns') setSupportCols(s.value || '4');
-        });
-      }
-    } catch (err) {
-      console.error('Error fetching personnel:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+      if (adminsRes.error) throw adminsRes.error;
+      if (staffRes.error) throw staffRes.error;
+      if (settingsRes.error) throw settingsRes.error;
+
+      const allStaff = (staffRes.data ?? []) as unknown as StaffMember[];
+      let tCols = '4';
+      let sCols = '4';
+      (settingsRes.data ?? []).forEach((s: { key: string; value: string }) => {
+        if (s.key === 'staff_teaching_columns') tCols = s.value || '4';
+        if (s.key === 'staff_support_columns') sCols = s.value || '4';
+      });
+
+      return {
+        administrators: (adminsRes.data ?? []) as Administrator[],
+        teachingStaff: allStaff.filter((s) => s.staff_type === 'teaching'),
+        supportStaff: allStaff.filter((s) => s.staff_type === 'support'),
+        teachingCols: tCols,
+        supportCols: sCols,
+      };
+    },
+  });
+
+  const administrators = staffBundle?.administrators ?? [];
+  const teachingStaff = staffBundle?.teachingStaff ?? [];
+  const supportStaff = staffBundle?.supportStaff ?? [];
+  const teachingCols = staffBundle?.teachingCols ?? '4';
+  const supportCols = staffBundle?.supportCols ?? '4';
+  const [searchQ, setSearchQ] = useState('');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [flippedId, setFlippedId] = useState<string | null>(null);
+  const [modalPerson, setModalPerson] = useState<ModalPerson | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
 
   // Filter
   const q = searchQ.toLowerCase();
@@ -891,6 +894,17 @@ const Staff = () => {
 
         {loading ? (
           <div className="py-32 text-center text-muted-foreground">กำลังโหลด…</div>
+        ) : isError ? (
+          <div className="py-24 text-center space-y-3">
+            <p className="text-destructive font-medium">ไม่สามารถโหลดข้อมูลบุคลากรได้</p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
+            >
+              ลองใหม่อีกครั้ง
+            </button>
+          </div>
         ) : (
           <div className="max-w-screen-xl mx-auto grid grid-cols-1 lg:grid-cols-[188px_1fr] gap-8 px-4 sm:px-6 py-9 pb-12 items-start">
 

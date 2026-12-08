@@ -16,7 +16,6 @@ import { AuthProvider } from "./contexts/AuthProvider";
 
 // หน้าแรกโหลดทันที (Critical path)
 import Index from "./pages/Index";
-import NotFound from "./pages/NotFound";
 
 // Helper for dynamic imports to reload the page when a chunk loading error occurs
 // (common in PWAs or when a new version is deployed and client holds old asset cache)
@@ -45,6 +44,7 @@ const LegacyHeroRedirect = () => {
 };
 
 // หน้าอื่นๆ โหลดแบบ lazy เพื่อลดขนาด bundle เริ่มต้น
+const NotFound = lazyWithRetry(() => import("./pages/NotFound"));
 const About = lazyWithRetry(() => import("./pages/About"));
 const Administrators = lazyWithRetry(() => import("./pages/Administrators"));
 const Staff = lazyWithRetry(() => import("./pages/Staff"));
@@ -118,7 +118,9 @@ const ConferenceSlotsManager = lazyWithRetry(() => import("./components/teacher/
 const Alumni = lazyWithRetry(() => import("./pages/Alumni"));
 const SurveyResponse = lazyWithRetry(() => import("./pages/SurveyResponse"));
 
-// Non-critical UX components — lazy เพื่อลด eager bundle
+const PWA_ENABLED = import.meta.env.VITE_ENABLE_PWA === "true";
+
+// Non-critical UX components — lazy เพื่อลด eager bundle (gate ไว้ระหว่าง selfDestroying PWA)
 const InstallBanner = lazyWithRetry(() => import("./components/pwa/InstallBanner").then(m => ({ default: m.InstallBanner })));
 const OfflineIndicator = lazyWithRetry(() => import("./components/shared/OfflineIndicator").then(m => ({ default: m.OfflineIndicator })));
 const PushPermissionBanner = lazyWithRetry(() => import("./components/shared/PushPermissionBanner").then(m => ({ default: m.PushPermissionBanner })));
@@ -165,13 +167,15 @@ const App = () => (
       <DynamicFavicon />
       <Toaster />
       <Sonner />
-      <Suspense fallback={null}>
-        <InstallBanner />
-        <OfflineIndicator />
-        <PushPermissionBanner />
-        <OfflineQueueIndicator />
-        <PWAUpdatePrompt />
-      </Suspense>
+      {PWA_ENABLED && (
+        <Suspense fallback={null}>
+          <InstallBanner />
+          <OfflineIndicator />
+          <PushPermissionBanner />
+          <OfflineQueueIndicator />
+          <PWAUpdatePrompt />
+        </Suspense>
+      )}
       <ErrorBoundary>
       <BrowserRouter>
         <CommandPaletteProvider>
@@ -259,7 +263,7 @@ const App = () => (
               <PortalProtectedRoute allow={['teacher', 'admin']}><TeacherScores /></PortalProtectedRoute>
             } />
             <Route path="/teacher/exam" element={
-              <PortalProtectedRoute allow={['admin']}><TeacherExamManagement /></PortalProtectedRoute>
+              <PortalProtectedRoute allow={['teacher', 'admin']}><TeacherExamManagement /></PortalProtectedRoute>
             } />
             <Route path="/teacher/rewards-approval" element={
               <PortalProtectedRoute allow={['teacher', 'admin']}><TeacherRewardsApproval /></PortalProtectedRoute>

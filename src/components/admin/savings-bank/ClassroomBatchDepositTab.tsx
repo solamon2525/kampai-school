@@ -359,6 +359,7 @@ export const ClassroomBatchDepositTab = ({ onSuccess }: Props) => {
         queryClient.invalidateQueries({ queryKey: ['savings-stats'] }),
         queryClient.invalidateQueries({ queryKey: ['savings-bank'] }),
         queryClient.invalidateQueries({ queryKey: ['savings-statement'] }),
+        queryClient.invalidateQueries({ queryKey: ['public-hero-profile'] }),
         queryClient.invalidateQueries({ queryKey: ['student-three-banks'] }),
       ]);
       onSuccess();

@@ -13,6 +13,7 @@ import { PersonAvatar } from '@/components/shared/PersonAvatar';
 import { CompetitionPrompt, CompetitionQuestionForm } from '@/components/classroom-competition/CompetitionQuestionForm';
 import { classroomCompetitionService, type TeamState } from '@/services/classroom-competition.service';
 import type { CompetitionStudent } from '@/services/classroom-competition.service';
+import { supabase } from '@/integrations/supabase/client';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 
@@ -22,10 +23,7 @@ const joinSchema = z.object({
 });
 type JoinValues = z.infer<typeof joinSchema>;
 
-function formatTime(seconds: number) {
-  const safe = Math.max(0, seconds);
-  return `${Math.floor(safe / 60).toString().padStart(2, '0')}:${(safe % 60).toString().padStart(2, '0')}`;
-}
+import { formatTimeMmSs as formatTime } from '@/lib/formatters';
 
 export default function ClassroomCompetitionJoin() {
   const queryClient = useQueryClient();
@@ -33,15 +31,51 @@ export default function ClassroomCompetitionJoin() {
   const [stateOverride, setStateOverride] = useState<TeamState | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [channelError, setChannelError] = useState(false);
   const form = useForm<JoinValues>({ resolver: zodResolver(joinSchema), defaultValues: { roomCode: '', displayName: '' } });
   const stateQuery = useQuery({
     queryKey: ['classroom-competition', 'team-state'],
     queryFn: classroomCompetitionService.getTeamState,
     enabled: hasToken,
-    refetchInterval: (query) => query.state.error ? 5000 : 1000,
+    // Realtime subscription handles instant updates; fallback polling runs only on query or channel error
+    refetchInterval: (query) => {
+      const status = query.state.data?.competition?.status;
+      if (status === 'finished' || status === 'cancelled') return false;
+      if (query.state.error) return 5000;
+      return channelError ? 2000 : false;
+    },
     retry: 3,
   });
   const state = stateOverride ?? stateQuery.data;
+  const competitionId = state?.competition?.id;
+  useEffect(() => {
+    if (!hasToken || !competitionId) {
+      setChannelError(false);
+      return;
+    }
+    let active = true;
+    const invalidate = () => {
+      void queryClient.invalidateQueries({ queryKey: ['classroom-competition', 'team-state'] });
+    };
+    const channel = supabase.channel(`classroom-competition:${competitionId}`, { config: { private: true } });
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'classroom_competitions', filter: `id=eq.${competitionId}` }, invalidate);
+    for (const table of ['classroom_competition_teams', 'classroom_competition_devices', 'classroom_competition_attempts', 'classroom_competition_results']) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `competition_id=eq.${competitionId}` }, invalidate);
+    }
+    channel.subscribe((status) => {
+      if (!active) return;
+      if (status === 'SUBSCRIBED') {
+        setChannelError(false);
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        setChannelError(true);
+      }
+    });
+    return () => {
+      active = false;
+      setChannelError(false);
+      void supabase.removeChannel(channel);
+    };
+  }, [hasToken, competitionId, queryClient]);
   useEffect(() => { if (stateQuery.data) setStateOverride(null); }, [stateQuery.data]);
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
   const join = useMutation({

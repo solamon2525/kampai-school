@@ -1,12 +1,27 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { useMutation } from '@tanstack/react-query';
 import { MapPin, Phone, Mail, Clock, Send, Facebook, Youtube, Instagram, MessageCircle, Link as LinkIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import { useSchoolSettings } from '@/hooks/useSchoolSettings';
 import { MapEmbed } from '@/components/MapEmbed';
-import { supabase } from '@/integrations/supabase/client';
+import { contactService } from '@/services/contact.service';
+
+const contactSchema = z.object({
+  name: z.string().trim().min(1, 'กรุณากรอกชื่อ-นามสกุล'),
+  phone: z.string().trim().optional().default(''),
+  email: z.string().trim().email('รูปแบบอีเมลไม่ถูกต้อง'),
+  subject: z.string().trim().min(1, 'กรุณากรอกหัวข้อที่ต้องการติดต่อ'),
+  message: z.string().trim().min(1, 'กรุณากรอกรายละเอียดข้อความ'),
+});
+
+type ContactFormValues = z.infer<typeof contactSchema>;
 
 
 
@@ -50,50 +65,38 @@ const ContactSection = () => {
     label: link.platform,
     show: !!link.url,
   }));
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    subject: '',
-    message: '',
+  const form = useForm<ContactFormValues>({
+    resolver: zodResolver(contactSchema),
+    defaultValues: { name: '', phone: '', email: '', subject: '', message: '' },
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value,
-    }));
-  };
-
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    try {
-      const { error } = await supabase.from('contact_messages').insert({
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone,
-        subject: formData.subject,
-        message: formData.message,
-        is_read: false,
-      });
-      if (error) throw error;
+  const submitMutation = useMutation({
+    mutationFn: (values: ContactFormValues) =>
+      contactService.submit({
+        name: values.name,
+        email: values.email,
+        phone: values.phone ?? '',
+        subject: values.subject,
+        message: values.message,
+      }),
+    onSuccess: () => {
       toast({
         title: 'ส่งข้อความสำเร็จ',
         description: 'เราได้รับข้อความของคุณแล้ว จะติดต่อกลับโดยเร็วที่สุด',
       });
-      setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
-    } catch (error: any) {
+      form.reset();
+    },
+    onError: () => {
       toast({
         variant: 'destructive',
         title: 'เกิดข้อผิดพลาด',
         description: 'ไม่สามารถส่งข้อความได้ กรุณาลองใหม่อีกครั้ง',
       });
-    } finally {
-      setSubmitting(false);
-    }
+    },
+  });
+
+  const onSubmit = (values: ContactFormValues) => {
+    submitMutation.mutate(values);
   };
 
   return (
@@ -164,7 +167,7 @@ const ContactSection = () => {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={link.platform}
-                          className={`w-11 h-11 rounded-xl bg-primary-foreground/10 flex items-center justify-center text-primary-foreground ${getColor(link.platform)} hover:text-white transition-colors`}
+                          className={`w-11 h-11 rounded-xl bg-primary-foreground/10 flex items-center justify-center text-primary-foreground ${getColor(link.platform)} hover:text-primary-foreground transition-colors`}
                         >
                           <Icon className="w-5 h-5" />
                         </a>
@@ -186,94 +189,90 @@ const ContactSection = () => {
           {/* Contact Form */}
           <div className="bg-card rounded-3xl p-8 md:p-10 shadow-lg border border-border">
             <h3 className="text-2xl font-bold text-foreground mb-8">ส่งข้อความถึงเรา</h3>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid sm:grid-cols-2 gap-6">
-                <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-foreground mb-2">
-                    ชื่อ-นามสกุล *
-                  </label>
-                  <Input
-                    id="name"
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <div className="grid sm:grid-cols-2 gap-6">
+                  <FormField
+                    control={form.control}
                     name="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    placeholder="กรอกชื่อ-นามสกุล"
-                    required
-                    className="h-12"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>ชื่อ-นามสกุล *</FormLabel>
+                        <FormControl>
+                          <Input placeholder="กรอกชื่อ-นามสกุล" className="h-12" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
-                <div>
-                  <label htmlFor="phone" className="block text-sm font-medium text-foreground mb-2">
-                    เบอร์โทรศัพท์
-                  </label>
-                  <Input
-                    id="phone"
+                  <FormField
+                    control={form.control}
                     name="phone"
-                    type="tel"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    placeholder="0XX-XXX-XXXX"
-                    className="h-12"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>เบอร์โทรศัพท์</FormLabel>
+                        <FormControl>
+                          <Input type="tel" placeholder="0XX-XXX-XXXX" className="h-12" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
                 </div>
-              </div>
 
-              <div>
-                <label htmlFor="email" className="block text-sm font-medium text-foreground mb-2">
-                  อีเมล *
-                </label>
-                <Input
-                  id="email"
+                <FormField
+                  control={form.control}
                   name="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="example@email.com"
-                  required
-                  className="h-12"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>อีเมล *</FormLabel>
+                      <FormControl>
+                        <Input type="email" placeholder="example@email.com" className="h-12" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-              </div>
 
-              <div>
-                <label htmlFor="subject" className="block text-sm font-medium text-foreground mb-2">
-                  เรื่อง *
-                </label>
-                <Input
-                  id="subject"
+                <FormField
+                  control={form.control}
                   name="subject"
-                  value={formData.subject}
-                  onChange={handleChange}
-                  placeholder="หัวข้อที่ต้องการติดต่อ"
-                  required
-                  className="h-12"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>เรื่อง *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="หัวข้อที่ต้องการติดต่อ" className="h-12" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-              </div>
 
-              <div>
-                <label htmlFor="message" className="block text-sm font-medium text-foreground mb-2">
-                  ข้อความ *
-                </label>
-                <Textarea
-                  id="message"
+                <FormField
+                  control={form.control}
                   name="message"
-                  value={formData.message}
-                  onChange={handleChange}
-                  placeholder="รายละเอียดที่ต้องการสอบถาม..."
-                  required
-                  rows={5}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>ข้อความ *</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="รายละเอียดที่ต้องการสอบถาม..." rows={5} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-              </div>
 
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full bg-accent text-accent-foreground font-semibold hover:bg-accent/90 h-14 gap-2"
-                disabled={submitting}
-              >
-                <Send className="w-5 h-5" />
-                {submitting ? 'กำลังส่ง...' : 'ส่งข้อความ'}
-              </Button>
-            </form>
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full bg-accent text-accent-foreground font-semibold hover:bg-accent/90 h-14 gap-2"
+                  disabled={submitMutation.isPending}
+                >
+                  <Send className="w-5 h-5" />
+                  {submitMutation.isPending ? 'กำลังส่ง...' : 'ส่งข้อความ'}
+                </Button>
+              </form>
+            </Form>
           </div>
         </div>
       </div>
