@@ -290,6 +290,15 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.8.59',
+        date: '9 ธ.ค. 2569',
+        title: 'คืนสิทธิ์ครูเข้าถึงหน้าธนาคารความดี สแกนด่วน และเมนูงานครูในระบบหลังบ้าน',
+        items: [
+            'แก้ไข AdminDashboard.tsx ที่นำ PermissionGuard ไปครอบ 19 route งานครูพื้นฐาน (conduct, scan, attendance, scores, egg-farm, papor ฯลฯ) จนทำให้บัญชีครูที่มีสิทธิ์ระบบหลังบ้านถูกเด้งกลับ /admin/dashboard โดยยังคง PermissionGuard ไว้สำหรับเมนู adminOnly ทั้งหมด (รวมถึง second-brain)',
+            'อัปเดตสิทธิ์ cmd-k adm-conduct ใน registry.ts ให้ครอบคลุม role teacher และขยายชุดทดสอบ scripts/test-teacher-conduct-access.mjs ให้ตรวจเส้นทางจริงของ AdminDashboard ทั้งจอ 360×800 และ 1280×720',
+        ],
+    },
+    {
         version: 'v2.8.58',
         date: '8 ธ.ค. 2569',
         title: 'ธนาคารพอเพียง: แสดงยอดเงินฝากรายครูผู้รับฝากทุกจุดและชุดทดสอบลิมิตการถอน 3 กรณี',

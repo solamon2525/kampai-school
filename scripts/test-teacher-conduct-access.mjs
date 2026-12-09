@@ -25,11 +25,28 @@ createRoot(document.getElementById('root')).render(e(QueryClientProvider,{client
  e(Route,{path:'*',element:e(QuickMenu,{context:window.fixture.context})})
 )))));
 </script></body></html>`;
-const server = await createServer({ optimizeDeps: { entries: ['src/components/admin/shared/QuickMenu.tsx','src/components/admin/conduct/ConductManagement.tsx'], include: ['react','react-dom/client','react-router-dom','@tanstack/react-query'] }, server: { host: '127.0.0.1', port: 4187, strictPort: true }, plugins: [{
+const adminRoutesHtml = `<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><body><div id="root"></div><script type="module">
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import AdminDashboard from '/src/pages/AdminDashboard.tsx';
+import '/src/index.css';
+const q = new QueryClient({defaultOptions:{queries:{retry:false,staleTime:Infinity,refetchOnWindowFocus:false}}});
+const e = React.createElement;
+createRoot(document.getElementById('root')).render(e(QueryClientProvider,{client:q},e(BrowserRouter,null,e(Routes,null,
+ e(Route,{path:'/admin/dashboard/*',element:e(AdminDashboard)}),
+ e(Route,{path:'*',element:e('h1',{'data-testid':'outside-admin'},'redirected-outside')})
+))));
+</script></body></html>`;
+const server = await createServer({ optimizeDeps: { entries: ['src/components/admin/shared/QuickMenu.tsx','src/components/admin/conduct/ConductManagement.tsx','src/pages/AdminDashboard.tsx','src/pages/admin/ScanRecorder.tsx'], include: ['react','react-dom/client','react-router-dom','@tanstack/react-query'] }, server: { host: '127.0.0.1', port: 4187, strictPort: true }, plugins: [{
   name: 'conduct-test-only-page',
   configureServer(s) { s.middlewares.use((req, res, next) => {
-    if (req.url?.startsWith('/__test/')) {
+    const pathname = req.url?.split('?')[0] || '';
+    if (pathname.startsWith('/__test/')) {
       s.transformIndexHtml(req.url, html).then(body => { res.setHeader('Content-Type','text/html'); res.end(body); }).catch(next);
+    } else if (pathname.startsWith('/admin/dashboard')) {
+      s.transformIndexHtml(req.url, adminRoutesHtml).then(body => { res.setHeader('Content-Type','text/html'); res.end(body); }).catch(next);
     } else next();
   }); },
 }] });
@@ -50,7 +67,7 @@ try {
     const page = await browser.newPage({viewport:{width,height:width===360?800:720}});
     page.setDefaultTimeout(20000);
     const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', e => { console.error('PAGEERROR:', e.message); errors.push(e.message); });
     await page.addInitScript(f => { window.fixture=f; }, {...fixture,context});
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
@@ -71,7 +88,7 @@ try {
       assert.equal(await page.getByRole('button',{name:'เช็คชื่อ',exact:true}).isEnabled(),false,'Teacher core requires teacher role');
     }
     const labels = await page.locator('main button').filter({has:page.locator('svg')}).allTextContents();
-    assert.deepEqual(labels.filter(x=>x!=='จัดการ').map(x=>x.trim()),['ธนาคารขยะ','เช็คชื่อ','ธนาคารความดี','คะแนน','สแกน QR'],'Shared menu order stays unchanged');
+    assert.deepEqual(labels.filter(x=>x!=='จัดการ').map(x=>x.trim()),['ธนาคารขยะ','เช็คชื่อ','ธนาคารความดี','ตัดเกรด & ปพ.5/ปพ.6','สแกน QR'],'Shared menu order stays unchanged');
     if (fixture.name==='teacher-core') {
       const box = await button.boundingBox();
       assert.ok(box && box.x>=0 && box.x+box.width<=width,'Menu stays inside viewport');
@@ -90,7 +107,62 @@ try {
     await page.close();
     checks++;
   }
-  console.log(`PASS ${checks} role/context/viewport checks; real menu + conduct forms, no score writes`);
+  const prodTeacherMenus = cases.find(c => c.name === 'teacher-28').allowedMenus;
+  const routeChecks = [
+    { role: 'teacher', allowedMenus: [], path: '/admin/dashboard/conduct', expectHeading: 'ระบบธนาคารความดี', expectPath: '/admin/dashboard/conduct' },
+    { role: 'teacher', allowedMenus: prodTeacherMenus, path: '/admin/dashboard/conduct', expectHeading: 'ระบบธนาคารความดี', expectPath: '/admin/dashboard/conduct' },
+    { role: 'teacher', allowedMenus: prodTeacherMenus, path: '/admin/dashboard/scan', expectHeading: 'สแกน QR นักเรียน', expectPath: '/admin/dashboard/scan' },
+    { role: 'teacher', allowedMenus: prodTeacherMenus, path: '/admin/dashboard/settings', expectPath: '/admin/dashboard' },
+    { role: 'teacher', allowedMenus: prodTeacherMenus, path: '/admin/dashboard/second-brain', expectPath: '/admin/dashboard' },
+    { role: 'parent', allowedMenus: [], path: '/admin/dashboard/conduct', expectOutside: true },
+    { role: 'viewer', allowedMenus: [], path: '/admin/dashboard/conduct', expectOutside: true },
+  ];
+  for (const width of [360, 1280]) for (const rc of routeChecks) {
+    const page = await browser.newPage({ viewport: { width, height: width === 360 ? 800 : 720 } });
+    page.setDefaultTimeout(20000);
+    const errors = [];
+    page.on('pageerror', e => { console.error('PAGEERROR:', e.message); errors.push(e.message); });
+    await page.addInitScript(f => { window.fixture = f; }, { role: rc.role, allowedMenus: rc.allowedMenus });
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.hostname !== '127.0.0.1') {
+        const isReadRpc = route.request().method() === 'POST' && (
+          url.pathname.startsWith('/rest/v1/rpc/get_') ||
+          url.pathname === '/rest/v1/rpc/active_term'
+        );
+        assert.ok(route.request().method() === 'GET' || isReadRpc, `No external mutations in route test (${route.request().method()} ${url.pathname})`);
+        return route.fulfill({ status: 200, contentType: 'application/json', body: '[]', headers: { 'access-control-allow-origin': '*' } });
+      }
+      if (url.pathname === '/src/contexts/AuthProvider.tsx') {
+        return route.fulfill({
+          contentType: 'application/javascript',
+          body: `export const useAuth=()=>({...window.fixture,session:window.fixture.role?{user:{id:'00000000-0000-4000-8000-000000000001'}}:null,user:window.fixture.role?{id:'00000000-0000-4000-8000-000000000001'}:null,isAdmin:window.fixture.role==='admin',isTeacher:window.fixture.role==='teacher',isParent:window.fixture.role==='parent',loading:false,authError:null});`,
+        });
+      }
+      if (url.pathname === '/src/components/admin/shared/AdminLayout.tsx') {
+        return route.fulfill({
+          contentType: 'application/javascript',
+          body: `export const AdminLayout = ({ children }) => children;`,
+        });
+      }
+      return route.continue();
+    });
+    await page.goto(`http://127.0.0.1:4187${rc.path}`);
+    if (rc.expectHeading) {
+      await page.getByRole('heading', { name: rc.expectHeading, exact: true }).waitFor();
+      assert.equal(new URL(page.url()).pathname, rc.expectPath, `${rc.role} stays on ${rc.expectPath} (${width}px)`);
+    } else if (rc.expectOutside) {
+      await page.getByTestId('outside-admin').waitFor();
+      assert.equal(await page.getByRole('heading', { name: 'ระบบธนาคารความดี', exact: true }).count(), 0);
+    } else {
+      await page.waitForURL(u => u.pathname === rc.expectPath);
+      assert.equal(new URL(page.url()).pathname, rc.expectPath, `${rc.role} redirected from ${rc.path}`);
+    }
+    assert.deepEqual(errors, [], `No runtime errors on ${rc.path} (${rc.role}/${width})`);
+    await page.close();
+    checks++;
+  }
+  console.log(`PASS ${checks} role/context/viewport checks; real menu + AdminDashboard routes + conduct forms, no score writes`);
 } finally {
   await browser?.close();
   await server.close();
