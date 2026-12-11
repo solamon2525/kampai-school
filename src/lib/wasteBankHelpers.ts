@@ -1,3 +1,9 @@
+export {
+  canAffordDualWalletReward,
+  type DualWalletRewardCost,
+  type WalletBalanceInput,
+} from '../components/rewards/reward-cost.ts';
+
 export interface PromotionRule {
   id: string;
   title: string;
@@ -11,19 +17,6 @@ export interface PromotionRule {
   start_time: string | null;
   end_time: string | null;
   is_active: boolean;
-}
-
-export interface WalletBalanceInput {
-  wasteAvailable: number;
-  virtueAvailable: number;
-}
-
-export interface DualWalletRewardCost {
-  points_cost?: number | null;
-  waste_points_cost?: number | null;
-  virtue_points_cost?: number | null;
-  stock?: number | null;
-  is_active?: boolean | null;
 }
 
 const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -97,35 +90,4 @@ export function computeRowPromotionPoints(params: {
     finalPoints: Math.round(basePoints * maxMultiplier) + bonusSum,
     appliedPromotions: matched,
   };
-}
-
-export function canAffordDualWalletReward(
-  balance: WalletBalanceInput,
-  reward: DualWalletRewardCost,
-  quantity: number = 1,
-) {
-  const qty = Math.max(1, Math.floor(quantity));
-  const wastePerItem = Number(reward.waste_points_cost ?? reward.points_cost ?? 0);
-  const virtuePerItem = Number(reward.virtue_points_cost ?? 0);
-  const wasteCost = wastePerItem * qty;
-  const virtueCost = virtuePerItem * qty;
-
-  if (reward.is_active === false) {
-    return { eligible: false, reason: 'inactive' as const, wasteCost, virtueCost, missingWaste: 0, missingVirtue: 0 };
-  }
-  if (reward.stock !== null && reward.stock !== undefined && reward.stock < qty) {
-    return { eligible: false, reason: 'out_of_stock' as const, wasteCost, virtueCost, missingWaste: 0, missingVirtue: 0 };
-  }
-  const missingWaste = Math.max(0, wasteCost - Math.max(0, balance.wasteAvailable));
-  const missingVirtue = Math.max(0, virtueCost - Math.max(0, balance.virtueAvailable));
-  if (missingWaste > 0 && missingVirtue > 0) {
-    return { eligible: false, reason: 'insufficient_both' as const, wasteCost, virtueCost, missingWaste, missingVirtue };
-  }
-  if (missingWaste > 0) {
-    return { eligible: false, reason: 'insufficient_waste' as const, wasteCost, virtueCost, missingWaste, missingVirtue };
-  }
-  if (missingVirtue > 0) {
-    return { eligible: false, reason: 'insufficient_virtue' as const, wasteCost, virtueCost, missingWaste, missingVirtue };
-  }
-  return { eligible: true, reason: 'ok' as const, wasteCost, virtueCost, missingWaste: 0, missingVirtue: 0 };
 }

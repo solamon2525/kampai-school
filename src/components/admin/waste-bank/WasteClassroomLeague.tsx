@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { Trophy, Users, Sparkles, RefreshCw, Calendar, Award } from 'lucide-react';
+import { Users, Sparkles, Calendar } from 'lucide-react';
 import { wasteClassroomLeagueService, termService, type WasteClassroomRanking } from '@/services/waste-bank.service';
 import { cn } from '@/lib/utils';
 
@@ -27,7 +27,7 @@ export const WasteClassroomLeague: React.FC<WasteClassroomLeagueProps> = ({
 
   const monthNamesThai = [
     'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
-    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
   ];
   const currentMonthName = monthNamesThai[now.getMonth()];
 
@@ -64,7 +64,7 @@ export const WasteClassroomLeague: React.FC<WasteClassroomLeagueProps> = ({
   };
 
   useEffect(() => {
-    loadRankings();
+    void loadRankings();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterMode]);
 
@@ -90,14 +90,16 @@ export const WasteClassroomLeague: React.FC<WasteClassroomLeagueProps> = ({
           </p>
         </div>
 
-        {/* Filter Buttons */}
-        <div className="flex items-center gap-1.5 bg-muted/60 p-1 rounded-xl border border-border">
+        {/* Filter Buttons (wrap cleanly on 360px) */}
+        <div className="flex flex-wrap items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border">
           <Button
             size="sm"
             variant={filterMode === 'month' ? 'default' : 'ghost'}
             className={cn(
-              "h-8 px-2.5 text-xs font-medium rounded-lg",
-              filterMode === 'month' ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"
+              'h-8 px-2.5 text-xs font-medium rounded-lg',
+              filterMode === 'month'
+                ? 'bg-bank-waste text-bank-waste-foreground shadow-sm hover:bg-bank-waste/90'
+                : 'text-muted-foreground',
             )}
             onClick={() => setFilterMode('month')}
           >
@@ -108,8 +110,10 @@ export const WasteClassroomLeague: React.FC<WasteClassroomLeagueProps> = ({
             size="sm"
             variant={filterMode === 'semester' ? 'default' : 'ghost'}
             className={cn(
-              "h-8 px-2.5 text-xs font-medium rounded-lg",
-              filterMode === 'semester' ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"
+              'h-8 px-2.5 text-xs font-medium rounded-lg',
+              filterMode === 'semester'
+                ? 'bg-bank-waste text-bank-waste-foreground shadow-sm hover:bg-bank-waste/90'
+                : 'text-muted-foreground',
             )}
             onClick={() => setFilterMode('semester')}
           >
@@ -119,8 +123,10 @@ export const WasteClassroomLeague: React.FC<WasteClassroomLeagueProps> = ({
             size="sm"
             variant={filterMode === 'all' ? 'default' : 'ghost'}
             className={cn(
-              "h-8 px-2.5 text-xs font-medium rounded-lg",
-              filterMode === 'all' ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"
+              'h-8 px-2.5 text-xs font-medium rounded-lg',
+              filterMode === 'all'
+                ? 'bg-bank-waste text-bank-waste-foreground shadow-sm hover:bg-bank-waste/90'
+                : 'text-muted-foreground',
             )}
             onClick={() => setFilterMode('all')}
           >
@@ -129,62 +135,66 @@ export const WasteClassroomLeague: React.FC<WasteClassroomLeagueProps> = ({
         </div>
       </div>
 
-      {/* Podium Top 3 */}
+      {loading && rankings.length === 0 ? (
+        <div className="py-10 text-center text-sm text-muted-foreground">กำลังโหลดอันดับห้องเรียน...</div>
+      ) : null}
+
+      {/* Podium Top 3 (Solid Light-only surfaces, no admin gradients) */}
       {top3.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
           {/* Rank 2 (Silver) */}
           {top3[1] && (
             <div className="order-2 md:order-1 flex flex-col justify-end p-4 rounded-2xl bg-card border border-border shadow-sm text-center relative overflow-hidden">
-              <div className="absolute top-2 left-2">
-                <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-300 text-xs px-2 py-0.5">
+              <div className="mb-2 flex justify-start">
+                <Badge variant="outline" className="bg-muted text-foreground border-border text-xs px-2 py-0.5">
                   🥈 อันดับ 2
                 </Badge>
               </div>
-              <div className="text-3xl my-2">🥈</div>
+              <div className="text-3xl my-1">🥈</div>
               <div className="text-xl font-bold text-foreground">{top3[1].class_name}</div>
-              <div className="text-sm font-semibold text-primary mt-1">
+              <div className="text-sm font-semibold text-bank-waste-ink mt-1 tabular-nums">
                 เฉลี่ย {Number(top3[1].items_per_student).toFixed(1)} ชิ้น/คน
               </div>
-              <div className="text-xs text-muted-foreground mt-0.5">
-                รวม {top3[1].total_items.toLocaleString()} ชิ้น ({top3[1].participating_students}/{top3[1].student_count} คน)
+              <div className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+                รวม {top3[1].total_items.toLocaleString('th-TH')} ชิ้น ({top3[1].participating_students}/{top3[1].student_count} คน)
               </div>
             </div>
           )}
 
           {/* Rank 1 (Gold Cup Leader) */}
           {top3[0] && (
-            <div className="order-1 md:order-2 flex flex-col justify-end p-5 rounded-2xl bg-gradient-to-b from-amber-500/10 via-amber-500/5 to-card border-2 border-amber-400 shadow-md text-center relative overflow-hidden">
-              <div className="absolute top-2 left-2">
-                <Badge className="bg-amber-500 text-white hover:bg-amber-600 border-none text-xs px-2.5 py-0.5 font-bold shadow-sm">
+            <div className="order-1 md:order-2 flex flex-col justify-end p-5 rounded-2xl bg-bank-savings-soft border-2 border-bank-savings-border shadow-md text-center relative overflow-hidden">
+              <div className="mb-2 flex justify-start">
+                <Badge className="bg-bank-savings text-bank-savings-foreground hover:bg-bank-savings/90 border-none text-xs px-2.5 py-0.5 font-bold shadow-sm">
                   🏆 ผู้นำลีก (แชมป์ถ้วยหมุนเวียน)
                 </Badge>
               </div>
-              <div className="text-4xl my-2 animate-bounce duration-1000">🏆</div>
+              <div className="text-4xl my-1">🏆</div>
               <div className="text-2xl font-black text-foreground">{top3[0].class_name}</div>
-              <div className="text-base font-bold text-amber-600 mt-1">
+              <div className="text-base font-bold text-bank-savings-ink mt-1 tabular-nums">
                 เฉลี่ย {Number(top3[0].items_per_student).toFixed(1)} ชิ้น/คน
               </div>
-              <div className="text-xs text-muted-foreground mt-0.5">
-                รวม {top3[0].total_items.toLocaleString()} ชิ้น ({top3[0].participating_students}/{top3[0].student_count} คน)
+              <div className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+                รวม {top3[0].total_items.toLocaleString('th-TH')} ชิ้น ({top3[0].participating_students}/{top3[0].student_count} คน)
               </div>
             </div>
           )}
 
           {/* Rank 3 (Bronze) */}
           {top3[2] && (
-            <div className="order-3 md:order-3 flex flex-col justify-end p-4 rounded-2xl bg-card border border-border shadow-sm text-center relative overflow-hidden">
-              <div className="absolute top-2 left-2">
-                <Badge variant="outline" className="bg-amber-100/60 text-amber-800 border-amber-300 text-xs px-2 py-0.5">
+            <div className="order-3 md:order-3 flex flex-col justify-end p-4 rounded-2xl bg-bank-waste-soft/60 border border-bank-waste-border shadow-sm text-center relative overflow-hidden">
+              <div className="mb-2 flex justify-start">
+                <Badge variant="outline" className="bg-card text-bank-waste-ink border-bank-waste-border text-xs px-2 py-0.5">
                   🥉 อันดับ 3
                 </Badge>
               </div>
-              <div className="text-3xl my-2">🥉</div>
+              <div className="text-3xl my-1">🥉</div>
               <div className="text-xl font-bold text-foreground">{top3[2].class_name}</div>
-              <div className="text-sm font-semibold text-primary mt-1">
+              <div className="text-sm font-semibold text-bank-waste-ink mt-1 tabular-nums">
                 เฉลี่ย {Number(top3[2].items_per_student).toFixed(1)} ชิ้น/คน
               </div>
-              <div className="text-xs text-muted-foreground mt-0.5">
-                รวม {top3[2].total_items.toLocaleString()} ชิ้น ({top3[2].participating_students}/{top3[2].student_count} คน)
+              <div className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+                รวม {top3[2].total_items.toLocaleString('th-TH')} ชิ้น ({top3[2].participating_students}/{top3[2].student_count} คน)
               </div>
             </div>
           )}
@@ -193,48 +203,57 @@ export const WasteClassroomLeague: React.FC<WasteClassroomLeagueProps> = ({
 
       {/* Full Classroom Breakdown List */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground px-2">
+        <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground px-1">
           <span>ตารางคะแนนสะสมและสัดส่วนห้องเรียน</span>
-          <span>เฉลี่ยชิ้น/คน (เป้าหมายสูงสุด)</span>
+          <span>เฉลี่ยชิ้น/คน</span>
         </div>
 
         {rankings.map((row, idx) => {
           const pct = Math.min(100, Math.round((Number(row.items_per_student) / maxItemsPerStudent) * 100));
-          const participationPct = row.student_count > 0 ? Math.round((Number(row.participating_students) / Number(row.student_count)) * 100) : 0;
+          const participationPct =
+            row.student_count > 0 ? Math.round((Number(row.participating_students) / Number(row.student_count)) * 100) : 0;
 
           return (
             <div
               key={row.class_name}
               className={cn(
-                "p-3.5 rounded-xl border transition-colors flex flex-col gap-2.5",
-                idx === 0 ? "bg-amber-500/5 border-amber-300/80" : "bg-card border-border hover:border-primary/40"
+                'p-3.5 rounded-xl border transition-colors flex flex-col gap-2.5',
+                idx === 0
+                  ? 'bg-bank-savings-soft/60 border-bank-savings-border'
+                  : 'bg-card border-border hover:border-bank-waste-border',
               )}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className={cn(
-                    "w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold",
-                    idx === 0 ? "bg-amber-500 text-white" :
-                    idx === 1 ? "bg-slate-300 text-slate-800" :
-                    idx === 2 ? "bg-amber-700 text-white" :
-                    "bg-muted text-muted-foreground"
-                  )}>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={cn(
+                      'w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 tabular-nums',
+                      idx === 0
+                        ? 'bg-bank-savings text-bank-savings-foreground'
+                        : idx === 1
+                          ? 'bg-bank-virtue text-bank-virtue-foreground'
+                          : idx === 2
+                            ? 'bg-bank-waste text-bank-waste-foreground'
+                            : 'bg-muted text-muted-foreground',
+                    )}
+                  >
                     {row.rank}
                   </span>
-                  <div>
-                    <span className="font-bold text-sm text-foreground mr-2">{row.class_name}</span>
+                  <div className="min-w-0 flex items-center flex-wrap gap-1.5">
+                    <span className="font-bold text-sm text-foreground">{row.class_name}</span>
                     <Badge variant="outline" className="text-[10px] py-0 px-1.5 text-muted-foreground">
                       นักเรียน {row.student_count} คน
                     </Badge>
                   </div>
                 </div>
 
-                <div className="text-right">
+                <div className="text-right shrink-0 tabular-nums">
                   <div className="text-sm font-bold text-foreground">
-                    {Number(row.items_per_student).toFixed(1)} <span className="text-xs font-normal text-muted-foreground">ชิ้น/คน</span>
+                    {Number(row.items_per_student).toFixed(1)}{' '}
+                    <span className="text-xs font-normal text-muted-foreground">ชิ้น/คน</span>
                   </div>
                   <div className="text-[11px] text-muted-foreground">
-                    รวม {row.total_items.toLocaleString()} ชิ้น · {row.total_points.toLocaleString()} แต้ม
+                    รวม {row.total_items.toLocaleString('th-TH')} ชิ้น · {row.total_points.toLocaleString('th-TH')} แต้ม
                   </div>
                 </div>
               </div>
@@ -242,9 +261,9 @@ export const WasteClassroomLeague: React.FC<WasteClassroomLeagueProps> = ({
               {/* Progress Bar & Participation */}
               <div className="space-y-1">
                 <Progress value={pct} className="h-2 bg-muted" />
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted-foreground pt-0.5 tabular-nums">
                   <span className="flex items-center gap-1">
-                    <Users className="w-3 h-3 text-primary/70" />
+                    <Users className="w-3 h-3 text-bank-waste" />
                     มีส่วนร่วม {row.participating_students}/{row.student_count} คน ({participationPct}%)
                   </span>
                   <span>{pct}% ของผู้นำลีก</span>
@@ -256,11 +275,11 @@ export const WasteClassroomLeague: React.FC<WasteClassroomLeagueProps> = ({
       </div>
 
       {/* Explanatory Callout */}
-      <div className="p-3 bg-muted/40 rounded-xl border border-border/80 text-xs text-muted-foreground flex items-start gap-2.5">
-        <Sparkles className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
+      <div className="p-3 bg-muted/40 rounded-xl border border-border text-xs text-muted-foreground flex items-start gap-2.5">
+        <Sparkles className="w-4 h-4 text-bank-savings flex-shrink-0 mt-0.5" />
         <div>
           <span className="font-semibold text-foreground">เกณฑ์การตัดสินศึกลีกห้องเรียน: </span>
-          อันดับคำนวณจาก <strong>จำนวนชิ้นขยะรวม ÷ จำนวนนักเรียนทั้งหมดในห้อง (Per-Capita Average)</strong> เพื่อความยุติธรรมระหว่างห้องเรียนขนาดเล็กและขนาดใหญ่ ห้องที่ครองอันดับ 1 เมื่อสิ้นสุดเดือนจะได้รับ <em>"ถ้วยรางวัลหมุนเวียนยอดนักรีไซเคิล 🏆"</em> ไปตั้งหน้าห้องเรียนตลอดทั้งเดือนถัดไป
+          อันดับคำนวณจาก <strong>จำนวนชิ้นขยะรวม ÷ จำนวนนักเรียนทั้งหมดในห้อง (Per-Capita Average)</strong> เพื่อความยุติธรรมระหว่างห้องเรียนขนาดเล็กและขนาดใหญ่ ห้องที่ครองอันดับ 1 เมื่อสิ้นสุดเดือนจะได้รับ <em>&quot;ถ้วยรางวัลหมุนเวียนยอดนักรีไซเคิล 🏆&quot;</em> ไปตั้งหน้าห้องเรียนตลอดทั้งเดือนถัดไป
         </div>
       </div>
     </div>
@@ -271,7 +290,7 @@ export const WasteClassroomLeague: React.FC<WasteClassroomLeagueProps> = ({
   }
 
   return (
-    <Card className={cn("bg-card text-foreground border border-border shadow-sm", className)}>
+    <Card className={cn('bg-card text-foreground border border-border shadow-sm', className)}>
       <CardContent className="p-4 sm:p-6">{content}</CardContent>
     </Card>
   );

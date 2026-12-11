@@ -83,6 +83,29 @@ export default {
           border: "hsl(var(--admin-border))",
           accent: "hsl(var(--admin-accent))",
         },
+        bank: {
+          virtue: {
+            DEFAULT: "hsl(var(--bank-virtue))",
+            foreground: "hsl(var(--bank-virtue-foreground))",
+            soft: "hsl(var(--bank-virtue-soft))",
+            border: "hsl(var(--bank-virtue-border))",
+            ink: "hsl(var(--bank-virtue-ink))",
+          },
+          waste: {
+            DEFAULT: "hsl(var(--bank-waste))",
+            foreground: "hsl(var(--bank-waste-foreground))",
+            soft: "hsl(var(--bank-waste-soft))",
+            border: "hsl(var(--bank-waste-border))",
+            ink: "hsl(var(--bank-waste-ink))",
+          },
+          savings: {
+            DEFAULT: "hsl(var(--bank-savings))",
+            foreground: "hsl(var(--bank-savings-foreground))",
+            soft: "hsl(var(--bank-savings-soft))",
+            border: "hsl(var(--bank-savings-border))",
+            ink: "hsl(var(--bank-savings-ink))",
+          },
+        },
       },
       borderRadius: {
         lg: "var(--radius)",

@@ -28,6 +28,7 @@ export interface ProjectorStudent {
   photo_url: string | null;
   amount: string; // empty string means not deposited today
   current_balance: number;
+  deposit_count?: number;
 }
 
 interface Props {
@@ -40,7 +41,7 @@ interface Props {
 // Simple Web Audio API sound generator (Zero external dependencies)
 class ProjectorAudio {
   private ctx: AudioContext | null = null;
-  public enabled: boolean = true;
+  public enabled: boolean = false;
 
   private init() {
     if (!this.ctx && typeof window !== 'undefined') {
@@ -106,7 +107,8 @@ export const ClassroomProjectorView = ({
   students,
   onClose,
 }: Props) => {
-  const [soundOn, setSoundOn] = useState(true);
+  // User-triggered default: sound starts OFF until explicitly toggled on by teacher
+  const [soundOn, setSoundOn] = useState(false);
   const [privacyMode, setPrivacyMode] = useState<'discipline' | 'amount'>('discipline');
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -215,13 +217,18 @@ export const ClassroomProjectorView = ({
             )}
           </Button>
 
-          {/* Sound Toggle */}
+          {/* Sound Toggle (user-triggered) */}
           <Button
             variant="outline"
             size="sm"
             onClick={() => {
-              setSoundOn(prev => !prev);
-              if (!soundOn) audio.playCoin();
+              const next = !soundOn;
+              audio.enabled = next;
+              setSoundOn(next);
+              if (next) {
+                if (participationPct >= 100 && students.length > 0) audio.playFanfare();
+                else audio.playCoin();
+              }
             }}
             className="text-xs font-bold gap-1 border-border"
           >
@@ -342,7 +349,7 @@ export const ClassroomProjectorView = ({
                     style={{ width: `${Math.max(5, Math.min(100, participationPct))}%` }}
                   >
                     {participationPct > 15 && (
-                      <span className="text-[10px] font-black text-white drop-shadow-xs">
+                      <span className="text-[10px] font-black text-bank-savings-foreground">
                         {participationPct}%
                       </span>
                     )}
@@ -365,7 +372,7 @@ export const ClassroomProjectorView = ({
                   🐷
                 </div>
                 {depositedList.length > 0 && (
-                  <div className="absolute -top-2 -right-2 bg-amber-500 text-white rounded-full p-1.5 shadow-md">
+                  <div className="absolute -top-2 -right-2 bg-bank-savings text-bank-savings-foreground rounded-full p-1.5 shadow-md">
                     <Coins className="w-5 h-5" />
                   </div>
                 )}
@@ -400,7 +407,8 @@ export const ClassroomProjectorView = ({
             {students.map((st) => {
               const amt = parseInt(st.amount, 10);
               const hasDeposited = !isNaN(amt) && amt > 0;
-              const tier = getSaverTier(st.current_balance > 0 ? 10 : 0);
+              const projectedCount = Number(st.deposit_count ?? 0) + (hasDeposited ? 1 : 0);
+              const tier = getSaverTier(projectedCount);
 
               return (
                 <div
@@ -444,16 +452,18 @@ export const ClassroomProjectorView = ({
                   <div className="mt-2 w-full">
                     {hasDeposited ? (
                       <div className="space-y-1">
-                        <Badge className="w-full justify-center bg-amber-500 hover:bg-amber-500 text-slate-950 font-black text-xs py-0.5 shadow-xs">
+                        <Badge className="w-full justify-center bg-bank-savings hover:bg-bank-savings text-bank-savings-foreground font-black text-xs py-0.5 shadow-xs">
                           {privacyMode === 'amount' ? (
                             `+${amt} ฿`
                           ) : (
                             'ฝากแล้ว ✨'
                           )}
                         </Badge>
-                        <p className="text-[10px] text-amber-800 font-bold">
-                          นักออม {tier}
-                        </p>
+                        {tier && (
+                          <p className="text-[10px] text-bank-savings-ink font-bold">
+                            นักออม {tier}
+                          </p>
+                        )}
                       </div>
                     ) : (
                       <div className="py-1">

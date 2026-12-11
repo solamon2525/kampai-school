@@ -1,4 +1,4 @@
-import { LayoutDashboard, ClipboardCheck, PenLine, Calendar, Gift, FolderOpen, QrCode, Video, FlaskConical, Package, Trophy, CheckSquare, FileSpreadsheet, Egg } from 'lucide-react';
+import { LayoutDashboard, ClipboardCheck, Calendar, Gift, FolderOpen, QrCode, Video, FlaskConical, Package, Trophy, CheckSquare, FileSpreadsheet, Egg, Star } from 'lucide-react';
 
 export const TEACHER_MENU = [
   { id: 'dashboard', label: 'แดชบอร์ด', icon: LayoutDashboard, path: '/teacher' },
@@ -7,6 +7,7 @@ export const TEACHER_MENU = [
   { id: 'scores', label: 'ตัดเกรด & ปพ.5/ปพ.6', icon: FileSpreadsheet, path: '/teacher/scores' },
   { id: 'exam', label: 'ระบบจัดการข้อสอบ', icon: CheckSquare, path: '/teacher/exam' },
   { id: 'competitions', label: 'แข่งใบงานสด', icon: Trophy, path: '/teacher/classroom-competitions' },
+  { id: 'conduct', label: 'ธนาคารความดี', icon: Star, path: '/admin/dashboard/conduct' },
   { id: 'rewards', label: 'อนุมัติรางวัล', icon: Gift, path: '/teacher/rewards-approval' },
   { id: 'supplies', label: 'เบิกพัสดุ', icon: Package, path: '/teacher/supplies' },
   { id: 'egg-farm', label: 'ฟาร์มไก่ไข่', icon: Egg, path: '/admin/dashboard/egg-farm' },

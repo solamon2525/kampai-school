@@ -1,8 +1,17 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import QRCode from 'react-qr-code';
-import { Wallet, ArrowDownToLine, ArrowUpFromLine, History, Sparkles, QrCode, PiggyBank } from 'lucide-react';
+import {
+  Wallet,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  History,
+  Sparkles,
+  QrCode,
+  PiggyBank,
+} from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
 import { NoDataIllustration } from '@/components/ui/empty-illustrations';
 import { cn } from '@/lib/utils';
@@ -17,7 +26,9 @@ import {
 import { SaverTierBadge } from '@/components/savings/SaverTierBadge';
 import { SavingsCustodianList } from '@/components/savings/SavingsCustodianList';
 import { PersonAvatar } from '@/components/shared/PersonAvatar';
+import { BankTabBar, type BankTabItem } from '@/components/bank';
 import { formatThaiDateMedium } from '@/lib/thaiDate';
+import { formatBaht } from '@/lib/savings-statement';
 import { SavingsGoalCard } from '@/components/savings/SavingsGoalCard';
 import { SavingsGoalDialog } from '@/components/savings/SavingsGoalDialog';
 
@@ -28,14 +39,16 @@ interface Props {
 
 type TabId = 'overview' | 'history';
 
-const fmtBaht = (n: number | null | undefined) => {
-  if (n == null) return '0.00 ฿';
-  return `${Number(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ฿`;
-};
+const PARENT_TABS: ReadonlyArray<BankTabItem<TabId>> = [
+  { value: 'overview', label: 'ภาพรวม', icon: Sparkles },
+  { value: 'history', label: 'ประวัติธุรกรรม', icon: History },
+];
 
 export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState<TabId>('overview');
+
   const query = useQuery({
     queryKey: ['savings-bank', 'parent', studentId],
     queryFn: async () => {
@@ -71,8 +84,59 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
   });
   const goals = goalsQuery.data ?? [];
 
-  if (query.isPending) return <p role="status">กำลังโหลดข้อมูลธนาคารพอเพียง...</p>;
-  if (query.isError) return <div role="alert" className="space-y-2"><p>โหลดข้อมูลไม่สำเร็จ กรุณาตรวจสอบสิทธิ์และลองใหม่</p><Button onClick={() => void query.refetch()}>ลองใหม่</Button></div>;
+  const updateGoalStatusMutation = useMutation({
+    mutationFn: ({
+      goalId,
+      status,
+    }: {
+      goalId: string;
+      status: 'achieved' | 'cancelled' | 'in_progress';
+    }) =>
+      savingsGoalsService.updateStatus(
+        goalId,
+        status,
+        summary?.student_code ?? undefined,
+      ),
+    onSuccess: async (res) => {
+      if (!res.error) {
+        await queryClient.invalidateQueries({ queryKey: ['savings-goals', studentId] });
+      }
+    },
+  });
+
+  const deleteGoalMutation = useMutation({
+    mutationFn: (goalId: string) => savingsGoalsService.delete(goalId),
+    onSuccess: async (res) => {
+      if (!res.error) {
+        await queryClient.invalidateQueries({ queryKey: ['savings-goals', studentId] });
+      }
+    },
+  });
+
+  if (query.isPending) {
+    return (
+      <div role="status" aria-label="กำลังโหลดข้อมูลธนาคารพอเพียง" className="space-y-4">
+        <Skeleton className="h-44 w-full rounded-2xl" />
+        <Skeleton className="h-28 w-full rounded-2xl" />
+        <Skeleton className="h-36 w-full rounded-2xl" />
+      </div>
+    );
+  }
+  if (query.isError) {
+    return (
+      <div
+        role="alert"
+        className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 space-y-3"
+      >
+        <p className="text-sm font-semibold text-destructive">
+          โหลดข้อมูลไม่สำเร็จ กรุณาตรวจสอบสิทธิ์และลองใหม่
+        </p>
+        <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+          ลองใหม่
+        </Button>
+      </div>
+    );
+  }
 
   const balance = Number(summary?.current_balance ?? 0);
   const deposits = Number(summary?.total_deposits ?? 0);
@@ -81,90 +145,80 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
 
   return (
     <div className="space-y-6">
-      {/* ─── HERO — Premium dark slate + gold ─────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-amber-900 p-6 md:p-8 shadow-xl ring-1 ring-amber-500/20">
-        {/* Subtle pattern */}
-        <div
-          className="absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 1px 1px, white 1px, transparent 0)',
-            backgroundSize: '20px 20px',
-          }}
-        />
-
-        <div className="relative">
-          <div className="flex items-start justify-between gap-3 mb-4">
-            <div className="flex items-center gap-3">
-              <PersonAvatar
-                name={studentName ?? summary?.full_name ?? 'นักเรียน'}
-                photoUrl={summary?.photo_url}
-                size="lg"
-                className="ring-2 ring-amber-400/40"
-              />
-              <div>
-                <div className="text-xs font-bold uppercase tracking-[0.15em] text-amber-400 mb-1">
-                  ยอดเงินสะสมของ
-                </div>
-                <div className="text-sm md:text-base font-bold text-white flex items-center gap-2">
-                  <Wallet className="w-4 h-4" />
-                  {studentName ?? summary?.full_name ?? 'นักเรียน'}
-                </div>
+      {/* ─── HERO — Light mode compliant (Warm Gold-Bronze + Airy Card) ─── */}
+      <div className="rounded-2xl border-2 border-bank-savings-border bg-bank-savings-soft/60 p-5 md:p-7 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <PersonAvatar
+              name={studentName ?? summary?.full_name ?? 'นักเรียน'}
+              photoUrl={summary?.photo_url}
+              size="lg"
+              className="ring-2 ring-bank-savings-border shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="text-xs font-bold uppercase tracking-[0.12em] text-bank-savings-ink mb-0.5">
+                ยอดเงินสะสมธนาคารพอเพียง
               </div>
-            </div>
-            <SaverTierBadge depositCount={depositCount} size="lg" />
-          </div>
-
-          {/* Balance — massive */}
-          <div className="py-4">
-            <div className="text-5xl md:text-6xl font-extrabold text-amber-400 tabular-nums tracking-tight leading-none">
-              {fmtBaht(balance)}
-            </div>
-            <div className="text-xs md:text-sm font-semibold text-amber-200/80 uppercase tracking-wider mt-2">
-              ยอดคงเหลือปัจจุบัน
+              <div className="text-base md:text-lg font-extrabold text-foreground flex items-center gap-2 truncate">
+                <Wallet className="w-4 h-4 text-bank-savings shrink-0" />
+                <span className="truncate">{studentName ?? summary?.full_name ?? 'นักเรียน'}</span>
+              </div>
             </div>
           </div>
+          <SaverTierBadge depositCount={depositCount} size="lg" />
+        </div>
 
-          {/* Sub stats */}
-          <div className="grid grid-cols-2 gap-4 pt-4 mt-4 border-t border-amber-500/20">
-            <div>
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">
-                <ArrowDownToLine className="w-3.5 h-3.5" />
-                ฝากสะสม
-              </div>
-              <div className="text-lg md:text-xl font-extrabold text-white tabular-nums">
-                {fmtBaht(deposits)}
-              </div>
+        {/* Main Balance */}
+        <div className="rounded-xl border border-bank-savings-border bg-card p-4 sm:p-5">
+          <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            ยอดคงเหลือปัจจุบัน
+          </div>
+          <div className="text-4xl sm:text-5xl font-black text-bank-savings-ink tabular-nums tracking-tight leading-tight mt-1">
+            {formatBaht(balance)}
+          </div>
+        </div>
+
+        {/* Sub stats */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-xl border border-border bg-card p-3.5">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-primary mb-1">
+              <ArrowDownToLine className="w-3.5 h-3.5 shrink-0" />
+              ฝากสะสม ({depositCount.toLocaleString('th-TH')} ครั้ง)
             </div>
-            <div>
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-300 mb-1">
-                <ArrowUpFromLine className="w-3.5 h-3.5" />
-                ถอนสะสม
-              </div>
-              <div className="text-lg md:text-xl font-extrabold text-white tabular-nums">
-                {fmtBaht(withdrawals)}
-              </div>
+            <div className="text-lg md:text-xl font-extrabold text-foreground tabular-nums">
+              {formatBaht(deposits)}
+            </div>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-3.5">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-destructive mb-1">
+              <ArrowUpFromLine className="w-3.5 h-3.5 shrink-0" />
+              ถอนสะสม
+            </div>
+            <div className="text-lg md:text-xl font-extrabold text-foreground tabular-nums">
+              {formatBaht(withdrawals)}
             </div>
           </div>
         </div>
       </div>
 
       {/* ─── QR Card สำหรับให้ครูสแกน ───────────────────────────────── */}
-      <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-slate-50 to-amber-50/40 p-4 md:p-5">
+      <div className="rounded-2xl border border-bank-savings-border bg-bank-savings-soft/35 p-4 md:p-5">
         <div className="flex flex-col md:flex-row md:items-center gap-4">
-          <div className="bg-white p-3 rounded-lg ring-1 ring-amber-200 self-center md:self-auto flex-shrink-0">
+          <div className="bg-background p-3 rounded-xl border border-bank-savings-border self-center md:self-auto shrink-0">
             <QRCode value={`kampai-student:${studentId}`} size={120} />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 text-amber-900 font-bold text-sm mb-1">
-              <QrCode className="w-4 h-4" />
+            <div className="flex items-center gap-2 text-bank-savings-ink font-bold text-sm mb-1">
+              <QrCode className="w-4 h-4 shrink-0" />
               QR สำหรับฝาก/ถอนเงิน
             </div>
-            <p className="text-xs md:text-sm text-foreground/75 leading-relaxed">
+            <p className="text-xs md:text-sm text-foreground/80 leading-relaxed">
               ให้ครูสแกนเพื่อบันทึกการฝาก/ถอนเงิน
               <br />
-              <span className="text-amber-800 font-semibold">QR ใบเดียวใช้ได้กับธนาคารขยะด้วย</span> —
-              ไม่ต้องพิมพ์แยก
+              <span className="text-bank-savings-ink font-semibold">
+                QR ใบเดียวใช้ได้กับธนาคารขยะและธนาคารความดีด้วย
+              </span>{' '}
+              — ไม่ต้องพิมพ์แยก
             </p>
           </div>
         </div>
@@ -172,17 +226,17 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
 
       {/* ─── กระปุกออมเป้าหมายของลูก ─────────────────────────────────── */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <PiggyBank className="w-5 h-5 text-amber-500" />
+            <PiggyBank className="w-5 h-5 text-bank-savings shrink-0" />
             <h3 className="font-extrabold text-foreground text-base">
-              กระปุกออมเป้าหมายของลูก "ฝันที่เป็นจริง"
+              กระปุกออมเป้าหมายของลูก &quot;ฝันที่เป็นจริง&quot;
             </h3>
           </div>
           <Button
             variant="outline"
             size="sm"
-            className="text-xs font-bold border-amber-300 text-amber-800 hover:bg-amber-500/10"
+            className="text-xs font-bold border-bank-savings-border text-bank-savings-ink hover:bg-bank-savings-soft"
             onClick={() => setGoalDialogOpen(true)}
           >
             + ตั้งเป้าหมายให้ลูก
@@ -190,7 +244,7 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
         </div>
 
         {goals.length === 0 ? (
-          <div className="p-4 rounded-xl border border-dashed border-amber-300 bg-amber-500/5 text-center space-y-2">
+          <div className="p-4 rounded-xl border border-dashed border-bank-savings-border bg-bank-savings-soft/35 text-center space-y-2">
             <p className="text-xs font-bold text-foreground">ยังไม่มีเป้าหมายการออม</p>
             <p className="text-xs text-muted-foreground">
               ร่วมตั้งเป้าหมายกับลูก เช่น ซื้ออุปกรณ์การเรียน หรือของขวัญวันแม่ เพื่อสร้างแรงบันดาลใจในการออม
@@ -198,7 +252,7 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
             <Button
               type="button"
               size="sm"
-              className="h-8 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 mt-1"
+              className="h-9 text-xs font-bold bg-bank-savings hover:bg-bank-savings/90 text-bank-savings-foreground mt-1"
               onClick={() => setGoalDialogOpen(true)}
             >
               ตั้งเป้าหมายออมเงินใหม่
@@ -213,11 +267,10 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
                 currentBalance={balance}
                 readOnly={false}
                 onStatusChange={async (goalId, st) => {
-                  const { error } = await savingsGoalsService.updateStatus(
+                  const { error } = await updateGoalStatusMutation.mutateAsync({
                     goalId,
-                    st,
-                    summary?.student_code ?? undefined,
-                  );
+                    status: st,
+                  });
                   if (error) {
                     toast({
                       title: 'อัปเดตเป้าหมายไม่สำเร็จ',
@@ -227,10 +280,9 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
                     return;
                   }
                   toast({ title: 'อัปเดตเป้าหมายสำเร็จ' });
-                  void goalsQuery.refetch();
                 }}
                 onDelete={async (goalId) => {
-                  const { error } = await savingsGoalsService.delete(goalId);
+                  const { error } = await deleteGoalMutation.mutateAsync(goalId);
                   if (error) {
                     toast({
                       title: 'ลบเป้าหมายไม่สำเร็จ',
@@ -240,7 +292,6 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
                     return;
                   }
                   toast({ title: 'ลบเป้าหมายแล้ว' });
-                  void goalsQuery.refetch();
                 }}
               />
             ))}
@@ -248,23 +299,14 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
         )}
       </div>
 
-      {/* ─── Tabs (pill) ────────────────────────────────────────────── */}
-      <div className="inline-flex p-1 bg-slate-100 rounded-xl">
-        <PillTab
-          active={tab === 'overview'}
-          onClick={() => setTab('overview')}
-          icon={<Sparkles className="w-4 h-4" />}
-        >
-          ภาพรวม
-        </PillTab>
-        <PillTab
-          active={tab === 'history'}
-          onClick={() => setTab('history')}
-          icon={<History className="w-4 h-4" />}
-        >
-          ประวัติธุรกรรม
-        </PillTab>
-      </div>
+      {/* ─── Tabs (Unified BankTabBar) ───────────────────────────────── */}
+      <BankTabBar
+        value={tab}
+        onValueChange={setTab}
+        tabs={PARENT_TABS}
+        bank="savings"
+        ariaLabel="แท็บธนาคารพอเพียงผู้ปกครอง"
+      />
 
       {tab === 'overview' && (
         <div className="space-y-4">
@@ -274,37 +316,39 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
             subtitle="การถอนเงินแต่ละครั้งจะถอนได้ไม่เกินยอดที่ฝากไว้กับครูผู้รับฝากท่านนั้น"
           />
 
-          <div className="bg-card rounded-2xl shadow-sm ring-1 ring-border p-6 space-y-4">
-            <h3 className="text-lg font-extrabold text-slate-900">เกี่ยวกับธนาคารพอเพียง</h3>
-          <p className="text-slate-700 font-medium leading-relaxed">
-            ธนาคารพอเพียงคือระบบฝากเงินสำหรับนักเรียน — สอนวินัยการออมตามหลักปรัชญาเศรษฐกิจพอเพียง
-          </p>
-          <ul className="space-y-2 text-slate-700 font-medium">
-            <li className="flex gap-3">
-              <span className="flex-shrink-0 w-6 h-6 rounded-full bg-amber-500 text-amber-950 text-xs font-extrabold flex items-center justify-center">
-                1
-              </span>
-              ฝากเงินกับครูที่โรงเรียน — จำนวนใดก็ได้
-            </li>
-            <li className="flex gap-3">
-              <span className="flex-shrink-0 w-6 h-6 rounded-full bg-amber-500 text-amber-950 text-xs font-extrabold flex items-center justify-center">
-                2
-              </span>
-              ถอนเงินผ่านครู เมื่อจำเป็น
-            </li>
-            <li className="flex gap-3">
-              <span className="flex-shrink-0 w-6 h-6 rounded-full bg-amber-500 text-amber-950 text-xs font-extrabold flex items-center justify-center">
-                3
-              </span>
-              ดูยอดและประวัติได้ตลอดเวลา
-            </li>
-          </ul>
+          <div className="bg-card rounded-2xl shadow-xs border border-border p-5 sm:p-6 space-y-4">
+            <h3 className="text-base sm:text-lg font-extrabold text-foreground">
+              เกี่ยวกับธนาคารพอเพียง
+            </h3>
+            <p className="text-sm text-muted-foreground font-medium leading-relaxed">
+              ธนาคารพอเพียงคือระบบฝากเงินสำหรับนักเรียน — สอนวินัยการออมตามหลักปรัชญาเศรษฐกิจพอเพียง
+            </p>
+            <ul className="space-y-2.5 text-sm text-foreground font-medium">
+              <li className="flex items-start gap-3">
+                <span className="shrink-0 w-6 h-6 rounded-full bg-bank-savings text-bank-savings-foreground text-xs font-extrabold flex items-center justify-center">
+                  1
+                </span>
+                <span>ฝากเงินกับครูที่โรงเรียน — จำนวนใดก็ได้</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="shrink-0 w-6 h-6 rounded-full bg-bank-savings text-bank-savings-foreground text-xs font-extrabold flex items-center justify-center">
+                  2
+                </span>
+                <span>ถอนเงินผ่านครูผู้รับฝาก เมื่อจำเป็น</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="shrink-0 w-6 h-6 rounded-full bg-bank-savings text-bank-savings-foreground text-xs font-extrabold flex items-center justify-center">
+                  3
+                </span>
+                <span>ดูยอดและประวัติได้ตลอดเวลา</span>
+              </li>
+            </ul>
           </div>
         </div>
       )}
 
       {tab === 'history' && (
-        <div className="bg-card rounded-2xl shadow-sm ring-1 ring-border overflow-hidden">
+        <div className="bg-card rounded-2xl shadow-xs border border-border overflow-hidden">
           {transactions.length === 0 ? (
             <div className="py-12">
               <EmptyState
@@ -315,70 +359,158 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
               />
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-100">
-                  <tr>
-                    <th className="text-left px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
-                      วันที่
-                    </th>
-                    <th className="text-left px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
-                      ประเภท
-                    </th>
-                    <th className="text-right px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
-                      จำนวน
-                    </th>
-                    <th className="text-right px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
-                      คงเหลือ
-                    </th>
-                    <th className="text-left px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
-                      ครูผู้รับฝาก
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {transactions.map((t, idx) => (
-                    <tr
-                      key={t.txn_id}
-                      className={cn('border-t border-slate-100', idx % 2 === 1 && 'bg-slate-50/40')}
-                    >
-                      <td className="px-4 py-3 text-slate-700 font-medium whitespace-nowrap">
-                        <div>{formatThaiDateMedium(t.transaction_date)}</div>
-                        <div className="text-[10px] text-slate-400 font-semibold mt-0.5">
-                          {t.created_at ? new Date(t.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' }) + ' น.' : '—'}
+            <>
+              {/* Mobile Cards (360x800 friendly — zero horizontal overflow) */}
+              <div className="divide-y divide-border md:hidden">
+                {transactions.map((t) => {
+                  const isDeposit = t.transaction_type === 'deposit';
+                  return (
+                    <article key={t.txn_id} className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-bold text-foreground">
+                            {formatThaiDateMedium(t.transaction_date)}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground font-medium mt-0.5">
+                            {t.created_at
+                              ? new Date(t.created_at).toLocaleTimeString('th-TH', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  hour12: false,
+                                  timeZone: 'Asia/Bangkok',
+                                }) + ' น.'
+                              : '—'}
+                          </p>
                         </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        {t.transaction_type === 'deposit' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500 text-amber-950 text-xs font-bold shadow-sm">
+                        <div className="text-right tabular-nums">
+                          <p
+                            className={cn(
+                              'text-base font-extrabold leading-none',
+                              isDeposit ? 'text-bank-savings-ink' : 'text-destructive',
+                            )}
+                          >
+                            {isDeposit ? '+' : '−'}
+                            {formatBaht(Number(t.amount))}
+                          </p>
+                          <p className="text-xs text-muted-foreground font-medium mt-1">
+                            คงเหลือ {formatBaht(Number(t.balance_after))}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
+                        {isDeposit ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-bank-savings text-bank-savings-foreground text-xs font-bold">
                             <ArrowDownToLine className="w-3 h-3" /> ฝาก
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500 text-white text-xs font-bold shadow-sm">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-destructive text-destructive-foreground text-xs font-bold">
                             <ArrowUpFromLine className="w-3 h-3" /> ถอน
                           </span>
                         )}
-                      </td>
-                      <td
-                        className={cn(
-                          'px-4 py-3 text-right tabular-nums font-extrabold',
-                          t.transaction_type === 'deposit' ? 'text-amber-700' : 'text-rose-700',
-                        )}
-                      >
-                        {t.transaction_type === 'deposit' ? '+' : '−'}
-                        {fmtBaht(Number(t.amount))}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-700 font-semibold">
-                        {fmtBaht(Number(t.balance_after))}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground font-medium whitespace-nowrap">
-                        {t.recorded_by || '—'}
-                      </td>
+
+                        <div className="flex items-center gap-1.5 min-w-0 text-xs text-muted-foreground">
+                          <PersonAvatar
+                            name={t.recorded_by || 'ไม่ระบุ'}
+                            photoUrl={t.recorded_by_photo_url}
+                            size="xs"
+                            className="shrink-0"
+                          />
+                          <span className="truncate font-medium text-foreground">
+                            {t.recorded_by || '—'}
+                          </span>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table (md+) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/60">
+                    <tr>
+                      <th className="text-left px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        วันที่
+                      </th>
+                      <th className="text-left px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        ประเภท
+                      </th>
+                      <th className="text-right px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        จำนวน
+                      </th>
+                      <th className="text-right px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        คงเหลือ
+                      </th>
+                      <th className="text-left px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        ครูผู้รับฝาก
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {transactions.map((t, idx) => (
+                      <tr
+                        key={t.txn_id}
+                        className={cn('border-t border-border/70', idx % 2 === 1 && 'bg-muted/25')}
+                      >
+                        <td className="px-4 py-3 text-foreground font-medium whitespace-nowrap">
+                          <div>{formatThaiDateMedium(t.transaction_date)}</div>
+                          <div className="text-[11px] text-muted-foreground font-medium mt-0.5">
+                            {t.created_at
+                              ? new Date(t.created_at).toLocaleTimeString('th-TH', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  hour12: false,
+                                  timeZone: 'Asia/Bangkok',
+                                }) + ' น.'
+                              : '—'}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          {t.transaction_type === 'deposit' ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-bank-savings text-bank-savings-foreground text-xs font-bold">
+                              <ArrowDownToLine className="w-3 h-3" /> ฝาก
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-destructive text-destructive-foreground text-xs font-bold">
+                              <ArrowUpFromLine className="w-3 h-3" /> ถอน
+                            </span>
+                          )}
+                        </td>
+                        <td
+                          className={cn(
+                            'px-4 py-3 text-right tabular-nums font-extrabold whitespace-nowrap',
+                            t.transaction_type === 'deposit'
+                              ? 'text-bank-savings-ink'
+                              : 'text-destructive',
+                          )}
+                        >
+                          {t.transaction_type === 'deposit' ? '+' : '−'}
+                          {formatBaht(Number(t.amount))}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums text-foreground font-semibold whitespace-nowrap">
+                          {formatBaht(Number(t.balance_after))}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground font-medium whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <PersonAvatar
+                              name={t.recorded_by || 'ไม่ระบุ'}
+                              photoUrl={t.recorded_by_photo_url}
+                              size="xs"
+                              className="shrink-0"
+                            />
+                            <span className="text-foreground font-medium">
+                              {t.recorded_by || '—'}
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       )}
@@ -389,31 +521,8 @@ export const SavingsBankParentView = ({ studentId, studentName }: Props) => {
         onOpenChange={setGoalDialogOpen}
         studentId={studentId}
         studentCode={summary?.student_code ?? undefined}
-        onGoalCreated={() => void goalsQuery.refetch()}
+        onGoalCreated={() => void queryClient.invalidateQueries({ queryKey: ['savings-goals', studentId] })}
       />
     </div>
   );
 };
-
-const PillTab = ({
-  active,
-  onClick,
-  icon,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-}) => (
-  <button
-    onClick={onClick}
-    className={cn(
-      'flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-bold transition active:translate-y-px',
-      active ? 'bg-slate-900 text-white shadow-md' : 'text-slate-600 hover:text-slate-900',
-    )}
-  >
-    {icon}
-    {children}
-  </button>
-);

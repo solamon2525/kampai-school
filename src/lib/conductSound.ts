@@ -197,23 +197,33 @@ export const playConductChime = (type: ConductScoreType = 'add'): void => {
 
 /**
  * รูปแบบเสียงพูดสรุปภาษาไทยรายคน (RecordTab)
- * "เพิ่ม/หัก คะแนนความดีสำเร็จ ชื่อ [ชื่อนักเรียน] เพิ่ม/หัก [X] คะแนน คะแนนคงเหลือ [Y] คะแนน"
+ * แยกพูดชัดเจนระหว่าง "คะแนนสะสมเกียรติยศ" กับ "คะแนนพร้อมแลก"
  */
 export const formatConductRecordSpeech = (
   type: ConductScoreType,
   studentName: string,
   score: number,
-  accumulatedScore: number
+  honorScore: number,
+  availableScore?: number,
 ): string => {
   const isAdd = type === 'add';
   const actionText = isAdd ? 'เพิ่ม' : 'หัก';
   const firstName = getFirstName(studentName || '');
   const safeScore = Number.isFinite(score) ? Math.max(1, Math.trunc(score)) : 1;
-  const safeAccumulated = Number.isFinite(accumulatedScore) ? Math.max(0, Math.trunc(accumulatedScore)) : 0;
+  const safeHonor = Number.isFinite(honorScore) ? Math.max(0, Math.trunc(honorScore)) : 0;
   const scoreWords = thaiNumberToWords(safeScore);
-  const remainingWords = thaiNumberToWords(safeAccumulated);
+  const honorWords = thaiNumberToWords(safeHonor);
   const namePart = firstName ? `ชื่อ ${firstName} ` : '';
-  return `${actionText}คะแนนความดีสำเร็จ ${namePart}${actionText} ${scoreWords} คะแนน คะแนนคงเหลือ ${remainingWords} คะแนน`;
+
+  if (availableScore !== undefined && Number.isFinite(availableScore)) {
+    const safeAvailable = Math.max(0, Math.trunc(availableScore));
+    if (safeAvailable !== safeHonor) {
+      const availWords = thaiNumberToWords(safeAvailable);
+      return `${actionText}คะแนนความดีสำเร็จ ${namePart}${actionText} ${scoreWords} คะแนน คะแนนสะสมเกียรติยศ ${honorWords} คะแนน พร้อมแลก ${availWords} คะแนน`;
+    }
+  }
+
+  return `${actionText}คะแนนความดีสำเร็จ ${namePart}${actionText} ${scoreWords} คะแนน คะแนนสะสมเกียรติยศ ${honorWords} คะแนน`;
 };
 
 /**

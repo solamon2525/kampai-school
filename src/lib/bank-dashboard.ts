@@ -1,6 +1,28 @@
 import { addDays, addMonths, format, parseISO, startOfMonth, differenceInDays } from 'date-fns';
 import { th } from 'date-fns/locale';
-import type { BankActivity, BankStudent } from '@/services/bank-dashboard.service';
+export type BankStudent = {
+  student_id: string | null;
+  full_name: string | null;
+  class_name: string | null;
+  photo_url: string | null;
+  student_code?: string | null;
+  balance?: number | null;
+  spent?: number | null;
+};
+export type BankActivity = {
+  id: string;
+  studentId: string | null;
+  name?: string;
+  date: string;
+  className: string | null;
+  category: string;
+  categoryId: string;
+  color: string | null;
+  incoming: number;
+  outgoing: number;
+  points: number;
+  count: number;
+};
 
 export const thaiBankToday = (now = new Date()) => new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit',

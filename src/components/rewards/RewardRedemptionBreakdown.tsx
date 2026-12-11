@@ -13,8 +13,8 @@ interface RewardRedemptionBreakdownProps {
 }
 
 /**
- * Displays itemized redemption deductions separately for Waste Bank points
- * and Virtue Bank points so the two independent currencies are never summed together.
+ * Displays itemized redemption deductions separately for Waste Bank points (Forest Green)
+ * and Virtue Bank points (Deep Navy) so the two independent currencies are never summed together.
  */
 export const RewardRedemptionBreakdown = ({
   wasteUnitCost,
@@ -48,7 +48,7 @@ export const RewardRedemptionBreakdown = ({
 
       {wasteTotal === 0 && virtueTotal === 0 ? (
         <div className="rounded-lg border border-border bg-muted/40 p-2.5 text-xs text-muted-foreground flex items-center gap-1.5">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-bank-waste shrink-0" />
           <span>ไม่มีค่าใช้จ่าย (0 แต้ม)</span>
         </div>
       ) : (
@@ -58,13 +58,13 @@ export const RewardRedemptionBreakdown = ({
               className={cn(
                 'rounded-lg border p-2.5 space-y-1.5',
                 wasteShort
-                  ? 'border-rose-300 bg-rose-50'
-                  : 'border-emerald-200 bg-emerald-50/70',
+                  ? 'border-destructive/40 bg-destructive/10'
+                  : 'border-bank-waste-border bg-bank-waste-soft',
               )}
             >
               <div className="flex items-center justify-between gap-1.5 text-xs">
-                <span className="inline-flex items-center gap-1 font-semibold text-emerald-900">
-                  <Recycle className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span className="inline-flex items-center gap-1 font-semibold text-bank-waste-ink">
+                  <Recycle className="w-3.5 h-3.5 text-bank-waste shrink-0" />
                   แต้มธนาคารขยะ
                 </span>
                 {safeQty > 1 && (
@@ -78,7 +78,7 @@ export const RewardRedemptionBreakdown = ({
                 <span
                   className={cn(
                     'text-xl font-extrabold tabular-nums',
-                    wasteShort ? 'text-rose-700' : 'text-emerald-800',
+                    wasteShort ? 'text-destructive' : 'text-bank-waste-ink',
                   )}
                 >
                   −{wasteTotal.toLocaleString('th-TH')}
@@ -89,15 +89,15 @@ export const RewardRedemptionBreakdown = ({
               <div className="pt-1 border-t border-border/60 text-[11px] flex items-center gap-1 tabular-nums">
                 {wasteShort ? (
                   <>
-                    <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-                    <span className="text-rose-700 font-semibold">
+                    <AlertTriangle className="w-3.5 h-3.5 text-destructive shrink-0" />
+                    <span className="text-destructive font-semibold">
                       มี {wasteAvailable.toLocaleString('th-TH')} · ขาดอีก {Math.abs(wasteAfter).toLocaleString('th-TH')}
                     </span>
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span className="text-emerald-900">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-bank-waste shrink-0" />
+                    <span className="text-bank-waste-ink">
                       คงเหลือ {wasteAvailable.toLocaleString('th-TH')} →{' '}
                       <strong>{wasteAfter.toLocaleString('th-TH')}</strong>
                     </span>
@@ -112,13 +112,13 @@ export const RewardRedemptionBreakdown = ({
               className={cn(
                 'rounded-lg border p-2.5 space-y-1.5',
                 virtueShort
-                  ? 'border-rose-300 bg-rose-50'
-                  : 'border-amber-200 bg-amber-50/70',
+                  ? 'border-destructive/40 bg-destructive/10'
+                  : 'border-bank-virtue-border bg-bank-virtue-soft',
               )}
             >
               <div className="flex items-center justify-between gap-1.5 text-xs">
-                <span className="inline-flex items-center gap-1 font-semibold text-amber-900">
-                  <Star className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span className="inline-flex items-center gap-1 font-semibold text-bank-virtue-ink">
+                  <Star className="w-3.5 h-3.5 text-bank-virtue shrink-0" />
                   คะแนนความดีพร้อมแลก
                 </span>
                 {safeQty > 1 && (
@@ -132,7 +132,7 @@ export const RewardRedemptionBreakdown = ({
                 <span
                   className={cn(
                     'text-xl font-extrabold tabular-nums',
-                    virtueShort ? 'text-rose-700' : 'text-amber-800',
+                    virtueShort ? 'text-destructive' : 'text-bank-virtue-ink',
                   )}
                 >
                   −{virtueTotal.toLocaleString('th-TH')}
@@ -143,15 +143,15 @@ export const RewardRedemptionBreakdown = ({
               <div className="pt-1 border-t border-border/60 text-[11px] flex items-center gap-1 tabular-nums">
                 {virtueShort ? (
                   <>
-                    <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-                    <span className="text-rose-700 font-semibold">
+                    <AlertTriangle className="w-3.5 h-3.5 text-destructive shrink-0" />
+                    <span className="text-destructive font-semibold">
                       มี {virtueAvailable.toLocaleString('th-TH')} · ขาดอีก {Math.abs(virtueAfter).toLocaleString('th-TH')}
                     </span>
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span className="text-amber-950">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-bank-virtue shrink-0" />
+                    <span className="text-bank-virtue-ink">
                       คงเหลือ {virtueAvailable.toLocaleString('th-TH')} →{' '}
                       <strong>{virtueAfter.toLocaleString('th-TH')}</strong>
                     </span>
@@ -164,15 +164,15 @@ export const RewardRedemptionBreakdown = ({
       )}
 
       {stockShort && (
-        <div className="rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-2 text-xs text-rose-700 font-semibold flex items-center gap-1.5">
+        <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-2.5 py-2 text-xs text-destructive font-semibold flex items-center gap-1.5">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>ของรางวัลในคลังไม่เพียงพอ (เหลือ {stock} ชิ้น)</span>
         </div>
       )}
 
       {virtueTotal > 0 && (
-        <div className="pt-1.5 border-t border-border/60 text-[11px] text-amber-900 flex items-start gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+        <div className="pt-1.5 border-t border-border/60 text-[11px] text-bank-virtue-ink flex items-start gap-1.5">
+          <Sparkles className="w-3.5 h-3.5 text-bank-virtue shrink-0 mt-0.5" />
           <span>
             หักเฉพาะคะแนนความดีพร้อมแลก — คะแนนสะสมเกียรติยศ
             {virtueEarned !== undefined ? ` (${virtueEarned.toLocaleString('th-TH')})` : ''} และอันดับหอเกียรติยศจะไม่ลดลง

@@ -224,6 +224,21 @@ Font: **Sarabun** (Google Fonts, wght 100-800) สำหรับทั้งภ
 - **Stat cards ใช้ neutral surface + เขียว accent number** ไม่ใช้ rainbow ของสี
 - **ห้าม gradient** ในหน้า admin ใดๆ (ยกเว้น progress bar ที่จำเป็น)
 
+### 3-Bank Semantic Tokens (Light-mode only — v2.9.0)
+
+ประกาศใน `src/index.css` (`:root`) และแมปใน `tailwind.config.ts` ใต้ `colors.bank.*` (ลบ dead `.dark { ... }` block ออกจาก `src/index.css` ถาวรตาม Rule 14.8):
+
+| ธนาคาร | Token หลัก (`HSL`) | Soft / Border / Ink | Tailwind classes |
+|---|---|---|---|
+| **ธนาคารความดี (Virtue — Deep Navy)** | `--bank-virtue` (`215 68% 30%`) | `213 60% 95%` / `213 44% 80%` / `215 74% 20%` | `bg-bank-virtue`, `text-bank-virtue-foreground`, `bg-bank-virtue-soft`, `border-bank-virtue-border`, `text-bank-virtue-ink`, `border-t-bank-virtue` |
+| **ธนาคารขยะ (Waste — Forest Green)** | `--bank-waste` (`152 68% 29%`) | `150 45% 94%` / `150 36% 78%` / `152 75% 19%` | `bg-bank-waste`, `text-bank-waste-foreground`, `bg-bank-waste-soft`, `border-bank-waste-border`, `text-bank-waste-ink`, `border-t-bank-waste` |
+| **ธนาคารพอเพียง (Savings — Warm Gold-Bronze)** | `--bank-savings` (`35 88% 34%`) | `42 86% 94%` / `39 62% 77%` / `32 82% 24%` | `bg-bank-savings`, `text-bank-savings-foreground`, `bg-bank-savings-soft`, `border-bank-savings-border`, `text-bank-savings-ink`, `border-t-bank-savings` |
+
+**กฎการใช้งาน 3-Bank Tokens & 5-Pillar Virtue Palette:**
+- ใช้ `--bank-*` เฉพาะ **semantic badge, พื้นไอคอนอ่อน (`-soft`), และเส้นขอบบนบาง `border-t-2` (`border-t-bank-*`)** เท่านั้น — ในหน้า Admin ปุ่ม Primary CTA ยังคงใช้ `--admin-accent` สีเขียว และห้าม gradient/rainbow card fills
+- **Dual-Wallet Distinction:** แต้มขยะใช้ `--bank-waste` (Forest Green) และคะแนนความดีใช้ `--bank-virtue` (Deep Navy) เสมอ เพื่อไม่ชนกับสีทอง `--bank-savings` ของธนาคารพอเพียง และห้ามนำ 2 กระเป๋ามารวมกัน
+- **5-Pillar Virtue Palette (Light-only, `VIRTUE_PILLAR_META` ใน `src/lib/conductHelpers.ts`):** จิตสาธารณะ (Emerald), ความรับผิดชอบ (Sky/Ocean Blue), วินัย (Deep Navy `--bank-virtue`), ซื่อสัตย์ (Warm Amber), น้ำใจ (Warm Terracotta/Orange) — ห้ามใช้สีต้องห้าม (`purple`, `violet`, `indigo`, `pink`, `fuchsia`) โดยเด็ดขาด
+
 ---
 
 ## 6. Contrast Rules (WCAG AA — strict)
@@ -321,6 +336,7 @@ overrides defaults from src/index.css → all Tailwind tokens reflect
 - `--ring` (always = `--primary`)
 - `--input` (always = `--border`)
 - `--card` / `--popover` (always = `--background`)
+- `--bank-virtue-*`, `--bank-waste-*`, `--bank-savings-*` (3-bank semantic tokens — system-managed, Light-only)
 - Sidebar tokens (admin only — separate task)
 
 ---

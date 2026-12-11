@@ -4,10 +4,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { formatBaht } from '@/lib/savings-statement';
 import type { StudentSavingsCustody } from '@/services/savings.service';
 
-const fmtBaht = (n: number) =>
-  `${Number(n ?? 0).toLocaleString('th-TH', { maximumFractionDigits: 2 })} ฿`;
+const fmtBaht = (n: number) => formatBaht(n);
 
 interface SavingsCustodianListProps {
   custodyRows: StudentSavingsCustody[];
@@ -134,12 +134,12 @@ export const SavingsCustodianList = ({
                 <div className="text-right ml-auto">
                   <div className="flex items-center justify-end gap-1">
                     {isPositive && (
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                      <ShieldCheck className="w-3.5 h-3.5 text-primary shrink-0" />
                     )}
                     <span
                       className={cn(
                         'text-sm font-extrabold tabular-nums',
-                        isPositive ? 'text-emerald-700' : 'text-muted-foreground',
+                        isPositive ? 'text-primary' : 'text-muted-foreground',
                       )}
                     >
                       {fmtBaht(available)}
@@ -197,11 +197,8 @@ export const SavingsCustodianChips = ({
               size="xs"
             />
             <span className="truncate max-w-[90px]">{shortName}</span>
-            <span className="font-bold text-emerald-700 tabular-nums shrink-0">
-              {Number(holder.available_to_withdraw ?? 0).toLocaleString('th-TH', {
-                maximumFractionDigits: 0,
-              })}
-              ฿
+            <span className="font-bold text-primary tabular-nums shrink-0">
+              {formatBaht(holder.available_to_withdraw, { suffix: '฿' })}
             </span>
           </span>
         );

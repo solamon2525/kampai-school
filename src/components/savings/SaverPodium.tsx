@@ -1,5 +1,6 @@
 import { Crown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { PersonAvatar } from '@/components/shared/PersonAvatar';
 import { SaverTierBadge } from './SaverTierBadge';
 
 interface PodiumEntry {
@@ -14,108 +15,100 @@ interface Props {
   entries: PodiumEntry[]; // top 3
 }
 
-// Solid saturated panels — high contrast, premium feel
-const PODIUM_STYLE = [
-  // 1st place — gold
+const PODIUM_CONFIG = [
+  // Rank 1 — Warm Gold-Bronze (Savings Bank primary)
   {
-    bg: 'bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600',
-    text: 'text-amber-950',
-    label: 'text-amber-900',
-    ring: 'ring-amber-300',
+    rankLabel: 'อันดับ 1',
     medal: '🥇',
-    height: 'h-36 md:h-44',
-    photoClass: 'w-12 h-12 xs:w-16 xs:h-16 md:w-[72px] md:h-[72px]',
+    cardClass: 'border-bank-savings bg-bank-savings-soft/80 shadow-md sm:min-h-[220px]',
+    rankPillClass: 'bg-bank-savings text-bank-savings-foreground',
+    countClass: 'text-bank-savings-ink',
+    ringClass: 'ring-bank-savings/50',
+    orderClass: 'order-1 sm:order-2',
     showCrown: true,
   },
-  // 2nd place — silver
+  // Rank 2 — Deep Navy subtle (Virtue-inspired neutral silver)
   {
-    bg: 'bg-gradient-to-br from-slate-200 via-slate-300 to-slate-400',
-    text: 'text-slate-900',
-    label: 'text-slate-700',
-    ring: 'ring-slate-300',
+    rankLabel: 'อันดับ 2',
     medal: '🥈',
-    height: 'h-28 md:h-34',
-    photoClass: 'w-10 h-10 xs:w-12 xs:h-12 md:w-14 md:h-14',
+    cardClass: 'border-bank-virtue-border bg-card shadow-sm sm:min-h-[192px]',
+    rankPillClass: 'bg-bank-virtue-soft text-bank-virtue-ink border border-bank-virtue-border',
+    countClass: 'text-foreground',
+    ringClass: 'ring-bank-virtue-border',
+    orderClass: 'order-2 sm:order-1',
     showCrown: false,
   },
-  // 3rd place — bronze
+  // Rank 3 — Soft Forest/Warm neutral bronze
   {
-    bg: 'bg-gradient-to-br from-orange-400 via-orange-500 to-orange-700',
-    text: 'text-white',
-    label: 'text-orange-100',
-    ring: 'ring-orange-300',
+    rankLabel: 'อันดับ 3',
     medal: '🥉',
-    height: 'h-24 md:h-28',
-    photoClass: 'w-8 h-8 xs:w-10 xs:h-10 md:w-12 md:h-12',
+    cardClass: 'border-bank-savings-border bg-card shadow-sm sm:min-h-[176px]',
+    rankPillClass: 'bg-muted text-foreground border border-border',
+    countClass: 'text-foreground',
+    ringClass: 'ring-border',
+    orderClass: 'order-3 sm:order-3',
     showCrown: false,
   },
-];
-import { PersonAvatar } from '@/components/shared/PersonAvatar';
+] as const;
 
 export const SaverPodium = ({ entries }: Props) => {
   if (entries.length === 0) return null;
 
-  // Visual order: 2nd-1st-3rd (1st in middle, tallest)
-  const visualOrder = [
-    { entry: entries[1], rank: 1 },
-    { entry: entries[0], rank: 0 },
-    { entry: entries[2], rank: 2 },
-  ].filter((x) => x.entry);
+  const topThree = entries.slice(0, 3);
 
   return (
-    <div className="grid grid-cols-3 gap-2 md:gap-4 max-w-3xl mx-auto items-end pt-6 md:pt-8">
-      {visualOrder.map(({ entry, rank }) => {
-        const style = PODIUM_STYLE[rank];
-        const s = entry as PodiumEntry;
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4 max-w-3xl mx-auto sm:items-end pt-2">
+      {topThree.map((entry, rank) => {
+        const cfg = PODIUM_CONFIG[rank] ?? PODIUM_CONFIG[2];
         const isFirst = rank === 0;
 
         return (
           <div
-            key={s.student_id ?? rank}
+            key={entry.student_id ?? rank}
             className={cn(
-              'relative rounded-t-2xl border border-black/5 p-2 xs:p-3 md:p-5 text-center flex flex-col items-center justify-end shadow-xl',
-              style.bg,
-              style.height,
+              'rounded-2xl border-2 p-4 text-center flex flex-row sm:flex-col items-center sm:justify-end gap-3.5 sm:gap-2 transition-shadow',
+              cfg.cardClass,
+              cfg.orderClass,
             )}
           >
-            {/* Crown for #1 */}
-            {style.showCrown && (
-              <Crown className="absolute -top-6 xs:-top-7 left-1/2 -translate-x-1/2 w-8 h-8 xs:w-10 xs:h-10 text-amber-500 drop-shadow-md fill-amber-400" />
-            )}
-
-            {/* Medal floating */}
-            <div className="absolute -top-5 xs:-top-6 right-1.5 xs:right-3 text-2xl xs:text-3xl md:text-4xl drop-shadow-lg">
-              {style.medal}
-            </div>
-
-            {/* Avatar floating top */}
-            <div className="absolute -top-8 xs:-top-10 left-1/2 -translate-x-1/2">
+            {/* Avatar + rank indicator (no negative overflow on 360px) */}
+            <div className="flex flex-col items-center gap-1.5 shrink-0">
+              <div className="inline-flex items-center gap-1">
+                {cfg.showCrown && (
+                  <Crown className="w-4 h-4 text-bank-savings shrink-0" aria-hidden="true" />
+                )}
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold',
+                    cfg.rankPillClass,
+                  )}
+                >
+                  <span aria-hidden="true">{cfg.medal}</span>
+                  <span>{cfg.rankLabel}</span>
+                </span>
+              </div>
               <PersonAvatar
-                name={s.full_name ?? '?'}
-                photoUrl={s.photo_url}
-                className={cn(style.photoClass, 'ring-4 shadow-lg', style.ring)}
+                name={entry.full_name ?? '?'}
+                photoUrl={entry.photo_url}
+                size={isFirst ? 'lg' : 'md'}
+                className={cn('ring-2 shadow-xs', cfg.ringClass)}
               />
             </div>
 
-            {/* Content */}
-            <div className="mt-5 xs:mt-8 md:mt-10 space-y-0.5 xs:space-y-1 w-full">
-              <div className={cn('font-bold truncate text-[10px] xs:text-xs md:text-base', style.text)}>
-                {s.full_name ?? '—'}
-              </div>
-              <div className={cn('text-[9px] xs:text-xs font-medium', style.label)}>
-                {s.class_name ?? ''}
-              </div>
-              <div
-                className={cn(
-                  'font-extrabold tabular-nums tracking-tight text-xs xs:text-sm md:text-2xl',
-                  style.text,
-                )}
-              >
-                {Number(s.deposit_count ?? 0).toLocaleString('th-TH')}
-                <span className={cn('text-[9px] xs:text-xs font-medium ml-0.5 xs:ml-1', style.label)}>ครั้ง</span>
-              </div>
-              <div className="flex justify-center pt-0.5 xs:pt-1">
-                <SaverTierBadge depositCount={s.deposit_count} size="sm" className="hidden xs:inline-flex" />
+            {/* Name + Class + Count + Tier */}
+            <div className="min-w-0 flex-1 sm:w-full text-left sm:text-center space-y-1">
+              <p className="text-sm md:text-base font-extrabold text-foreground truncate">
+                {entry.full_name ?? '—'}
+              </p>
+              <p className="text-xs font-medium text-muted-foreground">
+                {entry.class_name ? `ชั้น ${entry.class_name}` : '—'}
+              </p>
+              <div className="flex flex-wrap items-center sm:justify-center gap-2 pt-0.5">
+                <div className={cn('text-lg md:text-2xl font-black tabular-nums leading-none', cfg.countClass)}>
+                  {Number(entry.deposit_count ?? 0).toLocaleString('th-TH')}
+                  <span className="text-xs font-semibold text-muted-foreground ml-1">ครั้ง</span>
+                </div>
+                <SaverTierBadge depositCount={entry.deposit_count} size="sm" />
               </div>
             </div>
           </div>

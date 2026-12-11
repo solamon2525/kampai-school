@@ -220,7 +220,12 @@ export const VirtueCertificateModal: React.FC<VirtueCertificateModalProps> = ({
                   <SelectContent className="max-h-60">
                     {students.map((s) => (
                       <SelectItem key={s.id} value={s.id}>
-                        {s.name} ({s.totalScore} คะแนน)
+                        <div className="flex items-center gap-2">
+                          <PersonAvatar name={s.name} photoUrl={s.photo_url} size="xs" />
+                          <span>
+                            {s.name} ({s.totalScore} คะแนน)
+                          </span>
+                        </div>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -277,9 +282,9 @@ export const VirtueCertificateModal: React.FC<VirtueCertificateModalProps> = ({
           </div>
 
           {/* Preview Banner */}
-          <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium">
+          <div className="flex flex-wrap items-center justify-between gap-2 py-2.5 px-3 rounded-lg bg-bank-virtue-soft border border-bank-virtue-border text-bank-virtue-ink text-xs font-medium">
             <span>
-              พร้อมพิมพ์ทั้งหมด <strong className="font-extrabold text-blue-950">{filteredStudents.length}</strong> ใบ (กระดาษ A4 แนวนอน 1 คน ต่อ 1 แผ่น)
+              พร้อมพิมพ์ทั้งหมด <strong className="font-extrabold">{filteredStudents.length}</strong> ใบ (กระดาษ A4 แนวนอน 1 คน ต่อ 1 แผ่น)
             </span>
             <Button
               onClick={handlePrint}
@@ -291,7 +296,7 @@ export const VirtueCertificateModal: React.FC<VirtueCertificateModalProps> = ({
           </div>
 
           {/* Visual Mini Preview Container */}
-          <div className="overflow-x-auto p-4 rounded-xl bg-slate-100 border border-border flex justify-center">
+          <div className="overflow-x-auto p-4 rounded-xl bg-muted/50 border border-border flex justify-center">
             {filteredStudents.length > 0 ? (
               <div className="transform scale-[0.6] origin-top -mb-32 shadow-2xl">
                 <CertificateCard
@@ -354,7 +359,7 @@ const CertificateCard: React.FC<CertificateCardProps> = ({
 
   return (
     <div
-      className="relative bg-white text-slate-900 border-[10px] border-amber-500 rounded-2xl shadow-xl flex flex-col justify-between overflow-hidden"
+      className="relative bg-card text-foreground border-[10px] border-amber-500 rounded-2xl shadow-xl flex flex-col justify-between overflow-hidden"
       style={{
         width: '277mm',
         height: '190mm',
@@ -385,8 +390,8 @@ const CertificateCard: React.FC<CertificateCardProps> = ({
       <div className="text-center relative z-10 space-y-1">
         {/* School Emblem / Logo */}
         <div className="flex justify-center mb-1">
-          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 p-0.5 shadow-md flex items-center justify-center">
-            <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-amber-700">
+          <div className="w-16 h-16 rounded-full bg-amber-500 p-0.5 shadow-md flex items-center justify-center">
+            <div className="w-full h-full rounded-full bg-card flex items-center justify-center text-amber-700">
               <svg viewBox="0 0 40 40" className="w-10 h-10" fill="currentColor">
                 <path d="M20 3L6 10v10c0 10 6 18 14 20 8-2 14-10 14-20V10L20 3zm0 5l10 5v8c0 7-4 13-10 15-6-2-10-8-10-15v-8l10-5zm-2 7h4v2h-4v-2zm0 4h4v6h-4v-6z" />
               </svg>
@@ -452,7 +457,7 @@ const CertificateCard: React.FC<CertificateCardProps> = ({
         </div>
 
         {/* Center: QR Verification Stamp */}
-        <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-white/90 border border-slate-200 shadow-sm">
+        <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-card border border-border shadow-sm">
           <QRCode value={verifyUrl} size={54} />
           <span className="text-[8px] text-slate-500 font-bold mt-1 tracking-tight">
             สแกนตรวจสอบความถูกต้อง

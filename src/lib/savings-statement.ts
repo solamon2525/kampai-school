@@ -128,3 +128,26 @@ export function buildSavingsCustodySummary<T extends TransactionWithPhoto>(
 /** Preserve numeric cells; neutralize spreadsheet formulas in untrusted text. */
 export const safeStatementCell = (value: string | number) =>
   typeof value === 'string' && /^[\s\uFEFF]*[=+@-]/u.test(value) ? `'${value}` : value;
+
+/**
+ * Format Baht amounts consistently across Savings Bank surfaces.
+ * Whole-baht by default (Migration 103 enforces integer baht); preserves 2 decimals
+ * only when a legacy fractional value is encountered so satang are never lost.
+ */
+export function formatBaht(
+  value: number | null | undefined,
+  options?: { empty?: string; suffix?: string },
+): string {
+  const suffix = options?.suffix ?? ' ฿';
+  if (value == null) return options?.empty ?? `0${suffix}`;
+  const num = Number(value);
+  if (!Number.isFinite(num)) return options?.empty ?? `0${suffix}`;
+  const isWhole = Math.abs(num - Math.round(num)) < 0.005;
+  const formatted = num.toLocaleString(
+    'th-TH',
+    isWhole
+      ? { maximumFractionDigits: 0 }
+      : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+  );
+  return `${formatted}${suffix}`;
+}

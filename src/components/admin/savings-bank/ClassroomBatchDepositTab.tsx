@@ -33,6 +33,7 @@ import {
   type SavingsStudentSummary,
 } from '@/services';
 import { getBangkokTodayIso } from '@/lib/thaiDate';
+import { formatBaht } from '@/lib/savings-statement';
 import {
   RecorderSelect,
   EMPTY_RECORDER,
@@ -54,6 +55,7 @@ interface StudentRowState {
   class_number: number | null;
   photo_url: string | null;
   current_balance: number;
+  deposit_count: number;
   amount: string; // empty string means not depositing today
   notes: string;
 }
@@ -62,10 +64,7 @@ interface Props {
   onSuccess: () => void;
 }
 
-const fmtBaht = (n: number | null | undefined) => {
-  if (n == null) return '0 ฿';
-  return `${Number(n).toLocaleString('th-TH', { maximumFractionDigits: 0 })} ฿`;
-};
+const fmtBaht = (n: number | null | undefined) => formatBaht(n);
 
 export const ClassroomBatchDepositTab = ({ onSuccess }: Props) => {
   const { toast } = useToast();
@@ -134,6 +133,7 @@ export const ClassroomBatchDepositTab = ({ onSuccess }: Props) => {
             class_number: s.class_number,
             photo_url: s.photo_url ?? null,
             current_balance: Number(sum?.current_balance ?? 0),
+            deposit_count: Number(sum?.deposit_count ?? 0),
             amount: draftedAmount,
             notes: '',
           };
@@ -347,6 +347,7 @@ export const ClassroomBatchDepositTab = ({ onSuccess }: Props) => {
           return {
             ...s,
             current_balance: s.current_balance + added,
+            deposit_count: s.deposit_count + (added > 0 ? 1 : 0),
             amount: '',
             notes: '',
           };
@@ -449,6 +450,7 @@ export const ClassroomBatchDepositTab = ({ onSuccess }: Props) => {
               value={recorder}
               onChange={setRecorder}
               label="ครูประจำชั้น / ผู้บันทึก"
+              lockForNonAdmin
               required
             />
           </div>
@@ -583,7 +585,7 @@ export const ClassroomBatchDepositTab = ({ onSuccess }: Props) => {
         <div className="flex items-center justify-center p-2">
           <Button
             size="lg"
-            className="w-full h-full font-bold shadow-md bg-amber-500 hover:bg-amber-600 text-slate-950"
+            className="w-full h-full font-bold shadow-sm bg-bank-savings hover:bg-bank-savings/90 text-bank-savings-foreground"
             disabled={isSubmitting || activeDeposits.length === 0}
             onClick={handleSubmitBatch}
           >
@@ -776,7 +778,7 @@ export const ClassroomBatchDepositTab = ({ onSuccess }: Props) => {
             </Button>
             <Button
               size="sm"
-              className="font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs shadow-sm"
+              className="font-bold bg-bank-savings hover:bg-bank-savings/90 text-bank-savings-foreground text-xs shadow-xs"
               disabled={isSubmitting}
               onClick={handleSubmitBatch}
             >

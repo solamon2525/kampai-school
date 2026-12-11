@@ -9,7 +9,7 @@ interface Props {
   showLabel?: boolean;
 }
 
-// Saturated solid gradients — distinct from theme green, high contrast WCAG AA+
+// Light-mode semantic & 3-bank high-contrast badges (WCAG AA, zero forbidden colors)
 const TIER_STYLE: Record<SaverTier, {
   bg: string;
   text: string;
@@ -17,39 +17,39 @@ const TIER_STYLE: Record<SaverTier, {
   label: string;
 }> = {
   Diamond: {
-    bg: 'bg-gradient-to-br from-sky-400 to-blue-700 shadow-blue-500/30',
-    text: 'text-white',
-    icon: <Gem className="w-3 h-3" />,
+    bg: 'bg-bank-virtue border border-bank-virtue',
+    text: 'text-bank-virtue-foreground',
+    icon: <Gem className="w-3 h-3 shrink-0" />,
     label: 'Diamond',
   },
   Platinum: {
-    bg: 'bg-gradient-to-br from-slate-200 via-slate-300 to-slate-500 shadow-slate-400/30',
-    text: 'text-slate-900',
-    icon: <Star className="w-3 h-3" />,
+    bg: 'bg-bank-virtue-soft border border-bank-virtue-border',
+    text: 'text-bank-virtue-ink',
+    icon: <Star className="w-3 h-3 shrink-0" />,
     label: 'Platinum',
   },
   Gold: {
-    bg: 'bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 shadow-amber-500/30',
-    text: 'text-amber-950',
-    icon: <Award className="w-3 h-3" />,
+    bg: 'bg-bank-savings border border-bank-savings',
+    text: 'text-bank-savings-foreground',
+    icon: <Award className="w-3 h-3 shrink-0" />,
     label: 'Gold',
   },
   Silver: {
-    bg: 'bg-gradient-to-br from-zinc-100 via-zinc-300 to-zinc-500 shadow-zinc-400/30',
-    text: 'text-slate-900',
-    icon: <Award className="w-3 h-3" />,
+    bg: 'bg-muted border border-border',
+    text: 'text-foreground',
+    icon: <Award className="w-3 h-3 shrink-0" />,
     label: 'Silver',
   },
   Bronze: {
-    bg: 'bg-gradient-to-br from-orange-400 via-orange-500 to-orange-800 shadow-orange-500/30',
-    text: 'text-white',
-    icon: <Award className="w-3 h-3" />,
+    bg: 'bg-bank-savings-soft border border-bank-savings-border',
+    text: 'text-bank-savings-ink',
+    icon: <Award className="w-3 h-3 shrink-0" />,
     label: 'Bronze',
   },
   Beginner: {
-    bg: 'bg-gradient-to-br from-emerald-300 to-emerald-600 shadow-emerald-500/30',
-    text: 'text-white',
-    icon: <Sparkles className="w-3 h-3" />,
+    bg: 'bg-bank-waste-soft border border-bank-waste-border',
+    text: 'text-bank-waste-ink',
+    icon: <Sparkles className="w-3 h-3 shrink-0" />,
     label: 'Beginner',
   },
 };
@@ -66,7 +66,7 @@ export const SaverTierBadge = ({
 
   const sizeClass =
     size === 'sm'
-      ? 'text-[10px] px-2 py-0.5 gap-1'
+      ? 'text-[11px] px-2 py-0.5 gap-1'
       : size === 'lg'
         ? 'text-sm px-3 py-1.5 gap-1.5'
         : 'text-xs px-2.5 py-1 gap-1.5';
@@ -74,7 +74,7 @@ export const SaverTierBadge = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full font-bold shadow-md tracking-wide',
+        'inline-flex items-center rounded-full font-bold tracking-wide shadow-2xs',
         style.bg,
         style.text,
         sizeClass,

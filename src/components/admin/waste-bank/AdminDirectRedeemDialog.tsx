@@ -247,12 +247,12 @@ export function AdminDirectRedeemDialog({
               </div>
               <div className="text-right shrink-0 space-y-1">
                 <div>
-                  <Badge variant="outline" className="border-emerald-600/30 text-emerald-700 bg-emerald-50 text-[11px] font-bold">
+                  <Badge variant="outline" className="border-bank-waste-border text-bank-waste-ink bg-bank-waste-soft text-[11px] font-bold tabular-nums">
                     ขยะพร้อมแลก {student.waste_points_available} แต้ม
                   </Badge>
                 </div>
                 <div>
-                  <Badge variant="outline" className="border-amber-600/30 text-amber-700 bg-amber-50 text-[11px] font-bold">
+                  <Badge variant="outline" className="border-bank-virtue-border text-bank-virtue-ink bg-bank-virtue-soft text-[11px] font-bold tabular-nums">
                     ความดีพร้อมแลก {student.virtue_points_available} (สะสม {student.virtue_points_earned})
                   </Badge>
                 </div>

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Download,
   LayoutGrid,
@@ -11,9 +11,11 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { downloadCSV } from '@/lib/export';
+import { formatBaht } from '@/lib/savings-statement';
 import {
   savingsCustodyService,
   savingsViewPreferenceService,
+  type SavingsSummaryPreference,
   type SavingsSummarySortBy,
   type SavingsSummaryViewMode,
   type SavingsStudentSummary,
@@ -38,9 +40,6 @@ import { StudentPassbookDialog } from './StudentPassbookDialog';
 
 const CLASSES = ['อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'];
 const CLASS_ORDER = Object.fromEntries(CLASSES.map((c, i) => [c, i]));
-
-const fmtBaht = (n: number) =>
-  n.toLocaleString('th-TH', { maximumFractionDigits: 0 }) + ' ฿';
 
 const SORT_LABELS: Record<SavingsSummarySortBy, string> = {
   balance: 'ยอดคงเหลือ (มาก→น้อย)',
@@ -87,20 +86,34 @@ export const StudentSummaryTab = ({ summaries }: Props) => {
   const [statementStudentId, setStatementStudentId] = useState<string | null>(null);
   const [passbookStudentId, setPassbookStudentId] = useState<string | null>(null);
   const { toast } = useToast();
-  const [viewMode, setViewMode] = useState<SavingsSummaryViewMode>('table');
-  const [sortBy, setSortBy] = useState<SavingsSummarySortBy>('balance');
+  const queryClient = useQueryClient();
+  const [viewModeOverride, setViewModeOverride] = useState<SavingsSummaryViewMode | null>(null);
+  const [sortByOverride, setSortByOverride] = useState<SavingsSummarySortBy | null>(null);
   const [classFilter, setClassFilter] = useState('all');
   const [search, setSearch] = useState('');
-  const [prefLoading, setPrefLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    savingsViewPreferenceService.load().then((pref) => {
-      setViewMode(pref.viewMode);
-      setSortBy(pref.sortBy);
-      setPrefLoading(false);
-    });
-  }, []);
+  const prefQuery = useQuery<SavingsSummaryPreference>({
+    queryKey: ['savings-bank', 'view-preference'],
+    queryFn: () => savingsViewPreferenceService.load(),
+    staleTime: 60_000,
+  });
+
+  const viewMode = viewModeOverride ?? prefQuery.data?.viewMode ?? 'table';
+  const sortBy = sortByOverride ?? prefQuery.data?.sortBy ?? 'balance';
+
+  const savePrefMutation = useMutation({
+    mutationFn: (pref: SavingsSummaryPreference) => savingsViewPreferenceService.save(pref),
+    onSuccess: async (_, pref) => {
+      await queryClient.invalidateQueries({ queryKey: ['savings-bank', 'view-preference'] });
+      toast({
+        title: 'บันทึกค่าเริ่มต้นแล้ว',
+        description: `วิว: ${pref.viewMode === 'table' ? 'ตาราง' : pref.viewMode === 'grid' ? 'การ์ด' : 'รายห้อง'} · เรียง: ${SORT_LABELS[pref.sortBy]}`,
+      });
+    },
+    onError: () => {
+      toast({ title: 'บันทึกค่าเริ่มต้นไม่สำเร็จ', variant: 'destructive' });
+    },
+  });
 
   const schoolCustodyQuery = useQuery({
     queryKey: ['savings-bank', 'school-custody'],
@@ -154,11 +167,8 @@ export const StudentSummaryTab = ({ summaries }: Props) => {
     });
   }, [sorted, sortBy]);
 
-  const handleLock = async () => {
-    setSaving(true);
-    await savingsViewPreferenceService.save({ viewMode, sortBy });
-    setSaving(false);
-    toast({ title: 'บันทึกค่าเริ่มต้นแล้ว', description: `วิว: ${viewMode === 'table' ? 'ตาราง' : viewMode === 'grid' ? 'การ์ด' : 'รายห้อง'} · เรียง: ${SORT_LABELS[sortBy]}` });
+  const handleLock = () => {
+    savePrefMutation.mutate({ viewMode, sortBy });
   };
 
   const handleExportCSV = () => {
@@ -239,22 +249,24 @@ tr:nth-child(even){background:#f8fafc}
 </body></html>`);
     w.document.close();
     w.focus();
-    setTimeout(() => { w.print(); }, 500);
+    setTimeout(() => {
+      w.print();
+    }, 500);
   };
 
-  if (prefLoading) {
-    return <p className="text-center py-12 text-muted-foreground text-sm">กำลังโหลด…</p>;
+  if (prefQuery.isPending) {
+    return <p className="text-center py-12 text-muted-foreground text-sm">กำลังโหลด...</p>;
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200">
+    <div className="bg-card rounded-2xl shadow-xs border border-border">
       {/* Header */}
-      <div className="px-5 md:px-6 py-4 border-b border-slate-200">
+      <div className="px-4 sm:px-6 py-4 border-b border-border">
         <div className="flex flex-wrap items-center gap-3 justify-between">
-          <h3 className="text-base font-extrabold text-slate-900">ยอดเงินคงเหลือรายคน</h3>
+          <h3 className="text-base font-extrabold text-foreground">ยอดเงินคงเหลือรายคน</h3>
           <div className="flex items-center gap-2 flex-wrap">
             {/* View mode toggle */}
-            <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden">
+            <div className="inline-flex rounded-lg border border-border overflow-hidden bg-muted/40">
               {(
                 [
                   { mode: 'table' as const, icon: <LayoutList className="w-3.5 h-3.5" />, label: 'ตาราง' },
@@ -264,12 +276,13 @@ tr:nth-child(even){background:#f8fafc}
               ).map(({ mode, icon, label }) => (
                 <button
                   key={mode}
-                  onClick={() => setViewMode(mode)}
+                  type="button"
+                  onClick={() => setViewModeOverride(mode)}
                   className={cn(
-                    'flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                    'flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold transition-colors min-h-8',
                     viewMode === mode
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-white text-slate-600 hover:bg-slate-50',
+                      ? 'bg-bank-savings text-bank-savings-foreground'
+                      : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
                   )}
                 >
                   {icon}
@@ -279,8 +292,11 @@ tr:nth-child(even){background:#f8fafc}
             </div>
 
             {/* Sort */}
-            <Select value={sortBy} onValueChange={(v) => setSortBy(v as SavingsSummarySortBy)}>
-              <SelectTrigger className="h-8 text-xs border-slate-200 min-w-[170px]">
+            <Select
+              value={sortBy}
+              onValueChange={(v) => setSortByOverride(v as SavingsSummarySortBy)}
+            >
+              <SelectTrigger className="h-8 text-xs border-border min-w-[165px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -297,8 +313,8 @@ tr:nth-child(even){background:#f8fafc}
               variant="outline"
               size="sm"
               onClick={handleLock}
-              disabled={saving}
-              className="border-slate-300 text-slate-700 font-bold gap-1 h-8 text-xs"
+              disabled={savePrefMutation.isPending}
+              className="border-border text-foreground font-bold gap-1 h-8 text-xs"
               title="ล็อกวิวและการเรียงนี้เป็นค่าเริ่มต้น"
             >
               <Pin className="w-3.5 h-3.5" />
@@ -309,7 +325,7 @@ tr:nth-child(even){background:#f8fafc}
               variant="outline"
               size="sm"
               onClick={handlePrint}
-              className="border-slate-300 text-slate-700 font-bold gap-1 h-8 text-xs"
+              className="border-border text-foreground font-bold gap-1 h-8 text-xs"
             >
               <Printer className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">พิมพ์</span>
@@ -318,7 +334,7 @@ tr:nth-child(even){background:#f8fafc}
               variant="outline"
               size="sm"
               onClick={handleExportCSV}
-              className="border-slate-300 text-slate-700 font-bold gap-1 h-8 text-xs"
+              className="border-border text-foreground font-bold gap-1 h-8 text-xs"
             >
               <Download className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">CSV</span>
@@ -329,10 +345,12 @@ tr:nth-child(even){background:#f8fafc}
         {/* Filters */}
         <div className="flex flex-wrap items-end gap-3 mt-4">
           {viewMode !== 'by-class' && (
-            <div className="space-y-1 min-w-36">
-              <Label className="text-xs font-bold uppercase tracking-wider text-slate-700">ชั้น</Label>
+            <div className="space-y-1 min-w-32">
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                ชั้น
+              </Label>
               <Select value={classFilter} onValueChange={setClassFilter}>
-                <SelectTrigger className="border-slate-300 h-8 text-xs">
+                <SelectTrigger className="border-border h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -347,15 +365,17 @@ tr:nth-child(even){background:#f8fafc}
             </div>
           )}
           <div className="space-y-1 flex-1 min-w-40">
-            <Label className="text-xs font-bold uppercase tracking-wider text-slate-700">ค้นหาชื่อ</Label>
+            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              ค้นหาชื่อ
+            </Label>
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="พิมพ์ชื่อ..."
-              className="border-slate-300 h-8 text-xs"
+              placeholder="พิมพ์ชื่อนักเรียน..."
+              className="border-border h-9 text-xs"
             />
           </div>
-          <p className="text-xs text-slate-500 pb-1">
+          <p className="text-xs text-muted-foreground pb-2 tabular-nums">
             {sorted.length.toLocaleString('th-TH')} คน
           </p>
         </div>
@@ -364,81 +384,151 @@ tr:nth-child(even){background:#f8fafc}
       {/* Content */}
       <div className="p-4 md:p-5">
         {sorted.length === 0 && (
-          <p className="text-center py-12 text-slate-500 font-medium text-sm">ไม่มีข้อมูล</p>
+          <p className="text-center py-12 text-muted-foreground font-medium text-sm">ไม่มีข้อมูล</p>
         )}
 
-        {/* ── Table view ── */}
+        {/* ── Table view (mobile cards + desktop table) ── */}
         {viewMode === 'table' && sorted.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-100">
-                <tr>
-                  <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-slate-600">#</th>
-                  <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-slate-600">นักเรียน</th>
-                  <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-slate-600">อยู่กับครู</th>
-                  <th className="p-3 text-center text-xs font-bold uppercase tracking-wider text-slate-600">ชั้น</th>
-                  <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-slate-600">ครั้งฝาก</th>
-                  <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-slate-600">ยอดฝาก</th>
-                  <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-slate-600">ยอดถอน</th>
-                  <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-slate-600">คงเหลือ</th>
-                  <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-slate-600">ธุรกรรม</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sorted.map((s, idx) => (
-                  <tr
+          <>
+            <div className="space-y-2.5 md:hidden">
+              {sorted.map((s) => {
+                const balance = Number(s.current_balance ?? 0);
+                return (
+                  <article
                     key={s.student_id ?? s.full_name}
-                    className={cn('border-t border-slate-100', idx % 2 === 1 && 'bg-slate-50/40')}
+                    className="rounded-xl border border-border bg-card p-3.5 space-y-2.5"
                   >
-                    <td className="p-3 text-xs text-slate-400 tabular-nums">{idx + 1}</td>
-                    <td className="p-3">
-                      <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <PersonAvatar name={s.full_name ?? '?'} photoUrl={s.photo_url} size="sm" />
-                        <span className="font-bold text-slate-900">{s.full_name}</span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-foreground truncate">{s.full_name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            ชั้น {s.class_name ?? '—'} · ฝาก {Number(s.deposit_count ?? 0)} ครั้ง · ถอน{' '}
+                            {Number(s.withdraw_count ?? 0)} ครั้ง
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5 mt-2">
-                        <Button variant="outline" size="sm" disabled={!s.student_id} onClick={() => setStatementStudentId(s.student_id)} aria-label={`ดูรายละเอียด ${s.full_name ?? 'นักเรียน'}`}>
-                          ดู Statement
-                        </Button>
-                        <Button variant="outline" size="sm" className="border-amber-300 text-amber-800 hover:bg-amber-50" disabled={!s.student_id} onClick={() => setPassbookStudentId(s.student_id)} aria-label={`พิมพ์สมุดคู่ฝาก ${s.full_name ?? 'นักเรียน'}`}>
-                          <BookOpen className="w-3.5 h-3.5 mr-1 text-amber-600" />
-                          สมุดคู่ฝาก A4
-                        </Button>
-                      </div>
-                    </td>
-                    <td className="p-3 max-w-[260px]">
-                      <SavingsCustodianChips custodyRows={custodyByStudent.get(s.student_id ?? '') ?? []} />
-                    </td>
-                    <td className="p-3 text-center">
-                      <Badge variant="outline" className="text-xs font-semibold">
-                        {s.class_name ?? '—'}
-                      </Badge>
-                    </td>
-                    <td className="p-3 text-right tabular-nums font-semibold text-emerald-700">
-                      {Number(s.deposit_count ?? 0).toLocaleString('th-TH')}
-                    </td>
-                    <td className="p-3 text-right tabular-nums font-bold text-amber-700">
-                      {fmtBaht(Number(s.total_deposits ?? 0))}
-                    </td>
-                    <td className="p-3 text-right tabular-nums font-bold text-rose-700">
-                      {fmtBaht(Number(s.total_withdrawals ?? 0))}
-                    </td>
-                    <td className="p-3 text-right tabular-nums font-extrabold text-slate-900">
-                      {fmtBaht(Number(s.current_balance ?? 0))}
-                    </td>
-                    <td className="p-3 text-right tabular-nums text-slate-500">
-                      {s.total_transactions ?? 0}
-                    </td>
+                      <p className="text-base font-extrabold text-bank-savings-ink tabular-nums shrink-0">
+                        {formatBaht(balance)}
+                      </p>
+                    </div>
+                    <div className="pt-2 border-t border-border/60">
+                      <SavingsCustodianChips
+                        custodyRows={custodyByStudent.get(s.student_id ?? '') ?? []}
+                        maxVisible={3}
+                      />
+                    </div>
+                    <div className="flex items-center gap-2 pt-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1 h-8 text-xs"
+                        disabled={!s.student_id}
+                        onClick={() => setStatementStudentId(s.student_id)}
+                      >
+                        ดู Statement
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1 h-8 text-xs border-bank-savings-border text-bank-savings-ink hover:bg-bank-savings-soft"
+                        disabled={!s.student_id}
+                        onClick={() => setPassbookStudentId(s.student_id)}
+                      >
+                        <BookOpen className="w-3.5 h-3.5 mr-1 text-bank-savings" />
+                        สมุดคู่ฝาก A4
+                      </Button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto rounded-xl border border-border">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/60">
+                  <tr>
+                    <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-muted-foreground">#</th>
+                    <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-muted-foreground">นักเรียน</th>
+                    <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-muted-foreground">อยู่กับครู</th>
+                    <th className="p-3 text-center text-xs font-bold uppercase tracking-wider text-muted-foreground">ชั้น</th>
+                    <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">ครั้งฝาก</th>
+                    <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">ยอดฝาก</th>
+                    <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">ยอดถอน</th>
+                    <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">คงเหลือ</th>
+                    <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">ธุรกรรม</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {sorted.map((s, idx) => (
+                    <tr
+                      key={s.student_id ?? s.full_name}
+                      className={cn('border-t border-border/70', idx % 2 === 1 && 'bg-muted/25')}
+                    >
+                      <td className="p-3 text-xs text-muted-foreground tabular-nums">{idx + 1}</td>
+                      <td className="p-3">
+                        <div className="flex items-center gap-2">
+                          <PersonAvatar name={s.full_name ?? '?'} photoUrl={s.photo_url} size="sm" />
+                          <span className="font-bold text-foreground">{s.full_name}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={!s.student_id}
+                            onClick={() => setStatementStudentId(s.student_id)}
+                            aria-label={`ดูรายละเอียด ${s.full_name ?? 'นักเรียน'}`}
+                          >
+                            ดู Statement
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="border-bank-savings-border text-bank-savings-ink hover:bg-bank-savings-soft"
+                            disabled={!s.student_id}
+                            onClick={() => setPassbookStudentId(s.student_id)}
+                            aria-label={`พิมพ์สมุดคู่ฝาก ${s.full_name ?? 'นักเรียน'}`}
+                          >
+                            <BookOpen className="w-3.5 h-3.5 mr-1 text-bank-savings" />
+                            สมุดคู่ฝาก A4
+                          </Button>
+                        </div>
+                      </td>
+                      <td className="p-3 max-w-[260px]">
+                        <SavingsCustodianChips custodyRows={custodyByStudent.get(s.student_id ?? '') ?? []} />
+                      </td>
+                      <td className="p-3 text-center">
+                        <Badge variant="outline" className="text-xs font-semibold">
+                          {s.class_name ?? '—'}
+                        </Badge>
+                      </td>
+                      <td className="p-3 text-right tabular-nums font-semibold text-primary">
+                        {Number(s.deposit_count ?? 0).toLocaleString('th-TH')}
+                      </td>
+                      <td className="p-3 text-right tabular-nums font-bold text-bank-savings-ink">
+                        {formatBaht(Number(s.total_deposits ?? 0))}
+                      </td>
+                      <td className="p-3 text-right tabular-nums font-bold text-destructive">
+                        {formatBaht(Number(s.total_withdrawals ?? 0))}
+                      </td>
+                      <td className="p-3 text-right tabular-nums font-extrabold text-foreground">
+                        {formatBaht(Number(s.current_balance ?? 0))}
+                      </td>
+                      <td className="p-3 text-right tabular-nums text-muted-foreground">
+                        {s.total_transactions ?? 0}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         {/* ── Grid / Card view ── */}
         {viewMode === 'grid' && sorted.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {sorted.map((s) => {
               const balance = Number(s.current_balance ?? 0);
               const hasSavings = balance > 0;
@@ -446,20 +536,22 @@ tr:nth-child(even){background:#f8fafc}
                 <div
                   key={s.student_id ?? s.full_name}
                   className={cn(
-                    'rounded-xl border p-3 flex flex-col items-center gap-2 text-center transition-shadow hover:shadow-md',
+                    'rounded-xl border p-3 flex flex-col items-center gap-2 text-center transition-shadow hover:shadow-sm',
                     hasSavings
-                      ? 'bg-emerald-50/60 border-emerald-200'
-                      : 'bg-slate-50 border-slate-200',
+                      ? 'bg-bank-savings-soft/45 border-bank-savings-border'
+                      : 'bg-muted/25 border-border',
                   )}
                 >
                   <PersonAvatar name={s.full_name ?? '?'} photoUrl={s.photo_url} size="md" />
                   <div className="w-full">
-                    <p className="text-xs font-bold text-slate-900 truncate">{s.full_name}</p>
+                    <p className="text-xs font-bold text-foreground truncate">{s.full_name}</p>
                     <Badge
                       variant="outline"
                       className={cn(
                         'text-[10px] font-semibold mt-1',
-                        hasSavings ? 'border-emerald-300 text-emerald-700' : 'border-slate-300 text-slate-500',
+                        hasSavings
+                          ? 'border-bank-savings-border text-bank-savings-ink'
+                          : 'border-border text-muted-foreground',
                       )}
                     >
                       {s.class_name ?? '—'}
@@ -468,12 +560,12 @@ tr:nth-child(even){background:#f8fafc}
                   <p
                     className={cn(
                       'text-base font-extrabold tabular-nums leading-none',
-                      hasSavings ? 'text-emerald-700' : 'text-slate-400',
+                      hasSavings ? 'text-bank-savings-ink' : 'text-muted-foreground',
                     )}
                   >
-                    {fmtBaht(balance)}
+                    {formatBaht(balance)}
                   </p>
-                  <div className="w-full flex justify-between text-[10px] text-slate-500 font-medium">
+                  <div className="w-full flex justify-between text-[11px] text-muted-foreground font-medium">
                     <span>ฝาก {Number(s.deposit_count ?? 0)} ครั้ง</span>
                     <span>ถอน {Number(s.withdraw_count ?? 0)} ครั้ง</span>
                   </div>
@@ -485,10 +577,24 @@ tr:nth-child(even){background:#f8fafc}
                     />
                   </div>
                   <div className="w-full flex items-center gap-1 mt-1">
-                    <Button variant="outline" size="sm" className="flex-1 text-[11px] h-7 px-1" disabled={!s.student_id} onClick={() => setStatementStudentId(s.student_id)} aria-label={`ดูรายงาน Statement ${s.full_name ?? 'นักเรียน'}`}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 text-[11px] h-7 px-1"
+                      disabled={!s.student_id}
+                      onClick={() => setStatementStudentId(s.student_id)}
+                      aria-label={`ดูรายงาน Statement ${s.full_name ?? 'นักเรียน'}`}
+                    >
                       Statement
                     </Button>
-                    <Button variant="outline" size="sm" className="flex-1 text-[11px] h-7 px-1 border-amber-300 text-amber-800 hover:bg-amber-50" disabled={!s.student_id} onClick={() => setPassbookStudentId(s.student_id)} aria-label={`พิมพ์สมุดคู่ฝาก ${s.full_name ?? 'นักเรียน'}`}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 text-[11px] h-7 px-1 border-bank-savings-border text-bank-savings-ink hover:bg-bank-savings-soft"
+                      disabled={!s.student_id}
+                      onClick={() => setPassbookStudentId(s.student_id)}
+                      aria-label={`พิมพ์สมุดคู่ฝาก ${s.full_name ?? 'นักเรียน'}`}
+                    >
                       สมุดคู่ฝาก
                     </Button>
                   </div>
@@ -505,82 +611,122 @@ tr:nth-child(even){background:#f8fafc}
               const classBalance = students.reduce((sum, s) => sum + Number(s.current_balance ?? 0), 0);
               const classDeposits = students.reduce((sum, s) => sum + Number(s.total_deposits ?? 0), 0);
               return (
-                <div key={className} className="rounded-xl border border-slate-200 overflow-hidden">
-                  {/* Section header */}
-                  <div className="px-4 py-3 bg-slate-900 flex flex-wrap items-center gap-3 justify-between">
+                <div key={className} className="rounded-xl border border-border overflow-hidden">
+                  {/* Section header — Light-only semantic tokens */}
+                  <div className="px-4 py-3 bg-bank-savings-soft border-b border-bank-savings-border flex flex-wrap items-center gap-3 justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-extrabold text-white">{className}</span>
-                      <Badge className="bg-white/20 text-white text-xs border-0">
+                      <span className="text-sm font-extrabold text-bank-savings-ink">{className}</span>
+                      <Badge
+                        variant="outline"
+                        className="bg-card text-foreground border-bank-savings-border text-xs font-semibold"
+                      >
                         {students.length} คน
                       </Badge>
                     </div>
-                    <div className="flex items-center gap-4 text-xs text-white/80 font-medium">
-                      <span>ฝากรวม {fmtBaht(classDeposits)}</span>
-                      <span className="text-amber-300 font-bold">คงเหลือ {fmtBaht(classBalance)}</span>
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground font-semibold tabular-nums">
+                      <span>ฝากรวม {formatBaht(classDeposits)}</span>
+                      <span className="text-bank-savings-ink font-extrabold">
+                        คงเหลือ {formatBaht(classBalance)}
+                      </span>
                     </div>
                   </div>
+
                   {/* Students table */}
-                  <table className="w-full text-sm">
-                    <thead className="bg-slate-50">
-                      <tr>
-                        <th className="p-2.5 text-left text-xs font-bold text-slate-500 pl-4">นักเรียน</th>
-                        <th className="p-2.5 text-right text-xs font-bold text-slate-500">ครั้งฝาก</th>
-                        <th className="p-2.5 text-right text-xs font-bold text-slate-500">ยอดฝาก</th>
-                        <th className="p-2.5 text-right text-xs font-bold text-slate-500">ยอดถอน</th>
-                        <th className="p-2.5 text-right text-xs font-bold text-slate-500 pr-4">คงเหลือ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {students.map((s, idx) => (
-                        <tr
-                          key={s.student_id ?? s.full_name}
-                          className={cn('border-t border-slate-100', idx % 2 === 1 && 'bg-slate-50/40')}
-                        >
-                          <td className="p-2.5 pl-4">
-                            <div className="flex items-center gap-2">
-                              <PersonAvatar name={s.full_name ?? '?'} photoUrl={s.photo_url} size="xs" />
-                              <span className="font-semibold text-slate-900 text-xs">{s.full_name}</span>
-                            </div>
-                            <div className="mt-1.5">
-                              <SavingsCustodianChips
-                                custodyRows={custodyByStudent.get(s.student_id ?? '') ?? []}
-                                maxVisible={2}
-                              />
-                            </div>
-                            <div className="flex items-center gap-1.5 mt-2">
-                              <Button variant="outline" size="sm" disabled={!s.student_id} onClick={() => setStatementStudentId(s.student_id)} aria-label={`ดูรายละเอียด ${s.full_name ?? 'นักเรียน'}`}>
-                                ดู Statement
-                              </Button>
-                              <Button variant="outline" size="sm" className="border-amber-300 text-amber-800 hover:bg-amber-50" disabled={!s.student_id} onClick={() => setPassbookStudentId(s.student_id)} aria-label={`พิมพ์สมุดคู่ฝาก ${s.full_name ?? 'นักเรียน'}`}>
-                                <BookOpen className="w-3.5 h-3.5 mr-1 text-amber-600" />
-                                สมุดคู่ฝาก A4
-                              </Button>
-                            </div>
-                          </td>
-                          <td className="p-2.5 text-right text-xs tabular-nums text-emerald-700 font-semibold">
-                            {Number(s.deposit_count ?? 0).toLocaleString('th-TH')}
-                          </td>
-                          <td className="p-2.5 text-right text-xs tabular-nums font-bold text-amber-700">
-                            {fmtBaht(Number(s.total_deposits ?? 0))}
-                          </td>
-                          <td className="p-2.5 text-right text-xs tabular-nums font-bold text-rose-700">
-                            {fmtBaht(Number(s.total_withdrawals ?? 0))}
-                          </td>
-                          <td className="p-2.5 text-right text-xs tabular-nums font-extrabold text-slate-900 pr-4">
-                            {fmtBaht(Number(s.current_balance ?? 0))}
-                          </td>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-muted/40">
+                        <tr>
+                          <th className="p-2.5 text-left text-xs font-bold text-muted-foreground pl-4">นักเรียน</th>
+                          <th className="p-2.5 text-right text-xs font-bold text-muted-foreground">ครั้งฝาก</th>
+                          <th className="p-2.5 text-right text-xs font-bold text-muted-foreground">ยอดฝาก</th>
+                          <th className="p-2.5 text-right text-xs font-bold text-muted-foreground">ยอดถอน</th>
+                          <th className="p-2.5 text-right text-xs font-bold text-muted-foreground pr-4">คงเหลือ</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {students.map((s, idx) => (
+                          <tr
+                            key={s.student_id ?? s.full_name}
+                            className={cn('border-t border-border/70', idx % 2 === 1 && 'bg-muted/25')}
+                          >
+                            <td className="p-2.5 pl-4">
+                              <div className="flex items-center gap-2">
+                                <PersonAvatar name={s.full_name ?? '?'} photoUrl={s.photo_url} size="xs" />
+                                <span className="font-semibold text-foreground text-xs">{s.full_name}</span>
+                              </div>
+                              <div className="mt-1.5">
+                                <SavingsCustodianChips
+                                  custodyRows={custodyByStudent.get(s.student_id ?? '') ?? []}
+                                  maxVisible={2}
+                                />
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={!s.student_id}
+                                  onClick={() => setStatementStudentId(s.student_id)}
+                                  aria-label={`ดูรายละเอียด ${s.full_name ?? 'นักเรียน'}`}
+                                >
+                                  ดู Statement
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="border-bank-savings-border text-bank-savings-ink hover:bg-bank-savings-soft"
+                                  disabled={!s.student_id}
+                                  onClick={() => setPassbookStudentId(s.student_id)}
+                                  aria-label={`พิมพ์สมุดคู่ฝาก ${s.full_name ?? 'นักเรียน'}`}
+                                >
+                                  <BookOpen className="w-3.5 h-3.5 mr-1 text-bank-savings" />
+                                  สมุดคู่ฝาก A4
+                                </Button>
+                              </div>
+                            </td>
+                            <td className="p-2.5 text-right text-xs tabular-nums text-primary font-semibold">
+                              {Number(s.deposit_count ?? 0).toLocaleString('th-TH')}
+                            </td>
+                            <td className="p-2.5 text-right text-xs tabular-nums font-bold text-bank-savings-ink">
+                              {formatBaht(Number(s.total_deposits ?? 0))}
+                            </td>
+                            <td className="p-2.5 text-right text-xs tabular-nums font-bold text-destructive">
+                              {formatBaht(Number(s.total_withdrawals ?? 0))}
+                            </td>
+                            <td className="p-2.5 text-right text-xs tabular-nums font-extrabold text-foreground pr-4">
+                              {formatBaht(Number(s.current_balance ?? 0))}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               );
             })}
           </div>
         )}
       </div>
-      {statementStudentId && <StudentStatementDialog key={statementStudentId} studentId={statementStudentId} open onOpenChange={open => { if (!open) setStatementStudentId(null); }} />}
-      {passbookStudentId && <StudentPassbookDialog key={passbookStudentId} studentId={passbookStudentId} open onOpenChange={open => { if (!open) setPassbookStudentId(null); }} />}
+
+      {statementStudentId && (
+        <StudentStatementDialog
+          key={statementStudentId}
+          studentId={statementStudentId}
+          open
+          onOpenChange={(open) => {
+            if (!open) setStatementStudentId(null);
+          }}
+        />
+      )}
+      {passbookStudentId && (
+        <StudentPassbookDialog
+          key={passbookStudentId}
+          studentId={passbookStudentId}
+          open
+          onOpenChange={(open) => {
+            if (!open) setPassbookStudentId(null);
+          }}
+        />
+      )}
     </div>
   );
 };

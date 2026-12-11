@@ -1,18 +1,18 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Wallet,
   Search,
   ArrowDownToLine,
   ArrowUpFromLine,
   PiggyBank,
-  History,
   Users,
   Sparkles,
   Trophy,
   Award,
   Activity,
   ChevronRight,
+  Lock,
 } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import Footer from '@/components/Footer';
@@ -22,6 +22,8 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { formatThaiDateMedium } from '@/lib/thaiDate';
+import { PersonAvatar } from '@/components/shared/PersonAvatar';
+import { BankKpiStrip, type BankKpiItem } from '@/components/bank';
 import {
   savingsLookupService,
   savingsSummaryService,
@@ -39,7 +41,6 @@ import { SaverPodium } from '@/components/savings/SaverPodium';
 import { SavingsGoalCard } from '@/components/savings/SavingsGoalCard';
 import { SavingsGoalDialog } from '@/components/savings/SavingsGoalDialog';
 import { DigitalPassbook } from '@/components/savings/DigitalPassbook';
-import { KidStudentPicker } from '@/components/savings/KidStudentPicker';
 
 const CLASSES = ['อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'];
 
@@ -59,28 +60,20 @@ const HOW_IT_WORKS = [
   {
     step: '03',
     title: 'ถอนเงินเมื่อจำเป็น',
-    desc: 'ขอถอนผ่านครู เพื่อความปลอดภัยและฝึกวินัยการวางแผนใช้จ่าย',
+    desc: 'ขอถอนผ่านครูผู้รับฝาก เพื่อความปลอดภัยและฝึกวินัยการวางแผนใช้จ่าย',
     icon: ArrowUpFromLine,
   },
 ];
 
-const fmtBaht = (n: number | null | undefined) => {
-  if (n == null) return '0.00 ฿';
-  return `${Number(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ฿`;
-};
-
 const fmtCount = (n: number | null | undefined) =>
   Number(n ?? 0).toLocaleString('th-TH');
-import { PersonAvatar } from '@/components/shared/PersonAvatar';
-
 
 export default function SavingsBank() {
   const { toast } = useToast();
 
-  // Lookup state
+  // Private lookup state (typed student_code only — Decision 1)
   const [code, setCode] = useState('');
   const [verifiedCode, setVerifiedCode] = useState('');
-  const [lookupTab, setLookupTab] = useState<'picker' | 'code'>('picker');
   const [searching, setSearching] = useState(false);
   const [student, setStudent] = useState<StudentSavingsLookup | null>(null);
   const [studentDepositCount, setStudentDepositCount] = useState<number | null>(null);
@@ -96,22 +89,42 @@ export default function SavingsBank() {
     setGoals(data ?? []);
   };
 
-  const handleGoalStatusChange = async (goalId: string, status: 'in_progress' | 'achieved' | 'cancelled') => {
-    const activeCode = verifiedCode || code.trim() || undefined;
-    const { error } = await savingsGoalsService.updateStatus(goalId, status, activeCode);
-    if (error) {
+  const updateGoalStatusMutation = useMutation({
+    mutationFn: async ({
+      goalId,
+      status,
+      activeCode,
+    }: {
+      goalId: string;
+      status: 'in_progress' | 'achieved' | 'cancelled';
+      activeCode?: string;
+    }) => {
+      const { error } = await savingsGoalsService.updateStatus(goalId, status, activeCode);
+      if (error) throw error;
+      return activeCode;
+    },
+    onSuccess: (activeCode) => {
+      toast({ title: 'อัปเดตเป้าหมายสำเร็จ!' });
+      void reloadGoals(activeCode);
+    },
+    onError: (error) => {
       toast({
         title: 'อัปเดตเป้าหมายไม่สำเร็จ',
         description: savingsErrorMessage(error),
         variant: 'destructive',
       });
-      return;
-    }
-    toast({ title: 'อัปเดตเป้าหมายสำเร็จ! 🏆' });
-    reloadGoals(activeCode);
+    },
+  });
+
+  const handleGoalStatusChange = (
+    goalId: string,
+    status: 'in_progress' | 'achieved' | 'cancelled',
+  ) => {
+    const activeCode = verifiedCode || code.trim() || undefined;
+    updateGoalStatusMutation.mutate({ goalId, status, activeCode });
   };
 
-  // Public data
+  // Public data (deposit counts & activity types only — never baht amounts)
   const [classFilter, setClassFilter] = useState<string>('all');
 
   const publicQuery = useQuery({
@@ -127,11 +140,15 @@ export default function SavingsBank() {
     },
     staleTime: 30_000,
   });
+
   const summaries = useMemo(
     () => publicQuery.data?.summaries ?? [],
     [publicQuery.data?.summaries],
   );
-  const recent = publicQuery.data?.recent ?? [];
+  const recent = useMemo(
+    () => publicQuery.data?.recent ?? [],
+    [publicQuery.data?.recent],
+  );
   const isLoading = publicQuery.isPending;
 
   const executeLookup = async (c: string) => {
@@ -151,13 +168,21 @@ export default function SavingsBank() {
       savingsLookupService.getStudentCustody(trimmed),
     ]);
     if (lookupRes.error) {
-      toast({ title: 'ค้นหาไม่สำเร็จ', description: savingsErrorMessage(lookupRes.error), variant: 'destructive' });
+      toast({
+        title: 'ค้นหาไม่สำเร็จ',
+        description: savingsErrorMessage(lookupRes.error),
+        variant: 'destructive',
+      });
       setSearching(false);
       return;
     }
     const row = (lookupRes.data as StudentSavingsLookup[] | null)?.[0];
     if (!row) {
-      toast({ title: 'ไม่พบนักเรียน', description: 'กรุณาตรวจสอบรหัสนักเรียน', variant: 'destructive' });
+      toast({
+        title: 'ไม่พบนักเรียน',
+        description: 'กรุณาตรวจสอบรหัสนักเรียนอีกครั้ง',
+        variant: 'destructive',
+      });
       setSearching(false);
       return;
     }
@@ -167,7 +192,7 @@ export default function SavingsBank() {
     setStudentDepositCount(histRows.filter((h) => h.transaction_type === 'deposit').length);
     setStudent(row);
     setVerifiedCode(trimmed);
-    reloadGoals(trimmed);
+    void reloadGoals(trimmed);
     setSearching(false);
   };
 
@@ -176,12 +201,7 @@ export default function SavingsBank() {
     void executeLookup(code);
   };
 
-  const handleSelectStudentCode = (selectedStudentCode: string) => {
-    setCode(selectedStudentCode);
-    void executeLookup(selectedStudentCode);
-  };
-
-  // Derived data
+  // Derived public data
   const publicSummaries = useMemo(
     () => summaries.filter((s) => Number(s.deposit_count ?? 0) > 0),
     [summaries],
@@ -210,150 +230,133 @@ export default function SavingsBank() {
     return { savers, totalDeposits, goldPlus };
   }, [publicSummaries]);
 
+  const kpiItems: BankKpiItem[] = useMemo(
+    () => [
+      {
+        key: 'savers',
+        label: 'นักเรียนที่ร่วมออม',
+        value: stats.savers,
+        unit: 'คน',
+        icon: Users,
+        bank: 'savings',
+      },
+      {
+        key: 'deposits',
+        label: 'ครั้งฝากรวมทั้งหมด',
+        value: stats.totalDeposits,
+        unit: 'ครั้ง',
+        icon: ArrowDownToLine,
+        bank: 'savings',
+      },
+      {
+        key: 'gold-plus',
+        label: 'ระดับ Gold ขึ้นไป',
+        value: stats.goldPlus,
+        unit: 'คน',
+        icon: Award,
+        bank: 'savings',
+      },
+      {
+        key: 'latest',
+        label: 'ใช้งานล่าสุด',
+        value: recent[0]?.transaction_date ? formatThaiDateMedium(recent[0].transaction_date) : '—',
+        icon: Activity,
+        bank: 'savings',
+      },
+    ],
+    [stats, recent],
+  );
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <SEOHead
-        title="ธนาคารพอเพียง — โรงเรียนคำไผ่"
+        title="ธนาคารพอเพียง — โรงเรียนบ้านคำไผ่"
         description="ระบบฝาก/ถอนเงินสำหรับนักเรียน สอนวินัยการออมตามหลักปรัชญาเศรษฐกิจพอเพียง"
       />
       <SiteHeader />
 
       <main className="flex-1 max-w-7xl mx-auto w-full bg-background flex flex-col">
-        {publicQuery.isError && <div role="alert" className="p-4 text-destructive"><p>โหลดข้อมูลธนาคารพอเพียงไม่สำเร็จ</p><Button variant="outline" onClick={() => void publicQuery.refetch()}>ลองใหม่</Button></div>}
-        {/* ─── HERO (Light mode compliant, Warm Gold & Deep Navy) ──────────── */}
-        <section className="relative bg-gradient-to-br from-amber-500/10 via-card to-background border-b border-border overflow-hidden">
-          {/* Subtle pattern overlay */}
+        {publicQuery.isError && (
           <div
-            className="absolute inset-0 opacity-[0.03]"
-            style={{
-              backgroundImage:
-                'radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)',
-              backgroundSize: '24px 24px',
-            }}
-          />
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
-            <div className="grid lg:grid-cols-[1.4fr_1fr] gap-4 md:gap-6 items-center">
-              {/* LEFT: Copy */}
-              <div className="space-y-4">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 ring-1 ring-amber-400/40 text-amber-800 text-[10px] font-bold uppercase tracking-[0.12em]">
-                  <PiggyBank className="w-3 h-3 text-amber-600" />
+            role="alert"
+            className="mx-4 sm:mx-6 lg:mx-8 mt-4 rounded-xl border border-destructive/30 bg-destructive/10 p-4 flex flex-wrap items-center justify-between gap-3 text-destructive"
+          >
+            <p className="text-sm font-semibold">โหลดข้อมูลธนาคารพอเพียงไม่สำเร็จ</p>
+            <Button variant="outline" size="sm" onClick={() => void publicQuery.refetch()}>
+              ลองใหม่
+            </Button>
+          </div>
+        )}
+
+        {/* ─── COMPACT HERO (Light mode only, Airy Forest + Warm Gold) ─────── */}
+        <section className="bg-bank-savings-soft/45 border-b border-border">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+              <div className="space-y-3 max-w-2xl">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-bank-savings-soft border border-bank-savings-border text-bank-savings-ink text-[11px] font-bold tracking-wider">
+                  <PiggyBank className="w-3.5 h-3.5 text-bank-savings" />
                   ธนาคารพอเพียง โรงเรียนบ้านคำไผ่
                 </div>
-                <h1 className="text-2xl md:text-4xl font-black tracking-tight text-foreground leading-[1.15]">
-                  ออม <span className="text-amber-600">วันละนิด</span>
-                  <br />
-                  สร้างวินัย <span className="italic font-bold text-primary">ทั้งชีวิต</span>
+                <h1 className="text-2xl md:text-4xl font-extrabold tracking-tight text-foreground leading-[1.15]">
+                  ออม <span className="text-bank-savings">วันละนิด</span> สร้างวินัย{' '}
+                  <span className="text-primary">ทั้งชีวิต</span>
                 </h1>
-                <p className="text-xs md:text-sm text-muted-foreground max-w-xl leading-relaxed">
-                  ระบบฝาก/ถอนเงินสำหรับนักเรียน
-                  สอนวินัยการออมตามหลักปรัชญาเศรษฐกิจพอเพียง
+                <p className="text-xs md:text-sm text-muted-foreground leading-relaxed">
+                  ระบบฝาก/ถอนเงินสำหรับนักเรียน ปลูกฝังวินัยการออมตามหลักปรัชญาเศรษฐกิจพอเพียง —
+                  จัดอันดับเฉพาะจำนวนครั้งฝาก ไม่เปิดเผยยอดเงินในที่สาธารณะ
                 </p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <a
-                    href="#leaderboard"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 active:translate-y-px text-slate-950 text-xs font-bold transition shadow-md shadow-amber-500/10"
-                  >
-                    <Trophy className="w-3.5 h-3.5" />
-                    ดูอันดับนักออม
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </a>
-                  <a
-                    href="#lookup"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-card hover:bg-muted active:translate-y-px text-foreground text-xs font-bold transition border border-border shadow-xs"
-                  >
-                    <Search className="w-3.5 h-3.5 text-primary" />
-                    ตรวจสอบยอดของฉัน
-                  </a>
-                </div>
               </div>
 
-              {/* RIGHT: Floating amber stat panel */}
-              <div className="relative transform-gpu">
-                <div className="bg-card border-2 border-amber-300/80 rounded-2xl p-5 md:p-6 shadow-xl shadow-amber-500/10">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-amber-700 mb-0.5">
-                    Hall of Savers
-                  </div>
-                  <div className="text-xs font-semibold text-foreground mb-3">
-                    นักเรียนที่ร่วมโครงการ
-                  </div>
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-3xl md:text-4xl font-black tabular-nums text-foreground leading-none tracking-tight">
-                      {isLoading ? '—' : fmtCount(stats.savers)}
-                    </span>
-                    <span className="text-xs font-bold text-muted-foreground">คน</span>
-                  </div>
-                  <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-foreground">
-                    <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        ครั้งฝากรวม
-                      </div>
-                      <div className="text-xl font-black tabular-nums text-amber-600">
-                        {isLoading ? '—' : fmtCount(stats.totalDeposits)}
-                      </div>
-                    </div>
-                    <Sparkles className="w-6 h-6 text-amber-500/40" />
-                  </div>
-                </div>
+              <div className="flex flex-wrap gap-2.5 shrink-0">
+                <a
+                  href="#leaderboard"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 py-2 rounded-lg bg-bank-savings hover:bg-bank-savings/90 active:translate-y-px text-bank-savings-foreground text-xs sm:text-sm font-bold transition shadow-xs"
+                >
+                  <Trophy className="w-4 h-4" />
+                  ดูอันดับนักออม
+                  <ChevronRight className="w-4 h-4" />
+                </a>
+                <a
+                  href="#lookup"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 py-2 rounded-lg bg-card hover:bg-muted active:translate-y-px text-foreground text-xs sm:text-sm font-bold transition border border-border shadow-2xs"
+                >
+                  <Search className="w-4 h-4 text-primary" />
+                  ตรวจสอบยอดของฉัน
+                </a>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ─── STATS STRIP (asymmetric 4 cards) ───────────────────────────── */}
+        {/* ─── STATS STRIP (Unified BankKpiStrip — zero duplication) ───────── */}
         <section className="bg-card border-b border-border">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-5">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-              <StatCard
-                label="นักเรียนที่ร่วมออม"
-                value={fmtCount(stats.savers)}
-                unit="คน"
-                icon={<Users className="w-5 h-5" />}
-                accent="amber"
-                isFeatured
-              />
-              <StatCard
-                label="ครั้งฝากรวม"
-                value={fmtCount(stats.totalDeposits)}
-                unit="ครั้ง"
-                icon={<ArrowDownToLine className="w-5 h-5" />}
-                accent="slate"
-              />
-              <StatCard
-                label="ระดับ Gold ขึ้นไป"
-                value={fmtCount(stats.goldPlus)}
-                unit="คน"
-                icon={<Award className="w-5 h-5" />}
-                accent="slate"
-              />
-              <StatCard
-                label="ใช้งานล่าสุด"
-                value={recent[0]?.transaction_date ? formatThaiDateMedium(recent[0].transaction_date) : '—'}
-                unit=""
-                icon={<Activity className="w-5 h-5" />}
-                accent="slate"
-                isDate
-              />
-            </div>
+            <BankKpiStrip
+              items={kpiItems}
+              bank="savings"
+              columns={4}
+              loading={isLoading}
+            />
           </div>
         </section>
 
-        {/* ─── HALL OF SAVERS ─────────────────────────────────────────────── */}
-        <section id="leaderboard" className="bg-slate-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-6">
+        {/* ─── HALL OF SAVERS (Deposit Count Only — Privacy Protected) ─────── */}
+        <section id="leaderboard" className="bg-muted/35">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-7">
             <div className="text-center mb-4">
-              <div className="text-xs font-bold uppercase tracking-[0.15em] text-amber-600 mb-1.5">
+              <div className="text-xs font-bold uppercase tracking-[0.15em] text-bank-savings mb-1">
                 Hall of Savers
               </div>
-              <h2 className="text-xl md:text-2xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-xl md:text-2xl font-bold tracking-tight text-foreground">
                 อันดับนักออม
               </h2>
-              <p className="text-xs md:text-sm text-slate-500 font-medium mt-1.5 max-w-xl mx-auto">
+              <p className="text-xs md:text-sm text-muted-foreground font-medium mt-1 max-w-xl mx-auto">
                 จัดอันดับตามจำนวนครั้งที่ฝาก — รางวัลของวินัย ไม่ใช่ความรวย
               </p>
             </div>
 
             {/* Class filter chips */}
-            <div className="flex flex-wrap justify-center gap-2 mb-4">
+            <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2 mb-5">
               <ClassChip active={classFilter === 'all'} onClick={() => setClassFilter('all')}>
                 รวมทุกชั้น
               </ClassChip>
@@ -367,53 +370,55 @@ export default function SavingsBank() {
             {isLoading ? (
               <div className="space-y-3 max-w-3xl mx-auto">
                 {[...Array(5)].map((_, i) => (
-                  <div key={i} className="h-16 rounded-xl bg-slate-200 animate-pulse" />
+                  <div key={i} className="h-16 rounded-xl bg-muted animate-pulse" />
                 ))}
               </div>
             ) : filteredSummaries.length === 0 ? (
-              <div className="text-center py-16 text-slate-500">
-                <PiggyBank className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                <p className="font-medium">ยังไม่มีข้อมูล</p>
+              <div className="text-center py-12 text-muted-foreground">
+                <PiggyBank className="w-12 h-12 mx-auto mb-3 opacity-35" />
+                <p className="font-medium text-sm">ยังไม่มีข้อมูล</p>
               </div>
             ) : (
               <>
-                {/* Top 3 podium */}
+                {/* Top 3 podium (responsive stacked on 360px, 2nd-1st-3rd on sm+) */}
                 <SaverPodium entries={filteredSummaries.slice(0, 3) as never} />
 
                 {/* Rank 4-10 timeline list */}
                 {filteredSummaries.length > 3 && (
                   <div className="mt-6 md:mt-8 max-w-3xl mx-auto">
-                    <div className="text-xs font-bold uppercase tracking-[0.15em] text-slate-500 mb-2 text-center">
+                    <div className="text-xs font-bold uppercase tracking-[0.15em] text-muted-foreground mb-2 text-center">
                       อันดับ 4 — 10
                     </div>
-                    <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+                    <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
                       {filteredSummaries.slice(3, 10).map((s, idx) => (
                         <div
                           key={s.student_id ?? idx}
-                          className="flex items-center gap-3 px-3.5 py-2 border-b border-slate-100 last:border-0 hover:bg-slate-50 transition"
+                          className="flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 border-b border-border/70 last:border-0 hover:bg-muted/40 transition"
                         >
-                          <div className="w-9 h-9 rounded-full bg-slate-900 text-amber-400 flex items-center justify-center text-sm font-extrabold flex-shrink-0 tabular-nums">
+                          <div className="w-8 h-8 rounded-full bg-bank-savings-soft border border-bank-savings-border text-bank-savings-ink flex items-center justify-center text-xs sm:text-sm font-extrabold shrink-0 tabular-nums">
                             {idx + 4}
                           </div>
                           <PersonAvatar
                             name={s.full_name ?? '?'}
                             photoUrl={s.photo_url}
-                            className="w-10 h-10 ring-2 ring-white shadow-sm flex-shrink-0"
+                            className="w-10 h-10 ring-2 ring-background shadow-2xs shrink-0"
                           />
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-bold text-slate-900 truncate">
+                            <p className="text-sm font-bold text-foreground truncate">
                               {s.full_name ?? '—'}
                             </p>
-                            <p className="text-xs text-slate-600 font-medium">
-                              {s.class_name ?? ''}
-                            </p>
+                            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                              <span className="text-xs text-muted-foreground font-medium">
+                                {s.class_name ?? ''}
+                              </span>
+                              <SaverTierBadge depositCount={s.deposit_count} size="sm" />
+                            </div>
                           </div>
-                          <SaverTierBadge depositCount={s.deposit_count} size="sm" />
-                          <div className="text-right">
-                            <div className="text-base font-extrabold text-slate-900 tabular-nums">
+                          <div className="text-right shrink-0">
+                            <div className="text-base font-extrabold text-foreground tabular-nums leading-none">
                               {fmtCount(s.deposit_count)}
                             </div>
-                            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mt-0.5">
                               ครั้ง
                             </div>
                           </div>
@@ -427,60 +432,60 @@ export default function SavingsBank() {
           </div>
         </section>
 
-        {/* ─── RECENT ACTIVITY (timeline) ─────────────────────────────────── */}
-        <section className="bg-background">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-6">
-            <div className="mb-5">
-              <div className="text-xs font-bold uppercase tracking-[0.15em] text-amber-600 mb-1.5">
+        {/* ─── RECENT ACTIVITY (Transaction type only — never baht) ────────── */}
+        <section className="bg-background border-t border-border">
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-6">
+            <div className="mb-4">
+              <div className="text-xs font-bold uppercase tracking-[0.15em] text-bank-savings mb-1">
                 Live Activity
               </div>
-              <h2 className="text-lg md:text-xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-lg md:text-xl font-bold tracking-tight text-foreground">
                 ความเคลื่อนไหวล่าสุด
               </h2>
-              <p className="text-xs text-slate-500 font-medium mt-1">
+              <p className="text-xs text-muted-foreground font-medium mt-0.5">
                 แสดงเฉพาะรายการธุรกรรม ไม่เปิดเผยจำนวนเงิน
               </p>
             </div>
 
             {isLoading ? (
-              <div className="p-6 text-center text-sm text-slate-500 font-medium">
+              <div className="p-6 text-center text-sm text-muted-foreground font-medium">
                 กำลังโหลด...
               </div>
             ) : recent.length === 0 ? (
-              <div className="p-6 text-center text-sm text-slate-500 font-medium">
+              <div className="p-6 text-center text-sm text-muted-foreground font-medium">
                 ยังไม่มีรายการ
               </div>
             ) : (
-              <div className="max-h-[240px] overflow-y-auto pr-1">
-                <ol className="relative border-l-2 border-slate-200 ml-3 space-y-3.5">
+              <div className="max-h-[260px] overflow-y-auto pr-1">
+                <ol className="relative border-l-2 border-border ml-3 space-y-3.5">
                   {recent.map((t) => (
-                  <li key={t.transaction_id} className="ml-6">
+                    <li key={t.transaction_id} className="ml-6">
                       <span
                         className={cn(
-                          'absolute -left-[9px] flex items-center justify-center w-4 h-4 rounded-full ring-4 ring-white',
-                          t.transaction_type === 'deposit' ? 'bg-amber-500' : 'bg-rose-500',
+                          'absolute -left-[9px] flex items-center justify-center w-4 h-4 rounded-full ring-4 ring-background',
+                          t.transaction_type === 'deposit' ? 'bg-bank-savings' : 'bg-destructive',
                         )}
                       />
                       <div className="flex items-center gap-3">
                         <PersonAvatar
                           name={t.student_name}
                           photoUrl={t.photo_url}
-                          className="w-8 h-8 ring-2 ring-white shadow-sm flex-shrink-0"
+                          className="w-8 h-8 ring-2 ring-background shadow-2xs shrink-0"
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold text-slate-900 truncate">
+                          <p className="text-sm font-bold text-foreground truncate">
                             {t.student_name}
                           </p>
-                          <p className="text-xs text-slate-600 font-medium">
+                          <p className="text-xs text-muted-foreground font-medium">
                             {t.student_class ?? ''} · {formatThaiDateMedium(t.transaction_date)}
                           </p>
                         </div>
                         {t.transaction_type === 'deposit' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500 text-white text-xs font-bold shadow-sm">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-bank-savings text-bank-savings-foreground text-xs font-bold shadow-2xs shrink-0">
                             <ArrowDownToLine className="w-3 h-3" /> ฝาก
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500 text-white text-xs font-bold shadow-sm">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-destructive text-destructive-foreground text-xs font-bold shadow-2xs shrink-0">
                             <ArrowUpFromLine className="w-3 h-3" /> ถอน
                           </span>
                         )}
@@ -493,69 +498,47 @@ export default function SavingsBank() {
           </div>
         </section>
 
-        {/* ─── LOOKUP (private balance check & Digital Passbook) ──────────── */}
-        <section id="lookup" className="bg-background py-6 border-t border-border">
+        {/* ─── PRIVATE LOOKUP (Typed student_code only — Decision 1) ───────── */}
+        <section id="lookup" className="bg-muted/25 py-6 border-t border-border">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-            <div className="bg-card rounded-3xl shadow-lg ring-1 ring-border overflow-hidden">
+            <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
               <div className="bg-muted/40 border-b border-border px-4 md:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-primary mb-0.5">
+                  <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary mb-0.5">
                     Account Lookup
                   </div>
-                  <h2 className="text-base md:text-lg font-black text-foreground flex items-center gap-1.5">
-                    <Search className="w-4 h-4 text-primary" /> ตรวจสอบยอดเงินของฉัน
+                  <h2 className="text-base md:text-lg font-extrabold text-foreground flex items-center gap-1.5">
+                    <Search className="w-4 h-4 text-primary shrink-0" />
+                    ตรวจสอบยอดเงินของฉัน
                   </h2>
                   <p className="text-xs text-muted-foreground mt-0.5 font-medium">
-                    ดูยอดเงินสะสมและสมุดคู่ฝากดิจิทัลได้ทันที
+                    กรอกรหัสนักเรียนเพื่อดูยอดเงินสะสม สมุดคู่ฝากดิจิทัล และเป้าหมายการออมแบบส่วนตัว
                   </p>
                 </div>
-
-                {/* Tabs for Lookup mode */}
-                <div className="flex items-center gap-1 bg-muted p-1 rounded-xl border border-border">
-                  <Button
-                    type="button"
-                    variant={lookupTab === 'picker' ? 'default' : 'ghost'}
-                    size="sm"
-                    className="h-7 text-xs font-bold px-2.5"
-                    onClick={() => setLookupTab('picker')}
-                  >
-                    จิ้มรูปตามห้อง 🎒
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={lookupTab === 'code' ? 'default' : 'ghost'}
-                    size="sm"
-                    className="h-7 text-xs font-bold px-2.5"
-                    onClick={() => setLookupTab('code')}
-                  >
-                    กรอกรหัส 🔍
-                  </Button>
-                </div>
+                <span className="inline-flex items-center gap-1 rounded-full border border-bank-savings-border bg-bank-savings-soft px-2.5 py-1 text-[11px] font-bold text-bank-savings-ink">
+                  <Lock className="w-3 h-3" />
+                  ใช้รหัสนักเรียนเท่านั้น
+                </span>
               </div>
 
               <div className="p-4 md:p-6 space-y-5">
-                {lookupTab === 'picker' ? (
-                  <KidStudentPicker
-                    onSelectCode={handleSelectStudentCode}
-                    selectedCode={code}
+                <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2">
+                  <Input
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="กรอกรหัสนักเรียน เช่น 12345"
+                    aria-label="รหัสนักเรียน"
+                    className="flex-1 min-h-11 text-base font-medium border-border focus-visible:ring-bank-savings"
                   />
-                ) : (
-                  <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2">
-                    <Input
-                      value={code}
-                      onChange={(e) => setCode(e.target.value)}
-                      placeholder="กรอกรหัสนักเรียน เช่น 12345"
-                      className="flex-1 text-base font-medium border-border focus-visible:ring-amber-500"
-                    />
-                    <Button
-                      type="submit"
-                      disabled={searching || !code.trim()}
-                      className="bg-amber-500 hover:bg-amber-400 active:translate-y-px text-slate-950 font-bold shadow-md"
-                    >
-                      {searching ? 'กำลังค้นหา...' : 'ค้นหา'}
-                    </Button>
-                  </form>
-                )}
+                  <Button
+                    type="submit"
+                    disabled={searching || !code.trim()}
+                    className="min-h-11 bg-bank-savings hover:bg-bank-savings/90 active:translate-y-px text-bank-savings-foreground font-bold shadow-xs"
+                  >
+                    <Search className="w-4 h-4 mr-1.5" />
+                    {searching ? 'กำลังค้นหา...' : 'ตรวจสอบยอด'}
+                  </Button>
+                </form>
 
                 {student && (
                   <div className="pt-4 border-t border-border space-y-6">
@@ -570,18 +553,18 @@ export default function SavingsBank() {
 
                     {/* Goals Section */}
                     <div className="space-y-3 pt-2">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
-                          <Sparkles className="w-4 h-4 text-amber-500" />
-                          <h3 className="text-sm font-black text-foreground">
-                            กระปุกออมเป้าหมาย "ฝันที่เป็นจริง"
+                          <Sparkles className="w-4 h-4 text-bank-savings" />
+                          <h3 className="text-sm font-extrabold text-foreground">
+                            กระปุกออมเป้าหมาย &quot;ฝันที่เป็นจริง&quot;
                           </h3>
                         </div>
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-7 text-xs font-bold border-amber-300 text-amber-800 hover:bg-amber-500/10 px-2.5"
+                          className="h-8 text-xs font-bold border-bank-savings-border text-bank-savings-ink hover:bg-bank-savings-soft px-2.5"
                           onClick={() => setGoalDialogOpen(true)}
                         >
                           + ตั้งเป้าหมาย
@@ -589,8 +572,8 @@ export default function SavingsBank() {
                       </div>
 
                       {goals.length === 0 ? (
-                        <div className="p-5 rounded-2xl border border-dashed border-amber-300 bg-amber-500/5 text-center space-y-2">
-                          <PiggyBank className="w-8 h-8 text-amber-500 mx-auto opacity-80" />
+                        <div className="p-5 rounded-2xl border border-dashed border-bank-savings-border bg-bank-savings-soft/40 text-center space-y-2">
+                          <PiggyBank className="w-8 h-8 text-bank-savings mx-auto opacity-80" />
                           <p className="text-sm text-foreground font-bold">ยังไม่มีเป้าหมายการออม</p>
                           <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                             ตั้งเป้าหมาย เช่น ซื้อชุดนักเรียนใหม่ หรือของขวัญวันแม่ เพื่อสร้างแรงใจในการออม!
@@ -598,7 +581,7 @@ export default function SavingsBank() {
                           <Button
                             type="button"
                             size="sm"
-                            className="h-8 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 mt-1"
+                            className="h-9 text-xs font-bold bg-bank-savings hover:bg-bank-savings/90 text-bank-savings-foreground mt-1"
                             onClick={() => setGoalDialogOpen(true)}
                           >
                             เริ่มตั้งเป้าหมายแรก
@@ -625,14 +608,14 @@ export default function SavingsBank() {
           </div>
         </section>
 
-        {/* ─── HOW IT WORKS (asymmetric zigzag, not equal cards) ──────────── */}
-        <section className="bg-background">
+        {/* ─── HOW IT WORKS ────────────────────────────────────────────────── */}
+        <section className="bg-background border-t border-border">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 py-5 md:py-6">
             <div className="text-center mb-4">
-              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-amber-600 mb-1">
+              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-bank-savings mb-1">
                 How It Works
               </div>
-              <h2 className="text-base md:text-lg font-bold tracking-tight text-slate-900">
+              <h2 className="text-base md:text-lg font-bold tracking-tight text-foreground">
                 ขั้นตอนการใช้งาน
               </h2>
             </div>
@@ -642,24 +625,19 @@ export default function SavingsBank() {
                 return (
                   <div
                     key={s.step}
-                    className="relative bg-slate-50/70 rounded-xl p-3.5 border border-slate-100 hover:border-amber-400/30 hover:shadow-md hover:shadow-amber-500/5 hover:-translate-y-0.5 transition duration-300 flex flex-col items-center text-center md:items-start md:text-left group"
+                    className="relative bg-card rounded-xl p-4 border border-border hover:border-bank-savings-border hover:shadow-sm transition flex flex-col items-center text-center md:items-start md:text-left group"
                   >
-                    {/* Top row: Number and icon */}
                     <div className="flex items-center justify-between w-full mb-2">
-                      <div className="text-xl font-black tracking-tight text-amber-500/80 leading-none group-hover:text-amber-500 transition duration-300">
+                      <div className="text-xl font-black tracking-tight text-bank-savings leading-none">
                         {s.step}
                       </div>
-                      <div className="text-amber-500 bg-amber-500/10 p-1.5 rounded-lg group-hover:bg-amber-500/15 transition duration-300">
+                      <div className="text-bank-savings bg-bank-savings-soft p-1.5 rounded-lg">
                         <IconComponent className="w-4 h-4" />
                       </div>
                     </div>
                     <div className="space-y-0.5">
-                      <h3 className="text-xs font-bold text-slate-900">
-                        {s.title}
-                      </h3>
-                      <p className="text-[11px] text-slate-500 leading-normal font-normal">
-                        {s.desc}
-                      </p>
+                      <h3 className="text-xs font-bold text-foreground">{s.title}</h3>
+                      <p className="text-xs text-muted-foreground leading-relaxed">{s.desc}</p>
                     </div>
                   </div>
                 );
@@ -673,70 +651,13 @@ export default function SavingsBank() {
         open={goalDialogOpen}
         onOpenChange={setGoalDialogOpen}
         studentCode={verifiedCode || code.trim()}
-        onGoalCreated={() => reloadGoals(verifiedCode || code.trim())}
+        onGoalCreated={() => void reloadGoals(verifiedCode || code.trim())}
       />
 
       <Footer />
     </div>
   );
 }
-
-// ─── Sub-components ──────────────────────────────────────────────────────────
-
-const StatCard = ({
-  label,
-  value,
-  unit,
-  icon,
-  accent,
-  isFeatured,
-  isDate,
-}: {
-  label: string;
-  value: string;
-  unit: string;
-  icon?: React.ReactNode;
-  accent: 'amber' | 'slate';
-  isFeatured?: boolean;
-  isDate?: boolean;
-}) => {
-  if (isFeatured) {
-    return (
-      <div className="col-span-1 md:col-span-1 bg-slate-900 rounded-xl p-3.5 md:p-4 shadow-md ring-1 ring-amber-500/20">
-        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-amber-400 mb-1.5">
-          <span className="[&>svg]:w-4 [&>svg]:h-4">{icon}</span>
-          {label}
-        </div>
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-2xl font-extrabold text-white tabular-nums tracking-tight">
-            {value}
-          </span>
-          {unit && <span className="text-xs font-bold text-slate-400">{unit}</span>}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="bg-card rounded-xl p-3.5 md:p-4 ring-1 ring-border border-l-4 border-slate-900 hover:border-amber-500 hover:shadow-sm transition">
-      <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-600 mb-1.5">
-        <span className="[&>svg]:w-4 [&>svg]:h-4">{icon}</span>
-        {label}
-      </div>
-      <div className="flex items-baseline gap-1.5">
-        <span
-          className={cn(
-            'tabular-nums tracking-tight font-extrabold text-slate-900',
-            isDate ? 'text-sm' : 'text-xl',
-          )}
-        >
-          {value}
-        </span>
-        {unit && <span className="text-xs font-bold text-slate-600">{unit}</span>}
-      </div>
-    </div>
-  );
-};
 
 const ClassChip = ({
   active,
@@ -748,12 +669,13 @@ const ClassChip = ({
   children: React.ReactNode;
 }) => (
   <button
+    type="button"
     onClick={onClick}
     className={cn(
-      'px-4 py-2 rounded-full text-sm font-bold transition active:translate-y-px',
+      'min-h-9 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition active:translate-y-px',
       active
-        ? 'bg-slate-900 text-white shadow-md'
-        : 'bg-card text-muted-foreground ring-1 ring-border hover:bg-muted/50',
+        ? 'bg-bank-savings text-bank-savings-foreground shadow-xs'
+        : 'bg-card text-muted-foreground border border-border hover:bg-muted/60 hover:text-foreground',
     )}
   >
     {children}

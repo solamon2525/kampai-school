@@ -205,10 +205,10 @@ export const BackupsTabContent = ({ summaries }: Props) => {
 
       {/* LEFT: Configure Backups & Settings */}
       <div className="lg:col-span-5 space-y-4">
-        <Card className={cn('border-amber-200 bg-card')}>
-          <CardHeader className="bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent border-b border-border">
+        <Card className={cn('border-bank-savings-border bg-card')}>
+          <CardHeader className="bg-bank-savings-soft/50 border-b border-border">
             <CardTitle className="text-base flex items-center gap-2 text-foreground">
-              <Database className="w-5 h-5 text-amber-600" />
+              <Database className="w-5 h-5 text-bank-savings" />
               ตั้งค่าสำรองส่งออกภายนอก
             </CardTitle>
             <CardDescription className="text-xs text-muted-foreground">
@@ -335,7 +335,7 @@ export const BackupsTabContent = ({ summaries }: Props) => {
               onClick={handleCreateSnapshot}
               disabled={createSnapshotMutation.isPending}
               className={cn(
-                'w-full bg-amber-500 hover:bg-amber-400 text-amber-950 font-bold text-xs shadow-md shadow-amber-500/10',
+                'w-full bg-bank-savings hover:bg-bank-savings/90 text-bank-savings-foreground font-bold text-xs shadow-xs',
               )}
             >
               <RefreshCw

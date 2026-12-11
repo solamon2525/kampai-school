@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { PersonAvatar } from '@/components/shared/PersonAvatar';
+import { ConfirmDialog } from '@/components/admin/shared/ConfirmDialog';
 import { useToast } from '@/hooks/use-toast';
 import { TableSkeleton } from '@/components/ui/loading-skeletons';
 import {
@@ -39,6 +40,8 @@ export const ClassroomPrivilegeManager: React.FC = () => {
   // Dialog State
   const [dialogOpen, setDialogOpen] = useState<boolean>(false);
   const [editingPrivilege, setEditingPrivilege] = useState<ClassroomPrivilege | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ClassroomPrivilege | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<PrivilegeRedemption | null>(null);
 
   // Form State
   const [formTitle, setFormTitle] = useState<string>('');
@@ -52,7 +55,6 @@ export const ClassroomPrivilegeManager: React.FC = () => {
   const {
     data: privileges = [],
     isLoading: loadingPrivileges,
-    refetch: refetchPrivileges,
   } = useQuery({
     queryKey: ['classroom-privileges', selectedClass, selectedRoom],
     queryFn: () => conductService.getPrivilegesByClass(selectedClass, selectedRoom),
@@ -62,7 +64,6 @@ export const ClassroomPrivilegeManager: React.FC = () => {
   const {
     data: redemptions = [],
     isLoading: loadingRedemptions,
-    refetch: refetchRedemptions,
   } = useQuery({
     queryKey: ['privilege-redemptions', selectedClass, selectedRoom],
     queryFn: () => conductService.getRedemptionsByClass(selectedClass, selectedRoom),
@@ -78,10 +79,10 @@ export const ClassroomPrivilegeManager: React.FC = () => {
       });
       queryClient.invalidateQueries({ queryKey: ['classroom-privileges'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       toast({
         title: 'ไม่สามารถเพิ่มชุดคูปองได้',
-        description: err.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
+        description: err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
         variant: 'destructive',
       });
     },
@@ -121,10 +122,10 @@ export const ClassroomPrivilegeManager: React.FC = () => {
       setDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['classroom-privileges'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       toast({
         title: 'ไม่สามารถบันทึกข้อมูลได้',
-        description: err.message,
+        description: err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
         variant: 'destructive',
       });
     },
@@ -151,14 +152,41 @@ export const ClassroomPrivilegeManager: React.FC = () => {
     },
   });
 
-  // Cancel Mutation
+  // Cancel Mutation (Atomic RPC: คืนคะแนนความดี + คืนสต็อก)
   const cancelMutation = useMutation({
-    mutationFn: (redemptionId: string) => conductService.cancelPrivilegeRedemption(redemptionId),
-    onSuccess: () => {
+    mutationFn: async (redemptionId: string) => {
+      const { data, error } = await conductService.cancelPrivilegeRedemption(redemptionId);
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    onSuccess: (result) => {
+      const refunded = result?.refunded_points ?? 0;
       toast({
-        title: 'ยกเลิกการใช้สิทธิ์แล้ว',
+        title: 'ยกเลิกคูปองและคืนคะแนนสำเร็จ ✅',
+        description:
+          refunded > 0
+            ? `คืนคะแนนพร้อมแลก +${refunded} คะแนน${result?.stock_restored ? ' และคืนสต็อก 1 สิทธิ์' : ''}เรียบร้อยแล้ว`
+            : 'ยกเลิกรายการเรียบร้อยแล้ว',
       });
+      setCancelTarget(null);
       queryClient.invalidateQueries({ queryKey: ['privilege-redemptions'] });
+      queryClient.invalidateQueries({ queryKey: ['classroom-privileges'] });
+      queryClient.invalidateQueries({ queryKey: ['conduct-scores'] });
+      queryClient.invalidateQueries({ queryKey: ['conduct-records'] });
+      queryClient.invalidateQueries({ queryKey: ['top-heroes'] });
+      queryClient.invalidateQueries({ queryKey: ['public-top-heroes'] });
+      queryClient.invalidateQueries({ queryKey: ['hall-of-fame-heroes'] });
+      queryClient.invalidateQueries({ queryKey: ['public-hero-profile'] });
+      queryClient.invalidateQueries({ queryKey: ['public-student-accumulated-score'] });
+      queryClient.invalidateQueries({ queryKey: ['public-student-privileges'] });
+      queryClient.invalidateQueries({ queryKey: ['student-three-banks'] });
+    },
+    onError: (err: unknown) => {
+      toast({
+        title: 'ไม่สามารถยกเลิกคูปองได้',
+        description: err instanceof Error ? err.message : 'กรุณาลองใหม่อีกครั้ง',
+        variant: 'destructive',
+      });
     },
   });
 
@@ -228,9 +256,9 @@ export const ClassroomPrivilegeManager: React.FC = () => {
                 size="sm"
                 onClick={() => seedMutation.mutate()}
                 disabled={seedMutation.isPending}
-                className="text-xs font-bold border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 gap-1.5"
+                className="text-xs font-bold border-bank-virtue-border bg-bank-virtue-soft text-bank-virtue-ink hover:bg-bank-virtue-soft/80 gap-1.5"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                <Sparkles className="w-3.5 h-3.5 text-bank-virtue" />
                 เพิ่มชุดคูปองแนะนำ (6 รายการ)
               </Button>
 
@@ -272,9 +300,9 @@ export const ClassroomPrivilegeManager: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => seedMutation.mutate()}
-              className="text-xs font-bold border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 gap-1.5"
+              className="text-xs font-bold border-bank-virtue-border bg-bank-virtue-soft text-bank-virtue-ink hover:bg-bank-virtue-soft/80 gap-1.5"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+              <Sparkles className="w-3.5 h-3.5 text-bank-virtue" />
               เพิ่มชุดคูปองแนะนำทันที
             </Button>
           </Card>
@@ -284,33 +312,33 @@ export const ClassroomPrivilegeManager: React.FC = () => {
               <Card
                 key={item.id}
                 className={cn(
-                  'border transition-shadow hover:shadow-md relative overflow-hidden bg-card',
-                  item.is_active ? 'border-border' : 'border-border opacity-60 bg-muted/30'
+                  'border border-t-2 border-t-bank-virtue transition-shadow hover:shadow-md relative overflow-hidden bg-card',
+                  item.is_active ? 'border-border' : 'border-border opacity-60 bg-muted/30',
                 )}
               >
-                <div className="h-1.5 w-full bg-gradient-to-r from-primary to-amber-400" />
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-2xl p-2 rounded-xl bg-muted/60 border border-border flex items-center justify-center">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-2xl p-2 rounded-xl bg-muted/60 border border-border flex items-center justify-center shrink-0">
                         {item.icon || '🎟️'}
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         <CardTitle className="text-sm font-extrabold text-foreground line-clamp-1">
                           {item.title}
                         </CardTitle>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-black text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 mt-1">
-                          <Coins className="w-3 h-3 text-amber-500" />
-                          ใช้ {item.virtue_points_cost} คะแนนความดี
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-bank-virtue-ink bg-bank-virtue-soft px-2 py-0.5 rounded border border-bank-virtue-border mt-1 tabular-nums">
+                          <Coins className="w-3 h-3 text-bank-virtue" />
+                          ใช้ {item.virtue_points_cost} คะแนนพร้อมแลก
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                        aria-label={`แก้ไขคูปอง ${item.title}`}
                         onClick={() => openEditDialog(item)}
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -318,12 +346,9 @@ export const ClassroomPrivilegeManager: React.FC = () => {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 text-red-500 hover:text-red-700 hover:bg-red-50"
-                        onClick={() => {
-                          if (confirm(`คุณต้องการลบคูปอง "${item.title}" หรือไม่?`)) {
-                            deleteMutation.mutate(item.id);
-                          }
-                        }}
+                        className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                        aria-label={`ลบคูปอง ${item.title}`}
+                        onClick={() => setDeleteTarget(item)}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>
@@ -331,19 +356,19 @@ export const ClassroomPrivilegeManager: React.FC = () => {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-2.5 text-xs">
-                  <p className="text-muted-foreground text-[11px] leading-relaxed line-clamp-2 min-h-[32px]">
+                  <p className="text-muted-foreground text-xs leading-relaxed line-clamp-2 min-h-[36px]">
                     {item.description || 'ไม่มีคำอธิบายเพิ่มเติม'}
                   </p>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-border text-[11px]">
+                  <div className="flex items-center justify-between pt-2 border-t border-border text-xs">
                     <span className="text-muted-foreground">
                       สต็อก: {item.stock !== null ? `${item.stock} สิทธิ์` : 'ไม่จำกัด'}
                     </span>
                     <Badge
                       variant={item.is_active ? 'default' : 'secondary'}
                       className={cn(
-                        'text-[10px] px-2 py-0.5 font-bold',
-                        item.is_active ? 'bg-emerald-600 text-white' : 'bg-muted text-muted-foreground'
+                        'text-xs px-2 py-0.5 font-bold',
+                        item.is_active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
                       )}
                     >
                       {item.is_active ? 'เปิดให้แลก' : 'ปิดใช้งาน'}
@@ -375,58 +400,60 @@ export const ClassroomPrivilegeManager: React.FC = () => {
             <p className="text-xs text-muted-foreground">ยังไม่มีรายการแลกคูปองในห้องนี้</p>
           </Card>
         ) : (
-          <div className="border border-border rounded-xl overflow-hidden bg-card shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-muted/50 border-b border-border text-foreground font-bold">
-                  <tr>
-                    <th className="py-2.5 px-3">นักเรียน</th>
-                    <th className="py-2.5 px-3">คูปองที่แลก</th>
-                    <th className="py-2.5 px-3 text-center">คะแนนที่ใช้</th>
-                    <th className="py-2.5 px-3">เวลาที่แลก</th>
-                    <th className="py-2.5 px-3 text-center">สถานะ</th>
-                    <th className="py-2.5 px-3 text-right">ดำเนินการ</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {redemptions.map((r) => {
-                    const student = r.students;
-                    const privilege = r.classroom_privileges;
-                    const isActive = r.status === 'active';
-                    const isUsed = r.status === 'used';
+          <>
+            {/* Mobile Cards (< md) for 360x800 readability */}
+            <div className="space-y-2.5 md:hidden">
+              {redemptions.map((r) => {
+                const student = r.students;
+                const privilege = r.classroom_privileges;
+                const isActive = r.status === 'active';
+                const isUsed = r.status === 'used';
 
-                    return (
-                      <tr key={r.id} className="hover:bg-muted/20 transition-colors">
-                        <td className="py-2.5 px-3">
-                          <div className="flex items-center gap-2">
-                            <PersonAvatar
-                              name={student?.name || 'นักเรียน'}
-                              photoUrl={student?.photo_url}
-                              size="sm"
-                              className="w-7 h-7"
-                            />
-                            <div>
-                              <p className="font-extrabold text-foreground">{student?.name || '-'}</p>
-                              <p className="text-[10px] text-muted-foreground">
-                                {student?.class}{student?.room ? `/${student?.room}` : ''}
-                                {student?.student_code ? ` (${student.student_code})` : ''}
-                              </p>
-                            </div>
+                return (
+                  <Card key={r.id} className="border border-border bg-card">
+                    <CardContent className="p-3.5 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <PersonAvatar
+                            name={student?.name || 'นักเรียน'}
+                            photoUrl={student?.photo_url}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-foreground truncate">{student?.name || '-'}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {student?.class}{student?.room ? `/${student?.room}` : ''}
+                              {student?.student_code ? ` (${student.student_code})` : ''}
+                            </p>
                           </div>
-                        </td>
+                        </div>
+                        {isActive ? (
+                          <Badge className="bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs shrink-0">
+                            รอใช้สิทธิ์
+                          </Badge>
+                        ) : isUsed ? (
+                          <Badge className="bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-xs shrink-0">
+                            ใช้สิทธิ์แล้ว
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary" className="text-xs shrink-0">
+                            ยกเลิกแล้ว
+                          </Badge>
+                        )}
+                      </div>
 
-                        <td className="py-2.5 px-3">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-lg">{privilege?.icon || '🎟️'}</span>
-                            <span className="font-bold text-foreground">{privilege?.title || '-'}</span>
-                          </div>
-                        </td>
-
-                        <td className="py-2.5 px-3 text-center font-black text-amber-600">
+                      <div className="rounded-lg bg-muted/40 border border-border p-2.5 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-lg shrink-0">{privilege?.icon || '🎟️'}</span>
+                          <span className="text-xs font-bold text-foreground truncate">{privilege?.title || '-'}</span>
+                        </div>
+                        <span className="text-xs font-extrabold text-bank-virtue-ink tabular-nums shrink-0">
                           {r.points_used} คะแนน
-                        </td>
+                        </span>
+                      </div>
 
-                        <td className="py-2.5 px-3 text-muted-foreground text-[11px]">
+                      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                        <span>
                           {new Date(r.redeemed_at).toLocaleString('th-TH', {
                             day: 'numeric',
                             month: 'short',
@@ -434,63 +461,158 @@ export const ClassroomPrivilegeManager: React.FC = () => {
                             hour: '2-digit',
                             minute: '2-digit',
                           })}
-                        </td>
+                        </span>
+                        {isUsed && r.used_at && (
+                          <span>
+                            ใช้เมื่อ {new Date(r.used_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        )}
+                      </div>
 
-                        <td className="py-2.5 px-3 text-center">
-                          {isActive ? (
-                            <Badge className="bg-amber-100 text-amber-900 border-amber-300 font-extrabold text-[10px]">
-                              รอใช้สิทธิ์ 🎟️
-                            </Badge>
-                          ) : isUsed ? (
-                            <Badge className="bg-emerald-100 text-emerald-900 border-emerald-300 font-extrabold text-[10px]">
-                              ใช้สิทธิ์แล้ว ✅
-                            </Badge>
-                          ) : (
-                            <Badge variant="secondary" className="text-[10px]">
-                              ยกเลิกแล้ว
-                            </Badge>
-                          )}
-                        </td>
-
-                        <td className="py-2.5 px-3 text-right">
-                          {isActive && (
-                            <div className="flex items-center justify-end gap-1.5">
-                              <Button
-                                size="sm"
-                                variant="default"
-                                className="h-7 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
-                                onClick={() => markUsedMutation.mutate(r.id)}
-                                disabled={markUsedMutation.isPending}
-                              >
-                                <CheckCircle2 className="w-3.5 h-3.5" /> ยืนยันใช้สิทธิ์
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 text-xs text-red-500 hover:text-red-700 hover:bg-red-50"
-                                onClick={() => {
-                                  if (confirm('คุณต้องการยกเลิกการแลกคูปองนี้หรือไม่?')) {
-                                    cancelMutation.mutate(r.id);
-                                  }
-                                }}
-                              >
-                                <XCircle className="w-3.5 h-3.5" />
-                              </Button>
-                            </div>
-                          )}
-                          {isUsed && r.used_at && (
-                            <span className="text-[10px] text-muted-foreground">
-                              ใช้เมื่อ {new Date(r.used_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                      {isActive && (
+                        <div className="flex items-center gap-2 pt-1">
+                          <Button
+                            size="sm"
+                            variant="default"
+                            className="flex-1 h-9 text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 gap-1"
+                            onClick={() => markUsedMutation.mutate(r.id)}
+                            disabled={markUsedMutation.isPending}
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" /> ยืนยันใช้สิทธิ์
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-9 text-xs text-destructive border-destructive/30 hover:bg-destructive/10 gap-1"
+                            onClick={() => setCancelTarget(r)}
+                            disabled={cancelMutation.isPending}
+                          >
+                            <XCircle className="w-3.5 h-3.5" /> ยกเลิก
+                          </Button>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
-          </div>
+
+            {/* Desktop Table (md+) */}
+            <div className="hidden md:block border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-muted/50 border-b border-border text-foreground font-bold">
+                    <tr>
+                      <th className="py-2.5 px-3">นักเรียน</th>
+                      <th className="py-2.5 px-3">คูปองที่แลก</th>
+                      <th className="py-2.5 px-3 text-center">คะแนนที่ใช้</th>
+                      <th className="py-2.5 px-3">เวลาที่แลก</th>
+                      <th className="py-2.5 px-3 text-center">สถานะ</th>
+                      <th className="py-2.5 px-3 text-right">ดำเนินการ</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {redemptions.map((r) => {
+                      const student = r.students;
+                      const privilege = r.classroom_privileges;
+                      const isActive = r.status === 'active';
+                      const isUsed = r.status === 'used';
+
+                      return (
+                        <tr key={r.id} className="hover:bg-muted/20 transition-colors">
+                          <td className="py-2.5 px-3">
+                            <div className="flex items-center gap-2">
+                              <PersonAvatar
+                                name={student?.name || 'นักเรียน'}
+                                photoUrl={student?.photo_url}
+                                size="sm"
+                                className="w-7 h-7"
+                              />
+                              <div>
+                                <p className="font-bold text-foreground">{student?.name || '-'}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {student?.class}{student?.room ? `/${student?.room}` : ''}
+                                  {student?.student_code ? ` (${student.student_code})` : ''}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="py-2.5 px-3">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-lg">{privilege?.icon || '🎟️'}</span>
+                              <span className="font-bold text-foreground">{privilege?.title || '-'}</span>
+                            </div>
+                          </td>
+
+                          <td className="py-2.5 px-3 text-center font-bold text-bank-virtue-ink tabular-nums">
+                            {r.points_used} คะแนน
+                          </td>
+
+                          <td className="py-2.5 px-3 text-muted-foreground text-xs">
+                            {new Date(r.redeemed_at).toLocaleString('th-TH', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: '2-digit',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </td>
+
+                          <td className="py-2.5 px-3 text-center">
+                            {isActive ? (
+                              <Badge className="bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs">
+                                รอใช้สิทธิ์ 🎟️
+                              </Badge>
+                            ) : isUsed ? (
+                              <Badge className="bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-xs">
+                                ใช้สิทธิ์แล้ว ✅
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary" className="text-xs">
+                                ยกเลิกแล้ว
+                              </Badge>
+                            )}
+                          </td>
+
+                          <td className="py-2.5 px-3 text-right">
+                            {isActive && (
+                              <div className="flex items-center justify-end gap-1.5">
+                                <Button
+                                  size="sm"
+                                  variant="default"
+                                  className="h-8 text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 gap-1"
+                                  onClick={() => markUsedMutation.mutate(r.id)}
+                                  disabled={markUsedMutation.isPending}
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> ยืนยันใช้สิทธิ์
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-8 text-xs text-destructive hover:bg-destructive/10"
+                                  aria-label={`ยกเลิกคูปองของ ${student?.name || 'นักเรียน'}`}
+                                  onClick={() => setCancelTarget(r)}
+                                  disabled={cancelMutation.isPending}
+                                >
+                                  <XCircle className="w-3.5 h-3.5" />
+                                </Button>
+                              </div>
+                            )}
+                            {isUsed && r.used_at && (
+                              <span className="text-xs text-muted-foreground">
+                                ใช้เมื่อ {new Date(r.used_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -584,6 +706,39 @@ export const ClassroomPrivilegeManager: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {/* ── Confirm Dialogs (replace browser confirm) ── */}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        onConfirm={() => {
+          if (deleteTarget) {
+            deleteMutation.mutate(deleteTarget.id);
+            setDeleteTarget(null);
+          }
+        }}
+        title="ลบคูปองสิทธิ์พิเศษนี้?"
+        description={deleteTarget ? `คุณต้องการลบคูปอง "${deleteTarget.title}" ออกจากรายการของห้องเรียนหรือไม่` : ''}
+      />
+
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        onOpenChange={(open) => {
+          if (!open) setCancelTarget(null);
+        }}
+        onConfirm={() => {
+          if (cancelTarget) {
+            cancelMutation.mutate(cancelTarget.id);
+          }
+        }}
+        title="ยกเลิกการแลกคูปองและคืนคะแนน?"
+        description={
+          cancelTarget
+            ? `ระบบจะคืนคะแนนความดีพร้อมแลก +${cancelTarget.points_used} คะแนนให้ ${cancelTarget.students?.name ?? 'นักเรียน'} และคืนสต็อกคูปองโดยอัตโนมัติ`
+            : ''
+        }
+      />
     </div>
   );
 };

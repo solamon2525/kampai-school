@@ -96,13 +96,13 @@ const SummaryTableRow = memo(function SummaryTableRow({
       <td className="p-3 text-right tabular-nums font-semibold text-foreground">
         {s.total_items ?? 0}
       </td>
-      <td className="p-3 text-right tabular-nums font-bold text-amber-700">
+      <td className="p-3 text-right tabular-nums font-bold text-bank-savings-ink">
         {s.total_points_earned ?? 0}
       </td>
       <td
         className={cn(
           'p-3 text-right tabular-nums font-extrabold',
-          Number(s.available_points ?? 0) > 0 ? 'text-emerald-700' : 'text-muted-foreground',
+          Number(s.available_points ?? 0) > 0 ? 'text-bank-waste-ink' : 'text-muted-foreground',
         )}
       >
         <div>{s.available_points ?? 0}</div>
@@ -144,7 +144,7 @@ const SummaryGridCard = memo(function SummaryGridCard({
       className={cn(
         'rounded-xl border p-3 flex flex-col items-center gap-2 text-center transition-shadow hover:shadow-md transform-gpu',
         hasPoints
-          ? 'bg-emerald-50/60 border-emerald-200'
+          ? 'bg-bank-waste-soft/70 border-bank-waste-border'
           : 'bg-muted/30 border-border',
       )}
     >
@@ -155,7 +155,7 @@ const SummaryGridCard = memo(function SummaryGridCard({
           variant="outline"
           className={cn(
             'text-[10px] font-semibold mt-1',
-            hasPoints ? 'border-emerald-300 text-emerald-700' : 'border-border text-muted-foreground',
+            hasPoints ? 'border-bank-waste-border text-bank-waste-ink bg-card' : 'border-border text-muted-foreground',
           )}
         >
           {s.class_name ?? '—'}
@@ -164,7 +164,7 @@ const SummaryGridCard = memo(function SummaryGridCard({
       <p
         className={cn(
           'text-lg font-extrabold tabular-nums leading-none',
-          hasPoints ? 'text-emerald-700' : 'text-muted-foreground',
+          hasPoints ? 'text-bank-waste-ink' : 'text-muted-foreground',
         )}
       >
         {pts} <span className="text-xs font-medium">แต้ม</span>
@@ -216,13 +216,13 @@ const SummaryByClassRow = memo(function SummaryByClassRow({
       <td className="p-2.5 text-right text-xs tabular-nums text-foreground font-semibold">
         {s.total_items ?? 0}
       </td>
-      <td className="p-2.5 text-right text-xs tabular-nums font-bold text-amber-700">
+      <td className="p-2.5 text-right text-xs tabular-nums font-bold text-bank-savings-ink">
         {s.total_points_earned ?? 0}
       </td>
       <td
         className={cn(
           'p-2.5 text-right text-xs tabular-nums font-extrabold',
-          Number(s.available_points ?? 0) > 0 ? 'text-emerald-700' : 'text-muted-foreground',
+          Number(s.available_points ?? 0) > 0 ? 'text-bank-waste-ink' : 'text-muted-foreground',
         )}
       >
         <div>{s.available_points ?? 0}</div>
@@ -354,7 +354,7 @@ export const WasteStudentSummaryTab = ({ summaries }: Props) => {
                   className={cn(
                     'flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold transition-colors',
                     viewMode === mode
-                      ? 'bg-foreground text-background'
+                      ? 'bg-bank-waste text-bank-waste-foreground'
                       : 'bg-card text-muted-foreground hover:bg-muted',
                   )}
                 >
@@ -444,34 +444,78 @@ export const WasteStudentSummaryTab = ({ summaries }: Props) => {
           <p className="text-center py-12 text-muted-foreground font-medium text-sm">ไม่มีข้อมูล</p>
         )}
 
-        {/* ── Table view ── */}
+        {/* ── Table view (Mobile Cards + Desktop Table) ── */}
         {viewMode === 'table' && sorted.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-muted-foreground">#</th>
-                  <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-muted-foreground">นักเรียน</th>
-                  <th className="p-3 text-center text-xs font-bold uppercase tracking-wider text-muted-foreground">ชั้น</th>
-                  <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">ครั้งส่ง</th>
-                  <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">ชิ้นรวม</th>
-                  <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">แต้มได้</th>
-                  <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">แต้มคงเหลือ</th>
-                  <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">ใบสรุป</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sorted.map((s, idx) => (
-                  <SummaryTableRow
-                    key={s.student_id ?? s.full_name}
-                    s={s}
-                    idx={idx}
-                    onPrintStatement={setStatementStudent}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="md:hidden divide-y divide-border rounded-xl border border-border overflow-hidden">
+              {sorted.map((s, idx) => (
+                <div key={s.student_id ?? s.full_name ?? idx} className="p-3 bg-card space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-xs font-bold text-muted-foreground w-5 text-center shrink-0 tabular-nums">{idx + 1}</span>
+                      <PersonAvatar name={s.full_name ?? '?'} photoUrl={s.photo_url} size="sm" className="shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm text-foreground truncate">{s.full_name}</p>
+                        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
+                          <Badge variant="outline" className="text-[10px] py-0 px-1.5">{s.class_name ?? '—'}</Badge>
+                          <span>{s.total_items ?? 0} ชิ้น · {s.total_transactions ?? 0} ครั้ง</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0 tabular-nums">
+                      <div className={cn('text-base font-extrabold', Number(s.available_points ?? 0) > 0 ? 'text-bank-waste-ink' : 'text-muted-foreground')}>
+                        {s.available_points ?? 0}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">แต้มคงเหลือ</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/60 text-xs">
+                    <span className="text-muted-foreground tabular-nums">
+                      ได้สะสม {s.total_points_earned ?? 0}
+                      {Number(s.carried_over_points ?? 0) > 0 ? ` · ยกยอด ${s.carried_over_points}` : ''}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!s.student_id}
+                      onClick={() => setStatementStudent(s)}
+                      className="h-7 px-2.5 text-xs gap-1 font-semibold"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      พิมพ์สรุป
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block overflow-x-auto rounded-xl border border-border">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50">
+                  <tr>
+                    <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-muted-foreground">#</th>
+                    <th className="p-3 text-left text-xs font-bold uppercase tracking-wider text-muted-foreground">นักเรียน</th>
+                    <th className="p-3 text-center text-xs font-bold uppercase tracking-wider text-muted-foreground">ชั้น</th>
+                    <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">ครั้งส่ง</th>
+                    <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">ชิ้นรวม</th>
+                    <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">แต้มได้</th>
+                    <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">แต้มคงเหลือ</th>
+                    <th className="p-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">ใบสรุป</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sorted.map((s, idx) => (
+                    <SummaryTableRow
+                      key={s.student_id ?? s.full_name}
+                      s={s}
+                      idx={idx}
+                      onPrintStatement={setStatementStudent}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         {/* ── Grid / Card view ── */}
@@ -496,16 +540,16 @@ export const WasteStudentSummaryTab = ({ summaries }: Props) => {
               return (
                 <div key={className} className="rounded-xl border border-border overflow-hidden">
                   {/* Section header */}
-                  <div className="px-4 py-3 bg-foreground flex flex-wrap items-center gap-3 justify-between">
+                  <div className="px-4 py-3 bg-bank-waste text-bank-waste-foreground flex flex-wrap items-center gap-3 justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-extrabold text-background">{className}</span>
-                      <Badge className="bg-background/20 text-background text-xs border-0">
+                      <span className="text-sm font-extrabold">{className}</span>
+                      <Badge className="bg-bank-waste-foreground/20 text-bank-waste-foreground text-xs border-0">
                         {students.length} คน
                       </Badge>
                     </div>
-                    <div className="flex items-center gap-4 text-xs text-background/80 font-medium">
+                    <div className="flex items-center gap-4 text-xs text-bank-waste-foreground/90 font-medium tabular-nums">
                       <span>ชิ้นรวม {classItems.toLocaleString('th-TH')}</span>
-                      <span className="text-amber-300 font-bold">แต้มคงเหลือ {classPoints.toLocaleString('th-TH')}</span>
+                      <span className="font-bold">แต้มคงเหลือ {classPoints.toLocaleString('th-TH')}</span>
                     </div>
                   </div>
                   {/* Students table */}

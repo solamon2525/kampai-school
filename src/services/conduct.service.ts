@@ -21,7 +21,14 @@ export type ConductRecord = {
   semester: string;
   created_at: string;
   reward_claim_id?: string | null;
-  students?: { name: string; class: string; room?: string | null; photo_url?: string | null } | null;
+  students?: {
+    name: string;
+    class: string;
+    room?: string | null;
+    class_number?: number | null;
+    student_code?: string | null;
+    photo_url?: string | null;
+  } | null;
 };
 
 export type ConductInsert = {
@@ -47,9 +54,29 @@ export type HeroBadge = {
   unlocked: boolean;
 };
 
+export type HeroTimelineItem = {
+  id: string;
+  date: string;
+  title: string;
+  category: string;
+  xp: number;
+  type: 'add' | 'deduct';
+  isRewardDeduction: boolean;
+  recordedBy?: string | null;
+  recordedByPhotoUrl?: string | null;
+  message: string;
+};
+
 export type HeroProfile = {
   studentId: string;
+  academicYear: string;
+  /** คะแนนสะสมเกียรติยศ (ไม่รวมโบนัสภายนอก และไม่ลดเมื่อแลกรางวัล/คูปอง) */
   totalXp: number;
+  honorXp: number;
+  spentPoints: number;
+  pendingPoints: number;
+  redeemablePoints: number;
+  deedsCount: number;
   level: number;
   heroTitle: string;
   xpInLevel: number;
@@ -63,25 +90,32 @@ export type HeroProfile = {
     kindness: number;
   };
   badges: HeroBadge[];
-  timeline: {
-    id: string;
-    date: string;
-    title: string;
-    category: string;
-    xp: number;
-    type: 'add' | 'deduct';
-    message: string;
-  }[];
-  synergy?: {
-    wastePoints: number;
-    wasteBonus: number;
-    depositCount: number;
-    savingsBonus: number;
-    attendancePresentDays: number;
-    attendanceTotalDays: number;
-    attendanceBonus: number;
-  };
+  timeline: HeroTimelineItem[];
 };
+
+export interface TopHeroEnrichedRow {
+  student_id: string;
+  full_name: string;
+  class_name: string;
+  photo_url: string | null;
+  honor_xp: number;
+  deeds_count: number;
+  redeemable_points: number;
+  pillar_scores: {
+    publicMind: number;
+    responsibility: number;
+    discipline: number;
+    honesty: number;
+    kindness: number;
+  };
+}
+
+export interface CancelPrivilegeRedemptionResult {
+  redemption_id: string;
+  status: string;
+  refunded_points: number;
+  stock_restored: boolean;
+}
 
 export type ClassroomPrivilege = {
   id: string;
@@ -194,67 +228,67 @@ export const CONDUCT_CATEGORIES: Record<string, ConductCategoryMeta> = {
     key: 'publicMind',
     label: 'จิตสาธารณะ 🌱',
     virtue: 'publicMind',
-    color: 'border-emerald-500 text-emerald-700 bg-emerald-50 hover:bg-emerald-100',
+    color: 'border-emerald-500 text-emerald-800 bg-emerald-50 hover:bg-emerald-100',
   },
   responsibility: {
     key: 'responsibility',
     label: 'ความรับผิดชอบ 📘',
     virtue: 'responsibility',
-    color: 'border-blue-500 text-blue-700 bg-blue-50 hover:bg-blue-100',
+    color: 'border-bank-virtue-border text-bank-virtue-ink bg-bank-virtue-soft hover:bg-bank-virtue-soft/80',
   },
   discipline: {
     key: 'discipline',
     label: 'วินัย/ตรงต่อเวลา ⏰',
     virtue: 'discipline',
-    color: 'border-purple-500 text-purple-700 bg-purple-50 hover:bg-purple-100',
+    color: 'border-teal-500 text-teal-800 bg-teal-50 hover:bg-teal-100',
   },
   honesty: {
     key: 'honesty',
     label: 'ซื่อสัตย์สุจริต 🤝',
     virtue: 'honesty',
-    color: 'border-amber-500 text-amber-700 bg-amber-50 hover:bg-amber-100',
+    color: 'border-amber-500 text-amber-900 bg-amber-50 hover:bg-amber-100',
   },
   kindness: {
     key: 'kindness',
     label: 'น้ำใจ/ช่วยเหลือ ❤️',
     virtue: 'kindness',
-    color: 'border-pink-500 text-pink-700 bg-pink-50 hover:bg-pink-100',
+    color: 'border-orange-500 text-orange-800 bg-orange-50 hover:bg-orange-100',
   },
   manners: {
     key: 'manners',
     label: 'มารยาทและการพูดจา 🙏',
     virtue: 'kindness',
-    color: 'border-indigo-500 text-indigo-700 bg-indigo-50 hover:bg-indigo-100',
+    color: 'border-sky-500 text-sky-800 bg-sky-50 hover:bg-sky-100',
   },
   leadership: {
     key: 'leadership',
     label: 'ความเป็นผู้นำ/ทีม 👑',
     virtue: 'responsibility',
-    color: 'border-cyan-600 text-cyan-800 bg-cyan-50 hover:bg-cyan-100',
+    color: 'border-cyan-600 text-cyan-900 bg-cyan-50 hover:bg-cyan-100',
   },
   hygiene: {
     key: 'hygiene',
     label: 'สุขอนามัย/ความสะอาด 🧼',
     virtue: 'publicMind',
-    color: 'border-teal-500 text-teal-700 bg-teal-50 hover:bg-teal-100',
+    color: 'border-teal-600 text-teal-900 bg-teal-50 hover:bg-teal-100',
   },
   property: {
     key: 'property',
     label: 'การดูแลทรัพย์สิน 🧱',
     virtue: 'responsibility',
-    color: 'border-orange-500 text-orange-700 bg-orange-50 hover:bg-orange-100',
+    color: 'border-amber-600 text-amber-900 bg-amber-50 hover:bg-amber-100',
   },
   device: {
     key: 'device',
     label: 'การใช้อุปกรณ์สื่อสาร 📱',
     virtue: 'discipline',
-    color: 'border-violet-500 text-violet-700 bg-violet-50 hover:bg-violet-100',
+    color: 'border-border text-foreground bg-muted hover:bg-muted/80',
   },
   reward: {
     key: 'reward',
-    label: 'แลกของรางวัล 🎁',
+    label: 'แลกของรางวัล/คูปอง 🎁',
     virtue: 'publicMind',
-    color: 'border-amber-400 text-amber-800 bg-amber-50 hover:bg-amber-100',
+    color: 'border-bank-virtue-border text-bank-virtue-ink bg-bank-virtue-soft hover:bg-bank-virtue-soft/80',
   },
 };
 
@@ -513,11 +547,11 @@ export const conductService = {
   mapCategoryToVirtue,
   getConductCategoryMeta,
   CONDUCT_CATEGORIES,
-  /** ดึงประวัติคะแนนความดีทั้งหมด (พร้อม join ชื่อ+รูปนักเรียน) — รองรับสูงสุด 2,000 รายการ */
+  /** ดึงประวัติคะแนนความดีทั้งหมด (พร้อม join ชื่อ+รูป+รหัสนักเรียน) — รองรับสูงสุด 2,000 รายการ */
   getAll: (semester?: string, academicYear?: string) => {
     let q = supabase
       .from('conduct_scores')
-      .select('*, students(name, class, photo_url)')
+      .select('*, students(name, class, room, class_number, student_code, photo_url)')
       .order('created_at', { ascending: false })
       .range(0, 1999);
     if (semester) q = q.eq('semester', semester);
@@ -649,7 +683,7 @@ export const conductService = {
   delete: (id: string) =>
     supabase.from('conduct_scores').delete().eq('id', id),
 
-  /** ดึงข้อมูลอันดับสุดยอดฮีโร่ความดีผ่าน RPC (High Performance — คิดคะแนนสุทธิ net score > 0) */
+  /** ดึงข้อมูลอันดับสุดยอดคนดีผ่าน RPC (High Performance — คิดคะแนนสะสมเกียรติยศ net score > 0) */
   getTop10Heroes: async (limitVal: number = 10, academicYear?: string, semester?: string) => {
     return supabase.rpc('get_top_heroes', {
       limit_val: limitVal,
@@ -659,6 +693,39 @@ export const conductService = {
       data: TopHeroRpcRow[] | null;
       error: { message: string } | null;
     }>;
+  },
+
+  /** ดึงอันดับคนดีพร้อมคะแนนคุณธรรม 5 มิติแบบ Batched ใน 1 query (Migration 615) */
+  getTopHeroesEnriched: async (limitVal: number = 10, academicYear?: string) => {
+    const { data, error } = await supabase.rpc('get_top_heroes_enriched', {
+      p_limit: limitVal,
+      p_academic_year: academicYear ?? undefined,
+    });
+    if (error) {
+      return { data: null as TopHeroEnrichedRow[] | null, error };
+    }
+    const rows = (data ?? []).map((r) => {
+      const rawPillars = (r.pillar_scores && typeof r.pillar_scores === 'object'
+        ? r.pillar_scores
+        : {}) as Record<string, unknown>;
+      return {
+        student_id: r.student_id,
+        full_name: r.full_name,
+        class_name: r.class_name,
+        photo_url: r.photo_url ?? null,
+        honor_xp: Number(r.honor_xp ?? 0),
+        deeds_count: Number(r.deeds_count ?? 0),
+        redeemable_points: Number(r.redeemable_points ?? 0),
+        pillar_scores: {
+          publicMind: Number(rawPillars.publicMind ?? 0),
+          responsibility: Number(rawPillars.responsibility ?? 0),
+          discipline: Number(rawPillars.discipline ?? 0),
+          honesty: Number(rawPillars.honesty ?? 0),
+          kindness: Number(rawPillars.kindness ?? 0),
+        },
+      } satisfies TopHeroEnrichedRow;
+    });
+    return { data: rows, error: null };
   },
 
   /** ดึงสถิติภาพรวมคะแนนความดีและจำนวนครั้งความดี */
@@ -702,112 +769,61 @@ export const conductService = {
   },
 
   // =========================================================
-  // ฟีเจอร์เพิ่มเติมสำหรับธนาคารความดี (Backend Ledger Calculation)
+  // ฟีเจอร์เพิ่มเติมสำหรับธนาคารความดี (Single Source of Truth RPC)
   // =========================================================
 
-  /** คำนวณประมวลผลโปรไฟล์ฮีโร่ของนักเรียน */
+  /**
+   * ดึงโปรไฟล์ธนาคารความดีรายบุคคลจาก RPC `get_student_virtue_profile` (Migration 615)
+   * - คะแนนสะสมเกียรติยศ (honorXp) และคะแนนพร้อมแลก (redeemablePoints) ตรงกับ lookup_student_balance 100%
+   * - ไม่มีโบนัสภายนอก (+50 attendance ฯลฯ) มาทำให้คะแนนเพี้ยนระหว่างหน้า
+   * - แยกรายการแลกของรางวัล/คูปองออกจากรายการหักคะแนนพฤติกรรมอย่างชัดเจน
+   */
   getHeroProfile: async (studentId: string, academicYear?: string): Promise<HeroProfile> => {
     const targetYear = await resolveAcademicYear(academicYear);
 
-    // 1. คิวรีข้อมูลความดี, สรุปแต้มขยะ, สรุปการออมเงิน และประวัติเข้าเรียน ร่วมกันแบบรวดเร็ว
-    const today = new Date();
-    const oneYearAgo = new Date();
-    oneYearAgo.setFullYear(today.getFullYear() - 1);
-    const startISO = oneYearAgo.toISOString().slice(0, 10);
-    const endISO = today.toISOString().slice(0, 10);
-
-    let conductQuery = supabase
-      .from('conduct_scores')
-      .select('*')
-      .eq('student_id', studentId)
-      .order('created_at', { ascending: false });
-    if (targetYear) {
-      conductQuery = conductQuery.eq('academic_year', targetYear);
-    }
-
-    const [
-      conductRes,
-      wasteRes,
-      savingsRes,
-      attendanceRes
-    ] = await Promise.all([
-      conductQuery,
-      supabase
-        .from('waste_student_summary')
-        .select('total_points_earned')
-        .eq('student_id', studentId)
-        .maybeSingle(),
-      supabase
-        .rpc('get_savings_deposit_count', { p_student_id: studentId }),
-      supabase
-        .from('attendance_records')
-        .select('status')
-        .eq('student_id', studentId)
-        .gte('attendance_date', startISO)
-        .lte('attendance_date', endISO)
-    ]);
-
-    if (conductRes.error) throw conductRes.error;
-    const list = (conductRes.data || []) as ConductRecord[];
-
-    // 2. คำนวณคะแนนความดีพื้นฐานและจำนวนครั้งพฤติกรรม
-    const virtues = { publicMind: 0, responsibility: 0, discipline: 0, honesty: 0, kindness: 0 };
-
-    // เก็บประวัติจำนวนครั้งเพื่อวิเคราะห์ Badge
-    const counts = { publicMind: 0, responsibility: 0, discipline: 0, honesty: 0, kindness: 0, punctuality: 0 };
-
-    // เพื่อการคำนวณที่ถูกต้องตามลำดับเวลา (Chronological) เราจะกลับรายการข้อมูลจากเก่าไปใหม่ก่อนประมวลผล
-    const chronologicalList = [...list].reverse();
-
-    chronologicalList.forEach(r => {
-      const v = mapCategoryToVirtue(r.category);
-      if (r.type === 'add') {
-        virtues[v] += r.score;
-        counts[v] += 1;
-        if (v === 'discipline' && (r.reason.includes('ตรงเวลา') || r.reason.includes('เข้าแถว'))) {
-          counts.punctuality += 1;
-        }
-      } else {
-        // รายการแลกของรางวัลจะไม่ลดคะแนนเกียรติยศ totalXp หรือ radar chart
-        if (!isRewardDeductionRecord(r)) {
-          // การหักคะแนนพฤติกรรมส่งผลลดมิติเรดาร์ย่อย
-          virtues[v] = Math.max(0, virtues[v] - r.score);
-        }
-      }
+    const { data, error } = await supabase.rpc('get_student_virtue_profile', {
+      p_student_id: studentId,
+      p_academic_year: targetYear || undefined,
     });
 
-    let totalXp = computeVirtueSummary(list).honorXp;
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
 
-    // 3. คำนวณคะแนนโบนัสภายนอก (ตามสูตรที่สมดุลและปลอดภัย)
-    
-    // 🌱 จิตสาธารณะ (publicMind) ⬅️ ธนาคารขยะ (Waste Bank)
-    const wastePoints = wasteRes.data?.total_points_earned || 0;
-    const wasteBonus = Math.min(50, Math.floor(wastePoints / 10));
+    const rawPillars = (row?.pillar_scores && typeof row.pillar_scores === 'object'
+      ? row.pillar_scores
+      : {}) as Record<string, unknown>;
+    const rawCounts = (row?.pillar_counts && typeof row.pillar_counts === 'object'
+      ? row.pillar_counts
+      : {}) as Record<string, unknown>;
+    const rawDeeds = Array.isArray(row?.recent_deeds)
+      ? (row.recent_deeds as Array<Record<string, unknown>>)
+      : [];
 
-    // ⏰ วินัย (discipline) ⬅️ ธนาคารพอเพียง (Savings Bank)
-    const depositCount = Number(savingsRes.data || 0);
-    const savingsBonus = Math.min(40, depositCount * 2);
+    const virtues = {
+      publicMind: Number(rawPillars.publicMind ?? 0),
+      responsibility: Number(rawPillars.responsibility ?? 0),
+      discipline: Number(rawPillars.discipline ?? 0),
+      honesty: Number(rawPillars.honesty ?? 0),
+      kindness: Number(rawPillars.kindness ?? 0),
+    };
 
-    // 📘 ความรับผิดชอบ (responsibility) ⬅️ เวลามาเรียน (Attendance - ย้อนหลัง 12 เดือนล่าสุด)
-    const attendanceRecords = attendanceRes.data || [];
-    let attendanceBonus = 50; // ค่าเริ่มต้นเต็ม 50 ในช่วงไม่มีข้อมูลหรือข้อมูลน้อย (< 5 วัน) ป้องกันความเหวี่ยงต้นเทอม
-    if (attendanceRecords.length >= 5) {
-      const presentCount = attendanceRecords.filter(r => r.status === 'present').length;
-      const attendanceRate = presentCount / attendanceRecords.length;
-      attendanceBonus = Math.round(attendanceRate * 50);
-    }
+    const counts = {
+      publicMind: Number(rawCounts.publicMind ?? 0),
+      responsibility: Number(rawCounts.responsibility ?? 0),
+      discipline: Number(rawCounts.discipline ?? 0),
+      honesty: Number(rawCounts.honesty ?? 0),
+      kindness: Number(rawCounts.kindness ?? 0),
+      punctuality: Number(rawCounts.punctuality ?? 0),
+    };
 
-    // 4. บวกรวมโบนัสเข้าสู่คุณลักษณะหลัก และ XP สะสม
-    virtues.publicMind += wasteBonus;
-    virtues.discipline += savingsBonus;
-    virtues.responsibility += attendanceBonus;
+    const honorXp = Number(row?.honor_xp ?? 0);
+    const spentPoints = Number(row?.spent_points ?? 0);
+    const pendingPoints = Number(row?.pending_points ?? 0);
+    const redeemablePoints = Number(row?.redeemable_points ?? 0);
+    const deedsCount = Number(row?.deeds_count ?? 0);
 
-    totalXp += wasteBonus + savingsBonus + attendanceBonus;
+    const levelInfo = calculateHeroLevel(honorXp);
 
-    // 5. คำนวณเลเวลหลังจากเพิ่มโบนัสเรียบร้อย
-    const levelInfo = calculateHeroLevel(totalXp);
-
-    // 6. คำนวณสถานะ Badge
     const badges: HeroBadge[] = [
       {
         id: 'clean_hero',
@@ -816,7 +832,7 @@ export const conductService = {
         description: 'มีจิตสาธารณะช่วยงานส่วนรวมและรักษาสิ่งแวดล้อม 5 ครั้ง',
         progress: Math.min(5, counts.publicMind),
         target: 5,
-        unlocked: counts.publicMind >= 5
+        unlocked: counts.publicMind >= 5,
       },
       {
         id: 'kind_friend',
@@ -825,7 +841,7 @@ export const conductService = {
         description: 'มีน้ำใจและช่วยเหลือเพื่อนฝูงบ่อยครั้ง 5 ครั้ง',
         progress: Math.min(5, counts.kindness),
         target: 5,
-        unlocked: counts.kindness >= 5
+        unlocked: counts.kindness >= 5,
       },
       {
         id: 'responsible_hero',
@@ -834,7 +850,7 @@ export const conductService = {
         description: 'มีความรับผิดชอบส่งงานหรือทำภาระหน้าที่ 3 ครั้ง',
         progress: Math.min(3, counts.responsibility),
         target: 3,
-        unlocked: counts.responsibility >= 3
+        unlocked: counts.responsibility >= 3,
       },
       {
         id: 'on_time_hero',
@@ -843,7 +859,7 @@ export const conductService = {
         description: 'รักษาเวลา เข้าแถว หรือมาเรียนตรงเวลา 3 ครั้ง',
         progress: Math.min(3, counts.punctuality),
         target: 3,
-        unlocked: counts.punctuality >= 3
+        unlocked: counts.punctuality >= 3,
       },
       {
         id: 'honest_hero',
@@ -852,24 +868,50 @@ export const conductService = {
         description: 'ซื่อสัตย์สุจริต เก็บของได้ส่งคืน หรือพูดความจริง 2 ครั้ง',
         progress: Math.min(2, counts.honesty),
         target: 2,
-        unlocked: counts.honesty >= 2
-      }
+        unlocked: counts.honesty >= 2,
+      },
     ];
 
-    // 7. สร้าง Timeline แบบสร้างแรงบันดาลใจ
-    const timeline = list.map(r => ({
-      id: r.id,
-      date: r.created_at,
-      title: r.reason,
-      category: r.category,
-      xp: r.score,
-      type: r.type,
-      message: r.type === 'add' ? getEmotionalFeedback(r.category, r.reason) : 'ทบทวนตนเองเพื่อเติบโตเป็นฮีโร่ที่ดีขึ้น 🛡️'
-    }));
+    const timeline: HeroTimelineItem[] = rawDeeds.map((d) => {
+      const recType: 'add' | 'deduct' = d.type === 'deduct' ? 'deduct' : 'add';
+      const recCategory = String(d.category ?? '');
+      const recReason = String(d.reason ?? '');
+      const isRewardDeduction = isRewardDeductionRecord({
+        category: recCategory,
+        is_reward_deduction: d.is_reward_deduction === true,
+      });
+
+      const message =
+        recType === 'add'
+          ? getEmotionalFeedback(recCategory, recReason)
+          : isRewardDeduction
+            ? 'ใช้คะแนนความดีพร้อมแลก (คะแนนสะสมเกียรติยศไม่ลดลง) 🎁'
+            : 'ทบทวนตนเองเพื่อพัฒนาพฤติกรรมให้ดียิ่งขึ้น 🛡️';
+
+      return {
+        id: String(d.id ?? ''),
+        date: String(d.created_at ?? ''),
+        title: recReason,
+        category: recCategory,
+        xp: Number(d.score ?? 0),
+        type: recType,
+        isRewardDeduction,
+        recordedBy: typeof d.recorded_by === 'string' ? d.recorded_by : null,
+        recordedByPhotoUrl:
+          typeof d.recorded_by_photo_url === 'string' ? d.recorded_by_photo_url : null,
+        message,
+      };
+    });
 
     return {
       studentId,
-      totalXp,
+      academicYear: row?.academic_year || targetYear,
+      totalXp: honorXp,
+      honorXp,
+      spentPoints,
+      pendingPoints,
+      redeemablePoints,
+      deedsCount,
       level: levelInfo.level,
       heroTitle: levelInfo.title,
       xpInLevel: levelInfo.xpInLevel,
@@ -878,15 +920,6 @@ export const conductService = {
       virtues,
       badges,
       timeline,
-      synergy: {
-        wastePoints,
-        wasteBonus,
-        depositCount,
-        savingsBonus,
-        attendancePresentDays: attendanceRecords.filter(r => r.status === 'present').length,
-        attendanceTotalDays: attendanceRecords.length,
-        attendanceBonus,
-      },
     };
   },
 
@@ -1019,14 +1052,36 @@ export const conductService = {
       .eq('id', redemptionId);
   },
 
-  /** ยกเลิกการใช้สิทธิ์คูปอง */
-  cancelPrivilegeRedemption: async (redemptionId: string) => {
-    return supabase
-      .from('privilege_redemptions')
-      .update({
-        status: 'cancelled',
-      })
-      .eq('id', redemptionId);
+  /** ยกเลิกการใช้สิทธิ์คูปองแบบ Atomic (คืนคะแนนความดี + คืนสต็อก ผ่าน RPC Migration 615) */
+  cancelPrivilegeRedemption: async (
+    redemptionId: string,
+  ): Promise<{ data: CancelPrivilegeRedemptionResult | null; error: { message: string } | null }> => {
+    const { data, error } = await supabase.rpc('cancel_classroom_privilege_redemption', {
+      p_redemption_id: redemptionId,
+    });
+    if (error) {
+      let msg = error.message;
+      if (msg.includes('REDEMPTION_ALREADY_CANCELLED')) {
+        msg = 'คูปองนี้ถูกยกเลิกไปแล้ว';
+      } else if (msg.includes('REDEMPTION_NOT_FOUND')) {
+        msg = 'ไม่พบรายการแลกคูปองนี้';
+      } else if (msg.includes('NOT_AUTHORIZED')) {
+        msg = 'คุณไม่มีสิทธิ์ยกเลิกคูปองนี้';
+      }
+      return { data: null, error: { message: msg } };
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    return {
+      data: row
+        ? {
+            redemption_id: row.redemption_id,
+            status: row.status,
+            refunded_points: Number(row.refunded_points ?? 0),
+            stock_restored: Boolean(row.stock_restored),
+          }
+        : null,
+      error: null,
+    };
   },
 
   /** ดึงประวัติการแลกคูปองของห้องเรียน */

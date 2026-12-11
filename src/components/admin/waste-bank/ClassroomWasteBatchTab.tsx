@@ -391,16 +391,16 @@ export const ClassroomWasteBatchTab = ({
 
   return (
     <div className="space-y-5">
-      {/* Active Promotions Banner */}
+      {/* Active Promotions Banner (solid surface — DESIGN.md §5) */}
       {activePromos.length > 0 && (
-        <div className="p-3.5 bg-gradient-to-r from-amber-500/15 via-emerald-500/10 to-primary/10 border border-amber-400/50 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
+        <div className="p-3.5 bg-bank-savings-soft border border-bank-savings-border rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
           <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-            <Flame className="w-5 h-5 text-amber-500 shrink-0 mt-0.5 sm:mt-0" />
+            <Flame className="w-5 h-5 text-bank-savings shrink-0 mt-0.5 sm:mt-0" />
             <div className="min-w-0">
               <div className="font-bold text-sm text-foreground flex flex-wrap items-center gap-1.5">
                 <span>โปรโมชั่นที่กำลังเปิดใช้:</span>
                 {activePromos.map((p) => (
-                  <Badge key={p.id} className="bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs">
+                  <Badge key={p.id} variant="outline" className="bg-card text-bank-savings-ink border-bank-savings-border font-bold text-xs">
                     {p.badge_text || p.title}
                     {p.category_ids && p.category_ids.length > 0 ? ' (เฉพาะประเภท)' : ''}
                   </Badge>
@@ -412,8 +412,8 @@ export const ClassroomWasteBatchTab = ({
             </div>
           </div>
           {batchSummary.promoCells > 0 && (
-            <div className="text-xs font-semibold text-amber-800 bg-amber-100/80 px-2.5 py-1 rounded-lg self-start sm:self-auto flex items-center gap-1.5 shrink-0">
-              <Zap className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <div className="text-xs font-semibold text-bank-savings-ink bg-card border border-bank-savings-border px-2.5 py-1 rounded-lg self-start sm:self-auto flex items-center gap-1.5 shrink-0">
+              <Zap className="w-3.5 h-3.5 text-bank-savings shrink-0" />
               <span>ใช้โปรโมชั่นกับ {batchSummary.promoCells} ช่อง</span>
             </div>
           )}
@@ -495,14 +495,14 @@ export const ClassroomWasteBatchTab = ({
 
       {/* Last Batch Success Banner */}
       {lastBatchResult && (
-        <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl border border-bank-waste-border bg-bank-waste-soft p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-6 h-6 text-bank-waste shrink-0" />
             <div className="min-w-0">
-              <p className="font-bold text-sm text-emerald-900">
+              <p className="font-bold text-sm text-bank-waste-ink">
                 บันทึกยอดขยะห้อง {lastBatchResult.className} สำเร็จแล้ว
               </p>
-              <p className="text-xs text-emerald-700">
+              <p className="text-xs text-bank-waste-ink/90">
                 ส่งขยะ {lastBatchResult.studentCount} คน · รวม {lastBatchResult.totalItems.toLocaleString('th-TH')} ชิ้น · {lastBatchResult.totalPoints.toLocaleString('th-TH')} แต้ม · วันที่ {lastBatchResult.date}
               </p>
             </div>
@@ -511,7 +511,7 @@ export const ClassroomWasteBatchTab = ({
             type="button"
             variant="outline"
             size="sm"
-            className="text-xs border-emerald-400 bg-card hover:bg-emerald-100"
+            className="text-xs border-bank-waste-border bg-card hover:bg-muted"
             onClick={() => setLastBatchResult(null)}
           >
             ปิด
@@ -523,7 +523,7 @@ export const ClassroomWasteBatchTab = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="border-border shadow-xs">
           <CardContent className="p-3.5 flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
+            <div className="p-2 rounded-xl bg-bank-virtue-soft text-bank-virtue shrink-0">
               <Users className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -538,7 +538,7 @@ export const ClassroomWasteBatchTab = ({
 
         <Card className="border-border shadow-xs">
           <CardContent className="p-3.5 flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 shrink-0">
+            <div className="p-2 rounded-xl bg-bank-waste-soft text-bank-waste shrink-0">
               <ClipboardList className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -553,12 +553,12 @@ export const ClassroomWasteBatchTab = ({
 
         <Card className="border-border shadow-xs">
           <CardContent className="p-3.5 flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 shrink-0">
+            <div className="p-2 rounded-xl bg-bank-savings-soft text-bank-savings shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-muted-foreground truncate">แต้มรวมทั้งห้อง</p>
-              <p className="text-lg font-extrabold text-amber-700 tabular-nums">
+              <p className="text-lg font-extrabold text-bank-savings-ink tabular-nums">
                 +{batchSummary.totalPoints.toLocaleString('th-TH')}{' '}
                 <span className="text-xs font-normal text-muted-foreground">แต้ม</span>
               </p>
@@ -629,7 +629,7 @@ export const ClassroomWasteBatchTab = ({
                     key={student.id}
                     className={cn(
                       'p-3.5 space-y-3 transition-colors',
-                      hasItems ? 'bg-emerald-50/50' : 'bg-card',
+                      hasItems ? 'bg-bank-waste-soft/60' : 'bg-card',
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -653,7 +653,7 @@ export const ClassroomWasteBatchTab = ({
                       <div className="flex items-center gap-1.5 shrink-0">
                         {hasItems && (
                           <>
-                            <Badge className="bg-emerald-600 text-primary-foreground font-bold tabular-nums text-xs">
+                            <Badge className="bg-bank-waste text-bank-waste-foreground font-bold tabular-nums text-xs">
                               +{preview?.totalPoints ?? 0} แต้ม
                               {preview?.hasPromo ? ' ✨' : ''}
                             </Badge>
@@ -681,7 +681,7 @@ export const ClassroomWasteBatchTab = ({
                             key={cat.id}
                             className={cn(
                               'flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2',
-                              qty > 0 ? 'border-emerald-300 bg-card' : 'border-border bg-muted/20',
+                              qty > 0 ? 'border-bank-waste-border bg-card' : 'border-border bg-muted/20',
                             )}
                           >
                             <div className="min-w-0 flex-1">
@@ -692,7 +692,7 @@ export const ClassroomWasteBatchTab = ({
                               <div className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-1.5 mt-0.5">
                                 <span>{cat.points_per_item} แต้ม/ชิ้น</span>
                                 {cell && cell.finalPoints > 0 && (
-                                  <span className="font-bold text-emerald-700 tabular-nums">
+                                  <span className="font-bold text-bank-waste-ink tabular-nums">
                                     → +{cell.finalPoints}
                                     {cell.promoLabels.length > 0 ? ` (${cell.promoLabels.join(', ')})` : ''}
                                   </span>
@@ -783,7 +783,7 @@ export const ClassroomWasteBatchTab = ({
                         key={student.id}
                         className={cn(
                           'transition-colors',
-                          hasItems ? 'bg-emerald-50/40' : 'hover:bg-muted/20',
+                          hasItems ? 'bg-bank-waste-soft/50' : 'hover:bg-muted/20',
                         )}
                       >
                         <td className="p-2.5 text-center font-bold text-muted-foreground tabular-nums">
@@ -843,7 +843,7 @@ export const ClassroomWasteBatchTab = ({
                                     aria-label={`${student.name} ${cat.name}`}
                                     className={cn(
                                       'w-12 h-7 text-center font-bold tabular-nums px-1 text-xs',
-                                      qty > 0 && 'border-emerald-400 bg-emerald-50 text-emerald-900',
+                                      qty > 0 && 'border-bank-waste-border bg-bank-waste-soft text-bank-waste-ink',
                                     )}
                                   />
                                   <Button
@@ -859,7 +859,7 @@ export const ClassroomWasteBatchTab = ({
                                 </div>
                                 {cell && cell.finalPoints > 0 && (
                                   <span
-                                    className="text-[10px] font-bold text-emerald-700 tabular-nums"
+                                    className="text-[10px] font-bold text-bank-waste-ink tabular-nums"
                                     title={cell.promoLabels.join(', ')}
                                   >
                                     +{cell.finalPoints}
@@ -873,7 +873,7 @@ export const ClassroomWasteBatchTab = ({
                         <td className="p-2.5 text-right tabular-nums">
                           {hasItems ? (
                             <div>
-                              <span className="font-extrabold text-emerald-700 text-sm">
+                              <span className="font-extrabold text-bank-waste-ink text-sm">
                                 +{preview?.totalPoints ?? 0}
                                 {preview?.hasPromo ? ' ✨' : ''}
                               </span>
@@ -914,14 +914,14 @@ export const ClassroomWasteBatchTab = ({
       {batchSummary.totalItems > 0 && (
         <div className="sticky bottom-3 z-20 bg-card text-foreground rounded-2xl p-3.5 shadow-lg flex flex-wrap items-center justify-between gap-3 border border-border ring-1 ring-border">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 shrink-0">
+            <div className="p-2 rounded-xl bg-bank-waste-soft text-bank-waste shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <p className="text-xs text-muted-foreground truncate">
                 พร้อมบันทึกห้อง <span className="font-bold text-foreground">{selectedClass}</span> ({batchSummary.participationRate}%)
               </p>
-              <p className="text-sm font-extrabold text-emerald-700 tabular-nums">
+              <p className="text-sm font-extrabold text-bank-waste-ink tabular-nums">
                 {batchSummary.participatingStudents} คน · {batchSummary.totalItems.toLocaleString('th-TH')} ชิ้น · +{batchSummary.totalPoints.toLocaleString('th-TH')} แต้ม
               </p>
             </div>

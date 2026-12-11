@@ -16,13 +16,6 @@ import { cn } from '@/lib/utils';
 // ─── WasteBank Widget ─────────────────────────────────────
 
 const MEDALS = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
-const RANK_COLORS = [
-  'from-yellow-400 to-amber-500',
-  'from-slate-300 to-slate-400',
-  'from-amber-600 to-amber-700',
-  'from-teal-400 to-cyan-500',
-  'from-emerald-400 to-emerald-600',
-];
 
 const DUMMY_DOCS_RIGHT = [
   { id: 'dummy-rd1', title: 'คู่มือนักเรียนและผู้ปกครอง',  category: 'ทั่วไป',         file_url: '#' },
@@ -57,22 +50,22 @@ const WasteBankWidget = () => {
   const totalItems  = top5.reduce((acc, s) => acc + Number(s.total_items ?? 0), 0);
 
   return (
-    <div className="bg-card rounded-2xl border border-green-100 shadow-sm overflow-hidden">
+    <div className="bg-card rounded-2xl border border-bank-waste-border shadow-sm overflow-hidden">
       {/* Header */}
-      <div className="bg-primary text-primary-foreground px-4 py-3 flex items-center gap-2">
-        <Recycle className="w-5 h-5 text-white" />
-        <h3 className="text-white font-semibold text-sm">🏆 ธนาคารขยะ — Top 5</h3>
+      <div className="bg-bank-waste text-bank-waste-foreground px-4 py-3 flex items-center gap-2">
+        <Recycle className="w-5 h-5 shrink-0" />
+        <h3 className="font-semibold text-sm">🏆 ธนาคารขยะ — Top 5</h3>
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-2 gap-2 px-4 py-3 bg-green-50 border-b border-green-100">
+      <div className="grid grid-cols-2 gap-2 px-4 py-3 bg-bank-waste-soft border-b border-bank-waste-border">
         <div className="text-center">
           <p className="text-xs text-muted-foreground">คะแนนรวม (Top 5)</p>
-          <p className="font-bold text-green-700 text-sm">{totalPoints.toLocaleString()} คะแนน</p>
+          <p className="font-bold text-bank-waste-ink text-sm tabular-nums">{totalPoints.toLocaleString('th-TH')} คะแนน</p>
         </div>
         <div className="text-center">
           <p className="text-xs text-muted-foreground">จำนวนชิ้น (Top 5)</p>
-          <p className="font-bold text-blue-700 text-sm">{totalItems.toLocaleString()} ชิ้น</p>
+          <p className="font-bold text-foreground text-sm tabular-nums">{totalItems.toLocaleString('th-TH')} ชิ้น</p>
         </div>
       </div>
 
@@ -82,11 +75,11 @@ const WasteBankWidget = () => {
       ) : top5.length === 0 ? (
         <div className="py-6 flex items-center justify-center text-sm text-muted-foreground">ยังไม่มีข้อมูล</div>
       ) : (
-        <ul className="divide-y divide-green-50">
+        <ul className="divide-y divide-border">
           {top5.map((s, i) => (
-            <li key={s.student_id ?? i} className="flex items-center gap-2 px-3 py-2">
+            <li key={s.student_id ?? i} className="flex items-center gap-2 px-3 py-2 hover:bg-muted/50 transition-colors">
               {/* Rank badge */}
-              <div className={cn('w-7 h-7 rounded-full bg-gradient-to-br flex items-center justify-center flex-shrink-0 text-xs font-bold text-white shadow-sm', RANK_COLORS[i])}>
+              <div className={cn('w-7 h-7 rounded-full border border-bank-waste-border bg-bank-waste-soft text-bank-waste-ink flex items-center justify-center flex-shrink-0 text-xs font-bold')}>
                 {MEDALS[i]}
               </div>
               {/* Photo */}
@@ -94,24 +87,27 @@ const WasteBankWidget = () => {
                 name={s.full_name ?? '-'}
                 photoUrl={s.photo_url}
                 size="sm"
-                className="border border-green-200 flex-shrink-0"
+                className="border border-bank-waste-border flex-shrink-0"
               />
               {/* Name & stats */}
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-gray-800 truncate">{s.full_name ?? '-'}</p>
-                <p className="text-[10px] text-gray-500">{s.class_name ?? ''} · {Number(s.total_transactions ?? 0)} ครั้ง · {Number(s.total_items ?? 0)} ชิ้น</p>
+                <p className="text-xs font-semibold text-foreground truncate">{s.full_name ?? '-'}</p>
+                <p className="text-[11px] text-muted-foreground">{s.class_name ?? ''} · {Number(s.total_transactions ?? 0)} ครั้ง · {Number(s.total_items ?? 0)} ชิ้น</p>
               </div>
               {/* Points */}
-              <span className="text-xs font-bold text-green-700 flex-shrink-0">{Number(s.total_points_earned ?? 0).toLocaleString()} คะแนน</span>
+              <span className="text-xs font-bold text-bank-waste-ink flex-shrink-0 tabular-nums">{Number(s.total_points_earned ?? 0).toLocaleString('th-TH')} คะแนน</span>
             </li>
           ))}
         </ul>
       )}
 
       {/* Footer link */}
-      <div className="px-4 py-2.5 border-t border-green-100 bg-green-50">
-        <Link to="/waste-bank" className="text-xs text-green-700 hover:underline flex items-center gap-1 font-medium">
-          <Recycle className="w-3 h-3" /> ดูธนาคารขยะทั้งหมด
+      <div className="px-4 py-2.5 border-t border-bank-waste-border bg-bank-waste-soft">
+        <Link to="/waste-bank" className="text-xs text-bank-waste-ink hover:underline flex items-center justify-between font-semibold">
+          <span className="flex items-center gap-1">
+            <Recycle className="w-3.5 h-3.5" /> ดูธนาคารขยะทั้งหมด
+          </span>
+          <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
     </div>
@@ -139,57 +135,57 @@ const SavingsBankWidget = () => {
   const totalDeposits = rows.reduce((acc, r) => acc + Number(r.deposit_count ?? 0), 0);
 
   return (
-    <div className="bg-card rounded-2xl shadow-sm ring-1 ring-border overflow-hidden">
-      {/* Header — Premium slate + gold accent */}
-      <div className="bg-slate-900 px-4 py-3">
-        <div className="text-[10px] font-bold uppercase tracking-[0.15em] text-amber-400 mb-0.5">
+    <div className="bg-card rounded-2xl border border-bank-savings-border shadow-sm overflow-hidden">
+      {/* Header — Savings Warm Gold-Bronze */}
+      <div className="bg-bank-savings text-bank-savings-foreground px-4 py-3">
+        <div className="text-[10px] font-bold uppercase tracking-[0.15em] opacity-90 mb-0.5">
           Hall of Savers · Top 5
         </div>
-        <h3 className="text-white font-extrabold text-sm flex items-center gap-1.5">
-          <Wallet className="w-4 h-4 text-amber-400" /> ธนาคารพอเพียง
+        <h3 className="font-extrabold text-sm flex items-center gap-1.5">
+          <Wallet className="w-4 h-4 shrink-0" /> ธนาคารพอเพียง
         </h3>
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-2 gap-2 px-4 py-3 bg-slate-50 border-b border-slate-200">
+      <div className="grid grid-cols-2 gap-2 px-4 py-3 bg-bank-savings-soft border-b border-bank-savings-border">
         <div className="text-center">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">นักเรียนที่ออม</p>
-          <p className="font-extrabold text-slate-900 text-sm tabular-nums">{totalSavers.toLocaleString('th-TH')} คน</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">นักเรียนที่ออม</p>
+          <p className="font-extrabold text-foreground text-sm tabular-nums">{totalSavers.toLocaleString('th-TH')} คน</p>
         </div>
         <div className="text-center">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">ครั้งฝากรวม</p>
-          <p className="font-extrabold text-amber-700 text-sm tabular-nums">{totalDeposits.toLocaleString('th-TH')}</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">ครั้งฝากรวม</p>
+          <p className="font-extrabold text-bank-savings-ink text-sm tabular-nums">{totalDeposits.toLocaleString('th-TH')}</p>
         </div>
       </div>
 
       {/* Top 5 list */}
       {isLoading ? (
-        <div className="py-6 flex items-center justify-center text-sm text-slate-500 font-medium">กำลังโหลด...</div>
+        <div className="py-6 flex items-center justify-center text-sm text-muted-foreground font-medium">กำลังโหลด...</div>
       ) : top5.length === 0 ? (
-        <div className="py-6 flex items-center justify-center text-sm text-slate-500 font-medium">ยังไม่มีข้อมูล</div>
+        <div className="py-6 flex items-center justify-center text-sm text-muted-foreground font-medium">ยังไม่มีข้อมูล</div>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-border">
           {top5.map((s, i) => (
-            <li key={s.student_id ?? i} className="flex items-center gap-2 px-3 py-2 hover:bg-slate-50 transition">
-              <div className={cn('w-7 h-7 rounded-full bg-gradient-to-br flex items-center justify-center flex-shrink-0 text-xs font-bold text-white shadow-sm', RANK_COLORS[i])}>
+            <li key={s.student_id ?? i} className="flex items-center gap-2 px-3 py-2 hover:bg-muted/50 transition-colors">
+              <div className={cn('w-7 h-7 rounded-full border border-bank-savings-border bg-bank-savings-soft text-bank-savings-ink flex items-center justify-center flex-shrink-0 text-xs font-bold')}>
                 {MEDALS[i]}
               </div>
               <PersonAvatar
                 name={s.full_name ?? '-'}
                 photoUrl={s.photo_url}
                 size="sm"
-                className="ring-2 ring-border shadow-sm flex-shrink-0"
+                className="border border-bank-savings-border flex-shrink-0"
               />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-slate-900 truncate">{s.full_name ?? '-'}</p>
+                <p className="text-xs font-bold text-foreground truncate">{s.full_name ?? '-'}</p>
                 <div className="flex items-center gap-1">
-                  <p className="text-[10px] text-slate-600 font-medium">{s.class_name ?? ''}</p>
+                  <p className="text-[11px] text-muted-foreground font-medium">{s.class_name ?? ''}</p>
                   <SaverTierBadge depositCount={s.deposit_count} size="sm" showLabel={false} />
                 </div>
               </div>
-              <span className="text-xs font-extrabold text-slate-900 flex-shrink-0 tabular-nums">
+              <span className="text-xs font-extrabold text-bank-savings-ink flex-shrink-0 tabular-nums">
                 {Number(s.deposit_count ?? 0).toLocaleString('th-TH')}
-                <span className="text-[9px] font-bold text-slate-500 ml-0.5">ครั้ง</span>
+                <span className="text-[10px] font-semibold text-muted-foreground ml-0.5">ครั้ง</span>
               </span>
             </li>
           ))}
@@ -197,9 +193,10 @@ const SavingsBankWidget = () => {
       )}
 
       {/* Footer link */}
-      <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50">
-        <Link to="/savings-bank" className="text-xs text-slate-900 hover:text-amber-700 flex items-center gap-1 font-extrabold">
-          ดูธนาคารพอเพียงทั้งหมด <ArrowRight className="w-3 h-3 text-amber-500" />
+      <div className="px-4 py-2.5 border-t border-bank-savings-border bg-bank-savings-soft">
+        <Link to="/savings-bank" className="text-xs text-bank-savings-ink hover:underline flex items-center justify-between font-bold">
+          <span>ดูธนาคารพอเพียงทั้งหมด</span>
+          <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
     </div>
@@ -263,28 +260,28 @@ const VirtueBankWidget = () => {
   }, []);
 
   return (
-    <div className="bg-card rounded-2xl shadow-sm ring-1 ring-border overflow-hidden">
-      {/* Header — Slate 900 + Gold Accent */}
-      <div className="bg-slate-900 px-4 py-3">
-        <div className="text-[10px] font-bold uppercase tracking-[0.15em] text-yellow-400 mb-0.5">
+    <div className="bg-card rounded-2xl border border-bank-virtue-border shadow-sm overflow-hidden">
+      {/* Header — Virtue Deep Navy */}
+      <div className="bg-bank-virtue text-bank-virtue-foreground px-4 py-3">
+        <div className="text-[10px] font-bold uppercase tracking-[0.15em] opacity-90 mb-0.5">
           Hall of Fame · Top 5
         </div>
-        <h3 className="text-white font-extrabold text-sm flex items-center gap-1.5">
-          <Trophy className="w-4 h-4 text-yellow-400" /> ธนาคารความดี
+        <h3 className="font-extrabold text-sm flex items-center gap-1.5">
+          <Trophy className="w-4 h-4 shrink-0" /> ธนาคารความดี
         </h3>
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-2 gap-2 px-4 py-3 bg-amber-50/70 border-b border-amber-200/60">
+      <div className="grid grid-cols-2 gap-2 px-4 py-3 bg-bank-virtue-soft border-b border-bank-virtue-border">
         <div className="text-center">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">คะแนนสะสมรวม</p>
-          <p className="font-extrabold text-amber-800 text-sm tabular-nums">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">คะแนนสะสมรวม</p>
+          <p className="font-extrabold text-bank-virtue-ink text-sm tabular-nums">
             {totalScores.toLocaleString('th-TH')} คะแนน
           </p>
         </div>
         <div className="text-center">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">บันทึกความดีรวม</p>
-          <p className="font-extrabold text-slate-900 text-sm tabular-nums">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">บันทึกความดีรวม</p>
+          <p className="font-extrabold text-foreground text-sm tabular-nums">
             {totalDeeds.toLocaleString('th-TH')} ครั้ง
           </p>
         </div>
@@ -292,32 +289,32 @@ const VirtueBankWidget = () => {
 
       {/* Top 5 list */}
       {isLoading ? (
-        <div className="py-6 flex items-center justify-center text-sm text-slate-500 font-medium">กำลังโหลด...</div>
+        <div className="py-6 flex items-center justify-center text-sm text-muted-foreground font-medium">กำลังโหลด...</div>
       ) : heroes.length === 0 ? (
-        <div className="py-6 flex items-center justify-center text-sm text-slate-500 font-medium">ยังไม่มีข้อมูล</div>
+        <div className="py-6 flex items-center justify-center text-sm text-muted-foreground font-medium">ยังไม่มีข้อมูล</div>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-border">
           {heroes.map((s, i) => (
-            <li key={s.student_id ?? i} className="flex items-center gap-2 px-3 py-2 hover:bg-slate-50 transition">
-              <div className={`w-7 h-7 rounded-full bg-gradient-to-br ${RANK_COLORS[i]} flex items-center justify-center flex-shrink-0 text-xs font-bold text-white shadow-sm`}>
+            <li key={s.student_id ?? i} className="flex items-center gap-2 px-3 py-2 hover:bg-muted/50 transition-colors">
+              <div className={cn('w-7 h-7 rounded-full border border-bank-virtue-border bg-bank-virtue-soft text-bank-virtue-ink flex items-center justify-center flex-shrink-0 text-xs font-bold')}>
                 {MEDALS[i]}
               </div>
-              <PersonAvatar name={s.name} photoUrl={s.photo_url} size="sm" className="w-8 h-8 rounded-full flex-shrink-0 ring-2 ring-white shadow-sm" />
+              <PersonAvatar name={s.name} photoUrl={s.photo_url} size="sm" className="w-8 h-8 rounded-full flex-shrink-0 border border-bank-virtue-border" />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-slate-900 truncate">{s.name}</p>
+                <p className="text-xs font-bold text-foreground truncate">{s.name}</p>
                 <div className="flex items-center gap-1">
-                  <p className="text-[10px] text-slate-600 font-medium">
+                  <p className="text-[11px] text-muted-foreground font-medium">
                     {s.class} · {s.deeds_count} ครั้ง
                   </p>
                 </div>
               </div>
               <div className="text-right flex-shrink-0 tabular-nums">
-                <span className="block text-xs font-extrabold text-amber-800">
-                  +{s.total_xp}
-                  <span className="text-[9px] font-normal text-muted-foreground ml-0.5">คะแนน</span>
+                <span className="block text-xs font-extrabold text-bank-virtue-ink">
+                  +{s.total_xp.toLocaleString('th-TH')}
+                  <span className="text-[10px] font-normal text-muted-foreground ml-0.5">คะแนน</span>
                 </span>
-                <span className="block text-[9px] font-medium text-emerald-700">
-                  แลกได้ {s.available_points}
+                <span className="block text-[10px] font-medium text-bank-waste-ink">
+                  แลกได้ {s.available_points.toLocaleString('th-TH')}
                 </span>
               </div>
             </li>
@@ -326,12 +323,12 @@ const VirtueBankWidget = () => {
       )}
 
       {/* Footer link */}
-      <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50">
-        <Link to="/hall-of-fame" className="text-xs text-slate-900 hover:text-amber-700 flex items-center justify-between font-extrabold">
+      <div className="px-4 py-2.5 border-t border-bank-virtue-border bg-bank-virtue-soft">
+        <Link to="/virtue-bank" className="text-xs text-bank-virtue-ink hover:underline flex items-center justify-between font-bold">
           <span className="flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-yellow-500" /> ดูหอเกียรติยศทั้งหมด
+            <Sparkles className="w-3.5 h-3.5" /> ดูธนาคารความดีทั้งหมด
           </span>
-          <ArrowRight className="w-3 h-3 text-amber-500" />
+          <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
     </div>

@@ -12,6 +12,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { ConfirmDialog } from '@/components/admin/shared/ConfirmDialog';
 import { WasteBankResultsQr } from '@/components/waste-bank/WasteBankResultsQr';
 import { useAuth } from '@/contexts/AuthProvider';
 import { useToast } from '@/hooks/use-toast';
@@ -57,6 +58,7 @@ export function WasteBankShowcaseManagement() {
   const queryClient = useQueryClient();
   const [files, setFiles] = useState<File[]>([]);
   const [editingPhoto, setEditingPhoto] = useState<WasteShowcasePhotoWithUrl | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<WasteShowcasePhotoWithUrl | null>(null);
 
   const reportForm = useForm<ReportForm>({ resolver: zodResolver(reportSchema), defaultValues: DEFAULT_REPORT });
   const uploadForm = useForm<PhotoForm>({ resolver: zodResolver(photoSchema), defaultValues: { category: 'waste_delivery', caption: '', activity_date: '' } });
@@ -264,7 +266,6 @@ export function WasteBankShowcaseManagement() {
   };
 
   const deletePhoto = async (photo: WasteShowcasePhotoWithUrl) => {
-    if (!window.confirm('ลบรูปนี้ออกจากแกลเลอรี่หรือไม่?')) return;
     if (!reportId) return;
 
     const hadPendingReorder = !!reorderBaselineRef.current;
@@ -359,7 +360,7 @@ export function WasteBankShowcaseManagement() {
                 <Button type="button" size="icon" variant="outline" className="h-8 w-8" disabled={index === photos.length - 1} onClick={() => void movePhoto(photo.id, 1)} aria-label="เลื่อนรูปลง"><ArrowDown className="h-4 w-4" /></Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => openEdit(photo)}><Pencil className="mr-1 h-3.5 w-3.5" />แก้ไข</Button>
                 <Button type="button" size="sm" variant={photo.is_published ? 'outline' : 'default'} disabled={updatePhoto.isPending} onClick={() => updatePhoto.mutate({ id: photo.id, data: { is_published: !photo.is_published } })}>{photo.is_published ? <EyeOff className="mr-1 h-3.5 w-3.5" /> : <Eye className="mr-1 h-3.5 w-3.5" />}{photo.is_published ? 'เก็บเป็นร่าง' : 'เผยแพร่'}</Button>
-                <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => void deletePhoto(photo)} aria-label="ลบรูป"><Trash2 className="h-4 w-4" /></Button>
+                <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => setDeleteTarget(photo)} aria-label="ลบรูป"><Trash2 className="h-4 w-4" /></Button>
               </div>
             </div>
           </div>)}
@@ -374,6 +375,23 @@ export function WasteBankShowcaseManagement() {
           <DialogFooter><Button type="button" variant="outline" onClick={() => setEditingPhoto(null)}>ยกเลิก</Button><Button type="submit" disabled={updatePhoto.isPending}>บันทึก</Button></DialogFooter>
         </form></Form>
       </DialogContent></Dialog>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          const target = deleteTarget;
+          setDeleteTarget(null);
+          void deletePhoto(target);
+        }}
+        title="ยืนยันการลบรูปภาพ"
+        description="ลบรูปนี้ออกจากแกลเลอรี่ผลการดำเนินงานหรือไม่? การดำเนินการนี้ไม่สามารถยกเลิกได้"
+        confirmText="ลบรูปภาพ"
+        variant="destructive"
+      />
     </div>
   );
 }

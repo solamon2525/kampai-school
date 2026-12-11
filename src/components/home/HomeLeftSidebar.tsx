@@ -31,7 +31,7 @@ const sidebarMenu = [
   { label: 'ข่าวสาร', href: '/news', icon: Newspaper },
   { label: 'ธนาคารขยะ', href: '/waste-bank', icon: Recycle },
   { label: 'ธนาคารพอเพียง', href: '/savings-bank', icon: Wallet },
-  { label: 'ธนาคารความดี', href: '/hall-of-fame', icon: Trophy },
+  { label: 'ธนาคารความดี', href: '/virtue-bank', icon: Trophy },
   { label: 'เอกสาร/แบบฟอร์ม', href: '/documents', icon: FileText },
   { label: 'ติดต่อโรงเรียน', href: '/contact', icon: Phone },
 ];

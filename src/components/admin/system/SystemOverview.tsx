@@ -290,6 +290,18 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.9.0',
+        date: '11 ธ.ค. 2569',
+        title: 'ยกระดับระบบ 3 ธนาคาร Phase 1: Design Tokens กลาง, ความปลอดภัยข้อมูล, ความแม่นยำ RPC และ UX มือถือ 360×800',
+        items: [
+            'โครงสร้างกลางและฐานข้อมูล (Migration 615): เพิ่ม RPC get_savings_custodian_reconciliation (รวมยอดครู+ผู้บริหารไม่ติดเพดาน 1,000 แถว), ขยาย get_parent_savings_history / get_savings_history ให้คืน recorded_by_photo_url, เพิ่ม cancel_classroom_privilege_redemption (ยกเลิกคูปอง+คืนแต้ม+คืนสต็อกแบบ atomic), และเพิ่ม get_student_virtue_profile / get_top_heroes_enriched เป็นแหล่งความจริงเดียว (ลด N+1 40 คิวรีหน้าแรกเหลือ 1 คิวรี)',
+            'ระบบสี 3 ธนาคาร Light-Only & Shared Primitives (@/components/bank): ลงทะเบียน CSS variables --bank-virtue (Deep Navy), --bank-waste (Forest Green), --bank-savings (Warm Gold-Bronze) ใน src/index.css และ tailwind.config.ts, ลบ dead .dark block และไฟล์ค้าง bank.css/BankDashboard/BankWidget/bank-dashboard.service.ts, สร้าง BankKpiStrip, BankFilterBar, BankTabBar, BankWalletPill พร้อมจัดกลุ่มเมนู 3 ธนาคารใน AdminLayout, ปรับลิงก์/วิดเจ็ตหน้าแรก, เพิ่ม /virtue-bank และ /waste-bank/rewards ใน menuDefaults/registry และเพิ่มทางลัดธนาคารความดีใน teacher-menu.ts',
+            'ธนาคารพอเพียง & ScanRecorder: ปิดช่องโหว่ความเป็นส่วนตัวหน้าสาธารณะ /savings-bank โดยถอด KidStudentPicker คงเฉพาะการค้นหาด้วยรหัสนักเรียน (Leaderboard แสดงเฉพาะจำนวนครั้งฝาก+ระดับนักออม), อัปเกรด TeacherSummaryTab สู่ React Query + ยอดเงินสดในความดูแลสุทธิ, เพิ่ม lockForNonAdmin ใน ClassroomBatchDepositTab, แก้ ClassroomProjectorView ให้ใช้จำนวนครั้งฝากจริงและปิดเสียงอัตโนมัติ, แปลง SavingsGoalDialog เป็น RHF+Zod, เพิ่มปุ่มบวกยอดด่วน+แก้ไขรายการ (update_savings_transaction)+PersonAvatar ในประวัติ, และปรับ ScanRecorder โหมดขยะเป็นปุ่มเลือกประเภทแบบแตะเร็ว',
+            'ธนาคารความดี (Virtue Bank): เชื่อม getHeroProfile กับ get_student_virtue_profile ตัดโบนัสเข้าเรียนเทียม +50 และ RLS drift, แยกแสดงรายการแลกรางวัล/คูปองออกจากพฤติกรรมหักคะแนน, เชื่อมการยกเลิกคูปองกับ RPC อัตโนมัติ, ลบการเรียก supabase.from() ตรงใน ParentChildView, ใส่ PersonAvatar ใน dropdown พิมพ์เกียรติบัตร/พาสปอร์ต, และปรับพาเลตต์ 5 มิติคุณธรรมปลอดสีม่วง/ชมพู',
+            'ธนาคารขยะ & ระบบแลกรางวัล: แก้ EcoLuckyWheelDialog ให้ปลดล็อกหลังบันทึกสำเร็จพร้อม transaction_id จริง, แทนที่ window.prompt() ใน ClaimQRScanner ด้วย shadcn Dialog, แยกสี Dual Wallet ชัดเจน (ขยะ=Forest Green, ความดี=Deep Navy) พร้อมถอด totalRewardCost และนำ RewardRedemptionBreakdown มาใช้ใน WasteBankParentView, ย้าย realtime channel ของ WasteBankStats เข้า service + ดึงข้อมูลแบบแบ่งหน้า, แทนที่ <img> ครูด้วย PersonAvatar, และปรับการ์ดรองรับจอ 360×800 ครบทุกหน้า',
+        ],
+    },
+    {
         version: 'v2.8.59',
         date: '9 ธ.ค. 2569',
         title: 'คืนสิทธิ์ครูเข้าถึงหน้าธนาคารความดี สแกนด่วน และเมนูงานครูในระบบหลังบ้าน',

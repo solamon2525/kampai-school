@@ -4,7 +4,7 @@ import { format, isValid, parseISO } from 'date-fns';
 import { th } from 'date-fns/locale';
 import { BookOpen, Printer, Download, Sparkles, CheckCircle2 } from 'lucide-react';
 import { savingsStatementService } from '@/services/savings.service';
-import { buildSavingsCustodySummary, buildSavingsStatement, safeStatementCell } from '@/lib/savings-statement';
+import { buildSavingsCustodySummary, buildSavingsStatement, formatBaht, safeStatementCell } from '@/lib/savings-statement';
 import { downloadCSV } from '@/lib/export';
 import { cn } from '@/lib/utils';
 import { PersonAvatar } from '@/components/shared/PersonAvatar';
@@ -29,8 +29,7 @@ const HTML_ENTITIES: Record<string, string> = {
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (ch) => HTML_ENTITIES[ch] ?? ch);
 
-const money = (value: number) =>
-  value.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (value: number) => formatBaht(value, { suffix: '' });
 
 const date = (value: string | null) => {
   if (!value || !isValid(parseISO(value))) return '—';
@@ -553,7 +552,7 @@ export function StudentPassbookDialog({ studentId, open, onOpenChange }: Props) 
             </Button>
             <Button
               size="sm"
-              className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold"
+              className="bg-bank-savings hover:bg-bank-savings/90 text-bank-savings-foreground font-bold"
               onClick={handlePrintPassbook}
               disabled={!ready}
             >

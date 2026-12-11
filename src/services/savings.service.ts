@@ -24,6 +24,8 @@ export const savingsErrorMessage = (error: unknown): string => {
   if (message.includes('INVALID_TITLE')) return 'ชื่อเป้าหมายต้องมีความยาวอย่างน้อย 2 ตัวอักษร';
   if (message.includes('INVALID_STATUS')) return 'สถานะเป้าหมายไม่ถูกต้อง';
   if (message.includes('STUDENT_NOT_FOUND')) return 'ไม่พบข้อมูลนักเรียนจากรหัสนี้';
+  if (message.includes('MAX_ACTIVE_GOALS_REACHED')) return 'มีเป้าหมายที่กำลังดำเนินการครบ 10 รายการแล้ว กรุณาปิดหรือลบเป้าหมายเดิมก่อนเพิ่มใหม่';
+  if (message.includes('TRANSACTION_NOT_FOUND')) return 'ไม่พบรายการธุรกรรมที่ต้องการแก้ไขหรือลบ';
   if (message.includes('STUDENT_CODE_VERIFICATION_REQUIRED')) return 'กรุณายืนยันรหัสนักเรียนก่อนอัปเดตหรือสร้างเป้าหมาย';
   if (message.includes('UNAUTHORIZED')) return 'ไม่มีสิทธิ์ดำเนินการกับเป้าหมายการออมนี้';
   if (message.includes('NOT_AUTHORIZED')) return 'ไม่มีสิทธิ์บันทึกรายการ กรุณาเข้าสู่ระบบด้วยบัญชีครูหรือผู้ดูแล';
@@ -104,6 +106,7 @@ export type SavingsHistoryRow = {
   transaction_date: string;
   notes: string | null;
   recorded_by: string | null;
+  recorded_by_photo_url?: string | null;
   academic_year: string | null;
   semester: string | null;
   created_at: string;
@@ -357,66 +360,45 @@ export const savingsParentService = {
     supabase.rpc('get_parent_savings_custody', { p_student_id: studentId }).returns<StudentSavingsCustody[]>(),
 };
 
-// ─── Recorder Summary (per teacher who recorded transactions) ─────────────────
+// ─── Recorder Summary (per custodian via Migration 615 server-side RPC) ───────
 export type SavingsRecorderSummary = {
+  custodian_key: string;
   recorder_name: string;
   recorded_by_staff_id: string | null;
+  recorded_by_administrator_id: string | null;
   photo_url: string | null;
   deposit_count: number;
   withdraw_count: number;
   total_deposits: number;
   total_withdrawals: number;
+  net_custody_balance: number;
 };
 
 export const savingsRecorderService = {
-  getSummary: async (): Promise<{ data: SavingsRecorderSummary[] | null; error: unknown }> => {
-    const { data, error } = await supabase
-      .from('savings_transactions')
-      .select(
-        'recorded_by, recorded_by_staff_id, recorded_by_administrator_id, transaction_type, amount, staff!recorded_by_staff_id(photo_url)',
-      )
-      .not('recorded_by', 'is', null);
+  getSummary: async (range?: {
+    start?: string;
+    end?: string;
+  }): Promise<{ data: SavingsRecorderSummary[] | null; error: unknown }> => {
+    const { data, error } = await supabase.rpc('get_savings_custodian_reconciliation', {
+      p_start: range?.start || undefined,
+      p_end: range?.end || undefined,
+    });
 
     if (error || !data) return { data: null, error };
 
-    const map = new Map<string, SavingsRecorderSummary>();
-    for (const txn of data as unknown as Array<{
-      recorded_by: string | null;
-      recorded_by_staff_id: string | null;
-      recorded_by_administrator_id: string | null;
-      transaction_type: string;
-      amount: number;
-      staff: { photo_url: string | null } | null;
-    }>) {
-      const key =
-        txn.recorded_by_staff_id ??
-        txn.recorded_by_administrator_id ??
-        txn.recorded_by ??
-        'unknown';
-      if (!map.has(key)) {
-        map.set(key, {
-          recorder_name: txn.recorded_by ?? 'ไม่ระบุ',
-          recorded_by_staff_id: txn.recorded_by_staff_id ?? null,
-          photo_url: txn.staff?.photo_url ?? null,
-          deposit_count: 0,
-          withdraw_count: 0,
-          total_deposits: 0,
-          total_withdrawals: 0,
-        });
-      }
-      const rec = map.get(key)!;
-      if (txn.transaction_type === 'deposit') {
-        rec.deposit_count++;
-        rec.total_deposits += Number(txn.amount ?? 0);
-      } else {
-        rec.withdraw_count++;
-        rec.total_withdrawals += Number(txn.amount ?? 0);
-      }
-    }
+    const result: SavingsRecorderSummary[] = data.map((row) => ({
+      custodian_key: row.custodian_key,
+      recorder_name: row.custodian_name || 'ไม่ระบุผู้บันทึก',
+      recorded_by_staff_id: row.custodian_staff_id ?? null,
+      recorded_by_administrator_id: row.custodian_administrator_id ?? null,
+      photo_url: row.custodian_photo_url ?? null,
+      deposit_count: Number(row.deposit_count ?? 0),
+      withdraw_count: Number(row.withdraw_count ?? 0),
+      total_deposits: Number(row.total_deposits ?? 0),
+      total_withdrawals: Number(row.total_withdrawals ?? 0),
+      net_custody_balance: Number(row.net_custody_balance ?? 0),
+    }));
 
-    const result = Array.from(map.values()).sort(
-      (a, b) => b.deposit_count + b.withdraw_count - (a.deposit_count + a.withdraw_count),
-    );
     return { data: result, error: null };
   },
 };
@@ -476,7 +458,7 @@ export const savingsLookupService = {
 
   getStudentHistory: (code: string, limit = 50) =>
     supabase
-      .rpc('get_savings_history' as never, { p_code: code, p_limit: limit } as never)
+      .rpc('get_savings_history', { p_code: code, p_limit: limit })
       .returns<SavingsHistoryRow[]>(),
 
   getStudentCustody: (code: string) =>

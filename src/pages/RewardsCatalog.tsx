@@ -1,7 +1,23 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, BarChart3, Gift, Search, Sparkles, History, Clock, CheckCircle2, XCircle, User, Globe2, QrCode } from 'lucide-react';
+import {
+  ArrowLeft,
+  BarChart3,
+  Gift,
+  Search,
+  Sparkles,
+  History,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  User,
+  Globe2,
+  QrCode,
+  X,
+  Recycle,
+  Star,
+} from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import Footer from '@/components/Footer';
 import { SEOHead } from '@/components/SEOHead';
@@ -32,22 +48,32 @@ import { RewardClaimDialog } from '@/components/rewards/RewardClaimDialog';
 import { cn } from '@/lib/utils';
 import { PersonAvatar } from '@/components/shared/PersonAvatar';
 import { RewardCostDisplay } from '@/components/rewards/RewardCostDisplay';
+import { BankWalletPill } from '@/components/bank';
 import { getOptimizedImageUrl } from '@/utils/imageOptimization';
-import { canAffordReward, totalRewardCost } from '@/components/rewards/reward-cost';
+import {
+  canAffordReward,
+  compareRewardsByWalletCost,
+  getRewardWalletKind,
+  type RewardWalletKind,
+} from '@/components/rewards/reward-cost';
 
 function cleanThaiTitle(name: string | null): string | null {
   if (!name) return null;
   return name.trim().replace(/^(นาย|นางสาว|นาง|ดร\.|ครู|อาจารย์)\s*/, '');
 }
 
+type WalletFilter = 'all' | Exclude<RewardWalletKind, 'free'>;
+
 export default function RewardsCatalog() {
   const [selected, setSelected] = useState<Reward | null>(null);
   const [claimOpen, setClaimOpen] = useState(false);
   const [balanceOpen, setBalanceOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [activeWallet, setActiveWallet] = useState<WalletFilter>('all');
   const [activeTeacherId, setActiveTeacherId] = useState<string | null | 'central'>(null);
+  const [onlyAffordable, setOnlyAffordable] = useState(false);
   const [selectedClaimQr, setSelectedClaimQr] = useState<string | null>(null);
-  // pre-fill ให้ RewardClaimDialog เมื่อเปิดจาก BalanceCheckDialog (ข้าม lookup ซ้ำ)
+  // คงสถานะนักเรียนที่ตรวจแต้มแล้วเพื่อแสดงสิทธิ์แลกบนแคตตาล็อกและข้าม lookup ซ้ำ
   const [lookedUpCode, setLookedUpCode] = useState<string | null>(null);
   const [lookedUpStudent, setLookedUpStudent] = useState<StudentBalanceLookup | null>(null);
 
@@ -60,40 +86,58 @@ export default function RewardsCatalog() {
     },
   });
 
+  const refreshLookedUpStudent = useCallback(async (codeToRefresh?: string | null) => {
+    const targetCode = (codeToRefresh ?? lookedUpCode ?? '').trim();
+    if (!targetCode) return;
+    const { data, error } = await rewardClaimsService.lookupStudent(targetCode);
+    if (error || !data) return;
+    const rows = Array.isArray(data) ? data : [data];
+    const row = rows[0] ?? null;
+    if (row && row.student_id) {
+      setLookedUpStudent(row as StudentBalanceLookup);
+    }
+  }, [lookedUpCode]);
+
   // Distinct categories from active rewards (sorted alphabetically)
   const categories = useMemo(() => {
     const set = new Set<string>();
     for (const r of rewards) {
       if (r.category && r.category.trim()) set.add(r.category);
     }
-    return Array.from(set).sort();
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'th'));
   }, [rewards]);
 
   const teachers = useMemo(() => {
     const map = new Map<string, { id: string; name: string; photo_url: string | null }>();
     for (const r of rewards) {
-      if (r.staff) {
-        map.set(r.owner_staff_id!, { id: r.owner_staff_id!, name: r.staff.name, photo_url: r.staff.photo_url });
-      } else if (r.administrators) {
-        map.set(r.owner_administrator_id!, { id: r.owner_administrator_id!, name: r.administrators.name, photo_url: r.administrators.photo_url });
+      if (r.staff && r.owner_staff_id) {
+        map.set(r.owner_staff_id, { id: r.owner_staff_id, name: r.staff.name, photo_url: r.staff.photo_url });
+      } else if (r.administrators && r.owner_administrator_id) {
+        map.set(r.owner_administrator_id, { id: r.owner_administrator_id, name: r.administrators.name, photo_url: r.administrators.photo_url });
       }
     }
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'th'));
   }, [rewards]);
 
-  // Filtered + sorted (points asc within filter)
+  // Filtered + sorted (separated wallet cost order — never sums waste + virtue)
   const filtered = useMemo(() => {
     let list = [...rewards];
     if (activeCategory !== null) {
       list = list.filter((r) => r.category === activeCategory);
+    }
+    if (activeWallet !== 'all') {
+      list = list.filter((r) => getRewardWalletKind(r) === activeWallet);
     }
     if (activeTeacherId === 'central') {
       list = list.filter((r) => !r.owner_staff_id && !r.owner_administrator_id);
     } else if (activeTeacherId !== null) {
       list = list.filter((r) => r.owner_staff_id === activeTeacherId || r.owner_administrator_id === activeTeacherId);
     }
-    return list.sort((a, b) => totalRewardCost(a) - totalRewardCost(b));
-  }, [rewards, activeCategory, activeTeacherId]);
+    if (onlyAffordable && lookedUpStudent) {
+      list = list.filter((r) => canAffordReward(r, lookedUpStudent, 1));
+    }
+    return list.sort(compareRewardsByWalletCost);
+  }, [rewards, activeCategory, activeWallet, activeTeacherId, onlyAffordable, lookedUpStudent]);
 
   const handleClaim = (reward: Reward) => {
     setSelected(reward);
@@ -110,12 +154,12 @@ export default function RewardsCatalog() {
 
       {/* max-w-7xl wrapper — Rule 14.11: ห้ามล้นกรอบ */}
       <div className="max-w-7xl mx-auto w-full bg-background flex-grow flex flex-col">
-        {/* ── Compact Hero (Rule 14.10) ─────────────────────────────────── */}
-        <section className="bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 text-white py-5 md:py-7">
+        {/* ── Compact Solid Hero (Rule 14.1 & 14.10) ────────────────────── */}
+        <section className="bg-bank-waste text-bank-waste-foreground py-5 md:py-7">
           <div className="px-4">
             <Link
               to="/waste-bank"
-              className="inline-flex items-center gap-1.5 text-white/80 hover:text-white text-xs md:text-sm mb-2 transition-colors"
+              className="inline-flex items-center gap-1.5 text-bank-waste-foreground/85 hover:text-bank-waste-foreground text-xs md:text-sm mb-2 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               กลับไปธนาคารขยะ
@@ -124,23 +168,23 @@ export default function RewardsCatalog() {
               <Gift className="inline w-5 h-5 md:w-6 md:h-6 mr-1.5 -mt-1" />
               แลกของรางวัลด้วยแต้มจากธนาคารขยะ
             </h1>
-            <p className="text-xs md:text-sm text-white/85 mt-1.5 max-w-2xl">
+            <p className="text-xs md:text-sm text-bank-waste-foreground/85 mt-1.5 max-w-2xl">
               เก็บขยะ → สะสมแต้ม → แลกได้เอง · การแลกของรางวัลจะไม่ลดคะแนนความดีสะสมหรืออันดับของคุณในหอเกียรติยศ
             </p>
             <div className="flex flex-wrap gap-2 mt-3">
               <Button
                 size="sm"
                 onClick={() => setBalanceOpen(true)}
-                className="bg-white text-emerald-700 hover:bg-white/90 font-semibold h-8"
+                className="bg-card text-bank-waste-ink hover:bg-card/90 font-semibold h-8 border border-bank-waste-border"
               >
                 <Search className="w-3.5 h-3.5 mr-1.5" />
-                ตรวจสอบแต้มของฉัน
+                {lookedUpStudent ? `ตรวจแต้ม / ประวัติ (${lookedUpStudent.full_name})` : 'ตรวจสอบแต้มของฉัน'}
               </Button>
               <Link to="/waste-bank/stats">
                 <Button
                   size="sm"
                   variant="outline"
-                  className="bg-transparent border-white/40 text-white hover:bg-white/10 hover:text-white h-8"
+                  className="bg-transparent border-bank-waste-foreground/40 text-bank-waste-foreground hover:bg-bank-waste-foreground/15 hover:text-bank-waste-foreground h-8"
                 >
                   <BarChart3 className="w-3.5 h-3.5 mr-1.5" />
                   ดูสถิติ
@@ -150,13 +194,75 @@ export default function RewardsCatalog() {
           </div>
         </section>
 
-        {/* ── Sticky Category chip filter ───────────────────────────────── */}
+        {/* ── Looked-up Student Persistent Wallet Bar ───────────────────── */}
+        {lookedUpStudent && (
+          <section className="bg-bank-waste-soft border-b border-bank-waste-border px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <PersonAvatar
+                  name={lookedUpStudent.full_name}
+                  photoUrl={lookedUpStudent.photo_url}
+                  size="sm"
+                  className="shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-foreground truncate">
+                    {lookedUpStudent.full_name}
+                    {lookedUpStudent.class_name ? ` (${lookedUpStudent.class_name})` : ''}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                    <BankWalletPill bank="waste" value={lookedUpStudent.waste_points_available} label="ขยะพร้อมแลก" size="sm" />
+                    <BankWalletPill bank="virtue" value={lookedUpStudent.virtue_points_available} label="ความดีพร้อมแลก" size="sm" />
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={onlyAffordable ? 'default' : 'outline'}
+                  className={cn(
+                    'h-8 text-xs font-semibold',
+                    onlyAffordable && 'bg-bank-waste text-bank-waste-foreground hover:bg-bank-waste/90',
+                  )}
+                  onClick={() => setOnlyAffordable((prev) => !prev)}
+                >
+                  เฉพาะที่แลกได้
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 text-xs"
+                  onClick={() => setBalanceOpen(true)}
+                >
+                  ประวัติ/QR
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                  aria-label="ล้างข้อมูลนักเรียนที่ตรวจสอบ"
+                  onClick={() => {
+                    setLookedUpStudent(null);
+                    setLookedUpCode(null);
+                    setOnlyAffordable(false);
+                  }}
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ── Sticky Category + Wallet filter ───────────────────────────── */}
         <section className="sticky top-0 z-10 bg-background border-b border-border">
           <div
-            className="px-4 py-2.5 overflow-x-auto"
-            style={{ scrollbarWidth: 'none' }}
+            className="px-4 py-2.5 overflow-x-auto scrollbar-hide"
           >
-            <div className="flex gap-2 min-w-max">
+            <div className="flex items-center gap-2 min-w-max">
               <CategoryChip
                 active={activeCategory === null}
                 onClick={() => setActiveCategory(null)}
@@ -174,14 +280,44 @@ export default function RewardsCatalog() {
               ))}
             </div>
           </div>
+
+          {/* Wallet type chips (explicitly separate Waste vs Virtue wallets) */}
+          <div className="px-4 pb-2.5 overflow-x-auto scrollbar-hide">
+            <div className="flex items-center gap-1.5 min-w-max text-xs">
+              <span className="font-semibold text-muted-foreground mr-1">กระเป๋าแต้ม:</span>
+              {(
+                [
+                  { id: 'all', label: 'ทุกประเภทกระเป๋า', activeCls: 'bg-primary text-primary-foreground border-primary' },
+                  { id: 'waste', label: 'แต้มขยะล้วน', icon: <Recycle className="w-3.5 h-3.5" />, activeCls: 'bg-bank-waste text-bank-waste-foreground border-bank-waste' },
+                  { id: 'virtue', label: 'ความดีล้วน', icon: <Star className="w-3.5 h-3.5" />, activeCls: 'bg-bank-virtue text-bank-virtue-foreground border-bank-virtue' },
+                  { id: 'mixed', label: 'ใช้ทั้ง 2 กระเป๋า', activeCls: 'bg-primary text-primary-foreground border-primary' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setActiveWallet(opt.id)}
+                  className={cn(
+                    'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap',
+                    activeWallet === opt.id
+                      ? cn(opt.activeCls, 'shadow-sm')
+                      : 'bg-card text-foreground border-border hover:bg-muted/70',
+                  )}
+                >
+                  {'icon' in opt ? opt.icon : null}
+                  <span>{opt.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </section>
 
-        {/* ── Teacher Filter Chips ── */}
+        {/* ── Teacher Filter Chips (Rule 14.13 PersonAvatar) ─────────────── */}
         <section className="bg-background border-b border-border pb-3 pt-2 px-4">
           <div className="text-xs font-semibold text-muted-foreground mb-1.5 flex items-center gap-1">
             <User className="w-3.5 h-3.5 text-primary" /> คัดกรองตามครูผู้ดูแล:
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
             <button
               onClick={() => setActiveTeacherId(null)}
               type="button"
@@ -200,11 +336,11 @@ export default function RewardsCatalog() {
               className={cn(
                 'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-colors border whitespace-nowrap',
                 activeTeacherId === 'central'
-                  ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
+                  ? 'bg-bank-virtue text-bank-virtue-foreground border-bank-virtue shadow-sm'
                   : 'bg-card text-foreground hover:bg-muted/70 border-border',
               )}
             >
-              <Globe2 className="w-3.5 h-3.5 text-sky-500" />
+              <Globe2 className="w-3.5 h-3.5" />
               <span>รางวัลกลาง</span>
             </button>
             {teachers.map((t) => (
@@ -215,24 +351,23 @@ export default function RewardsCatalog() {
                 className={cn(
                   'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors border shrink-0 whitespace-nowrap',
                   activeTeacherId === t.id
-                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                    ? 'bg-bank-waste text-bank-waste-foreground border-bank-waste shadow-sm'
                     : 'bg-card text-foreground hover:bg-muted/70 border-border',
                 )}
               >
-                {t.photo_url ? (
-                  <img src={getOptimizedImageUrl(t.photo_url, { width: 48, height: 48 })} alt={t.name} decoding="async" loading="lazy" className="w-4 h-4 rounded-full object-cover" />
-                ) : (
-                  <div className="w-4 h-4 rounded-full bg-primary/10 flex items-center justify-center text-[8px] font-bold text-primary">
-                    {t.name.slice(0, 1)}
-                  </div>
-                )}
+                <PersonAvatar
+                  name={t.name}
+                  photoUrl={t.photo_url}
+                  size="xs"
+                  className="w-5 h-5 shrink-0"
+                />
                 <span>ครู{cleanThaiTitle(t.name)}</span>
               </button>
             ))}
           </div>
         </section>
 
-        {/* ── Single grid (sorted by points asc) ────────────────────────── */}
+        {/* ── Single grid (sorted by separated wallet anchor cost) ───────── */}
         <main className="flex-1 px-4 py-5 md:py-6">
           {isLoading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -242,19 +377,42 @@ export default function RewardsCatalog() {
             </div>
           ) : filtered.length === 0 ? (
             <Card>
-              <CardContent className="py-12 text-center">
-                <Gift className="w-10 h-10 mx-auto text-muted-foreground/40 mb-2" />
+              <CardContent className="py-12 text-center space-y-2">
+                <Gift className="w-10 h-10 mx-auto text-muted-foreground/40" />
                 <p className="text-sm text-muted-foreground">
-                  {activeCategory === null
-                    ? 'ยังไม่มีของรางวัล กรุณากลับมาใหม่เร็วๆ นี้'
-                    : `ยังไม่มีรางวัลในหมวด "${activeCategory}"`}
+                  {onlyAffordable
+                    ? 'ยังไม่มีรางวัลที่แต้มของคุณแลกได้ในตัวกรองนี้'
+                    : activeCategory === null
+                      ? 'ยังไม่มีของรางวัลตามตัวกรองที่เลือก'
+                      : `ยังไม่มีรางวัลในหมวด "${activeCategory}"`}
                 </p>
+                {(activeCategory !== null || activeWallet !== 'all' || activeTeacherId !== null || onlyAffordable) && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setActiveCategory(null);
+                      setActiveWallet('all');
+                      setActiveTeacherId(null);
+                      setOnlyAffordable(false);
+                    }}
+                  >
+                    ล้างตัวกรองทั้งหมด
+                  </Button>
+                )}
               </CardContent>
             </Card>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {filtered.map((r, index) => (
-                <RewardCard key={r.id} reward={r} onClaim={handleClaim} priority={index < 4} />
+                <RewardCard
+                  key={r.id}
+                  reward={r}
+                  onClaim={handleClaim}
+                  priority={index < 4}
+                  student={lookedUpStudent}
+                />
               ))}
             </div>
           )}
@@ -266,21 +424,23 @@ export default function RewardsCatalog() {
       <RewardClaimDialog
         reward={selected}
         open={claimOpen}
-        onOpenChange={(v) => {
-          setClaimOpen(v);
-          if (!v) {
-            // เคลียร์ pre-fill เมื่อปิด — ครั้งต่อไปเริ่มใหม่
-            setLookedUpCode(null);
-            setLookedUpStudent(null);
-          }
-        }}
+        onOpenChange={(v) => setClaimOpen(v)}
         initialCode={lookedUpCode ?? undefined}
         initialStudent={lookedUpStudent}
+        onClaimed={() => {
+          void refreshLookedUpStudent();
+        }}
       />
       <BalanceCheckDialog
         open={balanceOpen}
         onOpenChange={setBalanceOpen}
         rewards={rewards}
+        initialCode={lookedUpCode ?? ''}
+        initialStudent={lookedUpStudent}
+        onStudentResolved={(code, student) => {
+          setLookedUpCode(code);
+          setLookedUpStudent(student);
+        }}
         onShowClaimQr={setSelectedClaimQr}
         onPickReward={(reward, code, student) => {
           setLookedUpCode(code);
@@ -339,7 +499,7 @@ function CategoryChip({
       className={cn(
         'flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs md:text-sm font-medium transition-colors whitespace-nowrap',
         active
-          ? 'bg-primary text-primary-foreground shadow-sm'
+          ? 'bg-bank-waste text-bank-waste-foreground shadow-sm'
           : 'bg-muted text-foreground hover:bg-muted/70 border border-border',
       )}
     >
@@ -353,36 +513,57 @@ function BalanceCheckDialog({
   open,
   onOpenChange,
   rewards,
+  initialCode,
+  initialStudent,
+  onStudentResolved,
   onShowClaimQr,
   onPickReward,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   rewards: Reward[];
+  initialCode: string;
+  initialStudent: StudentBalanceLookup | null;
+  onStudentResolved: (code: string, student: StudentBalanceLookup) => void;
   onShowClaimQr: (qrValue: string) => void;
   /** เมื่อคลิก "แลกเลย" ใน eligible grid → เปิด RewardClaimDialog พร้อมข้ามขั้น lookup */
   onPickReward: (reward: Reward, code: string, student: StudentBalanceLookup) => void;
 }) {
-  const [code, setCode] = useState('');
-  const [student, setStudent] = useState<StudentBalanceLookup | null>(null);
+  const [code, setCode] = useState(initialCode);
+  const [student, setStudent] = useState<StudentBalanceLookup | null>(initialStudent);
   const [history, setHistory] = useState<StudentHistoryRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [goal, setGoal] = useState<{ rewardId: string; rewardName: string; wasteCost: number; virtueCost: number; imageUrl: string | null } | null>(null);
   const [showGoalSelector, setShowGoalSelector] = useState(false);
 
-  const reset = () => {
-    setCode('');
-    setStudent(null);
-    setHistory([]);
-    setLoading(false);
-    setErr(null);
-    setGoal(null);
-    setShowGoalSelector(false);
+  const loadGoal = (trimmedCode: string) => {
+    const savedGoal = localStorage.getItem(`kampai-goal:${trimmedCode}`);
+    if (!savedGoal) {
+      setGoal(null);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(savedGoal) as { rewardId?: string };
+      const rewardGoal = rewards.find((reward) => reward.id === parsed.rewardId);
+      if (rewardGoal) {
+        setGoal({
+          rewardId: rewardGoal.id,
+          rewardName: rewardGoal.name,
+          wasteCost: rewardGoal.waste_points_cost,
+          virtueCost: rewardGoal.virtue_points_cost,
+          imageUrl: rewardGoal.image_url,
+        });
+      } else {
+        setGoal(null);
+      }
+    } catch {
+      setGoal(null);
+    }
   };
 
-  const handleLookup = async () => {
-    const trimmed = code.trim();
+  const handleLookup = async (overrideCode?: string) => {
+    const trimmed = (overrideCode ?? code).trim();
     if (!trimmed) return;
     setLoading(true);
     setErr(null);
@@ -401,29 +582,11 @@ function BalanceCheckDialog({
       setErr('ไม่พบนักเรียนที่ใช้รหัสนี้');
       return;
     }
-    setStudent(row as StudentBalanceLookup);
+    const resolved = row as StudentBalanceLookup;
+    setStudent(resolved);
+    onStudentResolved(trimmed, resolved);
+    loadGoal(trimmed);
 
-    // โหลดเป้าหมาย
-    const savedGoal = localStorage.getItem(`kampai-goal:${trimmed}`);
-    if (savedGoal) {
-      const parsed = JSON.parse(savedGoal) as { rewardId?: string };
-      const rewardGoal = rewards.find((reward) => reward.id === parsed.rewardId);
-      if (rewardGoal) {
-        setGoal({
-          rewardId: rewardGoal.id,
-          rewardName: rewardGoal.name,
-          wasteCost: rewardGoal.waste_points_cost,
-          virtueCost: rewardGoal.virtue_points_cost,
-          imageUrl: rewardGoal.image_url,
-        });
-      } else {
-        setGoal(null);
-      }
-    } else {
-      setGoal(null);
-    }
-
-    // โหลดประวัติแลกในพื้นหลัง
     const { data: hist } = await rewardClaimsService.getStudentHistory(trimmed, 30);
     setHistory((hist as StudentHistoryRow[]) ?? []);
     setLoading(false);
@@ -434,16 +597,27 @@ function BalanceCheckDialog({
       open={open}
       onOpenChange={(v) => {
         onOpenChange(v);
-        if (!v) reset();
+        if (v && initialCode && !history.length) {
+          setCode(initialCode);
+          if (initialStudent) {
+            setStudent(initialStudent);
+            loadGoal(initialCode);
+          }
+          void handleLookup(initialCode);
+        }
+        if (!v) {
+          setErr(null);
+          setShowGoalSelector(false);
+        }
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Search className="w-5 h-5 text-primary" />
+            <Search className="w-5 h-5 text-bank-waste" />
             ตรวจสอบแต้มของฉัน
           </DialogTitle>
-          <DialogDescription>กรอกรหัสนักเรียนเพื่อดูแต้มคงเหลือ</DialogDescription>
+          <DialogDescription>กรอกรหัสนักเรียนเพื่อดูแต้มคงเหลือและประวัติการแลก</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -458,11 +632,11 @@ function BalanceCheckDialog({
                   setErr(null);
                   setStudent(null);
                 }}
-                onKeyDown={(e) => e.key === 'Enter' && handleLookup()}
+                onKeyDown={(e) => e.key === 'Enter' && void handleLookup()}
                 placeholder="เช่น 1234"
                 autoFocus
               />
-              <Button onClick={handleLookup} disabled={!code.trim() || loading}>
+              <Button onClick={() => void handleLookup()} disabled={!code.trim() || loading}>
                 {loading ? '...' : 'ตรวจ'}
               </Button>
             </div>
@@ -470,59 +644,82 @@ function BalanceCheckDialog({
 
           {student && (
             <div className="space-y-3">
-              <div className="p-4 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200">
+              <div className="p-4 rounded-xl bg-bank-waste-soft border border-bank-waste-border">
                 <div className="flex items-center gap-3">
-                  <PersonAvatar name={student.full_name} photoUrl={student.photo_url} size="lg" className="ring-2 ring-emerald-400" />
+                  <PersonAvatar name={student.full_name} photoUrl={student.photo_url} size="lg" className="ring-2 ring-bank-waste-border" />
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold truncate">{student.full_name}</div>
+                    <div className="font-semibold text-foreground truncate">{student.full_name}</div>
                     <div className="text-sm text-muted-foreground">{student.class_name ?? '—'}</div>
                   </div>
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-emerald-200/60 pt-3">
-                  <div className="bg-white/90 p-2.5 rounded-lg border border-emerald-100 text-center">
-                    <div className="text-[11px] font-semibold text-emerald-900">🌱 แต้มธนาคารขยะ</div>
-                    <div className="mt-1 text-base font-black text-emerald-700">{student.waste_points_available} <span className="text-[10px] font-normal text-muted-foreground">พร้อมแลก</span></div>
-                    <div className="text-[10px] text-muted-foreground">
+                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-bank-waste-border pt-3">
+                  <div className="bg-card p-2.5 rounded-lg border border-bank-waste-border text-center">
+                    <div className="text-[11px] font-semibold text-bank-waste-ink inline-flex items-center justify-center gap-1">
+                      <Recycle className="w-3.5 h-3.5 text-bank-waste" />
+                      แต้มธนาคารขยะ
+                    </div>
+                    <div className="mt-1 text-base font-black text-bank-waste-ink tabular-nums">
+                      {student.waste_points_available}{' '}
+                      <span className="text-[10px] font-normal text-muted-foreground">พร้อมแลก</span>
+                    </div>
+                    <div className="text-[10px] text-muted-foreground tabular-nums">
                       สะสมตลอด {student.waste_points_earned}
                       {(student.waste_points_spent ?? 0) > 0 && ` · ใช้แล้ว ${student.waste_points_spent}`}
                       {(student.waste_points_pending ?? 0) > 0 && ` · รออนุมัติ ${student.waste_points_pending}`}
                     </div>
                   </div>
-                  <div className="bg-white/90 p-2.5 rounded-lg border border-amber-100 text-center">
-                    <div className="text-[11px] font-semibold text-amber-900">🌟 คะแนนความดี ({student.virtue_academic_year})</div>
-                    <div className="mt-1 text-base font-black text-amber-700">{student.virtue_points_available} <span className="text-[10px] font-normal text-muted-foreground">พร้อมแลก</span></div>
-                    <div className="text-[10px] text-muted-foreground">สะสมเกียรติยศ {student.virtue_points_earned}</div>
+                  <div className="bg-card p-2.5 rounded-lg border border-bank-virtue-border text-center">
+                    <div className="text-[11px] font-semibold text-bank-virtue-ink inline-flex items-center justify-center gap-1">
+                      <Star className="w-3.5 h-3.5 text-bank-virtue" />
+                      ความดี ({student.virtue_academic_year})
+                    </div>
+                    <div className="mt-1 text-base font-black text-bank-virtue-ink tabular-nums">
+                      {student.virtue_points_available}{' '}
+                      <span className="text-[10px] font-normal text-muted-foreground">พร้อมแลก</span>
+                    </div>
+                    <div className="text-[10px] text-muted-foreground tabular-nums">
+                      สะสมเกียรติยศ {student.virtue_points_earned}
+                    </div>
                   </div>
                 </div>
-                <div className="mt-2.5 p-2 rounded-lg bg-amber-50 border border-amber-200/70 text-[11px] text-amber-900 flex items-start gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-                  <span><strong>อุ่นใจได้:</strong> การแลกของรางวัลจะหักเฉพาะคะแนนความดีพร้อมแลกเท่านั้น โดยไม่ลดคะแนนสะสมเกียรติยศ ({student.virtue_points_earned}) หรืออันดับในหอเกียรติยศ</span>
+                <div className="mt-2.5 p-2 rounded-lg bg-bank-virtue-soft border border-bank-virtue-border text-[11px] text-bank-virtue-ink flex items-start gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-bank-virtue shrink-0 mt-0.5" />
+                  <span>
+                    <strong>อุ่นใจได้:</strong> การแลกของรางวัลจะหักเฉพาะคะแนนความดีพร้อมแลกเท่านั้น โดยไม่ลดคะแนนสะสมเกียรติยศ ({student.virtue_points_earned}) หรืออันดับในหอเกียรติยศ
+                  </span>
                 </div>
               </div>
 
               {/* Goal Progress Section */}
               {goal ? (
-                <div className="p-3.5 rounded-xl border border-dashed border-amber-300 bg-amber-500/5 space-y-2">
+                <div className="p-3.5 rounded-xl border border-dashed border-bank-savings-border bg-bank-savings-soft space-y-2">
                   <div className="flex justify-between items-start gap-2">
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 min-w-0">
                       {goal.imageUrl ? (
-                        <img src={getOptimizedImageUrl(goal.imageUrl, { width: 96, height: 96 })} alt={goal.rewardName} decoding="async" loading="lazy" className="w-9 h-9 rounded object-cover shrink-0 border border-border" />
+                        <img
+                          src={getOptimizedImageUrl(goal.imageUrl, { width: 96, height: 96 })}
+                          alt={goal.rewardName}
+                          decoding="async"
+                          loading="lazy"
+                          className="w-9 h-9 rounded object-cover shrink-0 border border-border"
+                        />
                       ) : (
                         <div className="w-9 h-9 rounded bg-muted flex items-center justify-center shrink-0">
                           <Gift className="w-4 h-4 text-muted-foreground" />
                         </div>
                       )}
-                      <div>
+                      <div className="min-w-0">
                         <div className="text-[10px] text-muted-foreground">เป้าหมายสะสม</div>
                         <div className="text-xs font-semibold text-foreground line-clamp-1">{goal.rewardName}</div>
                       </div>
                     </div>
                     <button
+                      type="button"
                       onClick={() => {
                         localStorage.removeItem(`kampai-goal:${code.trim()}`);
                         setGoal(null);
                       }}
-                      className="text-[10px] text-muted-foreground hover:text-destructive underline"
+                      className="text-[10px] text-muted-foreground hover:text-destructive underline shrink-0"
                     >
                       ยกเลิก
                     </button>
@@ -532,15 +729,18 @@ function BalanceCheckDialog({
                   {(() => {
                     const rewardGoal = rewards.find((r) => r.id === goal.rewardId);
                     const isGoalMet = rewardGoal ? canAffordReward(rewardGoal, student) : false;
-                    const ratios = [goal.wasteCost > 0 ? student.waste_points_available / goal.wasteCost : 1, goal.virtueCost > 0 ? student.virtue_points_available / goal.virtueCost : 1];
+                    const ratios = [
+                      goal.wasteCost > 0 ? student.waste_points_available / goal.wasteCost : 1,
+                      goal.virtueCost > 0 ? student.virtue_points_available / goal.virtueCost : 1,
+                    ];
                     const percent = Math.min(100, Math.round(Math.min(...ratios) * 100));
                     return (
                       <div className="space-y-1">
                         <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
                           <div
                             className={cn(
-                              "h-full transition-all duration-500",
-                              isGoalMet ? "bg-emerald-500" : "bg-amber-500"
+                              'h-full transition-all duration-500',
+                              isGoalMet ? 'bg-bank-waste' : 'bg-bank-savings',
                             )}
                             style={{ width: `${percent}%` }}
                           />
@@ -549,7 +749,7 @@ function BalanceCheckDialog({
                           <span className="text-muted-foreground tabular-nums">
                             <RewardCostDisplay waste={goal.wasteCost} virtue={goal.virtueCost} /> ({percent}%)
                           </span>
-                          <span className={cn("font-semibold", isGoalMet ? "text-emerald-600" : "text-amber-600")}>
+                          <span className={cn('font-semibold', isGoalMet ? 'text-bank-waste-ink' : 'text-bank-savings-ink')}>
                             {isGoalMet ? '🎉 คะแนนถึงแล้ว แลกได้เลย!' : 'สะสมต่ออีกนิด'}
                           </span>
                         </div>
@@ -564,7 +764,7 @@ function BalanceCheckDialog({
                       <Label className="text-xs">เลือกเป้าหมายรางวัลของคุณ</Label>
                       <Select
                         onValueChange={(val) => {
-                          const selectedReward = rewards.find(r => r.id === val);
+                          const selectedReward = rewards.find((r) => r.id === val);
                           if (selectedReward) {
                             const goalData = {
                               rewardId: selectedReward.id,
@@ -583,7 +783,7 @@ function BalanceCheckDialog({
                           <SelectValue placeholder="เลือกของรางวัล..." />
                         </SelectTrigger>
                         <SelectContent>
-                          {rewards.map(r => (
+                          {rewards.map((r) => (
                             <SelectItem key={r.id} value={r.id} className="text-xs">
                               {r.name} (ขยะ {r.waste_points_cost} · ความดี {r.virtue_points_cost})
                             </SelectItem>
@@ -596,6 +796,7 @@ function BalanceCheckDialog({
                     </div>
                   ) : (
                     <button
+                      type="button"
                       onClick={() => setShowGoalSelector(true)}
                       className="w-full py-2 border border-dashed border-border rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors flex items-center justify-center gap-1"
                     >
@@ -615,12 +816,12 @@ function BalanceCheckDialog({
                   canAffordReward(r, student) &&
                   (r.stock === null || r.stock === undefined || r.stock > 0),
               )
-              .sort((a, b) => totalRewardCost(a) - totalRewardCost(b));
+              .sort(compareRewardsByWalletCost);
             return (
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <Gift className="w-4 h-4 text-emerald-600" />
-                  🎁 รางวัลที่คุณแลกได้เลย ({eligible.length})
+                  <Gift className="w-4 h-4 text-bank-waste" />
+                  รางวัลที่คุณแลกได้เลย ({eligible.length})
                 </div>
                 {eligible.length === 0 ? (
                   <div className="text-xs text-center text-muted-foreground py-3 border border-dashed border-border rounded-lg">
@@ -631,8 +832,9 @@ function BalanceCheckDialog({
                     {eligible.map((r) => (
                       <button
                         key={r.id}
+                        type="button"
                         onClick={() => onPickReward(r, code.trim(), student)}
-                        className="flex flex-col p-2 rounded-lg border border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50 transition-colors text-left active:scale-95"
+                        className="flex flex-col p-2 rounded-lg border border-bank-waste-border bg-bank-waste-soft/60 hover:bg-bank-waste-soft transition-colors text-left active:scale-95"
                       >
                         {r.image_url ? (
                           <img
@@ -647,12 +849,12 @@ function BalanceCheckDialog({
                             <Gift className="w-6 h-6 text-muted-foreground" />
                           </div>
                         )}
-                        <div className="text-xs font-medium truncate mt-1.5" title={r.name}>
+                        <div className="text-xs font-medium text-foreground truncate mt-1.5" title={r.name}>
                           {r.name}
                         </div>
                         <div className="flex items-center justify-between gap-1 mt-1">
                           <RewardCostDisplay waste={r.waste_points_cost} virtue={r.virtue_points_cost} className="text-[10px]" />
-                          <span className="text-[10px] px-1.5 py-0.5 bg-emerald-600 text-white rounded font-semibold">
+                          <span className="text-[10px] px-1.5 py-0.5 bg-bank-waste text-bank-waste-foreground rounded font-semibold">
                             แลกเลย
                           </span>
                         </div>
@@ -682,15 +884,21 @@ function BalanceCheckDialog({
                       className="flex items-center gap-2 p-2 rounded-lg border border-border bg-card"
                     >
                       {h.reward_image ? (
-                        <img src={getOptimizedImageUrl(h.reward_image, { width: 96, height: 96 })} alt={h.reward_name} className="w-9 h-9 rounded object-cover shrink-0" loading="lazy" decoding="async" />
+                        <img
+                          src={getOptimizedImageUrl(h.reward_image, { width: 96, height: 96 })}
+                          alt={h.reward_name}
+                          className="w-9 h-9 rounded object-cover shrink-0"
+                          loading="lazy"
+                          decoding="async"
+                        />
                       ) : (
                         <div className="w-9 h-9 rounded bg-muted flex items-center justify-center shrink-0">
                           <Gift className="w-4 h-4 text-muted-foreground" />
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium truncate">{h.reward_name}</div>
-                        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <div className="text-sm font-medium text-foreground truncate">{h.reward_name}</div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
                           {h.waste_points_used > 0 ? <span>ขยะ −{h.waste_points_used} · เหลือ {h.waste_balance_after ?? '—'}</span> : null}
                           {h.virtue_points_used > 0 ? <span>ความดี −{h.virtue_points_used} · เหลือ {h.virtue_balance_after ?? '—'}</span> : null}
                           {h.academic_year && h.semester && (
@@ -701,13 +909,13 @@ function BalanceCheckDialog({
                       <div className="shrink-0 flex items-center gap-1">
                         {h.status === 'pending' && (
                           <>
-                            <Badge variant="outline" className="gap-1 text-[10px] border-amber-300 text-amber-700 animate-pulse">
+                            <Badge variant="outline" className="gap-1 text-[10px] border-bank-savings-border text-bank-savings-ink bg-bank-savings-soft">
                               <Clock className="w-3 h-3" /> รออนุมัติ
                             </Badge>
                             <Button
                               size="icon"
                               variant="ghost"
-                              className="w-7 h-7 p-0 text-amber-600 hover:text-amber-700 hover:bg-amber-100"
+                              className="w-7 h-7 p-0 text-bank-savings-ink hover:bg-bank-savings-soft"
                               onClick={() => onShowClaimQr(`kampai-claim:${h.claim_id}`)}
                               title="แสดง QR Code อนุมัติ"
                             >
@@ -716,12 +924,12 @@ function BalanceCheckDialog({
                           </>
                         )}
                         {h.status === 'approved' && (
-                          <Badge variant="outline" className="gap-1 text-[10px] border-emerald-300 text-emerald-700">
+                          <Badge variant="outline" className="gap-1 text-[10px] border-bank-waste-border text-bank-waste-ink bg-bank-waste-soft">
                             <CheckCircle2 className="w-3 h-3" /> สำเร็จ
                           </Badge>
                         )}
                         {h.status === 'rejected' && (
-                          <Badge variant="outline" className="gap-1 text-[10px] border-rose-300 text-rose-700">
+                          <Badge variant="outline" className="gap-1 text-[10px] border-destructive/40 text-destructive bg-destructive/10">
                             <XCircle className="w-3 h-3" /> ปฏิเสธ
                           </Badge>
                         )}
@@ -734,7 +942,7 @@ function BalanceCheckDialog({
           )}
 
           {err && (
-            <div className="text-sm text-rose-700 bg-rose-50 px-3 py-2 rounded-lg">
+            <div className="text-sm text-destructive bg-destructive/10 border border-destructive/30 px-3 py-2 rounded-lg">
               {err}
             </div>
           )}

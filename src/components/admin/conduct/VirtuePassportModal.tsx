@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Dialog,
@@ -67,6 +67,7 @@ export const VirtuePassportModal: React.FC<VirtuePassportModalProps> = ({
     initialStudentId || (students[0]?.id ?? '')
   );
   const [profiles, setProfiles] = useState<Record<string, HeroProfile>>({});
+  const profilesCacheRef = useRef<Record<string, HeroProfile>>({});
   const [loading, setLoading] = useState<boolean>(false);
 
   // Synchronize when initialStudentId changes
@@ -86,39 +87,45 @@ export const VirtuePassportModal: React.FC<VirtuePassportModalProps> = ({
     return students;
   }, [students, filterMode, singleStudentId]);
 
-  // Fetch Hero Profiles for target students
+  // Fetch Virtue Profiles for target students (keyed by studentId + academicYear)
   useEffect(() => {
     if (!open || targetStudents.length === 0) return;
 
     let isMounted = true;
     const fetchProfiles = async () => {
       setLoading(true);
-      const newProfiles: Record<string, HeroProfile> = { ...profiles };
-      const missing = targetStudents.filter((s) => !newProfiles[s.id]);
+      const cache = profilesCacheRef.current;
+      const missing = targetStudents.filter((s) => !cache[`${s.id}:${resolvedAcademicYear}`]);
 
       if (missing.length > 0) {
         try {
           const results = await Promise.all(
-            missing.map((s) => conductService.getHeroProfile(s.id))
+            missing.map((s) => conductService.getHeroProfile(s.id, resolvedAcademicYear))
           );
           results.forEach((prof, idx) => {
-            newProfiles[missing[idx].id] = prof;
+            cache[`${missing[idx].id}:${resolvedAcademicYear}`] = prof;
           });
-          if (isMounted) {
-            setProfiles(newProfiles);
-          }
         } catch (err) {
-          console.error('Error fetching hero profiles for passport:', err);
+          console.error('Error fetching virtue profiles for passport:', err);
         }
       }
-      if (isMounted) setLoading(false);
+
+      if (isMounted) {
+        const nextProfiles: Record<string, HeroProfile> = {};
+        targetStudents.forEach((s) => {
+          const cached = cache[`${s.id}:${resolvedAcademicYear}`];
+          if (cached) nextProfiles[s.id] = cached;
+        });
+        setProfiles(nextProfiles);
+        setLoading(false);
+      }
     };
 
-    fetchProfiles();
+    void fetchProfiles();
     return () => {
       isMounted = false;
     };
-  }, [open, targetStudents]);
+  }, [open, targetStudents, resolvedAcademicYear]);
 
   const handlePrint = () => {
     window.print();
@@ -228,7 +235,12 @@ export const VirtuePassportModal: React.FC<VirtuePassportModalProps> = ({
                   <SelectContent className="max-h-60">
                     {students.map((s) => (
                       <SelectItem key={s.id} value={s.id}>
-                        {s.name} ({s.totalScore} คะแนน)
+                        <div className="flex items-center gap-2">
+                          <PersonAvatar name={s.name} photoUrl={s.photo_url} size="xs" />
+                          <span>
+                            {s.name} ({s.totalScore} คะแนน)
+                          </span>
+                        </div>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -260,7 +272,7 @@ export const VirtuePassportModal: React.FC<VirtuePassportModalProps> = ({
           </div>
 
           {/* Mini Preview */}
-          <div className="overflow-x-auto p-4 rounded-xl bg-slate-100 border border-border flex justify-center">
+          <div className="overflow-x-auto p-4 rounded-xl bg-muted/50 border border-border flex justify-center">
             {targetStudents.length > 0 && profiles[targetStudents[0].id] ? (
               <div className="transform scale-[0.55] origin-top -mb-64 shadow-2xl">
                 <PassportSheet
@@ -498,43 +510,40 @@ const PassportSheet: React.FC<PassportSheetProps> = ({
         </div>
       </div>
 
-      {/* ── Section 5: Synergy External Integration Stats ── */}
+      {/* ── Section 5: Truthful Virtue Bank Dual-Wallet Summary ── */}
       <div className="my-1 space-y-1">
-        <h3 className="text-xs font-black text-slate-800 flex items-center gap-1">
-          <span className="w-1.5 h-3.5 bg-blue-600 rounded-sm inline-block" />
-          การบูรณาการระบบโรงเรียน (School Synergy Integration)
+        <h3 className="text-xs font-black text-foreground flex items-center gap-1">
+          <span className="w-1.5 h-3.5 bg-bank-virtue rounded-sm inline-block" />
+          สรุปบัญชีธนาคารความดี (ปีการศึกษา {toThaiNumerals(profile.academicYear || academicYear)})
         </h3>
         <div className="grid grid-cols-3 gap-2 text-center">
-          {/* Waste Bank */}
-          <div className="p-2 rounded-xl bg-emerald-50/70 border border-emerald-200">
-            <span className="text-[10px] font-bold text-emerald-800 block">♻️ ธนาคารขยะ</span>
-            <p className="text-xs font-black text-slate-900 mt-0.5">
-              {profile.synergy?.wastePoints ?? 0} แต้ม
+          <div className="p-2 rounded-xl bg-bank-virtue-soft border border-bank-virtue-border">
+            <span className="text-[10px] font-bold text-bank-virtue-ink block">🏆 คะแนนสะสมเกียรติยศ</span>
+            <p className="text-xs font-black text-foreground mt-0.5 tabular-nums">
+              {profile.honorXp} คะแนน
             </p>
-            <span className="text-[8px] text-emerald-700 font-semibold">
-              โบนัสจิตสาธารณะ +{profile.synergy?.wasteBonus ?? 0} XP
+            <span className="text-[9px] text-bank-virtue-ink font-semibold">
+              บันทึกความดี {profile.deedsCount} ครั้ง
             </span>
           </div>
 
-          {/* Savings Bank */}
-          <div className="p-2 rounded-xl bg-amber-50/70 border border-amber-200">
-            <span className="text-[10px] font-bold text-amber-800 block">🪙 ธนาคารพอเพียง</span>
-            <p className="text-xs font-black text-slate-900 mt-0.5">
-              {profile.synergy?.depositCount ?? 0} ครั้ง
+          <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200">
+            <span className="text-[10px] font-bold text-emerald-900 block">🎁 คะแนนพร้อมแลก</span>
+            <p className="text-xs font-black text-foreground mt-0.5 tabular-nums">
+              {profile.redeemablePoints} คะแนน
             </p>
-            <span className="text-[8px] text-amber-700 font-semibold">
-              โบนัสวินัย +{profile.synergy?.savingsBonus ?? 0} XP
+            <span className="text-[9px] text-emerald-800 font-semibold">
+              แลกของรางวัล/คูปองได้
             </span>
           </div>
 
-          {/* Attendance */}
-          <div className="p-2 rounded-xl bg-blue-50/70 border border-blue-200">
-            <span className="text-[10px] font-bold text-blue-800 block">📅 การเข้าเรียน</span>
-            <p className="text-xs font-black text-slate-900 mt-0.5">
-              {profile.synergy?.attendancePresentDays ?? 0} / {profile.synergy?.attendanceTotalDays ?? 0} วัน
+          <div className="p-2 rounded-xl bg-amber-50 border border-amber-200">
+            <span className="text-[10px] font-bold text-amber-900 block">🎟️ ใช้คะแนนแลกแล้ว</span>
+            <p className="text-xs font-black text-foreground mt-0.5 tabular-nums">
+              {profile.spentPoints} คะแนน
             </p>
-            <span className="text-[8px] text-blue-700 font-semibold">
-              โบนัสความรับผิดชอบ +{profile.synergy?.attendanceBonus ?? 50} XP
+            <span className="text-[9px] text-amber-800 font-semibold">
+              ไม่ลดคะแนนสะสมเกียรติยศ
             </span>
           </div>
         </div>
@@ -630,8 +639,8 @@ function SvgRadarChart({
           <polygon
             key={lvl}
             points={gridPoints}
-            fill={lvl === 1.0 ? '#f8fafc' : 'none'}
-            stroke="#cbd5e1"
+            fill={lvl === 1.0 ? 'hsl(var(--muted))' : 'none'}
+            stroke="hsl(var(--border))"
             strokeWidth="0.8"
             strokeDasharray={lvl < 1.0 ? '2 2' : 'none'}
           />
@@ -646,27 +655,27 @@ function SvgRadarChart({
             y1={cy}
             x2={cx + r * Math.cos(angle)}
             y2={cy + r * Math.sin(angle)}
-            stroke="#cbd5e1"
+            stroke="hsl(var(--border))"
             strokeWidth="0.8"
           />
         );
       })}
       <polygon
         points={polygonPath}
-        fill="#10b981"
-        fillOpacity="0.35"
-        stroke="#059669"
+        fill="hsl(var(--bank-virtue))"
+        fillOpacity="0.3"
+        stroke="hsl(var(--bank-virtue))"
         strokeWidth="1.5"
       />
       {points.map((p, i) => (
         <g key={i}>
-          <circle cx={p.x} cy={p.y} r="2.5" fill="#047857" />
+          <circle cx={p.x} cy={p.y} r="2.5" fill="hsl(var(--bank-virtue))" />
           <text
             x={p.labelX}
             y={p.labelY}
             fontSize="8"
             fontWeight="bold"
-            fill="#334155"
+            fill="hsl(var(--foreground))"
             textAnchor="middle"
             dominantBaseline="central"
           >

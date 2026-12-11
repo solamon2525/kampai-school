@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { format, isValid, parseISO } from 'date-fns';
 import { th } from 'date-fns/locale';
 import { savingsStatementService } from '@/services/savings.service';
-import { buildSavingsCustodySummary, buildSavingsStatement, safeStatementCell } from '@/lib/savings-statement';
+import { buildSavingsCustodySummary, buildSavingsStatement, formatBaht, safeStatementCell } from '@/lib/savings-statement';
 import { downloadCSV } from '@/lib/export';
 import { cn } from '@/lib/utils';
 import { PersonAvatar } from '@/components/shared/PersonAvatar';
@@ -21,7 +21,7 @@ const schema = z.object({ start: dateInput, end: dateInput }).refine(
   value => !value.start || !value.end || value.start <= value.end,
   { message: 'วันสิ้นสุดต้องไม่น้อยกว่าวันเริ่มต้น', path: ['end'] },
 );
-const money = (value: number) => value.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (value: number) => formatBaht(value, { suffix: '' });
 const date = (value: string | null, time = false) => {
   if (!value || !isValid(parseISO(value))) return '—';
   return format(parseISO(value), time ? 'd MMM yyyy HH:mm' : 'd MMM yyyy', { locale: th });

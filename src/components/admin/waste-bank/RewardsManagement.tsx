@@ -222,10 +222,10 @@ export const RewardsManagement = () => {
       </div>
 
       {isAdmin && (flaggedStock.length > 0 || lowStock.length > 0) && (
-        <Card className={cn(flaggedStock.length > 0 ? 'border-destructive/40 bg-destructive/5' : 'border-amber-500/30 bg-amber-500/5')}>
+        <Card className={cn(flaggedStock.length > 0 ? 'border-destructive/40 bg-destructive/10' : 'border-bank-savings-border bg-bank-savings-soft')}>
           <CardContent className="p-3 space-y-2">
-            <div className="flex items-center gap-2 text-sm font-medium">
-              <AlertTriangle className="h-4 w-4" />
+            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <AlertTriangle className="h-4 w-4 text-bank-savings" />
               สต็อกรางวัล
               {flaggedStock.length > 0
                 ? ` · ${flaggedStock.length} รายการผิดปกติ (หมดหรือ pending > stock)`
@@ -410,11 +410,11 @@ export const RewardsManagement = () => {
 
                     <div className="flex flex-wrap gap-1">
                       {central ? (
-                        <Badge variant="outline" className="gap-1 text-xs border-sky-300 text-sky-700">
+                        <Badge variant="outline" className="gap-1 text-xs border-bank-virtue-border text-bank-virtue-ink bg-bank-virtue-soft">
                           <Globe2 className="w-3 h-3" /> รางวัลกลาง
                         </Badge>
                       ) : mine ? (
-                        <Badge variant="outline" className="gap-1 text-xs border-emerald-300 text-emerald-700">
+                        <Badge variant="outline" className="gap-1 text-xs border-bank-waste-border text-bank-waste-ink bg-bank-waste-soft">
                           <User className="w-3 h-3" /> ของฉัน
                         </Badge>
                       ) : ownerName ? (

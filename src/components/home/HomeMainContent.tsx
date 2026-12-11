@@ -7,7 +7,8 @@ import { ChevronLeft, ChevronRight, Eye, Calendar, ArrowRight, FileText, Chevron
 import { useSchoolSettings } from '@/hooks/useSchoolSettings';
 import { useGamePreviewTiming } from '@/hooks/useGamePreviewTiming';
 import { MapEmbed } from '@/components/MapEmbed';
-import { conductService, type ConductRecord, type HeroProfile, type TopHeroRpcRow } from '@/services/conduct.service';
+import { calculateHeroLevel, conductService, type HeroProfile } from '@/services/conduct.service';
+import { VIRTUE_PILLAR_META, type VirtuePillarKey } from '@/lib/conductHelpers';
 const VirtueRadarChart = lazy(() => import('@/components/home/VirtueRadarChart'));
 import {
   staggerContainerVariants,
@@ -299,48 +300,58 @@ export const useHomeMainBlocks = () => {
       });
   }, []);
 
-  // Fetch top 10 conduct heroes (คำนวณแต้มสุทธิ net score > 0 ของปีการศึกษาปัจจุบันผ่าน RPC)
+  // Fetch top 10 virtue heroes in 1 single batched RPC query (Migration 615 `get_top_heroes_enriched` — replaces 40-query N+1)
   useEffect(() => {
     let isMounted = true;
     const fetchTopStudents = async () => {
       try {
-        const { data, error } = await conductService.getTop10Heroes(10);
+        setFeaturedHeroLoading(true);
+        const { data, error } = await conductService.getTopHeroesEnriched(10);
         if (error) throw error;
         if (!isMounted) return;
 
-        const rows = (data || []) as TopHeroRpcRow[];
+        const rows = data || [];
         const top = rows.map((r) => ({
           id: r.student_id,
-          name: r.name,
-          class: r.class,
+          name: r.full_name,
+          class: r.class_name,
           photo: r.photo_url ?? null,
-          total: Number(r.total_xp),
-          available: Number(r.available_points ?? r.total_xp),
+          total: Number(r.honor_xp),
+          available: Number(r.redeemable_points),
         }));
         setTopConduct(top);
 
-        if (top.length > 0) {
-          setFeaturedHeroLoading(true);
-          const profiles = await Promise.all(
-            top.map((student) =>
-              conductService.getHeroProfile(student.id).catch((err) => {
-                console.error("Error fetching featured hero profile:", err);
-                return null;
-              })
-            )
-          );
-          if (!isMounted) return;
-          const validProfiles = profiles.filter((p): p is HeroProfile => p !== null);
-          setFeaturedHeroProfiles(validProfiles);
-          setFeaturedHeroLoading(false);
-        } else {
-          setFeaturedHeroProfiles([]);
-        }
+        const enrichedProfiles: HeroProfile[] = rows.map((r) => {
+          const levelInfo = calculateHeroLevel(r.honor_xp);
+          return {
+            studentId: r.student_id,
+            academicYear: '',
+            totalXp: r.honor_xp,
+            honorXp: r.honor_xp,
+            spentPoints: Math.max(0, r.honor_xp - r.redeemable_points),
+            pendingPoints: 0,
+            redeemablePoints: r.redeemable_points,
+            deedsCount: r.deeds_count,
+            level: levelInfo.level,
+            heroTitle: levelInfo.title,
+            xpInLevel: levelInfo.xpInLevel,
+            xpNeededForNextLevel: levelInfo.xpNeededForNextLevel,
+            progressPercent: levelInfo.progressPercent,
+            virtues: r.pillar_scores,
+            badges: [],
+            timeline: [],
+          };
+        });
+        setFeaturedHeroProfiles(enrichedProfiles);
       } catch (err) {
-        console.error("Error fetching top heroes:", err);
+        console.error('Error fetching top heroes enriched:', err);
         if (isMounted) {
           setTopConduct([]);
           setFeaturedHeroProfiles([]);
+        }
+      } finally {
+        if (isMounted) {
+          setFeaturedHeroLoading(false);
         }
       }
     };
@@ -433,43 +444,20 @@ export const useHomeMainBlocks = () => {
   const highestVirtueInfo = (() => {
     if (!featuredHeroProfile?.virtues) return null;
     const virtues = featuredHeroProfile.virtues;
-    let highestKey: keyof typeof virtues = 'publicMind';
+    let highestKey: VirtuePillarKey = 'publicMind';
     let highestVal = -1;
 
-    Object.entries(virtues).forEach(([key, val]) => {
-      if (val > highestVal) {
-        highestVal = val;
-        highestKey = key as keyof typeof virtues;
+    (Object.keys(VIRTUE_PILLAR_META) as VirtuePillarKey[]).forEach((key) => {
+      if (virtues[key] > highestVal) {
+        highestVal = virtues[key];
+        highestKey = key;
       }
     });
-
-    const VIRTUE_METRICS = {
-      publicMind: { 
-        label: 'จิตสาธารณะ 🌱', 
-        feedback: 'ความดีด้านจิตสาธารณะของหนู ช่วยให้โรงเรียนและเพื่อนๆ มีสิ่งแวดล้อมที่น่าอยู่และน่าเรียนรู้ยิ่งขึ้น 🌱'
-      },
-      responsibility: { 
-        label: 'ความรับผิดชอบ 📘', 
-        feedback: 'ความรับผิดชอบและการทำหน้าที่ของหนูอย่างเต็มความสามารถ เป็นเรื่องที่น่ายกย่องและเป็นแบบอย่างที่ดีเยี่ยม 📘'
-      },
-      discipline: { 
-        label: 'วินัย ⏰', 
-        feedback: 'ความมีระเบียบวินัยและการตรงต่อเวลาของหนู เป็นรากฐานสำคัญของผู้นำที่ดีในอนาคต ⏰'
-      },
-      honesty: { 
-        label: 'ซื่อสัตย์ 🤝', 
-        feedback: 'ความซื่อสัตย์สุจริตของหนูเป็นเรื่องที่ประเสริฐสุด นำพาความเชื่อมั่นและเกียรติยศที่น่าภูมิใจมาสู่ตนเอง 🤝'
-      },
-      kindness: { 
-        label: 'น้ำใจ ❤️', 
-        feedback: 'ความมีน้ำใจและการช่วยเหลือแบ่งปันของหนู เติมเต็มรอยยิ้มและความอบอุ่นให้สังคมรอบตัวมีความสุข ❤️'
-      },
-    };
 
     return {
       key: highestKey,
       val: highestVal,
-      meta: VIRTUE_METRICS[highestKey]
+      meta: VIRTUE_PILLAR_META[highestKey],
     };
   })();
 
@@ -478,13 +466,11 @@ export const useHomeMainBlocks = () => {
     if (!featuredHeroProfile?.virtues) return [];
     const values = Object.values(featuredHeroProfile.virtues);
     const maxVal = Math.max(...values, 10);
-    return [
-      { name: 'จิตสาธารณะ 🌱', score: featuredHeroProfile.virtues.publicMind, fullMark: maxVal },
-      { name: 'ความรับผิดชอบ 📘', score: featuredHeroProfile.virtues.responsibility, fullMark: maxVal },
-      { name: 'วินัย ⏰', score: featuredHeroProfile.virtues.discipline, fullMark: maxVal },
-      { name: 'ซื่อสัตย์ 🤝', score: featuredHeroProfile.virtues.honesty, fullMark: maxVal },
-      { name: 'น้ำใจ ❤️', score: featuredHeroProfile.virtues.kindness, fullMark: maxVal },
-    ];
+    return (Object.keys(VIRTUE_PILLAR_META) as VirtuePillarKey[]).map((key) => ({
+      name: VIRTUE_PILLAR_META[key].shortLabel,
+      score: featuredHeroProfile.virtues[key],
+      fullMark: maxVal,
+    }));
   })();
 
   const maxVirtueScore = (() => {
@@ -492,12 +478,12 @@ export const useHomeMainBlocks = () => {
     return Math.max(...Object.values(featuredHeroProfile.virtues), 10);
   })();
 
-  // Helper for rank styling
+  // Helper for rank styling (Light-only semantic tokens)
   const getRankBadgeStyle = (rank: number) => {
-    if (rank === 1) return { bg: 'bg-gradient-to-r from-yellow-400 to-amber-500', text: 'text-white', label: 'อันดับ 1 👑' };
-    if (rank === 2) return { bg: 'bg-gradient-to-r from-slate-300 to-slate-400', text: 'text-slate-800', label: 'อันดับ 2 🥈' };
-    if (rank === 3) return { bg: 'bg-gradient-to-r from-amber-600 to-amber-700', text: 'text-white', label: 'อันดับ 3 🥉' };
-    return { bg: 'bg-slate-100', text: 'text-slate-600', label: `อันดับ ${rank}` };
+    if (rank === 1) return { bg: 'bg-bank-virtue', text: 'text-bank-virtue-foreground', label: 'อันดับ 1 👑' };
+    if (rank === 2) return { bg: 'bg-foreground/80', text: 'text-background', label: 'อันดับ 2 🥈' };
+    if (rank === 3) return { bg: 'bg-amber-600', text: 'text-primary-foreground', label: 'อันดับ 3 🥉' };
+    return { bg: 'bg-muted', text: 'text-foreground', label: `อันดับ ${rank}` };
   };
 
   const featuredHeroSection = featuredHeroProfile && currentHeroRecord ? (
@@ -509,31 +495,27 @@ export const useHomeMainBlocks = () => {
       variants={slideUpVariants}
       onMouseEnter={() => setIsHeroHovered(true)}
       onMouseLeave={() => setIsHeroHovered(false)}
-      className="bg-gradient-to-br from-amber-50/60 via-white to-orange-50/40 border border-amber-200/60 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group/showcase animate-fadeIn"
+      className="bg-card border border-bank-virtue-border border-t-4 border-t-bank-virtue rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group/showcase"
     >
-      {/* Background elegant accents */}
-      <div className="absolute top-0 right-0 w-24 h-24 bg-amber-200/10 rounded-full blur-2xl -z-10" />
-      <div className="absolute bottom-0 left-0 w-32 h-32 bg-orange-200/10 rounded-full blur-2xl -z-10" />
-
       {/* Header section title */}
-      <div className="flex items-center justify-between mb-5 border-b border-gray-100 pb-3">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center text-amber-600 flex-shrink-0">
-            <Trophy className="w-5 h-5 text-amber-500 animate-bounce" />
+      <div className="flex items-center justify-between gap-2 mb-5 border-b border-border pb-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-bank-virtue-soft border border-bank-virtue-border flex items-center justify-center text-bank-virtue flex-shrink-0">
+            <Trophy className="w-5 h-5" />
           </div>
-          <div>
-            <h3 className="text-base font-extrabold text-gray-800 tracking-tight flex items-center gap-1.5 text-left">
+          <div className="min-w-0">
+            <h3 className="text-base font-extrabold text-foreground tracking-tight flex items-center gap-1.5 text-left">
               โปรไฟล์ธนาคารความดี
-              <Sparkles className="w-4 h-4 text-yellow-500 animate-pulse" />
+              <Sparkles className="w-4 h-4 text-bank-virtue" />
             </h3>
-            <p className="text-[10px] font-medium text-gray-400 text-left">
-              10 อันดับนักเรียนที่มีคะแนนความดีสะสมสูงสุดประจำปีการศึกษา
+            <p className="text-xs font-medium text-muted-foreground text-left truncate">
+              10 อันดับนักเรียนที่มีคะแนนสะสมเกียรติยศสูงสุดประจำปีการศึกษา
             </p>
           </div>
         </div>
 
         {/* Current Rank Badge */}
-        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-black shadow-sm ${getRankBadgeStyle(activeHeroIndex + 1).bg} ${getRankBadgeStyle(activeHeroIndex + 1).text}`}>
+        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold shrink-0 ${getRankBadgeStyle(activeHeroIndex + 1).bg} ${getRankBadgeStyle(activeHeroIndex + 1).text}`}>
           {getRankBadgeStyle(activeHeroIndex + 1).label}
         </span>
       </div>
@@ -542,50 +524,43 @@ export const useHomeMainBlocks = () => {
       <div className="grid grid-cols-1 md:grid-cols-[1.2fr_1fr] gap-6 items-center">
         {/* Left Side: Avatar and stats with slide transition */}
         <div className="flex flex-col items-center md:items-start text-center md:text-left space-y-4">
-          <motion.div 
+          <motion.div
             key={activeHeroIndex}
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.3 }}
             className="flex flex-col md:flex-row items-center gap-4 w-full"
           >
-            {/* Student Photo with premium gold glow frame */}
+            {/* Student Photo via <PersonAvatar> (Rule 14.13) */}
             <div className="relative flex-shrink-0">
-              <div className="absolute -inset-1 bg-gradient-to-tr from-yellow-400 to-amber-500 rounded-full blur opacity-40 animate-pulse" />
-              {currentHeroRecord.photo ? (
-                <img
-                  src={currentHeroRecord.photo}
-                  alt={currentHeroRecord.name}
-                  className="relative w-20 h-20 md:w-24 md:h-24 rounded-full object-cover border-4 border-white shadow-md flex-shrink-0"
-                />
-              ) : (
-                <div className="relative w-20 h-20 md:w-24 md:h-24 rounded-full bg-gradient-to-br from-amber-100 to-orange-100 text-amber-700 border-4 border-white shadow-md flex items-center justify-center text-2xl font-black flex-shrink-0">
-                  {currentHeroRecord.name.replace(/^(ด\.ช\.|ด\.ญ\.|นาย|นางสาว|นาง)\s*/, '').slice(0, 2)}
-                </div>
-              )}
-              {/* Level Badge */}
-              <div className="absolute -bottom-1 -right-1 bg-gradient-to-br from-yellow-400 to-orange-500 text-white font-black px-2.5 py-0.5 rounded-full text-[10px] shadow border border-white">
+              <PersonAvatar
+                name={currentHeroRecord.name}
+                photoUrl={currentHeroRecord.photo}
+                size="lg"
+                className="w-20 h-20 md:w-24 md:h-24 border-2 border-bank-virtue-border shadow-sm"
+              />
+              <div className="absolute -bottom-1 -right-1 bg-bank-virtue text-bank-virtue-foreground font-extrabold px-2.5 py-0.5 rounded-full text-xs shadow border-2 border-card tabular-nums">
                 LV.{featuredHeroProfile.level}
               </div>
             </div>
 
             {/* Profile core details */}
             <div className="space-y-1.5 text-center md:text-left min-w-0">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black bg-amber-50 text-amber-700 border border-amber-200 uppercase tracking-wider">
-                <Shield className="w-3 h-3 text-amber-500" />
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-bank-virtue-soft text-bank-virtue-ink border border-bank-virtue-border">
+                <Shield className="w-3 h-3 text-bank-virtue" />
                 {featuredHeroProfile.heroTitle}
               </span>
-              <h4 className="text-lg font-black text-gray-800 tracking-tight truncate">{currentHeroRecord.name}</h4>
-              <p className="text-xs font-bold text-gray-500">
+              <h4 className="text-lg font-extrabold text-foreground tracking-tight truncate">{currentHeroRecord.name}</h4>
+              <p className="text-xs font-semibold text-muted-foreground">
                 ชั้นเรียน {currentHeroRecord.class}
               </p>
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <div className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 bg-amber-100/70 border border-amber-200 px-2 py-0.5 rounded-md">
-                  <Star className="w-3.5 h-3.5 fill-current animate-pulse text-amber-500" />
-                  สะสม {featuredHeroProfile.totalXp} คะแนนความดี
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 pt-0.5">
+                <div className="inline-flex items-center gap-1 text-xs font-bold text-bank-virtue-ink bg-bank-virtue-soft border border-bank-virtue-border px-2.5 py-0.5 rounded-md tabular-nums">
+                  <Star className="w-3.5 h-3.5 text-bank-virtue" />
+                  เกียรติยศ {featuredHeroProfile.honorXp} คะแนน
                 </div>
                 {currentHeroRecord.available !== undefined && (
-                  <div className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-100/70 border border-emerald-200 px-2 py-0.5 rounded-md">
+                  <div className="inline-flex items-center gap-1 text-xs font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md tabular-nums">
                     🎁 พร้อมแลก {currentHeroRecord.available}
                   </div>
                 )}
@@ -594,14 +569,18 @@ export const useHomeMainBlocks = () => {
           </motion.div>
 
           {/* Level Progress Bar */}
-          <div className="w-full space-y-1 bg-gray-50/60 p-3 rounded-xl border border-gray-100">
-            <div className="flex justify-between text-[10px] font-bold text-gray-500">
-              <span>ความก้าวหน้าสู่เลเวลถัดไป</span>
-              <span>{featuredHeroProfile.xpInLevel} / {featuredHeroProfile.xpInLevel + featuredHeroProfile.xpNeededForNextLevel} XP</span>
+          <div className="w-full space-y-1.5 bg-muted/40 p-3 rounded-xl border border-border">
+            <div className="flex justify-between text-xs font-bold text-muted-foreground tabular-nums">
+              <span>ความก้าวหน้าสู่ระดับถัดไป</span>
+              <span className="text-bank-virtue-ink">
+                {featuredHeroProfile.xpNeededForNextLevel > 0
+                  ? `${featuredHeroProfile.xpInLevel} / ${featuredHeroProfile.xpNeededForNextLevel} คะแนน`
+                  : 'ระดับสูงสุด 🏆'}
+              </span>
             </div>
-            <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden shadow-inner">
+            <div className="w-full bg-background rounded-full h-2 overflow-hidden border border-border">
               <div
-                className="bg-gradient-to-r from-yellow-400 to-amber-500 h-full rounded-full transition-all duration-500"
+                className="bg-bank-virtue h-full rounded-full transition-all duration-500"
                 style={{ width: `${featuredHeroProfile.progressPercent}%` }}
               />
             </div>
@@ -610,7 +589,7 @@ export const useHomeMainBlocks = () => {
           {/* Interactive CTA to full public profile */}
           <Link
             to={`/virtue-bank/${featuredHeroProfile.studentId}`}
-            className="w-full md:w-auto px-5 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-extrabold rounded-xl shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 group cursor-pointer"
+            className="w-full md:w-auto px-5 py-2.5 bg-bank-virtue hover:bg-bank-virtue/90 text-bank-virtue-foreground text-xs font-bold rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2 group cursor-pointer"
           >
             <HeartHandshake className="w-4 h-4" />
             เปิดใบประกาศและโปรไฟล์ฉบับเต็ม
@@ -619,8 +598,8 @@ export const useHomeMainBlocks = () => {
         </div>
 
         {/* Right Side: Recharts 5-Dimension Radar Chart */}
-        <div className="w-full bg-gray-50/50 rounded-2xl border border-gray-100 p-3 flex flex-col items-center">
-          <h4 className="text-[10px] font-bold text-gray-500 tracking-wider uppercase mb-1">
+        <div className="w-full bg-muted/30 rounded-2xl border border-border p-3 flex flex-col items-center">
+          <h4 className="text-xs font-bold text-muted-foreground mb-1">
             ผังคุณธรรม 5 มิติ
           </h4>
           <div className="h-44 w-full flex items-center justify-center min-h-[176px]">
@@ -633,20 +612,20 @@ export const useHomeMainBlocks = () => {
 
       {/* Psychological positive feedback message bubble */}
       {highestVirtueInfo && (
-        <motion.div 
+        <motion.div
           key={`feedback-${activeHeroIndex}`}
           initial={{ opacity: 0, y: 5 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mt-5 relative bg-gradient-to-r from-amber-50/50 to-orange-50/50 border border-amber-100 p-3.5 rounded-xl flex items-start gap-3 shadow-inner"
+          className="mt-5 bg-emerald-50/70 border border-emerald-200 p-3.5 rounded-xl flex items-start gap-3"
         >
-          <div className="p-1.5 bg-white rounded-lg border border-amber-200 shadow-sm text-sm flex-shrink-0">
+          <div className="p-1.5 bg-card rounded-lg border border-emerald-200 text-sm flex-shrink-0">
             💬
           </div>
           <div className="space-y-0.5 text-left">
-            <h5 className="text-xs font-extrabold text-amber-800">
+            <h5 className="text-xs font-extrabold text-emerald-900">
               พลังเด่นวันนี้: {highestVirtueInfo.meta.label}
             </h5>
-            <p className="text-[11px] font-medium text-amber-950 leading-relaxed">
+            <p className="text-xs font-medium text-emerald-950 leading-relaxed">
               "{highestVirtueInfo.meta.feedback}"
             </p>
           </div>
@@ -656,15 +635,19 @@ export const useHomeMainBlocks = () => {
       {/* Slideshow Arrow Navigation */}
       {featuredHeroProfiles.length > 1 && (
         <>
-          <button 
+          <button
+            type="button"
+            aria-label="คนก่อนหน้า"
             onClick={() => setActiveHeroIndex(p => (p - 1 + featuredHeroProfiles.length) % featuredHeroProfiles.length)}
-            className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 hover:bg-white text-slate-700 shadow border border-slate-200 flex items-center justify-center cursor-pointer md:opacity-0 md:group-hover/showcase:opacity-100 transition-opacity"
+            className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-card hover:bg-muted text-foreground shadow border border-border flex items-center justify-center cursor-pointer md:opacity-0 md:group-hover/showcase:opacity-100 transition-opacity"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <button 
+          <button
+            type="button"
+            aria-label="คนถัดไป"
             onClick={() => setActiveHeroIndex(p => (p + 1) % featuredHeroProfiles.length)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 hover:bg-white text-slate-700 shadow border border-slate-200 flex items-center justify-center cursor-pointer md:opacity-0 md:group-hover/showcase:opacity-100 transition-opacity"
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-card hover:bg-muted text-foreground shadow border border-border flex items-center justify-center cursor-pointer md:opacity-0 md:group-hover/showcase:opacity-100 transition-opacity"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -677,9 +660,11 @@ export const useHomeMainBlocks = () => {
           {featuredHeroProfiles.map((_, i) => (
             <button
               key={i}
+              type="button"
               onClick={() => setActiveHeroIndex(i)}
-              className={`h-2 rounded-full transition-all cursor-pointer ${i === activeHeroIndex ? 'bg-amber-500 w-6' : 'bg-slate-300 w-2 hover:bg-slate-400'}`}
-              title={`Rank ${i + 1}`}
+              className={`h-2 rounded-full transition-all cursor-pointer ${i === activeHeroIndex ? 'bg-bank-virtue w-6' : 'bg-border w-2 hover:bg-muted-foreground/50'}`}
+              title={`อันดับ ${i + 1}`}
+              aria-label={`ไปยังอันดับ ${i + 1}`}
             />
           ))}
         </div>
@@ -687,7 +672,7 @@ export const useHomeMainBlocks = () => {
     </motion.div>
   ) : featuredHeroLoading ? (
     <div className="bg-card border border-border rounded-2xl p-6 shadow-sm flex flex-col items-center justify-center space-y-3 h-72">
-      <div className="w-8 h-8 rounded-full border-4 border-amber-400 border-t-transparent animate-spin" />
+      <div className="w-8 h-8 rounded-full border-4 border-bank-virtue border-t-transparent animate-spin" />
       <p className="text-xs text-muted-foreground font-semibold">กำลังดึงข้อมูลโปรไฟล์ธนาคารความดี...</p>
     </div>
   ) : null;
@@ -1525,29 +1510,29 @@ export const useHomeMainBlocks = () => {
   );
 
   const conductLeaderboardSection = topConduct.length > 0 ? (
-    <div className="bg-gradient-to-br from-yellow-50 to-amber-50 rounded-lg shadow-sm border border-yellow-200/60 p-4">
+    <div className="bg-card rounded-xl shadow-sm border border-bank-virtue-border border-t-4 border-t-bank-virtue p-4">
       <div className="flex items-center gap-2 mb-4">
-        <Trophy className="w-5 h-5 text-yellow-500" />
-        <h3 className="text-base font-bold text-gray-800">คนดีคำไผ่</h3>
-        <span className="text-xs text-muted-foreground ml-2">เทอมปัจจุบัน</span>
-        <Link to="/hall-of-fame" className="ml-auto text-xs text-primary hover:underline flex items-center gap-0.5">
+        <Trophy className="w-5 h-5 text-bank-virtue" />
+        <h3 className="text-base font-bold text-foreground">คนดีคำไผ่</h3>
+        <span className="text-xs text-muted-foreground ml-1">ปีการศึกษาปัจจุบัน</span>
+        <Link to="/hall-of-fame" className="ml-auto text-xs font-semibold text-bank-virtue hover:underline flex items-center gap-0.5">
           ดูทั้งหมด <ArrowRight className="w-3 h-3" />
         </Link>
       </div>
       <div className="space-y-2">
         {topConduct.map((s, idx) => (
-          <Link key={s.id} to="/hall-of-fame" className="flex items-center gap-3 p-2 rounded-lg hover:bg-white/60 transition-colors">
-            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${idx === 0 ? 'bg-yellow-400 text-white' : idx === 1 ? 'bg-gray-400 text-white' : idx === 2 ? 'bg-amber-600 text-white' : 'bg-muted text-muted-foreground'}`}>
+          <Link key={s.id} to={`/virtue-bank/${s.id}`} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors">
+            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 tabular-nums ${idx === 0 ? 'bg-bank-virtue text-bank-virtue-foreground' : idx === 1 ? 'bg-foreground/75 text-background' : idx === 2 ? 'bg-amber-600 text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
               {idx + 1}
             </div>
             <PersonAvatar name={s.name} photoUrl={s.photo} size="sm" className="w-9 h-9 flex-shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-800 truncate">{s.name}</p>
-              <p className="text-[10px] text-muted-foreground">{s.class}</p>
+              <p className="text-sm font-medium text-foreground truncate">{s.name}</p>
+              <p className="text-xs text-muted-foreground">{s.class}</p>
             </div>
-            <div className="text-right flex-shrink-0">
-              <span className="block text-sm font-bold text-amber-700">+{s.total}</span>
-              <span className="block text-[10px] text-emerald-700 font-medium">แลกได้ {s.available}</span>
+            <div className="text-right flex-shrink-0 tabular-nums">
+              <span className="block text-sm font-bold text-bank-virtue-ink">+{s.total}</span>
+              <span className="block text-xs text-primary font-medium">พร้อมแลก {s.available}</span>
             </div>
           </Link>
         ))}

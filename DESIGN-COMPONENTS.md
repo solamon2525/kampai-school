@@ -528,13 +528,25 @@ DESIGN.md ครอบคลุม: theme, palette, contrast, typography, UX rul
 - QR Code ชี้ canonical URL `https://kampai-school.vercel.app/waste-bank/results` และดาวน์โหลด PNG 1200×1200 ได้
 - Component ห้าม query Supabase โดยตรง ให้ผ่าน `wasteBankShowcaseService` เท่านั้น
 
+### Shared 3-Bank Primitives (`@/components/bank`) — v2.9.0
+
+ชุดคอมโพเนนต์กลางสำหรับทั้ง 3 ธนาคาร (แทนที่ไฟล์เดิมที่ถูกลบ: `src/components/bank/bank.css`, `BankDashboard.tsx`, `BankWidget.tsx`, และ `src/services/bank-dashboard.service.ts`) ใช้เฉพาะ CSS variables (`--bank-virtue-*`, `--bank-waste-*`, `--bank-savings-*`) + `cn()` โดยไม่มี hex hardcode, ไม่มี `dark:`, และไม่มีสีต้องห้าม:
+
+| Export | Path | หน้าที่ |
+|---|---|---|
+| `BANK_THEME`, `BankDomain` | `src/components/bank/bank-theme.ts` | ตารางแมป token ต่อธนาคาร (`'virtue' \| 'waste' \| 'savings'`) — ชื่อ, หน่วยเริ่มต้น, ไอคอน, คลาส `solid`/`soft`/`border`/`borderTop`/`ink`/`activeTab` |
+| `<BankKpiStrip />` | `src/components/bank/BankKpiStrip.tsx` | แถบ KPI แบบ shadcn `<Card>` ขอบบนบาง `border-t-2` (`border-t-bank-*`), `tabular-nums`, รองรับ 2/3/4 คอลัมน์, `<Skeleton>` loading และ `role="alert"` error+retry (ห้ามแสดง `0` เมื่อโหลดพลาด) |
+| `<BankFilterBar />` | `src/components/bank/BankFilterBar.tsx` | แถบค้นหา + กรองชั้นเรียน + ช่วงเวลา + ช่วงวันที่ + ปุ่มล้างตัวกรอง ทุกคอนโทรล `min-h-11` (≥44px) ใช้งานสะดวกที่ `360×800` และ `1280×720` |
+| `<BankTabBar />` | `src/components/bank/BankTabBar.tsx` | แถบแท็บครอบ shadcn `<Tabs>` รองรับเลื่อนแนวนอนบนมือถือ (`overflow-x-auto`), badge ตัวเลขงานค้าง, และ active highlight ตามสีประจำธนาคาร |
+| `<BankWalletPill />` | `src/components/bank/BankWalletPill.tsx` | ชิปแสดงยอดแต่ละกระเป๋า (`soft`/`solid`, `sm`/`md`) แยกไอคอน สี และหน่วยของความดี/ขยะ/ออมทรัพย์ชัดเจน |
+
 ### Virtue Bank Widget (`VirtueBankWidget` in `src/components/home/HomeRightSidebar.tsx`)
 
 - วิดเจ็ต sidebar หน้าแรกสำหรับแสดง Top 5 นักเรียนที่มีคะแนนความดีสะสมสูงสุดประจำปีการศึกษา
-- สไตล์การ์ด: พื้นหลัง `bg-card ring-1 ring-border rounded-2xl` พร้อม Header สีกรมท่า `bg-slate-900` และตัวหนังสือทอง `text-yellow-400` เข้าคู่กับ `SavingsBankWidget`
-- สรุปตัวเลข 2 มิติ: คะแนนสะสมรวม (`totalScores` สีเหลืองอำพัน `text-amber-800`) และบันทึกความดีรวม (`totalDeeds` สีเข้ม `text-slate-900`)
+- สไตล์การ์ด: พื้นหลัง `bg-card border border-bank-virtue-border rounded-2xl`, Header `bg-bank-virtue text-bank-virtue-foreground`, แถบสถิติ `bg-bank-virtue-soft` (เข้าคู่กับ `WasteBankWidget` และ `SavingsBankWidget`)
+- สรุปตัวเลข 2 มิติ: คะแนนสะสมรวม (`totalScores` สี `text-bank-virtue-ink`) และบันทึกความดีรวม (`totalDeeds` สี `text-foreground`)
 - รายการ Top 5: เหรียญรางวัลไล่เฉด 🥇🥈🥉4️⃣5️⃣, รูปนักเรียนใช้ `<PersonAvatar>` คู่ชื่อและชั้นเรียนเสมอ, ตัวเลขคะแนนแสดง `+total_xp` (คะแนนเกียรติยศ) และ `แลกได้ available_points` (คะแนนพร้อมแลก)
-- Footer: ลิงก์ตรงสู่หอเกียรติยศคนดีคำไผ่ (`/hall-of-fame`)
+- Footer: ลิงก์ตรงสู่หน้าธนาคารความดี (`/virtue-bank`)
 - Data access: ดึงข้อมูลผ่าน `conductService.getTop10Heroes(5)` และ `conductService.getSummaryStats()` (ห้าม query ตรงใน component)
 
 ### Integrated Plan Topic Card
@@ -1138,7 +1150,8 @@ Dialog ดู/แก้ **รายละเอียดเกม** (รูป�
 ### `<RewardCard reward={...} onClaim={...} />`
 - Path: `src/components/rewards/RewardCard.tsx`
 - Square aspect image (fallback `<Gift>` icon บน gradient ของ tier)
-- Top-left badge = **tier** (emoji + label) — สีตามผลรวม `waste_points_cost + virtue_points_cost`
+- Top-left badge = **tier** (emoji + label) — ใช้ `getRewardTierAnchor` จาก `src/components/rewards/reward-cost.ts` (ถอด `totalRewardCost` ออกแล้ว ห้ามบวกแต้มขยะรวมกับคะแนนความดี)
+- Attribution: แสดงครูผู้ดูแลด้วย `<PersonAvatar size="xs" />` (Rule 14.13 — ห้ามใช้ raw `<img>`)
 - Top-right badge = **stock** ถ้า `stock !== null` (สีแดงเมื่อหมด)
 - Bottom: ชื่อ + description (line-clamp-2) + ต้นทุนแยก “ขยะ / ความดี” + ปุ่ม "แลกรางวัล"
 - Hover: `-translate-y-1 hover:shadow-xl`
@@ -1155,7 +1168,7 @@ Dialog ดู/แก้ **รายละเอียดเกม** (รูป�
 - รางวัลกำหนดต้นทุนต่อชิ้นเป็นขยะล้วน ความดีล้วน หรือจำนวนตายตัวจากทั้งสองกระเป๋า; ห้ามทดแทนคะแนนข้ามกระเป๋า
 - คะแนนความดีสะสม = `conduct_scores add - deduct` ของปีการศึกษาปัจจุบัน ไม่รวมโบนัสธนาคารความดี และไม่แก้ ledger เดิมเมื่อแลก
 - `pending` และ `approved` กันคะแนนทันที; `rejected` คืน available ของทั้งสองกระเป๋าโดยไม่เพิ่ม/ลบ `conduct_scores`
-- ทุกหน้าที่แสดงราคาใช้ `<RewardCostDisplay>` เพื่อให้ label และสีของสองกระเป๋าตรงกัน
+- ทุกหน้าที่แสดงราคาและหน้ายืนยันการแลก (รวมถึง `WasteBankParentView`) ใช้ `<RewardCostDisplay>` และ `<RewardRedemptionBreakdown>` เพื่อให้ label และสีของสองกระเป๋าตรงกันทั้งระบบ: **แต้มขยะ = Forest Green (`bank-waste-*`)**, **คะแนนความดี = Deep Navy (`bank-virtue-*`)** ไม่ชนสีทอง (`bank-savings-*`) ของธนาคารพอเพียง; ตัวช่วยเช็กสิทธิ์รวมอยู่ที่ `src/components/rewards/reward-cost.ts` (`canAffordDualWalletReward` / `canAffordReward` / `maxAffordableQuantity` / `getRewardTierAnchor`) และ `RewardClaimDialog` invalidate query cache หลังแลกสำเร็จเสมอ
 
 ### `<PointsConfirmationDialog confirmation title latestLabel accumulatedLabel speechComplete onClose />`
 - Path: `src/components/admin/shared/PointsConfirmationDialog.tsx`
@@ -1192,7 +1205,7 @@ Dialog ดู/แก้ **รายละเอียดเกม** (รูป�
 | `great` | 🌳 | ระดับเยี่ยม | 151–300 | `bg-teal-100 text-teal-700` |
 | `elite` | 🏆 | ระดับเลิศ | 301+ | `bg-amber-100 text-amber-700` |
 
-ใช้ `tierFor(waste_points_cost + virtue_points_cost)` เพื่อ map คะแนน → tier ใน `RewardCard`
+ใช้ `tierFor(getRewardTierAnchor(reward))` เพื่อ map tier ใน `RewardCard` (ไม่รวมแต้มขยะกับความดีเข้าด้วยกัน) และใช้ Light-only semantic tokens (`bank-waste-*`, `bank-virtue-*`, `bank-savings-*`)
 
 ### กฎ Public Claim flow (security)
 - **ห้ามเปิด INSERT policy บน `reward_claims`** ให้ anon ตรงๆ — ใช้ SECURITY DEFINER RPC `claim_reward(p_code, p_reward_id)` แทน

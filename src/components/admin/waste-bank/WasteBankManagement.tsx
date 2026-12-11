@@ -69,30 +69,30 @@ import { getFirstName, speakThai, thaiNumberToWords } from '@/lib/thaiSpeech';
 import { WasteBankShowcaseManagement } from './WasteBankShowcaseManagement';
 import { WasteClassroomLeague } from './WasteClassroomLeague';
 import { PromotionsManagement } from './PromotionsManagement';
-import { EcoLuckyWheelDialog, type LuckyPrize } from './EcoLuckyWheelDialog';
+import { EcoLuckyWheelDialog } from './EcoLuckyWheelDialog';
 import { ClassroomWasteBatchTab } from './ClassroomWasteBatchTab';
 import { ConfirmDialog } from '@/components/admin/shared/ConfirmDialog';
 import { computeRowPromotionPoints } from '@/lib/wasteBankHelpers';
 
 const CLASSES = ['อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'];
-
+const QUICK_QTY_DELTAS = [1, 5, 10, 20] as const;
 
 const ROW_COLORS = [
-  { bg: 'bg-blue-50',    border: 'border-blue-300',    text: 'text-blue-700',    badge: 'bg-blue-100 text-blue-700',    dot: 'bg-blue-400'    },
-  { bg: 'bg-emerald-50', border: 'border-emerald-300', text: 'text-emerald-700', badge: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-400' },
-  { bg: 'bg-violet-50',  border: 'border-violet-300',  text: 'text-violet-700',  badge: 'bg-violet-100 text-violet-700',  dot: 'bg-violet-400'  },
-  { bg: 'bg-amber-50',   border: 'border-amber-300',   text: 'text-amber-700',   badge: 'bg-amber-100 text-amber-700',   dot: 'bg-amber-400'   },
-  { bg: 'bg-rose-50',    border: 'border-rose-300',    text: 'text-rose-700',    badge: 'bg-rose-100 text-rose-700',    dot: 'bg-rose-400'    },
-  { bg: 'bg-cyan-50',    border: 'border-cyan-300',    text: 'text-cyan-700',    badge: 'bg-cyan-100 text-cyan-700',    dot: 'bg-cyan-400'    },
+  { bg: 'bg-bank-virtue-soft', border: 'border-bank-virtue-border', text: 'text-bank-virtue-ink', badge: 'bg-bank-virtue-soft text-bank-virtue-ink border border-bank-virtue-border', dot: 'bg-bank-virtue' },
+  { bg: 'bg-bank-waste-soft', border: 'border-bank-waste-border', text: 'text-bank-waste-ink', badge: 'bg-bank-waste-soft text-bank-waste-ink border border-bank-waste-border', dot: 'bg-bank-waste' },
+  { bg: 'bg-teal-50', border: 'border-teal-300', text: 'text-teal-800', badge: 'bg-teal-100 text-teal-800', dot: 'bg-teal-500' },
+  { bg: 'bg-bank-savings-soft', border: 'border-bank-savings-border', text: 'text-bank-savings-ink', badge: 'bg-bank-savings-soft text-bank-savings-ink border border-bank-savings-border', dot: 'bg-bank-savings' },
+  { bg: 'bg-destructive/10', border: 'border-destructive/30', text: 'text-destructive', badge: 'bg-destructive/15 text-destructive', dot: 'bg-destructive' },
+  { bg: 'bg-cyan-50', border: 'border-cyan-300', text: 'text-cyan-800', badge: 'bg-cyan-100 text-cyan-800', dot: 'bg-cyan-500' },
 ] as const;
 
 const COLOR_KEY_MAP: Record<string, number> = {
-  blue: 0, emerald: 1, violet: 2, amber: 3, rose: 4, cyan: 5,
+  blue: 0, emerald: 1, teal: 2, amber: 3, rose: 4, cyan: 5,
 };
 
 const COLOR_SWATCH: Record<string, string> = {
-  blue: 'bg-blue-400', emerald: 'bg-emerald-400', violet: 'bg-violet-400',
-  amber: 'bg-amber-400', rose: 'bg-rose-400', cyan: 'bg-cyan-400',
+  blue: 'bg-bank-virtue', emerald: 'bg-bank-waste', teal: 'bg-teal-500',
+  amber: 'bg-bank-savings', rose: 'bg-destructive', cyan: 'bg-cyan-500',
 };
 
 interface StudentOption {
@@ -130,6 +130,11 @@ export const WasteBankManagement = () => {
   const [transactions, setTransactions] = useState<WasteTransaction[]>([]);
   const [activePromos, setActivePromos] = useState<WastePromotion[]>([]);
   const [showLuckyWheel, setShowLuckyWheel] = useState(false);
+  const [pendingLuckyWheel, setPendingLuckyWheel] = useState<{
+    student: { id: string; name: string; class: string; photo_url: string | null };
+    transactionId: string | null;
+    totalItems: number;
+  } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showQRScanner, setShowQRScanner] = useState(false);
   const [quickRepeat, setQuickRepeat] = useState(false);
@@ -397,7 +402,7 @@ export const WasteBankManagement = () => {
         : { data: null };
       const pointsBefore = Number(summaryBefore?.total_points_earned ?? 0);
 
-      const { error } = await wasteTransactionsService.insertMany(payload);
+      const { data: insertedRows, error } = await wasteTransactionsService.insertMany(payload);
 
       if (error) {
         toast({ title: 'เกิดข้อผิดพลาด', description: error.message, variant: 'destructive' });
@@ -405,6 +410,26 @@ export const WasteBankManagement = () => {
       }
 
       const totalPointsSubmitted = payload.reduce((s, p) => s + p.points_earned, 0);
+      const totalItemsSubmitted = valid.reduce((sum, item) => sum + item.qty, 0);
+      const insertedTxId = Array.isArray(insertedRows)
+        ? ((insertedRows[0] as { id?: string } | undefined)?.id ?? null)
+        : null;
+
+      if (totalItemsSubmitted >= 20 && selectedStudentId) {
+        setPendingLuckyWheel({
+          student: {
+            id: selectedStudentId,
+            name: form.student_name.trim(),
+            class: form.student_class,
+            photo_url: student?.photo_url ?? null,
+          },
+          transactionId: insertedTxId,
+          totalItems: totalItemsSubmitted,
+        });
+      } else {
+        setPendingLuckyWheel(null);
+      }
+
       toast({
         title: 'บันทึกรายการสำเร็จ',
         description: `${form.student_name} — ${valid.length} ประเภท · รวม ${totalPointsSubmitted} แต้ม`,
@@ -435,10 +460,15 @@ export const WasteBankManagement = () => {
       );
       setRows([{ category_id: defaultCat?.id || '', quantity: '1' }]);
       setExpandedRow(0);
-      setForm({ student_name: '', student_class: '', transaction_date: getBangkokTodayIso(), notes: '' });
+      // คงระดับชั้นที่เลือกไว้เพื่อให้ครูบันทึกนักเรียนคนถัดไปในห้องเดียวกันได้ทันที
+      setForm((prev) => ({
+        student_name: '',
+        student_class: prev.student_class,
+        transaction_date: getBangkokTodayIso(),
+        notes: '',
+      }));
       // recorder ไม่ reset — auto-fill ของ login user คงอยู่ บันทึกรายการต่อๆ ได้เลย
       setSelectedStudentId('');
-      setStudentOptions([]);
       fetchTransactions();
       fetchSummaries();
       void queryClient.invalidateQueries({ queryKey: ['waste-student-summaries'] });
@@ -590,47 +620,51 @@ export const WasteBankManagement = () => {
 
 
   return (
-    <div className="p-6">
+    <div className="p-3 sm:p-6">
       <div className="mb-4">
-        <h1 className="text-2xl font-bold text-foreground">ธนาคารขยะ</h1>
-        <p className="text-muted-foreground mt-1">บันทึก ติดตาม และแลกรางวัลจากการเก็บขยะของนักเรียน</p>
+        <h1 className="text-xl sm:text-2xl font-bold text-foreground">ธนาคารขยะ</h1>
+        <p className="text-sm text-muted-foreground mt-1">บันทึก ติดตาม และแลกรางวัลจากการเก็บขยะของนักเรียน</p>
       </div>
 
-      <div className="mb-6">
+      <div className="mb-5">
         <TermBanner />
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 mb-6 border-b border-border">
-        {tabList.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 transition-colors -mb-px ${
-              activeTab === tab.id
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {tab.icon}
-            {tab.label}
-          </button>
-        ))}
+      {/* Tabs (horizontal scroll on 360px, zero awkward multi-row wrap) */}
+      <div className="overflow-x-auto scrollbar-hide -mx-3 px-3 sm:mx-0 sm:px-0 mb-6 border-b border-border">
+        <div className="flex flex-nowrap gap-1 min-w-max">
+          {tabList.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                'flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors -mb-px shrink-0 whitespace-nowrap',
+                activeTab === tab.id
+                  ? 'border-bank-waste text-bank-waste-ink font-semibold'
+                  : 'border-transparent text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* ===== TAB 1: บันทึกรายการ ===== */}
       {activeTab === 'record' && (
         <div className="space-y-6">
-          {/* Active Campaigns Banner */}
+          {/* Active Campaigns Banner (Solid surface — DESIGN.md §5 no admin gradients) */}
           {activePromos.length > 0 && (
-            <div className="p-3.5 bg-gradient-to-r from-amber-500/15 via-emerald-500/10 to-primary/10 border-2 border-amber-400/50 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+            <div className="p-3.5 bg-bank-savings-soft border border-bank-savings-border rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
               <div className="flex items-center gap-2.5">
-                <Flame className="w-5 h-5 text-amber-500 animate-bounce flex-shrink-0" />
+                <Flame className="w-5 h-5 text-bank-savings flex-shrink-0" />
                 <div>
                   <div className="font-bold text-sm text-foreground flex flex-wrap items-center gap-2">
                     <span>แคมเปญพิเศษกำลังเปิดอยู่:</span>
                     {activePromos.map((p) => (
-                      <Badge key={p.id} className="bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs">
+                      <Badge key={p.id} variant="outline" className="bg-card text-bank-savings-ink border-bank-savings-border font-bold text-xs">
                         {p.badge_text || p.title}
                         {p.category_ids && p.category_ids.length > 0 ? ' (เฉพาะประเภท)' : ''}
                       </Badge>
@@ -641,8 +675,8 @@ export const WasteBankManagement = () => {
                   </p>
                 </div>
               </div>
-              <div className="text-xs font-semibold text-amber-800 bg-amber-100/80 px-2.5 py-1 rounded-lg self-start sm:self-auto flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <div className="text-xs font-semibold text-bank-savings-ink bg-card border border-bank-savings-border px-2.5 py-1 rounded-lg self-start sm:self-auto flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-bank-savings shrink-0" />
                 <span>
                   {appliedRowPromosCount > 0
                     ? `ใช้โปรโมชั่นกับ ${appliedRowPromosCount} แถวที่ร่วมรายการ`
@@ -650,6 +684,47 @@ export const WasteBankManagement = () => {
                       ? 'คำนวณแยกเฉพาะประเภทขยะที่ร่วมรายการ'
                       : 'คำนวณตัวคูณและโบนัสอัตโนมัติตามเงื่อนไข'}
                 </span>
+              </div>
+            </div>
+          )}
+
+          {/* Post-Submit Lucky Wheel Banner (only unlocked after transaction commits) */}
+          {pendingLuckyWheel && (
+            <div className="p-3.5 rounded-2xl border-2 border-bank-savings-border bg-bank-savings-soft flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+              <div className="flex items-center gap-3 min-w-0">
+                <PersonAvatar
+                  name={pendingLuckyWheel.student.name}
+                  photoUrl={pendingLuckyWheel.student.photo_url}
+                  size="sm"
+                  className="shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-foreground truncate">
+                    🎡 {pendingLuckyWheel.student.name} ได้สิทธิ์หมุนวงล้อเสี่ยงโชค!
+                  </div>
+                  <p className="text-xs text-bank-savings-ink">
+                    บันทึกรับฝากขยะแล้ว {pendingLuckyWheel.totalItems.toLocaleString('th-TH')} ชิ้น (ครบเกณฑ์ 20 ชิ้น)
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setShowLuckyWheel(true)}
+                  className="bg-bank-savings hover:bg-bank-savings/90 text-bank-savings-foreground font-bold gap-1.5"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  เปิดวงล้อเสี่ยงโชค
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setPendingLuckyWheel(null)}
+                >
+                  ข้าม
+                </Button>
               </div>
             </div>
           )}
@@ -836,7 +911,7 @@ export const WasteBankManagement = () => {
                                 <button
                                   type="button"
                                   onClick={() => setExpandedRow(-1)}
-                                  className={cn('flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md hover:bg-black/10 transition-colors', color.text)}
+                                  className={cn('flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md hover:bg-foreground/10 transition-colors', color.text)}
                                 >
                                   <ChevronUp className="w-3 h-3" /> ย่อ
                                 </button>
@@ -891,19 +966,37 @@ export const WasteBankManagement = () => {
                             </div>
 
                             <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                              <div className="w-full sm:w-32 space-y-1">
+                              <div className="w-full sm:w-56 space-y-1.5">
                                 <Label className="text-xs text-muted-foreground font-semibold">จำนวน (ชิ้น)</Label>
-                                <Input
-                                  type="number"
-                                  min="1"
-                                  step="1"
-                                  placeholder="0"
-                                  value={row.quantity}
-                                  onChange={(e) => updateRow(i, { quantity: e.target.value })}
-                                  className="font-semibold text-base"
-                                />
+                                <div className="flex items-center gap-2">
+                                  <Input
+                                    type="number"
+                                    inputMode="numeric"
+                                    min="1"
+                                    step="1"
+                                    placeholder="0"
+                                    value={row.quantity}
+                                    onChange={(e) => updateRow(i, { quantity: e.target.value })}
+                                    className="font-semibold text-base w-24 tabular-nums"
+                                  />
+                                  <div className="flex flex-wrap gap-1">
+                                    {QUICK_QTY_DELTAS.map((delta) => (
+                                      <button
+                                        key={delta}
+                                        type="button"
+                                        onClick={() => {
+                                          const current = parseInt(row.quantity, 10) || 0;
+                                          updateRow(i, { quantity: String(Math.max(1, current + delta)) });
+                                        }}
+                                        className="h-8 px-2 rounded-md border border-border bg-muted/60 hover:bg-bank-waste-soft hover:border-bank-waste-border hover:text-bank-waste-ink text-xs font-bold tabular-nums transition-colors"
+                                      >
+                                        +{delta}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
                               </div>
-                              <div className="flex-1 space-y-1">
+                              <div className="flex-1 space-y-1.5">
                                 <Label className="text-xs text-muted-foreground font-semibold">แต้มที่ได้รับ</Label>
                                 <div className={cn(
                                   'min-h-10 flex items-center justify-between gap-2 px-3 py-1.5 rounded-md border-2 text-sm font-bold tabular-nums',
@@ -958,101 +1051,144 @@ export const WasteBankManagement = () => {
               </div>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
+                <div className="text-xs text-muted-foreground">
                   {totalItemsInForm >= 20 && selectedStudentId && (
-                    <Button
-                      type="button"
-                      onClick={() => setShowLuckyWheel(true)}
-                      variant="outline"
-                      className="bg-amber-500/10 border-amber-400 text-amber-900 font-bold hover:bg-amber-500/20 text-xs h-10 flex items-center gap-2 shadow-sm"
-                    >
-                      <Sparkles className="w-4 h-4 text-amber-500 animate-bounce" />
-                      <span>🎡 ได้สิทธิ์หมุนวงล้อเสี่ยงโชค! (ส่งครบ {totalItemsInForm} ชิ้น)</span>
-                    </Button>
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-bank-savings-ink bg-bank-savings-soft border border-bank-savings-border rounded-lg px-2.5 py-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-bank-savings shrink-0" />
+                      ส่งครบ {totalItemsInForm} ชิ้น — หลังกดบันทึกจะได้สิทธิ์หมุนวงล้อเสี่ยงโชค 🎡
+                    </span>
                   )}
                 </div>
-                <Button onClick={handleSubmitTransaction} disabled={isSubmitting} className="min-w-[140px]">
+                <Button onClick={handleSubmitTransaction} disabled={isSubmitting} className="min-w-[140px] bg-bank-waste hover:bg-bank-waste/90 text-bank-waste-foreground">
                   {isSubmitting ? 'กำลังบันทึก...' : 'บันทึกรายการ'}
                 </Button>
               </div>
             </CardContent>
           </Card>
 
-          {/* Recent Transactions Table */}
+          {/* Recent Transactions (Mobile Cards + Desktop Table) */}
           <Card>
             <CardHeader>
               <CardTitle className="text-base">รายการล่าสุด (50 รายการ)</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/50">
-                      <th className="text-left px-4 py-3 font-medium text-muted-foreground">วันที่</th>
-                      <th className="text-left px-4 py-3 font-medium text-muted-foreground">นักเรียน</th>
-                      <th className="text-left px-4 py-3 font-medium text-muted-foreground">ชั้น</th>
-                      <th className="text-left px-4 py-3 font-medium text-muted-foreground">ประเภทขยะ</th>
-                      <th className="text-right px-4 py-3 font-medium text-muted-foreground">จำนวน (ชิ้น)</th>
-                      <th className="text-right px-4 py-3 font-medium text-muted-foreground">แต้ม</th>
-                      <th className="text-left px-4 py-3 font-medium text-muted-foreground">ผู้บันทึก</th>
-                      <th className="px-4 py-3"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {transactions.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} className="text-center py-10 text-muted-foreground">ยังไม่มีรายการ</td>
-                      </tr>
-                    ) : (
-                      transactions.map((tx) => (
-                        <tr key={tx.id} className="border-b border-border hover:bg-muted/30 transition-colors">
-                          <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
-                            <div>{formatThaiDateFull(tx.transaction_date)}</div>
-                            <div className="text-[10px] text-slate-400 font-semibold mt-0.5">
-                              {tx.created_at ? new Date(tx.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' }) + ' น.' : '—'}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 font-medium">
-                            <div className="flex items-center gap-2">
-                              <PersonAvatar
-                                name={tx.student_name}
-                                photoUrl={tx.students?.photo_url ?? null}
-                                size="xs"
-                                className="w-7 h-7 aspect-square rounded-full shrink-0 transform-gpu"
-                              />
-                              {tx.student_name}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3">
-                            <Badge variant="outline">{tx.student_class}</Badge>
-                          </td>
-                          <td className="px-4 py-3">
-                            {tx.waste_categories ? (
-                              <span>
-                                {tx.waste_categories.icon && <span className="mr-1">{tx.waste_categories.icon}</span>}
-                                {tx.waste_categories.name}
-                              </span>
-                            ) : '—'}
-                          </td>
-                          <td className="px-4 py-3 text-right">{tx.quantity}</td>
-                          <td className="px-4 py-3 text-right font-bold text-foreground">+{tx.points_earned}</td>
-                          <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{tx.recorded_by || '—'}</td>
-                          <td className="px-4 py-3 text-right">
-                            <Button
-                              variant="ghost"
+              {transactions.length === 0 ? (
+                <div className="text-center py-10 text-muted-foreground text-sm">ยังไม่มีรายการ</div>
+              ) : (
+                <>
+                  {/* Mobile Stacked Cards (360x800) */}
+                  <div className="md:hidden divide-y divide-border">
+                    {transactions.map((tx) => (
+                      <div key={tx.id} className="p-3.5 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <PersonAvatar
+                              name={tx.student_name}
+                              photoUrl={tx.students?.photo_url ?? null}
                               size="sm"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => handleDeleteTransaction(tx.id)}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </td>
+                              className="shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-semibold text-sm text-foreground truncate">{tx.student_name}</div>
+                              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                <Badge variant="outline" className="text-[10px] py-0 px-1.5">{tx.student_class}</Badge>
+                                <span className="truncate">
+                                  {tx.waste_categories?.icon && <span className="mr-0.5">{tx.waste_categories.icon}</span>}
+                                  {tx.waste_categories?.name ?? '—'}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0 tabular-nums">
+                            <div className="text-sm font-extrabold text-bank-waste-ink">+{tx.points_earned} แต้ม</div>
+                            <div className="text-[11px] text-muted-foreground">{tx.quantity} ชิ้น</div>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/60 text-[11px] text-muted-foreground">
+                          <span className="truncate">
+                            {formatThaiDateFull(tx.transaction_date)}
+                            {tx.recorded_by ? ` · ${tx.recorded_by}` : ''}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
+                            onClick={() => handleDeleteTransaction(tx.id)}
+                            aria-label={`ลบรายการของ ${tx.student_name}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-border bg-muted/50">
+                          <th className="text-left px-4 py-3 font-medium text-muted-foreground">วันที่</th>
+                          <th className="text-left px-4 py-3 font-medium text-muted-foreground">นักเรียน</th>
+                          <th className="text-left px-4 py-3 font-medium text-muted-foreground">ชั้น</th>
+                          <th className="text-left px-4 py-3 font-medium text-muted-foreground">ประเภทขยะ</th>
+                          <th className="text-right px-4 py-3 font-medium text-muted-foreground">จำนวน (ชิ้น)</th>
+                          <th className="text-right px-4 py-3 font-medium text-muted-foreground">แต้ม</th>
+                          <th className="text-left px-4 py-3 font-medium text-muted-foreground">ผู้บันทึก</th>
+                          <th className="px-4 py-3"></th>
                         </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                      </thead>
+                      <tbody>
+                        {transactions.map((tx) => (
+                          <tr key={tx.id} className="border-b border-border hover:bg-muted/30 transition-colors">
+                            <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
+                              <div>{formatThaiDateFull(tx.transaction_date)}</div>
+                              <div className="text-[10px] text-muted-foreground font-semibold mt-0.5">
+                                {tx.created_at ? new Date(tx.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' }) + ' น.' : '—'}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 font-medium">
+                              <div className="flex items-center gap-2">
+                                <PersonAvatar
+                                  name={tx.student_name}
+                                  photoUrl={tx.students?.photo_url ?? null}
+                                  size="xs"
+                                  className="w-7 h-7 aspect-square rounded-full shrink-0 transform-gpu"
+                                />
+                                {tx.student_name}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3">
+                              <Badge variant="outline">{tx.student_class}</Badge>
+                            </td>
+                            <td className="px-4 py-3">
+                              {tx.waste_categories ? (
+                                <span>
+                                  {tx.waste_categories.icon && <span className="mr-1">{tx.waste_categories.icon}</span>}
+                                  {tx.waste_categories.name}
+                                </span>
+                              ) : '—'}
+                            </td>
+                            <td className="px-4 py-3 text-right tabular-nums">{tx.quantity}</td>
+                            <td className="px-4 py-3 text-right font-bold text-bank-waste-ink tabular-nums">+{tx.points_earned}</td>
+                            <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{tx.recorded_by || '—'}</td>
+                            <td className="px-4 py-3 text-right">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => handleDeleteTransaction(tx.id)}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -1255,19 +1391,16 @@ export const WasteBankManagement = () => {
         />
       )}
 
-      {/* Eco Lucky Wheel Dialog */}
-      {showLuckyWheel && selectedStudentId && (
+      {/* Eco Lucky Wheel Dialog (post-submit only, bound to real committed transaction_id) */}
+      {showLuckyWheel && pendingLuckyWheel && (
         <EcoLuckyWheelDialog
           isOpen={showLuckyWheel}
           onClose={() => setShowLuckyWheel(false)}
-          student={{
-            id: selectedStudentId,
-            name: form.student_name,
-            class: form.student_class,
-            photo_url: studentOptions.find((s) => s.id === selectedStudentId)?.photo_url ?? null,
-          }}
+          student={pendingLuckyWheel.student}
+          transactionId={pendingLuckyWheel.transactionId}
           recordedBy={recorder.name || null}
           onSpinComplete={() => {
+            setPendingLuckyWheel(null);
             fetchSummaries();
             fetchTransactions();
             void queryClient.invalidateQueries({ queryKey: ['waste-student-summaries'] });

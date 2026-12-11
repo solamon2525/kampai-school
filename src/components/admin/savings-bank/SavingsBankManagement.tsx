@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
   List,
   Users,
   Trash2,
+  Pencil,
   PiggyBank,
   Wallet,
   TrendingUp,
@@ -15,9 +19,13 @@ import {
   LayoutGrid,
   RefreshCw,
   Coins,
+  Volume2,
+  VolumeX,
+  RotateCcw,
 } from 'lucide-react';
 import { QuickStudentPicker } from '@/components/admin/waste-bank/QuickStudentPicker';
 import { cn } from '@/lib/utils';
+import { formatBaht } from '@/lib/savings-statement';
 import { BackupsTabContent } from './BackupsTabContent';
 import { TeacherSummaryTab } from './TeacherSummaryTab';
 import { StudentSummaryTab } from './StudentSummaryTab';
@@ -25,6 +33,14 @@ import { ClassroomBatchDepositTab } from './ClassroomBatchDepositTab';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import {
   Select,
   SelectContent,
@@ -51,6 +67,7 @@ import {
   SavingsAccountPreviewCard,
   findCustodianRow,
 } from './SavingsAccountPreviewCard';
+import { BankKpiStrip, BankTabBar, type BankKpiItem, type BankTabItem } from '@/components/bank';
 import { TermBanner } from '@/components/admin/waste-bank/TermBanner';
 import {
   RecorderSelect,
@@ -67,13 +84,14 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
 
 const CLASSES = ['อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'];
-
 const QUICK_AMOUNTS = [5, 10, 20, 50, 100] as const;
+const HISTORY_PAGE_SIZE = 50;
 
 interface StudentOption {
   id: string;
@@ -92,13 +110,32 @@ interface DepositConfirmation {
 
 type ActiveTab = 'record' | 'batch' | 'summary' | 'history' | 'backups' | 'teachers';
 
-const fmtBaht = (n: number | null | undefined) => {
-  if (n == null) return '—';
-  return `${n.toLocaleString('th-TH', { maximumFractionDigits: 0 })} ฿`;
-};
+const MANAGEMENT_TABS: ReadonlyArray<BankTabItem<ActiveTab>> = [
+  { value: 'record', label: 'บันทึกธุรกรรม', shortLabel: 'บันทึก', icon: TrendingUp },
+  { value: 'batch', label: 'บันทึกประจำชั้น', shortLabel: 'ประจำชั้น', icon: Coins },
+  { value: 'summary', label: 'สรุปยอดรายคน', shortLabel: 'รายคน', icon: Users },
+  { value: 'history', label: 'ประวัติธุรกรรม', shortLabel: 'ประวัติ', icon: List },
+  { value: 'teachers', label: 'สรุปรายครู', shortLabel: 'รายครู', icon: UserCheck },
+  { value: 'backups', label: 'ระบบสำรองข้อมูล', shortLabel: 'สำรอง', icon: Database },
+];
 
-const fmtCount = (n: number | null | undefined) =>
-  Number(n ?? 0).toLocaleString('th-TH');
+const editTxnSchema = z.object({
+  transaction_type: z.enum(['deposit', 'withdraw']),
+  amount: z
+    .string()
+    .trim()
+    .refine((v) => /^\d+$/.test(v), 'กรุณากรอกจำนวนเต็มบาท (ไม่มีทศนิยม)')
+    .refine((v) => {
+      const n = Number(v);
+      return Number.isInteger(n) && n > 0 && n < 100_000_000;
+    }, 'จำนวนเงินต้องมากกว่า 0 และน้อยกว่า 100,000,000 บาท'),
+  transaction_date: z.string().min(10, 'กรุณาเลือกวันที่ทำรายการ'),
+  notes: z.string().max(200, 'หมายเหตุต้องไม่เกิน 200 ตัวอักษร').optional().default(''),
+});
+
+type EditTxnValues = z.infer<typeof editTxnSchema>;
+
+const fmtBaht = (n: number | null | undefined) => formatBaht(n, { empty: '—' });
 
 export const SavingsBankManagement = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('record');
@@ -118,7 +155,7 @@ export const SavingsBankManagement = () => {
   const [studentOptions, setStudentOptions] = useState<StudentOption[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [quickMode, setQuickMode] = useState(
-    () => localStorage.getItem('savings_quick_mode') === '1'
+    () => localStorage.getItem('savings_quick_mode') === '1',
   );
   const toggleQuickMode = () =>
     setQuickMode((prev) => {
@@ -126,28 +163,63 @@ export const SavingsBankManagement = () => {
       localStorage.setItem('savings_quick_mode', next ? '1' : '0');
       return next;
     });
+
+  // User-triggered default: TTS starts muted unless teacher explicitly enables it
+  const [ttsEnabled, setTtsEnabled] = useState(
+    () => localStorage.getItem('savings_tts_enabled') === '1',
+  );
+  const toggleTts = () =>
+    setTtsEnabled((prev) => {
+      const next = !prev;
+      localStorage.setItem('savings_tts_enabled', next ? '1' : '0');
+      return next;
+    });
+
   const [recorder, setRecorder] = useState<RecorderValue>(EMPTY_RECORDER);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLockRef = useRef(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [quickRepeat, setQuickRepeat] = useState(false);
   const [depositConfirmation, setDepositConfirmation] = useState<DepositConfirmation | null>(null);
-  const [speechComplete, setSpeechComplete] = useState(false);
+  const [speechComplete, setSpeechComplete] = useState(true);
   const speechRequestRef = useRef(0);
-
-  const [transactions, setTransactions] = useState<SavingsTransaction[]>([]);
-  const [summaries, setSummaries] = useState<SavingsStudentSummary[]>([]);
 
   const [historyTypeFilter, setHistoryTypeFilter] = useState<'all' | SavingsTransactionType>('all');
   const [historyClassFilter, setHistoryClassFilter] = useState('all');
   const [historySearch, setHistorySearch] = useState('');
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [historyPage, setHistoryPage] = useState(0);
   const [deleteTransactionId, setDeleteTransactionId] = useState<string | null>(null);
+  const [editingTxn, setEditingTxn] = useState<SavingsTransaction | null>(null);
 
-  useEffect(() => {
-    fetchTransactions();
-    fetchSummaries();
-  }, []);
+  const transactionsQuery = useQuery<SavingsTransaction[]>({
+    queryKey: ['savings-transactions'],
+    queryFn: async () => {
+      const { data, error } = await savingsTransactionsService.getAll();
+      if (error) throw error;
+      return (data ?? []) as unknown as SavingsTransaction[];
+    },
+    staleTime: 30_000,
+  });
+
+  const summariesQuery = useQuery<SavingsStudentSummary[]>({
+    queryKey: ['savings-student-summaries'],
+    queryFn: async () => {
+      const { data, error } = await savingsSummaryService.getAll();
+      if (error) throw error;
+      return (data ?? []) as unknown as SavingsStudentSummary[];
+    },
+    staleTime: 30_000,
+  });
+
+  const transactions = useMemo(
+    () => transactionsQuery.data ?? [],
+    [transactionsQuery.data],
+  );
+  const summaries = useMemo(
+    () => summariesQuery.data ?? [],
+    [summariesQuery.data],
+  );
+  const isRefreshing = transactionsQuery.isFetching || summariesQuery.isFetching;
 
   useEffect(() => {
     if (!form.student_class) {
@@ -155,9 +227,11 @@ export const SavingsBankManagement = () => {
       setForm((p) => ({ ...p, student_id: '', student_name: '' }));
       return;
     }
+    let active = true;
     setLoadingStudents(true);
     (async () => {
       const { data } = await studentsService.getByClass(form.student_class);
+      if (!active) return;
       const opts = (data || []).map((s) => ({
         id: s.id,
         name: s.name,
@@ -166,46 +240,32 @@ export const SavingsBankManagement = () => {
       }));
       setStudentOptions(opts);
       setLoadingStudents(false);
-      // เก็บ student_id เดิมไว้ถ้ายังอยู่ในชั้นใหม่ (กรณี QR scan ที่ set ทั้ง class+id พร้อมกัน)
+      // Keep student_id if still valid in newly loaded class (e.g. QR scan setting both class+id)
       setForm((p) => {
         const stillValid = p.student_id && opts.some((o) => o.id === p.student_id);
         if (stillValid) return p;
         return { ...p, student_id: '', student_name: '' };
       });
     })();
+    return () => {
+      active = false;
+    };
   }, [form.student_class]);
 
   useEffect(() => {
     if (!depositConfirmation || !speechComplete) return;
+    const delayMs = ttsEnabled ? 800 : 1800;
     const timer = window.setTimeout(() => {
       setDepositConfirmation(null);
       if (quickRepeat) setScannerOpen(true);
-    }, 800);
+    }, delayMs);
     return () => window.clearTimeout(timer);
-  }, [depositConfirmation, quickRepeat, speechComplete]);
+  }, [depositConfirmation, quickRepeat, speechComplete, ttsEnabled]);
 
-  const closeDepositConfirmation = () => {
+  const closeDepositConfirmation = (openScannerNow = false) => {
     speechRequestRef.current += 1;
     setDepositConfirmation(null);
-    if (quickRepeat) setScannerOpen(true);
-  };
-
-  const fetchTransactions = async () => {
-    const { data, error } = await savingsTransactionsService.getAll();
-    if (error) {
-      toast({ title: 'โหลดรายการไม่สำเร็จ', description: error.message, variant: 'destructive' });
-      return;
-    }
-    setTransactions((data ?? []) as unknown as SavingsTransaction[]);
-  };
-
-  const fetchSummaries = async () => {
-    const { data, error } = await savingsSummaryService.getAll();
-    if (error) {
-      toast({ title: 'โหลดยอดสะสมไม่สำเร็จ', description: error.message, variant: 'destructive' });
-      return;
-    }
-    setSummaries((data ?? []) as unknown as SavingsStudentSummary[]);
+    if (openScannerNow || quickRepeat) setScannerOpen(true);
   };
 
   const invalidateSavingsCaches = async () => {
@@ -221,53 +281,16 @@ export const SavingsBankManagement = () => {
     ]);
   };
 
-  const accountPreviewQuery = useQuery({
-    queryKey: ['savings-account-preview', form.student_id],
-    enabled: Boolean(form.student_id),
-    queryFn: async () => {
-      const [summaryRes, custodyRes] = await Promise.all([
-        savingsSummaryService.getForStudent(form.student_id),
-        savingsCustodyService.getForStudent(form.student_id),
-      ]);
-      if (summaryRes.error) throw summaryRes.error;
-      if (custodyRes.error) throw custodyRes.error;
-      return {
-        summary: (summaryRes.data ?? null) as unknown as SavingsStudentSummary | null,
-        custodyRows: (custodyRes.data ?? []) as StudentSavingsCustody[],
-      };
-    },
-  });
-
-  const selectedStudentOpt = useMemo(
-    () => studentOptions.find((s) => s.id === form.student_id) ?? null,
-    [studentOptions, form.student_id],
-  );
-  const previewSummary =
-    accountPreviewQuery.data?.summary ??
-    summaries.find((s) => s.student_id === form.student_id) ??
-    null;
-  const previewCustodyRows = accountPreviewQuery.data?.custodyRows ?? [];
-  const matchedCustodian = findCustodianRow(
-    previewCustodyRows,
-    recorder.staffId,
-    recorder.administratorId,
-  );
-  const totalStudentBalance = Number(previewSummary?.current_balance ?? 0);
-  const custodianAvailable =
-    recorder.staffId || recorder.administratorId
-      ? Math.max(0, Math.min(totalStudentBalance, Number(matchedCustodian?.available_to_withdraw ?? 0)))
-      : 0;
-  const parsedAmount = Number(form.amount);
-  const withdrawExceedsCustodian =
-    form.transaction_type === 'withdraw' &&
-    Boolean(form.student_id) &&
-    Boolean(recorder.staffId || recorder.administratorId) &&
-    (custodianAvailable <= 0 || (Number.isFinite(parsedAmount) && parsedAmount > custodianAvailable));
-
   const refreshAll = async () => {
-    setIsRefreshing(true);
-    await Promise.all([fetchTransactions(), fetchSummaries(), invalidateSavingsCaches()]);
-    setIsRefreshing(false);
+    await invalidateSavingsCaches();
+  };
+
+  const handleAddQuickAmount = (delta: number) => {
+    setForm((p) => {
+      const current = parseInt(p.amount || '0', 10);
+      const next = (Number.isFinite(current) && current > 0 ? current : 0) + delta;
+      return { ...p, amount: String(next) };
+    });
   };
 
   const handleQRScanned = async (studentId: string) => {
@@ -281,7 +304,6 @@ export const SavingsBankManagement = () => {
       });
       return;
     }
-    // โหลด options ของชั้นก่อน แล้วค่อย set student — เลี่ยง useEffect reset student_id
     const { data: classmates } = await studentsService.getByClass(data.class);
     setStudentOptions(
       (classmates || []).map((s) => ({
@@ -348,7 +370,6 @@ export const SavingsBankManagement = () => {
       }
 
       const term = await termService.getActive();
-
       const studentOpt = studentOptions.find((s) => s.id === form.student_id);
       const { data: saved, error } = await savingsTransactionsService.insert({
         student_id: form.student_id,
@@ -383,20 +404,27 @@ export const SavingsBankManagement = () => {
         balanceAfter: balance_after,
         transactionType,
       });
-      setSpeechComplete(false);
+
       const speechRequest = ++speechRequestRef.current;
-      void speakThai([
-        `${transactionType === 'deposit' ? 'ฝาก' : 'ถอน'}เงินสำเร็จ`,
-        `ชื่อ ${getFirstName(studentName)}`,
-        `${transactionType === 'deposit' ? 'ฝาก' : 'ถอน'} ${thaiNumberToWords(amount)} บาท`,
-        `ยอดคงเหลือ ${thaiNumberToWords(balance_after)} บาท`,
-      ]).then(({ spoken }) => {
-        if (speechRequest !== speechRequestRef.current) return;
-        if (spoken) setSpeechComplete(true);
-        else window.setTimeout(() => {
-          if (speechRequest === speechRequestRef.current) setSpeechComplete(true);
-        }, 5000);
-      });
+      if (ttsEnabled) {
+        setSpeechComplete(false);
+        void speakThai([
+          `${transactionType === 'deposit' ? 'ฝาก' : 'ถอน'}เงินสำเร็จ`,
+          `ชื่อ ${getFirstName(studentName)}`,
+          `${transactionType === 'deposit' ? 'ฝาก' : 'ถอน'} ${thaiNumberToWords(amount)} บาท`,
+          `ยอดคงเหลือ ${thaiNumberToWords(balance_after)} บาท`,
+        ]).then(({ spoken }) => {
+          if (speechRequest !== speechRequestRef.current) return;
+          if (spoken) setSpeechComplete(true);
+          else {
+            window.setTimeout(() => {
+              if (speechRequest === speechRequestRef.current) setSpeechComplete(true);
+            }, 3000);
+          }
+        });
+      } else {
+        setSpeechComplete(true);
+      }
 
       setForm((p) => ({
         ...p,
@@ -405,7 +433,7 @@ export const SavingsBankManagement = () => {
         amount: '',
         notes: '',
       }));
-      await Promise.all([fetchTransactions(), fetchSummaries(), invalidateSavingsCaches()]);
+      await invalidateSavingsCaches();
     } catch (err) {
       const msg = savingsErrorMessage(err);
       toast({ title: 'บันทึกไม่สำเร็จ', description: msg, variant: 'destructive' });
@@ -415,22 +443,118 @@ export const SavingsBankManagement = () => {
     }
   };
 
-  const handleDelete = (id: string) => {
-    setDeleteTransactionId(id);
-  };
+  const accountPreviewQuery = useQuery({
+    queryKey: ['savings-account-preview', form.student_id],
+    enabled: Boolean(form.student_id),
+    queryFn: async () => {
+      const [summaryRes, custodyRes] = await Promise.all([
+        savingsSummaryService.getForStudent(form.student_id),
+        savingsCustodyService.getForStudent(form.student_id),
+      ]);
+      if (summaryRes.error) throw summaryRes.error;
+      if (custodyRes.error) throw custodyRes.error;
+      return {
+        summary: (summaryRes.data ?? null) as unknown as SavingsStudentSummary | null,
+        custodyRows: (custodyRes.data ?? []) as StudentSavingsCustody[],
+      };
+    },
+  });
 
-  const confirmDeleteTransaction = async () => {
+  const selectedStudentOpt = useMemo(
+    () => studentOptions.find((s) => s.id === form.student_id) ?? null,
+    [studentOptions, form.student_id],
+  );
+  const previewSummary =
+    accountPreviewQuery.data?.summary ??
+    summaries.find((s) => s.student_id === form.student_id) ??
+    null;
+  const previewCustodyRows = accountPreviewQuery.data?.custodyRows ?? [];
+  const matchedCustodian = findCustodianRow(
+    previewCustodyRows,
+    recorder.staffId,
+    recorder.administratorId,
+  );
+  const totalStudentBalance = Number(previewSummary?.current_balance ?? 0);
+  const custodianAvailable =
+    recorder.staffId || recorder.administratorId
+      ? Math.max(0, Math.min(totalStudentBalance, Number(matchedCustodian?.available_to_withdraw ?? 0)))
+      : 0;
+  const parsedAmount = Number(form.amount);
+  const withdrawExceedsCustodian =
+    form.transaction_type === 'withdraw' &&
+    Boolean(form.student_id) &&
+    Boolean(recorder.staffId || recorder.administratorId) &&
+    (custodianAvailable <= 0 || (Number.isFinite(parsedAmount) && parsedAmount > custodianAvailable));
+
+  const deleteTransactionMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await savingsTransactionsService.delete(id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast({ title: 'ลบรายการแล้ว' });
+      await invalidateSavingsCaches();
+    },
+    onError: (error) => {
+      toast({
+        title: 'ลบไม่สำเร็จ',
+        description: savingsErrorMessage(error),
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const confirmDeleteTransaction = () => {
     if (!deleteTransactionId) return;
     const id = deleteTransactionId;
     setDeleteTransactionId(null);
-    const { error } = await savingsTransactionsService.delete(id);
-    if (error) {
-      toast({ title: 'ลบไม่สำเร็จ', description: savingsErrorMessage(error), variant: 'destructive' });
-      return;
-    }
-    toast({ title: 'ลบรายการแล้ว' });
-    await Promise.all([fetchTransactions(), fetchSummaries(), invalidateSavingsCaches()]);
+    deleteTransactionMutation.mutate(id);
   };
+
+  // Edit transaction form (RHF + Zod)
+  const editForm = useForm<EditTxnValues>({
+    resolver: zodResolver(editTxnSchema),
+    defaultValues: {
+      transaction_type: 'deposit',
+      amount: '',
+      transaction_date: today,
+      notes: '',
+    },
+  });
+
+  const openEditDialog = (txn: SavingsTransaction) => {
+    setEditingTxn(txn);
+    editForm.reset({
+      transaction_type: txn.transaction_type,
+      amount: String(Math.round(Number(txn.amount ?? 0))),
+      transaction_date: txn.transaction_date,
+      notes: txn.notes ?? '',
+    });
+  };
+
+  const updateTransactionMutation = useMutation({
+    mutationFn: async ({ id, values }: { id: string; values: EditTxnValues }) => {
+      const { error } = await savingsTransactionsService.update(id, {
+        transaction_type: values.transaction_type,
+        amount: Number(values.amount),
+        transaction_date: values.transaction_date,
+        notes: values.notes?.trim() ?? '',
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast({ title: 'แก้ไขรายการสำเร็จ', description: 'คำนวณยอดคงเหลือใหม่เรียบร้อยแล้ว' });
+      setEditingTxn(null);
+      await invalidateSavingsCaches();
+    },
+    onError: (error) => {
+      toast({
+        title: 'แก้ไขรายการไม่สำเร็จ',
+        description: savingsErrorMessage(error),
+        variant: 'destructive',
+      });
+    },
+  });
 
   // Derived data
   const filteredTransactions = useMemo(() => {
@@ -438,10 +562,23 @@ export const SavingsBankManagement = () => {
     return transactions.filter((t) => {
       if (historyTypeFilter !== 'all' && t.transaction_type !== historyTypeFilter) return false;
       if (historyClassFilter !== 'all' && t.student_class !== historyClassFilter) return false;
-      if (normalizedSearch && !t.student_name.toLocaleLowerCase('th-TH').includes(normalizedSearch)) return false;
+      if (normalizedSearch && !t.student_name.toLocaleLowerCase('th-TH').includes(normalizedSearch)) {
+        return false;
+      }
       return true;
     });
   }, [transactions, historyTypeFilter, historyClassFilter, historySearch]);
+
+  const historyPageCount = Math.max(1, Math.ceil(filteredTransactions.length / HISTORY_PAGE_SIZE));
+  const safeHistoryPage = Math.min(historyPage, historyPageCount - 1);
+  const pagedTransactions = useMemo(
+    () =>
+      filteredTransactions.slice(
+        safeHistoryPage * HISTORY_PAGE_SIZE,
+        (safeHistoryPage + 1) * HISTORY_PAGE_SIZE,
+      ),
+    [filteredTransactions, safeHistoryPage],
+  );
 
   const schoolTotals = useMemo(() => {
     return summaries.reduce(
@@ -455,16 +592,53 @@ export const SavingsBankManagement = () => {
     );
   }, [summaries]);
 
+  const kpiItems: BankKpiItem[] = useMemo(
+    () => [
+      {
+        key: 'savers',
+        label: 'ผู้ออม',
+        value: schoolTotals.savers,
+        unit: 'คน',
+        icon: Users,
+        bank: 'savings',
+      },
+      {
+        key: 'deposits',
+        label: 'ยอดฝากรวม',
+        value: formatBaht(schoolTotals.deposits, { suffix: '' }),
+        unit: '฿',
+        icon: ArrowDownToLine,
+        tone: 'positive',
+      },
+      {
+        key: 'withdrawals',
+        label: 'ยอดถอนรวม',
+        value: formatBaht(schoolTotals.withdrawals, { suffix: '' }),
+        unit: '฿',
+        icon: ArrowUpFromLine,
+        tone: 'negative',
+      },
+      {
+        key: 'balance',
+        label: 'ยอดเงินคงเหลือสุทธิ',
+        value: formatBaht(schoolTotals.balance, { suffix: '' }),
+        unit: '฿',
+        icon: Wallet,
+        bank: 'savings',
+      },
+    ],
+    [schoolTotals],
+  );
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <div className="text-xs font-bold uppercase tracking-[0.15em] text-amber-600 mb-1">
+        <div className="text-xs font-bold uppercase tracking-[0.15em] text-bank-savings mb-1">
           ระบบบริการ
         </div>
         <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
-          <PiggyBank className="w-7 h-7 text-amber-500" />
+          <PiggyBank className="w-7 h-7 text-bank-savings shrink-0" />
           ธนาคารพอเพียง
         </h2>
         <p className="text-sm text-muted-foreground font-medium mt-1">
@@ -474,110 +648,76 @@ export const SavingsBankManagement = () => {
 
       <TermBanner />
 
-      {/* School totals */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <KpiCard
-          label="ผู้ออม"
-          value={fmtCount(schoolTotals.savers)}
-          unit="คน"
-          icon={<Users className="w-5 h-5 text-muted-foreground" />}
-          accentBar="bg-primary"
-        />
-        <KpiCard
-          label="ยอดฝากรวม"
-          value={fmtBaht(schoolTotals.deposits)}
-          icon={<ArrowDownToLine className="w-5 h-5 text-amber-500" />}
-          accentBar="bg-amber-500"
-        />
-        <KpiCard
-          label="ยอดถอนรวม"
-          value={fmtBaht(schoolTotals.withdrawals)}
-          icon={<ArrowUpFromLine className="w-5 h-5 text-destructive" />}
-          accentBar="bg-destructive"
-        />
-        <KpiHero
-          label="ยอดเงินคงเหลือ"
-          value={fmtBaht(schoolTotals.balance)}
-          icon={<Wallet className="w-5 h-5" />}
-        />
-      </div>
+      {/* School totals — flat Light-only Quiet Operator KPI cards */}
+      <BankKpiStrip
+        items={kpiItems}
+        bank="savings"
+        columns={4}
+        loading={summariesQuery.isPending}
+        isError={summariesQuery.isError}
+        errorMessage="โหลดยอดสะสมรวมไม่สำเร็จ"
+        onRetry={() => void summariesQuery.refetch()}
+      />
 
-      {/* Tab navigation — pill style */}
-      <div className={cn('inline-flex p-1 bg-muted rounded-xl flex-wrap gap-1')}>
-        <PillTab
-          active={activeTab === 'record'}
-          onClick={() => setActiveTab('record')}
-          icon={<TrendingUp className="w-4 h-4" />}
-        >
-          บันทึกธุรกรรม
-        </PillTab>
-        <PillTab
-          active={activeTab === 'batch'}
-          onClick={() => setActiveTab('batch')}
-          icon={<Coins className="w-4 h-4" />}
-        >
-          บันทึกประจำชั้น
-        </PillTab>
-        <PillTab
-          active={activeTab === 'summary'}
-          onClick={() => setActiveTab('summary')}
-          icon={<Users className="w-4 h-4" />}
-        >
-          สรุปยอดรายคน
-        </PillTab>
-        <PillTab
-          active={activeTab === 'history'}
-          onClick={() => setActiveTab('history')}
-          icon={<List className="w-4 h-4" />}
-        >
-          ประวัติธุรกรรม
-        </PillTab>
-        <PillTab
-          active={activeTab === 'backups'}
-          onClick={() => setActiveTab('backups')}
-          icon={<Database className="w-4 h-4" />}
-        >
-          ระบบสำรองข้อมูล
-        </PillTab>
-        <PillTab
-          active={activeTab === 'teachers'}
-          onClick={() => setActiveTab('teachers')}
-          icon={<UserCheck className="w-4 h-4" />}
-        >
-          สรุปรายครู
-        </PillTab>
-      </div>
+      {/* Tab navigation — horizontal scrollable on 360px */}
+      <BankTabBar
+        value={activeTab}
+        onValueChange={setActiveTab}
+        tabs={MANAGEMENT_TABS}
+        bank="savings"
+        ariaLabel="แท็บจัดการธนาคารพอเพียง"
+      />
 
       {/* ─── Tab 1: Record ────────────────────────────────────────────── */}
       {activeTab === 'record' && (
-        <div className={cn('bg-card rounded-2xl shadow-sm ring-1 ring-border')}>
-          <div className="px-5 md:px-6 py-4 border-b border-border flex items-center justify-between gap-3 flex-wrap">
+        <div className={cn('bg-card rounded-2xl shadow-xs border border-border')}>
+          <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center justify-between gap-2 flex-wrap">
             <h3 className="text-base font-extrabold text-foreground">บันทึกฝาก/ถอนเงิน</h3>
-            <button
-              type="button"
-              onClick={toggleQuickMode}
-              className={cn(
-                'flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors',
-                quickMode
-                  ? 'bg-primary/10 border-primary text-primary'
-                  : 'border-border text-muted-foreground hover:bg-muted'
-              )}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              โหมดเลือกเร็ว
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={toggleTts}
+                className={cn(
+                  'flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors min-h-9',
+                  ttsEnabled
+                    ? 'bg-bank-savings-soft border-bank-savings-border text-bank-savings-ink'
+                    : 'border-border text-muted-foreground hover:bg-muted',
+                )}
+                title="เปิด/ปิดเสียงอ่านยืนยันรายการหลังบันทึก"
+              >
+                {ttsEnabled ? (
+                  <Volume2 className="w-3.5 h-3.5" />
+                ) : (
+                  <VolumeX className="w-3.5 h-3.5" />
+                )}
+                <span>{ttsEnabled ? 'เปิดเสียงอ่าน' : 'ปิดเสียงอ่าน'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleQuickMode}
+                className={cn(
+                  'flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors min-h-9',
+                  quickMode
+                    ? 'bg-primary/10 border-primary text-primary'
+                    : 'border-border text-muted-foreground hover:bg-muted',
+                )}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                โหมดเลือกเร็ว
+              </button>
+            </div>
           </div>
 
-          <div className="p-5 md:p-6 space-y-5">
+          <div className="p-4 sm:p-6 space-y-5">
             {/* Type toggle — SOLID HIGH CONTRAST */}
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setForm((p) => ({ ...p, transaction_type: 'deposit' }))}
                 className={cn(
-                  'rounded-xl py-4 text-base font-extrabold transition flex items-center justify-center gap-2 active:translate-y-px',
+                  'rounded-xl py-3.5 text-base font-extrabold transition flex items-center justify-center gap-2 active:translate-y-px',
                   form.transaction_type === 'deposit'
-                    ? 'bg-amber-500 text-amber-950 shadow-lg shadow-amber-500/30 ring-2 ring-amber-300'
+                    ? 'bg-bank-savings text-bank-savings-foreground shadow-sm ring-2 ring-bank-savings/30'
                     : 'bg-muted text-muted-foreground hover:bg-muted/80',
                 )}
               >
@@ -587,9 +727,9 @@ export const SavingsBankManagement = () => {
                 type="button"
                 onClick={() => setForm((p) => ({ ...p, transaction_type: 'withdraw' }))}
                 className={cn(
-                  'rounded-xl py-4 text-base font-extrabold transition flex items-center justify-center gap-2 active:translate-y-px',
+                  'rounded-xl py-3.5 text-base font-extrabold transition flex items-center justify-center gap-2 active:translate-y-px',
                   form.transaction_type === 'withdraw'
-                    ? 'bg-destructive text-destructive-foreground shadow-lg shadow-destructive/30 ring-2 ring-destructive/40'
+                    ? 'bg-destructive text-destructive-foreground shadow-sm ring-2 ring-destructive/30'
                     : 'bg-muted text-muted-foreground hover:bg-muted/80',
                 )}
               >
@@ -597,14 +737,18 @@ export const SavingsBankManagement = () => {
               </button>
             </div>
 
+            {/* Recorder ABOVE Student Preview so custodian withdrawal limit updates immediately */}
+            <RecorderSelect value={recorder} onChange={setRecorder} lockForNonAdmin required />
+
             {/* QR Scanner shortcut */}
             <div className="space-y-2">
               <Button
+                type="button"
                 variant="outline"
                 size="lg"
                 onClick={() => setScannerOpen(true)}
                 className={cn(
-                  'w-full gap-2 border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 hover:border-amber-500',
+                  'w-full gap-2 border-bank-savings-border bg-bank-savings-soft text-bank-savings-ink hover:bg-bank-savings-soft/80 font-bold',
                 )}
               >
                 <QrCode className="w-5 h-5" />
@@ -615,10 +759,10 @@ export const SavingsBankManagement = () => {
                   type="checkbox"
                   checked={quickRepeat}
                   onChange={(e) => setQuickRepeat(e.target.checked)}
-                  className="rounded border-border text-amber-600 focus:ring-amber-500"
+                  className="rounded border-border text-bank-savings focus:ring-bank-savings"
                 />
                 <span>
-                  <span className="font-semibold">โหมดต่อเนื่อง</span> — หลังบันทึกเปิดสแกนต่อทันที (เหมาะกับช่วงเช้านักเรียนต่อแถว)
+                  <span className="font-semibold text-foreground">โหมดต่อเนื่อง</span> — หลังบันทึกเปิดสแกนต่อทันที (เหมาะกับช่วงเช้านักเรียนต่อแถว)
                 </span>
               </label>
             </div>
@@ -639,7 +783,9 @@ export const SavingsBankManagement = () => {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">ชั้น</Label>
+                  <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    ชั้น
+                  </Label>
                   <Select
                     value={form.student_class}
                     onValueChange={(v) => setForm((p) => ({ ...p, student_class: v }))}
@@ -657,14 +803,18 @@ export const SavingsBankManagement = () => {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">นักเรียน</Label>
+                  <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    นักเรียน
+                  </Label>
                   <Select
                     value={form.student_id}
                     onValueChange={(v) => setForm((p) => ({ ...p, student_id: v }))}
                     disabled={!form.student_class}
                   >
                     <SelectTrigger className="border-border">
-                      <SelectValue placeholder={form.student_class ? 'เลือกนักเรียน' : 'เลือกชั้นก่อน'} />
+                      <SelectValue
+                        placeholder={form.student_class ? 'เลือกนักเรียน' : 'เลือกชั้นก่อน'}
+                      />
                     </SelectTrigger>
                     <SelectContent>
                       {studentOptions.map((s) => (
@@ -703,10 +853,22 @@ export const SavingsBankManagement = () => {
 
             {/* Amount + Date */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  จำนวนเงิน (บาท)
-                </Label>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    จำนวนเงิน (บาท)
+                  </Label>
+                  {form.amount && (
+                    <button
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, amount: '' }))}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-destructive"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      ล้างยอด
+                    </button>
+                  )}
+                </div>
                 <Input
                   type="number"
                   inputMode="numeric"
@@ -718,26 +880,37 @@ export const SavingsBankManagement = () => {
                   placeholder="0"
                   className={cn('border-border font-bold tabular-nums text-base')}
                 />
+                {/* Additive quick-amount chips */}
                 <div className="flex flex-wrap gap-1.5">
                   {QUICK_AMOUNTS.map((v) => (
                     <button
                       key={v}
                       type="button"
-                      onClick={() => setForm((p) => ({ ...p, amount: String(v) }))}
+                      onClick={() => handleAddQuickAmount(v)}
                       className={cn(
-                        'px-2.5 py-1 rounded-md border text-sm font-bold tabular-nums transition-colors',
-                        form.amount === String(v)
-                          ? 'border-amber-500 bg-amber-100 text-amber-900'
-                          : 'border-border text-foreground hover:bg-amber-50 hover:border-amber-400',
+                        'min-h-9 px-3 py-1 rounded-lg border border-border bg-card text-sm font-bold tabular-nums text-foreground transition-colors hover:bg-bank-savings-soft hover:border-bank-savings-border hover:text-bank-savings-ink active:translate-y-px',
                       )}
                     >
-                      {v}
+                      +{v}
                     </button>
                   ))}
+                  {form.transaction_type === 'withdraw' &&
+                    Boolean(form.student_id) &&
+                    custodianAvailable > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setForm((p) => ({ ...p, amount: String(custodianAvailable) }))}
+                        className="min-h-9 px-3 py-1 rounded-lg border border-primary/40 bg-primary/10 text-xs font-bold text-primary hover:bg-primary/15 transition-colors"
+                      >
+                        ถอนทั้งหมด ({fmtBaht(custodianAvailable)})
+                      </button>
+                    )}
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">วันที่</Label>
+                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  วันที่
+                </Label>
                 <ThaiDatePicker
                   value={form.transaction_date}
                   onChange={(v) => setForm((p) => ({ ...p, transaction_date: v }))}
@@ -758,17 +931,16 @@ export const SavingsBankManagement = () => {
               />
             </div>
 
-            <RecorderSelect value={recorder} onChange={setRecorder} lockForNonAdmin required />
-
             <Button
+              type="button"
               onClick={handleSubmit}
               disabled={isSubmitting || withdrawExceedsCustodian}
               size="lg"
               className={cn(
-                'w-full text-base font-extrabold shadow-lg active:translate-y-px',
+                'w-full text-base font-extrabold shadow-xs active:translate-y-px',
                 form.transaction_type === 'deposit'
-                  ? 'bg-amber-500 hover:bg-amber-400 text-amber-950 shadow-amber-500/30'
-                  : 'bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-destructive/30',
+                  ? 'bg-bank-savings hover:bg-bank-savings/90 text-bank-savings-foreground'
+                  : 'bg-destructive hover:bg-destructive/90 text-destructive-foreground',
               )}
             >
               {isSubmitting
@@ -781,13 +953,14 @@ export const SavingsBankManagement = () => {
         </div>
       )}
 
+      {/* Confirmation Dialog with instant skip/next-scan CTA */}
       <Dialog
         open={depositConfirmation !== null}
         onOpenChange={(open) => {
-          if (!open && depositConfirmation) closeDepositConfirmation();
+          if (!open && depositConfirmation) closeDepositConfirmation(false);
         }}
       >
-        <DialogContent className="max-w-2xl border-border bg-card px-5 py-8 text-center sm:px-10 sm:py-10">
+        <DialogContent className="max-w-2xl border-border bg-card px-5 py-7 text-center sm:px-8 sm:py-8">
           {depositConfirmation && (
             <>
               <DialogHeader className="items-center text-center">
@@ -796,11 +969,13 @@ export const SavingsBankManagement = () => {
                     name={depositConfirmation.studentName}
                     photoUrl={depositConfirmation.photoUrl}
                     size="lg"
-                    className="ring-4 ring-amber-200"
+                    className="ring-4 ring-bank-savings-border"
                   />
                   <div className="text-left">
                     <DialogTitle className="text-xl font-extrabold text-foreground sm:text-2xl">
-                      {depositConfirmation.transactionType === 'deposit' ? 'ฝากเงินสำเร็จ' : 'ถอนเงินสำเร็จ'}
+                      {depositConfirmation.transactionType === 'deposit'
+                        ? 'ฝากเงินสำเร็จ'
+                        : 'ถอนเงินสำเร็จ'}
                     </DialogTitle>
                     <DialogDescription className="mt-1 text-base font-semibold text-foreground/75 sm:text-lg">
                       {depositConfirmation.studentName}
@@ -810,24 +985,47 @@ export const SavingsBankManagement = () => {
               </DialogHeader>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5">
-                  <p className="text-sm font-bold text-amber-900 sm:text-base">
-                    {depositConfirmation.transactionType === 'deposit' ? 'ยอดฝากล่าสุด' : 'ยอดถอนล่าสุด'}
+                <div className="rounded-2xl border border-bank-savings-border bg-bank-savings-soft p-5">
+                  <p className="text-sm font-bold text-bank-savings-ink sm:text-base">
+                    {depositConfirmation.transactionType === 'deposit'
+                      ? 'ยอดฝากล่าสุด'
+                      : 'ยอดถอนล่าสุด'}
                   </p>
-                  <p className="mt-2 text-4xl font-black tabular-nums text-amber-950 sm:text-5xl">
+                  <p className="mt-2 text-3xl font-black tabular-nums text-bank-savings-ink sm:text-4xl">
                     {fmtBaht(depositConfirmation.amount)}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-border bg-primary p-5 text-primary-foreground">
                   <p className="text-sm font-bold sm:text-base">ยอดเงินสะสม</p>
-                  <p className="mt-2 text-4xl font-black tabular-nums sm:text-5xl">
+                  <p className="mt-2 text-3xl font-black tabular-nums sm:text-4xl">
                     {fmtBaht(depositConfirmation.balanceAfter)}
                   </p>
                 </div>
               </div>
-              <p className="text-sm font-medium text-muted-foreground">
-                {speechComplete ? 'อ่านข้อมูลเรียบร้อยแล้ว' : 'กำลังอ่านข้อมูลยืนยันรายการ...'}
-              </p>
+
+              {ttsEnabled && (
+                <p className="text-xs font-medium text-muted-foreground">
+                  {speechComplete ? 'อ่านข้อมูลเรียบร้อยแล้ว' : 'กำลังอ่านข้อมูลยืนยันรายการ...'}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => closeDepositConfirmation(false)}
+                >
+                  ปิดหน้าต่าง
+                </Button>
+                <Button
+                  type="button"
+                  className="bg-bank-savings hover:bg-bank-savings/90 text-bank-savings-foreground font-bold gap-2"
+                  onClick={() => closeDepositConfirmation(true)}
+                >
+                  <QrCode className="w-4 h-4" />
+                  สแกนคนถัดไปทันที
+                </Button>
+              </div>
             </>
           )}
         </DialogContent>
@@ -841,19 +1039,20 @@ export const SavingsBankManagement = () => {
 
       {/* ─── Tab 3: History ────────────────────────────────────────────── */}
       {activeTab === 'history' && (
-        <div className={cn('bg-card rounded-2xl shadow-sm ring-1 ring-border')}>
-          <div className="px-5 md:px-6 py-4 border-b border-border flex items-center gap-3 justify-between flex-wrap">
+        <div className={cn('bg-card rounded-2xl shadow-xs border border-border')}>
+          <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center gap-3 justify-between flex-wrap">
             <div>
               <h3 className="text-base font-extrabold text-foreground">ประวัติธุรกรรมทั้งหมด</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                แสดง {filteredTransactions.length.toLocaleString('th-TH')} จาก {transactions.length.toLocaleString('th-TH')} รายการ
+              <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+                แสดง {filteredTransactions.length.toLocaleString('th-TH')} จาก{' '}
+                {transactions.length.toLocaleString('th-TH')} รายการ
               </p>
             </div>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={refreshAll}
+              onClick={() => void refreshAll()}
               disabled={isRefreshing}
               className="gap-2"
             >
@@ -862,153 +1061,341 @@ export const SavingsBankManagement = () => {
             </Button>
           </div>
 
-          <div className="px-5 md:px-6 pt-5 flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
+          <div className="px-4 sm:px-6 pt-4 flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
             <div className="flex items-center gap-2 flex-wrap">
               <FilterChip
                 active={historyTypeFilter === 'all'}
-                onClick={() => setHistoryTypeFilter('all')}
+                onClick={() => {
+                  setHistoryTypeFilter('all');
+                  setHistoryPage(0);
+                }}
               >
                 ทั้งหมด
               </FilterChip>
               <FilterChip
                 active={historyTypeFilter === 'deposit'}
-                onClick={() => setHistoryTypeFilter('deposit')}
-                accent="amber"
+                onClick={() => {
+                  setHistoryTypeFilter('deposit');
+                  setHistoryPage(0);
+                }}
+                accent="savings"
               >
                 ฝาก
               </FilterChip>
               <FilterChip
                 active={historyTypeFilter === 'withdraw'}
-                onClick={() => setHistoryTypeFilter('withdraw')}
-                accent="rose"
+                onClick={() => {
+                  setHistoryTypeFilter('withdraw');
+                  setHistoryPage(0);
+                }}
+                accent="destructive"
               >
                 ถอน
               </FilterChip>
             </div>
-            <div className="flex flex-col sm:flex-row gap-2 sm:min-w-[360px]">
-              <Select value={historyClassFilter} onValueChange={setHistoryClassFilter}>
+            <div className="flex flex-col sm:flex-row gap-2 sm:min-w-[340px]">
+              <Select
+                value={historyClassFilter}
+                onValueChange={(v) => {
+                  setHistoryClassFilter(v);
+                  setHistoryPage(0);
+                }}
+              >
                 <SelectTrigger className="sm:w-32">
                   <SelectValue placeholder="ทุกชั้น" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">ทุกชั้น</SelectItem>
                   {CLASSES.map((className) => (
-                    <SelectItem key={className} value={className}>{className}</SelectItem>
+                    <SelectItem key={className} value={className}>
+                      {className}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <Input
                 value={historySearch}
-                onChange={(event) => setHistorySearch(event.target.value)}
+                onChange={(event) => {
+                  setHistorySearch(event.target.value);
+                  setHistoryPage(0);
+                }}
                 placeholder="ค้นหาชื่อนักเรียน"
                 className="sm:flex-1"
               />
             </div>
           </div>
 
-          <div className="p-5 md:p-6">
-            <div className="overflow-x-auto rounded-xl border border-border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted">
-                  <tr>
-                    <Th className="text-left">วันที่</Th>
-                    <Th className="text-left">นักเรียน</Th>
-                    <Th className="text-left">ชั้น</Th>
-                    <Th className="text-center">ประเภท</Th>
-                    <Th className="text-right">จำนวน</Th>
-                    <Th className="text-right">คงเหลือหลัง</Th>
-                    <Th className="text-left">ผู้บันทึก</Th>
-                    <Th className="text-center">จัดการ</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredTransactions.length === 0 && (
-                    <tr>
-                      <td colSpan={8} className="p-6 text-center text-muted-foreground font-medium">
-                        ไม่มีรายการ
-                      </td>
-                    </tr>
-                  )}
-                  {filteredTransactions.map((t, idx) => (
-                    <tr
-                      key={t.id}
-                      className={cn(
-                        'border-t border-border',
-                        idx % 2 === 1 && 'bg-muted/30',
-                      )}
-                    >
-                      <td className="p-3 whitespace-nowrap text-muted-foreground font-medium">
-                        <div>{formatThaiDateMedium(t.transaction_date)}</div>
-                        <div className="text-[10px] text-muted-foreground/80 font-semibold mt-0.5">
-                          {t.created_at ? new Date(t.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' }) + ' น.' : '—'}
-                        </div>
-                      </td>
-                      <td className="p-3">
-                        <div className="flex items-center gap-2">
-                          <PersonAvatar
-                            name={t.student_name}
-                            photoUrl={t.students?.photo_url}
-                            size="sm"
-                            className="flex-shrink-0"
-                          />
-                          <span className="font-bold text-foreground">{t.student_name}</span>
-                        </div>
-                      </td>
-                      <td className="p-3 text-muted-foreground font-medium">{t.student_class}</td>
-                      <td className="p-3 text-center">
-                        {t.transaction_type === 'deposit' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500 text-amber-950 text-xs font-bold shadow-sm">
-                            <ArrowDownToLine className="w-3 h-3" /> ฝาก
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-destructive text-destructive-foreground text-xs font-bold shadow-sm">
-                            <ArrowUpFromLine className="w-3 h-3" /> ถอน
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-3 text-right tabular-nums font-extrabold text-foreground">
-                        {fmtBaht(Number(t.amount))}
-                      </td>
-                      <td className="p-3 text-right tabular-nums text-muted-foreground font-semibold">
-                        {fmtBaht(Number(t.balance_after))}
-                      </td>
-                      <td className="p-3 text-muted-foreground font-medium">
-                        {t.recorded_by ? (
-                          <div className="flex items-center gap-2">
+          <div className="p-4 sm:p-6 space-y-4">
+            {transactionsQuery.isPending ? (
+              <p className="text-center py-10 text-sm text-muted-foreground">กำลังโหลดประวัติธุรกรรม...</p>
+            ) : transactionsQuery.isError ? (
+              <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-center space-y-2">
+                <p className="text-sm font-medium text-destructive">โหลดประวัติธุรกรรมไม่สำเร็จ</p>
+                <Button variant="outline" size="sm" onClick={() => void transactionsQuery.refetch()}>
+                  ลองใหม่
+                </Button>
+              </div>
+            ) : pagedTransactions.length === 0 ? (
+              <p className="text-center py-10 text-muted-foreground font-medium text-sm">
+                ไม่มีรายการ
+              </p>
+            ) : (
+              <>
+                {/* Mobile Card List (360x800 friendly) */}
+                <div className="space-y-2.5 md:hidden">
+                  {pagedTransactions.map((t) => {
+                    const isDeposit = t.transaction_type === 'deposit';
+                    return (
+                      <article
+                        key={t.id}
+                        className="rounded-xl border border-border bg-card p-3.5 space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             <PersonAvatar
-                              name={t.recorded_by}
-                              photoUrl={t.recorder_staff?.photo_url ?? t.recorder_admin?.photo_url}
-                              size="xs"
-                              className="flex-shrink-0"
+                              name={t.student_name}
+                              photoUrl={t.students?.photo_url}
+                              size="sm"
+                              className="shrink-0"
                             />
-                            <span>{t.recorded_by}</span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-foreground truncate">
+                                {t.student_name}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {t.student_class ?? '—'} · {formatThaiDateMedium(t.transaction_date)}
+                              </p>
+                            </div>
                           </div>
-                        ) : (
-                          '—'
+                          <div className="text-right tabular-nums shrink-0">
+                            <p
+                              className={cn(
+                                'text-base font-extrabold leading-none',
+                                isDeposit ? 'text-bank-savings-ink' : 'text-destructive',
+                              )}
+                            >
+                              {isDeposit ? '+' : '−'}
+                              {fmtBaht(Number(t.amount))}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground mt-1">
+                              คงเหลือ {fmtBaht(Number(t.balance_after))}
+                            </p>
+                          </div>
+                        </div>
+
+                        {t.notes && (
+                          <p className="text-xs text-muted-foreground bg-muted/40 rounded-lg px-2.5 py-1.5">
+                            หมายเหตุ: {t.notes}
+                          </p>
                         )}
-                      </td>
-                      <td className="p-3 text-center">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => handleDelete(t.id)}
-                          className="h-7 w-7 hover:bg-destructive/10"
+
+                        <div className="pt-2 border-t border-border/60 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0 text-xs text-muted-foreground">
+                            {t.recorded_by ? (
+                              <>
+                                <PersonAvatar
+                                  name={t.recorded_by}
+                                  photoUrl={t.recorder_staff?.photo_url ?? t.recorder_admin?.photo_url}
+                                  size="xs"
+                                  className="shrink-0"
+                                />
+                                <span className="truncate font-medium text-foreground">
+                                  {t.recorded_by}
+                                </span>
+                              </>
+                            ) : (
+                              <span>—</span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => openEditDialog(t)}
+                              aria-label={`แก้ไขรายการ ${t.student_name}`}
+                              className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => setDeleteTransactionId(t.id)}
+                              aria-label={`ลบรายการ ${t.student_name}`}
+                              className="h-8 w-8 hover:bg-destructive/10"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                            </Button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table (md+) */}
+                <div className="hidden md:block overflow-x-auto rounded-xl border border-border">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted/60">
+                      <tr>
+                        <Th className="text-left">วันที่</Th>
+                        <Th className="text-left">นักเรียน</Th>
+                        <Th className="text-left">ชั้น</Th>
+                        <Th className="text-center">ประเภท</Th>
+                        <Th className="text-right">จำนวน</Th>
+                        <Th className="text-right">คงเหลือหลัง</Th>
+                        <Th className="text-left">ผู้บันทึก</Th>
+                        <Th className="text-center">จัดการ</Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pagedTransactions.map((t, idx) => (
+                        <tr
+                          key={t.id}
+                          className={cn(
+                            'border-t border-border/70',
+                            idx % 2 === 1 && 'bg-muted/25',
+                          )}
                         >
-                          <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                          <td className="p-3 whitespace-nowrap text-muted-foreground font-medium">
+                            <div>{formatThaiDateMedium(t.transaction_date)}</div>
+                            <div className="text-[11px] text-muted-foreground/80 font-semibold mt-0.5">
+                              {t.created_at
+                                ? new Date(t.created_at).toLocaleTimeString('th-TH', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    hour12: false,
+                                    timeZone: 'Asia/Bangkok',
+                                  }) + ' น.'
+                                : '—'}
+                            </div>
+                          </td>
+                          <td className="p-3">
+                            <div className="flex items-center gap-2">
+                              <PersonAvatar
+                                name={t.student_name}
+                                photoUrl={t.students?.photo_url}
+                                size="sm"
+                                className="shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <span className="font-bold text-foreground block truncate">
+                                  {t.student_name}
+                                </span>
+                                {t.notes && (
+                                  <span className="text-[11px] text-muted-foreground block truncate max-w-[200px]">
+                                    {t.notes}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-3 text-muted-foreground font-medium">
+                            {t.student_class}
+                          </td>
+                          <td className="p-3 text-center">
+                            {t.transaction_type === 'deposit' ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-bank-savings text-bank-savings-foreground text-xs font-bold">
+                                <ArrowDownToLine className="w-3 h-3" /> ฝาก
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-destructive text-destructive-foreground text-xs font-bold">
+                                <ArrowUpFromLine className="w-3 h-3" /> ถอน
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-3 text-right tabular-nums font-extrabold text-foreground whitespace-nowrap">
+                            {fmtBaht(Number(t.amount))}
+                          </td>
+                          <td className="p-3 text-right tabular-nums text-muted-foreground font-semibold whitespace-nowrap">
+                            {fmtBaht(Number(t.balance_after))}
+                          </td>
+                          <td className="p-3 text-muted-foreground font-medium">
+                            {t.recorded_by ? (
+                              <div className="flex items-center gap-2">
+                                <PersonAvatar
+                                  name={t.recorded_by}
+                                  photoUrl={
+                                    t.recorder_staff?.photo_url ?? t.recorder_admin?.photo_url
+                                  }
+                                  size="xs"
+                                  className="shrink-0"
+                                />
+                                <span>{t.recorded_by}</span>
+                              </div>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                          <td className="p-3 text-center whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1">
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => openEditDialog(t)}
+                                aria-label={`แก้ไขรายการ ${t.student_name}`}
+                                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => setDeleteTransactionId(t.id)}
+                                aria-label={`ลบรายการ ${t.student_name}`}
+                                className="h-7 w-7 hover:bg-destructive/10"
+                              >
+                                <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination */}
+                {historyPageCount > 1 && (
+                  <nav
+                    aria-label="หน้าประวัติธุรกรรม"
+                    className="flex flex-wrap items-center justify-between gap-2 pt-2"
+                  >
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={safeHistoryPage === 0}
+                      onClick={() => setHistoryPage((p) => Math.max(0, p - 1))}
+                    >
+                      ก่อนหน้า
+                    </Button>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      หน้า {safeHistoryPage + 1} / {historyPageCount}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={safeHistoryPage + 1 >= historyPageCount}
+                      onClick={() => setHistoryPage((p) => Math.min(historyPageCount - 1, p + 1))}
+                    >
+                      ถัดไป
+                    </Button>
+                  </nav>
+                )}
+              </>
+            )}
           </div>
         </div>
       )}
 
       {/* ─── Tab 4: Backups ────────────────────────────────────────────── */}
       {activeTab === 'backups' && (
-        <BackupsTabContent summaries={summaries} fetchSummaries={fetchSummaries} />
+        <BackupsTabContent
+          summaries={summaries}
+          fetchSummaries={async () => {
+            await summariesQuery.refetch();
+          }}
+        />
       )}
 
       {/* ─── Tab 5: Teacher recorder summary ────────────────────────────── */}
@@ -1020,6 +1407,130 @@ export const SavingsBankManagement = () => {
         onClose={() => setScannerOpen(false)}
         onScanned={handleQRScanned}
       />
+
+      {/* Edit Transaction Dialog (wired to Migration 613 update_savings_transaction) */}
+      <Dialog
+        open={editingTxn !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingTxn(null);
+        }}
+      >
+        <DialogContent className="max-w-md bg-card">
+          <DialogHeader>
+            <DialogTitle>แก้ไขรายการธุรกรรม</DialogTitle>
+            <DialogDescription>
+              {editingTxn
+                ? `${editingTxn.student_name} (${editingTxn.student_class ?? '—'}) · ยอดคงเหลือจะถูกคำนวณใหม่อัตโนมัติ`
+                : ''}
+            </DialogDescription>
+          </DialogHeader>
+
+          <Form {...editForm}>
+            <form
+              onSubmit={editForm.handleSubmit((values) => {
+                if (!editingTxn) return;
+                updateTransactionMutation.mutate({ id: editingTxn.id, values });
+              })}
+              className="space-y-4"
+            >
+              <FormField
+                control={editForm.control}
+                name="transaction_type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs font-semibold">ประเภทธุรกรรม</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="deposit">ฝากเงิน</SelectItem>
+                        <SelectItem value="withdraw">ถอนเงิน</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="amount"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs font-semibold">จำนวนเงิน (บาท)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="text"
+                        inputMode="numeric"
+                        value={field.value}
+                        onChange={(e) => field.onChange(e.target.value.replace(/[^0-9]/g, ''))}
+                        onBlur={field.onBlur}
+                        name={field.name}
+                        ref={field.ref}
+                        className="text-base font-bold tabular-nums"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="transaction_date"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs font-semibold">วันที่ทำรายการ</FormLabel>
+                    <FormControl>
+                      <ThaiDatePicker
+                        value={field.value}
+                        onChange={field.onChange}
+                        dateFormat="full"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs font-semibold">หมายเหตุ</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="ระบุหมายเหตุ (ถ้ามี)" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <DialogFooter className="gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditingTxn(null)}
+                  disabled={updateTransactionMutation.isPending}
+                >
+                  ยกเลิก
+                </Button>
+                <Button
+                  type="submit"
+                  className="bg-bank-savings hover:bg-bank-savings/90 text-bank-savings-foreground font-bold"
+                  disabled={updateTransactionMutation.isPending}
+                >
+                  {updateTransactionMutation.isPending ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข'}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog
         open={deleteTransactionId !== null}
@@ -1055,83 +1566,6 @@ const Th = ({
   </th>
 );
 
-const KpiCard = ({
-  label,
-  value,
-  unit,
-  icon,
-  accentBar,
-}: {
-  label: string;
-  value: string;
-  unit?: string;
-  icon?: React.ReactNode;
-  accentBar: string;
-}) => (
-  <div
-    className={cn(
-      'bg-card rounded-xl p-4 ring-1 ring-border border-l-4 hover:shadow-md transition',
-      accentBar.replace('bg-', 'border-l-'),
-    )}
-  >
-    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
-      {icon}
-      {label}
-    </div>
-    <div className="flex items-baseline gap-1.5">
-      <span className="text-base xs:text-lg sm:text-xl md:text-2xl font-extrabold text-foreground tabular-nums tracking-tight">
-        {value}
-      </span>
-      {unit && <span className="text-sm font-bold text-muted-foreground">{unit}</span>}
-    </div>
-  </div>
-);
-
-const KpiHero = ({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: string;
-  icon?: React.ReactNode;
-}) => (
-  <div className={cn('bg-gradient-to-br from-primary to-primary/90 rounded-xl p-4 shadow-lg ring-1 ring-amber-500/20')}>
-    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5">
-      {icon}
-      {label}
-    </div>
-    <div className="text-base xs:text-lg sm:text-xl md:text-2xl font-extrabold text-primary-foreground tabular-nums tracking-tight">
-      {value}
-    </div>
-  </div>
-);
-
-const PillTab = ({
-  active,
-  onClick,
-  icon,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-}) => (
-  <button
-    onClick={onClick}
-    className={cn(
-      'flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-bold transition active:translate-y-px',
-      active
-        ? 'bg-primary text-primary-foreground shadow-md'
-        : 'text-muted-foreground hover:text-foreground',
-    )}
-  >
-    {icon}
-    {children}
-  </button>
-);
-
 const FilterChip = ({
   active,
   onClick,
@@ -1140,20 +1574,21 @@ const FilterChip = ({
 }: {
   active: boolean;
   onClick: () => void;
-  accent?: 'amber' | 'rose';
+  accent?: 'savings' | 'destructive';
   children: React.ReactNode;
 }) => {
   const activeClass =
-    accent === 'amber'
-      ? 'bg-amber-500 text-amber-950 shadow-sm'
-      : accent === 'rose'
-        ? 'bg-destructive text-destructive-foreground shadow-sm'
-        : 'bg-primary text-primary-foreground shadow-sm';
+    accent === 'savings'
+      ? 'bg-bank-savings text-bank-savings-foreground shadow-2xs'
+      : accent === 'destructive'
+        ? 'bg-destructive text-destructive-foreground shadow-2xs'
+        : 'bg-primary text-primary-foreground shadow-2xs';
   return (
     <button
+      type="button"
       onClick={onClick}
       className={cn(
-        'px-3 py-1.5 rounded-full text-xs font-bold transition active:translate-y-px',
+        'min-h-8 px-3 py-1 rounded-full text-xs font-bold transition active:translate-y-px',
         active ? activeClass : 'bg-muted text-muted-foreground hover:bg-muted/80',
       )}
     >

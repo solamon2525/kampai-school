@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { Star, Plus, Minus, Trophy, History, Search, Trash2, Users, Check, Ticket, Award, BookOpen, QrCode } from 'lucide-react';
+import { Star, Plus, Minus, Trophy, History, Search, Trash2, Users, Check, Ticket, Award, BookOpen, QrCode, Volume2, VolumeX } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { RecorderSelect, EMPTY_RECORDER, type RecorderValue } from '../shared/RecorderSelect';
@@ -310,7 +310,14 @@ interface ConductRecord {
     semester: string;
     created_at: string;
     reward_claim_id?: string | null;
-    students?: { name: string; class: string; photo_url?: string | null } | null;
+    students?: {
+        name: string;
+        class: string;
+        room?: string | null;
+        class_number?: number | null;
+        student_code?: string | null;
+        photo_url?: string | null;
+    } | null;
 }
 
 interface TermTabProps {
@@ -353,6 +360,7 @@ export const ConductManagement = () => {
     const queryClient = useQueryClient();
     const [activeTab, setActiveTab] = useState('record');
     const [refreshKey, setRefreshKey] = useState(0);
+    const [soundEnabled, setSoundEnabled] = useState(true);
     const { data: activeTerm, isPending: isTermPending } = useQuery({
         queryKey: ['active-term'],
         queryFn: async () => {
@@ -394,32 +402,57 @@ export const ConductManagement = () => {
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center gap-2">
-                <Star className="w-6 h-6 text-yellow-500" />
-                <h2 className="text-xl font-bold">ระบบธนาคารความดี</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-lg bg-bank-virtue-soft text-bank-virtue border border-bank-virtue-border flex items-center justify-center shrink-0">
+                        <Star className="w-5 h-5" />
+                    </div>
+                    <div>
+                        <h2 className="text-xl font-bold text-foreground leading-tight">ระบบธนาคารความดี</h2>
+                        <p className="text-xs text-muted-foreground">บันทึกความดี คะแนนสะสมเกียรติยศ และคูปองสิทธิ์พิเศษในห้องเรียน</p>
+                    </div>
+                </div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                        setSoundEnabled(prev => {
+                            if (prev) {
+                                stopConductChime();
+                                stopThaiSpeech();
+                            }
+                            return !prev;
+                        });
+                    }}
+                    className={cn('gap-1.5 text-xs', !soundEnabled && 'text-muted-foreground')}
+                >
+                    {soundEnabled ? <Volume2 className="w-4 h-4 text-bank-virtue" /> : <VolumeX className="w-4 h-4" />}
+                    {soundEnabled ? 'เสียงประกาศ: เปิด' : 'เสียงประกาศ: ปิด'}
+                </Button>
             </div>
 
             <Tabs value={activeTab} onValueChange={handleTabChange}>
-                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 h-auto gap-1 p-1">
-                    <TabsTrigger value="record" className="gap-1 text-xs sm:text-sm px-1 py-1.5">
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 h-auto gap-1 p-1 bg-muted border border-border">
+                    <TabsTrigger value="record" className="gap-1 text-xs sm:text-sm px-2 py-2 data-[state=active]:bg-bank-virtue data-[state=active]:text-bank-virtue-foreground">
                         <Plus className="w-3.5 h-3.5 flex-shrink-0" /> ทีละคน
                     </TabsTrigger>
-                    <TabsTrigger value="bulk" className="gap-1 text-xs sm:text-sm px-1 py-1.5">
+                    <TabsTrigger value="bulk" className="gap-1 text-xs sm:text-sm px-2 py-2 data-[state=active]:bg-bank-virtue data-[state=active]:text-bank-virtue-foreground">
                         <Users className="w-3.5 h-3.5 flex-shrink-0" /> หลายคน
                     </TabsTrigger>
-                    <TabsTrigger value="leaderboard" className="gap-1 text-xs sm:text-sm px-1 py-1.5">
+                    <TabsTrigger value="leaderboard" className="gap-1 text-xs sm:text-sm px-2 py-2 data-[state=active]:bg-bank-virtue data-[state=active]:text-bank-virtue-foreground">
                         <Trophy className="w-3.5 h-3.5 flex-shrink-0" /> อันดับ
                     </TabsTrigger>
-                    <TabsTrigger value="history" className="gap-1 text-xs sm:text-sm px-1 py-1.5">
+                    <TabsTrigger value="history" className="gap-1 text-xs sm:text-sm px-2 py-2 data-[state=active]:bg-bank-virtue data-[state=active]:text-bank-virtue-foreground">
                         <History className="w-3.5 h-3.5 flex-shrink-0" /> ประวัติ
                     </TabsTrigger>
-                    <TabsTrigger value="privileges" className="gap-1 text-xs sm:text-sm px-1 py-1.5">
+                    <TabsTrigger value="privileges" className="col-span-2 sm:col-span-1 gap-1 text-xs sm:text-sm px-2 py-2 data-[state=active]:bg-bank-virtue data-[state=active]:text-bank-virtue-foreground">
                         <Ticket className="w-3.5 h-3.5 flex-shrink-0" /> คูปองห้องเรียน
                     </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="record"><RecordTab toast={toast} triggerRefresh={triggerRefresh} refreshKey={refreshKey} activeTerm={activeTerm} isTermPending={isTermPending} /></TabsContent>
-                <TabsContent value="bulk"><BulkRecordTab toast={toast} triggerRefresh={triggerRefresh} refreshKey={refreshKey} activeTerm={activeTerm} isTermPending={isTermPending} /></TabsContent>
+                <TabsContent value="record"><RecordTab toast={toast} triggerRefresh={triggerRefresh} refreshKey={refreshKey} soundEnabled={soundEnabled} activeTerm={activeTerm} isTermPending={isTermPending} /></TabsContent>
+                <TabsContent value="bulk"><BulkRecordTab toast={toast} triggerRefresh={triggerRefresh} refreshKey={refreshKey} soundEnabled={soundEnabled} activeTerm={activeTerm} isTermPending={isTermPending} /></TabsContent>
                 <TabsContent value="leaderboard"><LeaderboardTab refreshKey={refreshKey} activeTerm={activeTerm} isTermPending={isTermPending} /></TabsContent>
                 <TabsContent value="history"><HistoryTab toast={toast} triggerRefresh={triggerRefresh} refreshKey={refreshKey} activeTerm={activeTerm} isTermPending={isTermPending} /></TabsContent>
                 <TabsContent value="privileges"><ClassroomPrivilegeManager /></TabsContent>
@@ -429,10 +462,11 @@ export const ConductManagement = () => {
 };
 
 // ===== Tab 1: บันทึกคะแนน =====
-function RecordTab({ toast, triggerRefresh, refreshKey, activeTerm, isTermPending }: { 
+function RecordTab({ toast, triggerRefresh, refreshKey, soundEnabled, activeTerm, isTermPending }: { 
     toast: ReturnType<typeof useToast>['toast'];
     triggerRefresh: () => void;
     refreshKey: number;
+    soundEnabled: boolean;
 } & TermTabProps) {
     const [selectedClass, setSelectedClass] = useState('');
     const [selectedStudentId, setSelectedStudentId] = useState('');
@@ -596,14 +630,19 @@ function RecordTab({ toast, triggerRefresh, refreshKey, activeTerm, isTermPendin
             stopConductChime();
             stopThaiSpeech();
 
-            // R1: ส่งเสียงเอฟเฟกต์ Chime สังเคราะห์ทันทีในเสี้ยววินาที (Zero Latency)
-            playConductChime(type);
+            // R1: ส่งเสียงเอฟเฟกต์ Chime สังเคราะห์ทันทีในเสี้ยววินาที (Zero Latency) เมื่อเปิดเสียง
+            if (soundEnabled) {
+                playConductChime(type);
+            }
 
-            // R2: คำนวณคะแนนสะสมล่วงหน้า (Optimistic Calculation) ทันที
+            // R2: คำนวณคะแนนสะสมล่วงหน้า (Optimistic Calculation) แยกเกียรติยศ vs พร้อมแลกให้ตรงสูตร DB
             const isAdd = type === 'add';
+            const isRewardDeduct = !isAdd && activeCategory === 'reward';
             const rawBefore = studentAccumulatedMap[selectedStudentId]?.total ?? 0;
             const availBefore = studentAccumulatedMap[selectedStudentId]?.available ?? 0;
-            const accumulatedPoints = Math.max(0, rawBefore + (isAdd ? parsedScore : -parsedScore));
+            const accumulatedPoints = isRewardDeduct
+                ? rawBefore
+                : Math.max(0, rawBefore + (isAdd ? parsedScore : -parsedScore));
             const availablePoints = Math.max(0, availBefore + (isAdd ? parsedScore : -parsedScore));
 
             // อัปเดตแคชคะแนนสะสมทันที
@@ -617,32 +656,42 @@ function RecordTab({ toast, triggerRefresh, refreshKey, activeTerm, isTermPendin
                 studentName: student.name,
                 photoUrl: student.photo_url,
                 latestPoints: parsedScore,
-                accumulatedPoints,
+                accumulatedPoints: isRewardDeduct ? availablePoints : accumulatedPoints,
                 latestSign: isAdd ? '+' : '-',
             });
-            setSpeechComplete(false);
 
-            // R2: เริ่มเล่นเสียงพูดสรุปภาษาไทยทันทีแบบต่อเนื่องไม่สะดุด
+            // R2: เริ่มเล่นเสียงพูดสรุปภาษาไทยทันทีแบบต่อเนื่องไม่สะดุด (เฉพาะเมื่อเปิดเสียง)
             const speechRequest = ++speechRequestRef.current;
-            const speechSummary = formatConductRecordSpeech(type, student.name, parsedScore, accumulatedPoints);
+            if (soundEnabled) {
+                setSpeechComplete(false);
+                const speechSummary = formatConductRecordSpeech(
+                    type,
+                    student.name,
+                    parsedScore,
+                    accumulatedPoints,
+                    availablePoints,
+                );
 
-            // Safety watchdog timer คำนวณตามความยาวประโยค ป้องกันการตัดจบก่อนพูดจบ
-            const safetyDuration = Math.max(7000, Math.ceil(speechSummary.length * 120));
-            const safetyTimer = window.setTimeout(() => {
-                if (speechRequest === speechRequestRef.current) setSpeechComplete(true);
-            }, safetyDuration);
-
-            void speakThai(speechSummary).then(({ spoken }) => {
-                window.clearTimeout(safetyTimer);
-                if (speechRequest !== speechRequestRef.current) return;
-                if (spoken) setSpeechComplete(true);
-                else window.setTimeout(() => {
+                // Safety watchdog timer คำนวณตามความยาวประโยค ป้องกันการตัดจบก่อนพูดจบ
+                const safetyDuration = Math.max(7000, Math.ceil(speechSummary.length * 120));
+                const safetyTimer = window.setTimeout(() => {
                     if (speechRequest === speechRequestRef.current) setSpeechComplete(true);
-                }, 1000);
-            }).catch(() => {
-                window.clearTimeout(safetyTimer);
-                if (speechRequest === speechRequestRef.current) setSpeechComplete(true);
-            });
+                }, safetyDuration);
+
+                void speakThai(speechSummary).then(({ spoken }) => {
+                    window.clearTimeout(safetyTimer);
+                    if (speechRequest !== speechRequestRef.current) return;
+                    if (spoken) setSpeechComplete(true);
+                    else window.setTimeout(() => {
+                        if (speechRequest === speechRequestRef.current) setSpeechComplete(true);
+                    }, 1000);
+                }).catch(() => {
+                    window.clearTimeout(safetyTimer);
+                    if (speechRequest === speechRequestRef.current) setSpeechComplete(true);
+                });
+            } else {
+                setSpeechComplete(true);
+            }
 
             // ดำเนินการบันทึกลงฐานข้อมูลในเบื้องหลัง
             try {
@@ -742,12 +791,12 @@ function RecordTab({ toast, triggerRefresh, refreshKey, activeTerm, isTermPendin
                                 </SelectContent>
                             </Select>
                             {selectedStudentId && studentAccumulatedMap[selectedStudentId] && (
-                                <div className="flex items-center justify-between text-xs px-1 text-muted-foreground pt-0.5">
-                                    <span>คะแนนปี {academicYear}:</span>
-                                    <span className="font-semibold text-foreground flex items-center gap-1.5">
-                                        <span className="text-amber-700 font-bold">🌟 สะสม {studentAccumulatedMap[selectedStudentId].total}</span>
-                                        <span>·</span>
-                                        <span className="text-emerald-700 font-bold">🎁 พร้อมแลก {studentAccumulatedMap[selectedStudentId].available}</span>
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-2.5 py-2 rounded-lg bg-bank-virtue-soft border border-bank-virtue-border text-bank-virtue-ink mt-1">
+                                    <span className="font-medium">ปีการศึกษา {academicYear}:</span>
+                                    <span className="font-semibold flex items-center gap-2 tabular-nums">
+                                        <span className="font-bold text-bank-virtue-ink">เกียรติยศ {studentAccumulatedMap[selectedStudentId].total}</span>
+                                        <span className="text-muted-foreground">·</span>
+                                        <span className="font-bold text-primary">พร้อมแลก {studentAccumulatedMap[selectedStudentId].available}</span>
                                     </span>
                                 </div>
                             )}
@@ -768,7 +817,7 @@ function RecordTab({ toast, triggerRefresh, refreshKey, activeTerm, isTermPendin
                                 <Input value={academicYear} onChange={e => setAcademicYear(e.target.value)} disabled={isSaving} />
                             </div>
                         </div>
-                        <RecorderSelect label="ผู้บันทึก (ครู/ผอ.)" value={recorder} onChange={setRecorder} required />
+                        <RecorderSelect label="ผู้บันทึก (ครู/ผอ.)" value={recorder} onChange={setRecorder} lockForNonAdmin required />
                     </CardContent>
                 </Card>
 
@@ -959,7 +1008,7 @@ function RecordTab({ toast, triggerRefresh, refreshKey, activeTerm, isTermPendin
                 confirmation={pointsConfirmation}
                 title={`${pointsConfirmation?.latestSign === '-' ? 'หัก' : 'เพิ่ม'}คะแนนความดีสำเร็จ`}
                 latestLabel="คะแนนความดีล่าสุด"
-                accumulatedLabel="คะแนนความดีสะสม"
+                accumulatedLabel={activeCategory === 'reward' && type === 'deduct' ? 'คะแนนพร้อมแลกคงเหลือ' : 'คะแนนสะสมเกียรติยศ'}
                 speechComplete={speechComplete}
                 onClose={closePointsConfirmation}
             />
@@ -1010,7 +1059,10 @@ function LeaderboardTab({ refreshKey, activeTerm, isTermPending }: { refreshKey:
         const map: Record<string, { 
             studentId: string; 
             name: string; 
-            class: string; 
+            class: string;
+            room: string | null;
+            classNumber: number | null;
+            studentCode: string | null;
             photoUrl: string | null; 
             total: number; 
             added: number; 
@@ -1025,7 +1077,10 @@ function LeaderboardTab({ refreshKey, activeTerm, isTermPending }: { refreshKey:
                 map[r.student_id] = { 
                     studentId: r.student_id, 
                     name: r.students.name, 
-                    class: r.students.class, 
+                    class: r.students.class,
+                    room: r.students.room ?? null,
+                    classNumber: r.students.class_number ?? null,
+                    studentCode: r.students.student_code ?? null,
                     photoUrl: r.students.photo_url ?? null, 
                     total: 0, 
                     added: 0, 
@@ -1063,6 +1118,9 @@ function LeaderboardTab({ refreshKey, activeTerm, isTermPending }: { refreshKey:
             id: s.studentId,
             name: s.name,
             class: s.class,
+            room: s.room,
+            class_number: s.classNumber,
+            student_code: s.studentCode,
             photo_url: s.photoUrl,
             totalScore: Math.max(0, s.total),
         }));
@@ -1134,28 +1192,50 @@ function LeaderboardTab({ refreshKey, activeTerm, isTermPending }: { refreshKey:
                     ) : (
                         <div className="space-y-2">
                             {leaderboard.map((s, idx) => (
-                                <div key={s.studentId} className={`flex items-center gap-3 p-3 rounded-lg border ${idx === 0 ? 'bg-yellow-50 border-yellow-200' : idx === 1 ? 'bg-gray-50 border-gray-200' : idx === 2 ? 'bg-amber-50 border-amber-200' : ''}`}>
-                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 ${idx === 0 ? 'bg-yellow-400 text-white' : idx === 1 ? 'bg-gray-400 text-white' : idx === 2 ? 'bg-amber-600 text-white' : 'bg-muted text-muted-foreground'}`}>
+                                <div
+                                    key={s.studentId}
+                                    className={cn(
+                                        'flex flex-wrap sm:flex-nowrap items-center gap-3 p-3 rounded-lg border border-border bg-card',
+                                        idx === 0 && 'bg-bank-virtue-soft border-bank-virtue-border',
+                                        idx === 1 && 'bg-muted/50',
+                                        idx === 2 && 'bg-amber-50/70 border-amber-200',
+                                    )}
+                                >
+                                    <div
+                                        className={cn(
+                                            'w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0',
+                                            idx === 0
+                                                ? 'bg-bank-virtue text-bank-virtue-foreground'
+                                                : idx === 1
+                                                    ? 'bg-foreground/75 text-background'
+                                                    : idx === 2
+                                                        ? 'bg-amber-600 text-primary-foreground'
+                                                        : 'bg-muted text-muted-foreground',
+                                        )}
+                                    >
                                         {idx + 1}
                                     </div>
                                     <PersonAvatar name={s.name} photoUrl={s.photoUrl} size="md" />
-                                    <div className="flex-1 min-w-0">
-                                        <p className="font-medium truncate">{s.name}</p>
-                                        <p className="text-xs text-muted-foreground">{s.class}</p>
+                                    <div className="flex-1 min-w-[140px]">
+                                        <p className="font-semibold text-foreground truncate">{s.name}</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {s.class}
+                                            {s.room ? `/${s.room}` : ''}
+                                        </p>
                                     </div>
-                                    <div className="text-right flex-shrink-0">
-                                        <p className="text-base font-bold text-amber-700">
-                                            +{Math.max(0, s.total)} สะสม
+                                    <div className="text-right flex-shrink-0 tabular-nums">
+                                        <p className="text-sm sm:text-base font-bold text-bank-virtue-ink">
+                                            +{Math.max(0, s.total)} เกียรติยศ
                                         </p>
                                         {s.total < 0 && (
-                                            <p className="text-[11px] text-red-600 font-medium">
+                                            <p className="text-xs text-destructive font-medium">
                                                 (ปรับปรุงพฤติกรรม {s.total})
                                             </p>
                                         )}
                                         <div className="text-xs text-muted-foreground flex items-center justify-end gap-1 flex-wrap">
-                                            <span className="text-emerald-700 font-semibold">พร้อมแลก {s.available}</span>
+                                            <span className="text-primary font-semibold">พร้อมแลก {s.available}</span>
                                             {s.rewardSpent > 0 && (
-                                                <span className="text-muted-foreground text-[11px]">(แลกแล้ว -{s.rewardSpent})</span>
+                                                <span className="text-muted-foreground">(ใช้แล้ว {s.rewardSpent})</span>
                                             )}
                                         </div>
                                     </div>
@@ -1165,8 +1245,9 @@ function LeaderboardTab({ refreshKey, activeTerm, isTermPending }: { refreshKey:
                                         <Button
                                             variant="ghost"
                                             size="icon"
-                                            className="h-8 w-8 text-amber-600 hover:text-amber-800 hover:bg-amber-100"
+                                            className="h-8 w-8 text-amber-700 hover:text-amber-900 hover:bg-amber-100"
                                             title="พิมพ์เกียรติบัตรเฉพาะคนนี้"
+                                            aria-label={`พิมพ์เกียรติบัตรของ ${s.name}`}
                                             onClick={() => {
                                                 setSelectedStudentForModal(s.studentId);
                                                 setCertModalOpen(true);
@@ -1177,8 +1258,9 @@ function LeaderboardTab({ refreshKey, activeTerm, isTermPending }: { refreshKey:
                                         <Button
                                             variant="ghost"
                                             size="icon"
-                                            className="h-8 w-8 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-100"
+                                            className="h-8 w-8 text-bank-virtue hover:text-bank-virtue-ink hover:bg-bank-virtue-soft"
                                             title="พิมพ์พาสปอร์ตความดีเฉพาะคนนี้"
+                                            aria-label={`พิมพ์พาสปอร์ตความดีของ ${s.name}`}
                                             onClick={() => {
                                                 setSelectedStudentForModal(s.studentId);
                                                 setPassportModalOpen(true);
@@ -1322,8 +1404,27 @@ function HistoryTab({ toast, triggerRefresh, refreshKey, activeTerm, isTermPendi
                             {filteredRecords.map(r => {
                                 const isReward = isRewardDeductionRecord(r);
                                 return (
-                                <div key={r.id} className={`flex items-start gap-3 p-3 rounded-lg border ${r.type === 'add' ? 'border-green-100 bg-green-50/50' : isReward ? 'border-amber-200/80 bg-amber-50/40' : 'border-red-100 bg-red-50/50'}`}>
-                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 ${r.type === 'add' ? 'bg-green-100 text-green-700' : isReward ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'}`}>
+                                <div
+                                    key={r.id}
+                                    className={cn(
+                                        'flex items-start gap-3 p-3 rounded-lg border',
+                                        r.type === 'add'
+                                            ? 'border-emerald-200 bg-emerald-50/50'
+                                            : isReward
+                                                ? 'border-bank-virtue-border bg-bank-virtue-soft/60'
+                                                : 'border-destructive/30 bg-destructive/5',
+                                    )}
+                                >
+                                    <div
+                                        className={cn(
+                                            'w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 tabular-nums',
+                                            r.type === 'add'
+                                                ? 'bg-emerald-100 text-emerald-800'
+                                                : isReward
+                                                    ? 'bg-bank-virtue-soft text-bank-virtue-ink border border-bank-virtue-border'
+                                                    : 'bg-destructive/15 text-destructive',
+                                        )}
+                                    >
                                         {r.type === 'add' ? `+${r.score}` : `-${r.score}`}
                                     </div>
                                     <PersonAvatar name={r.students?.name ?? '—'} photoUrl={r.students?.photo_url} size="sm" className="flex-shrink-0 mt-0.5" />
@@ -1374,10 +1475,11 @@ function HistoryTab({ toast, triggerRefresh, refreshKey, activeTerm, isTermPendi
 }
 
 // ===== Tab Bulk: บันทึกคะแนนหลายคนพร้อมกัน =====
-function BulkRecordTab({ toast, triggerRefresh, refreshKey, activeTerm, isTermPending }: { 
+function BulkRecordTab({ toast, triggerRefresh, refreshKey, soundEnabled, activeTerm, isTermPending }: { 
     toast: ReturnType<typeof useToast>['toast'];
     triggerRefresh: () => void;
     refreshKey: number;
+    soundEnabled: boolean;
 } & TermTabProps) {
     const [selectedClass, setSelectedClass] = useState('');
     const [students, setStudents] = useState<Student[]>([]);
@@ -1484,11 +1586,11 @@ function BulkRecordTab({ toast, triggerRefresh, refreshKey, activeTerm, isTermPe
             stopThaiSpeech();
 
             // R1: ส่งเสียงเอฟเฟกต์ Chime สังเคราะห์ทันทีในเสี้ยววินาที (Zero Latency)
-            playConductChime(type);
-
-            // R2: เริ่มเล่นเสียงสรุปภาษาไทยทันทีเมื่อกดบันทึก
-            const bulkSpeech = formatConductBulkSpeech(type, validSelectedIds.length, parsedScore);
-            void speakThai(bulkSpeech);
+            if (soundEnabled) {
+                playConductChime(type);
+                const bulkSpeech = formatConductBulkSpeech(type, validSelectedIds.length, parsedScore);
+                void speakThai(bulkSpeech);
+            }
 
             const records = validSelectedIds.map(student_id => ({
                 student_id,
@@ -1847,7 +1949,7 @@ function BulkRecordTab({ toast, triggerRefresh, refreshKey, activeTerm, isTermPe
                     </div>
 
                     {/* ผู้บันทึก */}
-                    <RecorderSelect label="ผู้บันทึก (ครู/ผอ.)" value={recorder} onChange={setRecorder} required />
+                    <RecorderSelect label="ผู้บันทึก (ครู/ผอ.)" value={recorder} onChange={setRecorder} lockForNonAdmin required />
 
                     {/* ปีการศึกษา */}
                     <div className="space-y-1">

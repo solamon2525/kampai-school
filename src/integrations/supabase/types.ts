@@ -11104,6 +11104,15 @@ export type Database = {
         Returns: Json
       }
       can_approve_reward: { Args: { p_reward_id: string }; Returns: boolean }
+      cancel_classroom_privilege_redemption: {
+        Args: { p_redemption_id: string }
+        Returns: {
+          redemption_id: string
+          refunded_points: number
+          status: string
+          stock_restored: boolean
+        }[]
+      }
       child_mastery: { Args: { p_student_id: string }; Returns: Json }
       claim_reward: {
         Args: { p_code: string; p_quantity?: number; p_reward_id: string }
@@ -11477,6 +11486,7 @@ export type Database = {
           created_at: string
           notes: string
           recorded_by: string
+          recorded_by_photo_url: string
           semester: string
           transaction_date: string
           transaction_type: string
@@ -11597,6 +11607,21 @@ export type Database = {
         }[]
       }
       get_research_study_public: { Args: { p_study_id: string }; Returns: Json }
+      get_savings_custodian_reconciliation: {
+        Args: { p_end?: string; p_start?: string }
+        Returns: {
+          custodian_administrator_id: string
+          custodian_key: string
+          custodian_name: string
+          custodian_photo_url: string
+          custodian_staff_id: string
+          deposit_count: number
+          net_custody_balance: number
+          total_deposits: number
+          total_withdrawals: number
+          withdraw_count: number
+        }[]
+      }
       get_savings_deposit_count: {
         Args: { p_student_id: string }
         Returns: number
@@ -11610,6 +11635,7 @@ export type Database = {
           created_at: string
           notes: string
           recorded_by: string
+          recorded_by_photo_url: string
           semester: string
           transaction_date: string
           transaction_type: string
@@ -11747,6 +11773,25 @@ export type Database = {
           title: string
         }[]
       }
+      get_student_virtue_profile: {
+        Args: { p_academic_year?: string; p_student_id: string }
+        Returns: {
+          academic_year: string
+          class_name: string
+          deeds_count: number
+          full_name: string
+          honor_xp: number
+          pending_points: number
+          photo_url: string
+          pillar_counts: Json
+          pillar_scores: Json
+          recent_deeds: Json
+          redeemable_points: number
+          room: string
+          spent_points: number
+          student_id: string
+        }[]
+      }
       get_subject_leaderboard: {
         Args: {
           p_limit?: number
@@ -11800,6 +11845,19 @@ export type Database = {
           photo_url: string
           student_id: string
           total_xp: number
+        }[]
+      }
+      get_top_heroes_enriched: {
+        Args: { p_academic_year?: string; p_limit?: number }
+        Returns: {
+          class_name: string
+          deeds_count: number
+          full_name: string
+          honor_xp: number
+          photo_url: string
+          pillar_scores: Json
+          redeemable_points: number
+          student_id: string
         }[]
       }
       get_training_public_aggregate: {
@@ -11964,6 +12022,10 @@ export type Database = {
           total_pages: number
           total_points: number
         }[]
+      }
+      map_conduct_category_to_pillar: {
+        Args: { p_category: string }
+        Returns: string
       }
       my_children: {
         Args: Record<PropertyKey, never>

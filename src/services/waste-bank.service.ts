@@ -228,20 +228,79 @@ export const wasteTransactionsService = {
       .lte('transaction_date', endISO)
       .order('transaction_date', { ascending: false }),
 
+  /** Paginated date-range fetch (avoids silent 1,000-row Supabase cap, bounded to 20,000 rows) */
+  getInDateRangeAll: async (startISO: string, endISO: string) => {
+    const PAGE_SIZE = 1000;
+    const MAX_PAGES = 20;
+    const allRows: Array<{
+      id: string;
+      category_id: string | null;
+      quantity: number;
+      transaction_date: string;
+    }> = [];
+
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const from = page * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+      const { data, error } = await supabase
+        .from('waste_transactions')
+        .select('id, category_id, quantity, transaction_date')
+        .gte('transaction_date', startISO)
+        .lte('transaction_date', endISO)
+        .order('transaction_date', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to);
+
+      if (error) return { data: null, error };
+      const batch = (data ?? []) as Array<{
+        id: string;
+        category_id: string | null;
+        quantity: number;
+        transaction_date: string;
+      }>;
+      allRows.push(...batch);
+      if (batch.length < PAGE_SIZE) break;
+    }
+
+    return { data: allRows, error: null };
+  },
+
+  /** Realtime subscription wrapper so components never touch supabase.channel directly */
+  subscribeToChanges: (
+    channelName: string,
+    onChange: () => void,
+    onStatusChange?: (isLive: boolean) => void,
+  ): (() => void) => {
+    const channel = supabase
+      .channel(channelName)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'waste_transactions' },
+        () => onChange(),
+      )
+      .subscribe((status) => {
+        onStatusChange?.(status === 'SUBSCRIBED');
+      });
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  },
+
   insert: (
     data: Omit<WasteTransaction, 'id' | 'created_at' | 'points_earned' | 'waste_categories' | 'students'> & {
       points_earned: number;
     },
   ) => supabase.from('waste_transactions').insert(data as never),
 
-  /** Batch insert — atomic (ทั้ง batch ผ่านหรือพร้อมกัน fail) */
+  /** Batch insert — atomic (ทั้ง batch ผ่านหรือพร้อมกัน fail) และคืน id ของแถวที่บันทึก */
   insertMany: (
     rows: Array<
       Omit<WasteTransaction, 'id' | 'created_at' | 'waste_categories' | 'students'> & {
         points_earned: number;
       }
     >,
-  ) => supabase.from('waste_transactions').insert(rows as never),
+  ) => supabase.from('waste_transactions').insert(rows as never).select('id'),
 
   update: (
     id: string,

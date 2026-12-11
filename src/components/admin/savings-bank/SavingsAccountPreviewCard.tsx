@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { formatBaht } from '@/lib/savings-statement';
 import type {
   SavingsStudentSummary,
   SavingsTransactionType,
@@ -38,7 +39,7 @@ interface SavingsAccountPreviewCardProps {
   className?: string;
 }
 
-const fmtBaht = (n: number) => `${n.toLocaleString('th-TH', { maximumFractionDigits: 0 })} ฿`;
+const fmtBaht = (n: number) => formatBaht(n);
 
 export function findCustodianRow(
   custodyRows: StudentSavingsCustody[],
@@ -138,10 +139,10 @@ export const SavingsAccountPreviewCard = ({
   return (
     <div
       className={cn(
-        'rounded-2xl border p-4 space-y-3.5 shadow-sm transition-colors',
+        'rounded-2xl border p-4 space-y-3.5 shadow-xs transition-colors',
         withdrawBlocked || noCustodyForWithdraw
-          ? 'border-rose-300 bg-rose-50/40'
-          : 'border-amber-200 bg-gradient-to-br from-amber-50/70 via-card to-emerald-50/40',
+          ? 'border-destructive/40 bg-destructive/5'
+          : 'border-bank-savings-border bg-bank-savings-soft/45',
         className,
       )}
     >
@@ -177,22 +178,22 @@ export const SavingsAccountPreviewCard = ({
 
       {/* Middle: 3 KPI tiles */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <div className="rounded-xl border border-emerald-200 bg-card p-3 space-y-0.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-800">
-            <ArrowDownToLine className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+        <div className="rounded-xl border border-bank-waste-border bg-card p-3 space-y-0.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-bank-waste-ink">
+            <ArrowDownToLine className="w-3.5 h-3.5 text-bank-waste shrink-0" />
             <span>ฝากสะสมรวม</span>
           </div>
-          <div className="text-lg font-extrabold text-emerald-700 tabular-nums">
+          <div className="text-lg font-extrabold text-bank-waste-ink tabular-nums">
             +{fmtBaht(totalDeposits)}
           </div>
         </div>
 
-        <div className="rounded-xl border border-rose-200 bg-card p-3 space-y-0.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-rose-800">
-            <ArrowUpFromLine className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+        <div className="rounded-xl border border-destructive/30 bg-card p-3 space-y-0.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-destructive">
+            <ArrowUpFromLine className="w-3.5 h-3.5 text-destructive shrink-0" />
             <span>ถอนสะสมรวม</span>
           </div>
-          <div className="text-lg font-extrabold text-rose-700 tabular-nums">
+          <div className="text-lg font-extrabold text-destructive tabular-nums">
             −{fmtBaht(totalWithdrawals)}
           </div>
         </div>
@@ -203,15 +204,15 @@ export const SavingsAccountPreviewCard = ({
             !hasSelectedRecorder
               ? 'border-border bg-card'
               : withdrawBlocked || noCustodyForWithdraw
-                ? 'border-rose-300 bg-rose-50'
-                : 'border-amber-300 bg-amber-50/70',
+                ? 'border-destructive/40 bg-destructive/10'
+                : 'border-bank-savings-border bg-bank-savings-soft',
           )}
         >
           <div className="flex items-center justify-between gap-1 text-[11px] font-bold">
             <span
               className={cn(
                 'inline-flex items-center gap-1 truncate',
-                withdrawBlocked || noCustodyForWithdraw ? 'text-rose-800' : 'text-amber-900',
+                withdrawBlocked || noCustodyForWithdraw ? 'text-destructive' : 'text-bank-savings-ink',
               )}
             >
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
@@ -221,7 +222,7 @@ export const SavingsAccountPreviewCard = ({
               <button
                 type="button"
                 onClick={() => onFillMaxWithdraw(custodianAvailable)}
-                className="text-[10px] font-bold text-primary underline hover:opacity-80 shrink-0"
+                className="text-[11px] font-bold text-primary underline hover:opacity-80 shrink-0"
               >
                 ถอนทั้งหมด
               </button>
@@ -233,8 +234,8 @@ export const SavingsAccountPreviewCard = ({
               !hasSelectedRecorder
                 ? 'text-muted-foreground'
                 : withdrawBlocked || noCustodyForWithdraw
-                  ? 'text-rose-700'
-                  : 'text-amber-950',
+                  ? 'text-destructive'
+                  : 'text-bank-savings-ink',
             )}
           >
             {hasSelectedRecorder ? fmtBaht(custodianAvailable) : 'เลือกผู้บันทึกก่อน'}

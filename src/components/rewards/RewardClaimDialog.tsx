@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Loader2, Search, CheckCircle2, AlertTriangle, Gift, Plus, Minus } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import {
@@ -32,6 +33,8 @@ interface RewardClaimDialogProps {
   initialCode?: string;
   /** ข้อมูลนักเรียนที่ตรวจสอบไว้แล้ว — ถ้ามี จะข้าม lookup ทันที */
   initialStudent?: StudentBalanceLookup | null;
+  /** แจ้ง parent เมื่อส่งคำขอแลกสำเร็จ (เพื่อรีเฟรชยอดคงเหลือที่แสดงบนหน้าแคตตาล็อก) */
+  onClaimed?: () => void;
 }
 
 const ERROR_MAP: Record<string, string> = {
@@ -58,8 +61,10 @@ export function RewardClaimDialog({
   onOpenChange,
   initialCode,
   initialStudent,
+  onClaimed,
 }: RewardClaimDialogProps) {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [code, setCode] = useState('');
   const [student, setStudent] = useState<StudentBalanceLookup | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -129,6 +134,17 @@ export function RewardClaimDialog({
       title: 'ส่งคำขอแลกสำเร็จ',
       description: `แลก ${reward.name} จำนวน ${quantity} ชิ้น — รอครูอนุมัติ`,
     });
+    void queryClient.invalidateQueries({ queryKey: ['rewards'] });
+    void queryClient.invalidateQueries({ queryKey: ['rewards', 'active'] });
+    void queryClient.invalidateQueries({ queryKey: ['rewards-stock-drift'] });
+    void queryClient.invalidateQueries({ queryKey: ['waste-student-summaries'] });
+    void queryClient.invalidateQueries({ queryKey: ['waste-student-statement'] });
+    void queryClient.invalidateQueries({ queryKey: ['waste-bank'] });
+    void queryClient.invalidateQueries({ queryKey: ['parent-waste-balance'] });
+    void queryClient.invalidateQueries({ queryKey: ['student-three-banks'] });
+    void queryClient.invalidateQueries({ queryKey: ['public-hero-profile'] });
+    void queryClient.invalidateQueries({ queryKey: ['top-heroes'] });
+    onClaimed?.();
     void speakThai([
       'ส่งคำขอแลกรางวัลสำเร็จ',
       `ชื่อ ${getFirstName(student?.full_name ?? '')}`,
@@ -153,8 +169,8 @@ export function RewardClaimDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-emerald-600 ">
-              <CheckCircle2 className="w-5 h-5" />
+            <DialogTitle className="flex items-center gap-2 text-bank-waste-ink">
+              <CheckCircle2 className="w-5 h-5 text-bank-waste" />
               ส่งคำขอแลกรางวัลสำเร็จ!
             </DialogTitle>
             <DialogDescription>
@@ -182,7 +198,7 @@ export function RewardClaimDialog({
           </div>
 
           <DialogFooter>
-            <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={() => onOpenChange(false)}>
+            <Button className="w-full bg-bank-waste hover:bg-bank-waste/90 text-bank-waste-foreground" onClick={() => onOpenChange(false)}>
               เสร็จสิ้น / ปิดหน้าต่าง
             </Button>
           </DialogFooter>
@@ -245,9 +261,9 @@ export function RewardClaimDialog({
                   <div className="text-sm text-muted-foreground">{student.class_name ?? '—'}</div>
                 </div>
                 <div className="text-right text-xs">
-                  <div className="text-emerald-800 font-semibold">ขยะพร้อมแลก {student.waste_points_available}</div>
-                  <div className="text-amber-800 font-semibold">ความดีพร้อมแลก {student.virtue_points_available}</div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5">(สะสมเกียรติยศ {student.virtue_points_earned})</div>
+                  <div className="text-bank-waste-ink font-semibold tabular-nums">ขยะพร้อมแลก {student.waste_points_available}</div>
+                  <div className="text-bank-virtue-ink font-semibold tabular-nums">ความดีพร้อมแลก {student.virtue_points_available}</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">(สะสมเกียรติยศ {student.virtue_points_earned})</div>
                 </div>
               </div>
 
@@ -310,7 +326,7 @@ export function RewardClaimDialog({
           )}
 
           {errorMsg && (
-            <div className="flex items-center gap-2 text-sm text-rose-700 bg-rose-50  px-3 py-2 rounded-lg">
+            <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 border border-destructive/30 px-3 py-2 rounded-lg">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               {errorMsg}
             </div>

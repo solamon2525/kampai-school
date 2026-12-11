@@ -70,13 +70,15 @@ export const DEFAULT_MENU_ITEMS: MenuItem[] = [
     { id: 'contact', label: 'ติดต่อเรา', href: '/contact', icon: 'Phone', parent: null, order: 9 },
     // Services dropdown group
     { id: 'services', label: 'บริการ', href: null, icon: 'Layers', parent: null, order: 10 },
-    { id: 'waste-bank', label: 'ธนาคารขยะ', href: '/waste-bank', icon: 'Recycle', parent: 'services', order: 0 },
-    { id: 'waste-bank-stats', label: 'สถิติธนาคารขยะ', href: '/waste-bank/stats', icon: 'BarChart3', parent: 'services', order: 1 },
-    { id: 'waste-bank-results', label: 'ผลการดำเนินงานธนาคารขยะ', href: '/waste-bank/results', icon: 'Presentation', parent: 'services', order: 2 },
-    { id: 'savings-bank', label: 'ธนาคารพอเพียง', href: '/savings-bank', icon: 'Wallet', parent: 'services', order: 3 },
-    { id: 'documents', label: 'เอกสาร/แบบฟอร์ม', href: '/documents', icon: 'FileText', parent: 'services', order: 4 },
-    { id: 'enrollment', label: 'สมัครเรียน', href: '/enrollment', icon: 'UserCog', parent: 'services', order: 5 },
-    { id: 'daily-quest-stats', label: 'ภารกิจประจำวัน', href: '/games/daily-quest', icon: 'Award', parent: 'services', order: 6 },
+    { id: 'virtue-bank', label: 'ธนาคารความดี', href: '/virtue-bank', icon: 'Star', parent: 'services', order: 0 },
+    { id: 'waste-bank', label: 'ธนาคารขยะ', href: '/waste-bank', icon: 'Recycle', parent: 'services', order: 1 },
+    { id: 'waste-bank-rewards', label: 'แลกรางวัล', href: '/waste-bank/rewards', icon: 'Award', parent: 'services', order: 2 },
+    { id: 'waste-bank-stats', label: 'สถิติธนาคารขยะ', href: '/waste-bank/stats', icon: 'BarChart3', parent: 'services', order: 3 },
+    { id: 'waste-bank-results', label: 'ผลการดำเนินงานธนาคารขยะ', href: '/waste-bank/results', icon: 'Presentation', parent: 'services', order: 4 },
+    { id: 'savings-bank', label: 'ธนาคารพอเพียง', href: '/savings-bank', icon: 'Wallet', parent: 'services', order: 5 },
+    { id: 'documents', label: 'เอกสาร/แบบฟอร์ม', href: '/documents', icon: 'FileText', parent: 'services', order: 6 },
+    { id: 'enrollment', label: 'สมัครเรียน', href: '/enrollment', icon: 'UserCog', parent: 'services', order: 7 },
+    { id: 'daily-quest-stats', label: 'ภารกิจประจำวัน', href: '/games/daily-quest', icon: 'Award', parent: 'services', order: 8 },
 ];
 
 export const DEFAULT_MENU_CONFIG: MenuConfig = {
