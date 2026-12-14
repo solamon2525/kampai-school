@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>สื่อการสอน: การแต่งประโยค ป.4 (ประธาน + กริยา + กรรม + ขยายกรรม) — โรงเรียนบ้านคำไผ่</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="/games/kampai-sdk.js?v=1.181.0"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --brand: #1e3a8a;
+      --brand-2: #1d4ed8;
+      --s-fg: #1e40af;
+      --s-bg: #eff6ff;
+      --s-bd: #60a5fa;
+      --v-fg: #166534;
+      --v-bg: #f0fdf4;
+      --v-bd: #4ade80;
+      --o-fg: #6b21a8;
+      --o-bg: #faf5ff;
+      --o-bd: #c084fc;
+      --m-fg: #9a3412;
+      --m-bg: #fff7ed;
+      --m-bd: #fb923c;
+      --ok-fg: #14532d;
+      --ok-bg: #dcfce7;
+      --bad-fg: #991b1b;
+      --bad-bg: #fee2e2;
+      --focus: #d97706;
+    }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08);
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: linear-gradient(90deg, #0f172a, #1e3a8a);
+      color: #ffffff;
+    }
+    .topbar h1 {
+      font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+      font-weight: 800;
+      flex: 1;
+      min-width: 200px;
+    }
+    .grade-pill {
+      background: #fef3c7;
+      color: #78350f;
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn:focus-visible, .seg-btn:focus-visible, .scene-tab:focus-visible, .choice-btn:focus-visible, .word-chip:focus-visible, .slot-card:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .btn-home {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .btn-home:hover { background: rgba(255, 255, 255, 0.24); }
+    .btn-primary { background: var(--brand-2); color: #ffffff; }
+    .btn-primary:hover { background: #1e40af; }
+    .btn-accent { background: #b45309; color: #ffffff; }
+    .btn-accent:hover { background: #92400e; }
+    .btn-outline { background: var(--surface); color: var(--ink); border-color: var(--border); }
+    .btn-outline:hover { background: var(--surface-soft); }
+
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+    }
+    .seg-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .seg-btn {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 800;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .seg-btn.is-active {
+      background: var(--brand);
+      color: #ffffff;
+    }
+    .goal-text {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .speech-status {
+      display: none;
+      margin: 10px 16px 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #fef3c7;
+      border: 1px solid #d97706;
+      color: #78350f;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+    .speech-status.show { display: block; }
+
+    .stage {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .panel-hidden { display: none !important; }
+
+    .scene-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .scene-tab {
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .scene-tab.is-active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+
+    .learn-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.25fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 920px) {
+      .learn-grid { grid-template-columns: 1fr; }
+    }
+
+    .scene-card {
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+    }
+    .scene-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .scene-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .img-fallback {
+      display: none;
+      padding: 20px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--ink);
+      background: #e2e8f0;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+    }
+    .scene-img-wrap.is-broken img { display: none; }
+    .scene-img-wrap.is-broken .img-fallback { display: flex; }
+
+    .scene-caption {
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .scene-caption strong {
+      font-size: 1.05rem;
+      color: var(--ink);
+    }
+    .scene-caption span {
+      font-size: 0.9rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .reveal-board {
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .step-indicator {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .step-pill {
+      background: #e0e7ff;
+      color: #1e3a8a;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .step-hint {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .parts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .parts-grid { grid-template-columns: 1fr; }
+    }
+
+    .part-box {
+      border: 2.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 118px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .part-box[data-role="s"].is-revealed { background: var(--s-bg); border-color: var(--s-bd); }
+    .part-box[data-role="v"].is-revealed { background: var(--v-bg); border-color: var(--v-bd); }
+    .part-box[data-role="o"].is-revealed { background: var(--o-bg); border-color: var(--o-bd); }
+    .part-box[data-role="m"].is-revealed { background: var(--m-bg); border-color: var(--m-bd); }
+    .part-box.is-current {
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.35);
+    }
+
+    .part-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .part-tag {
+      font-size: 0.88rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 999px;
+      color: #ffffff;
+    }
+    .part-box[data-role="s"] .part-tag { background: var(--s-fg); }
+    .part-box[data-role="v"] .part-tag { background: var(--v-fg); }
+    .part-box[data-role="o"] .part-tag { background: var(--o-fg); }
+    .part-box[data-role="m"] .part-tag { background: var(--m-fg); }
+
+    .part-q {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .part-word {
+      font-size: clamp(1.35rem, 2.8vw, 1.8rem);
+      font-weight: 800;
+      color: var(--ink);
+      min-height: 36px;
+    }
+    .part-word.is-hidden-word {
+      color: var(--muted);
+      font-size: 1rem;
+      font-weight: 700;
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      background: #ffffff;
+    }
+    .part-explain {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .compare-box {
+      border: 2px dashed var(--m-bd);
+      background: var(--m-bg);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .compare-box h3 {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--m-fg);
+    }
+    .compare-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+    .compare-pill {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .full-sentence-banner {
+      border: 2.5px solid var(--brand);
+      background: #eff6ff;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .full-sentence-text {
+      font-size: clamp(1.25rem, 2.8vw, 1.75rem);
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .tok-s { color: var(--s-fg); }
+    .tok-v { color: var(--v-fg); }
+    .tok-o { color: var(--o-fg); }
+    .tok-m { color: var(--m-fg); text-decoration: underline 2px solid var(--m-bd); text-underline-offset: 4px; }
+
+    .projector-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    /* Practice Mode */
+    .practice-wrap {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .practice-subbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .practice-card {
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      background: var(--surface);
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .practice-card { grid-template-columns: 1fr; }
+    }
+
+    .sentence-prompt {
+      font-size: clamp(1.2rem, 2.6vw, 1.55rem);
+      font-weight: 800;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      line-height: 1.65;
+    }
+    .hl-target {
+      background: #fef08a;
+      color: #0f172a;
+      padding: 2px 8px;
+      border-radius: 8px;
+      border: 2px solid #ca8a04;
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 520px) {
+      .choices-grid { grid-template-columns: 1fr; }
+    }
+    .choice-btn {
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      min-height: 52px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      text-align: center;
+    }
+    .choice-btn:hover { background: var(--surface-soft); }
+    .choice-btn.is-correct { background: var(--ok-bg); border-color: var(--v-fg); color: var(--ok-fg); }
+    .choice-btn.is-wrong { background: var(--bad-bg); border-color: var(--bad-fg); color: var(--bad-fg); }
+
+    .feedback-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      border: 2px solid var(--border);
+      background: var(--surface-soft);
+      display: none;
+    }
+    .feedback-box.show { display: block; }
+    .feedback-box.is-good { background: var(--ok-bg); border-color: var(--v-fg); color: var(--ok-fg); }
+    .feedback-box.is-try { background: #fef3c7; border-color: #d97706; color: #78350f; }
+
+    .build-slots {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 640px) {
+      .build-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .slot-card {
+      font-family: inherit;
+      min-height: 76px;
+      padding: 8px;
+      border-radius: 12px;
+      border: 2.5px dashed var(--border);
+      background: var(--surface-soft);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+    }
+    .slot-card.is-filled { border-style: solid; background: #ffffff; border-color: var(--brand-2); }
+    .slot-label { font-size: 0.78rem; font-weight: 800; color: var(--muted); }
+    .slot-val { font-size: 1.05rem; font-weight: 800; color: var(--ink); }
+
+    .word-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 2px dashed var(--border);
+    }
+    .word-chip {
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 2px solid var(--brand-2);
+      background: #ffffff;
+      color: var(--brand);
+      cursor: pointer;
+    }
+    .word-chip:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .footer-bar {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-soft);
+      font-size: 0.86rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="appShell">
+    <header class="topbar">
+      <button type="button" class="btn btn-home" id="btnHome">← กลับคลังสื่อ</button>
+      <h1>🧩 การแต่งประโยค ป.4 (ประธาน + กริยา + กรรม + ขยายกรรม)</h1>
+      <span class="grade-pill">ภาษาไทย ป.4 · ท 4.1 ป.4/4</span>
+      <button type="button" class="btn btn-home" id="btnFullscreen" aria-label="เปิดหรือปิดเต็มจอ">⛶ เต็มจอ</button>
+    </header>
+
+    <nav class="mode-bar" aria-label="เลือกโหมดการเรียน">
+      <div class="seg-group">
+        <button type="button" class="seg-btn is-active" id="tabLearn" data-mode="learn">📖 สอนขึ้นจอทีละจุด</button>
+        <button type="button" class="seg-btn" id="tabPractice" data-mode="practice">✏️ ฝึกสั้น</button>
+      </div>
+      <div class="goal-text" id="goalText">จุดประสงค์: แยกส่วนประกอบและแต่งประโยคที่มี ประธาน + กริยา + กรรม + ขยายกรรม ได้ชัดเจน</div>
+    </nav>
+
+    <div class="speech-status" id="speechStatus" role="status" aria-live="polite"></div>
+
+    <main class="stage">
+      <!-- LEARN MODE -->
+      <section id="learnPanel" data-mode="learn">
+        <div class="scene-tabs" id="sceneTabs" role="tablist" aria-label="เลือกตัวอย่างประโยค"></div>
+
+        <div class="learn-grid" style="margin-top:12px;">
+          <div class="scene-card">
+            <div class="scene-img-wrap" id="learnImgWrap">
+              <img id="learnImg" src="" alt="" />
+              <div class="img-fallback" id="learnImgFallback"></div>
+            </div>
+            <div class="scene-caption">
+              <div>
+                <strong id="sceneTitle"></strong>
+                <span id="sceneHint">สังเกตภาพแล้วทายทีละส่วนก่อนกดเปิดเฉลยขึ้นจอ</span>
+              </div>
+              <button type="button" class="btn btn-accent" id="btnSpeakScene">🔊 ฟังทั้งประโยค</button>
+            </div>
+          </div>
+
+          <div class="reveal-board">
+            <div class="step-indicator">
+              <span class="step-pill" id="stepBadge">ขั้นที่ 0/5 · พร้อมถามนำ</span>
+              <span class="step-hint">คีย์ลัดโปรเจกเตอร์: → เปิดทีละจุด · ← ย้อนกลับ · R ซ่อนใหม่</span>
+            </div>
+
+            <div class="parts-grid" id="partsGrid">
+              <button type="button" class="part-box" data-role="s" data-step="1">
+                <div class="part-head">
+                  <span class="part-tag">1. ประธาน</span>
+                  <span class="part-q">ใคร / สิ่งใดทำ?</span>
+                </div>
+                <div class="part-word" id="wordS"></div>
+                <div class="part-explain" id="expS"></div>
+              </button>
+
+              <button type="button" class="part-box" data-role="v" data-step="2">
+                <div class="part-head">
+                  <span class="part-tag">2. กริยา</span>
+                  <span class="part-q">ทำอาการอะไร?</span>
+                </div>
+                <div class="part-word" id="wordV"></div>
+                <div class="part-explain" id="expV"></div>
+              </button>
+
+              <button type="button" class="part-box" data-role="o" data-step="3">
+                <div class="part-head">
+                  <span class="part-tag">3. กรรม</span>
+                  <span class="part-q">ถูกกระทำอะไร?</span>
+                </div>
+                <div class="part-word" id="wordO"></div>
+                <div class="part-explain" id="expO"></div>
+              </button>
+
+              <button type="button" class="part-box" data-role="m" data-step="4">
+                <div class="part-head">
+                  <span class="part-tag">4. ขยายกรรม</span>
+                  <span class="part-q">บอกลักษณะของกรรม</span>
+                </div>
+                <div class="part-word" id="wordM"></div>
+                <div class="part-explain" id="expM"></div>
+              </button>
+            </div>
+
+            <div class="compare-box panel-hidden" id="compareBox">
+              <h3>💡 สังเกตความต่างเมื่อเติม "ขยายกรรม"</h3>
+              <div class="compare-row">
+                <div class="compare-pill" id="compareBefore"></div>
+                <div class="compare-pill" id="compareAfter"></div>
+              </div>
+            </div>
+
+            <div class="full-sentence-banner panel-hidden" id="fullBanner">
+              <div class="full-sentence-text" id="fullSentenceHtml"></div>
+              <button type="button" class="btn btn-primary" id="btnSpeakFull">🔊 อ่านประโยคสมบูรณ์</button>
+            </div>
+
+            <div class="projector-controls">
+              <button type="button" class="btn btn-outline" id="btnStepPrev">◀ ย้อนกลับ</button>
+              <button type="button" class="btn btn-primary" id="btnStepNext">เปิดจุดถัดไป ▶</button>
+              <button type="button" class="btn btn-outline" id="btnStepAll">👁 เปิดครบทุกจุด</button>
+              <button type="button" class="btn btn-outline" id="btnStepReset">↺ ซ่อนใหม่</button>
+              <button type="button" class="btn btn-outline" id="btnStopAudio">⏹ หยุดเสียง</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRACTICE MODE -->
+      <section id="practicePanel" class="practice-wrap panel-hidden" data-mode="practice">
+        <div class="practice-subbar">
+          <div class="seg-group">
+            <button type="button" class="seg-btn is-active" id="subClassifyBtn" data-sub="classify">1. แยกหน้าที่คำในประโยค</button>
+            <button type="button" class="seg-btn" id="subBuildBtn" data-sub="build">2. ต่อบล็อกแต่งประโยค 4 ส่วน</button>
+          </div>
+          <div class="goal-text" id="practiceCounter">ข้อที่ 1 / 5</div>
+        </div>
+
+        <!-- Submode 1: Classify -->
+        <div id="classifyPanel" class="practice-card">
+          <div class="scene-card">
+            <div class="scene-img-wrap" id="pracImgWrap">
+              <img id="pracImg" src="" alt="" />
+              <div class="img-fallback" id="pracImgFallback"></div>
+            </div>
+            <div class="scene-caption">
+              <div><strong id="pracSceneTitle"></strong><span>ดูภาพประกอบเพื่อช่วยวิเคราะห์หน้าที่คำ</span></div>
+              <button type="button" class="btn btn-accent" id="btnSpeakPrac">🔊 ฟังประโยค</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="step-pill" style="align-self:flex-start;">คำที่ขีดกรอบสีเหลืองทำหน้าที่อะไรในประโยค?</div>
+            <div class="sentence-prompt" id="classifySentence"></div>
+            <div class="choices-grid" id="classifyChoices">
+              <button type="button" class="choice-btn" data-ans="s">🟦 ประธาน</button>
+              <button type="button" class="choice-btn" data-ans="v">🟩 กริยา</button>
+              <button type="button" class="choice-btn" data-ans="o">🟪 กรรม</button>
+              <button type="button" class="choice-btn" data-ans="m">🟧 ขยายกรรม</button>
+            </div>
+            <div class="feedback-box" id="classifyFeedback"></div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" class="btn btn-outline" id="btnClassifyPrev">◀ ข้อก่อนหน้า</button>
+              <button type="button" class="btn btn-primary" id="btnClassifyNext">ข้อถัดไป ▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submode 2: Build 4-part sentence -->
+        <div id="buildPanel" class="practice-card panel-hidden">
+          <div class="scene-card">
+            <div class="scene-img-wrap" id="buildImgWrap">
+              <img id="buildImg" src="" alt="" />
+              <div class="img-fallback" id="buildImgFallback"></div>
+            </div>
+            <div class="scene-caption">
+              <div><strong id="buildSceneTitle"></strong><span>เลือกบัตรคำด้านขวาเติมให้ครบ 4 ส่วนตามลำดับ</span></div>
+              <button type="button" class="btn btn-accent" id="btnSpeakBuilt">🔊 อ่านประโยคที่ต่อ</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="step-pill" style="align-self:flex-start;">แตะบัตรคำเพื่อวางลงช่อง ประธาน + กริยา + กรรม + ขยายกรรม</div>
+            <div class="build-slots" id="buildSlots">
+              <button type="button" class="slot-card" data-slot="0"><span class="slot-label">1. ประธาน</span><span class="slot-val">...</span></button>
+              <button type="button" class="slot-card" data-slot="1"><span class="slot-label">2. กริยา</span><span class="slot-val">...</span></button>
+              <button type="button" class="slot-card" data-slot="2"><span class="slot-label">3. กรรม</span><span class="slot-val">...</span></button>
+              <button type="button" class="slot-card" data-slot="3"><span class="slot-label">4. ขยายกรรม</span><span class="slot-val">...</span></button>
+            </div>
+            <div class="word-pool" id="wordPool"></div>
+            <div class="feedback-box" id="buildFeedback"></div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" class="btn btn-primary" id="btnCheckBuild">✓ ตรวจคำตอบ</button>
+              <button type="button" class="btn btn-outline" id="btnResetBuild">↺ ล้างช่อง</button>
+              <button type="button" class="btn btn-outline" id="btnBuildNext">ข้อถัดไป ▶</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-bar">
+      <span>สื่อการสอนภาษาไทย ป.4 · ประธาน + กริยา + กรรม + ขยายกรรม (ขึ้นจอทีละจุด)</span>
+      <span>มาตรฐานตัวชี้วัด ท 4.1 ป.4/2, ท 4.1 ป.4/4, ท 2.1 ป.4/2</span>
+    </footer>
+  </div>
+
+  <script>
+    const MEDIA_SLUG = 'sentence-composition-p4-media';
+    if (window.KAMPAI && typeof window.KAMPAI.setSlug === 'function') {
+      window.KAMPAI.setSlug(MEDIA_SLUG);
+    }
+
+    const SCENES = [
+      {
+        id: 'library',
+        tab: '1. ห้องสมุด',
+        title: 'สถานการณ์ที่ 1: อ่านหนังสือในห้องสมุด',
+        img: '/games/thai/sentence-composition-p4-media/scene-library.png',
+        alt: 'เด็กนักเรียนหญิงกำลังนั่งอ่านหนังสือนิทานภาพสีสันสดใสในห้องสมุดโรงเรียน',
+        s: 'นักเรียน',
+        sExp: 'ผู้กระทำกริยา คือ "นักเรียน"',
+        v: 'อ่าน',
+        vExp: 'แสดงอาการกระทำ คือ "อ่าน"',
+        o: 'หนังสือ',
+        oExp: 'สิ่งที่ถูกอ่าน (กรรม) คือ "หนังสือ"',
+        m: 'นิทานแสนสนุก',
+        mExp: 'ขยาย "หนังสือ" ให้รู้ว่าเป็นหนังสือชนิดใดและน่าอ่านอย่างไร',
+      },
+      {
+        id: 'kitchen',
+        tab: '2. ในครัว',
+        title: 'สถานการณ์ที่ 2: ทำอาหารในครัว',
+        img: '/games/thai/sentence-composition-p4-media/scene-kitchen.png',
+        alt: 'คุณแม่สวมผ้ากันเปื้อนยิ้มแย้มกำลังทำอาหารรสอร่อยในครัวบ้าน',
+        s: 'คุณแม่',
+        sExp: 'ผู้กระทำกริยา คือ "คุณแม่"',
+        v: 'ทำ',
+        vExp: 'แสดงอาการปรุงอาหาร คือ "ทำ"',
+        o: 'อาหาร',
+        oExp: 'สิ่งที่ถูกทำ (กรรม) คือ "อาหาร"',
+        m: 'รสอร่อย',
+        mExp: 'ขยาย "อาหาร" เพื่อบอกลักษณะรสชาติให้ชัดเจนขึ้น',
+      },
+      {
+        id: 'garden',
+        tab: '3. สวนหลังบ้าน',
+        title: 'สถานการณ์ที่ 3: ปลูกต้นไม้ในสวน',
+        img: '/games/thai/sentence-composition-p4-media/scene-garden.png',
+        alt: 'เด็กชายกำลังปลูกต้นกล้ามะม่วงต้นเล็กในสวนหลังบ้านที่มีแสงแดดอบอุ่น',
+        s: 'พี่ชาย',
+        sExp: 'ผู้กระทำกริยา คือ "พี่ชาย"',
+        v: 'ปลูก',
+        vExp: 'แสดงอาการนำต้นไม้ลงดิน คือ "ปลูก"',
+        o: 'ต้นมะม่วง',
+        oExp: 'สิ่งที่ถูกปลูก (กรรม) คือ "ต้นมะม่วง"',
+        m: 'ต้นเล็ก',
+        mExp: 'ขยาย "ต้นมะม่วง" เพื่อบอกขนาดของต้นไม้',
+      },
+      {
+        id: 'field',
+        tab: '4. สนามหญ้า',
+        title: 'สถานการณ์ที่ 4: เล่นกีฬาที่สนาม',
+        img: '/games/thai/sentence-composition-p4-media/scene-field.png',
+        alt: 'เด็กหญิงในชุดพละกำลังเตะลูกบอลสีแดงบนสนามหญ้าสีเขียว',
+        s: 'น้องสาว',
+        sExp: 'ผู้กระทำกริยา คือ "น้องสาว"',
+        v: 'เตะ',
+        vExp: 'แสดงอาการใช้เท้าส่งลูกบอล คือ "เตะ"',
+        o: 'ลูกบอล',
+        oExp: 'สิ่งที่ถูกเตะ (กรรม) คือ "ลูกบอล"',
+        m: 'สีแดง',
+        mExp: 'ขยาย "ลูกบอล" เพื่อบอกสีของลูกบอลให้เห็นภาพชัด',
+      },
+      {
+        id: 'farm',
+        tab: '5. ทุ่งนา',
+        title: 'สถานการณ์ที่ 5: เกี่ยวข้าวในทุ่งนา',
+        img: '/games/thai/sentence-composition-p4-media/scene-farm.png',
+        alt: 'ชาวนาสวมหมวกสานกำลังเกี่ยวรวงข้าวสีทองในทุ่งนายามเช้า',
+        s: 'ชาวนา',
+        sExp: 'ผู้กระทำกริยา คือ "ชาวนา"',
+        v: 'เกี่ยว',
+        vExp: 'แสดงอาการเก็บเกี่ยว คือ "เกี่ยว"',
+        o: 'ข้าว',
+        oExp: 'สิ่งที่ถูกเกี่ยว (กรรม) คือ "ข้าว"',
+        m: 'สีทอง',
+        mExp: 'ขยาย "ข้าว" เพื่อบอกลักษณะสีของรวงข้าวสุก',
+      },
+    ];
+
+    const CLASSIFY_ITEMS = [
+      { sceneIdx: 0, target: 'm', reason: '"นิทานแสนสนุก" มาวางหลังคำว่า "หนังสือ" เพื่อขยายกรรมให้ชัดเจนขึ้น' },
+      { sceneIdx: 1, target: 's', reason: '"คุณแม่" เป็นผู้ลงมือทำอาหาร จึงทำหน้าที่เป็น ประธาน ของประโยค' },
+      { sceneIdx: 2, target: 'o', reason: '"ต้นมะม่วง" เป็นสิ่งที่ถูกพี่ชายปลูก จึงทำหน้าที่เป็น กรรม ของประโยค' },
+      { sceneIdx: 3, target: 'v', reason: '"เตะ" แสดงอาการกระทำของน้องสาว จึงทำหน้าที่เป็น กริยา ของประโยค' },
+      { sceneIdx: 4, target: 'm', reason: '"สีทอง" ขยายคำว่า "ข้าว" ที่เป็นกรรม เพื่อให้รู้ลักษณะของข้าวสุก' },
+    ];
+
+    const state = {
+      mode: 'learn',
+      sceneIndex: 0,
+      revealStep: 0, // 0..5
+      practiceSub: 'classify',
+      classifyIdx: 0,
+      classifyAnswered: false,
+      buildIdx: 0,
+      buildSlots: [null, null, null, null],
+      buildChecked: false,
+    };
+
+    function showSpeechStatus(msg) {
+      const el = document.getElementById('speechStatus');
+      if (!el) return;
+      if (!msg) {
+        el.classList.remove('show');
+        el.textContent = '';
+      } else {
+        el.textContent = msg;
+        el.classList.add('show');
+      }
+    }
+
+    function cancelSpeech() {
+      try {
+        if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+          window.speechSynthesis.cancel();
+        }
+      } catch (_) {}
+    }
+
+    function speakText(text) {
+      if (!text) return;
+      cancelSpeech();
+      showSpeechStatus('');
+      if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.speak === 'function') {
+        try {
+          window.KAMPAI.sound.speak(text, 'th-TH');
+          return;
+        } catch (_) {}
+      }
+      if (window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function') {
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'th-TH';
+          u.rate = 0.92;
+          window.speechSynthesis.speak(u);
+          return;
+        } catch (_) {}
+      }
+      showSpeechStatus('อุปกรณ์นี้ยังไม่รองรับเสียงสังเคราะห์อัตโนมัติ นักเรียนสามารถอ่านออกเสียงตามข้อความบนจอได้ครับ');
+    }
+
+    function bindImageWithFallback(imgEl, wrapEl, fallbackEl, src, alt) {
+      wrapEl.classList.remove('is-broken');
+      imgEl.onload = () => wrapEl.classList.remove('is-broken');
+      imgEl.onerror = () => {
+        wrapEl.classList.add('is-broken');
+        fallbackEl.textContent = alt;
+      };
+      imgEl.src = src;
+      imgEl.alt = alt;
+    }
+
+    function renderSceneTabs() {
+      const container = document.getElementById('sceneTabs');
+      container.innerHTML = SCENES.map((sc, idx) => `
+        <button type="button" class="scene-tab${idx === state.sceneIndex ? ' is-active' : ''}" data-scene-idx="${idx}">
+          ${sc.tab}
+        </button>
+      `).join('');
+      container.querySelectorAll('.scene-tab').forEach((btn) => {
+        btn.onclick = () => {
+          cancelSpeech();
+          state.sceneIndex = Number(btn.dataset.sceneIdx);
+          state.revealStep = 0;
+          renderLearn();
+        };
+      });
+    }
+
+    function renderLearn() {
+      renderSceneTabs();
+      const sc = SCENES[state.sceneIndex];
+      bindImageWithFallback(
+        document.getElementById('learnImg'),
+        document.getElementById('learnImgWrap'),
+        document.getElementById('learnImgFallback'),
+        sc.img,
+        sc.alt
+      );
+      document.getElementById('sceneTitle').textContent = sc.title;
+
+      const stepLabels = [
+        'ขั้นที่ 0/5 · พร้อมถามนำนักเรียน',
+        'ขั้นที่ 1/5 · เปิดประธาน',
+        'ขั้นที่ 2/5 · เปิดกริยา',
+        'ขั้นที่ 3/5 · เปิดกรรม',
+        'ขั้นที่ 4/5 · เปิดขยายกรรม',
+        'ขั้นที่ 5/5 · ประโยคสมบูรณ์',
+      ];
+      document.getElementById('stepBadge').textContent = stepLabels[state.revealStep] || stepLabels[0];
+
+      const map = [
+        { role: 's', step: 1, wordId: 'wordS', expId: 'expS', word: sc.s, exp: sc.sExp, prompt: 'แตะเพื่อเปิด "ประธาน"' },
+        { role: 'v', step: 2, wordId: 'wordV', expId: 'expV', word: sc.v, exp: sc.vExp, prompt: 'แตะเพื่อเปิด "กริยา"' },
+        { role: 'o', step: 3, wordId: 'wordO', expId: 'expO', word: sc.o, exp: sc.oExp, prompt: 'แตะเพื่อเปิด "กรรม"' },
+        { role: 'm', step: 4, wordId: 'wordM', expId: 'expM', word: sc.m, exp: sc.mExp, prompt: 'แตะเพื่อเปิด "ขยายกรรม"' },
+      ];
+
+      map.forEach((item) => {
+        const box = document.querySelector(`.part-box[data-role="${item.role}"]`);
+        const wEl = document.getElementById(item.wordId);
+        const eEl = document.getElementById(item.expId);
+        const revealed = state.revealStep >= item.step;
+        box.classList.toggle('is-revealed', revealed);
+        box.classList.toggle('is-current', state.revealStep === item.step);
+        if (revealed) {
+          wEl.textContent = item.word;
+          wEl.classList.remove('is-hidden-word');
+          eEl.textContent = item.exp;
+        } else {
+          wEl.textContent = item.prompt;
+          wEl.classList.add('is-hidden-word');
+          eEl.textContent = '';
+        }
+      });
+
+      const compareBox = document.getElementById('compareBox');
+      compareBox.classList.toggle('panel-hidden', state.revealStep < 4);
+      document.getElementById('compareBefore').textContent = `ไม่มีขยายกรรม: ${sc.s} ${sc.v} ${sc.o}`;
+      document.getElementById('compareAfter').textContent = `มีขยายกรรม: ${sc.s} ${sc.v} ${sc.o} ${sc.m}`;
+
+      const fullBanner = document.getElementById('fullBanner');
+      fullBanner.classList.toggle('panel-hidden', state.revealStep < 5);
+      document.getElementById('fullSentenceHtml').innerHTML =
+        `<span class="tok-s">${sc.s}</span> <span class="tok-v">${sc.v}</span> <span class="tok-o">${sc.o}</span> <span class="tok-m">${sc.m}</span>`;
+
+      document.getElementById('btnStepPrev').disabled = state.revealStep <= 0;
+      document.getElementById('btnStepNext').disabled = state.revealStep >= 5;
+    }
+
+    function renderClassify() {
+      const item = CLASSIFY_ITEMS[state.classifyIdx];
+      const sc = SCENES[item.sceneIdx];
+      document.getElementById('practiceCounter').textContent = `ข้อที่ ${state.classifyIdx + 1} / ${CLASSIFY_ITEMS.length}`;
+      bindImageWithFallback(
+        document.getElementById('pracImg'),
+        document.getElementById('pracImgWrap'),
+        document.getElementById('pracImgFallback'),
+        sc.img,
+        sc.alt
+      );
+      document.getElementById('pracSceneTitle').textContent = sc.title;
+
+      const wrap = (role, txt) => item.target === role ? `<span class="hl-target">${txt}</span>` : txt;
+      document.getElementById('classifySentence').innerHTML =
+        `${wrap('s', sc.s)} ${wrap('v', sc.v)} ${wrap('o', sc.o)} ${wrap('m', sc.m)}`;
+
+      const fb = document.getElementById('classifyFeedback');
+      fb.classList.remove('show', 'is-good', 'is-try');
+      fb.textContent = '';
+      document.querySelectorAll('#classifyChoices .choice-btn').forEach((btn) => {
+        btn.classList.remove('is-correct', 'is-wrong');
+        btn.disabled = false;
+      });
+      state.classifyAnswered = false;
+    }
+
+    function shuffleBySeed(arr, seed) {
+      const copy = arr.slice();
+      let s = (seed + 1) * 9301 + 49297;
+      for (let i = copy.length - 1; i > 0; i--) {
+        s = (s * 9301 + 49297) % 233280;
+        const j = Math.floor((s / 233280) * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    function renderBuild() {
+      const sc = SCENES[state.buildIdx];
+      document.getElementById('practiceCounter').textContent = `ข้อที่ ${state.buildIdx + 1} / ${SCENES.length}`;
+      bindImageWithFallback(
+        document.getElementById('buildImg'),
+        document.getElementById('buildImgWrap'),
+        document.getElementById('buildImgFallback'),
+        sc.img,
+        sc.alt
+      );
+      document.getElementById('buildSceneTitle').textContent = sc.title;
+
+      const slotEls = document.querySelectorAll('#buildSlots .slot-card');
+      slotEls.forEach((el, idx) => {
+        const val = state.buildSlots[idx];
+        el.classList.toggle('is-filled', Boolean(val));
+        el.querySelector('.slot-val').textContent = val || '...';
+      });
+
+      const tokens = shuffleBySeed([sc.s, sc.v, sc.o, sc.m], state.buildIdx + 7);
+      const pool = document.getElementById('wordPool');
+      pool.innerHTML = tokens.map((tok) => {
+        const used = state.buildSlots.includes(tok);
+        return `<button type="button" class="word-chip" data-tok="${tok}" ${used ? 'disabled' : ''}>${tok}</button>`;
+      }).join('');
+
+      pool.querySelectorAll('.word-chip').forEach((btn) => {
+        btn.onclick = () => {
+          const emptyIdx = state.buildSlots.findIndex((v) => v === null);
+          if (emptyIdx !== -1) {
+            state.buildSlots[emptyIdx] = btn.dataset.tok;
+            state.buildChecked = false;
+            document.getElementById('buildFeedback').classList.remove('show', 'is-good', 'is-try');
+            renderBuild();
+          }
+        };
+      });
+
+      slotEls.forEach((btn) => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.slot);
+          if (state.buildSlots[idx] !== null) {
+            state.buildSlots[idx] = null;
+            state.buildChecked = false;
+            document.getElementById('buildFeedback').classList.remove('show', 'is-good', 'is-try');
+            renderBuild();
+          }
+        };
+      });
+    }
+
+    function switchMode(mode) {
+      cancelSpeech();
+      state.mode = mode;
+      document.getElementById('tabLearn').classList.toggle('is-active', mode === 'learn');
+      document.getElementById('tabPractice').classList.toggle('is-active', mode === 'practice');
+      document.getElementById('learnPanel').classList.toggle('panel-hidden', mode !== 'learn');
+      document.getElementById('practicePanel').classList.toggle('panel-hidden', mode !== 'practice');
+      if (mode === 'learn') {
+        renderLearn();
+      } else {
+        switchPracticeSub(state.practiceSub);
+      }
+    }
+
+    function switchPracticeSub(sub) {
+      cancelSpeech();
+      state.practiceSub = sub;
+      document.getElementById('subClassifyBtn').classList.toggle('is-active', sub === 'classify');
+      document.getElementById('subBuildBtn').classList.toggle('is-active', sub === 'build');
+      document.getElementById('classifyPanel').classList.toggle('panel-hidden', sub !== 'classify');
+      document.getElementById('buildPanel').classList.toggle('panel-hidden', sub !== 'build');
+      if (sub === 'classify') renderClassify();
+      else renderBuild();
+    }
+
+    // Event bindings
+    document.getElementById('btnHome').onclick = () => {
+      cancelSpeech();
+      if (window.KAMPAI && typeof window.KAMPAI.goHome === 'function') window.KAMPAI.goHome();
+      else window.location.href = '/educational-hub';
+    };
+
+    document.getElementById('btnFullscreen').onclick = async () => {
+      try {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      } catch (_) {}
+    };
+
+    document.getElementById('tabLearn').onclick = () => switchMode('learn');
+    document.getElementById('tabPractice').onclick = () => switchMode('practice');
+    document.getElementById('subClassifyBtn').onclick = () => switchPracticeSub('classify');
+    document.getElementById('subBuildBtn').onclick = () => switchPracticeSub('build');
+
+    document.querySelectorAll('.part-box').forEach((box) => {
+      box.onclick = () => {
+        const step = Number(box.dataset.step);
+        state.revealStep = Math.max(state.revealStep, step);
+        renderLearn();
+        const sc = SCENES[state.sceneIndex];
+        const role = box.dataset.role;
+        const label = role === 's' ? `ประธาน ${sc.s}` : role === 'v' ? `กริยา ${sc.v}` : role === 'o' ? `กรรม ${sc.o}` : `ขยายกรรม ${sc.m}`;
+        speakText(label);
+      };
+    });
+
+    document.getElementById('btnStepNext').onclick = () => {
+      if (state.revealStep < 5) {
+        state.revealStep += 1;
+        renderLearn();
+      }
+    };
+    document.getElementById('btnStepPrev').onclick = () => {
+      if (state.revealStep > 0) {
+        state.revealStep -= 1;
+        renderLearn();
+      }
+    };
+    document.getElementById('btnStepAll').onclick = () => {
+      state.revealStep = 5;
+      renderLearn();
+    };
+    document.getElementById('btnStepReset').onclick = () => {
+      cancelSpeech();
+      state.revealStep = 0;
+      renderLearn();
+    };
+    document.getElementById('btnStopAudio').onclick = cancelSpeech;
+
+    const speakCurrentFull = () => {
+      const sc = SCENES[state.sceneIndex];
+      speakText(`${sc.s} ${sc.v} ${sc.o} ${sc.m}`);
+    };
+    document.getElementById('btnSpeakScene').onclick = speakCurrentFull;
+    document.getElementById('btnSpeakFull').onclick = speakCurrentFull;
+
+    document.getElementById('btnSpeakPrac').onclick = () => {
+      const sc = SCENES[CLASSIFY_ITEMS[state.classifyIdx].sceneIdx];
+      speakText(`${sc.s} ${sc.v} ${sc.o} ${sc.m}`);
+    };
+
+    document.querySelectorAll('#classifyChoices .choice-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const item = CLASSIFY_ITEMS[state.classifyIdx];
+        const ans = btn.dataset.ans;
+        const fb = document.getElementById('classifyFeedback');
+        fb.classList.add('show');
+        if (ans === item.target) {
+          state.classifyAnswered = true;
+          btn.classList.add('is-correct');
+          fb.classList.remove('is-try');
+          fb.classList.add('is-good');
+          fb.textContent = `✓ ถูกต้อง! ${item.reason}`;
+        } else {
+          btn.classList.add('is-wrong');
+          fb.classList.remove('is-good');
+          fb.classList.add('is-try');
+          fb.textContent = 'ยังไม่ใช่คำนี้ ลองดูคำถามประจำส่วนอีกครั้ง (ใครทำ = ประธาน, อาการ = กริยา, ถูกกระทำ = กรรม, บอกลักษณะของกรรม = ขยายกรรม)';
+        }
+      };
+    });
+
+    document.getElementById('btnClassifyPrev').onclick = () => {
+      cancelSpeech();
+      state.classifyIdx = (state.classifyIdx - 1 + CLASSIFY_ITEMS.length) % CLASSIFY_ITEMS.length;
+      renderClassify();
+    };
+    document.getElementById('btnClassifyNext').onclick = () => {
+      cancelSpeech();
+      state.classifyIdx = (state.classifyIdx + 1) % CLASSIFY_ITEMS.length;
+      renderClassify();
+    };
+
+    document.getElementById('btnCheckBuild').onclick = () => {
+      const sc = SCENES[state.buildIdx];
+      const fb = document.getElementById('buildFeedback');
+      fb.classList.add('show');
+      if (state.buildSlots.some((v) => v === null)) {
+        fb.classList.remove('is-good');
+        fb.classList.add('is-try');
+        fb.textContent = 'กรุณาเลือกคำใส่ให้ครบทั้ง 4 ช่องก่อนตรวจครับ';
+        return;
+      }
+      const ok =
+        state.buildSlots[0] === sc.s &&
+        state.buildSlots[1] === sc.v &&
+        state.buildSlots[2] === sc.o &&
+        state.buildSlots[3] === sc.m;
+      state.buildChecked = true;
+      if (ok) {
+        fb.classList.remove('is-try');
+        fb.classList.add('is-good');
+        fb.textContent = `✓ เยี่ยมมาก! "${sc.s} ${sc.v} ${sc.o} ${sc.m}" เรียงครบ ประธาน + กริยา + กรรม + ขยายกรรม`;
+      } else {
+        fb.classList.remove('is-good');
+        fb.classList.add('is-try');
+        fb.textContent = 'ลำดับยังไม่ตรงโครงสร้าง ลองแตะคำในช่องเพื่อถอดออก แล้วเรียง ใครทำ (ประธาน) → ทำอะไร (กริยา) → สิ่งที่ถูกทำ (กรรม) → ลักษณะของกรรม (ขยายกรรม)';
+      }
+    };
+
+    document.getElementById('btnResetBuild').onclick = () => {
+      state.buildSlots = [null, null, null, null];
+      state.buildChecked = false;
+      document.getElementById('buildFeedback').classList.remove('show', 'is-good', 'is-try');
+      renderBuild();
+    };
+
+    document.getElementById('btnBuildNext').onclick = () => {
+      cancelSpeech();
+      state.buildIdx = (state.buildIdx + 1) % SCENES.length;
+      state.buildSlots = [null, null, null, null];
+      state.buildChecked = false;
+      document.getElementById('buildFeedback').classList.remove('show', 'is-good', 'is-try');
+      renderBuild();
+    };
+
+    document.getElementById('btnSpeakBuilt').onclick = () => {
+      const txt = state.buildSlots.filter(Boolean).join(' ');
+      if (txt) speakText(txt);
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (state.mode !== 'learn') return;
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+        e.preventDefault();
+        if (state.revealStep < 5) { state.revealStep += 1; renderLearn(); }
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        if (state.revealStep > 0) { state.revealStep -= 1; renderLearn(); }
+      } else if (e.key === 'r' || e.key === 'R') {
+        cancelSpeech();
+        state.revealStep = 0;
+        renderLearn();
+      } else if (e.key === 'a' || e.key === 'A') {
+        state.revealStep = 5;
+        renderLearn();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) cancelSpeech();
+    });
+    window.addEventListener('pagehide', cancelSpeech);
+
+    // Read-only QA hook (MEDIA.md)
+    window.getState = () => ({
+      slug: MEDIA_SLUG,
+      mode: state.mode,
+      sceneIndex: state.sceneIndex,
+      revealStep: state.revealStep,
+      practiceSub: state.practiceSub,
+      classifyIdx: state.classifyIdx,
+      classifyAnswered: state.classifyAnswered,
+      buildIdx: state.buildIdx,
+      buildSlots: state.buildSlots.slice(),
+      buildChecked: state.buildChecked,
+    });
+
+    renderLearn();
+  </script>
+</body>
+</html>
