@@ -6,6 +6,7 @@
   <title>สื่อการสอน: การแต่งประโยค ป.4 (ประธาน + กริยา + กรรม + ขยายกรรม) — โรงเรียนบ้านคำไผ่</title>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="/games/kampai-sdk.js?v=1.181.0"></script>
+  <script src="/games/thai/sentence-composition-p4-media/data.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -45,7 +46,7 @@
     }
 
     .shell {
-      max-width: 1240px;
+      max-width: 1280px;
       margin: 0 auto;
       min-height: 100vh;
       background: var(--surface);
@@ -81,7 +82,7 @@
 
     .btn {
       font-family: inherit;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       font-weight: 700;
       min-height: 44px;
       min-width: 44px;
@@ -98,7 +99,7 @@
     }
     .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn:focus-visible, .seg-btn:focus-visible, .scene-tab:focus-visible, .choice-btn:focus-visible, .word-chip:focus-visible, .slot-card:focus-visible {
+    .btn:focus-visible, .seg-btn:focus-visible, .filter-pill:focus-visible, .item-select:focus-visible, .choice-btn:focus-visible, .word-chip:focus-visible, .slot-card:focus-visible, .part-box:focus-visible {
       outline: 3px solid var(--focus);
       outline-offset: 2px;
     }
@@ -114,6 +115,7 @@
     .btn-accent:hover { background: #92400e; }
     .btn-outline { background: var(--surface); color: var(--ink); border-color: var(--border); }
     .btn-outline:hover { background: var(--surface-soft); }
+    .btn-toggle-on { background: #eff6ff; color: var(--brand); border-color: var(--brand-2); }
 
     .mode-bar {
       display: flex;
@@ -135,11 +137,11 @@
     }
     .seg-btn {
       font-family: inherit;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       font-weight: 800;
       min-height: 44px;
       min-width: 44px;
-      padding: 8px 16px;
+      padding: 8px 14px;
       border: none;
       border-radius: 9px;
       background: transparent;
@@ -154,6 +156,39 @@
       font-size: 0.92rem;
       font-weight: 700;
       color: var(--muted);
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+    }
+    .filter-label {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .filter-pill {
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .filter-pill.is-active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
     }
 
     .speech-status {
@@ -174,42 +209,47 @@
       padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
     .panel-hidden { display: none !important; }
 
-    .scene-tabs {
+    .item-nav-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
       align-items: center;
+      gap: 8px;
     }
-    .scene-tab {
+    .item-select {
       font-family: inherit;
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       font-weight: 700;
       min-height: 44px;
-      min-width: 44px;
-      padding: 8px 14px;
-      border-radius: 999px;
+      padding: 6px 12px;
+      border-radius: 10px;
       border: 2px solid var(--border);
       background: var(--surface);
       color: var(--ink);
-      cursor: pointer;
+      flex: 1;
+      min-width: 220px;
+      max-width: 480px;
     }
-    .scene-tab.is-active {
-      background: var(--brand);
-      border-color: var(--brand);
-      color: #ffffff;
+    .length-chip {
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #1e3a8a;
+      white-space: nowrap;
     }
 
     .learn-grid {
       display: grid;
-      grid-template-columns: 1.05fr 1.25fr;
+      grid-template-columns: 1.1fr 1.2fr;
       gap: 16px;
       align-items: stretch;
     }
-    @media (max-width: 920px) {
+    @media (max-width: 940px) {
       .learn-grid { grid-template-columns: 1fr; }
     }
 
@@ -248,6 +288,57 @@
     .scene-img-wrap.is-broken img { display: none; }
     .scene-img-wrap.is-broken .img-fallback { display: flex; }
 
+    /* Interactive Visual Callout Pointer Overlay (HTML + SVG) */
+    .callout-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .callout-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .callout-pill {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: clamp(0.72rem, 1.3vw, 0.88rem);
+      font-weight: 800;
+      line-height: 1.25;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
+      max-width: 44%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .callout-pill[data-role="s"] { background: var(--s-fg); }
+    .callout-pill[data-role="v"] { background: var(--v-fg); }
+    .callout-pill[data-role="o"] { background: var(--o-fg); }
+    .callout-pill[data-role="m"] { background: var(--m-fg); }
+    .callout-pill.is-past { opacity: 0.82; }
+    .callout-pill.is-focus {
+      opacity: 1;
+      z-index: 6;
+      box-shadow: 0 0 0 3px #facc15, 0 6px 16px rgba(15, 23, 42, 0.45);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { r: 2.3; opacity: 1; }
+      50% { r: 3.4; opacity: 0.6; }
+    }
+    .callout-ring-focus {
+      animation: pulseDot 1.3s ease-in-out infinite;
+    }
+
     .scene-caption {
       padding: 12px 14px;
       display: flex;
@@ -259,11 +350,11 @@
       background: var(--surface);
     }
     .scene-caption strong {
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       color: var(--ink);
     }
     .scene-caption span {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: var(--muted);
       display: block;
     }
@@ -293,7 +384,7 @@
       border-radius: 999px;
     }
     .step-hint {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 700;
       color: var(--muted);
     }
@@ -315,7 +406,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      min-height: 118px;
+      min-height: 116px;
       cursor: pointer;
       text-align: left;
       transition: transform 0.15s ease, box-shadow 0.15s ease;
@@ -335,7 +426,7 @@
       gap: 6px;
     }
     .part-tag {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 800;
       padding: 2px 10px;
       border-radius: 999px;
@@ -347,19 +438,20 @@
     .part-box[data-role="m"] .part-tag { background: var(--m-fg); }
 
     .part-q {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       color: var(--muted);
     }
     .part-word {
-      font-size: clamp(1.35rem, 2.8vw, 1.8rem);
+      font-size: clamp(1.2rem, 2.4vw, 1.65rem);
       font-weight: 800;
       color: var(--ink);
-      min-height: 36px;
+      min-height: 34px;
+      word-break: break-word;
     }
     .part-word.is-hidden-word {
       color: var(--muted);
-      font-size: 1rem;
+      font-size: 0.96rem;
       font-weight: 700;
       border: 1.5px dashed var(--border);
       border-radius: 8px;
@@ -367,7 +459,7 @@
       background: #ffffff;
     }
     .part-explain {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       color: var(--ink);
     }
@@ -382,7 +474,7 @@
       gap: 6px;
     }
     .compare-box h3 {
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 800;
       color: var(--m-fg);
     }
@@ -390,7 +482,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      font-size: 1.02rem;
+      font-size: 0.98rem;
       font-weight: 700;
     }
     .compare-pill {
@@ -399,14 +491,14 @@
       border-radius: 10px;
       padding: 6px 12px;
       flex: 1;
-      min-width: 220px;
+      min-width: 210px;
     }
 
     .full-sentence-banner {
       border: 2.5px solid var(--brand);
       background: #eff6ff;
       border-radius: 14px;
-      padding: 14px;
+      padding: 12px 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -414,7 +506,7 @@
       gap: 10px;
     }
     .full-sentence-text {
-      font-size: clamp(1.25rem, 2.8vw, 1.75rem);
+      font-size: clamp(1.15rem, 2.5vw, 1.6rem);
       font-weight: 800;
       color: var(--ink);
     }
@@ -434,7 +526,7 @@
 
     /* Practice Mode */
     .practice-wrap {
-      max-width: 960px;
+      max-width: 1040px;
       width: 100%;
       margin: 0 auto;
       display: flex;
@@ -454,16 +546,16 @@
       padding: 16px;
       background: var(--surface);
       display: grid;
-      grid-template-columns: 0.9fr 1.1fr;
+      grid-template-columns: 0.95fr 1.05fr;
       gap: 16px;
       align-items: start;
     }
-    @media (max-width: 820px) {
+    @media (max-width: 840px) {
       .practice-card { grid-template-columns: 1fr; }
     }
 
     .sentence-prompt {
-      font-size: clamp(1.2rem, 2.6vw, 1.55rem);
+      font-size: clamp(1.15rem, 2.5vw, 1.5rem);
       font-weight: 800;
       padding: 14px;
       border-radius: 12px;
@@ -478,10 +570,25 @@
       border-radius: 8px;
       border: 2px solid #ca8a04;
     }
+    .blank-target {
+      display: inline-block;
+      min-width: 96px;
+      text-align: center;
+      background: var(--m-bg);
+      color: var(--m-fg);
+      border: 2px dashed var(--m-bd);
+      border-radius: 8px;
+      padding: 2px 10px;
+    }
 
     .choices-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .choices-stack {
+      display: flex;
+      flex-direction: column;
       gap: 10px;
     }
     @media (max-width: 520px) {
@@ -491,8 +598,8 @@
       font-family: inherit;
       font-size: 1rem;
       font-weight: 800;
-      min-height: 52px;
-      padding: 10px 12px;
+      min-height: 50px;
+      padding: 10px 14px;
       border-radius: 12px;
       border: 2px solid var(--border);
       background: var(--surface);
@@ -508,7 +615,7 @@
       padding: 12px 14px;
       border-radius: 12px;
       font-weight: 700;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       border: 2px solid var(--border);
       background: var(--surface-soft);
       display: none;
@@ -519,11 +626,11 @@
 
     .build-slots {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
     }
-    @media (max-width: 640px) {
-      .build-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (min-width: 1060px) {
+      .build-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
     .slot-card {
       font-family: inherit;
@@ -542,7 +649,7 @@
     }
     .slot-card.is-filled { border-style: solid; background: #ffffff; border-color: var(--brand-2); }
     .slot-label { font-size: 0.78rem; font-weight: 800; color: var(--muted); }
-    .slot-val { font-size: 1.05rem; font-weight: 800; color: var(--ink); }
+    .slot-val { font-size: 0.98rem; font-weight: 800; color: var(--ink); word-break: break-word; }
 
     .word-pool {
       display: flex;
@@ -555,7 +662,7 @@
     }
     .word-chip {
       font-family: inherit;
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 800;
       min-height: 44px;
       padding: 8px 14px;
@@ -592,44 +699,57 @@
     <header class="topbar">
       <button type="button" class="btn btn-home" id="btnHome">← กลับคลังสื่อ</button>
       <h1>🧩 การแต่งประโยค ป.4 (ประธาน + กริยา + กรรม + ขยายกรรม)</h1>
-      <span class="grade-pill">ภาษาไทย ป.4 · ท 4.1 ป.4/4</span>
+      <span class="grade-pill">ภาษาไทย ป.4 · 20 ตัวอย่าง 4 มิติ</span>
       <button type="button" class="btn btn-home" id="btnFullscreen" aria-label="เปิดหรือปิดเต็มจอ">⛶ เต็มจอ</button>
     </header>
 
     <nav class="mode-bar" aria-label="เลือกโหมดการเรียน">
       <div class="seg-group">
         <button type="button" class="seg-btn is-active" id="tabLearn" data-mode="learn">📖 สอนขึ้นจอทีละจุด</button>
-        <button type="button" class="seg-btn" id="tabPractice" data-mode="practice">✏️ ฝึกสั้น</button>
+        <button type="button" class="seg-btn" id="tabPractice" data-mode="practice">✏️ ฝึกสั้น (3 รูปแบบ)</button>
       </div>
-      <div class="goal-text" id="goalText">จุดประสงค์: แยกส่วนประกอบและแต่งประโยคที่มี ประธาน + กริยา + กรรม + ขยายกรรม ได้ชัดเจน</div>
+      <div class="goal-text" id="goalText">จุดประสงค์: สังเกตภาพ แยกส่วนประกอบ และแต่งประโยคสั้น–ยาวครบ ประธาน + กริยา + กรรม + ขยายกรรม</div>
     </nav>
+
+    <div class="filter-bar" id="dimensionBar" role="group" aria-label="กรองมิติและระดับความยาวของประโยค"></div>
 
     <div class="speech-status" id="speechStatus" role="status" aria-live="polite"></div>
 
     <main class="stage">
       <!-- LEARN MODE -->
       <section id="learnPanel" data-mode="learn">
-        <div class="scene-tabs" id="sceneTabs" role="tablist" aria-label="เลือกตัวอย่างประโยค"></div>
+        <div class="item-nav-bar">
+          <button type="button" class="btn btn-outline" id="btnLearnPrev">◀ ข้อก่อนหน้า</button>
+          <select class="item-select" id="selLearnItem" aria-label="เลือกตัวอย่างประโยค"></select>
+          <button type="button" class="btn btn-outline" id="btnLearnNext">ข้อถัดไป ▶</button>
+          <button type="button" class="btn btn-outline" id="btnLearnRandom">🎲 สุ่มข้อ</button>
+          <span class="length-chip" id="learnLengthChip">ระดับ: สั้น</span>
+        </div>
 
         <div class="learn-grid" style="margin-top:12px;">
           <div class="scene-card">
             <div class="scene-img-wrap" id="learnImgWrap">
               <img id="learnImg" src="" alt="" />
+              <svg class="callout-svg" id="learnCalloutSvg" viewBox="0 0 160 90" aria-hidden="true"></svg>
+              <div class="callout-layer" id="learnCalloutLayer" aria-hidden="true"></div>
               <div class="img-fallback" id="learnImgFallback"></div>
             </div>
             <div class="scene-caption">
               <div>
                 <strong id="sceneTitle"></strong>
-                <span id="sceneHint">สังเกตภาพแล้วทายทีละส่วนก่อนกดเปิดเฉลยขึ้นจอ</span>
+                <span id="sceneHint">สังเกตภาพและตำแหน่งที่ลูกศรชี้ แล้วเปิดเฉลยทีละจุด</span>
               </div>
-              <button type="button" class="btn btn-accent" id="btnSpeakScene">🔊 ฟังทั้งประโยค</button>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <button type="button" class="btn btn-toggle-on" id="btnToggleCallouts">📍 ป้ายชี้บนภาพ: เปิด</button>
+                <button type="button" class="btn btn-accent" id="btnSpeakScene">🔊 ฟังทั้งประโยค</button>
+              </div>
             </div>
           </div>
 
           <div class="reveal-board">
             <div class="step-indicator">
               <span class="step-pill" id="stepBadge">ขั้นที่ 0/5 · พร้อมถามนำ</span>
-              <span class="step-hint">คีย์ลัดโปรเจกเตอร์: → เปิดทีละจุด · ← ย้อนกลับ · R ซ่อนใหม่</span>
+              <span class="step-hint">คีย์ลัด: → เปิดทีละจุด · ← ย้อนกลับ · R ซ่อนใหม่</span>
             </div>
 
             <div class="parts-grid" id="partsGrid">
@@ -698,10 +818,11 @@
       <section id="practicePanel" class="practice-wrap panel-hidden" data-mode="practice">
         <div class="practice-subbar">
           <div class="seg-group">
-            <button type="button" class="seg-btn is-active" id="subClassifyBtn" data-sub="classify">1. แยกหน้าที่คำในประโยค</button>
-            <button type="button" class="seg-btn" id="subBuildBtn" data-sub="build">2. ต่อบล็อกแต่งประโยค 4 ส่วน</button>
+            <button type="button" class="seg-btn is-active" id="subClassifyBtn" data-sub="classify">1. แยกหน้าที่คำ</button>
+            <button type="button" class="seg-btn" id="subBuildBtn" data-sub="build">2. ต่อบล็อก 4 ส่วน</button>
+            <button type="button" class="seg-btn" id="subModifierBtn" data-sub="modifier">3. สังเกตภาพเลือกขยายกรรม</button>
           </div>
-          <div class="goal-text" id="practiceCounter">ข้อที่ 1 / 5</div>
+          <div class="goal-text" id="practiceCounter">ข้อที่ 1 / 20</div>
         </div>
 
         <!-- Submode 1: Classify -->
@@ -709,6 +830,8 @@
           <div class="scene-card">
             <div class="scene-img-wrap" id="pracImgWrap">
               <img id="pracImg" src="" alt="" />
+              <svg class="callout-svg" id="pracCalloutSvg" viewBox="0 0 160 90" aria-hidden="true"></svg>
+              <div class="callout-layer" id="pracCalloutLayer" aria-hidden="true"></div>
               <div class="img-fallback" id="pracImgFallback"></div>
             </div>
             <div class="scene-caption">
@@ -730,6 +853,7 @@
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
               <button type="button" class="btn btn-outline" id="btnClassifyPrev">◀ ข้อก่อนหน้า</button>
               <button type="button" class="btn btn-primary" id="btnClassifyNext">ข้อถัดไป ▶</button>
+              <button type="button" class="btn btn-outline" id="btnClassifyRandom">🎲 สุ่มข้อ</button>
             </div>
           </div>
         </div>
@@ -739,6 +863,8 @@
           <div class="scene-card">
             <div class="scene-img-wrap" id="buildImgWrap">
               <img id="buildImg" src="" alt="" />
+              <svg class="callout-svg" id="buildCalloutSvg" viewBox="0 0 160 90" aria-hidden="true"></svg>
+              <div class="callout-layer" id="buildCalloutLayer" aria-hidden="true"></div>
               <div class="img-fallback" id="buildImgFallback"></div>
             </div>
             <div class="scene-caption">
@@ -760,7 +886,36 @@
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
               <button type="button" class="btn btn-primary" id="btnCheckBuild">✓ ตรวจคำตอบ</button>
               <button type="button" class="btn btn-outline" id="btnResetBuild">↺ ล้างช่อง</button>
+              <button type="button" class="btn btn-outline" id="btnBuildPrev">◀ ก่อนหน้า</button>
               <button type="button" class="btn btn-outline" id="btnBuildNext">ข้อถัดไป ▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submode 3: Visual observation - choose matching Object Modifier -->
+        <div id="modifierPanel" class="practice-card panel-hidden">
+          <div class="scene-card">
+            <div class="scene-img-wrap" id="modImgWrap">
+              <img id="modImg" src="" alt="" />
+              <svg class="callout-svg" id="modCalloutSvg" viewBox="0 0 160 90" aria-hidden="true"></svg>
+              <div class="callout-layer" id="modCalloutLayer" aria-hidden="true"></div>
+              <div class="img-fallback" id="modImgFallback"></div>
+            </div>
+            <div class="scene-caption">
+              <div><strong id="modSceneTitle"></strong><span>สังเกตภาพจริงแล้วเลือก "ขยายกรรม" ให้ตรงกับรายละเอียดในภาพ</span></div>
+              <button type="button" class="btn btn-accent" id="btnSpeakMod">🔊 ฟังประโยคสมบูรณ์</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="step-pill" style="align-self:flex-start;">เลือกคำ "ขยายกรรม" ที่ตรงกับภาพมากที่สุด</div>
+            <div class="sentence-prompt" id="modSentence"></div>
+            <div class="choices-stack" id="modChoices"></div>
+            <div class="feedback-box" id="modFeedback"></div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" class="btn btn-outline" id="btnModPrev">◀ ข้อก่อนหน้า</button>
+              <button type="button" class="btn btn-primary" id="btnModNext">ข้อถัดไป ▶</button>
+              <button type="button" class="btn btn-outline" id="btnModRandom">🎲 สุ่มข้อ</button>
             </div>
           </div>
         </div>
@@ -768,7 +923,7 @@
     </main>
 
     <footer class="footer-bar">
-      <span>สื่อการสอนภาษาไทย ป.4 · ประธาน + กริยา + กรรม + ขยายกรรม (ขึ้นจอทีละจุด)</span>
+      <span>สื่อการสอนภาษาไทย ป.4 · 20 ตัวอย่าง 4 มิติ · ประธาน + กริยา + กรรม + ขยายกรรม (ขึ้นจอทีละจุด + ป้ายชี้บนภาพ)</span>
       <span>มาตรฐานตัวชี้วัด ท 4.1 ป.4/2, ท 4.1 ป.4/4, ท 2.1 ป.4/2</span>
     </footer>
   </div>
@@ -779,103 +934,42 @@
       window.KAMPAI.setSlug(MEDIA_SLUG);
     }
 
-    const SCENES = [
-      {
-        id: 'library',
-        tab: '1. ห้องสมุด',
-        title: 'สถานการณ์ที่ 1: อ่านหนังสือในห้องสมุด',
-        img: '/games/thai/sentence-composition-p4-media/scene-library.png',
-        alt: 'เด็กนักเรียนหญิงกำลังนั่งอ่านหนังสือนิทานภาพสีสันสดใสในห้องสมุดโรงเรียน',
-        s: 'นักเรียน',
-        sExp: 'ผู้กระทำกริยา คือ "นักเรียน"',
-        v: 'อ่าน',
-        vExp: 'แสดงอาการกระทำ คือ "อ่าน"',
-        o: 'หนังสือ',
-        oExp: 'สิ่งที่ถูกอ่าน (กรรม) คือ "หนังสือ"',
-        m: 'นิทานแสนสนุก',
-        mExp: 'ขยาย "หนังสือ" ให้รู้ว่าเป็นหนังสือชนิดใดและน่าอ่านอย่างไร',
-      },
-      {
-        id: 'kitchen',
-        tab: '2. ในครัว',
-        title: 'สถานการณ์ที่ 2: ทำอาหารในครัว',
-        img: '/games/thai/sentence-composition-p4-media/scene-kitchen.png',
-        alt: 'คุณแม่สวมผ้ากันเปื้อนยิ้มแย้มกำลังทำอาหารรสอร่อยในครัวบ้าน',
-        s: 'คุณแม่',
-        sExp: 'ผู้กระทำกริยา คือ "คุณแม่"',
-        v: 'ทำ',
-        vExp: 'แสดงอาการปรุงอาหาร คือ "ทำ"',
-        o: 'อาหาร',
-        oExp: 'สิ่งที่ถูกทำ (กรรม) คือ "อาหาร"',
-        m: 'รสอร่อย',
-        mExp: 'ขยาย "อาหาร" เพื่อบอกลักษณะรสชาติให้ชัดเจนขึ้น',
-      },
-      {
-        id: 'garden',
-        tab: '3. สวนหลังบ้าน',
-        title: 'สถานการณ์ที่ 3: ปลูกต้นไม้ในสวน',
-        img: '/games/thai/sentence-composition-p4-media/scene-garden.png',
-        alt: 'เด็กชายกำลังปลูกต้นกล้ามะม่วงต้นเล็กในสวนหลังบ้านที่มีแสงแดดอบอุ่น',
-        s: 'พี่ชาย',
-        sExp: 'ผู้กระทำกริยา คือ "พี่ชาย"',
-        v: 'ปลูก',
-        vExp: 'แสดงอาการนำต้นไม้ลงดิน คือ "ปลูก"',
-        o: 'ต้นมะม่วง',
-        oExp: 'สิ่งที่ถูกปลูก (กรรม) คือ "ต้นมะม่วง"',
-        m: 'ต้นเล็ก',
-        mExp: 'ขยาย "ต้นมะม่วง" เพื่อบอกขนาดของต้นไม้',
-      },
-      {
-        id: 'field',
-        tab: '4. สนามหญ้า',
-        title: 'สถานการณ์ที่ 4: เล่นกีฬาที่สนาม',
-        img: '/games/thai/sentence-composition-p4-media/scene-field.png',
-        alt: 'เด็กหญิงในชุดพละกำลังเตะลูกบอลสีแดงบนสนามหญ้าสีเขียว',
-        s: 'น้องสาว',
-        sExp: 'ผู้กระทำกริยา คือ "น้องสาว"',
-        v: 'เตะ',
-        vExp: 'แสดงอาการใช้เท้าส่งลูกบอล คือ "เตะ"',
-        o: 'ลูกบอล',
-        oExp: 'สิ่งที่ถูกเตะ (กรรม) คือ "ลูกบอล"',
-        m: 'สีแดง',
-        mExp: 'ขยาย "ลูกบอล" เพื่อบอกสีของลูกบอลให้เห็นภาพชัด',
-      },
-      {
-        id: 'farm',
-        tab: '5. ทุ่งนา',
-        title: 'สถานการณ์ที่ 5: เกี่ยวข้าวในทุ่งนา',
-        img: '/games/thai/sentence-composition-p4-media/scene-farm.png',
-        alt: 'ชาวนาสวมหมวกสานกำลังเกี่ยวรวงข้าวสีทองในทุ่งนายามเช้า',
-        s: 'ชาวนา',
-        sExp: 'ผู้กระทำกริยา คือ "ชาวนา"',
-        v: 'เกี่ยว',
-        vExp: 'แสดงอาการเก็บเกี่ยว คือ "เกี่ยว"',
-        o: 'ข้าว',
-        oExp: 'สิ่งที่ถูกเกี่ยว (กรรม) คือ "ข้าว"',
-        m: 'สีทอง',
-        mExp: 'ขยาย "ข้าว" เพื่อบอกลักษณะสีของรวงข้าวสุก',
-      },
-    ];
-
-    const CLASSIFY_ITEMS = [
-      { sceneIdx: 0, target: 'm', reason: '"นิทานแสนสนุก" มาวางหลังคำว่า "หนังสือ" เพื่อขยายกรรมให้ชัดเจนขึ้น' },
-      { sceneIdx: 1, target: 's', reason: '"คุณแม่" เป็นผู้ลงมือทำอาหาร จึงทำหน้าที่เป็น ประธาน ของประโยค' },
-      { sceneIdx: 2, target: 'o', reason: '"ต้นมะม่วง" เป็นสิ่งที่ถูกพี่ชายปลูก จึงทำหน้าที่เป็น กรรม ของประโยค' },
-      { sceneIdx: 3, target: 'v', reason: '"เตะ" แสดงอาการกระทำของน้องสาว จึงทำหน้าที่เป็น กริยา ของประโยค' },
-      { sceneIdx: 4, target: 'm', reason: '"สีทอง" ขยายคำว่า "ข้าว" ที่เป็นกรรม เพื่อให้รู้ลักษณะของข้าวสุก' },
-    ];
+    const DATA = window.SENTENCE_P4_DATA || { DIMENSIONS: [], ITEMS: [] };
+    const ROLE_META = {
+      s: { label: 'ประธาน', icon: '🟦', color: '#1e40af' },
+      v: { label: 'กริยา', icon: '🟩', color: '#166534' },
+      o: { label: 'กรรม', icon: '🟪', color: '#6b21a8' },
+      m: { label: 'ขยายกรรม', icon: '🟧', color: '#9a3412' },
+    };
 
     const state = {
       mode: 'learn',
+      dimensionFilter: 'all',
       sceneIndex: 0,
       revealStep: 0, // 0..5
+      showCallouts: true,
       practiceSub: 'classify',
       classifyIdx: 0,
       classifyAnswered: false,
       buildIdx: 0,
       buildSlots: [null, null, null, null],
       buildChecked: false,
+      modifierIdx: 0,
+      modifierAnswered: false,
     };
+
+    function getFilteredItems() {
+      if (state.dimensionFilter === 'all') return DATA.ITEMS;
+      return DATA.ITEMS.filter((item) => item.dimension === state.dimensionFilter);
+    }
+
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
     function showSpeechStatus(msg) {
       const el = document.getElementById('speechStatus');
@@ -930,26 +1024,95 @@
       imgEl.alt = alt;
     }
 
-    function renderSceneTabs() {
-      const container = document.getElementById('sceneTabs');
-      container.innerHTML = SCENES.map((sc, idx) => `
-        <button type="button" class="scene-tab${idx === state.sceneIndex ? ' is-active' : ''}" data-scene-idx="${idx}">
-          ${sc.tab}
+    function renderCallouts(svgEl, layerEl, item, rolesToShow, focusRole) {
+      if (!svgEl || !layerEl) return;
+      if (!rolesToShow || rolesToShow.length === 0 || !item || !item.pointers) {
+        svgEl.innerHTML = '';
+        layerEl.innerHTML = '';
+        return;
+      }
+
+      const svgParts = [];
+      const htmlParts = [];
+
+      rolesToShow.forEach((role) => {
+        const pt = item.pointers[role];
+        const meta = ROLE_META[role];
+        if (!pt || !meta) return;
+        const isFocus = focusRole === role;
+        const opacity = focusRole && !isFocus ? 0.72 : 1;
+        const wordText = item[role] || '';
+
+        const x1 = (pt.lx * 1.6).toFixed(2);
+        const y1 = (pt.ly * 0.9).toFixed(2);
+        const x2 = (pt.tx * 1.6).toFixed(2);
+        const y2 = (pt.ty * 0.9).toFixed(2);
+
+        // White outer stroke + colored inner pointer line + perfectly round target dot
+        svgParts.push(`
+          <g opacity="${opacity}">
+            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" />
+            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${meta.color}" stroke-width="1.15" stroke-linecap="round" />
+            ${isFocus ? `<circle class="callout-ring-focus" cx="${x2}" cy="${y2}" r="4.0" fill="none" stroke="#facc15" stroke-width="1.2" />` : ''}
+            <circle cx="${x2}" cy="${y2}" r="2.6" fill="${meta.color}" stroke="#ffffff" stroke-width="0.9" />
+          </g>
+        `);
+
+        const cls = isFocus ? 'is-focus' : (focusRole ? 'is-past' : '');
+        htmlParts.push(`
+          <div class="callout-pill ${cls}" data-role="${role}" style="left:${pt.lx}%; top:${pt.ly}%;">
+            ${meta.icon} ${meta.label}: ${escapeHtml(wordText)}
+          </div>
+        `);
+      });
+
+      svgEl.innerHTML = svgParts.join('');
+      layerEl.innerHTML = htmlParts.join('');
+    }
+
+    function renderDimensionBar() {
+      const bar = document.getElementById('dimensionBar');
+      bar.innerHTML = '<span class="filter-label">เลือกมิติประโยค:</span>' + DATA.DIMENSIONS.map((d) => `
+        <button type="button" class="filter-pill${d.id === state.dimensionFilter ? ' is-active' : ''}" data-dim="${d.id}">
+          ${d.label}
         </button>
       `).join('');
-      container.querySelectorAll('.scene-tab').forEach((btn) => {
+
+      bar.querySelectorAll('.filter-pill').forEach((btn) => {
         btn.onclick = () => {
           cancelSpeech();
-          state.sceneIndex = Number(btn.dataset.sceneIdx);
+          state.dimensionFilter = btn.dataset.dim;
+          state.sceneIndex = 0;
           state.revealStep = 0;
-          renderLearn();
+          state.classifyIdx = 0;
+          state.classifyAnswered = false;
+          state.buildIdx = 0;
+          state.buildSlots = [null, null, null, null];
+          state.buildChecked = false;
+          state.modifierIdx = 0;
+          state.modifierAnswered = false;
+          renderDimensionBar();
+          if (state.mode === 'learn') renderLearn();
+          else switchPracticeSub(state.practiceSub);
         };
       });
     }
 
     function renderLearn() {
-      renderSceneTabs();
-      const sc = SCENES[state.sceneIndex];
+      const list = getFilteredItems();
+      if (!list.length) return;
+      if (state.sceneIndex >= list.length) state.sceneIndex = 0;
+      const sc = list[state.sceneIndex];
+
+      const sel = document.getElementById('selLearnItem');
+      sel.innerHTML = list.map((item, idx) => `
+        <option value="${idx}" ${idx === state.sceneIndex ? 'selected' : ''}>
+          ${idx + 1}/${list.length} · [${item.lengthLabel}] ${item.s} ${item.v} ${item.o} ${item.m}
+        </option>
+      `).join('');
+
+      document.getElementById('learnLengthChip').textContent = `ความยาว: ${sc.lengthLabel} · ข้อ ${state.sceneIndex + 1}/${list.length}`;
+
       bindImageWithFallback(
         document.getElementById('learnImg'),
         document.getElementById('learnImgWrap'),
@@ -959,13 +1122,39 @@
       );
       document.getElementById('sceneTitle').textContent = sc.title;
 
+      // Update visual pointer callouts synced to revealStep
+      const calloutBtn = document.getElementById('btnToggleCallouts');
+      calloutBtn.textContent = state.showCallouts ? '📍 ป้ายชี้บนภาพ: เปิด' : '📍 ป้ายชี้บนภาพ: ปิด';
+      calloutBtn.classList.toggle('btn-toggle-on', state.showCallouts);
+
+      const orderedRoles = ['s', 'v', 'o', 'm'];
+      if (state.showCallouts && state.revealStep >= 1) {
+        const visibleRoles = orderedRoles.slice(0, Math.min(state.revealStep, 4));
+        const focusRole = state.revealStep <= 4 ? orderedRoles[state.revealStep - 1] : null;
+        renderCallouts(
+          document.getElementById('learnCalloutSvg'),
+          document.getElementById('learnCalloutLayer'),
+          sc,
+          visibleRoles,
+          focusRole
+        );
+      } else {
+        renderCallouts(
+          document.getElementById('learnCalloutSvg'),
+          document.getElementById('learnCalloutLayer'),
+          sc,
+          [],
+          null
+        );
+      }
+
       const stepLabels = [
         'ขั้นที่ 0/5 · พร้อมถามนำนักเรียน',
-        'ขั้นที่ 1/5 · เปิดประธาน',
-        'ขั้นที่ 2/5 · เปิดกริยา',
-        'ขั้นที่ 3/5 · เปิดกรรม',
-        'ขั้นที่ 4/5 · เปิดขยายกรรม',
-        'ขั้นที่ 5/5 · ประโยคสมบูรณ์',
+        'ขั้นที่ 1/5 · เปิดประธาน (ดูลูกศรชี้ผู้กระทำ)',
+        'ขั้นที่ 2/5 · เปิดกริยา (ดูลูกศรชี้การกระทำ)',
+        'ขั้นที่ 3/5 · เปิดกรรม (ดูลูกศรชี้สิ่งที่ถูกกระทำ)',
+        'ขั้นที่ 4/5 · เปิดขยายกรรม (ดูรายละเอียดบนภาพ)',
+        'ขั้นที่ 5/5 · ประโยคสมบูรณ์ครบ 4 ส่วน',
       ];
       document.getElementById('stepBadge').textContent = stepLabels[state.revealStep] || stepLabels[0];
 
@@ -1002,37 +1191,10 @@
       const fullBanner = document.getElementById('fullBanner');
       fullBanner.classList.toggle('panel-hidden', state.revealStep < 5);
       document.getElementById('fullSentenceHtml').innerHTML =
-        `<span class="tok-s">${sc.s}</span> <span class="tok-v">${sc.v}</span> <span class="tok-o">${sc.o}</span> <span class="tok-m">${sc.m}</span>`;
+        `<span class="tok-s">${escapeHtml(sc.s)}</span> <span class="tok-v">${escapeHtml(sc.v)}</span> <span class="tok-o">${escapeHtml(sc.o)}</span> <span class="tok-m">${escapeHtml(sc.m)}</span>`;
 
       document.getElementById('btnStepPrev').disabled = state.revealStep <= 0;
       document.getElementById('btnStepNext').disabled = state.revealStep >= 5;
-    }
-
-    function renderClassify() {
-      const item = CLASSIFY_ITEMS[state.classifyIdx];
-      const sc = SCENES[item.sceneIdx];
-      document.getElementById('practiceCounter').textContent = `ข้อที่ ${state.classifyIdx + 1} / ${CLASSIFY_ITEMS.length}`;
-      bindImageWithFallback(
-        document.getElementById('pracImg'),
-        document.getElementById('pracImgWrap'),
-        document.getElementById('pracImgFallback'),
-        sc.img,
-        sc.alt
-      );
-      document.getElementById('pracSceneTitle').textContent = sc.title;
-
-      const wrap = (role, txt) => item.target === role ? `<span class="hl-target">${txt}</span>` : txt;
-      document.getElementById('classifySentence').innerHTML =
-        `${wrap('s', sc.s)} ${wrap('v', sc.v)} ${wrap('o', sc.o)} ${wrap('m', sc.m)}`;
-
-      const fb = document.getElementById('classifyFeedback');
-      fb.classList.remove('show', 'is-good', 'is-try');
-      fb.textContent = '';
-      document.querySelectorAll('#classifyChoices .choice-btn').forEach((btn) => {
-        btn.classList.remove('is-correct', 'is-wrong');
-        btn.disabled = false;
-      });
-      state.classifyAnswered = false;
     }
 
     function shuffleBySeed(arr, seed) {
@@ -1048,9 +1210,52 @@
       return copy;
     }
 
+    function renderClassify() {
+      const list = getFilteredItems();
+      if (!list.length) return;
+      if (state.classifyIdx >= list.length) state.classifyIdx = 0;
+      const sc = list[state.classifyIdx];
+
+      document.getElementById('practiceCounter').textContent = `แยกหน้าที่คำ · ข้อที่ ${state.classifyIdx + 1} / ${list.length} (${sc.lengthLabel})`;
+      bindImageWithFallback(
+        document.getElementById('pracImg'),
+        document.getElementById('pracImgWrap'),
+        document.getElementById('pracImgFallback'),
+        sc.img,
+        sc.alt
+      );
+      document.getElementById('pracSceneTitle').textContent = sc.title;
+
+      // Clear callout until answered correctly
+      renderCallouts(
+        document.getElementById('pracCalloutSvg'),
+        document.getElementById('pracCalloutLayer'),
+        sc,
+        [],
+        null
+      );
+
+      const wrap = (role, txt) => sc.classifyTarget === role ? `<span class="hl-target">${escapeHtml(txt)}</span>` : escapeHtml(txt);
+      document.getElementById('classifySentence').innerHTML =
+        `${wrap('s', sc.s)} ${wrap('v', sc.v)} ${wrap('o', sc.o)} ${wrap('m', sc.m)}`;
+
+      const fb = document.getElementById('classifyFeedback');
+      fb.classList.remove('show', 'is-good', 'is-try');
+      fb.textContent = '';
+      document.querySelectorAll('#classifyChoices .choice-btn').forEach((btn) => {
+        btn.classList.remove('is-correct', 'is-wrong');
+        btn.disabled = false;
+      });
+      state.classifyAnswered = false;
+    }
+
     function renderBuild() {
-      const sc = SCENES[state.buildIdx];
-      document.getElementById('practiceCounter').textContent = `ข้อที่ ${state.buildIdx + 1} / ${SCENES.length}`;
+      const list = getFilteredItems();
+      if (!list.length) return;
+      if (state.buildIdx >= list.length) state.buildIdx = 0;
+      const sc = list[state.buildIdx];
+
+      document.getElementById('practiceCounter').textContent = `ต่อบล็อก 4 ส่วน · ข้อที่ ${state.buildIdx + 1} / ${list.length} (${sc.lengthLabel})`;
       bindImageWithFallback(
         document.getElementById('buildImg'),
         document.getElementById('buildImgWrap'),
@@ -1060,6 +1265,17 @@
       );
       document.getElementById('buildSceneTitle').textContent = sc.title;
 
+      // Show callout only after build succeeds
+      if (!state.buildChecked) {
+        renderCallouts(
+          document.getElementById('buildCalloutSvg'),
+          document.getElementById('buildCalloutLayer'),
+          sc,
+          [],
+          null
+        );
+      }
+
       const slotEls = document.querySelectorAll('#buildSlots .slot-card');
       slotEls.forEach((el, idx) => {
         const val = state.buildSlots[idx];
@@ -1067,11 +1283,11 @@
         el.querySelector('.slot-val').textContent = val || '...';
       });
 
-      const tokens = shuffleBySeed([sc.s, sc.v, sc.o, sc.m], state.buildIdx + 7);
+      const tokens = shuffleBySeed([sc.s, sc.v, sc.o, sc.m], state.buildIdx + 11);
       const pool = document.getElementById('wordPool');
       pool.innerHTML = tokens.map((tok) => {
         const used = state.buildSlots.includes(tok);
-        return `<button type="button" class="word-chip" data-tok="${tok}" ${used ? 'disabled' : ''}>${tok}</button>`;
+        return `<button type="button" class="word-chip" data-tok="${escapeHtml(tok)}" ${used ? 'disabled' : ''}>${escapeHtml(tok)}</button>`;
       }).join('');
 
       pool.querySelectorAll('.word-chip').forEach((btn) => {
@@ -1099,6 +1315,75 @@
       });
     }
 
+    function renderModifier() {
+      const list = getFilteredItems();
+      if (!list.length) return;
+      if (state.modifierIdx >= list.length) state.modifierIdx = 0;
+      const sc = list[state.modifierIdx];
+
+      document.getElementById('practiceCounter').textContent = `เลือกขยายกรรมตรงภาพ · ข้อที่ ${state.modifierIdx + 1} / ${list.length} (${sc.lengthLabel})`;
+      bindImageWithFallback(
+        document.getElementById('modImg'),
+        document.getElementById('modImgWrap'),
+        document.getElementById('modImgFallback'),
+        sc.img,
+        sc.alt
+      );
+      document.getElementById('modSceneTitle').textContent = sc.title;
+
+      renderCallouts(
+        document.getElementById('modCalloutSvg'),
+        document.getElementById('modCalloutLayer'),
+        sc,
+        [],
+        null
+      );
+
+      document.getElementById('modSentence').innerHTML =
+        `<span class="tok-s">${escapeHtml(sc.s)}</span> <span class="tok-v">${escapeHtml(sc.v)}</span> <span class="tok-o">${escapeHtml(sc.o)}</span> <span class="blank-target" id="modBlankSlot">?</span>`;
+
+      const choices = shuffleBySeed(sc.modifierChoices || [], state.modifierIdx + 19);
+      const container = document.getElementById('modChoices');
+      container.innerHTML = choices.map((ch, idx) => `
+        <button type="button" class="choice-btn" data-mod-idx="${idx}" data-correct="${ch.correct ? '1' : '0'}">
+          🟧 ${escapeHtml(ch.text)}
+        </button>
+      `).join('');
+
+      const fb = document.getElementById('modFeedback');
+      fb.classList.remove('show', 'is-good', 'is-try');
+      fb.textContent = '';
+      state.modifierAnswered = false;
+
+      container.querySelectorAll('.choice-btn').forEach((btn, idx) => {
+        btn.onclick = () => {
+          const picked = choices[idx];
+          fb.classList.add('show');
+          if (picked.correct) {
+            state.modifierAnswered = true;
+            btn.classList.add('is-correct');
+            fb.classList.remove('is-try');
+            fb.classList.add('is-good');
+            fb.textContent = `✓ ถูกต้อง! ${picked.reason}`;
+            const blank = document.getElementById('modBlankSlot');
+            if (blank) blank.textContent = picked.text;
+            renderCallouts(
+              document.getElementById('modCalloutSvg'),
+              document.getElementById('modCalloutLayer'),
+              sc,
+              ['o', 'm'],
+              'm'
+            );
+          } else {
+            btn.classList.add('is-wrong');
+            fb.classList.remove('is-good');
+            fb.classList.add('is-try');
+            fb.textContent = `ยังไม่ตรงภาพครับ: ${picked.reason}`;
+          }
+        };
+      });
+    }
+
     function switchMode(mode) {
       cancelSpeech();
       state.mode = mode;
@@ -1118,10 +1403,13 @@
       state.practiceSub = sub;
       document.getElementById('subClassifyBtn').classList.toggle('is-active', sub === 'classify');
       document.getElementById('subBuildBtn').classList.toggle('is-active', sub === 'build');
+      document.getElementById('subModifierBtn').classList.toggle('is-active', sub === 'modifier');
       document.getElementById('classifyPanel').classList.toggle('panel-hidden', sub !== 'classify');
       document.getElementById('buildPanel').classList.toggle('panel-hidden', sub !== 'build');
+      document.getElementById('modifierPanel').classList.toggle('panel-hidden', sub !== 'modifier');
       if (sub === 'classify') renderClassify();
-      else renderBuild();
+      else if (sub === 'build') renderBuild();
+      else renderModifier();
     }
 
     // Event bindings
@@ -1142,16 +1430,53 @@
     document.getElementById('tabPractice').onclick = () => switchMode('practice');
     document.getElementById('subClassifyBtn').onclick = () => switchPracticeSub('classify');
     document.getElementById('subBuildBtn').onclick = () => switchPracticeSub('build');
+    document.getElementById('subModifierBtn').onclick = () => switchPracticeSub('modifier');
+
+    document.getElementById('selLearnItem').onchange = (e) => {
+      cancelSpeech();
+      state.sceneIndex = Number(e.target.value) || 0;
+      state.revealStep = 0;
+      renderLearn();
+    };
+    document.getElementById('btnLearnPrev').onclick = () => {
+      cancelSpeech();
+      const len = getFilteredItems().length;
+      state.sceneIndex = (state.sceneIndex - 1 + len) % len;
+      state.revealStep = 0;
+      renderLearn();
+    };
+    document.getElementById('btnLearnNext').onclick = () => {
+      cancelSpeech();
+      const len = getFilteredItems().length;
+      state.sceneIndex = (state.sceneIndex + 1) % len;
+      state.revealStep = 0;
+      renderLearn();
+    };
+    document.getElementById('btnLearnRandom').onclick = () => {
+      cancelSpeech();
+      const len = getFilteredItems().length;
+      if (len > 1) {
+        let next = state.sceneIndex;
+        while (next === state.sceneIndex) next = Math.floor(Math.random() * len);
+        state.sceneIndex = next;
+      }
+      state.revealStep = 0;
+      renderLearn();
+    };
+    document.getElementById('btnToggleCallouts').onclick = () => {
+      state.showCallouts = !state.showCallouts;
+      renderLearn();
+    };
 
     document.querySelectorAll('.part-box').forEach((box) => {
       box.onclick = () => {
         const step = Number(box.dataset.step);
         state.revealStep = Math.max(state.revealStep, step);
         renderLearn();
-        const sc = SCENES[state.sceneIndex];
+        const sc = getFilteredItems()[state.sceneIndex];
         const role = box.dataset.role;
-        const label = role === 's' ? `ประธาน ${sc.s}` : role === 'v' ? `กริยา ${sc.v}` : role === 'o' ? `กรรม ${sc.o}` : `ขยายกรรม ${sc.m}`;
-        speakText(label);
+        const meta = ROLE_META[role];
+        if (sc && meta) speakText(`${meta.label} ${sc[role]}`);
       };
     });
 
@@ -1178,30 +1503,42 @@
     };
     document.getElementById('btnStopAudio').onclick = cancelSpeech;
 
-    const speakCurrentFull = () => {
-      const sc = SCENES[state.sceneIndex];
-      speakText(`${sc.s} ${sc.v} ${sc.o} ${sc.m}`);
+    const speakCurrentLearn = () => {
+      const sc = getFilteredItems()[state.sceneIndex];
+      if (sc) speakText(`${sc.s} ${sc.v} ${sc.o} ${sc.m}`);
     };
-    document.getElementById('btnSpeakScene').onclick = speakCurrentFull;
-    document.getElementById('btnSpeakFull').onclick = speakCurrentFull;
+    document.getElementById('btnSpeakScene').onclick = speakCurrentLearn;
+    document.getElementById('btnSpeakFull').onclick = speakCurrentLearn;
 
     document.getElementById('btnSpeakPrac').onclick = () => {
-      const sc = SCENES[CLASSIFY_ITEMS[state.classifyIdx].sceneIdx];
-      speakText(`${sc.s} ${sc.v} ${sc.o} ${sc.m}`);
+      const sc = getFilteredItems()[state.classifyIdx];
+      if (sc) speakText(`${sc.s} ${sc.v} ${sc.o} ${sc.m}`);
+    };
+    document.getElementById('btnSpeakMod').onclick = () => {
+      const sc = getFilteredItems()[state.modifierIdx];
+      if (sc) speakText(`${sc.s} ${sc.v} ${sc.o} ${sc.m}`);
     };
 
     document.querySelectorAll('#classifyChoices .choice-btn').forEach((btn) => {
       btn.onclick = () => {
-        const item = CLASSIFY_ITEMS[state.classifyIdx];
+        const sc = getFilteredItems()[state.classifyIdx];
+        if (!sc) return;
         const ans = btn.dataset.ans;
         const fb = document.getElementById('classifyFeedback');
         fb.classList.add('show');
-        if (ans === item.target) {
+        if (ans === sc.classifyTarget) {
           state.classifyAnswered = true;
           btn.classList.add('is-correct');
           fb.classList.remove('is-try');
           fb.classList.add('is-good');
-          fb.textContent = `✓ ถูกต้อง! ${item.reason}`;
+          fb.textContent = `✓ ถูกต้อง! ${sc.classifyReason}`;
+          renderCallouts(
+            document.getElementById('pracCalloutSvg'),
+            document.getElementById('pracCalloutLayer'),
+            sc,
+            [sc.classifyTarget],
+            sc.classifyTarget
+          );
         } else {
           btn.classList.add('is-wrong');
           fb.classList.remove('is-good');
@@ -1213,17 +1550,30 @@
 
     document.getElementById('btnClassifyPrev').onclick = () => {
       cancelSpeech();
-      state.classifyIdx = (state.classifyIdx - 1 + CLASSIFY_ITEMS.length) % CLASSIFY_ITEMS.length;
+      const len = getFilteredItems().length;
+      state.classifyIdx = (state.classifyIdx - 1 + len) % len;
       renderClassify();
     };
     document.getElementById('btnClassifyNext').onclick = () => {
       cancelSpeech();
-      state.classifyIdx = (state.classifyIdx + 1) % CLASSIFY_ITEMS.length;
+      const len = getFilteredItems().length;
+      state.classifyIdx = (state.classifyIdx + 1) % len;
+      renderClassify();
+    };
+    document.getElementById('btnClassifyRandom').onclick = () => {
+      cancelSpeech();
+      const len = getFilteredItems().length;
+      if (len > 1) {
+        let next = state.classifyIdx;
+        while (next === state.classifyIdx) next = Math.floor(Math.random() * len);
+        state.classifyIdx = next;
+      }
       renderClassify();
     };
 
     document.getElementById('btnCheckBuild').onclick = () => {
-      const sc = SCENES[state.buildIdx];
+      const sc = getFilteredItems()[state.buildIdx];
+      if (!sc) return;
       const fb = document.getElementById('buildFeedback');
       fb.classList.add('show');
       if (state.buildSlots.some((v) => v === null)) {
@@ -1242,6 +1592,13 @@
         fb.classList.remove('is-try');
         fb.classList.add('is-good');
         fb.textContent = `✓ เยี่ยมมาก! "${sc.s} ${sc.v} ${sc.o} ${sc.m}" เรียงครบ ประธาน + กริยา + กรรม + ขยายกรรม`;
+        renderCallouts(
+          document.getElementById('buildCalloutSvg'),
+          document.getElementById('buildCalloutLayer'),
+          sc,
+          ['s', 'v', 'o', 'm'],
+          null
+        );
       } else {
         fb.classList.remove('is-good');
         fb.classList.add('is-try');
@@ -1255,23 +1612,55 @@
       document.getElementById('buildFeedback').classList.remove('show', 'is-good', 'is-try');
       renderBuild();
     };
-
-    document.getElementById('btnBuildNext').onclick = () => {
+    document.getElementById('btnBuildPrev').onclick = () => {
       cancelSpeech();
-      state.buildIdx = (state.buildIdx + 1) % SCENES.length;
+      const len = getFilteredItems().length;
+      state.buildIdx = (state.buildIdx - 1 + len) % len;
       state.buildSlots = [null, null, null, null];
       state.buildChecked = false;
       document.getElementById('buildFeedback').classList.remove('show', 'is-good', 'is-try');
       renderBuild();
     };
-
+    document.getElementById('btnBuildNext').onclick = () => {
+      cancelSpeech();
+      const len = getFilteredItems().length;
+      state.buildIdx = (state.buildIdx + 1) % len;
+      state.buildSlots = [null, null, null, null];
+      state.buildChecked = false;
+      document.getElementById('buildFeedback').classList.remove('show', 'is-good', 'is-try');
+      renderBuild();
+    };
     document.getElementById('btnSpeakBuilt').onclick = () => {
       const txt = state.buildSlots.filter(Boolean).join(' ');
       if (txt) speakText(txt);
     };
 
+    document.getElementById('btnModPrev').onclick = () => {
+      cancelSpeech();
+      const len = getFilteredItems().length;
+      state.modifierIdx = (state.modifierIdx - 1 + len) % len;
+      renderModifier();
+    };
+    document.getElementById('btnModNext').onclick = () => {
+      cancelSpeech();
+      const len = getFilteredItems().length;
+      state.modifierIdx = (state.modifierIdx + 1) % len;
+      renderModifier();
+    };
+    document.getElementById('btnModRandom').onclick = () => {
+      cancelSpeech();
+      const len = getFilteredItems().length;
+      if (len > 1) {
+        let next = state.modifierIdx;
+        while (next === state.modifierIdx) next = Math.floor(Math.random() * len);
+        state.modifierIdx = next;
+      }
+      renderModifier();
+    };
+
     document.addEventListener('keydown', (e) => {
       if (state.mode !== 'learn') return;
+      if (document.activeElement && ['SELECT', 'INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
       if (e.key === 'ArrowRight' || e.key === ' ') {
         if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
         e.preventDefault();
@@ -1298,16 +1687,23 @@
     window.getState = () => ({
       slug: MEDIA_SLUG,
       mode: state.mode,
+      dimensionFilter: state.dimensionFilter,
+      totalFiltered: getFilteredItems().length,
+      totalItems: DATA.ITEMS.length,
       sceneIndex: state.sceneIndex,
       revealStep: state.revealStep,
+      showCallouts: state.showCallouts,
       practiceSub: state.practiceSub,
       classifyIdx: state.classifyIdx,
       classifyAnswered: state.classifyAnswered,
       buildIdx: state.buildIdx,
       buildSlots: state.buildSlots.slice(),
       buildChecked: state.buildChecked,
+      modifierIdx: state.modifierIdx,
+      modifierAnswered: state.modifierAnswered,
     });
 
+    renderDimensionBar();
     renderLearn();
   </script>
 </body>
