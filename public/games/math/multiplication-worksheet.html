@@ -7,435 +7,1780 @@
   <meta name="curriculum-indicators" content="ค 1.1 ป.4/9,ค 1.1 ป.5/6" />
   <title>ระบบใบงานการคูณอัจฉริยะ ป.4–ป.6 — โรงเรียนบ้านคำไผ่</title>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
-<link href="/games/worksheet-modes.css?v=1.199.3" rel="stylesheet" />
+  <link href="/games/worksheet-modes.css?v=2.0.0" rel="stylesheet" />
   <style>
-    *{box-sizing:border-box} body{margin:0;background:#ecfdf5;color:#0f172a;font-family:Sarabun,sans-serif}
-    :root{--sw:22px;--cw:33px;--ch:31px;--rh:17.5px}
-    .toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#065f46;color:#fff;box-shadow:0 3px 12px rgba(6,95,70,.35)}
+    :root{
+      --mw-bg:#ecfdf5;
+      --mw-paper:#ffffff;
+      --mw-ink:#0f172a;
+      --mw-navy:#17345f;
+      --mw-green:#065f46;
+      --mw-accent:#047857;
+      --mw-soft:#ecfdf5;
+      --mw-soft-cell:#f0fdf4;
+      --mw-mint:#a7f3d0;
+      --mw-mint-line:#86efac;
+      --mw-mint-strong:#6ee7b7;
+      --mw-gold:#fbbf24;
+      --mw-gold-ink:#78350f;
+      --mw-emerald:#10b981;
+      --mw-blue:#0284c7;
+      --mw-blue-soft:#e0f2fe;
+      --mw-red:#b91c1c;
+      --mw-red-bright:#dc2626;
+      --mw-red-bg:#fef2f2;
+      --mw-red-border:#f87171;
+      --mw-muted:#64748b;
+      --mw-line:#334155;
+      --mw-line-soft:#e2e8f0;
+      --mw-grid-blank:#fafaf9;
+      --mw-gz-bg:#f8fafc;
+      --mw-gz-ink:#94a3b8;
+      --mw-panel-bg:#f8fafc;
+      --mw-panel-border:#cbd5e1;
+      --mw-chip-red:#ef4444;
+      --mw-chip-blue:#3b82f6;
+      --mw-chip-green:#10b981;
+      --mw-chip-yellow:#eab308;
+      --mw-chip-purple:#8b5cf6;
+      --mw-shadow:rgba(6,95,70,.16);
+      --mw-shadow-bar:rgba(6,95,70,.35);
+      --sw:20px;--cw:30px;--ch:28px;--rh:16px;--lh:14px;--gd-fs:15pt;--gs-fs:13pt
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--mw-bg);color:var(--mw-ink);font-family:Sarabun,sans-serif}
+
+    /* ── Sticky Toolbar ── */
+    .toolbar{position:sticky;top:0;z-index:10;background:var(--mw-green);color:var(--mw-paper);box-shadow:0 3px 12px var(--mw-shadow-bar);max-width:100%}
+    .toolbar-main{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;max-width:100%}
     .toolbar h1{font-size:1rem;flex:1;margin:0;min-width:170px}
-    .toolbar-ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-    .t-select,.t-input{font:700 .85rem Sarabun;padding:6px 10px;border-radius:8px;border:1px solid #6ee7b7;background:#fff;color:#065f46}
+    .toolbar-ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:100%;min-width:0}
+    .toolbar-ctrls > *,.toolbar-ctrls select,.toolbar-ctrls input,.toolbar-ctrls button{max-width:100%;min-width:0}
+    .t-select,.t-input{font:700 .84rem Sarabun,sans-serif;padding:6px 9px;border-radius:8px;border:1px solid var(--mw-mint-strong);background:var(--mw-paper);color:var(--mw-green);max-width:100%}
     .t-input{width:130px}
-    .btn{border:0;border-radius:8px;padding:7px 11px;font:700 .88rem Sarabun;cursor:pointer;background:#fff;color:#065f46;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-    .btn.primary{background:#fbbf24;color:#78350f}.btn.green{background:#10b981;color:#fff}.btn.accent{background:#0284c7;color:#fff}
-    
-    /* ── Maximize Page Area: Reduced sheet padding for edge-to-edge content ── */
-    .pages{padding:14px}.sheet{width:210mm;height:297mm;min-height:297mm;max-height:297mm;margin:0 auto 16px;background:#fff;padding:5mm 6mm;box-shadow:0 5px 24px rgba(6,95,70,.15);page-break-after:always;break-after:page;display:flex;flex-direction:column;gap:2mm;position:relative;overflow:hidden}
+    .btn{border:0;border-radius:8px;padding:7px 11px;font:700 .86rem Sarabun,sans-serif;cursor:pointer;background:var(--mw-paper);color:var(--mw-green);display:inline-flex;align-items:center;gap:4px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+    .btn:focus-visible,.t-select:focus-visible,.t-input:focus-visible{outline:3px solid var(--mw-gold);outline-offset:2px}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+    .btn.primary{background:var(--mw-gold);color:var(--mw-gold-ink)}
+    .btn.green{background:var(--mw-emerald);color:var(--mw-paper)}
+    .btn.accent{background:var(--mw-blue);color:var(--mw-paper)}
+    .btn.active-toggle{background:var(--mw-blue);color:var(--mw-paper);box-shadow:inset 0 0 0 2px var(--mw-paper)}
+
+    /* ── Collapsible Full-Customize Panel ── */
+    .custom-panel{background:var(--mw-panel-bg);color:var(--mw-ink);border-top:2px solid var(--mw-mint-strong);border-bottom:2px solid var(--mw-accent);padding:12px 14px;max-width:100%;overflow-x:hidden}
+    .custom-panel[hidden]{display:none}
+    .cp-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+    .cp-head-title{font-size:.95rem;font-weight:800;color:var(--mw-green);line-height:1.35}
+    .cp-head-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .cp-btn-sm{border:1px solid var(--mw-accent);border-radius:7px;padding:4px 9px;font:700 .78rem Sarabun,sans-serif;cursor:pointer;background:var(--mw-paper);color:var(--mw-green)}
+    .cp-btn-sm:hover{background:var(--mw-soft)}
+    .cp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+    .cp-card{background:var(--mw-paper);border:1.5px solid var(--mw-panel-border);border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:7px;min-width:0}
+    .cp-card h3{margin:0;font-size:.86rem;font-weight:800;color:var(--mw-green);display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--mw-line-soft);padding-bottom:4px}
+    .cp-chips{display:flex;flex-wrap:wrap;gap:5px}
+    .cp-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border:1.2px solid var(--mw-panel-border);border-radius:7px;font-size:.78rem;font-weight:700;background:var(--mw-panel-bg);cursor:pointer;user-select:none;color:var(--mw-ink)}
+    .cp-chip:has(input:checked){background:var(--mw-soft);border-color:var(--mw-accent);color:var(--mw-green)}
+    .cp-chip input{accent-color:var(--mw-accent);margin:0}
+    .cp-chip.dec-chip:has(input:checked){background:var(--mw-blue-soft);border-color:var(--mw-blue);color:var(--mw-navy)}
+    .cp-chip.dec-chip input{accent-color:var(--mw-blue)}
+    .cp-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.8rem;font-weight:700;color:var(--mw-line)}
+    .cp-row select,.cp-row input[type="number"]{font:700 .79rem Sarabun,sans-serif;padding:4px 7px;border-radius:6px;border:1px solid var(--mw-panel-border);background:var(--mw-paper);color:var(--mw-ink);max-width:100%}
+    .cp-row input[type="number"]{width:58px}
+    .cp-check{display:flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;color:var(--mw-ink);cursor:pointer}
+    .cp-check input{accent-color:var(--mw-accent);width:15px;height:15px;margin:0}
+    .cp-note{font-size:.73rem;color:var(--mw-muted);line-height:1.35}
+    .cp-range-box{border:1px dashed var(--mw-accent);border-radius:8px;padding:6px 8px;background:var(--mw-soft-cell);display:grid;gap:5px}
+    .cp-quick-bar{display:flex;flex-wrap:wrap;gap:4px}
+    .cp-quick-btn{border:1px solid var(--mw-mint-strong);background:var(--mw-soft);color:var(--mw-green);border-radius:6px;padding:2px 7px;font:700 .72rem Sarabun,sans-serif;cursor:pointer}
+    .cp-quick-btn:hover{background:var(--mw-mint)}
+
+    /* ── A4 Sheet ── */
+    .pages{padding:14px;overflow-x:auto}
+    .sheet{width:210mm;height:297mm;min-height:297mm;max-height:297mm;margin:0 auto 16px;background:var(--mw-paper);padding:4.8mm 6mm;box-shadow:0 5px 24px var(--mw-shadow);page-break-after:always;break-after:page;display:flex;flex-direction:column;gap:1.5mm;position:relative;overflow:hidden}
     .sheet:last-child{page-break-after:auto}
-    
-    /* ── Header with 28mm right padding for QR code isolation ── */
-    .sheet-head{border-bottom:2px solid #047857;padding-bottom:2mm;padding-right:28mm;position:relative;min-height:26mm}
-    .sheet-title{display:flex;align-items:center;gap:8px}.sheet-title h2{margin:0;flex:1;color:#065f46;font-size:15pt}.level{border:1.5px solid #6ee7b7;border-radius:999px;padding:2px 9px;font-weight:800;color:#065f46;font-size:8.5pt}
-    .school-name{font-size:9pt;font-weight:700;color:#047857;margin-top:0.5mm;display:flex;align-items:center;gap:6px}
-    .school-logo-mini{width:18px;height:18px;object-fit:contain}
-    
-    /* Student row: shared layout from worksheet-modes.css (.sheet .student) */
-    .student{font-size:10.5pt;color:#1e293b}
-    .blank{border-bottom-color:#334155}
-    
-    .directions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:9pt;font-weight:700;color:#334155;margin-top:2mm}
-    .indicator{color:#047857;font-weight:800;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;padding:1px 7px;white-space:nowrap}
-    
-    /* ── QR Code Box (Isolated top-right) ── */
-    .qr-box{position:absolute;right:0;top:0;display:flex;flex-direction:column;align-items:center;text-align:center;width:25mm}
-    .qr-img{width:22mm;height:22mm;border:1px solid #047857;border-radius:4px;padding:1px;background:#fff}
-    .qr-label{font-size:6.5pt;font-weight:700;color:#047857;margin-top:1px;line-height:1.1}
+
+    /* ── Sheet Header (26mm right padding reserved for offline QR) ── */
+    .sheet-head{border-bottom:2px solid var(--mw-accent);padding-bottom:1.5mm;padding-right:26mm;position:relative;min-height:25mm}
+    .sheet-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .sheet-title h2{margin:0;flex:1;color:var(--mw-green);font-size:13.8pt;line-height:1.15;min-width:0}
+    .level{border:1.5px solid var(--mw-mint-strong);border-radius:999px;padding:1.5px 8px;font-weight:800;color:var(--mw-green);background:var(--mw-soft);font-size:8pt;white-space:nowrap}
+    .school-name{font-size:8.6pt;font-weight:700;color:var(--mw-accent);margin-top:.4mm;display:flex;align-items:center;gap:6px}
+    .school-logo-mini{width:17px;height:17px;object-fit:contain}
+    .student{font-size:10pt;color:var(--mw-ink);margin-top:1.2mm}
+    .blank{border-bottom-color:var(--mw-line)}
+    .directions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:8.3pt;font-weight:700;color:var(--mw-line);margin-top:1mm;line-height:1.25}
+    .indicator{color:var(--mw-accent);font-weight:800;background:var(--mw-soft);border:1px solid var(--mw-mint);border-radius:6px;padding:1px 6px;white-space:nowrap;font-size:7.8pt}
+    .condition-summary{display:block;width:100%;margin-top:.6mm;padding:.6mm 2mm;border:1px solid var(--mw-mint);border-radius:5px;background:var(--mw-soft);color:var(--mw-green);font-size:7.5pt;font-weight:800;line-height:1.25}
+
+    .qr-box{position:absolute;right:0;top:0;display:flex;flex-direction:column;align-items:center;text-align:center;width:24mm}
+    .qr-img{width:20.5mm;height:20.5mm;border:1px solid var(--mw-accent);border-radius:4px;padding:1px;background:var(--mw-paper)}
+    .qr-label{font-size:6.2pt;font-weight:700;color:var(--mw-accent);margin-top:1px;line-height:1.1}
 
     /* ── Question Grid Layouts ── */
-    .questions{display:grid;gap:1.5mm;flex:1}
-    
-    /* ── 8-Question Mode: Extra Large Grid & Fonts, Comfortable Answer Line ── */
-    .questions.count-8{grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:1.5mm 3mm}
-    .questions.count-8 .q{padding:1.5mm 1mm 2mm;min-height:36.5mm}
-    .questions.count-8 .mg{--sw:22px;--cw:33px;--ch:31px;--rh:17.5px}
-    .questions.count-8 .gd{font-size:17.5pt;font-weight:800}
-    .questions.count-8 .gs{font-size:15pt;font-weight:800}
-    .questions.count-8 .gc{font-size:9pt}
-    .questions.count-8 .ans{font-size:10pt;margin-top:3.5mm}
-    .questions.count-8 .q-num{width:6.5mm;height:6.5mm;font-size:9pt;left:1.5mm;top:1mm}
-    
-    /* ── 5-Question Mode: Extra Large ── */
-    .questions.count-5{grid-template-columns:1fr;grid-template-rows:repeat(5,1fr);gap:3mm}
-    .questions.count-5 .q{padding:4mm 3mm;min-height:44mm}
-    .questions.count-5 .q-num{width:8mm;height:8mm;font-size:11pt}
-    .questions.count-5 .q-rating{font-size:8.5pt;top:2mm;right:3mm}
-    .questions.count-5 .mg{--sw:24px;--cw:37px;--ch:37px;--rh:20px}
-    .questions.count-5 .gd{font-size:16.5pt;font-weight:800}
-    .questions.count-5 .gs{font-size:14.5pt;font-weight:800}
-    .questions.count-5 .gc{font-size:9.5pt}
-    .questions.count-5 .ans{font-size:11pt;margin-top:5mm}
-    .questions.count-5 .blank-sm{min-width:26mm;height:5.5mm}
-    .questions.count-5 .ta{font-size:10pt}
-    
-    .q{border:1.4px solid #a7f3d0;border-radius:2.5mm;padding:2.5mm 2mm;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1.5mm;position:relative;break-inside:avoid}
-    .q-board{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
-    .q-num{position:absolute;left:2mm;top:1.5mm;width:6mm;height:6mm;border-radius:50%;display:grid;place-items:center;background:#047857;color:#fff;font-weight:800;font-size:8pt}
-    .q-rating{position:absolute;right:2mm;top:1.5mm;font-size:7pt;color:#64748b;font-weight:700}
-    
-    /* ── Multiplication Grid ── */
-    .mg{display:inline-grid;gap:0}
-    .gs{display:grid;place-items:center;font:800 13pt Sarabun,sans-serif;color:#065f46;height:var(--ch);width:var(--sw)}
-    .gs.cr{height:var(--rh);font-size:8pt;color:#94a3b8}
-    .gd{display:grid;place-items:center;font:800 15pt Sarabun,sans-serif;font-variant-numeric:tabular-nums;width:var(--cw);height:var(--ch);border:1px solid #86efac}
-    .gc{display:grid;place-items:center;font:700 8pt Sarabun,sans-serif;width:var(--cw);height:var(--rh);border:1px dashed #a7f3d0;background:#f0fdf4;color:#94a3b8}
-    .gv{color:#065f46;background:#ecfdf5}
-    .wk{color:transparent;background:#fff}
-    .gz{color:#94a3b8;background:#f8fafc;font-size:10pt}
-    .bl{background:#fafaf9;border-color:#e2e8f0}
-    .gd.bt,.gs.bt{border-bottom:2.5px solid #047857}
-    .show-answers .wk{color:#dc2626;background:#fef2f2}
-    
-    /* ── Answer line ── */
-    .ans{font:700 9pt Sarabun,sans-serif;color:#065f46;margin-top:0;min-height:7mm;display:flex;align-items:flex-end;justify-content:center;flex-shrink:0;width:100%}
-    .blank-sm{display:inline-block;min-width:20mm;min-height:6mm;border-bottom:1px solid #334155;height:6mm}
-    .ta{display:none;color:#b91c1c;font-weight:800;border:1px dashed #f87171;background:#fef2f2;border-radius:4px;padding:0 4px;margin-left:4px;font-size:8.5pt}
-    .show-answers .ta{display:inline}
+    .questions{display:grid;gap:1.5mm;flex:1;min-height:0}
+    .questions.count-8{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:1.4mm 2.8mm}
+    .questions.count-6{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:2mm 3mm}
+    .sheet .questions.count-5,
+    .sheet .questions.worksheet-mode-five{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:1.8mm 3mm}
+    .sheet .questions.count-5 > .q:nth-child(5),
+    .sheet .questions.worksheet-mode-five > .q:nth-child(5){grid-column:1 / -1;width:100%;max-width:116mm;justify-self:center}
 
-    /* ── Parent Slip & Bottom Teacher Info ── */
-    .parent-slip{border-top:2px dashed #047857;margin-top:auto;padding-top:1.5mm;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;font-size:8pt;color:#334155}
-    .parent-slip .cut-label{font-weight:800;color:#047857}
-    .parent-slip .teacher-label{font-weight:700;color:#065f46;background:#ecfdf5;padding:1px 6px;border-radius:4px;border:1px solid #a7f3d0}
+    .q{border:1.4px solid var(--mw-mint);border-radius:2.5mm;padding:1.4mm 1.8mm 1.2mm;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.7mm;position:relative;break-inside:avoid;min-height:0;min-width:0;overflow:hidden;background:var(--mw-paper)}
+    .q-head-row{width:100%;display:flex;align-items:center;justify-content:space-between;padding-left:6.5mm;min-height:4.2mm;gap:4px;flex-shrink:0}
+    .q-tag{font-size:6.8pt;font-weight:800;color:var(--mw-accent);background:var(--mw-soft);border:1px solid var(--mw-mint);border-radius:999px;padding:0 5px;line-height:1.3;white-space:nowrap}
+    .q-board{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
+    .q-num{position:absolute;left:1.6mm;top:1.2mm;width:5.5mm;height:5.5mm;border-radius:50%;display:grid;place-items:center;background:var(--mw-accent);color:var(--mw-paper);font-weight:800;font-size:8pt}
+    .q-rating{font-size:6.5pt;color:var(--mw-muted);font-weight:700;white-space:nowrap;margin-left:auto}
+    .q.reveal-current{outline:2px solid var(--mw-blue);outline-offset:1px}
+
+    /* ── Multiplication Grid Sizes (Screen + Print identical metrics) ── */
+    .questions.count-8 .q[data-mrows="1"]{--sw:5.2mm;--cw:8.2mm;--ch:7.2mm;--rh:4mm;--lh:3.5mm;--gd-fs:15pt;--gs-fs:13pt}
+    .questions.count-8 .q[data-mrows="2"]{--sw:5mm;--cw:7.8mm;--ch:5.8mm;--rh:3.5mm;--lh:3.2mm;--gd-fs:13pt;--gs-fs:11.5pt}
+    .questions.count-8 .q[data-mrows="3"]{--sw:4.6mm;--cw:7.1mm;--ch:4.8mm;--rh:3mm;--lh:3mm;--gd-fs:11.5pt;--gs-fs:10.5pt}
+    .questions.count-8 .q[data-mrows="4"]{--sw:4.4mm;--cw:6.7mm;--ch:4.2mm;--rh:2.6mm;--lh:2.8mm;--gd-fs:10.5pt;--gs-fs:9.5pt}
+    .questions.count-8 .q[data-cols="7"],.questions.count-8 .q[data-cols="8"]{--cw:6.4mm}
+
+    .questions.count-6 .q[data-mrows="1"],
+    .questions.count-5 .q[data-mrows="1"],
+    .questions.worksheet-mode-five .q[data-mrows="1"]{--sw:6mm;--cw:9mm;--ch:8.5mm;--rh:4.6mm;--lh:3.8mm;--gd-fs:16pt;--gs-fs:14pt}
+    .questions.count-6 .q[data-mrows="2"],
+    .questions.count-5 .q[data-mrows="2"],
+    .questions.worksheet-mode-five .q[data-mrows="2"]{--sw:5.6mm;--cw:8.6mm;--ch:7.4mm;--rh:4.2mm;--lh:3.6mm;--gd-fs:15pt;--gs-fs:13pt}
+    .questions.count-6 .q[data-mrows="3"],
+    .questions.count-5 .q[data-mrows="3"],
+    .questions.worksheet-mode-five .q[data-mrows="3"]{--sw:5.2mm;--cw:8mm;--ch:6.2mm;--rh:3.6mm;--lh:3.2mm;--gd-fs:13pt;--gs-fs:11.5pt}
+    .questions.count-6 .q[data-mrows="4"],
+    .questions.count-5 .q[data-mrows="4"],
+    .questions.worksheet-mode-five .q[data-mrows="4"]{--sw:5mm;--cw:7.4mm;--ch:5.4mm;--rh:3.2mm;--lh:3mm;--gd-fs:12pt;--gs-fs:10.5pt}
+
+    .worksheet-mode-diagnostic .q[data-mrows="2"],
+    .worksheet-mode-remedial .q[data-mrows="2"]{--ch:6.6mm;--rh:3.8mm;--gd-fs:13.5pt}
+    .worksheet-mode-diagnostic .q[data-mrows="3"],
+    .worksheet-mode-remedial .q[data-mrows="3"]{--ch:5.4mm;--rh:3.2mm;--gd-fs:12pt}
+    .worksheet-mode-diagnostic .q[data-mrows="4"],
+    .worksheet-mode-remedial .q[data-mrows="4"]{--ch:4.6mm;--rh:2.8mm;--gd-fs:10.8pt}
+
+    .style-pixel .questions.count-8 .q[data-mrows="2"],
+    .style-code .questions.count-8 .q[data-mrows="2"]{--ch:5mm;--rh:3mm;--gd-fs:11.5pt}
+    .style-pixel .questions.count-8 .q[data-mrows="3"],
+    .style-code .questions.count-8 .q[data-mrows="3"]{--ch:4.2mm;--rh:2.6mm;--gd-fs:10.2pt}
+    .style-pixel .questions.count-8 .q[data-mrows="4"],
+    .style-code .questions.count-8 .q[data-mrows="4"]{--ch:3.7mm;--rh:2.4mm;--gd-fs:9.5pt}
+
+    .mg{display:inline-grid;gap:0;max-width:100%}
+    .gs{display:grid;place-items:center;font:800 var(--gs-fs) Sarabun,sans-serif;color:var(--mw-green);height:var(--ch);width:var(--sw);line-height:1}
+    .gs.cr{height:var(--rh);font-size:7.5pt;color:var(--mw-gz-ink)}
+    .gs.pl{height:var(--lh);font-size:6pt;color:var(--mw-muted)}
+    .gp{display:grid;place-items:center;font:700 6pt Sarabun,sans-serif;width:var(--cw);height:var(--lh);color:var(--mw-accent);border-bottom:1px solid var(--mw-mint);background:var(--mw-soft);white-space:nowrap;overflow:hidden}
+    .gd{display:grid;place-items:center;font:800 var(--gd-fs) Sarabun,sans-serif;font-variant-numeric:tabular-nums;width:var(--cw);height:var(--ch);border:1px solid var(--mw-mint-line);position:relative;line-height:1}
+    .gc{display:grid;place-items:center;font:700 7.5pt Sarabun,sans-serif;width:var(--cw);height:var(--rh);border:1px dashed var(--mw-mint);background:var(--mw-soft-cell);color:var(--mw-gz-ink)}
+    .gv{color:var(--mw-green);background:var(--mw-soft)}
+    .wk{color:transparent;background:var(--mw-paper)}
+    .gz{color:var(--mw-gz-ink);background:var(--mw-gz-bg);font-size:calc(var(--gd-fs) * .72)}
+    .gz.gz-blank{color:transparent;background:var(--mw-paper)}
+    .bl{background:var(--mw-grid-blank);border-color:var(--mw-line-soft)}
+    .gd.bt,.gs.bt{border-bottom:2.2px solid var(--mw-accent)}
+
+    /* Missing digit puzzle cell */
+    .gd.mg-hole{background:var(--mw-blue-soft);border:1.5px dashed var(--mw-blue);color:var(--mw-blue)}
+    .gd.mg-hole .hole-q{font-size:calc(var(--gd-fs) * .72);font-weight:800;color:var(--mw-blue)}
+    .gd.mg-hole .hole-a{display:none;color:var(--mw-red-bright)}
+    .show-answers .gd.mg-hole .hole-q,.q.reveal-answer .gd.mg-hole .hole-q{display:none}
+    .show-answers .gd.mg-hole .hole-a,.q.reveal-answer .gd.mg-hole .hole-a{display:inline}
+
+    /* Decimal dot overlay (never shifts digit columns) */
+    .dec-dot{position:absolute;right:-2.1px;bottom:1px;font-weight:900;font-size:calc(var(--gd-fs) * 1.05);line-height:1;color:var(--mw-ink);pointer-events:none;z-index:2}
+    .wk .dec-dot{opacity:0}
+    .show-answers .wk,.q.reveal-answer .wk{color:var(--mw-red-bright);background:var(--mw-red-bg)}
+    .show-answers .wk .dec-dot,.q.reveal-answer .wk .dec-dot{opacity:1;color:var(--mw-red-bright)}
+    .show-answers .gz.gz-blank,.q.reveal-answer .gz.gz-blank{color:var(--mw-red-bright);background:var(--mw-red-bg)}
+
+    /* ── Unknown Factor Box Card ── */
+    .ub-card{width:100%;border:1.2px dashed var(--mw-blue);border-radius:2mm;background:var(--mw-soft-cell);padding:2mm 2.5mm;display:flex;flex-direction:column;gap:1.5mm;align-items:center;justify-content:center}
+    .ub-eq{font-size:13.5pt;font-weight:800;color:var(--mw-navy);display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center}
+    .ub-sym{display:inline-grid;place-items:center;width:6mm;height:6mm;border:2px solid var(--mw-blue);border-radius:1.2mm;background:var(--mw-paper);font-size:11pt;color:var(--mw-blue)}
+    .ub-step{width:100%;display:flex;align-items:center;justify-content:center;gap:4px;font-size:8.5pt;font-weight:700;color:var(--mw-line);flex-wrap:wrap}
+    .ub-slot{display:inline-grid;place-items:center;min-width:22mm;height:5.4mm;border-bottom:1.2px solid var(--mw-line);padding:0 3px;color:var(--mw-red);font-weight:800}
+    .ub-ans{visibility:hidden}
+    .show-answers .ub-ans,.q.reveal-answer .ub-ans{visibility:visible}
+    .show-answers .ub-slot,.q.reveal-answer .ub-slot{background:var(--mw-red-bg)}
+
+    /* ── Answer line ── */
+    .ans{font:700 8.5pt Sarabun,sans-serif;color:var(--mw-green);margin-top:.4mm;min-height:5.2mm;display:flex;align-items:flex-end;justify-content:center;flex-shrink:0;width:100%;gap:3px}
+    .blank-sm{display:inline-block;min-width:19mm;min-height:4.6mm;border-bottom:1px solid var(--mw-line);height:4.6mm}
+    .ta{display:none;color:var(--mw-red);font-weight:800;border:1px dashed var(--mw-red-border);background:var(--mw-red-bg);border-radius:4px;padding:0 4px;margin-left:3px;font-size:8pt}
+    .show-answers .ta,.q.reveal-answer .ta{display:inline}
+
+    /* ── Parent Slip & Footer ── */
+    .parent-slip{border-top:2px dashed var(--mw-accent);margin-top:auto;padding-top:1.2mm;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;font-size:7.8pt;color:var(--mw-line)}
+    .parent-slip .cut-label{font-weight:800;color:var(--mw-accent)}
+    .parent-slip .teacher-label{font-weight:700;color:var(--mw-green);background:var(--mw-soft);padding:1px 6px;border-radius:4px;border:1px solid var(--mw-mint)}
 
     /* ── Pixel Art & Code Breaker Modes ── */
-    .pixel-grid{display:grid;grid-template-columns:repeat(10, 18px);gap:1px;background:#047857;padding:2px;border-radius:4px;margin:auto}
-    .pixel-cell{width:18px;height:18px;background:#fff;display:grid;place-items:center;font-size:6pt;font-weight:800;color:#94a3b8}
-    .color-legend{display:flex;gap:8px;justify-content:center;font-size:8pt;font-weight:700;margin-top:2mm}
-    .color-chip{width:12px;height:12px;border-radius:3px;display:inline-block}
+    .special-wrap{border-top:1px dashed var(--mw-mint-strong);padding-top:1.2mm;margin-top:.5mm;flex-shrink:0}
+    .pixel-grid{display:grid;grid-template-columns:repeat(10,14px);gap:1px;background:var(--mw-accent);padding:2px;border-radius:4px;margin:1mm auto 0;width:max-content}
+    .pixel-cell{width:14px;height:14px;background:var(--mw-paper);display:grid;place-items:center;font-size:5.5pt;font-weight:800;color:var(--mw-muted)}
+    .color-legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-size:7.2pt;font-weight:700;margin-top:1mm}
+    .color-chip{width:10px;height:10px;border-radius:2px;display:inline-block;vertical-align:middle}
+    .code-boxes{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:1mm}
+    .code-box{min-width:28px;height:24px;padding:0 4px;border:1.5px solid var(--mw-accent);border-radius:4px;display:grid;place-items:center;font-weight:800;font-size:8.5pt;color:var(--mw-green);background:var(--mw-soft-cell)}
 
-    .code-boxes{display:flex;gap:4px;justify-content:center;margin-top:2mm}
-    .code-box{width:22px;height:26px;border:1.5px solid #047857;border-radius:4px;display:grid;place-items:center;font-weight:800;font-size:11pt;color:#047857;background:#f0fdf4}
-
-    /* ── Official Booklet Cover Page with Kampai School Logo ── */
-    .cover-sheet{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:4px double #047857;padding:12mm}
-    .cover-logo-img{width:100px;height:100px;object-fit:contain;margin-bottom:4mm;filter:drop-shadow(0 4px 12px rgba(4,120,87,.2))}
-    .cover-title{font-size:24pt;font-weight:800;color:#065f46;margin:0 0 2mm}
-    .cover-sub{font-size:14pt;font-weight:700;color:#047857;margin-bottom:8mm}
-    .cover-box{border:2px solid #a7f3d0;background:#ecfdf5;border-radius:12px;padding:6mm;width:80%;margin-bottom:8mm}
+    /* ── Official Booklet Cover Page ── */
+    .cover-sheet{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:4px double var(--mw-accent);padding:12mm}
+    .cover-logo-img{width:100px;height:100px;object-fit:contain;margin-bottom:4mm;filter:drop-shadow(0 4px 12px var(--mw-shadow))}
+    .cover-title{font-size:24pt;font-weight:800;color:var(--mw-green);margin:0 0 2mm}
+    .cover-sub{font-size:13.5pt;font-weight:700;color:var(--mw-accent);margin-bottom:8mm}
+    .cover-box{border:2px solid var(--mw-mint);background:var(--mw-soft);border-radius:12px;padding:6mm;width:80%;margin-bottom:8mm}
     .stamp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;width:100%;margin-top:6mm}
-    .stamp-card{border:1.5px dashed #047857;border-radius:8px;padding:4mm;min-height:22mm;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:8.5pt;font-weight:700;color:#047857;background:#fff}
+    .stamp-card{border:1.5px dashed var(--mw-accent);border-radius:8px;padding:4mm;min-height:22mm;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:8.5pt;font-weight:700;color:var(--mw-accent);background:var(--mw-paper)}
+    .cover-blank{display:inline-block;border-bottom:1.2px solid var(--mw-line);height:5mm;min-width:96mm}
+    .cover-blank.short{min-width:30mm}
 
-    .sheet-foot{display:flex;justify-content:space-between;align-items:center;color:#64748b;font-size:7.5pt;margin-top:0.5mm}
-    .sheet-foot-teacher{font-weight:700;color:#047857}
-    
-    @media(max-width:980px){.pages{padding:6px;overflow:auto}.toolbar h1{flex-basis:100%}}
+    .sheet-foot{display:flex;justify-content:space-between;align-items:center;color:var(--mw-muted);font-size:7.3pt;margin-top:.3mm}
+    .sheet-foot-teacher{font-weight:700;color:var(--mw-accent)}
+
+    @media(max-width:980px){
+      .pages{padding:6px;overflow-x:auto}
+      .toolbar h1{flex-basis:100%}
+    }
+    @media(max-width:640px){
+      .toolbar .btn{white-space:normal;text-align:center;line-height:1.3;justify-content:center}
+    }
     @media print{
       @page{size:A4 portrait;margin:0}
-      body{background:#fff}
-      .toolbar{display:none!important}
-      .pages{padding:0}
-      .sheet{margin:0;box-shadow:none;width:210mm;height:297mm;min-height:297mm;padding:5mm 6mm;overflow:hidden}
+      body{background:var(--mw-paper)}
+      .toolbar,.no-print{display:none!important}
+      .pages{padding:0;overflow:visible}
+      .sheet{margin:0;box-shadow:none;width:210mm;height:297mm;min-height:297mm;max-height:297mm;padding:4.8mm 6mm;overflow:hidden}
       .q{min-height:0}
-      
-      /* Print scaling for 8-question mode: Extra Large Numbers, Comfortable Answer Line */
-      .questions.count-8 .mg{--sw:5.8mm;--cw:8.5mm;--ch:8mm;--rh:4.6mm}
-      .questions.count-8 .gd{font-size:16pt}
-      .questions.count-8 .gs{font-size:14pt}
-      .questions.count-8 .gc{font-size:8pt}
-      .questions.count-8 .ans{font-size:10pt;margin-top:3mm}
-      .questions.count-8 .q-num{width:6.5mm;height:6.5mm;font-size:9.5pt}
-
-      /* Print scaling for 5-question mode */
-      .questions.count-5 .mg{--sw:7mm;--cw:10mm;--ch:9.5mm;--rh:5.5mm}
-      .questions.count-5 .gd{font-size:15pt}
-      .questions.count-5 .gs{font-size:13pt}
-      .questions.count-5 .gc{font-size:8.5pt}
-      .questions.count-5 .ans{font-size:11pt;margin-top:4.5mm}
-      .questions.count-5 .q-num{width:8mm;height:8mm;font-size:11pt}
-      .questions.count-5 .blank-sm{min-width:25mm;height:5mm}
+      .q.reveal-current{outline:none}
     }
   </style>
 </head>
 <body>
-  <div class="toolbar">
-    <h1>✏️ ระบบใบงานการคูณอัจฉริยะ</h1>
-    <div class="toolbar-ctrls">
-      <select class="t-select" id="selStyle">
-        <option value="standard">รูปแบบ: ใบงานมาตรฐาน (ตั้งคูณ Grid)</option>
-        <option value="progressive">รูปแบบ: บันไดไต่ระดับ + ประเมินดาว ⭐</option>
-        <option value="pixel">รูปแบบ: ระบายสี Pixel Art ถอดรหัส</option>
-        <option value="code">รูปแบบ: ถอดรหัสลับคำปริศนา (Puzzle)</option>
-        <option value="booklet">รูปแบบ: รวมเล่มแบบฝึกหัด (พร้อมปก & Skill Tree)</option>
-      </select>
-      <select class="t-select" id="selPageCount">
-        <option value="1">สร้าง 1 หน้า</option>
-        <option value="2">สร้าง 2 หน้าพร้อมกัน</option>
-        <option value="3">สร้าง 3 หน้าพร้อมกัน</option>
-        <option value="5">สร้าง 5 หน้าพร้อมกัน (ชุดเต็ม)</option>
-        <option value="10">สร้าง 10 หน้าพร้อมกัน (ตลับชุดใหญ่)</option>
-      </select>
-      <select class="t-select" id="selMultiStrategy">
-        <option value="random">จัดหลายหน้า: สุ่มโจทย์ใหม่แยกทุกหน้า</option>
-        <option value="flow">จัดหลายหน้า: ไต่ระดับ ป.4 ➔ ป.5 ➔ ป.6</option>
-        <option value="sets">จัดหลายหน้า: สุ่มชุดนักเรียน (Batch A, B, C...)</option>
-      </select>
-      <select class="t-select" id="selGrade">
-        <option value="4" selected>ชั้น: ป.4</option>
-        <option value="5">ชั้น: ป.5</option>
-        <option value="6">ชั้น: ป.6</option>
-        <option value="all">ชั้น: รวม ป.4–ป.6</option>
-      </select>
-      <select class="t-select" id="selMode">
-        <option value="mixed">ความยาก: ทุกระดับในชั้น</option>
-      </select>
-      <select class="t-select" id="selCount">
-        <option value="8" selected>8 ข้อ/หน้า (พอดีกระดาษ A4)</option>
-        <option value="5">5 ข้อ/หน้า (โจทย์ใหญ่พิเศษ)</option>
-      </select>
-      <input class="t-input" type="text" id="inpSchool" placeholder="ชื่อโรงเรียน..." value="โรงเรียนบ้านคำไผ่" />
-      <select class="t-select" id="selTeacher">
-        <option value="">-- เลือกครูผู้สอน --</option>
-      </select>
-      <button class="btn" id="btnBack">← สื่อ</button>
-      <button class="btn primary" id="btnRandom">🎲 สุ่มโจทย์ทั้งหมด</button>
-      <button class="btn" id="btnAnswers">👁️ เฉลยครู</button>
-      <button class="btn green" id="btnPrint">🖨️ พิมพ์ A4 ทั้งหมด</button>
+  <header class="toolbar">
+    <div class="toolbar-main">
+      <h1>✏️ ระบบใบงานการคูณอัจฉริยะ</h1>
+      <div class="toolbar-ctrls">
+        <select class="t-select" id="selStyle" aria-label="รูปแบบใบงาน">
+          <option value="standard">รูปแบบ: ใบงานมาตรฐาน (ตั้งคูณ Grid)</option>
+          <option value="progressive">รูปแบบ: บันไดไต่ระดับ + ประเมินดาว ⭐</option>
+          <option value="pixel">รูปแบบ: ระบายสี Pixel Art ถอดรหัส</option>
+          <option value="code">รูปแบบ: ถอดรหัสลับคำปริศนา (Puzzle)</option>
+          <option value="booklet">รูปแบบ: รวมเล่มแบบฝึกหัด (พร้อมปก & Skill Tree)</option>
+        </select>
+        <select class="t-select" id="selPageCount" aria-label="จำนวนหน้า">
+          <option value="1">สร้าง 1 หน้า</option>
+          <option value="2">สร้าง 2 หน้าพร้อมกัน</option>
+          <option value="3">สร้าง 3 หน้าพร้อมกัน</option>
+          <option value="5">สร้าง 5 หน้าพร้อมกัน (ชุดเต็ม)</option>
+          <option value="10">สร้าง 10 หน้าพร้อมกัน (ตลับชุดใหญ่)</option>
+        </select>
+        <select class="t-select" id="selMultiStrategy" aria-label="การจัดข้อหลายหน้า">
+          <option value="mix_within" selected>จัดข้อ: สุ่มคละรูปแบบในทุกหน้า</option>
+          <option value="by_page">จัดข้อ: แบ่งหน้าละ 1 แบบ (ตามลำดับที่เลือก)</option>
+          <option value="flow">จัดข้อ: ไต่ระดับง่าย ➔ ยาก</option>
+          <option value="sets">จัดข้อ: ชุดนักเรียนแยก (Batch A, B, C...)</option>
+        </select>
+        <select class="t-select" id="selContentScope" aria-label="ขอบเขตชนิดตัวเลข">
+          <option value="whole" selected>ชนิด: คูณจำนวนนับเท่านั้น (ไม่ปนทศนิยม)</option>
+          <option value="dec">ชนิด: คูณทศนิยมเท่านั้น</option>
+          <option value="mix_dec">ชนิด: ผสมจำนวนนับ + ทศนิยม</option>
+        </select>
+        <select class="t-select" id="selGrade" aria-label="ระดับชั้นของใบงาน">
+          <option value="4" selected>ชั้น: ป.4 (2×1, 2×2, 3×2)</option>
+          <option value="5">ชั้น: ป.5 (จำนวนนับ 3×2, 3×3, 4×2)</option>
+          <option value="6">ชั้น: ป.6 (จำนวนนับ 3×3, 4×2, 4×3, 5×2)</option>
+          <option value="all">ชั้น: รวม ป.4–ป.6</option>
+          <option value="custom">⚙️ กำหนดเองละเอียด (เลือกหลัก/ผสมอิสระ)</option>
+        </select>
+        <select class="t-select" id="selMode" aria-label="เลือกรูปแบบจำนวนหลัก">
+          <option value="mixed">รูปแบบ: ผสมในชั้น ป.4 (เฉพาะจำนวนนับ)</option>
+        </select>
+        <select class="t-select" id="selCount" data-standard-count="8" aria-label="จำนวนข้อต่อหน้า">
+          <option value="8" selected>8 ข้อ/หน้า (2×4 พอดี A4)</option>
+          <option value="6">6 ข้อ/หน้า (2×3 ช่องกว้าง)</option>
+          <option value="5">5 ข้อ/หน้า (โจทย์ใหญ่พิเศษ)</option>
+        </select>
+        <button class="btn" id="btnCustomize" type="button" aria-expanded="false">⚙️ ปรับแต่งโจทย์ละเอียด</button>
+        <input class="t-input" type="text" id="inpSchool" placeholder="ชื่อโรงเรียน..." value="โรงเรียนบ้านคำไผ่" aria-label="ชื่อโรงเรียน" />
+        <select class="t-select" id="selTeacher" aria-label="ครูผู้สอน">
+          <option value="">-- เลือกครูผู้สอน --</option>
+        </select>
+        <button class="btn" id="btnBack" type="button">← สื่อ</button>
+        <button class="btn primary" id="btnRandom" type="button">🎲 สุ่มโจทย์ทั้งหมด</button>
+        <span class="btn accent" id="answerStepLabel" aria-live="polite">เฉลย: ปิด</span>
+        <button class="btn" id="btnAnswerPrev" type="button" title="ซ่อนข้อล่าสุด">◀ ข้อก่อน</button>
+        <button class="btn" id="btnAnswerNext" type="button" title="เปิดเฉลยข้อถัดไป">▶ เฉลยข้อถัดไป</button>
+        <button class="btn" id="btnAnswers" type="button" title="เปิดหรือซ่อนเฉลยทุกข้อ">👁 ทั้งหมด</button>
+        <button class="btn green" id="btnPrint" type="button">🖨️ พิมพ์ A4 ทั้งหมด</button>
+      </div>
     </div>
-  </div>
+
+    <section class="custom-panel no-print" id="customPanel" hidden aria-label="แผงปรับแต่งโจทย์การคูณละเอียด">
+      <div class="cp-head">
+        <span class="cp-head-title">⚙️ ตั้งค่าโจทย์การคูณแบบละเอียด (ปรับได้ทุกอย่าง · บันทึกค่าตามชุดได้ทันที)</span>
+        <div class="cp-head-actions">
+          <button class="cp-btn-sm" id="btnResetCustom" type="button">↺ รีเซ็ตเป็นค่าเริ่มต้น</button>
+          <button class="cp-btn-sm" id="btnCloseCustom" type="button">▲ ซ่อนแผงตั้งค่า</button>
+        </div>
+      </div>
+
+      <div class="cp-grid">
+        <!-- 1. Integer digit pairs + arbitrary range -->
+        <div class="cp-card">
+          <h3>
+            <span>1) คู่หลักจำนวนนับ (ติ๊กผสมอิสระ)</span>
+            <span class="cp-quick-bar">
+              <button type="button" class="cp-quick-btn" data-quick-int="1col">×1 หลัก</button>
+              <button type="button" class="cp-quick-btn" data-quick-int="2col">×2 หลัก</button>
+              <button type="button" class="cp-quick-btn" data-quick-int="3col">×3 หลัก</button>
+              <button type="button" class="cp-quick-btn" data-quick-int="all">ทั้งหมด</button>
+            </span>
+          </h3>
+          <div class="cp-chips" id="intPairChips"></div>
+          <label class="cp-check">
+            <input type="checkbox" id="chkUseRange" />
+            <span>กำหนดช่วงหลักเองอิสระ (ตัวตั้ง × ตัวคูณ)</span>
+          </label>
+          <div class="cp-range-box" id="rangeBox" hidden>
+            <div class="cp-row">
+              <span>ตัวตั้ง:</span>
+              <select id="selMinDigitsA" aria-label="ตัวตั้งต่ำสุดกี่หลัก">
+                <option value="1">1 หลัก</option>
+                <option value="2" selected>2 หลัก</option>
+                <option value="3">3 หลัก</option>
+                <option value="4">4 หลัก</option>
+                <option value="5">5 หลัก</option>
+              </select>
+              <span>ถึง</span>
+              <select id="selMaxDigitsA" aria-label="ตัวตั้งสูงสุดกี่หลัก">
+                <option value="1">1 หลัก</option>
+                <option value="2">2 หลัก</option>
+                <option value="3" selected>3 หลัก</option>
+                <option value="4">4 หลัก</option>
+                <option value="5">5 หลัก</option>
+              </select>
+            </div>
+            <div class="cp-row">
+              <span>ตัวคูณ:</span>
+              <select id="selMinDigitsB" aria-label="ตัวคูณต่ำสุดกี่หลัก">
+                <option value="1" selected>1 หลัก</option>
+                <option value="2">2 หลัก</option>
+                <option value="3">3 หลัก</option>
+                <option value="4">4 หลัก</option>
+              </select>
+              <span>ถึง</span>
+              <select id="selMaxDigitsB" aria-label="ตัวคูณสูงสุดกี่หลัก">
+                <option value="1">1 หลัก</option>
+                <option value="2" selected>2 หลัก</option>
+                <option value="3">3 หลัก</option>
+                <option value="4">4 หลัก</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Decimal options & mixing ratio -->
+        <div class="cp-card">
+          <h3>
+            <span>2) การคูณทศนิยม &amp; สัดส่วนผสม</span>
+            <span class="cp-quick-bar">
+              <button type="button" class="cp-quick-btn" id="btnOnlyIntQuick">จำนวนนับล้วน</button>
+              <button type="button" class="cp-quick-btn" id="btnMixDecQuick">ผสมทศนิยม</button>
+            </span>
+          </h3>
+          <div class="cp-chips" id="decPairChips"></div>
+          <div class="cp-row">
+            <label for="selDecRatio">สัดส่วนทศนิยม (เมื่อผสม):</label>
+            <select id="selDecRatio" aria-label="สัดส่วนโจทย์ทศนิยม">
+              <option value="25">~25% (ประมาณ 1 ใน 4)</option>
+              <option value="50" selected>50% (ครึ่งต่อครึ่ง)</option>
+              <option value="75">~75% (เน้นทศนิยม)</option>
+              <option value="fixed">ระบุจำนวนข้อ/หน้า:</option>
+            </select>
+            <input type="number" id="inpDecPerPage" min="1" max="8" value="2" aria-label="จำนวนข้อทศนิยมต่อหน้า" hidden />
+          </div>
+          <div class="cp-note">ค่าเริ่มต้นของชั้น ป.4–ป.6 เป็น <strong>เฉพาะจำนวนนับล้วน</strong> (ไม่มีทศนิยม) จนกว่าจะเลือกชนิดทศนิยมหรือผสม</div>
+        </div>
+
+        <!-- 3. Task mix (Vertical / Missing digit / Unknown factor) -->
+        <div class="cp-card">
+          <h3><span>3) ผสมรูปแบบโจทย์ในชุด</span></h3>
+          <div class="cp-row">
+            <label for="selMissingGridCount">เติมเลขที่หายไปในตาราง (❓):</label>
+            <select id="selMissingGridCount" aria-label="จำนวนข้อเติมเลขที่หายไปในตาราง">
+              <option value="0" selected>ไม่ผสม (0 ข้อ)</option>
+              <option value="1">หน้าละ 1 ข้อ</option>
+              <option value="2">หน้าละ 2 ข้อ</option>
+              <option value="3">หน้าละ 3 ข้อ</option>
+              <option value="4">หน้าละ 4 ข้อ</option>
+              <option value="all">ทุกข้อในหน้า</option>
+            </select>
+          </div>
+          <div class="cp-row">
+            <label for="selUnknownCount">หาตัวไม่ทราบค่า (□):</label>
+            <select id="selUnknownCount" aria-label="จำนวนข้อหาตัวไม่ทราบค่า">
+              <option value="0" selected>ไม่ผสม (0 ข้อ)</option>
+              <option value="1">หน้าละ 1 ข้อ</option>
+              <option value="2">หน้าละ 2 ข้อ</option>
+              <option value="3">หน้าละ 3 ข้อ</option>
+              <option value="4">หน้าละ 4 ข้อ</option>
+              <option value="all">ทุกข้อในหน้า</option>
+            </select>
+          </div>
+          <div class="cp-note">ข้อที่เหลือจากการผสมรูปแบบพิเศษ จะสร้างเป็น<strong>โจทย์ตั้งคูณแนวตั้งปกติ</strong>ทั้งหมด</div>
+        </div>
+
+        <!-- 4. Number generation rules -->
+        <div class="cp-card">
+          <h3><span>4) เงื่อนไขตัวเลข</span></h3>
+          <div class="cp-row">
+            <label for="selZeroRule">เงื่อนไขเลข 0:</label>
+            <select id="selZeroRule" aria-label="เงื่อนไขเลขศูนย์">
+              <option value="normal" selected>ปกติ (สุ่มทุกรูปแบบ)</option>
+              <option value="no_trailing_zero">ไม่ลงท้าย 0 (ไม่เอา 10, 20, 300)</option>
+              <option value="middle_zero">เน้นมี 0 ตรงกลาง (เช่น 305 × 24)</option>
+              <option value="trailing_zero">เน้นลงท้าย 0 (ฝึกคูณพหุคูณ 10)</option>
+            </select>
+          </div>
+          <div class="cp-row">
+            <label for="selCarryRule">การทดเลข:</label>
+            <select id="selCarryRule" aria-label="เงื่อนไขการทดเลข">
+              <option value="normal" selected>คละปกติ (มีทดและไม่มีทด)</option>
+              <option value="no_carry">ไม่มีการทดทุกหลัก (พื้นฐาน)</option>
+              <option value="must_carry">ต้องมีการทด (ฝึกทดข้ามหลัก)</option>
+            </select>
+          </div>
+          <label class="cp-check">
+            <input type="checkbox" id="chkAvoidOne" checked />
+            <span>หลีกเลี่ยงตัวคูณเป็น 1 / เลขง่ายซ้ำซาก</span>
+          </label>
+          <label class="cp-check">
+            <input type="checkbox" id="chkNoDuplicates" checked />
+            <span>ห้ามโจทย์ซ้ำกันตลอดทั้งชุด (1–10 หน้า)</span>
+          </label>
+        </div>
+
+        <!-- 5. Grid display options -->
+        <div class="cp-card">
+          <h3><span>5) หน้าตากระดานวิธีทำ</span></h3>
+          <label class="cp-check">
+            <input type="checkbox" id="chkShowCarryRow" checked />
+            <span>แสดงแถวช่องทด (ท) ด้านบน</span>
+          </label>
+          <label class="cp-check">
+            <input type="checkbox" id="chkShowPlaceLabels" />
+            <span>แสดงชื่อหลัก (หน่วย สิบ ร้อย...)</span>
+          </label>
+          <div class="cp-row">
+            <label for="selPlaceholderZero">เลข 0 ตัวคั่นผลคูณย่อย:</label>
+            <select id="selPlaceholderZero" aria-label="การแสดงศูนย์คั่นหลักในผลคูณย่อย">
+              <option value="faint" selected>แสดง 0 สีจาง (ช่วยจำหลัก)</option>
+              <option value="blank">เว้นช่องว่างให้เด็กเติมเอง</option>
+            </select>
+          </div>
+          <label class="cp-check">
+            <input type="checkbox" id="chkShowAnswerLine" checked />
+            <span>แสดงบรรทัด “ตอบ ______” ใต้ข้อ</span>
+          </label>
+          <label class="cp-check">
+            <input type="checkbox" id="chkShowConditionBanner" checked />
+            <span>แสดงแถบสรุปเงื่อนไข + Seed บนหัวกระดาษ</span>
+          </label>
+        </div>
+      </div>
+    </section>
+  </header>
+
   <main class="pages" id="pages"></main>
 
-<script src="/games/worksheet-runtime.js?v=1.199.3"></script>
+<script src="/games/worksheet-runtime.js?v=2.0.0"></script>
+<script src="/games/qrcode-generator.min.js?v=1.196.0"></script>
+<script src="/games/kampai-qr.js?v=1.196.0"></script>
 <script>
-const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const RF=(a,b,dec=1)=>Math.round((a+Math.random()*(b-a))*Math.pow(10,dec))/Math.pow(10,dec);
+(function () {
+  const WORKSHEET_KEY = 'math-multiplication';
+  const SET_TITLE_PREFIX = 'ใบงานการคูณแนวตั้ง';
+  const SCHOOL_LOGO_URL = 'https://lkpqssbqxxpasidfqhpb.supabase.co/storage/v1/object/public/school-images/logo/1778157862905_c2swwm.webp';
+  const MEDIA_PATH = '/games/math/multiplication-thinking-media.html';
+  const PLACE_NAMES = ['หน่วย', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน', 'ล้าน', 'สิบล้าน', 'ร้อยล้าน'];
 
-const SCHOOL_LOGO_URL = 'https://lkpqssbqxxpasidfqhpb.supabase.co/storage/v1/object/public/school-images/logo/1778157862905_c2swwm.webp';
+  const INT_SPECS = {
+    '1x1': { id: '1x1', da: 1, db: 1, grade: 3, icon: '⭐', name: '1 หลัก × 1 หลัก', indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0 },
+    '2x1': { id: '2x1', da: 2, db: 1, grade: 4, icon: '⭐', name: '2 หลัก × 1 หลัก', indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0 },
+    '2x2': { id: '2x2', da: 2, db: 2, grade: 4, icon: '⭐⭐', name: '2 หลัก × 2 หลัก', indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0 },
+    '3x1': { id: '3x1', da: 3, db: 1, grade: 4, icon: '⭐⭐', name: '3 หลัก × 1 หลัก', indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0 },
+    '3x2': { id: '3x2', da: 3, db: 2, grade: 4, icon: '⭐⭐⭐', name: '3 หลัก × 2 หลัก', indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0 },
+    '3x3': { id: '3x3', da: 3, db: 3, grade: 5, icon: '⭐⭐⭐', name: '3 หลัก × 3 หลัก', indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0 },
+    '4x1': { id: '4x1', da: 4, db: 1, grade: 5, icon: '⭐⭐⭐', name: '4 หลัก × 1 หลัก', indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0 },
+    '4x2': { id: '4x2', da: 4, db: 2, grade: 5, icon: '⭐⭐⭐', name: '4 หลัก × 2 หลัก', indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0 },
+    '4x3': { id: '4x3', da: 4, db: 3, grade: 6, icon: '⭐⭐⭐⭐', name: '4 หลัก × 3 หลัก', indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0 },
+    '5x1': { id: '5x1', da: 5, db: 1, grade: 6, icon: '⭐⭐⭐', name: '5 หลัก × 1 หลัก', indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0 },
+    '5x2': { id: '5x2', da: 5, db: 2, grade: 6, icon: '⭐⭐⭐⭐', name: '5 หลัก × 2 หลัก', indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0 },
+    '4x4': { id: '4x4', da: 4, db: 4, grade: 6, icon: '⭐⭐⭐⭐⭐', name: '4 หลัก × 4 หลัก', indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0 },
+    '5x3': { id: '5x3', da: 5, db: 3, grade: 6, icon: '⭐⭐⭐⭐⭐', name: '5 หลัก × 3 หลัก', indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0 },
+  };
 
-const ALL_LEVELS=[
-  {id:'p4_2x1',grade:4,name:'2 หลัก × 1 หลัก',icon:'⭐',dc:3,indicator:'ค 1.1 ป.4/9',gen:()=>[R(10,99),R(2,9)]},
-  {id:'p4_2x2',grade:4,name:'2 หลัก × 2 หลัก',icon:'⭐⭐',dc:4,indicator:'ค 1.1 ป.4/9',gen:()=>[R(10,99),R(10,99)]},
-  {id:'p4_3x2',grade:4,name:'3 หลัก × 2 หลัก',icon:'⭐⭐⭐',dc:5,indicator:'ค 1.1 ป.4/9',gen:()=>[R(100,999),R(10,99)]},
-  {id:'p5_3x3',grade:5,name:'3 หลัก × 3 หลัก (ทบทวน)',icon:'⭐⭐⭐',dc:6,indicator:'ทบทวน ค 1.1 ป.4/9',gen:()=>[R(100,999),R(100,999)]},
-  {id:'p5_4x2',grade:5,name:'4 หลัก × 2 หลัก (ทบทวน)',icon:'⭐⭐⭐',dc:6,indicator:'ทบทวน ค 1.1 ป.4/9',gen:()=>[R(1000,9999),R(10,99)]},
-  {id:'p5_dec1',grade:5,name:'ทศนิยม 1 ตำแหน่ง × 1 หลัก',icon:'🔹',dc:4,indicator:'ค 1.1 ป.5/6',isDec:true,decPlaces:1,gen:()=>[RF(1.1,9.9,1),R(2,9)]},
-  {id:'p6_4x3',grade:6,name:'4 หลัก × 3 หลัก (ทบทวน)',icon:'⭐⭐⭐⭐',dc:7,indicator:'ทบทวน ค 1.1 ป.4/9',gen:()=>[R(1000,9999),R(100,999)]},
-  {id:'p6_dec2',grade:6,name:'ทศนิยม 1 ตำแหน่ง × ทศนิยม 1 ตำแหน่ง (ทบทวน)',icon:'🔷',dc:5,indicator:'ทบทวน ค 1.1 ป.5/6',isDec:true,decPlaces:2,gen:()=>[RF(1.1,9.9,1),RF(1.1,9.9,1)]},
-  {id:'p6_dec3',grade:6,name:'ทศนิยม 2 ตำแหน่ง × 2 หลัก (ทบทวน)',icon:'🔷🔷',dc:6,indicator:'ทบทวน ค 1.1 ป.5/6',isDec:true,decPlaces:2,gen:()=>[RF(1.01,9.99,2),R(10,99)]},
-];
+  const DEC_SPECS = {
+    dec_1x1i: { id: 'dec_1x1i', intA: 1, decA: 1, intB: 1, decB: 0, grade: 5, icon: '🔹', name: 'ทศนิยม 1 ตน. × 1 หลัก', indicator: 'ค 1.1 ป.5/6', isDec: true },
+    dec_1x2i: { id: 'dec_1x2i', intA: 1, decA: 1, intB: 2, decB: 0, grade: 5, icon: '🔹', name: 'ทศนิยม 1 ตน. × 2 หลัก', indicator: 'ค 1.1 ป.5/6', isDec: true },
+    dec_2x1i: { id: 'dec_2x1i', intA: 1, decA: 2, intB: 1, decB: 0, grade: 5, icon: '🔹🔹', name: 'ทศนิยม 2 ตน. × 1 หลัก', indicator: 'ค 1.1 ป.5/6', isDec: true },
+    dec_2x2i: { id: 'dec_2x2i', intA: 1, decA: 2, intB: 2, decB: 0, grade: 6, icon: '🔷', name: 'ทศนิยม 2 ตน. × 2 หลัก', indicator: 'ค 1.1 ป.5/6', isDec: true },
+    dec_1x1d: { id: 'dec_1x1d', intA: 1, decA: 1, intB: 1, decB: 1, grade: 6, icon: '🔷', name: 'ทศนิยม 1 ตน. × 1 ตน.', indicator: 'ค 1.1 ป.5/6', isDec: true },
+    dec_2x1d: { id: 'dec_2x1d', intA: 1, decA: 2, intB: 1, decB: 1, grade: 6, icon: '🔷🔷', name: 'ทศนิยม 2 ตน. × 1 ตน.', indicator: 'ค 1.1 ป.5/6', isDec: true },
+  };
 
-const MEDIA_URL=window.location.origin+'/games/math/multiplication-thinking-media.html';
-const QR_API='https://api.qrserver.com/v1/create-qr-code/?size=150x150&data='+encodeURIComponent(MEDIA_URL);
-function mulGrid(a,b,dc,isDec){
-  const rawA = isDec ? String(a).replace('.','') : String(a);
-  const rawB = isDec ? String(b).replace('.','') : String(b);
-  const result = Math.round(a*b * 1000) / 1000;
-  const aS = String(a), bS = String(b), rS = String(result);
-  
-  const bD = rawB.split('').reverse().map(Number);
-  const multi = bD.length > 1;
-  const P = s => s.padStart(dc);
-  const gs = (t,c) => '<div class="gs'+(c?' '+c:'')+'">'+(t||'')+'</div>';
-  const gd = (t,c) => '<div class="gd '+c+'">'+(t||'')+'</div>';
-  let h = '';
+  const LEGACY_FORMAT_MAP = {
+    p4_2x1: { grade: '4', scope: 'whole', mode: '2x1' },
+    p4_2x2: { grade: '4', scope: 'whole', mode: '2x2' },
+    p4_3x2: { grade: '4', scope: 'whole', mode: '3x2' },
+    p5_3x3: { grade: '5', scope: 'whole', mode: '3x3' },
+    p5_4x2: { grade: '5', scope: 'whole', mode: '4x2' },
+    p5_dec1: { grade: '5', scope: 'dec', mode: 'dec_1x1i' },
+    p6_4x3: { grade: '6', scope: 'whole', mode: '4x3' },
+    p6_dec2: { grade: '6', scope: 'dec', mode: 'dec_1x1d' },
+    p6_dec3: { grade: '6', scope: 'dec', mode: 'dec_2x2i' },
+  };
 
-  h += gs('ท','cr');
-  for(let i=0; i<dc; i++) h += '<div class="gc"></div>';
-  
-  const ap = P(aS); h += gs('');
-  for(let i=0; i<dc; i++) h += gd(ap[i]!==' '?ap[i]:'', ap[i]!==' '?'gv':'bl');
-  
-  const bp = P(bS); h += gs('×','bt');
-  for(let i=0; i<dc; i++) h += gd(bp[i]!==' '?bp[i]:'', (bp[i]!==' '?'gv':'bl')+' bt');
-  
-  if(!multi){
-    const rp = P(rS); h += gs('');
-    for(let i=0; i<dc; i++) h += gd(rp[i]!==' '?rp[i]:'', rp[i]!==' '?'wk':'bl');
-  } else {
-    const rawValA = parseInt(rawA, 10);
-    for(let p=0; p<bD.length; p++){
-      const pv = rawValA * bD[p], ps = String(pv) + '0'.repeat(p), pp = P(ps);
-      const last = p === bD.length - 1, cls = last ? ' bt' : '';
-      h += gs(p > 0 ? '+' : '', last ? 'bt' : '');
-      for(let i=0; i<dc; i++){
-        if(p > 0 && i >= dc - p) h += gd('0', 'gz' + cls);
-        else h += gd(pp[i] !== ' ' ? pp[i] : '', (pp[i] !== ' ' ? 'wk' : 'bl') + cls);
+  const GRADE_INT_PRESETS = {
+    '4': ['2x1', '2x2', '3x1', '3x2'],
+    '5': ['3x2', '3x3', '4x2', '5x2'],
+    '6': ['3x3', '4x2', '4x3', '5x2'],
+    'all': ['2x1', '2x2', '3x2', '3x3', '4x2', '4x3', '5x2'],
+  };
+
+  const GRADE_DEC_PRESETS = {
+    '4': ['dec_1x1i', 'dec_1x2i'],
+    '5': ['dec_1x1i', 'dec_1x2i', 'dec_2x1i'],
+    '6': ['dec_2x2i', 'dec_1x1d', 'dec_2x1d'],
+    'all': ['dec_1x1i', 'dec_1x2i', 'dec_2x1i', 'dec_2x2i', 'dec_1x1d', 'dec_2x1d'],
+  };
+
+  let renderSeed = Date.now();
+  let freshOpenSeed = true;
+  let rng = null;
+  let setsUi = null;
+  let revealCount = 0;
+  let lastSyncedGrade = '';
+  let lastSyncedScope = '';
+  let lastSyncedMode = '';
+  let suppressPresetSync = false;
+
+  function ensureRng() {
+    rng = window.KampaiWorksheetSets ? window.KampaiWorksheetSets.createRng(renderSeed) : null;
+  }
+  const R = (a, b) => (rng ? rng.randomInt(a, b) : a + Math.floor(Math.random() * (b - a + 1)));
+  const esc = (v) => String(v ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+
+  function shuffleArray(list) {
+    const arr = list.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = R(0, i);
+      const t = arr[i];
+      arr[i] = arr[j];
+      arr[j] = t;
+    }
+    return arr;
+  }
+
+  function buildCustomChips() {
+    const intHost = document.getElementById('intPairChips');
+    const decHost = document.getElementById('decPairChips');
+    if (intHost) {
+      intHost.innerHTML = Object.values(INT_SPECS).map((s) =>
+        `<label class="cp-chip"><input type="checkbox" data-intpair="${s.id}" ${GRADE_INT_PRESETS['4'].includes(s.id) ? 'checked' : ''} /><span>${s.id.replace('x', '×')}</span></label>`
+      ).join('');
+    }
+    if (decHost) {
+      decHost.innerHTML = Object.values(DEC_SPECS).map((s) =>
+        `<label class="cp-chip dec-chip"><input type="checkbox" data-decpair="${s.id}" ${s.id === 'dec_1x1i' || s.id === 'dec_1x2i' ? 'checked' : ''} /><span>${s.name.replace('ทศนิยม ', '')}</span></label>`
+      ).join('');
+    }
+  }
+
+  function getCheckedIds(attr) {
+    return Array.from(document.querySelectorAll(`input[${attr}]`))
+      .filter((el) => el.checked)
+      .map((el) => el.getAttribute(attr));
+  }
+
+  function setCheckedIds(attr, ids) {
+    const set = new Set(ids);
+    document.querySelectorAll(`input[${attr}]`).forEach((el) => {
+      el.checked = set.has(el.getAttribute(attr));
+    });
+  }
+
+  function syncModeSelectOptions(grade, scope, desiredMode) {
+    const selMode = document.getElementById('selMode');
+    if (!selMode) return;
+    const prev = desiredMode != null ? desiredMode : selMode.value;
+    const opts = [];
+    const gradeLabel = grade === 'all' ? 'รวม ป.4–ป.6' : grade === 'custom' ? 'กำหนดเอง' : 'ป.' + grade;
+
+    if (grade === 'custom') {
+      opts.push({ value: 'custom_mix', text: 'รูปแบบ: ตามที่ติ๊กในแผงปรับแต่งละเอียด' });
+    } else if (scope === 'whole') {
+      opts.push({ value: 'mixed', text: `รูปแบบ: ผสมในชั้น ${gradeLabel} (เฉพาะจำนวนนับ)` });
+      (GRADE_INT_PRESETS[grade] || GRADE_INT_PRESETS['4']).forEach((id) => {
+        const sp = INT_SPECS[id];
+        if (sp) opts.push({ value: id, text: `เฉพาะ: ${sp.name}` });
+      });
+    } else if (scope === 'dec') {
+      opts.push({ value: 'mixed', text: `รูปแบบ: ผสมทศนิยม (${gradeLabel})` });
+      Object.values(DEC_SPECS).forEach((sp) => {
+        opts.push({ value: sp.id, text: `เฉพาะ: ${sp.name}` });
+      });
+    } else {
+      opts.push({ value: 'mixed', text: `รูปแบบ: ผสมจำนวนนับ + ทศนิยม (${gradeLabel})` });
+      (GRADE_INT_PRESETS[grade] || GRADE_INT_PRESETS['4']).forEach((id) => {
+        const sp = INT_SPECS[id];
+        if (sp) opts.push({ value: id, text: `เน้นจำนวนนับ: ${sp.name}` });
+      });
+      Object.values(DEC_SPECS).forEach((sp) => {
+        opts.push({ value: sp.id, text: `เน้นทศนิยม: ${sp.name}` });
+      });
+    }
+
+    selMode.innerHTML = opts.map((o) => `<option value="${esc(o.value)}">${esc(o.text)}</option>`).join('');
+    if (opts.some((o) => o.value === prev)) selMode.value = prev;
+    else selMode.value = opts[0].value;
+  }
+
+  function syncCheckboxesFromTopSelectors(grade, scope, mode) {
+    if (grade === 'custom') return;
+    const intIds = (mode && INT_SPECS[mode])
+      ? [mode]
+      : (GRADE_INT_PRESETS[grade] || GRADE_INT_PRESETS['4']);
+    const decIds = (mode && DEC_SPECS[mode])
+      ? [mode]
+      : (GRADE_DEC_PRESETS[grade] || GRADE_DEC_PRESETS['5']);
+
+    if (scope !== 'dec') {
+      setCheckedIds('data-intpair', intIds);
+      const chkRange = document.getElementById('chkUseRange');
+      if (chkRange) chkRange.checked = false;
+      const rangeBox = document.getElementById('rangeBox');
+      if (rangeBox) rangeBox.hidden = true;
+    }
+    if (scope !== 'whole') {
+      setCheckedIds('data-decpair', decIds);
+    }
+  }
+
+  function syncCustomPanelVisibility(grade) {
+    const panel = document.getElementById('customPanel');
+    const btn = document.getElementById('btnCustomize');
+    if (grade === 'custom' && panel && panel.hidden) {
+      panel.hidden = false;
+      if (btn) {
+        btn.classList.add('active-toggle');
+        btn.setAttribute('aria-expanded', 'true');
       }
     }
-    const rp = P(rS); h += gs('');
-    for(let i=0; i<dc; i++) h += gd(rp[i] !== ' ' ? rp[i] : '', rp[i] !== ' ' ? 'wk' : 'bl');
-  }
-  return '<div class="mg" style="grid-template-columns:var(--sw) repeat('+dc+',var(--cw))">'+h+'</div>';
-}
-
-function question(lv,qi,showRating=false){
-  const [a,b] = lv.gen(), result = Math.round(a*b * 1000) / 1000;
-  const ratingHtml = showRating ? '<span class="q-rating">ประเมินตนเอง: [ ] ⭐3  [ ] ⭐2  [ ] ⭐1</span>' : '';
-  return '<article class="q"><span class="q-num">'+qi+'</span>'+ratingHtml
-    +'<div class="q-board">'+mulGrid(a,b,lv.dc,lv.isDec)+'</div>'
-    +'<div class="ans">ตอบ <span class="blank-sm"></span>'
-    +'<span class="ta">เฉลย '+result.toLocaleString()+'</span></div></article>';
-}
-
-function updateModeOptions(){
-  const grade = document.getElementById('selGrade').value;
-  const selMode = document.getElementById('selMode');
-  let filtered = ALL_LEVELS;
-  if(grade !== 'all') {
-    filtered = ALL_LEVELS.filter(l => l.grade === parseInt(grade,10));
-  }
-  selMode.innerHTML = '<option value="mixed">ความยาก: ทุกระดับในชั้น (' + (grade==='all'?'รวม ป.4–ป.6':`ป.${grade}`) + ')</option>'
-    + filtered.map(l => `<option value="${l.id}">ความยาก: ${l.name} (${l.indicator})</option>`).join('');
-}
-
-function renderBookletCover(schoolName, teacherName){
-  return '<section class="sheet cover-sheet">'
-    +'<div class="qr-box" style="right:8mm;top:8mm">'
-    +'<img class="qr-img" src="'+QR_API+'" alt="QR Code สื่อ" />'
-    +'<span class="qr-label">สแกนดูวิธีคิด</span>'
-    +'</div>'
-    +'<img class="cover-logo-img" src="'+SCHOOL_LOGO_URL+'" alt="ตราโรงเรียนบ้านคำไผ่" />'
-    +'<h1 class="cover-title">'+(schoolName||'โรงเรียนบ้านคำไผ่')+'</h1>'
-    +'<div class="cover-sub">แบบฝึกหัดทักษะการคูณแนวตั้ง ป.4–ป.6 (ชุดเรียนรู้สมบูรณ์แบบ)</div>'
-    +'<div class="cover-box">'
-    +'<div style="font-size:12pt;font-weight:800;color:#065f46;margin-bottom:3mm">ข้อมูลนักเรียน</div>'
-    +'<div style="text-align:left;font-size:11pt;font-weight:700;display:grid;gap:3mm">'
-    +'<div>ชื่อ - นามสกุล: <span class="blank" style="min-width:100mm"></span></div>'
-    +'<div>เลขที่: <span class="blank" style="min-width:30mm"></span>  ชั้นประถมศึกษาปีที่: <span class="blank" style="min-width:30mm"></span></div>'
-    +'<div>ครูผู้สอน: <span class="blank" style="min-width:80mm">'+(teacherName||'....................................')+'</span></div>'
-    +'</div></div>'
-    +'<div style="width:100%;text-align:left;font-weight:800;color:#047857;font-size:11pt;margin-top:4mm">🌟 ตารางสะสมดาวความก้าวหน้า (Skill Tree Stamp Sheet)</div>'
-    +'<div class="stamp-grid">'
-    +'<div class="stamp-card"><span>บทที่ 1: การคูณ ป.4</span><span style="font-size:14pt;margin-top:2mm">⭐⭐⭐</span></div>'
-    +'<div class="stamp-card"><span>บทที่ 2: การคูณ ป.5</span><span style="font-size:14pt;margin-top:2mm">⭐⭐⭐</span></div>'
-    +'<div class="stamp-card"><span>บทที่ 3: การคูณ ป.6</span><span style="font-size:14pt;margin-top:2mm">⭐⭐⭐</span></div>'
-    +'<div class="stamp-card"><span>บทที่ 4: ทศนิยม</span><span style="font-size:14pt;margin-top:2mm">⭐⭐⭐</span></div>'
-    +'</div>'
-    +'<footer class="sheet-foot" style="position:absolute;bottom:8mm;right:8mm">กลุ่มสาระการเรียนรู้คณิตศาสตร์ · โรงเรียนบ้านคำไผ่</footer>'
-    +'</section>';
-}
-
-function renderParentSlip(teacherName){
-  const teacherText = teacherName ? `<span class="teacher-label">ครูผู้สอน: ${teacherName}</span>` : '';
-  return '<div class="parent-slip">'
-    +'<span class="cut-label">✂️ แถบส่งผู้ปกครอง (Parent Slip)</span>'
-    + teacherText
-    +'<span>ผลการทำแบบฝึกหัด: [  ] ผ่านเกณฑ์   [  ] ควรทบทวนเพิ่ม</span>'
-    +'<span>ลงชื่อผู้ปกครอง: .......................................</span>'
-    +'</div>';
-}
-
-function renderSingleSheet(lv, pageIdx, totalPages, batchCode, style, count, schoolName, teacherName){
-  let qs = ''; 
-  const isProgressive = style === 'progressive';
-  for(let i=1; i<=count; i++) qs += question(lv, i, isProgressive);
-  
-  const schoolHtml = schoolName ? `<div class="school-name"><img src="${SCHOOL_LOGO_URL}" class="school-logo-mini" alt="ตราโรงเรียน" /> ${schoolName}</div>` : '';
-  
-  let specialSection = '';
-  if(style === 'pixel'){
-    specialSection = '<div style="text-align:center;font-weight:800;color:#047857;margin-top:2mm">🎨 ภารกิจ Pixel Art: นำตัวเลขหลักหน่วยของคำตอบมาเทียบระบายสีรูปภาพ</div>'
-      +'<div class="pixel-grid">'
-      + Array.from({length:100}, (_,idx)=> `<div class="pixel-cell">${(idx*7+pageIdx)%10}</div>`).join('')
-      +'</div>'
-      +'<div class="color-legend">'
-      +'<span><span class="color-chip" style="background:#ef4444"></span> 0,1=แดง</span>'
-      +'<span><span class="color-chip" style="background:#3b82f6"></span> 2,3=ฟ้า</span>'
-      +'<span><span class="color-chip" style="background:#10b981"></span> 4,5=เขียว</span>'
-      +'<span><span class="color-chip" style="background:#eab308"></span> 6,7=เหลือง</span>'
-      +'<span><span class="color-chip" style="background:#8b5cf6"></span> 8,9=ม่วง</span>'
-      +'</div>';
-  } else if(style === 'code'){
-    specialSection = '<div style="text-align:center;font-weight:800;color:#047857;margin-top:2mm">🧩 ภารกิจถอดรหัสลับ: นำอักษรประจำข้อคำตอบมาเรียงเป็นคำปริศนา</div>'
-      +'<div class="code-boxes">'
-      + ['K','A','M','P','A','I','S','C','H','O','O','L'].slice(0, 6).map(ch=>`<div class="code-box">${ch}</div>`).join('')
-      +'</div>';
+    const ratioSel = document.getElementById('selDecRatio');
+    const decInput = document.getElementById('inpDecPerPage');
+    if (ratioSel && decInput) {
+      decInput.hidden = ratioSel.value !== 'fixed';
+    }
+    const useRange = document.getElementById('chkUseRange')?.checked;
+    const rangeBox = document.getElementById('rangeBox');
+    if (rangeBox) rangeBox.hidden = !useRange;
   }
 
-  const teacherFooterHtml = teacherName ? `<span class="sheet-foot-teacher">ครูผู้สอน: ${teacherName}</span>` : '';
-
-  return '<section class="sheet"><header class="sheet-head">'
-    +'<div class="qr-box">'
-    +'<img class="qr-img" src="'+QR_API+'" alt="QR Code สื่อการสอน" />'
-    +'<span class="qr-label">สแกนดูวิธีคิด</span>'
-    +'</div>'
-    +'<div class="sheet-title"><h2>✏️ ใบงานการคูณแนวตั้ง — '+lv.name+'</h2>'
-    +'<span class="level">'+lv.icon+' ป.'+lv.grade+'</span></div>'
-    +schoolHtml
-    +'<div class="student">'
-    +'<div class="student-name">ชื่อ - นามสกุล: <span class="blank long"></span></div>'
-    +'<div class="student-no">เลขที่: <span class="blank short"></span></div>'
-    +'</div>'
-    +'<div class="directions">'
-    +'<span>คำชี้แจง: ตั้งคูณแนวตั้ง แสดงวิธีทำ เขียนตัวทดและผลคูณย่อยให้ครบถ้วน</span>'
-    +'<span class="indicator">ตัวชี้วัด '+lv.indicator+'</span>'
-    +'</div>'
-    +'</header><div class="questions count-'+count+'">'+qs+'</div>'
-    + specialSection
-    + renderParentSlip(teacherName)
-    +'<footer class="sheet-foot">'
-    +'<span>หน้า '+pageIdx+' / '+totalPages + (batchCode?` · [ชุดโจทย์ #${batchCode}]`:'') + ' · ใบงานการคูณ ป.'+lv.grade+' ('+lv.indicator+')</span>'
-    + teacherFooterHtml
-    +'</footer></section>';
-}
-
-function render(){
-  const style = document.getElementById('selStyle').value;
-  const grade = document.getElementById('selGrade').value;
-  const mode = document.getElementById('selMode').value;
-  const count = parseInt(document.getElementById('selCount').value, 10);
-  const pageCount = parseInt(document.getElementById('selPageCount').value, 10);
-  const multiStrategy = document.getElementById('selMultiStrategy').value;
-  const schoolName = document.getElementById('inpSchool').value.trim();
-  const teacherName = document.getElementById('selTeacher').value;
-
-  let targetLevels = ALL_LEVELS;
-  if(grade !== 'all') {
-    targetLevels = ALL_LEVELS.filter(l => l.grade === parseInt(grade,10));
-  }
-  if(mode !== 'mixed') {
-    const single = ALL_LEVELS.find(l => l.id === mode);
-    if(single) targetLevels = [single];
+  function syncDependentControls(forceModeSync = false) {
+    const grade = document.getElementById('selGrade')?.value || '4';
+    const scope = document.getElementById('selContentScope')?.value || 'whole';
+    const selMode = document.getElementById('selMode');
+    if (forceModeSync || grade !== lastSyncedGrade || scope !== lastSyncedScope) {
+      const prevMode = selMode?.value;
+      syncModeSelectOptions(grade, scope, grade !== lastSyncedGrade || scope !== lastSyncedScope ? undefined : prevMode);
+      const currentMode = selMode?.value || 'mixed';
+      if (!suppressPresetSync && grade !== 'custom') {
+        syncCheckboxesFromTopSelectors(grade, scope, currentMode);
+      }
+      lastSyncedGrade = grade;
+      lastSyncedScope = scope;
+      lastSyncedMode = currentMode;
+    } else if (selMode && selMode.value !== lastSyncedMode) {
+      if (!suppressPresetSync && grade !== 'custom') {
+        syncCheckboxesFromTopSelectors(grade, scope, selMode.value);
+      }
+      lastSyncedMode = selMode.value;
+    }
+    syncCustomPanelVisibility(grade);
   }
 
-  let html = '';
-  if(style === 'booklet'){
-    html += renderBookletCover(schoolName, teacherName);
-  }
+  function readSettings() {
+    const scope = document.getElementById('selContentScope')?.value || 'whole';
+    const grade = document.getElementById('selGrade')?.value || '4';
+    const mode = document.getElementById('selMode')?.value || 'mixed';
+    const useRange = Boolean(document.getElementById('chkUseRange')?.checked);
 
-  const batchCode = Math.random().toString(36).substring(2,6).toUpperCase();
-
-  for(let p=1; p<=pageCount; p++){
-    let currentLv = targetLevels[(p-1) % targetLevels.length];
-    
-    if(multiStrategy === 'flow'){
-      if(p % 3 === 1) currentLv = ALL_LEVELS.find(l=>l.grade===4) || currentLv;
-      else if(p % 3 === 2) currentLv = ALL_LEVELS.find(l=>l.grade===5) || currentLv;
-      else currentLv = ALL_LEVELS.find(l=>l.grade===6) || currentLv;
+    let intSpecs = [];
+    if (useRange) {
+      let minA = Number(document.getElementById('selMinDigitsA')?.value) || 2;
+      let maxA = Number(document.getElementById('selMaxDigitsA')?.value) || 3;
+      let minB = Number(document.getElementById('selMinDigitsB')?.value) || 1;
+      let maxB = Number(document.getElementById('selMaxDigitsB')?.value) || 2;
+      if (minA > maxA) [minA, maxA] = [maxA, minA];
+      if (minB > maxB) [minB, maxB] = [maxB, minB];
+      for (let da = minA; da <= maxA; da++) {
+        for (let db = minB; db <= maxB; db++) {
+          const id = da + 'x' + db;
+          intSpecs.push(INT_SPECS[id] || {
+            id, da, db, grade: grade === 'custom' ? 5 : (Number(grade) || 4),
+            icon: da + db >= 6 ? '⭐⭐⭐⭐' : '⭐⭐⭐',
+            name: `${da} หลัก × ${db} หลัก`,
+            indicator: 'ค 1.1 ป.4/9', isDec: false, decA: 0, decB: 0,
+          });
+        }
+      }
+    } else {
+      const checkedInt = getCheckedIds('data-intpair').map((id) => INT_SPECS[id]).filter(Boolean);
+      if (grade !== 'custom' && mode && INT_SPECS[mode]) {
+        intSpecs = [INT_SPECS[mode]];
+      } else if (checkedInt.length) {
+        intSpecs = checkedInt;
+      } else if (scope !== 'dec') {
+        // Fallback safe guard: keep at least one integer pair active if both pools would become empty
+        const fallback = GRADE_INT_PRESETS[grade] || GRADE_INT_PRESETS['4'];
+        intSpecs = fallback.map((id) => INT_SPECS[id]).filter(Boolean);
+      }
     }
 
-    const currentBatch = multiStrategy === 'sets' ? `${batchCode}-${String.fromCharCode(64+p)}` : batchCode;
-    html += renderSingleSheet(currentLv, p, pageCount, currentBatch, style, count, schoolName, teacherName);
+    const checkedDec = getCheckedIds('data-decpair').map((id) => DEC_SPECS[id]).filter(Boolean);
+    let decSpecs = [];
+    if (grade !== 'custom' && mode && DEC_SPECS[mode]) {
+      decSpecs = [DEC_SPECS[mode]];
+    } else if (checkedDec.length) {
+      decSpecs = checkedDec;
+    } else if (scope === 'dec') {
+      const fallback = GRADE_DEC_PRESETS[grade] || GRADE_DEC_PRESETS['5'];
+      decSpecs = fallback.map((id) => DEC_SPECS[id]).filter(Boolean);
+    }
+
+    // Strict guard: when scope === 'whole', NEVER emit decimal specs
+    if (scope === 'whole') decSpecs = [];
+
+    return {
+      style: document.getElementById('selStyle')?.value || 'standard',
+      pageCount: Math.max(1, Number(document.getElementById('selPageCount')?.value) || 1),
+      multiStrategy: document.getElementById('selMultiStrategy')?.value || 'mix_within',
+      scope,
+      grade,
+      mode,
+      count: Number(document.getElementById('selCount')?.value) || 8,
+      useRange,
+      intSpecs,
+      decSpecs,
+      decRatio: document.getElementById('selDecRatio')?.value || '50',
+      decPerPage: Math.max(1, Math.min(8, Number(document.getElementById('inpDecPerPage')?.value) || 2)),
+      missingGridCount: document.getElementById('selMissingGridCount')?.value || '0',
+      unknownCount: document.getElementById('selUnknownCount')?.value || '0',
+      zeroRule: document.getElementById('selZeroRule')?.value || 'normal',
+      carryRule: document.getElementById('selCarryRule')?.value || 'normal',
+      avoidOne: Boolean(document.getElementById('chkAvoidOne')?.checked),
+      noDuplicates: Boolean(document.getElementById('chkNoDuplicates')?.checked),
+      showCarryRow: Boolean(document.getElementById('chkShowCarryRow')?.checked),
+      showPlaceLabels: Boolean(document.getElementById('chkShowPlaceLabels')?.checked),
+      placeholderZero: document.getElementById('selPlaceholderZero')?.value || 'faint',
+      showAnswerLine: Boolean(document.getElementById('chkShowAnswerLine')?.checked),
+      showConditionBanner: Boolean(document.getElementById('chkShowConditionBanner')?.checked),
+      schoolName: (document.getElementById('inpSchool')?.value || '').trim(),
+      teacherName: document.getElementById('selTeacher')?.value || '',
+      useMode: document.getElementById('selUseMode')?.value || 'standard',
+    };
   }
 
-  document.getElementById('pages').innerHTML = html;
-}
+  function formatNumberText(scaledVal, decPlaces) {
+    const s = String(scaledVal);
+    if (!decPlaces) return s;
+    const padded = s.padStart(decPlaces + 1, '0');
+    const split = padded.length - decPlaces;
+    return padded.slice(0, split) + '.' + padded.slice(split);
+  }
 
-document.getElementById('btnBack').onclick = () => location.href = '/games/math/multiplication-thinking-media.html';
-document.getElementById('btnRandom').onclick = render;
-document.getElementById('selStyle').onchange = render;
-document.getElementById('selPageCount').onchange = render;
-document.getElementById('selMultiStrategy').onchange = render;
-document.getElementById('selGrade').onchange = () => { updateModeOptions(); render(); };
-document.getElementById('selMode').onchange = render;
-document.getElementById('selCount').onchange = render;
-document.getElementById('inpSchool').oninput = render;
-document.getElementById('selTeacher').onchange = render;
-document.getElementById('btnAnswers').onclick = function(){
-  document.body.classList.toggle('show-answers');
-  this.textContent = document.body.classList.contains('show-answers') ? '🙈 ซ่อนเฉลยครู' : '👁️ เฉลยครู';
-};
-document.getElementById('btnPrint').onclick = () => window.KampaiWorksheet.printA4();
+  function trimDecimalAnswerText(scaledVal, decPlaces) {
+    const raw = formatNumberText(scaledVal, decPlaces);
+    if (!decPlaces) return Number(raw).toLocaleString('en-US');
+    const trimmed = raw.replace(/(\.\d*?[1-9])0+$/u, '$1').replace(/\.0+$/u, '');
+    const [intPart, fracPart] = trimmed.split('.');
+    const intFormatted = Number(intPart).toLocaleString('en-US');
+    return fracPart != null ? `${intFormatted}.${fracPart}` : intFormatted;
+  }
 
-updateModeOptions();
-window.KampaiWorksheet.loadTeachers();
-render();
-window.KampaiWorksheet.upgradeLegacyWorksheet({
-  worksheetKey:'math-multiplication',
-  titlePrefix:'ใบงานการคูณแนวตั้ง',
-  render,
-  fieldIds:['selStyle','selPageCount','selGrade','selMode','selCount','selMultiStrategy','inpSchool','selTeacher','selUseMode'],
-  answerRevealCss:'.q.reveal-answer .wk{color:#dc2626;background:#fef2f2}.q.reveal-answer .ta{display:inline}'
-});
+  function solveVerticalMultiplication(scaledA, scaledB, decA = 0, decB = 0) {
+    const aInt = Math.max(0, Math.floor(Number(scaledA) || 0));
+    const bInt = Math.max(0, Math.floor(Number(scaledB) || 0));
+    const decResult = (Number(decA) || 0) + (Number(decB) || 0);
+    const scaledResult = aInt * bInt;
+
+    const topStr = decA > 0 ? String(aInt).padStart(decA + 1, '0') : String(aInt);
+    const botStr = decB > 0 ? String(bInt).padStart(decB + 1, '0') : String(bInt);
+    const resStr = decResult > 0 ? String(scaledResult).padStart(decResult + 1, '0') : String(scaledResult);
+
+    const aDigitsRight = topStr.split('').reverse().map(Number);
+    const bDigitsRight = botStr.split('').reverse().map(Number);
+
+    let carryCount = 0;
+    const partials = [];
+    bDigitsRight.forEach((bDigit, shift) => {
+      let c = 0;
+      for (let i = 0; i < aDigitsRight.length; i++) {
+        const prod = aDigitsRight[i] * bDigit + c;
+        c = Math.floor(prod / 10);
+        if (c > 0) carryCount++;
+      }
+      const pv = aInt * bDigit;
+      const ps = String(pv) + '0'.repeat(shift);
+      partials.push({ bDigit, shift, value: pv, shiftedStr: ps });
+    });
+
+    if (partials.length > 1) {
+      const maxLen = resStr.length;
+      let sumCarry = 0;
+      for (let col = 0; col < maxLen; col++) {
+        let colSum = sumCarry;
+        partials.forEach((part) => {
+          const idx = part.shiftedStr.length - 1 - col;
+          if (idx >= 0) colSum += Number(part.shiftedStr[idx]);
+        });
+        sumCarry = Math.floor(colSum / 10);
+        if (sumCarry > 0) carryCount++;
+      }
+    }
+
+    const dc = Math.max(
+      topStr.length,
+      botStr.length,
+      resStr.length,
+      ...partials.map((p) => p.shiftedStr.length),
+    );
+
+    return {
+      scaledA: aInt,
+      scaledB: bInt,
+      decA: Number(decA) || 0,
+      decB: Number(decB) || 0,
+      decResult,
+      scaledResult,
+      isDec: decResult > 0,
+      dc,
+      topStr,
+      botStr,
+      resStr,
+      partials,
+      multi: partials.length > 1,
+      hasCarry: carryCount > 0,
+      carryCount,
+      aText: formatNumberText(aInt, decA),
+      bText: formatNumberText(bInt, decB),
+      answerGridText: formatNumberText(scaledResult, decResult),
+      answerDisplayText: trimDecimalAnswerText(scaledResult, decResult),
+    };
+  }
+
+  function randomDigitsValue(digits, zeroRule, avoidOne, isMultiplier) {
+    if (digits === 1) {
+      return R(avoidOne || isMultiplier ? 2 : 1, 9);
+    }
+    const min = Math.pow(10, digits - 1);
+    const max = Math.pow(10, digits) - 1;
+    if (zeroRule === 'middle_zero' && digits >= 3) {
+      const chars = [String(R(1, 9))];
+      const zeroPos = R(1, digits - 2);
+      for (let i = 1; i < digits; i++) {
+        if (i === zeroPos) chars.push('0');
+        else if (i === digits - 1) chars.push(String(R(1, 9)));
+        else chars.push(String(R(1, 9)));
+      }
+      return Number(chars.join(''));
+    }
+    if (zeroRule === 'trailing_zero') {
+      const prefix = R(Math.pow(10, digits - 2), Math.pow(10, digits - 1) - 1);
+      return prefix * 10;
+    }
+    let val = R(min, max);
+    if (zeroRule === 'no_trailing_zero' && val % 10 === 0) {
+      val += R(1, 9);
+    }
+    return val;
+  }
+
+  function randomDecimalScaled(intDigits, decPlaces, zeroRule) {
+    const intMin = intDigits <= 1 ? 1 : Math.pow(10, intDigits - 1);
+    const intMax = Math.pow(10, intDigits) - 1;
+    const intPart = R(intMin, intMax);
+    let frac = '';
+    for (let i = 0; i < decPlaces; i++) {
+      const isLast = i === decPlaces - 1;
+      frac += String(R(isLast || zeroRule === 'no_trailing_zero' ? 1 : 0, 9));
+    }
+    return Number(String(intPart) + frac);
+  }
+
+  function buildProblemForSpec(spec, taskKind, settings, usedKeys) {
+    const zeroRule = settings.zeroRule;
+    const carryRule = settings.carryRule;
+    const avoidOne = settings.avoidOne;
+    const allowDup = !settings.noDuplicates;
+
+    for (let attempt = 0; attempt < 360; attempt++) {
+      let scaledA, scaledB, decA = 0, decB = 0;
+      const relaxRules = attempt > 240;
+
+      if (spec.isDec) {
+        decA = spec.decA || 0;
+        decB = spec.decB || 0;
+        scaledA = randomDecimalScaled(spec.intA || 1, decA, relaxRules ? 'normal' : zeroRule);
+        scaledB = decB > 0
+          ? randomDecimalScaled(spec.intB || 1, decB, relaxRules ? 'normal' : zeroRule)
+          : randomDigitsValue(spec.intB || 1, relaxRules ? 'normal' : zeroRule, avoidOne, true);
+      } else {
+        scaledA = randomDigitsValue(spec.da, relaxRules ? 'normal' : zeroRule, avoidOne, false);
+        scaledB = randomDigitsValue(spec.db, relaxRules ? 'normal' : zeroRule, avoidOne, true);
+      }
+
+      if (avoidOne && !spec.isDec && (scaledA === 1 || scaledB === 1)) continue;
+      if (zeroRule === 'no_trailing_zero' && !relaxRules && (scaledA % 10 === 0 || scaledB % 10 === 0)) continue;
+      if (zeroRule === 'middle_zero' && !relaxRules && !spec.isDec && spec.da >= 3 && !String(scaledA).slice(1, -1).includes('0')) continue;
+      if (zeroRule === 'trailing_zero' && !relaxRules && !spec.isDec && scaledB >= 10 && scaledB % 10 !== 0 && scaledA % 10 !== 0) continue;
+
+      // For missing_grid: keep operands >= 2 digits or result informative, and avoid hidden zero digit ambiguity
+      if (taskKind === 'missing_grid' && (spec.isDec || (String(scaledA).length < 2 && String(scaledB).length < 2))) {
+        continue;
+      }
+
+      const solved = solveVerticalMultiplication(scaledA, scaledB, decA, decB);
+
+      if (!relaxRules && carryRule === 'no_carry' && solved.hasCarry) continue;
+      if (!relaxRules && carryRule === 'must_carry' && !solved.hasCarry) continue;
+
+      const key = `${taskKind}:${spec.isDec ? 'D' : 'W'}:${solved.aText}x${solved.bText}`;
+      if (!allowDup && usedKeys && usedKeys.has(key) && attempt < 330) continue;
+      if (usedKeys) usedKeys.add(key);
+
+      let missingMeta = null;
+      if (taskKind === 'missing_grid') {
+        const hideRow = String(scaledB).length >= 2 && R(0, 1) === 1 ? 'bot' : 'top';
+        const src = hideRow === 'top' ? solved.topStr : solved.botStr;
+        const hideIdxFromLeft = src.length > 1 ? R(0, src.length - 1) : 0;
+        const pad = solved.dc - src.length;
+        missingMeta = {
+          hideRow,
+          colIndex: pad + hideIdxFromLeft,
+          missingDigit: src[hideIdxFromLeft],
+        };
+      }
+
+      let unknownMeta = null;
+      if (taskKind === 'unknown_box') {
+        const hideLeft = R(0, 1) === 0;
+        unknownMeta = {
+          hideLeft,
+          knownValue: hideLeft ? solved.bText : solved.aText,
+          unknownValue: hideLeft ? solved.aText : solved.bText,
+          productValue: solved.answerDisplayText,
+          equationText: hideLeft ? `□ × ${solved.bText} = ${solved.answerDisplayText}` : `${solved.aText} × □ = ${solved.answerDisplayText}`,
+        };
+      }
+
+      return {
+        spec,
+        taskKind,
+        solved,
+        missingMeta,
+        unknownMeta,
+      };
+    }
+
+    // Safe fallback if a super narrow combination runs out of unique pairs
+    const solved = solveVerticalMultiplication(spec.isDec ? 25 : 23, spec.isDec ? 3 : 4, spec.decA || 0, spec.decB || 0);
+    return { spec, taskKind: 'vertical', solved, missingMeta: null, unknownMeta: null };
+  }
+
+  function renderDigitCells(str, dc, decPlaces, cellClass, settings, opts = {}) {
+    const padded = str.padStart(dc);
+    const dotColIdx = decPlaces > 0 ? dc - 1 - decPlaces : -1;
+    const partialTrailingZeroStart = opts.partialTrailingZeroStart ?? dc + 1;
+    const hideHoleCol = opts.hideHoleCol ?? -1;
+    const hideDigitVal = opts.hideDigitVal ?? '';
+    const lineClass = opts.bottomLine ? ' bt' : '';
+    let html = '';
+
+    for (let i = 0; i < dc; i++) {
+      const ch = padded[i];
+      const hasVal = ch !== ' ';
+      const dotHtml = dotColIdx === i ? '<span class="dec-dot" aria-hidden="true">.</span>' : '';
+
+      if (i === hideHoleCol && hasVal) {
+        html += `<div class="gd mg-hole${lineClass}" aria-label="ตัวเลขที่หายไป"><span class="hole-q">?</span><span class="hole-a">${esc(hideDigitVal)}</span>${dotHtml}</div>`;
+        continue;
+      }
+
+      if (i >= partialTrailingZeroStart) {
+        const cls = (settings.placeholderZero === 'blank' ? 'gz gz-blank' : 'gz') + lineClass;
+        html += `<div class="${cls}">0</div>`;
+        continue;
+      }
+
+      const cls = (hasVal ? cellClass : 'bl') + lineClass;
+      html += `<div class="gd ${cls}">${hasVal ? esc(ch) : ''}${dotHtml}</div>`;
+    }
+    return html;
+  }
+
+  function renderMulGridHtml(problem, settings) {
+    const s = problem.solved;
+    const dc = s.dc;
+    const gs = (t, c) => `<div class="gs${c ? ' ' + c : ''}">${t || ''}</div>`;
+    const isMissingPuzzle = problem.taskKind === 'missing_grid' && problem.missingMeta;
+    let h = '';
+
+    // Optional place-value headers (when not decimals-with-dots mismatch or for integer columns)
+    if (settings.showPlaceLabels) {
+      h += gs('หลัก', 'pl');
+      for (let i = 0; i < dc; i++) {
+        const placeIdx = (dc - 1 - i) - s.decResult;
+        let lbl = '';
+        if (s.decResult > 0) {
+          if (placeIdx === -1) lbl = 'ส่วนสิบ';
+          else if (placeIdx === -2) lbl = 'ส่วนร้อย';
+          else if (placeIdx === -3) lbl = 'ส่วนพัน';
+          else lbl = PLACE_NAMES[placeIdx] || '';
+        } else {
+          lbl = PLACE_NAMES[dc - 1 - i] || '';
+        }
+        h += `<div class="gp">${lbl}</div>`;
+      }
+    }
+
+    // Carry row
+    if (settings.showCarryRow) {
+      h += gs('ท', 'cr');
+      for (let i = 0; i < dc; i++) h += '<div class="gc"></div>';
+    }
+
+    // Top row (multiplicand)
+    h += gs('');
+    h += renderDigitCells(s.topStr, dc, s.decA, 'gv', settings, {
+      hideHoleCol: isMissingPuzzle && problem.missingMeta.hideRow === 'top' ? problem.missingMeta.colIndex : -1,
+      hideDigitVal: isMissingPuzzle ? problem.missingMeta.missingDigit : '',
+    });
+
+    // Bottom row (multiplier)
+    h += gs('×', 'bt');
+    h += renderDigitCells(s.botStr, dc, s.decB, 'gv', settings, {
+      bottomLine: true,
+      hideHoleCol: isMissingPuzzle && problem.missingMeta.hideRow === 'bot' ? problem.missingMeta.colIndex : -1,
+      hideDigitVal: isMissingPuzzle ? problem.missingMeta.missingDigit : '',
+    });
+
+    // Partial products & Final sum
+    if (!s.multi) {
+      const resClass = isMissingPuzzle ? 'gv' : 'wk';
+      h += gs('');
+      h += renderDigitCells(s.resStr, dc, s.decResult, resClass, settings);
+    } else {
+      s.partials.forEach((part, pIdx) => {
+        const isLast = pIdx === s.partials.length - 1;
+        h += gs(pIdx > 0 ? '+' : '', isLast ? 'bt' : '');
+        h += renderDigitCells(part.shiftedStr, dc, 0, 'wk', settings, {
+          bottomLine: isLast,
+          partialTrailingZeroStart: pIdx > 0 ? dc - pIdx : dc + 1,
+        });
+      });
+      const finalClass = isMissingPuzzle ? 'gv' : 'wk';
+      h += gs('');
+      h += renderDigitCells(s.resStr, dc, s.decResult, finalClass, settings);
+    }
+
+    return `<div class="mg" style="grid-template-columns:var(--sw) repeat(${dc},var(--cw))">${h}</div>`;
+  }
+
+  function renderUnknownCardHtml(problem) {
+    const u = problem.unknownMeta;
+    const leftHtml = u.hideLeft ? '<span class="ub-sym">□</span>' : `<span>${esc(problem.solved.aText)}</span>`;
+    const rightHtml = !u.hideLeft ? '<span class="ub-sym">□</span>' : `<span>${esc(problem.solved.bText)}</span>`;
+    return (
+      '<div class="ub-card">' +
+        `<div class="ub-eq">${leftHtml} <span>×</span> ${rightHtml} <span>=</span> <span>${esc(u.productValue)}</span></div>` +
+        `<div class="ub-step"><span>วิธีคิด: □ = ${esc(u.productValue)} ÷ ${esc(u.knownValue)} =</span>` +
+        `<span class="ub-slot"><span class="ub-ans">${esc(u.unknownValue)}</span></span></div>` +
+        `<div class="ub-step"><span>ตรวจคำตอบ:</span><span class="ub-slot"><span class="ub-ans">${esc(problem.solved.aText)} × ${esc(problem.solved.bText)} = ${esc(u.productValue)}</span></span></div>` +
+      '</div>'
+    );
+  }
+
+  function renderQuestionHtml(problem, qi, showRating, settings) {
+    const s = problem.solved;
+    const mRows = Math.min(4, Math.max(1, s.partials.length));
+    const colsAttr = s.dc >= 7 ? ` data-cols="${s.dc}"` : '';
+    const ratingHtml = showRating ? '<span class="q-rating">ประเมิน: [ ]⭐3 [ ]⭐2 [ ]⭐1</span>' : '';
+    const tagText = problem.taskKind === 'missing_grid'
+      ? 'เติมเลขที่หายไป'
+      : problem.taskKind === 'unknown_box'
+        ? 'หาตัวไม่ทราบค่า □'
+        : problem.spec.name;
+
+    const boardHtml = problem.taskKind === 'unknown_box'
+      ? renderUnknownCardHtml(problem)
+      : renderMulGridHtml(problem, settings);
+
+    let ansLine = '';
+    if (settings.showAnswerLine) {
+      if (problem.taskKind === 'missing_grid' && problem.missingMeta) {
+        ansLine = `<div class="ans">ตัวเลขในช่อง ? คือ <span class="blank-sm"></span><span class="ta">เฉลย ? = ${esc(problem.missingMeta.missingDigit)} (ผลคูณ ${esc(s.answerDisplayText)})</span></div>`;
+      } else if (problem.taskKind === 'unknown_box' && problem.unknownMeta) {
+        ansLine = `<div class="ans">ดังนั้น □ = <span class="blank-sm"></span><span class="ta">เฉลย □ = ${esc(problem.unknownMeta.unknownValue)}</span></div>`;
+      } else {
+        ansLine = `<div class="ans">ตอบ <span class="blank-sm"></span><span class="ta">เฉลย ${esc(s.answerDisplayText)}</span></div>`;
+      }
+    }
+
+    return (
+      `<article class="q" data-mrows="${mRows}"${colsAttr} data-kind="${esc(problem.taskKind)}" data-is-decimal="${s.isDec ? 'true' : 'false'}" data-a="${esc(s.aText)}" data-b="${esc(s.bText)}" data-ans="${esc(s.answerDisplayText)}">` +
+        `<span class="q-num">${qi}</span>` +
+        `<div class="q-head-row"><span class="q-tag">${esc(tagText)}</span>${ratingHtml}</div>` +
+        `<div class="q-board">${boardHtml}</div>` +
+        ansLine +
+      '</article>'
+    );
+  }
+
+  function buildPageSpecs(pageIdx, count, settings) {
+    const intPool = settings.intSpecs.slice().sort((a, b) => (a.da + a.db) - (b.da + b.db));
+    const decPool = settings.decSpecs.slice();
+    const scope = settings.scope;
+    const strategy = settings.multiStrategy;
+
+    // Decide how many decimal problems appear on this page
+    let decPerPage = 0;
+    if (scope === 'dec' && decPool.length) {
+      decPerPage = count;
+    } else if (scope === 'mix_dec' && decPool.length) {
+      if (settings.decRatio === 'fixed') decPerPage = Math.min(count, settings.decPerPage);
+      else decPerPage = Math.max(1, Math.min(count, Math.round((count * Number(settings.decRatio || 50)) / 100)));
+    }
+
+    // Build task kinds for the page
+    const missingCount = settings.missingGridCount === 'all' ? count : Math.min(count, Number(settings.missingGridCount) || 0);
+    const unknownCount = settings.unknownCount === 'all' ? Math.max(0, count - missingCount) : Math.min(Math.max(0, count - missingCount), Number(settings.unknownCount) || 0);
+
+    const taskKinds = [];
+    for (let i = 0; i < count; i++) {
+      if (i < missingCount) taskKinds.push('missing_grid');
+      else if (i < missingCount + unknownCount) taskKinds.push('unknown_box');
+      else taskKinds.push('vertical');
+    }
+    const orderedTaskKinds = strategy === 'flow' ? taskKinds : shuffleArray(taskKinds);
+
+    // Choose base specs for each question slot
+    const specs = [];
+    const activeDecFlags = Array.from({ length: count }, (_, idx) => idx >= (count - decPerPage));
+    const decFlags = strategy === 'flow' ? activeDecFlags : shuffleArray(activeDecFlags);
+
+    let intCursor = 0;
+    let decCursor = 0;
+
+    for (let i = 0; i < count; i++) {
+      const wantDec = decFlags[i] && decPool.length > 0;
+      const pool = wantDec ? decPool : (intPool.length ? intPool : decPool);
+      let chosen;
+
+      if (strategy === 'by_page') {
+        chosen = pool[(pageIdx - 1) % pool.length];
+      } else if (strategy === 'flow') {
+        const tier = Math.floor((i * pool.length) / count);
+        chosen = pool[Math.min(pool.length - 1, tier)];
+      } else {
+        // mix_within or sets: evenly cycle + shuffle through selected pool within every page
+        chosen = wantDec ? decPool[decCursor++ % decPool.length] : pool[intCursor++ % pool.length];
+      }
+
+      // If taskKind is unknown_box/missing_grid while pool picked decimal, substitute whole spec if available for clean puzzle
+      if (orderedTaskKinds[i] !== 'vertical' && chosen.isDec && intPool.length) {
+        chosen = intPool[i % intPool.length];
+      }
+
+      specs.push({ spec: chosen, taskKind: orderedTaskKinds[i] });
+    }
+
+    return specs;
+  }
+
+  function buildQrDataUrl() {
+    const targetUrl = (window.location.origin || 'https://kampai-school.vercel.app') + MEDIA_PATH;
+    return window.KampaiQR ? window.KampaiQR.toDataUrl(targetUrl, 150) : '';
+  }
+
+  function renderBookletCover(schoolName, teacherName, settings) {
+    const scopeLabel = settings.scope === 'dec'
+      ? 'การคูณทศนิยม'
+      : settings.scope === 'mix_dec'
+        ? 'การคูณจำนวนนับ + ทศนิยม'
+        : 'การคูณจำนวนนับ ป.4–ป.6';
+    return (
+      '<section class="sheet cover-sheet">' +
+        `<div class="qr-box" style="right:8mm;top:8mm"><img class="qr-img" src="${buildQrDataUrl()}" alt="QR Code สื่อ" /><span class="qr-label">สแกนดูวิธีคิด</span></div>` +
+        `<img class="cover-logo-img" src="${SCHOOL_LOGO_URL}" alt="ตราโรงเรียนบ้านคำไผ่" />` +
+        `<h1 class="cover-title">${esc(schoolName || 'โรงเรียนบ้านคำไผ่')}</h1>` +
+        `<div class="cover-sub">แบบฝึกหัดทักษะการคูณแนวตั้ง — ${esc(scopeLabel)}</div>` +
+        '<div class="cover-box">' +
+          '<div style="font-size:12pt;font-weight:800;color:var(--mw-green);margin-bottom:3mm">ข้อมูลนักเรียน</div>' +
+          '<div style="text-align:left;font-size:11pt;font-weight:700;display:grid;gap:3mm">' +
+            '<div>ชื่อ - นามสกุล: <span class="cover-blank"></span></div>' +
+            '<div>เลขที่: <span class="cover-blank short"></span> &nbsp; ชั้นประถมศึกษาปีที่: <span class="cover-blank short"></span></div>' +
+            `<div>ครูผู้สอน: <span class="cover-blank" style="min-width:80mm">${esc(teacherName || '....................................')}</span></div>` +
+          '</div>' +
+        '</div>' +
+        '<div style="width:100%;text-align:left;font-weight:800;color:var(--mw-accent);font-size:11pt;margin-top:4mm">🌟 ตารางสะสมดาวความก้าวหน้า (Skill Tree Stamp Sheet)</div>' +
+        '<div class="stamp-grid">' +
+          '<div class="stamp-card"><span>บทที่ 1: คูณ 1–2 หลัก</span><span style="font-size:14pt;margin-top:2mm">⭐⭐⭐</span></div>' +
+          '<div class="stamp-card"><span>บทที่ 2: คูณ 3 หลัก</span><span style="font-size:14pt;margin-top:2mm">⭐⭐⭐</span></div>' +
+          '<div class="stamp-card"><span>บทที่ 3: คูณข้ามศูนย์/ทด</span><span style="font-size:14pt;margin-top:2mm">⭐⭐⭐</span></div>' +
+          '<div class="stamp-card"><span>บทที่ 4: ท้าทายขั้นสูง</span><span style="font-size:14pt;margin-top:2mm">⭐⭐⭐</span></div>' +
+        '</div>' +
+        '<footer class="sheet-foot" style="position:absolute;bottom:8mm;right:8mm">กลุ่มสาระการเรียนรู้คณิตศาสตร์ · โรงเรียนบ้านคำไผ่</footer>' +
+      '</section>'
+    );
+  }
+
+  function renderParentSlip(teacherName) {
+    const teacherText = teacherName ? `<span class="teacher-label">ครูผู้สอน: ${esc(teacherName)}</span>` : '';
+    return (
+      '<div class="parent-slip">' +
+        '<span class="cut-label">✂️ แถบส่งผู้ปกครอง (Parent Slip)</span>' +
+        teacherText +
+        '<span>ผลการทำแบบฝึกหัด: [  ] ผ่านเกณฑ์   [  ] ควรทบทวนเพิ่ม</span>' +
+        '<span>ลงชื่อผู้ปกครอง: .......................................</span>' +
+      '</div>'
+    );
+  }
+
+  function buildScopeSummaryText(settings, pageProblems) {
+    const scopeName = settings.scope === 'whole'
+      ? 'เฉพาะจำนวนนับ (ไม่ปนทศนิยม)'
+      : settings.scope === 'dec'
+        ? 'เฉพาะทศนิยม'
+        : 'ผสมจำนวนนับ + ทศนิยม';
+    const uniqPairs = [...new Set(pageProblems.map((p) => p.spec.name))];
+    const pairText = uniqPairs.length <= 2 ? uniqPairs.join(' · ') : `${uniqPairs.length} รูปแบบ (${uniqPairs.slice(0, 2).join(', ')}...)`;
+    const extras = [];
+    if (settings.zeroRule === 'no_trailing_zero') extras.push('ไม่ลงท้าย 0');
+    else if (settings.zeroRule === 'middle_zero') extras.push('มี 0 ตรงกลาง');
+    else if (settings.zeroRule === 'trailing_zero') extras.push('ลงท้าย 0');
+    if (settings.carryRule === 'no_carry') extras.push('ไม่มีทด');
+    else if (settings.carryRule === 'must_carry') extras.push('มีทด');
+    return `${scopeName} · ${pairText}${extras.length ? ' · ' + extras.join(' · ') : ''} · seed ${renderSeed}`;
+  }
+
+  function renderSingleSheet(pageProblems, pageIdx, totalPages, batchCode, settings, qrUrl) {
+    const isProgressive = settings.style === 'progressive';
+    const qsHtml = pageProblems.map((prob, idx) => renderQuestionHtml(prob, idx + 1, isProgressive, settings)).join('');
+
+    const schoolHtml = settings.schoolName
+      ? `<div class="school-name"><img src="${SCHOOL_LOGO_URL}" class="school-logo-mini" alt="ตราโรงเรียน" /> ${esc(settings.schoolName)}</div>`
+      : '';
+
+    const hasDec = pageProblems.some((p) => p.solved.isDec);
+    const hasInt = pageProblems.some((p) => !p.solved.isDec);
+    const indicatorText = hasDec && hasInt
+      ? 'ค 1.1 ป.4/9 · ป.5/6'
+      : hasDec
+        ? 'ค 1.1 ป.5/6'
+        : 'ค 1.1 ป.4/9';
+    const gradeDisplay = settings.grade === 'all'
+      ? 'ป.4–ป.6'
+      : settings.grade === 'custom'
+        ? 'กำหนดเอง'
+        : `ป.${settings.grade}`;
+    const sheetSubtitle = hasDec && !hasInt
+      ? 'ทศนิยม'
+      : hasDec && hasInt
+        ? 'ผสมจำนวนนับ + ทศนิยม'
+        : (pageProblems.every((p) => p.spec.id === pageProblems[0].spec.id) ? pageProblems[0].spec.name : 'ฝึกทักษะจำนวนนับ');
+
+    let specialSection = '';
+    if (settings.style === 'pixel') {
+      const cells = Array.from({ length: 40 }, (_, idx) => {
+        const qIdx = idx % pageProblems.length;
+        const unitDigit = Number(String(pageProblems[qIdx].solved.scaledResult).slice(-1));
+        return `<div class="pixel-cell" title="ข้อ ${qIdx + 1}">${unitDigit}</div>`;
+      }).join('');
+      specialSection =
+        '<div class="special-wrap">' +
+          '<div style="text-align:center;font-weight:800;color:var(--mw-accent);font-size:8pt">🎨 ภารกิจ Pixel Art: นำเลขโดดหลักสุดท้ายของคำตอบในแต่ละช่องไปเทียบสีระบายภาพ</div>' +
+          `<div class="pixel-grid">${cells}</div>` +
+          '<div class="color-legend">' +
+            '<span><span class="color-chip" style="background:var(--mw-chip-red)"></span> 0,1=แดง</span>' +
+            '<span><span class="color-chip" style="background:var(--mw-chip-blue)"></span> 2,3=ฟ้า</span>' +
+            '<span><span class="color-chip" style="background:var(--mw-chip-green)"></span> 4,5=เขียว</span>' +
+            '<span><span class="color-chip" style="background:var(--mw-chip-yellow)"></span> 6,7=เหลือง</span>' +
+            '<span><span class="color-chip" style="background:var(--mw-chip-purple)"></span> 8,9=ม่วง</span>' +
+          '</div>' +
+        '</div>';
+    } else if (settings.style === 'code') {
+      const boxes = pageProblems.map((_, idx) => `<div class="code-box">ข้อ ${idx + 1}</div>`).join('');
+      specialSection =
+        '<div class="special-wrap">' +
+          '<div style="text-align:center;font-weight:800;color:var(--mw-accent);font-size:8pt">🧩 ภารกิจรหัสลับผลคูณ: เติมตัวเลขหลักสุดท้ายของคำตอบข้อ 1–' + pageProblems.length + ' เรียงตามลำดับ</div>' +
+          `<div class="code-boxes">${boxes}</div>` +
+        '</div>';
+    }
+
+    const teacherFooterHtml = settings.teacherName
+      ? `<span class="sheet-foot-teacher">ครูผู้สอน: ${esc(settings.teacherName)}</span>`
+      : '';
+    const summaryBanner = settings.showConditionBanner
+      ? `<span class="condition-summary">${esc(buildScopeSummaryText(settings, pageProblems))}</span>`
+      : '';
+
+    return (
+      '<section class="sheet">' +
+        '<header class="sheet-head">' +
+          `<div class="qr-box"><img class="qr-img" src="${qrUrl}" alt="QR Code สื่อการสอน" /><span class="qr-label">สแกนดูวิธีคิด</span></div>` +
+          `<div class="sheet-title"><h2>✏️ ใบงานการคูณแนวตั้ง — ${esc(sheetSubtitle)}</h2><span class="level">${esc(gradeDisplay)}</span></div>` +
+          schoolHtml +
+          '<div class="student"><div class="student-name"><span class="lbl">ชื่อ–นามสกุล</span><span class="blank"></span></div><div class="student-no"><span class="lbl">เลขที่</span><span class="blank"></span></div></div>' +
+          `<div class="directions"><span>คำชี้แจง: ตั้งคูณแนวตั้งให้ตรงหลัก เขียนตัวทดและผลคูณย่อยให้ครบถ้วน</span><span class="indicator">ตัวชี้วัด ${esc(indicatorText)}</span>${summaryBanner}</div>` +
+        '</header>' +
+        `<div class="questions count-${settings.count}">${qsHtml}</div>` +
+        specialSection +
+        renderParentSlip(settings.teacherName) +
+        `<footer class="sheet-foot"><span>หน้า ${pageIdx} / ${totalPages}${batchCode ? ` · [ชุดโจทย์ #${esc(batchCode)}]` : ''} · ใบงานการคูณ ${esc(gradeDisplay)} (${esc(indicatorText)})</span>${teacherFooterHtml}</footer>` +
+      '</section>'
+    );
+  }
+
+  function render() {
+    ensureRng();
+    syncDependentControls(false);
+    const settings = readSettings();
+    const usedKeys = new Set();
+    const qrUrl = buildQrDataUrl();
+
+    document.body.classList.toggle('style-pixel', settings.style === 'pixel');
+    document.body.classList.toggle('style-code', settings.style === 'code');
+
+    const alphaNum = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let batchCode = '';
+    for (let i = 0; i < 4; i++) batchCode += alphaNum[R(0, alphaNum.length - 1)];
+
+    let html = settings.style === 'booklet'
+      ? renderBookletCover(settings.schoolName, settings.teacherName, settings)
+      : '';
+
+    for (let p = 1; p <= settings.pageCount; p++) {
+      const slotSpecs = buildPageSpecs(p, settings.count, settings);
+      const pageProblems = slotSpecs.map((slot) => buildProblemForSpec(slot.spec, slot.taskKind, settings, usedKeys));
+      const currentBatch = settings.multiStrategy === 'sets' ? `${batchCode}-${String.fromCharCode(64 + p)}` : batchCode;
+      html += renderSingleSheet(pageProblems, p, settings.pageCount, currentBatch, settings, qrUrl);
+    }
+
+    document.getElementById('pages').innerHTML = html;
+    revealCount = 0;
+    syncAnswerReveal();
+
+    if (window.KampaiWorksheetSets && (freshOpenSeed === false || setsUi?.getCurrentSetId?.())) {
+      window.KampaiWorksheetSets.writeUrl({
+        seed: renderSeed,
+        setId: setsUi?.getCurrentSetId?.() || undefined,
+      });
+    }
+  }
+
+  function triggerWorksheetRender() {
+    const modeEl = document.getElementById('selUseMode');
+    if (modeEl && typeof modeEl.onchange === 'function') {
+      modeEl.onchange();
+    } else {
+      render();
+    }
+  }
+
+  function getQuestions() {
+    return Array.from(document.querySelectorAll('#pages .q'));
+  }
+
+  function syncAnswerReveal() {
+    document.body.classList.remove('show-answers');
+    const qs = getQuestions();
+    const total = qs.length;
+    revealCount = Math.max(0, Math.min(revealCount, total));
+    qs.forEach((q, idx) => {
+      q.classList.toggle('reveal-answer', idx < revealCount);
+      q.classList.toggle('reveal-current', revealCount > 0 && idx === revealCount - 1);
+    });
+    const label = document.getElementById('answerStepLabel');
+    const btnAll = document.getElementById('btnAnswers');
+    if (!total || revealCount <= 0) {
+      if (label) label.textContent = 'เฉลย: ปิด';
+      if (btnAll) btnAll.textContent = '👁 ทั้งหมด';
+    } else if (revealCount >= total) {
+      if (label) label.textContent = 'เฉลย: ครบ ' + total + ' ข้อ';
+      if (btnAll) btnAll.textContent = '🙈 ซ่อนทั้งหมด';
+    } else {
+      if (label) label.textContent = 'เฉลยข้อ ' + revealCount + ' / ' + total;
+      if (btnAll) btnAll.textContent = '👁 ทั้งหมด';
+    }
+    const prevBtn = document.getElementById('btnAnswerPrev');
+    const nextBtn = document.getElementById('btnAnswerNext');
+    if (prevBtn) prevBtn.disabled = revealCount <= 0;
+    if (nextBtn) nextBtn.disabled = revealCount >= total;
+  }
+
+  function revealNext() { if (revealCount < getQuestions().length) { revealCount++; syncAnswerReveal(); } }
+  function revealPrev() { if (revealCount > 0) { revealCount--; syncAnswerReveal(); } }
+  function toggleAllAnswers() {
+    const total = getQuestions().length;
+    revealCount = revealCount >= total ? 0 : total;
+    syncAnswerReveal();
+  }
+
+  function currentConfig() {
+    return {
+      style: document.getElementById('selStyle')?.value || 'standard',
+      pageCount: document.getElementById('selPageCount')?.value || '1',
+      multiStrategy: document.getElementById('selMultiStrategy')?.value || 'mix_within',
+      contentScope: document.getElementById('selContentScope')?.value || 'whole',
+      grade: document.getElementById('selGrade')?.value || '4',
+      format: document.getElementById('selMode')?.value || 'mixed',
+      count: Number(document.getElementById('selCount')?.value) || 8,
+      useRange: Boolean(document.getElementById('chkUseRange')?.checked),
+      minDigitsA: document.getElementById('selMinDigitsA')?.value || '2',
+      maxDigitsA: document.getElementById('selMaxDigitsA')?.value || '3',
+      minDigitsB: document.getElementById('selMinDigitsB')?.value || '1',
+      maxDigitsB: document.getElementById('selMaxDigitsB')?.value || '2',
+      intPairs: getCheckedIds('data-intpair'),
+      decPairs: getCheckedIds('data-decpair'),
+      decRatio: document.getElementById('selDecRatio')?.value || '50',
+      decPerPage: document.getElementById('inpDecPerPage')?.value || '2',
+      missingGridCount: document.getElementById('selMissingGridCount')?.value || '0',
+      unknownCount: document.getElementById('selUnknownCount')?.value || '0',
+      zeroRule: document.getElementById('selZeroRule')?.value || 'normal',
+      carryRule: document.getElementById('selCarryRule')?.value || 'normal',
+      avoidOne: Boolean(document.getElementById('chkAvoidOne')?.checked),
+      noDuplicates: Boolean(document.getElementById('chkNoDuplicates')?.checked),
+      showCarryRow: Boolean(document.getElementById('chkShowCarryRow')?.checked),
+      showPlaceLabels: Boolean(document.getElementById('chkShowPlaceLabels')?.checked),
+      placeholderZero: document.getElementById('selPlaceholderZero')?.value || 'faint',
+      showAnswerLine: Boolean(document.getElementById('chkShowAnswerLine')?.checked),
+      showConditionBanner: Boolean(document.getElementById('chkShowConditionBanner')?.checked),
+      schoolName: document.getElementById('inpSchool')?.value || '',
+      teacherName: document.getElementById('selTeacher')?.value || '',
+      useMode: document.getElementById('selUseMode')?.value || 'standard',
+    };
+  }
+
+  function applyConfig(cfg) {
+    if (!cfg) return;
+    suppressPresetSync = true;
+    try {
+      const legacy = cfg.format && LEGACY_FORMAT_MAP[cfg.format] ? LEGACY_FORMAT_MAP[cfg.format] : null;
+      const gradeVal = legacy ? legacy.grade : (cfg.grade != null ? String(cfg.grade) : '4');
+      const scopeVal = legacy ? legacy.scope : (cfg.contentScope != null ? String(cfg.contentScope) : 'whole');
+      const modeVal = legacy ? legacy.mode : (cfg.format != null ? String(cfg.format) : 'mixed');
+
+      if (cfg.style != null && document.getElementById('selStyle')) document.getElementById('selStyle').value = String(cfg.style);
+      if (cfg.pageCount != null && document.getElementById('selPageCount')) document.getElementById('selPageCount').value = String(cfg.pageCount);
+      if (cfg.multiStrategy != null && document.getElementById('selMultiStrategy')) document.getElementById('selMultiStrategy').value = String(cfg.multiStrategy);
+      if (document.getElementById('selContentScope')) document.getElementById('selContentScope').value = scopeVal;
+      if (document.getElementById('selGrade')) document.getElementById('selGrade').value = gradeVal;
+
+      syncModeSelectOptions(gradeVal, scopeVal, modeVal);
+      lastSyncedGrade = gradeVal;
+      lastSyncedScope = scopeVal;
+      lastSyncedMode = document.getElementById('selMode')?.value || modeVal;
+
+      if (cfg.count != null && document.getElementById('selCount')) document.getElementById('selCount').value = String(cfg.count);
+      if (cfg.useRange != null && document.getElementById('chkUseRange')) document.getElementById('chkUseRange').checked = Boolean(cfg.useRange);
+      if (cfg.minDigitsA != null) document.getElementById('selMinDigitsA').value = String(cfg.minDigitsA);
+      if (cfg.maxDigitsA != null) document.getElementById('selMaxDigitsA').value = String(cfg.maxDigitsA);
+      if (cfg.minDigitsB != null) document.getElementById('selMinDigitsB').value = String(cfg.minDigitsB);
+      if (cfg.maxDigitsB != null) document.getElementById('selMaxDigitsB').value = String(cfg.maxDigitsB);
+      if (Array.isArray(cfg.intPairs)) setCheckedIds('data-intpair', cfg.intPairs);
+      if (Array.isArray(cfg.decPairs)) setCheckedIds('data-decpair', cfg.decPairs);
+      if (cfg.decRatio != null) document.getElementById('selDecRatio').value = String(cfg.decRatio);
+      if (cfg.decPerPage != null) document.getElementById('inpDecPerPage').value = String(cfg.decPerPage);
+      if (cfg.missingGridCount != null) document.getElementById('selMissingGridCount').value = String(cfg.missingGridCount);
+      if (cfg.unknownCount != null) document.getElementById('selUnknownCount').value = String(cfg.unknownCount);
+      if (cfg.zeroRule != null) document.getElementById('selZeroRule').value = String(cfg.zeroRule);
+      if (cfg.carryRule != null) document.getElementById('selCarryRule').value = String(cfg.carryRule);
+      if (cfg.avoidOne != null) document.getElementById('chkAvoidOne').checked = Boolean(cfg.avoidOne);
+      if (cfg.noDuplicates != null) document.getElementById('chkNoDuplicates').checked = Boolean(cfg.noDuplicates);
+      if (cfg.showCarryRow != null) document.getElementById('chkShowCarryRow').checked = Boolean(cfg.showCarryRow);
+      if (cfg.showPlaceLabels != null) document.getElementById('chkShowPlaceLabels').checked = Boolean(cfg.showPlaceLabels);
+      if (cfg.placeholderZero != null) document.getElementById('selPlaceholderZero').value = String(cfg.placeholderZero);
+      if (cfg.showAnswerLine != null) document.getElementById('chkShowAnswerLine').checked = Boolean(cfg.showAnswerLine);
+      if (cfg.showConditionBanner != null) document.getElementById('chkShowConditionBanner').checked = Boolean(cfg.showConditionBanner);
+      if (cfg.schoolName != null) document.getElementById('inpSchool').value = String(cfg.schoolName);
+      if (cfg.teacherName != null) document.getElementById('selTeacher').value = String(cfg.teacherName);
+      if (cfg.useMode != null && document.getElementById('selUseMode')) document.getElementById('selUseMode').value = String(cfg.useMode);
+
+      if (!Array.isArray(cfg.intPairs) && !Array.isArray(cfg.decPairs) && gradeVal !== 'custom') {
+        syncCheckboxesFromTopSelectors(gradeVal, scopeVal, modeVal);
+      }
+      syncCustomPanelVisibility(gradeVal);
+    } finally {
+      suppressPresetSync = false;
+    }
+  }
+
+  function suggestMultiplicationTitle(ctx) {
+    const s = readSettings();
+    const scopeLabel = s.scope === 'dec' ? 'ทศนิยม' : s.scope === 'mix_dec' ? 'ผสมจำนวนนับ+ทศนิยม' : 'จำนวนนับ';
+    const pairLabel = s.grade === 'custom'
+      ? (s.useRange ? `${document.getElementById('selMinDigitsA').value}–${document.getElementById('selMaxDigitsA').value}หลัก×${document.getElementById('selMinDigitsB').value}–${document.getElementById('selMaxDigitsB').value}หลัก` : 'กำหนดเอง')
+      : (s.grade === 'all' ? 'ป.4–ป.6' : 'ป.' + s.grade);
+    const topicPart = `${scopeLabel} ${pairLabel}`;
+    const rows = ctx?.rows || [];
+    let maxN = 0;
+    let count = 0;
+    rows.forEach((row) => {
+      const cfg = row?.config || {};
+      if (Number(cfg.pageCount || 0) !== s.pageCount) return;
+      if (Number(cfg.count || 0) !== s.count) return;
+      count += 1;
+      const m = String(row.title || '').match(/ชุด\s*(\d+)/);
+      if (m) maxN = Math.max(maxN, Number(m[1]) || 0);
+    });
+    const n = Math.max(maxN, count) + 1;
+    return `${SET_TITLE_PREFIX} - ${topicPart} · ${s.count} ข้อ · ${s.pageCount} หน้า · ชุด ${n}`;
+  }
+
+  function randomize() {
+    renderSeed = window.KampaiWorksheetSets
+      ? window.KampaiWorksheetSets.newSeed()
+      : Date.now() + Math.floor(Math.random() * 100000);
+    freshOpenSeed = true;
+    window.KampaiWorksheetSets?.writeUrl({ clearSeed: true, clearSet: true });
+    setsUi?.setCurrentSetId?.('');
+    triggerWorksheetRender();
+    setsUi?.refreshSuggestedTitle?.(true);
+  }
+
+  function applySetState(state) {
+    if (state?.config) applyConfig(state.config);
+    if (state?.seed != null) {
+      renderSeed = Number(state.seed);
+      freshOpenSeed = false;
+    }
+    if (state?.setId) setsUi?.setCurrentSetId?.(state.setId);
+    triggerWorksheetRender();
+  }
+
+  async function bootSets() {
+    try {
+      const Sets = await window.KampaiWorksheet.loadSetsModule();
+      const fromUrl = Sets.getConfigFromUrl();
+      freshOpenSeed = fromUrl.seed == null && !fromUrl.setId;
+      renderSeed = fromUrl.seed != null ? Number(fromUrl.seed) : Sets.newSeed();
+      setsUi = Sets.mountToolbar({
+        worksheetKey: WORKSHEET_KEY,
+        titlePrefix: SET_TITLE_PREFIX,
+        suggestTitle: suggestMultiplicationTitle,
+        initialSetId: fromUrl.setId || '',
+        getState: () => ({
+          seed: renderSeed,
+          config: currentConfig(),
+          title: document.getElementById('kampaiSetTitle')?.value || '',
+        }),
+        applyState: applySetState,
+      });
+      if (fromUrl.setId) {
+        const row = await Sets.load(fromUrl.setId);
+        if (row) {
+          applyConfig(row.config || {});
+          renderSeed = Number(row.seed);
+          freshOpenSeed = false;
+          setsUi?.markTitleLoaded?.(row.title || '');
+          setsUi?.setCurrentSetId?.(row.id);
+          triggerWorksheetRender();
+          setsUi?.setMessage?.('โหลดชุด: ' + (row.title || row.id.slice(0, 8)));
+          return;
+        }
+      }
+      triggerWorksheetRender();
+      setsUi?.refreshSuggestedTitle?.(false);
+    } catch (error) {
+      console.warn('worksheet sets unavailable', error);
+      triggerWorksheetRender();
+    }
+  }
+
+  function resetCustomizeDefaults() {
+    document.getElementById('selContentScope').value = 'whole';
+    document.getElementById('selGrade').value = '4';
+    document.getElementById('selCount').value = '8';
+    document.getElementById('selMultiStrategy').value = 'mix_within';
+    document.getElementById('chkUseRange').checked = false;
+    document.getElementById('selMinDigitsA').value = '2';
+    document.getElementById('selMaxDigitsA').value = '3';
+    document.getElementById('selMinDigitsB').value = '1';
+    document.getElementById('selMaxDigitsB').value = '2';
+    setCheckedIds('data-intpair', GRADE_INT_PRESETS['4']);
+    setCheckedIds('data-decpair', ['dec_1x1i', 'dec_1x2i']);
+    document.getElementById('selDecRatio').value = '50';
+    document.getElementById('inpDecPerPage').value = '2';
+    document.getElementById('selMissingGridCount').value = '0';
+    document.getElementById('selUnknownCount').value = '0';
+    document.getElementById('selZeroRule').value = 'normal';
+    document.getElementById('selCarryRule').value = 'normal';
+    document.getElementById('chkAvoidOne').checked = true;
+    document.getElementById('chkNoDuplicates').checked = true;
+    document.getElementById('chkShowCarryRow').checked = true;
+    document.getElementById('chkShowPlaceLabels').checked = false;
+    document.getElementById('selPlaceholderZero').value = 'faint';
+    document.getElementById('chkShowAnswerLine').checked = true;
+    document.getElementById('chkShowConditionBanner').checked = true;
+    syncDependentControls(true);
+    triggerWorksheetRender();
+    setsUi?.refreshSuggestedTitle?.(true);
+  }
+
+  function toggleCustomPanel(open) {
+    const panel = document.getElementById('customPanel');
+    const btn = document.getElementById('btnCustomize');
+    const nextOpen = open != null ? Boolean(open) : panel.hidden;
+    panel.hidden = !nextOpen;
+    btn.classList.toggle('active-toggle', nextOpen);
+    btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+  }
+
+  function wireEvents() {
+    document.getElementById('btnBack').onclick = () => { location.href = MEDIA_PATH; };
+    document.getElementById('btnRandom').onclick = randomize;
+    document.getElementById('btnAnswerPrev').onclick = revealPrev;
+    document.getElementById('btnAnswerNext').onclick = revealNext;
+    document.getElementById('btnAnswers').onclick = toggleAllAnswers;
+    document.getElementById('btnPrint').onclick = () => window.KampaiWorksheet.printA4();
+    document.getElementById('btnCustomize').onclick = () => toggleCustomPanel();
+    document.getElementById('btnCloseCustom').onclick = () => toggleCustomPanel(false);
+    document.getElementById('btnResetCustom').onclick = resetCustomizeDefaults;
+
+    document.getElementById('btnOnlyIntQuick').onclick = () => {
+      document.getElementById('selContentScope').value = 'whole';
+      if (document.getElementById('selGrade').value === 'custom') {
+        syncModeSelectOptions('custom', 'whole');
+      } else {
+        syncDependentControls(true);
+      }
+      triggerWorksheetRender();
+      setsUi?.refreshSuggestedTitle?.(true);
+    };
+
+    document.getElementById('btnMixDecQuick').onclick = () => {
+      document.getElementById('selContentScope').value = 'mix_dec';
+      document.getElementById('selGrade').value = 'custom';
+      syncDependentControls(true);
+      triggerWorksheetRender();
+      setsUi?.refreshSuggestedTitle?.(true);
+    };
+
+    document.querySelectorAll('[data-quick-int]').forEach((btn) => {
+      btn.onclick = () => {
+        const preset = btn.getAttribute('data-quick-int');
+        let pick = [];
+        if (preset === '1col') pick = Object.values(INT_SPECS).filter((s) => s.db === 1).map((s) => s.id);
+        else if (preset === '2col') pick = Object.values(INT_SPECS).filter((s) => s.db === 2).map((s) => s.id);
+        else if (preset === '3col') pick = Object.values(INT_SPECS).filter((s) => s.db === 3).map((s) => s.id);
+        else pick = Object.keys(INT_SPECS);
+        setCheckedIds('data-intpair', pick);
+        document.getElementById('chkUseRange').checked = false;
+        document.getElementById('selGrade').value = 'custom';
+        syncDependentControls(true);
+        triggerWorksheetRender();
+        setsUi?.refreshSuggestedTitle?.(true);
+      };
+    });
+
+    // Use addEventListener so shared mode enhancer overriding .onchange cannot break dependent updates
+    ['selGrade', 'selContentScope', 'selMode', 'selMultiStrategy'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', () => {
+        syncDependentControls(id === 'selGrade' || id === 'selContentScope');
+        const selEl = document.getElementById(id);
+        if (id === 'selContentScope' || id === 'selMode' || id === 'selMultiStrategy' || typeof selEl.onchange !== 'function') {
+          triggerWorksheetRender();
+        }
+        setsUi?.refreshSuggestedTitle?.(true);
+      });
+    });
+
+    document.getElementById('customPanel').addEventListener('change', (e) => {
+      const t = e.target;
+      if (!t) return;
+      if (t.matches('input[data-intpair], #chkUseRange, #selMinDigitsA, #selMaxDigitsA, #selMinDigitsB, #selMaxDigitsB')) {
+        const checkedInt = getCheckedIds('data-intpair');
+        const checkedDec = getCheckedIds('data-decpair');
+        if (!document.getElementById('chkUseRange').checked && checkedInt.length === 0 && checkedDec.length > 0) {
+          document.getElementById('selContentScope').value = 'dec';
+        }
+        document.getElementById('selGrade').value = 'custom';
+      }
+      if (t.matches('input[data-decpair], #selDecRatio, #inpDecPerPage')) {
+        const checkedDec = getCheckedIds('data-decpair');
+        const checkedInt = getCheckedIds('data-intpair');
+        const scopeEl = document.getElementById('selContentScope');
+        if (checkedDec.length === 0) {
+          scopeEl.value = 'whole';
+        } else if (scopeEl.value === 'whole') {
+          scopeEl.value = (!checkedInt.length && !document.getElementById('chkUseRange').checked) ? 'dec' : 'mix_dec';
+        }
+        document.getElementById('selGrade').value = 'custom';
+      }
+      syncDependentControls(false);
+      triggerWorksheetRender();
+      setsUi?.refreshSuggestedTitle?.(true);
+    });
+
+    const decPerPageEl = document.getElementById('inpDecPerPage');
+    if (decPerPageEl) {
+      decPerPageEl.addEventListener('input', () => {
+        if (document.getElementById('selContentScope').value === 'whole') {
+          document.getElementById('selContentScope').value = 'mix_dec';
+        }
+        document.getElementById('selDecRatio').value = 'fixed';
+        document.getElementById('selGrade').value = 'custom';
+        syncDependentControls(false);
+        triggerWorksheetRender();
+        setsUi?.refreshSuggestedTitle?.(true);
+      });
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.target.matches('input,textarea,select')) return;
+      if (event.key === 'ArrowRight' || event.key === 'n' || event.key === 'N') { event.preventDefault(); revealNext(); }
+      if (event.key === 'ArrowLeft' || event.key === 'b' || event.key === 'B') { event.preventDefault(); revealPrev(); }
+    });
+  }
+
+  buildCustomChips();
+  syncDependentControls(true);
+  wireEvents();
+
+  window.render = render;
+  window.randomize = randomize;
+  window.MultiplicationWorksheet = Object.freeze({
+    solveVerticalMultiplication,
+    readSettings,
+    currentConfig,
+    applyConfig,
+    INT_SPECS,
+    DEC_SPECS,
+  });
+
+  window.KampaiWorksheet.loadTeachers();
+  bootSets();
+})();
 </script>
-<script src="/games/worksheet-modes.js?v=1.199.3"></script>
+<script src="/games/worksheet-modes.js?v=2.0.0"></script>
 </body>
 </html>

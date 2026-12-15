@@ -118,9 +118,9 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v1.233.21',
-    verifiedDate: '7 ต.ค. 2569',
-    verifiedIsoDate: '2026-10-07',
+    version: 'v2.9.4',
+    verifiedDate: '15 ธ.ค. 2569',
+    verifiedIsoDate: '2026-12-15',
     productionUrl: 'https://kampai-school.vercel.app',
     database: {
         tables: 166,
@@ -289,6 +289,16 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        version: 'v2.9.4',
+        date: '15 ธ.ค. 2569',
+        title: 'อัปเกรดใบงานการคูณแนวตั้ง — แยกโหมดจำนวนนับล้วน/ทศนิยม และเพิ่มแผงปรับแต่งโจทย์ละเอียดครบทุกมิติ',
+        items: [
+            'แก้สาเหตุทศนิยมปนมาเองโดยไม่ได้เลือกใน `public/games/math/multiplication-worksheet.html`: แยก `#selContentScope` (`คูณจำนวนนับเท่านั้น` เป็นค่าเริ่มต้นทุกชั้น ป.4–ป.6, `ทศนิยมเท่านั้น`, และ `ผสมจำนวนนับ+ทศนิยม`) พร้อมแก้ bug `onchange` ถูกทับจนเมนูความยากค้าง ป.4 เมื่อสลับชั้น',
+            'เพิ่มแผง “ตั้งค่าโจทย์ละเอียด” (`#customPanel`) ให้เลือกคู่หลัก `1×1` ถึง `5×3`/`4×4` หรือกำหนดช่วงหลักอิสระ, ติ๊กผสมคู่หลัก/ทศนิยมพร้อมสัดส่วน, ผสมโจทย์เติมเลขที่หายไปในตารางและหาตัวไม่ทราบค่า `□`, คุมเงื่อนไขเลข `0`/การทด, ปรับเปิด-ปิดช่องทด `ท`·ชื่อหลัก·`0` คั่นหลัก, เลือก `5/6/8 ข้อ/หน้า` พร้อมแก้ตำแหน่งจุดทศนิยม `.` ในตารางตั้งคูณและปรับขนาด A4 สำหรับตัวคูณ 3–4 หลัก',
+            'ยกระดับสู่ QR ออฟไลน์ (`KampaiQR`), `freshOpenSeed`, deterministic RNG, `WORKSHEET_KEY_PATHS` ใน `worksheet-sets.service.ts` และสคริปต์ตรวจ Playwright `scripts/verify-multiplication-worksheet.mjs`',
+        ],
+    },
     {
         version: 'v2.9.3',
         date: '14 ธ.ค. 2569',

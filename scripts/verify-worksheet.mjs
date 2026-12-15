@@ -93,6 +93,7 @@ function verifyFile(file) {
     check('work spacing', !/\.q-work-block[^{}]*justify-content\s*:\s*space-evenly/.test(effectiveSource), 'พื้นที่ทำงานต้องใช้ gap คงที่ ไม่ใช้ space-evenly');
 
     const freshOpenTargets = new Set([
+        'public/games/math/multiplication-worksheet.html',
         'public/games/math/division-worksheet.html',
         'public/games/math/short-division-worksheet.html',
         'public/games/math/improper-to-mixed-worksheet.html',

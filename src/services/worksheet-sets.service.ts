@@ -31,6 +31,8 @@ export type WorksheetSetInsert = {
 /** Map worksheet_key → public HTML path for “เปิดใบงาน/เฉลย” shortcuts */
 export const WORKSHEET_KEY_PATHS: Record<string, string> = {
   'rect-area': '/games/math/rect-area-worksheet.html',
+  'math-multiplication': '/games/math/multiplication-worksheet.html',
+  'multiplication': '/games/math/multiplication-worksheet.html',
   'math/decimal': '/games/math/math-decimal-hub-worksheet.html',
   'math/math-decimal-hub': '/games/math/math-decimal-hub-worksheet.html',
   'math/angle': '/games/math/angle-worksheet.html',
