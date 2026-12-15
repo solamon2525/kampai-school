@@ -118,7 +118,7 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.4',
+    version: 'v2.9.5',
     verifiedDate: '15 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-15',
     productionUrl: 'https://kampai-school.vercel.app',
@@ -289,6 +289,16 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        version: 'v2.9.5',
+        date: '15 ธ.ค. 2569',
+        title: 'เพิ่มสื่อเรื่องสั้นความรู้จากคำศัพท์ ป.4 (≤ 5 บรรทัด) ในคลังคำศัพท์ภาษาไทยและใบงานพิมพ์ A4 คู่กัน',
+        items: [
+            'สร้างสตูดิโออ่านเรื่องสั้น `ThaiStoryReader` (`public/games/thai/thai-vocab-hub/story-reader.js`, `story-reader.css`, `data/story-articles.json`) ร้อยคำศัพท์ ป.4 ที่อนุมัติแล้วจากคลัง 16 หมวดเป็นบทความสั้นความรู้ 20 เรื่อง ความยาวไม่เกิน 5 บรรทัด ครอบคลุมสาระวิทย์ สิ่งแวดล้อม สุขภาพ พลเมืองดิจิทัล ประวัติศาสตร์ และหลักภาษาไทย',
+            'รองรับการกดคำศัพท์ไฮไลต์ในเรื่องเพื่อดูคำอ่าน/ความหมาย/ฟังเสียง/ปักหมุดเข้าตะกร้าคำครู โหมดฟังเสียงอ่านทั้งเรื่อง (ปกติ/ช้า/หยุด ปลอดภัยตามกฎ user-gesture) กรอบ “ความรู้ที่ได้จากเรื่องนี้” และโหมดฝึกผสมคำ + ตรวจความรู้ ป.4',
+            'เพิ่มใบงานพิมพ์คู่ `public/games/thai/vocab-story-p4-worksheet.html` (1 หรือ 2 เรื่อง/หน้า A4, QR ออฟไลน์, `freshOpenSeed`, เฉลยทีละข้อ, `WORKSHEET_KEY_PATHS` ใน `worksheet-sets.service.ts` และ `scripts/verify-thai-story-reader.mjs` ตรวจ Playwright LINE COUNT ≤ 5 จริงทุกเรื่อง)',
+        ],
+    },
     {
         version: 'v2.9.4',
         date: '15 ธ.ค. 2569',

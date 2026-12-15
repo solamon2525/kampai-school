@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="worksheet-source-media" content="/games/thai/thai-vocab-hub/index.html" />
+  <meta name="curriculum-indicators" content="ท 1.1 ป.4/3,ท 4.1 ป.4/1,ท 2.1 ป.4/2" />
+  <title>ใบงานเรื่องสั้นความรู้จากคำศัพท์ ป.4 (≤5 บรรทัด) — โรงเรียนบ้านคำไผ่</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="/games/worksheet-modes.css?v=2.0.0" rel="stylesheet" />
+  <style>
+    :root {
+      --vs-bg: #eef4fb;
+      --vs-paper: #ffffff;
+      --vs-ink: #0f172a;
+      --vs-navy: #17345f;
+      --vs-primary: #1e40af;
+      --vs-primary-soft: #eff6ff;
+      --vs-border: #bfdbfe;
+      --vs-border-strong: #60a5fa;
+      --vs-amber: #b45309;
+      --vs-amber-bg: #fffbeb;
+      --vs-amber-border: #fcd34d;
+      --vs-emerald: #047857;
+      --vs-emerald-bg: #ecfdf5;
+      --vs-emerald-border: #6ee7b7;
+      --vs-gold: #fbbf24;
+      --vs-gold-ink: #78350f;
+      --vs-red: #b91c1c;
+      --vs-red-bg: #fef2f2;
+      --vs-red-border: #fca5a5;
+      --vs-muted: #475569;
+      --vs-line: #334155;
+      --vs-line-soft: #cbd5e1;
+      --vs-shadow: rgba(23, 52, 95, 0.16);
+      --vs-shadow-bar: rgba(23, 52, 95, 0.34);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--vs-bg);
+      color: var(--vs-ink);
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    /* Sticky Toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--vs-navy);
+      color: var(--vs-paper);
+      box-shadow: 0 3px 12px var(--vs-shadow-bar);
+      max-width: 100%;
+    }
+    .toolbar h1 {
+      font-size: 1rem;
+      flex: 1;
+      margin: 0;
+      min-width: 180px;
+    }
+    .toolbar-ctrls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .toolbar-ctrls > *,
+    .toolbar-ctrls select,
+    .toolbar-ctrls input,
+    .toolbar-ctrls button {
+      max-width: 100%;
+      min-width: 0;
+    }
+    .t-select, .t-input {
+      font: 700 .84rem 'Sarabun', sans-serif;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--vs-border-strong);
+      background: var(--vs-paper);
+      color: var(--vs-navy);
+      max-width: 100%;
+    }
+    .t-input { width: 132px; }
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font: 700 .86rem 'Sarabun', sans-serif;
+      cursor: pointer;
+      background: var(--vs-paper);
+      color: var(--vs-navy);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn:focus-visible, .t-select:focus-visible, .t-input:focus-visible {
+      outline: 3px solid var(--vs-gold);
+      outline-offset: 2px;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.primary { background: var(--vs-gold); color: var(--vs-gold-ink); }
+    .btn.green { background: var(--vs-emerald); color: var(--vs-paper); }
+    .btn.accent { background: var(--vs-primary); color: var(--vs-paper); }
+    .btn.active-toggle { background: var(--vs-primary); color: var(--vs-paper); box-shadow: inset 0 0 0 2px var(--vs-paper); }
+
+    /* A4 Sheets */
+    .pages { padding: 14px; overflow-x: auto; }
+    .sheet {
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+      max-height: 297mm;
+      margin: 0 auto 16px;
+      background: var(--vs-paper);
+      padding: 5.5mm 7mm;
+      box-shadow: 0 5px 24px var(--vs-shadow);
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+      gap: 2mm;
+      position: relative;
+      overflow: hidden;
+    }
+    .sheet:last-child { page-break-after: auto; }
+
+    .sheet-head {
+      border-bottom: 2px solid var(--vs-primary);
+      padding-bottom: 1.5mm;
+      padding-right: 26mm;
+      position: relative;
+      min-height: 24mm;
+    }
+    .sheet-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sheet-title h2 { margin: 0; flex: 1; color: var(--vs-navy); font-size: 13.5pt; line-height: 1.15; min-width: 0; }
+    .level {
+      border: 1.5px solid var(--vs-border-strong);
+      border-radius: 999px;
+      padding: 1.5px 8px;
+      font-weight: 800;
+      color: var(--vs-primary);
+      background: var(--vs-primary-soft);
+      font-size: 8pt;
+      white-space: nowrap;
+    }
+    .school-name { font-size: 8.5pt; font-weight: 700; color: var(--vs-primary); margin-top: .4mm; display: flex; align-items: center; gap: 6px; }
+    .school-logo-mini { width: 17px; height: 17px; object-fit: contain; }
+    .student { font-size: 9.8pt; color: var(--vs-ink); margin-top: 1mm; }
+    .blank { border-bottom-color: var(--vs-line); }
+    .directions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 8.2pt; font-weight: 700; color: var(--vs-line); margin-top: .8mm; line-height: 1.25; }
+    .indicator { color: var(--vs-primary); font-weight: 800; background: var(--vs-primary-soft); border: 1px solid var(--vs-border); border-radius: 6px; padding: 1px 6px; white-space: nowrap; font-size: 7.6pt; }
+    .condition-summary { display: block; width: 100%; margin-top: .6mm; padding: .5mm 2mm; border: 1px solid var(--vs-border); border-radius: 5px; background: var(--vs-primary-soft); color: var(--vs-navy); font-size: 7.4pt; font-weight: 800; line-height: 1.25; }
+
+    .qr-box { position: absolute; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; text-align: center; width: 24mm; }
+    .qr-img { width: 20mm; height: 20mm; border: 1px solid var(--vs-primary); border-radius: 4px; padding: 1px; background: var(--vs-paper); }
+    .qr-label { font-size: 6pt; font-weight: 700; color: var(--vs-primary); margin-top: 1px; line-height: 1.1; }
+
+    .questions {
+      display: grid;
+      gap: 2.2mm;
+      flex: 1;
+      min-height: 0;
+    }
+    .questions.count-1 { grid-template-rows: 1fr; }
+    .questions.count-2 { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+
+    .q {
+      border: 1.5px solid var(--vs-border);
+      border-radius: 3mm;
+      padding: 2.4mm 3mm;
+      display: flex;
+      flex-direction: column;
+      gap: 1.6mm;
+      position: relative;
+      break-inside: avoid;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      background: var(--vs-paper);
+    }
+    .q.reveal-current { outline: 2px solid var(--vs-primary); outline-offset: 1px; }
+
+    .q-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .q-num {
+      width: 5.8mm;
+      height: 5.8mm;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--vs-navy);
+      color: var(--vs-paper);
+      font-weight: 800;
+      font-size: 8.2pt;
+      flex-shrink: 0;
+    }
+    .q-title {
+      margin: 0;
+      font-size: 11.2pt;
+      font-weight: 800;
+      color: var(--vs-navy);
+      line-height: 1.2;
+    }
+    .q-tag {
+      font-size: 7pt;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--vs-primary-soft);
+      color: var(--vs-primary);
+      border: 1px solid var(--vs-border);
+      white-space: nowrap;
+    }
+    .q-tag.domain {
+      background: var(--vs-emerald-bg);
+      color: var(--vs-emerald);
+      border-color: var(--vs-emerald-border);
+    }
+
+    /* <= 5 line story passage on A4 */
+    .story-box {
+      background: var(--vs-amber-bg);
+      border: 1.4px solid var(--vs-amber-border);
+      border-radius: 2.4mm;
+      padding: 2mm 3mm;
+    }
+    .story-passage-a4 {
+      margin: 0;
+      font-size: 11pt;
+      line-height: 1.58;
+      font-weight: 600;
+      color: var(--vs-ink);
+    }
+    .vocab-hl {
+      font-weight: 800;
+      color: var(--vs-gold-ink);
+      text-decoration: underline;
+      text-decoration-thickness: 1.6px;
+      text-underline-offset: 2px;
+      padding: 0 2px;
+    }
+
+    /* Vocab glossary inside story card */
+    .vocab-table-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.2mm 2.5mm;
+    }
+    .vocab-cell {
+      border: 1px solid var(--vs-line-soft);
+      border-radius: 1.8mm;
+      padding: 1mm 2mm;
+      background: var(--vs-bg);
+      font-size: 8pt;
+      line-height: 1.3;
+    }
+    .vocab-cell strong { color: var(--vs-navy); font-size: 8.6pt; }
+    .vocab-cell .vr { color: var(--vs-primary); font-weight: 700; }
+
+    /* Knowledge box */
+    .knowledge-a4 {
+      background: var(--vs-emerald-bg);
+      border: 1.2px solid var(--vs-emerald-border);
+      border-left: 4px solid var(--vs-emerald);
+      border-radius: 2mm;
+      padding: 1.4mm 2.4mm;
+      font-size: 8.5pt;
+      line-height: 1.35;
+      color: var(--vs-ink);
+    }
+    .knowledge-a4 strong { color: var(--vs-emerald); }
+
+    /* Exercises section */
+    .ex-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2mm;
+      flex: 1;
+      min-height: 0;
+    }
+    .ex-block {
+      border: 1px dashed var(--vs-line-soft);
+      border-radius: 2mm;
+      padding: 2mm 2.8mm;
+      display: flex;
+      flex-direction: column;
+      gap: 1.8mm;
+    }
+    .ex-head {
+      font-size: 9pt;
+      font-weight: 800;
+      color: var(--vs-navy);
+    }
+    .ex-item {
+      font-size: 9pt;
+      line-height: 1.42;
+      color: var(--vs-ink);
+    }
+    .ex-choices {
+      color: var(--vs-muted);
+      font-size: 8.3pt;
+      margin-left: 3mm;
+      margin-top: .5mm;
+    }
+    .ex-write-line {
+      margin-top: 1.4mm;
+      margin-left: 3mm;
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      font-size: 8.3pt;
+      color: var(--vs-muted);
+      font-weight: 700;
+    }
+    .ex-write-rule {
+      flex: 1;
+      border-bottom: 1.2px solid var(--vs-line);
+      height: 4.5mm;
+    }
+    .write-box-3 {
+      border: 1.2px solid var(--vs-border);
+      border-radius: 2mm;
+      padding: 2mm 2.8mm;
+      background: var(--vs-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5mm;
+    }
+    .write-rule-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 8.4pt;
+      color: var(--vs-muted);
+      font-weight: 700;
+    }
+    .write-rule-line {
+      flex: 1;
+      border-bottom: 1.2px solid var(--vs-line);
+      height: 6mm;
+    }
+    .questions.count-2 .ex-write-line,
+    .questions.count-2 .write-box-3,
+    body.worksheet-mode-exit .write-box-3,
+    body.worksheet-mode-diagnostic .write-box-3,
+    body.worksheet-mode-remedial .write-box-3 {
+      display: none;
+    }
+    .reveal-ans {
+      display: none;
+      margin-left: 2mm;
+      padding: .5px 5px;
+      border-radius: 4px;
+      background: var(--vs-red-bg);
+      border: 1px solid var(--vs-red-border);
+      color: var(--vs-red);
+      font-weight: 800;
+      font-size: 8pt;
+    }
+    .q.reveal-answer .reveal-ans,
+    body.show-answers .reveal-ans {
+      display: inline-block;
+    }
+
+    /* Compact adjustments for 2 stories/page */
+    .questions.count-2 .q { padding: 1.8mm 2.4mm; gap: 1mm; }
+    .questions.count-2 .q-title { font-size: 10pt; }
+    .questions.count-2 .story-box { padding: 1.4mm 2.2mm; }
+    .questions.count-2 .story-passage-a4 { font-size: 9.8pt; line-height: 1.42; }
+    .questions.count-2 .vocab-table-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8mm 1.6mm; }
+    .questions.count-2 .vocab-cell { font-size: 7pt; padding: .6mm 1.2mm; line-height: 1.2; }
+    .questions.count-2 .vocab-cell strong { font-size: 7.4pt; }
+    .questions.count-2 .knowledge-a4 { font-size: 7.6pt; padding: 1mm 1.8mm; line-height: 1.24; }
+    .questions.count-2 .ex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2mm; }
+    .questions.count-2 .ex-block { padding: 1mm 1.6mm; gap: .6mm; }
+    .questions.count-2 .ex-head { font-size: 7.6pt; }
+    .questions.count-2 .ex-item { font-size: 7.4pt; line-height: 1.24; }
+    .questions.count-2 .ex-choices { font-size: 6.9pt; }
+    .questions.count-2 .reveal-ans { font-size: 7pt; }
+
+    .parent-slip {
+      border-top: 1px dashed var(--vs-muted);
+      padding-top: 1mm;
+      font-size: 7.5pt;
+      color: var(--vs-line);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sheet-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--vs-muted);
+      font-size: 7.2pt;
+    }
+    .sheet-foot-teacher { font-weight: 700; color: var(--vs-primary); }
+
+    @media (max-width: 980px) {
+      .pages { padding: 6px; overflow-x: auto; }
+      .toolbar h1 { flex-basis: 100%; }
+    }
+    @media (max-width: 640px) {
+      .toolbar .btn { white-space: normal; text-align: center; line-height: 1.3; justify-content: center; }
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: var(--vs-paper); }
+      .toolbar, .no-print { display: none !important; }
+      .pages { padding: 0; overflow: visible; }
+      .sheet {
+        margin: 0;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        max-height: 297mm;
+        padding: 5.5mm 7mm;
+        overflow: hidden;
+      }
+      .q.reveal-current { outline: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <h1>📰 ใบงานเรื่องสั้นความรู้จากคำศัพท์ ป.4</h1>
+    <div class="toolbar-ctrls">
+      <select class="t-select" id="selStyle" aria-label="รูปแบบใบงาน">
+        <option value="standard" selected>มาตรฐาน (อ่าน + ศัพท์ + ความรู้)</option>
+      </select>
+      <select class="t-select" id="selPageCount" aria-label="จำนวนหน้า">
+        <option value="1" selected>1 หน้า</option>
+        <option value="2">2 หน้า</option>
+        <option value="3">3 หน้า</option>
+        <option value="5">5 หน้า</option>
+        <option value="10">10 หน้า</option>
+      </select>
+      <select class="t-select" id="selTopic" aria-label="เลือกหมวดคำศัพท์หรือสาระ">
+        <option value="all" selected>ทุกเรื่อง (คลัง ป.4 · 20 เรื่อง)</option>
+      </select>
+      <select class="t-select" id="selCount" data-standard-count="1" data-fixed-count="1" aria-label="จำนวนเรื่องต่อหน้า">
+        <option value="1" selected>1 เรื่อง/หน้า (อ่านเขียนจุใจ)</option>
+        <option value="2">2 เรื่อง/หน้า (แบบย่อ)</option>
+      </select>
+      <input class="t-input" id="inpSchool" value="โรงเรียนบ้านคำไผ่" aria-label="ชื่อโรงเรียน" />
+      <select class="t-select" id="selTeacher" aria-label="ครูผู้สอน">
+        <option value="">-- เลือกครูผู้สอน --</option>
+      </select>
+      <button type="button" class="btn primary" id="btnRandom">🎲 สุ่มเรื่องใหม่</button>
+      <button type="button" class="btn accent" id="btnAnswerPrev" disabled>◀ ข้อก่อน</button>
+      <button type="button" class="btn" id="btnAnswerNext">▶ เฉลยข้อถัดไป</button>
+      <button type="button" class="btn" id="btnAnswers">👁 เฉลยทั้งหมด</button>
+      <button type="button" class="btn green" id="btnPrint">🖨 พิมพ์ A4</button>
+    </div>
+  </header>
+
+  <main class="pages" id="pages">
+    <section class="sheet">
+      <div class="questions"><article class="q">กำลังเตรียมใบงาน...</article></div>
+    </section>
+  </main>
+
+  <script src="/games/qrcode-generator.min.js?v=1.196.0"></script>
+  <script src="/games/kampai-qr.js?v=1.196.0"></script>
+  <script src="/games/worksheet-runtime.js?v=2.0.0"></script>
+  <script src="/games/thai/thai-vocab-hub/story-articles.js?v=1.0.0"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const WORKSHEET_KEY = 'vocab-story-p4';
+    const ALL_STORIES = (window.THAI_VOCAB_STORIES && window.THAI_VOCAB_STORIES.stories) || [];
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    }
+
+    function createRng(seed) {
+      let s = (Number(seed) >>> 0) || 20260401;
+      return function () {
+        s = (s + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const hasSeedOrSet = params.has('seed') || params.has('set');
+    const initialStoryId = params.get('story') || '';
+    const initialCat = params.get('cat') || '';
+
+    function freshOpenSeed() {
+      if (window.KampaiWorksheetSets && typeof window.KampaiWorksheetSets.newSeed === 'function') {
+        return window.KampaiWorksheetSets.newSeed();
+      }
+      return Math.floor(Math.random() * 2000000000) + 1;
+    }
+
+    let seed = hasSeedOrSet ? (Number(params.get('seed')) || freshOpenSeed()) : freshOpenSeed();
+    let revealIdx = -1;
+    let showAllAnswers = false;
+    let setsUi = null;
+
+    function populateTopics() {
+      const sel = document.getElementById('selTopic');
+      if (!sel) return;
+      const cats = new Map();
+      const domains = new Set();
+      ALL_STORIES.forEach((s) => {
+        if (s.vocabCategorySlug && !cats.has(s.vocabCategorySlug)) {
+          cats.set(s.vocabCategorySlug, s.vocabCategoryTitle);
+        }
+        if (s.knowledgeDomain) domains.add(s.knowledgeDomain);
+      });
+
+      const opts = ['<option value="all">ทุกเรื่อง (คลัง ป.4 · ' + ALL_STORIES.length + ' เรื่อง)</option>'];
+      domains.forEach((d) => opts.push('<option value="dom:' + esc(d) + '">สาระ: ' + esc(d) + '</option>'));
+      cats.forEach((title, slug) => opts.push('<option value="cat:' + esc(slug) + '">หมวดศัพท์: ' + esc(title) + '</option>'));
+      ALL_STORIES.forEach((s) => opts.push('<option value="story:' + esc(s.id) + '">เรื่องที่ ' + s.number + ': ' + esc(s.title) + '</option>'));
+      sel.innerHTML = opts.join('');
+
+      if (initialStoryId && ALL_STORIES.some((s) => s.id === initialStoryId)) {
+        sel.value = 'story:' + initialStoryId;
+      } else if (initialCat && cats.has(initialCat)) {
+        sel.value = 'cat:' + initialCat;
+      }
+    }
+
+    function getTopicPool() {
+      const topic = document.getElementById('selTopic')?.value || 'all';
+      if (topic.startsWith('story:')) {
+        const id = topic.slice(6);
+        const found = ALL_STORIES.filter((s) => s.id === id);
+        if (found.length) return found;
+      }
+      if (topic.startsWith('cat:')) {
+        const slug = topic.slice(4);
+        const found = ALL_STORIES.filter((s) => s.vocabCategorySlug === slug || (s.vocabList || []).some((v) => v.category === slug));
+        if (found.length) return found;
+      }
+      if (topic.startsWith('dom:')) {
+        const dom = topic.slice(4);
+        const found = ALL_STORIES.filter((s) => s.knowledgeDomain === dom);
+        if (found.length) return found;
+      }
+      return ALL_STORIES;
+    }
+
+    function pickStories(totalNeeded) {
+      const pool = getTopicPool();
+      if (!pool.length) return [];
+      const rng = createRng(seed);
+      const shuffled = [...pool];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      const out = [];
+      for (let i = 0; i < totalNeeded; i++) {
+        out.push(shuffled[i % shuffled.length]);
+      }
+      return out;
+    }
+
+    function renderStoryCard(story, cardIndex) {
+      const passageHtml = (story.segments || []).map((seg) => (
+        seg.vocab
+          ? '<span class="vocab-hl">' + esc(seg.text) + '</span>'
+          : esc(seg.text)
+      )).join('');
+
+      const vocabCells = (story.vocabList || []).slice(0, 6).map((v) => (
+        '<div class="vocab-cell"><strong>' + esc(v.word) + '</strong> <span class="vr">[' + esc(v.reading) + ']</span><br>' + esc(v.meaning) + '</div>'
+      )).join('');
+
+      const fillHtml = ((story.practice && story.practice.fillBlank) || []).map((f, idx) => (
+        '<div class="ex-item">' +
+          '<strong>' + (idx + 1) + '.</strong> ' + esc(f.prompt) +
+          '<div class="ex-choices">(' + f.choices.map(esc).join(' / ') + ') <span class="reveal-ans">เฉลย: ' + esc(f.answer) + '</span></div>' +
+          '<div class="ex-write-line"><span>คำตอบที่เลือก:</span><span class="ex-write-rule"></span></div>' +
+        '</div>'
+      )).join('');
+
+      const knowHtml = ((story.practice && story.practice.knowledgeCheck) || []).map((k, idx) => {
+        const letters = ['ก', 'ข', 'ค', 'ง'];
+        const ans = k.choices[k.correctIndex] || '';
+        return '<div class="ex-item">' +
+          '<strong>' + (idx + 1) + '.</strong> ' + esc(k.question) +
+          '<div class="ex-choices">' + k.choices.map((c, ci) => letters[ci] + ') ' + esc(c)).join(' · ') +
+          ' <span class="reveal-ans">เฉลย ' + letters[k.correctIndex] + ') ' + esc(ans) + '</span></div>' +
+          '<div class="ex-write-line"><span>ตอบข้อ &amp; เหตุผลสั้นๆ:</span><span class="ex-write-rule"></span></div>' +
+        '</div>';
+      }).join('');
+
+      return '<article class="q" data-story-id="' + esc(story.id) + '">' +
+        '<div class="q-header">' +
+          '<span class="q-num">' + (cardIndex + 1) + '</span>' +
+          '<h3 class="q-title">เรื่องที่ ' + story.number + ': ' + esc(story.title) + '</h3>' +
+          '<span class="q-tag">' + esc(story.vocabCategoryTitle) + '</span>' +
+          '<span class="q-tag domain">' + esc(story.knowledgeDomain) + '</span>' +
+        '</div>' +
+        '<section class="story-box"><p class="story-passage-a4">' + passageHtml + '</p></section>' +
+        '<section class="vocab-table-grid">' + vocabCells + '</section>' +
+        '<section class="knowledge-a4"><strong>💡 ความรู้ที่ได้จากเรื่อง:</strong> ' + esc(story.knowledgeTakeaway.heading) + ' — ' + esc(story.knowledgeTakeaway.summary) + '</section>' +
+        '<section class="ex-grid">' +
+          '<div class="ex-block"><div class="ex-head">✏️ ส่วนที่ 1: ฝึกผสมคำศัพท์จากเรื่อง</div>' + fillHtml + '</div>' +
+          '<div class="ex-block"><div class="ex-head">💡 ส่วนที่ 2: ตอบคำถามความรู้ ป.4</div>' + knowHtml + '</div>' +
+          '<div class="write-box-3">' +
+            '<div class="ex-head">✍️ ส่วนที่ 3: นำคำศัพท์จากเรื่องมาแต่งประโยคความรู้ของตนเอง (2 ประโยค)</div>' +
+            '<div class="write-rule-row"><span>1)</span><span class="write-rule-line"></span></div>' +
+            '<div class="write-rule-row"><span>2)</span><span class="write-rule-line"></span></div>' +
+          '</div>' +
+        '</section>' +
+      '</article>';
+    }
+
+    function syncRevealState() {
+      const cards = Array.from(document.querySelectorAll('#pages .q'));
+      cards.forEach((card, idx) => {
+        card.classList.toggle('reveal-answer', showAllAnswers || idx <= revealIdx);
+        card.classList.toggle('reveal-current', !showAllAnswers && idx === revealIdx);
+      });
+      document.body.classList.toggle('show-answers', showAllAnswers);
+      const prevBtn = document.getElementById('btnAnswerPrev');
+      const nextBtn = document.getElementById('btnAnswerNext');
+      const allBtn = document.getElementById('btnAnswers');
+      if (prevBtn) prevBtn.disabled = showAllAnswers || revealIdx < 0;
+      if (nextBtn) nextBtn.disabled = showAllAnswers || revealIdx >= cards.length - 1;
+      if (allBtn) {
+        allBtn.classList.toggle('active-toggle', showAllAnswers);
+        allBtn.textContent = showAllAnswers ? '🙈 ซ่อนเฉลย' : '👁 เฉลยทั้งหมด';
+      }
+    }
+
+    function render() {
+      const pagesEl = document.getElementById('pages');
+      if (!pagesEl) return;
+
+      const pageCount = Math.max(1, Math.min(10, Number(document.getElementById('selPageCount')?.value) || 1));
+      const perPage = Math.max(1, Math.min(2, Number(document.getElementById('selCount')?.value) || 1));
+      const schoolName = (document.getElementById('inpSchool')?.value || '').trim() || 'โรงเรียนบ้านคำไผ่';
+      const teacherName = document.getElementById('selTeacher')?.value || '';
+      const topicText = document.getElementById('selTopic')?.selectedOptions?.[0]?.textContent || 'คลัง ป.4';
+
+      const picked = pickStories(pageCount * perPage);
+      const sheetHtmlList = [];
+
+      for (let p = 0; p < pageCount; p++) {
+        const slice = picked.slice(p * perPage, (p + 1) * perPage);
+        const firstStory = slice[0];
+        const qrPath = '/games/thai/thai-vocab-hub/index.html?studio=story-reader' + (firstStory ? '&story=' + encodeURIComponent(firstStory.id) : '');
+        const qrUrl = window.location.origin + qrPath;
+        const qrImg = window.KampaiQR ? window.KampaiQR.toDataUrl(qrUrl, 120) : '';
+
+        const cardsHtml = slice.map((story, i) => renderStoryCard(story, p * perPage + i)).join('');
+        sheetHtmlList.push(
+          '<section class="sheet">' +
+            '<div class="sheet-head">' +
+              '<div class="sheet-title">' +
+                '<h2>📰 ใบงานฝึกอ่านเรื่องสั้นความรู้ ป.4 (≤ 5 บรรทัด)</h2>' +
+                '<span class="level">ป.4</span>' +
+              '</div>' +
+              '<div class="school-name"><img class="school-logo-mini" src="/logo.png" alt="โลโก้โรงเรียน" onerror="this.style.display=\'none\'">' + esc(schoolName) + '</div>' +
+              '<div class="student"><div class="student-name"><span class="lbl">ชื่อ–นามสกุล</span><span class="blank long"></span></div><div class="field"><span class="lbl">ชั้น</span><span class="blank"></span></div><div class="student-no"><span class="lbl">เลขที่</span><span class="blank short"></span></div></div>' +
+              '<div class="directions">คำชี้แจง: อ่านเรื่องราวไม่เกิน 5 บรรทัด สังเกตคำศัพท์ที่ขีดเส้นใต้ อ่านกรอบความรู้ แล้วเติมคำและตอบคำถามด้านล่าง <span class="indicator">ท 1.1 ป.4/3 · ท 4.1 ป.4/1</span></div>' +
+              '<div class="condition-summary">' + esc(topicText) + ' · seed ' + seed + '</div>' +
+              '<div class="qr-box">' +
+                (qrImg ? '<img class="qr-img" src="' + qrImg + '" alt="QR เปิดฟังเสียงอ่าน" />' : '') +
+                '<span class="qr-label">สแกนฟังเสียงอ่าน</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="questions count-' + perPage + '">' + cardsHtml + '</div>' +
+            '<div class="parent-slip"><span>✂️ แถบส่งผู้ปกครอง: นักเรียนฝึกอ่านเรื่องราวและคำศัพท์กับผู้ปกครอง [ ] คล่องแล้ว [ ] ทบทวนเพิ่ม</span><span>ลงชื่อผู้ปกครอง ...............................</span></div>' +
+            '<div class="sheet-foot"><span>คลังคำศัพท์ภาษาไทย ป.4 · สื่ออ่านเรื่องสั้น ≤ 5 บรรทัด</span><span class="sheet-foot-teacher">' + (teacherName ? 'ครูผู้สอน: ' + esc(teacherName) : 'หน้า ' + (p + 1) + ' / ' + pageCount) + '</span><span>หน้า ' + (p + 1) + ' / ' + pageCount + '</span></div>' +
+          '</section>'
+        );
+      }
+
+      pagesEl.innerHTML = sheetHtmlList.join('');
+      revealIdx = -1;
+      syncRevealState();
+    }
+
+    function currentConfig() {
+      return {
+        style: document.getElementById('selStyle')?.value || 'standard',
+        pageCount: Number(document.getElementById('selPageCount')?.value) || 1,
+        topic: document.getElementById('selTopic')?.value || 'all',
+        count: Number(document.getElementById('selCount')?.value) || 1,
+        schoolName: (document.getElementById('inpSchool')?.value || '').trim(),
+        teacherName: document.getElementById('selTeacher')?.value || '',
+      };
+    }
+
+    function applyConfig(cfg) {
+      if (!cfg) return;
+      if (cfg.pageCount && document.getElementById('selPageCount')) document.getElementById('selPageCount').value = String(cfg.pageCount);
+      if (cfg.topic && document.getElementById('selTopic')) document.getElementById('selTopic').value = String(cfg.topic);
+      if (cfg.count && document.getElementById('selCount')) document.getElementById('selCount').value = String(cfg.count);
+      if (typeof cfg.schoolName === 'string' && document.getElementById('inpSchool')) document.getElementById('inpSchool').value = cfg.schoolName;
+      if (typeof cfg.teacherName === 'string' && document.getElementById('selTeacher')) document.getElementById('selTeacher').value = cfg.teacherName;
+    }
+
+    function triggerRender() {
+      const um = document.getElementById('selUseMode');
+      if (um && typeof um.onchange === 'function') um.onchange();
+      else render();
+    }
+
+    window.render = render;
+    window.randomize = function (opts) {
+      seed = freshOpenSeed();
+      if (opts && opts.clearSeed && window.history && typeof window.history.replaceState === 'function') {
+        const u = new URL(window.location.href);
+        u.searchParams.delete('seed');
+        window.history.replaceState({}, '', u.toString());
+      }
+      render();
+    };
+
+    populateTopics();
+
+    document.getElementById('btnRandom').addEventListener('click', () => {
+      window.randomize({ clearSeed: true });
+      const um = document.getElementById('selUseMode');
+      if (um && typeof um.onchange === 'function') um.onchange();
+    });
+    document.getElementById('btnAnswerPrev').addEventListener('click', () => {
+      if (revealIdx >= 0) revealIdx -= 1;
+      syncRevealState();
+    });
+    document.getElementById('btnAnswerNext').addEventListener('click', () => {
+      const total = document.querySelectorAll('#pages .q').length;
+      if (revealIdx < total - 1) revealIdx += 1;
+      syncRevealState();
+    });
+    document.getElementById('btnAnswers').addEventListener('click', () => {
+      showAllAnswers = !showAllAnswers;
+      syncRevealState();
+    });
+    document.getElementById('btnPrint').addEventListener('click', () => {
+      if (window.KampaiWorksheet && typeof window.KampaiWorksheet.printA4 === 'function') {
+        window.KampaiWorksheet.printA4();
+      }
+    });
+
+    ['selPageCount', 'selTopic', 'selCount', 'inpSchool', 'selTeacher'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', () => { triggerRender(); setsUi?.refreshSuggestedTitle?.(true); });
+    });
+
+    if (window.KampaiWorksheet) {
+      window.KampaiWorksheet.loadTeachers();
+      if (typeof window.KampaiWorksheet.loadSetsModule === 'function') {
+        window.KampaiWorksheet.loadSetsModule().then((sets) => {
+          if (!sets) return;
+          const urlCfg = typeof sets.getConfigFromUrl === 'function' ? sets.getConfigFromUrl() : null;
+          if (urlCfg) {
+            if (urlCfg.seed) seed = Number(urlCfg.seed) || seed;
+            if (urlCfg.config) applyConfig(urlCfg.config);
+            triggerRender();
+          }
+          setsUi = sets.mountToolbar({
+            worksheetKey: WORKSHEET_KEY,
+            titlePrefix: 'ใบงานเรื่องสั้นความรู้ ป.4',
+            suggestTitle: () => 'ใบงานเรื่องสั้น ป.4 · ' + (document.getElementById('selPageCount')?.value || '1') + ' หน้า',
+            getState: () => ({ seed, config: currentConfig() }),
+            applyState: (state) => {
+              if (state && state.seed) seed = Number(state.seed) || seed;
+              if (state && state.config) applyConfig(state.config);
+              triggerRender();
+            },
+          });
+        });
+      }
+    }
+
+    render();
+  })();
+  </script>
+  <script src="/games/worksheet-modes.js?v=2.0.0"></script>
+</body>
+</html>

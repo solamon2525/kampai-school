@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap"></noscript>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="story-reader.css?v=1.0.0" id="story-reader-css-link">
 <style>
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -97,6 +98,7 @@
         <button type="button" class="cbtn" id="btn-sound-twins-toggle" onclick="window.ThaiSoundTwins && window.ThaiSoundTwins.open()" title="วงล้อคำพ้องเสียงต่างรูปสะกด และลานประลองปราสาท 4 ตระกูลเสียง">🔔 คำพ้องเสียงแฝด</button>
         <button type="button" class="cbtn" id="btn-reading-theater-toggle" onclick="window.ThaiReadingTrainer && window.ThaiReadingTrainer.open()" title="ห้องเรียนฝึกอ่านคำยากและคำราชาศัพท์">📖 ฝึกอ่านคำยาก-ราชาศัพท์</button>
         <button type="button" class="cbtn" id="btn-dictation-toggle" onclick="window.ThaiDictationTrainer && window.ThaiDictationTrainer.open()" title="สตูดิโอเขียนตามคำบอกและฝึกอ่านออกเสียงอัจฉริยะ">🎙️ เขียนตามคำบอกอัจฉริยะ</button>
+        <button type="button" class="cbtn" id="btn-story-reader-toggle" onclick="window.ThaiStoryReader && window.ThaiStoryReader.open('all')" title="อ่านเรื่องสั้นความรู้ ป.4 ไม่เกิน 5 บรรทัดที่ร้อยจากคำศัพท์ในคลัง">📰 เรื่องสั้นความรู้ ป.4</button>
     </div>
     <div id="missed-banner" class="missed-banner missed-banner-click" style="display:none" aria-live="polite" role="button" tabindex="0" title="คลิกเพื่อฝึกคำที่เคยพลาด"></div>
     <!-- Search Results View -->
@@ -373,6 +375,7 @@
                 <button class="cbtn mbtn" id="m-choice" onclick="switchMode('choice')">🎯 ทายความหมาย</button>
                 <button class="cbtn mbtn" id="m-match" onclick="switchMode('match')">🔗 จับคู่</button>
                 <button class="cbtn mbtn" id="m-visual" onclick="switchMode('visual')" style="display:none">🖼️ ภาพประกอบ</button>
+                <button type="button" class="cbtn" id="btn-topic-story-reader" onclick="window.ThaiStoryReader && window.ThaiStoryReader.open(activeCategorySlug || 'all')" title="อ่านเรื่องสั้นความรู้ ป.4 ที่ใช้คำในหมวดนี้">📰 เรื่องสั้น ป.4</button>
             </div>
 
             <!-- Classroom Teacher Tools -->
@@ -721,6 +724,8 @@ window.KampaiVersus = window.KampaiVersus || { create:function(){return{availabl
 <script src="spelling-decoder.js"></script>
 <script src="sound-twins.js"></script>
 <script src="reading-trainer.js"></script>
+<script src="story-articles.js"></script>
+<script src="story-reader.js"></script>
 <script src="match-engine.js"></script>
 <script src="quiz-engine.js"></script>
 <script src="game.js"></script>

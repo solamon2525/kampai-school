@@ -45,7 +45,15 @@ try {
     page.on('pageerror', (err) => pageErrors.push(`${vp.width}x${vp.height}: ${err.message}`));
 
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => !!window.ThaiStudioChallenge && !!window.ThaiVowelMorph && !!window.ThaiSpellingDecoder && !!window.ThaiSoundTwins && !!window.ThaiReadingTrainer);
+    await page.waitForFunction(() => !!window.ThaiStudioChallenge && !!window.ThaiVowelMorph && !!window.ThaiSpellingDecoder && !!window.ThaiSoundTwins && !!window.ThaiReadingTrainer && !!window.ThaiStoryReader);
+
+    // 0. Story Reader Studio
+    await page.click('#btn-story-reader-toggle');
+    await page.waitForSelector('#modal-story-reader', { state: 'visible' });
+    await page.click('#story-tab-practice');
+    await page.waitForSelector('#story-practice-panel .sr-choice-btn', { state: 'visible' });
+    await page.click('#btn-story-reader-close');
+    await page.waitForSelector('#modal-story-reader', { state: 'hidden' });
 
     // 1. Vowel Morph Studio Quiz
     await page.click('#btn-morph-theater-toggle');
