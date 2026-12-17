@@ -118,9 +118,9 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.5',
-    verifiedDate: '15 ธ.ค. 2569',
-    verifiedIsoDate: '2026-12-15',
+    version: 'v2.9.6',
+    verifiedDate: '17 ธ.ค. 2569',
+    verifiedIsoDate: '2026-12-17',
     productionUrl: 'https://kampai-school.vercel.app',
     database: {
         tables: 166,
@@ -289,6 +289,16 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        version: 'v2.9.6',
+        date: '17 ธ.ค. 2569',
+        title: 'ใบงานการคูณแนวตั้งรันเลขข้อต่อเนื่องข้ามหน้า แสดงป้ายเลขหน้าชัดเจน แก้ footer ล้นขอบ และแก้ชุดบันทึกเก่า',
+        items: [
+            'เพิ่มระบบรันเลขข้อต่อเนื่องข้ามแผ่นอัตโนมัติใน `multiplication-worksheet.html` (เช่น 2 หน้า × 8 ข้อ เป็นข้อ 1–16, 3 หน้า × 6 ข้อ เป็นข้อ 1–18 รวมถึงกรอบข้อของโหมดถอดรหัสลับและ Pixel Art) โดยยังคงเริ่มข้อ 1 ใหม่เฉพาะชุดแยกนักเรียน/A-B-C และเพิ่มตัวเลือกควบคุม `#selNumbering` (อัตโนมัติ / ต่อเนื่องเสมอ / เริ่มข้อ 1 ทุกหน้า)',
+            'เพิ่มป้ายบอกเลขหน้า `หน้า X / Y` มุมขวาบนของหัวใบงานคู่กับแถบด้านล่าง พร้อมปรับขนาดแถวตารางคูณ 8 ข้อ/หน้าและล็อก `flex-shrink: 0` ให้ footer และแถบผู้ปกครองแสดงครบไม่โดนตัดขอบทั้งบนหน้าจอและกระดาษพิมพ์ A4',
+            'เพิ่มตัวแปลง backward-compatible (`LEGACY_STRATEGY_MAP`: `random` → `mix_within`) และ `setSelectSafely()` ป้องกัน dropdown รูปแบบจัดหลายหน้าแสดงเป็นช่องขาวว่างเมื่อโหลดชุดที่บันทึกไว้ก่อน v2.9.4 พร้อมอัปเดต `worksheet-sets.js` ให้ปุ่มพิมพ์ซิงก์ชื่อชุดและจำนวนหน้าล่าสุดทันที',
+        ],
+    },
     {
         version: 'v2.9.5',
         date: '15 ธ.ค. 2569',

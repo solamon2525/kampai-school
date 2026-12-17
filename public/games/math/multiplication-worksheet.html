@@ -96,14 +96,15 @@
 
     /* ── A4 Sheet ── */
     .pages{padding:14px;overflow-x:auto}
-    .sheet{width:210mm;height:297mm;min-height:297mm;max-height:297mm;margin:0 auto 16px;background:var(--mw-paper);padding:4.8mm 6mm;box-shadow:0 5px 24px var(--mw-shadow);page-break-after:always;break-after:page;display:flex;flex-direction:column;gap:1.5mm;position:relative;overflow:hidden}
+    .sheet{width:210mm;height:297mm;min-height:297mm;max-height:297mm;margin:0 auto 16px;background:var(--mw-paper);padding:4.2mm 6mm;box-shadow:0 5px 24px var(--mw-shadow);page-break-after:always;break-after:page;display:flex;flex-direction:column;gap:1mm;position:relative;overflow:hidden}
     .sheet:last-child{page-break-after:auto}
 
     /* ── Sheet Header (26mm right padding reserved for offline QR) ── */
-    .sheet-head{border-bottom:2px solid var(--mw-accent);padding-bottom:1.5mm;padding-right:26mm;position:relative;min-height:25mm}
+    .sheet-head{border-bottom:2px solid var(--mw-accent);padding-bottom:1.3mm;padding-right:26mm;position:relative;min-height:24mm;flex-shrink:0}
     .sheet-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
     .sheet-title h2{margin:0;flex:1;color:var(--mw-green);font-size:13.8pt;line-height:1.15;min-width:0}
     .level{border:1.5px solid var(--mw-mint-strong);border-radius:999px;padding:1.5px 8px;font-weight:800;color:var(--mw-green);background:var(--mw-soft);font-size:8pt;white-space:nowrap}
+    .page-badge{border:1.5px solid var(--mw-accent);border-radius:999px;padding:1.5px 8px;font-weight:800;color:var(--mw-paper);background:var(--mw-accent);font-size:8pt;white-space:nowrap}
     .school-name{font-size:8.6pt;font-weight:700;color:var(--mw-accent);margin-top:.4mm;display:flex;align-items:center;gap:6px}
     .school-logo-mini{width:17px;height:17px;object-fit:contain}
     .student{font-size:10pt;color:var(--mw-ink);margin-top:1.2mm}
@@ -117,27 +118,27 @@
     .qr-label{font-size:6.2pt;font-weight:700;color:var(--mw-accent);margin-top:1px;line-height:1.1}
 
     /* ── Question Grid Layouts ── */
-    .questions{display:grid;gap:1.5mm;flex:1;min-height:0}
-    .questions.count-8{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:1.4mm 2.8mm}
-    .questions.count-6{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:2mm 3mm}
+    .questions{display:grid;gap:1.4mm;flex:1;min-height:0}
+    .questions.count-8{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:1.1mm 2.8mm}
+    .questions.count-6{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:1.8mm 3mm}
     .sheet .questions.count-5,
-    .sheet .questions.worksheet-mode-five{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:1.8mm 3mm}
+    .sheet .questions.worksheet-mode-five{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:1.6mm 3mm}
     .sheet .questions.count-5 > .q:nth-child(5),
     .sheet .questions.worksheet-mode-five > .q:nth-child(5){grid-column:1 / -1;width:100%;max-width:116mm;justify-self:center}
 
-    .q{border:1.4px solid var(--mw-mint);border-radius:2.5mm;padding:1.4mm 1.8mm 1.2mm;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.7mm;position:relative;break-inside:avoid;min-height:0;min-width:0;overflow:hidden;background:var(--mw-paper)}
-    .q-head-row{width:100%;display:flex;align-items:center;justify-content:space-between;padding-left:6.5mm;min-height:4.2mm;gap:4px;flex-shrink:0}
+    .q{border:1.4px solid var(--mw-mint);border-radius:2.5mm;padding:1.3mm 1.8mm 1.1mm;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.6mm;position:relative;break-inside:avoid;min-height:0;min-width:0;overflow:hidden;background:var(--mw-paper)}
+    .q-head-row{width:100%;display:flex;align-items:center;justify-content:space-between;padding-left:7.8mm;min-height:4.2mm;gap:4px;flex-shrink:0}
     .q-tag{font-size:6.8pt;font-weight:800;color:var(--mw-accent);background:var(--mw-soft);border:1px solid var(--mw-mint);border-radius:999px;padding:0 5px;line-height:1.3;white-space:nowrap}
     .q-board{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
-    .q-num{position:absolute;left:1.6mm;top:1.2mm;width:5.5mm;height:5.5mm;border-radius:50%;display:grid;place-items:center;background:var(--mw-accent);color:var(--mw-paper);font-weight:800;font-size:8pt}
+    .q-num{position:absolute;left:1.5mm;top:1.1mm;min-width:5.6mm;width:auto;height:5.4mm;padding:0 1.3mm;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;background:var(--mw-accent);color:var(--mw-paper);font-weight:800;font-size:7.8pt;line-height:1}
     .q-rating{font-size:6.5pt;color:var(--mw-muted);font-weight:700;white-space:nowrap;margin-left:auto}
     .q.reveal-current{outline:2px solid var(--mw-blue);outline-offset:1px}
 
     /* ── Multiplication Grid Sizes (Screen + Print identical metrics) ── */
-    .questions.count-8 .q[data-mrows="1"]{--sw:5.2mm;--cw:8.2mm;--ch:7.2mm;--rh:4mm;--lh:3.5mm;--gd-fs:15pt;--gs-fs:13pt}
-    .questions.count-8 .q[data-mrows="2"]{--sw:5mm;--cw:7.8mm;--ch:5.8mm;--rh:3.5mm;--lh:3.2mm;--gd-fs:13pt;--gs-fs:11.5pt}
-    .questions.count-8 .q[data-mrows="3"]{--sw:4.6mm;--cw:7.1mm;--ch:4.8mm;--rh:3mm;--lh:3mm;--gd-fs:11.5pt;--gs-fs:10.5pt}
-    .questions.count-8 .q[data-mrows="4"]{--sw:4.4mm;--cw:6.7mm;--ch:4.2mm;--rh:2.6mm;--lh:2.8mm;--gd-fs:10.5pt;--gs-fs:9.5pt}
+    .questions.count-8 .q[data-mrows="1"]{--sw:5.2mm;--cw:8.2mm;--ch:7mm;--rh:3.8mm;--lh:3.4mm;--gd-fs:15pt;--gs-fs:13pt}
+    .questions.count-8 .q[data-mrows="2"]{--sw:5mm;--cw:7.8mm;--ch:5.5mm;--rh:3.4mm;--lh:3.1mm;--gd-fs:13pt;--gs-fs:11.5pt}
+    .questions.count-8 .q[data-mrows="3"]{--sw:4.6mm;--cw:7.1mm;--ch:4.6mm;--rh:2.9mm;--lh:2.9mm;--gd-fs:11.2pt;--gs-fs:10pt}
+    .questions.count-8 .q[data-mrows="4"]{--sw:4.4mm;--cw:6.7mm;--ch:4.1mm;--rh:2.5mm;--lh:2.7mm;--gd-fs:10.3pt;--gs-fs:9.3pt}
     .questions.count-8 .q[data-cols="7"],.questions.count-8 .q[data-cols="8"]{--cw:6.4mm}
 
     .questions.count-6 .q[data-mrows="1"],
@@ -212,12 +213,12 @@
     .show-answers .ta,.q.reveal-answer .ta{display:inline}
 
     /* ── Parent Slip & Footer ── */
-    .parent-slip{border-top:2px dashed var(--mw-accent);margin-top:auto;padding-top:1.2mm;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;font-size:7.8pt;color:var(--mw-line)}
+    .parent-slip{border-top:2px dashed var(--mw-accent);margin-top:auto;padding-top:1mm;display:flex;flex-wrap:wrap;gap:3px 7px;justify-content:space-between;align-items:center;font-size:7.4pt;line-height:1.22;color:var(--mw-line);flex-shrink:0}
     .parent-slip .cut-label{font-weight:800;color:var(--mw-accent)}
     .parent-slip .teacher-label{font-weight:700;color:var(--mw-green);background:var(--mw-soft);padding:1px 6px;border-radius:4px;border:1px solid var(--mw-mint)}
 
     /* ── Pixel Art & Code Breaker Modes ── */
-    .special-wrap{border-top:1px dashed var(--mw-mint-strong);padding-top:1.2mm;margin-top:.5mm;flex-shrink:0}
+    .special-wrap{border-top:1px dashed var(--mw-mint-strong);padding-top:1mm;margin-top:.4mm;flex-shrink:0}
     .pixel-grid{display:grid;grid-template-columns:repeat(10,14px);gap:1px;background:var(--mw-accent);padding:2px;border-radius:4px;margin:1mm auto 0;width:max-content}
     .pixel-cell{width:14px;height:14px;background:var(--mw-paper);display:grid;place-items:center;font-size:5.5pt;font-weight:800;color:var(--mw-muted)}
     .color-legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-size:7.2pt;font-weight:700;margin-top:1mm}
@@ -236,7 +237,7 @@
     .cover-blank{display:inline-block;border-bottom:1.2px solid var(--mw-line);height:5mm;min-width:96mm}
     .cover-blank.short{min-width:30mm}
 
-    .sheet-foot{display:flex;justify-content:space-between;align-items:center;color:var(--mw-muted);font-size:7.3pt;margin-top:.3mm}
+    .sheet-foot{display:flex;justify-content:space-between;align-items:center;color:var(--mw-muted);font-size:7.3pt;line-height:1.25;margin-top:.2mm;padding-bottom:.3mm;flex-shrink:0}
     .sheet-foot-teacher{font-weight:700;color:var(--mw-accent)}
 
     @media(max-width:980px){
@@ -251,7 +252,7 @@
       body{background:var(--mw-paper)}
       .toolbar,.no-print{display:none!important}
       .pages{padding:0;overflow:visible}
-      .sheet{margin:0;box-shadow:none;width:210mm;height:297mm;min-height:297mm;max-height:297mm;padding:4.8mm 6mm;overflow:hidden}
+      .sheet{margin:0;box-shadow:none;width:210mm;height:297mm;min-height:297mm;max-height:297mm;padding:4.2mm 6mm;overflow:hidden}
       .q{min-height:0}
       .q.reveal-current{outline:none}
     }
@@ -488,6 +489,14 @@
             <input type="checkbox" id="chkShowConditionBanner" checked />
             <span>แสดงแถบสรุปเงื่อนไข + Seed บนหัวกระดาษ</span>
           </label>
+          <div class="cp-row">
+            <label for="selNumbering">รันเลขข้อหลายหน้า:</label>
+            <select id="selNumbering" aria-label="การรันเลขข้อเมื่อสร้างหลายหน้า">
+              <option value="auto" selected>อัตโนมัติ (ต่อเนื่อง 1–16 / แยกชุดเริ่ม 1)</option>
+              <option value="always_continuous">ต่อเนื่องทุกหน้าเสมอ (1–16, 1–24...)</option>
+              <option value="per_page">เริ่มข้อ 1 ใหม่ทุกหน้า</option>
+            </select>
+          </div>
         </div>
       </div>
     </section>
@@ -541,6 +550,9 @@
     p6_4x3: { grade: '6', scope: 'whole', mode: '4x3' },
     p6_dec2: { grade: '6', scope: 'dec', mode: 'dec_1x1d' },
     p6_dec3: { grade: '6', scope: 'dec', mode: 'dec_2x2i' },
+  };
+  const LEGACY_STRATEGY_MAP = {
+    random: 'mix_within',
   };
 
   const GRADE_INT_PRESETS = {
@@ -793,6 +805,7 @@
       placeholderZero: document.getElementById('selPlaceholderZero')?.value || 'faint',
       showAnswerLine: Boolean(document.getElementById('chkShowAnswerLine')?.checked),
       showConditionBanner: Boolean(document.getElementById('chkShowConditionBanner')?.checked),
+      numberingMode: document.getElementById('selNumbering')?.value || 'auto',
       schoolName: (document.getElementById('inpSchool')?.value || '').trim(),
       teacherName: document.getElementById('selTeacher')?.value || '',
       useMode: document.getElementById('selUseMode')?.value || 'standard',
@@ -1282,9 +1295,17 @@
     return `${scopeName} · ${pairText}${extras.length ? ' · ' + extras.join(' · ') : ''} · seed ${renderSeed}`;
   }
 
-  function renderSingleSheet(pageProblems, pageIdx, totalPages, batchCode, settings, qrUrl) {
+  function shouldContinueQuestionNumbering(settings, totalPages) {
+    if (totalPages <= 1) return false;
+    if (settings.numberingMode === 'always_continuous') return true;
+    if (settings.numberingMode === 'per_page') return false;
+    const useMode = document.getElementById('selUseMode')?.value || 'standard';
+    return settings.multiStrategy !== 'sets' && useMode !== 'differentiated';
+  }
+
+  function renderSingleSheet(pageProblems, pageIdx, totalPages, startQuestionNo, batchCode, settings, qrUrl) {
     const isProgressive = settings.style === 'progressive';
-    const qsHtml = pageProblems.map((prob, idx) => renderQuestionHtml(prob, idx + 1, isProgressive, settings)).join('');
+    const qsHtml = pageProblems.map((prob, idx) => renderQuestionHtml(prob, startQuestionNo + idx, isProgressive, settings)).join('');
 
     const schoolHtml = settings.schoolName
       ? `<div class="school-name"><img src="${SCHOOL_LOGO_URL}" class="school-logo-mini" alt="ตราโรงเรียน" /> ${esc(settings.schoolName)}</div>`
@@ -1313,7 +1334,7 @@
       const cells = Array.from({ length: 40 }, (_, idx) => {
         const qIdx = idx % pageProblems.length;
         const unitDigit = Number(String(pageProblems[qIdx].solved.scaledResult).slice(-1));
-        return `<div class="pixel-cell" title="ข้อ ${qIdx + 1}">${unitDigit}</div>`;
+        return `<div class="pixel-cell" title="ข้อ ${startQuestionNo + qIdx}">${unitDigit}</div>`;
       }).join('');
       specialSection =
         '<div class="special-wrap">' +
@@ -1328,10 +1349,11 @@
           '</div>' +
         '</div>';
     } else if (settings.style === 'code') {
-      const boxes = pageProblems.map((_, idx) => `<div class="code-box">ข้อ ${idx + 1}</div>`).join('');
+      const endQuestionNo = startQuestionNo + pageProblems.length - 1;
+      const boxes = pageProblems.map((_, idx) => `<div class="code-box">ข้อ ${startQuestionNo + idx}</div>`).join('');
       specialSection =
         '<div class="special-wrap">' +
-          '<div style="text-align:center;font-weight:800;color:var(--mw-accent);font-size:8pt">🧩 ภารกิจรหัสลับผลคูณ: เติมตัวเลขหลักสุดท้ายของคำตอบข้อ 1–' + pageProblems.length + ' เรียงตามลำดับ</div>' +
+          `<div style="text-align:center;font-weight:800;color:var(--mw-accent);font-size:8pt">🧩 ภารกิจรหัสลับผลคูณ: เติมตัวเลขหลักสุดท้ายของคำตอบข้อ ${startQuestionNo}–${endQuestionNo} เรียงตามลำดับ</div>` +
           `<div class="code-boxes">${boxes}</div>` +
         '</div>';
     }
@@ -1347,7 +1369,7 @@
       '<section class="sheet">' +
         '<header class="sheet-head">' +
           `<div class="qr-box"><img class="qr-img" src="${qrUrl}" alt="QR Code สื่อการสอน" /><span class="qr-label">สแกนดูวิธีคิด</span></div>` +
-          `<div class="sheet-title"><h2>✏️ ใบงานการคูณแนวตั้ง — ${esc(sheetSubtitle)}</h2><span class="level">${esc(gradeDisplay)}</span></div>` +
+          `<div class="sheet-title"><h2>✏️ ใบงานการคูณแนวตั้ง — ${esc(sheetSubtitle)}</h2><span class="level">${esc(gradeDisplay)}</span><span class="page-badge">หน้า ${pageIdx} / ${totalPages}</span></div>` +
           schoolHtml +
           '<div class="student"><div class="student-name"><span class="lbl">ชื่อ–นามสกุล</span><span class="blank"></span></div><div class="student-no"><span class="lbl">เลขที่</span><span class="blank"></span></div></div>' +
           `<div class="directions"><span>คำชี้แจง: ตั้งคูณแนวตั้งให้ตรงหลัก เขียนตัวทดและผลคูณย่อยให้ครบถ้วน</span><span class="indicator">ตัวชี้วัด ${esc(indicatorText)}</span>${summaryBanner}</div>` +
@@ -1378,11 +1400,15 @@
       ? renderBookletCover(settings.schoolName, settings.teacherName, settings)
       : '';
 
+    const isContinuous = shouldContinueQuestionNumbering(settings, settings.pageCount);
+    let runningQuestionNo = 1;
     for (let p = 1; p <= settings.pageCount; p++) {
       const slotSpecs = buildPageSpecs(p, settings.count, settings);
       const pageProblems = slotSpecs.map((slot) => buildProblemForSpec(slot.spec, slot.taskKind, settings, usedKeys));
       const currentBatch = settings.multiStrategy === 'sets' ? `${batchCode}-${String.fromCharCode(64 + p)}` : batchCode;
-      html += renderSingleSheet(pageProblems, p, settings.pageCount, currentBatch, settings, qrUrl);
+      const startNo = isContinuous ? runningQuestionNo : 1;
+      html += renderSingleSheet(pageProblems, p, settings.pageCount, startNo, currentBatch, settings, qrUrl);
+      runningQuestionNo += pageProblems.length;
     }
 
     document.getElementById('pages').innerHTML = html;
@@ -1474,10 +1500,19 @@
       placeholderZero: document.getElementById('selPlaceholderZero')?.value || 'faint',
       showAnswerLine: Boolean(document.getElementById('chkShowAnswerLine')?.checked),
       showConditionBanner: Boolean(document.getElementById('chkShowConditionBanner')?.checked),
+      numberingMode: document.getElementById('selNumbering')?.value || 'auto',
       schoolName: document.getElementById('inpSchool')?.value || '',
       teacherName: document.getElementById('selTeacher')?.value || '',
       useMode: document.getElementById('selUseMode')?.value || 'standard',
     };
+  }
+
+  function setSelectSafely(id, rawValue, fallbackValue) {
+    const el = document.getElementById(id);
+    if (!el || rawValue == null) return;
+    const strVal = String(rawValue);
+    const hasOpt = Array.from(el.options).some((opt) => opt.value === strVal);
+    el.value = hasOpt ? strVal : fallbackValue;
   }
 
   function applyConfig(cfg) {
@@ -1488,19 +1523,21 @@
       const gradeVal = legacy ? legacy.grade : (cfg.grade != null ? String(cfg.grade) : '4');
       const scopeVal = legacy ? legacy.scope : (cfg.contentScope != null ? String(cfg.contentScope) : 'whole');
       const modeVal = legacy ? legacy.mode : (cfg.format != null ? String(cfg.format) : 'mixed');
+      const rawStrategy = cfg.multiStrategy != null ? String(cfg.multiStrategy) : 'mix_within';
+      const mappedStrategy = LEGACY_STRATEGY_MAP[rawStrategy] || rawStrategy;
 
-      if (cfg.style != null && document.getElementById('selStyle')) document.getElementById('selStyle').value = String(cfg.style);
-      if (cfg.pageCount != null && document.getElementById('selPageCount')) document.getElementById('selPageCount').value = String(cfg.pageCount);
-      if (cfg.multiStrategy != null && document.getElementById('selMultiStrategy')) document.getElementById('selMultiStrategy').value = String(cfg.multiStrategy);
-      if (document.getElementById('selContentScope')) document.getElementById('selContentScope').value = scopeVal;
-      if (document.getElementById('selGrade')) document.getElementById('selGrade').value = gradeVal;
+      setSelectSafely('selStyle', cfg.style ?? 'standard', 'standard');
+      setSelectSafely('selPageCount', cfg.pageCount ?? '1', '1');
+      setSelectSafely('selMultiStrategy', mappedStrategy, 'mix_within');
+      setSelectSafely('selContentScope', scopeVal, 'whole');
+      setSelectSafely('selGrade', gradeVal, '4');
 
       syncModeSelectOptions(gradeVal, scopeVal, modeVal);
-      lastSyncedGrade = gradeVal;
-      lastSyncedScope = scopeVal;
+      lastSyncedGrade = document.getElementById('selGrade')?.value || gradeVal;
+      lastSyncedScope = document.getElementById('selContentScope')?.value || scopeVal;
       lastSyncedMode = document.getElementById('selMode')?.value || modeVal;
 
-      if (cfg.count != null && document.getElementById('selCount')) document.getElementById('selCount').value = String(cfg.count);
+      setSelectSafely('selCount', cfg.count ?? '8', '8');
       if (cfg.useRange != null && document.getElementById('chkUseRange')) document.getElementById('chkUseRange').checked = Boolean(cfg.useRange);
       if (cfg.minDigitsA != null) document.getElementById('selMinDigitsA').value = String(cfg.minDigitsA);
       if (cfg.maxDigitsA != null) document.getElementById('selMaxDigitsA').value = String(cfg.maxDigitsA);
@@ -1521,9 +1558,10 @@
       if (cfg.placeholderZero != null) document.getElementById('selPlaceholderZero').value = String(cfg.placeholderZero);
       if (cfg.showAnswerLine != null) document.getElementById('chkShowAnswerLine').checked = Boolean(cfg.showAnswerLine);
       if (cfg.showConditionBanner != null) document.getElementById('chkShowConditionBanner').checked = Boolean(cfg.showConditionBanner);
+      setSelectSafely('selNumbering', cfg.numberingMode ?? 'auto', 'auto');
       if (cfg.schoolName != null) document.getElementById('inpSchool').value = String(cfg.schoolName);
       if (cfg.teacherName != null) document.getElementById('selTeacher').value = String(cfg.teacherName);
-      if (cfg.useMode != null && document.getElementById('selUseMode')) document.getElementById('selUseMode').value = String(cfg.useMode);
+      if (cfg.useMode != null) setSelectSafely('selUseMode', cfg.useMode, 'standard');
 
       if (!Array.isArray(cfg.intPairs) && !Array.isArray(cfg.decPairs) && gradeVal !== 'custom') {
         syncCheckboxesFromTopSelectors(gradeVal, scopeVal, modeVal);
@@ -1641,6 +1679,7 @@
     document.getElementById('selPlaceholderZero').value = 'faint';
     document.getElementById('chkShowAnswerLine').checked = true;
     document.getElementById('chkShowConditionBanner').checked = true;
+    document.getElementById('selNumbering').value = 'auto';
     syncDependentControls(true);
     triggerWorksheetRender();
     setsUi?.refreshSuggestedTitle?.(true);

@@ -43,7 +43,13 @@ try {
   page.on('pageerror', (err) => pageErrors.push(err.message));
   await page.route('https://**', async (route) => {
     const url = route.request().url();
-    if (url.includes('/rest/v1/staff')) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    if (url.includes('/rest/v1/staff')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([{ name: 'นายณัฐพงศ์ สิงห์ชมภู', position: 'ครูผู้ช่วย', staff_type: 'teacher' }]),
+      });
+    }
     return route.fulfill({ status: 204, body: '' });
   });
 
@@ -213,21 +219,35 @@ try {
     { name: 'differentiated', setup: async () => { await page.selectOption('#selUseMode', 'differentiated'); } },
   ];
 
+  await page.selectOption('#selTeacher', 'นายณัฐพงศ์ สิงห์ชมภู');
   for (const sc of a4Scenarios) {
     await sc.setup();
-    await page.emulateMedia({ media: 'print' });
-    const res = await page.locator('#pages > .sheet').evaluateAll((sheets) => sheets.map((s) => ({
-      fitH: s.scrollHeight <= s.clientHeight + 1,
-      fitW: s.scrollWidth <= s.clientWidth + 1,
-      scrollH: s.scrollHeight,
-      clientH: s.clientHeight,
-      cardsFit: Array.from(s.querySelectorAll('.q')).every((q) => {
+    for (const media of ['print', 'screen']) {
+      await page.emulateMedia({ media });
+      const res = await page.locator('#pages > .sheet').evaluateAll((sheets) => sheets.map((s) => {
         const sr = s.getBoundingClientRect();
-        const qr = q.getBoundingClientRect();
-        return qr.bottom <= sr.bottom + 1 && q.scrollHeight <= q.clientHeight + 2 && q.scrollWidth <= q.clientWidth + 2;
-      }),
-    })));
-    check(res.every((r) => r.fitH && r.fitW && r.cardsFit), `A4 print overflow ในสถานการณ์ ${sc.name}: ${JSON.stringify(res)}`);
+        const foot = s.querySelector('.sheet-foot');
+        const fr = foot ? foot.getBoundingClientRect() : null;
+        const badge = s.querySelector('.page-badge');
+        return {
+          fitH: s.scrollHeight <= s.clientHeight + 1,
+          fitW: s.scrollWidth <= s.clientWidth + 1,
+          scrollH: s.scrollHeight,
+          clientH: s.clientHeight,
+          cardsFit: Array.from(s.querySelectorAll('.q')).every((q) => {
+            const qr = q.getBoundingClientRect();
+            return qr.bottom <= sr.bottom + 1 && q.scrollHeight <= q.clientHeight + 2 && q.scrollWidth <= q.clientWidth + 2;
+          }),
+          footOk: Boolean(foot && fr && fr.height >= 10 && fr.bottom <= sr.bottom - 0.5 && foot.scrollHeight <= foot.clientHeight + 1),
+          badgeOk: Boolean(badge && /^หน้า\s+\d+\s+\/\s+\d+$/.test((badge.textContent || '').trim())),
+          qNumsFit: Array.from(s.querySelectorAll('.q-num')).every((qn) => qn.scrollWidth <= qn.clientWidth + 2),
+        };
+      }));
+      check(
+        res.every((r) => r.fitH && r.fitW && r.cardsFit && r.footOk && r.badgeOk && r.qNumsFit),
+        `A4 ${media} overflow/clipping ในสถานการณ์ ${sc.name}: ${JSON.stringify(res)}`,
+      );
+    }
     await page.emulateMedia({ media: 'screen' });
   }
   await page.selectOption('#selUseMode', 'standard');
@@ -245,20 +265,120 @@ try {
   check((await page.$eval('#selContentScope', (el) => el.value)) === 'whole', 'เมื่อเอาติ๊กทศนิยมออกทั้งหมด ชนิดต้องสลับกลับเป็นเฉพาะจำนวนนับทันที');
   check(await page.$$eval('#pages .q', (qs) => qs.every((q) => q.dataset.isDecimal !== 'true')), 'หลังเอาติ๊กทศนิยมออกทั้งหมด ห้ามเหลือโจทย์ทศนิยม');
 
+  // 12b. Multi-page continuous question numbering, prominent page badges, unclipped footer & legacy saved-set compatibility
+  await page.selectOption('#selUseMode', 'standard');
+  await page.selectOption('#selStyle', 'standard');
+  await page.selectOption('#selContentScope', 'whole');
+  await page.selectOption('#selGrade', '5');
+  await page.selectOption('#selMultiStrategy', 'mix_within');
+  await page.selectOption('#selNumbering', 'auto');
+  await page.selectOption('#selCount', '8');
+  await page.selectOption('#selPageCount', '2');
+
+  const multi2x8 = await page.locator('#pages > .sheet').evaluateAll((sheets) => sheets.map((s) => ({
+    qNums: Array.from(s.querySelectorAll('.q-num')).map((n) => (n.textContent || '').trim()),
+    badge: (s.querySelector('.page-badge')?.textContent || '').trim(),
+    foot: (s.querySelector('.sheet-foot')?.textContent || '').trim(),
+  })));
+  check(multi2x8.length === 2, `2 หน้า ป.5 ต้องสร้าง 2 แผ่น (ได้ ${multi2x8.length})`);
+  check(
+    JSON.stringify(multi2x8.flatMap((p) => p.qNums)) === JSON.stringify(Array.from({ length: 16 }, (_, i) => String(i + 1))),
+    `2 หน้า × 8 ข้อ ต้องรันเลขข้อ 1–16 ต่อเนื่อง (${JSON.stringify(multi2x8.map((p) => p.qNums))})`,
+  );
+  check(multi2x8[0]?.badge === 'หน้า 1 / 2' && multi2x8[1]?.badge === 'หน้า 2 / 2', `ป้ายเลขหน้ามุมขวาบนต้องแสดง หน้า 1 / 2 และ หน้า 2 / 2 (${JSON.stringify(multi2x8.map((p) => p.badge))})`);
+  check(multi2x8[0]?.foot.includes('หน้า 1 / 2') && multi2x8[1]?.foot.includes('หน้า 2 / 2'), 'footer ต้องแสดง หน้า 1 / 2 และ หน้า 2 / 2');
+  const printBtn2 = await page.locator('#btnPrint').textContent();
+  check(Boolean(printBtn2 && printBtn2.includes('2 หน้า')), `ปุ่มพิมพ์ต้องซิงก์เป็น 2 หน้าทันที (ได้ "${printBtn2}")`);
+
+  await page.selectOption('#selMultiStrategy', 'flow');
+  await page.selectOption('#selCount', '6');
+  await page.selectOption('#selPageCount', '3');
+  const flow3x6 = await page.locator('#pages > .sheet').evaluateAll((sheets) => sheets.map((s) => ({
+    qNums: Array.from(s.querySelectorAll('.q-num')).map((n) => (n.textContent || '').trim()),
+    badge: (s.querySelector('.page-badge')?.textContent || '').trim(),
+  })));
+  check(
+    JSON.stringify(flow3x6.flatMap((p) => p.qNums)) === JSON.stringify(Array.from({ length: 18 }, (_, i) => String(i + 1))),
+    `3 หน้า × 6 ข้อ (flow) ต้องรันเลขข้อ 1–18 ต่อเนื่อง (${JSON.stringify(flow3x6.map((p) => p.qNums))})`,
+  );
+  check(
+    flow3x6[0]?.badge === 'หน้า 1 / 3' && flow3x6[1]?.badge === 'หน้า 2 / 3' && flow3x6[2]?.badge === 'หน้า 3 / 3',
+    `3 หน้าต้องแสดงป้าย หน้า 1 / 3 .. หน้า 3 / 3 (${JSON.stringify(flow3x6.map((p) => p.badge))})`,
+  );
+  const printBtn3 = await page.locator('#btnPrint').textContent();
+  check(Boolean(printBtn3 && printBtn3.includes('3 หน้า')), `ปุ่มพิมพ์ต้องซิงก์เป็น 3 หน้าทันที (ได้ "${printBtn3}")`);
+
+  // Code style page 2 continues at ข้อ 9 .. ข้อ 16
+  await page.selectOption('#selStyle', 'code');
+  await page.selectOption('#selCount', '8');
+  await page.selectOption('#selPageCount', '2');
+  const codePage2Boxes = await page.locator('#pages > .sheet').nth(1).locator('.code-box').evaluateAll((els) => els.map((e) => (e.textContent || '').trim()));
+  check(
+    JSON.stringify(codePage2Boxes) === JSON.stringify(Array.from({ length: 8 }, (_, i) => `ข้อ ${i + 9}`)),
+    `โหมดถอดรหัสลับ 2 หน้า × 8 ข้อ หน้าที่ 2 ต้องเริ่มที่ ข้อ 9–ข้อ 16 (ได้ ${JSON.stringify(codePage2Boxes)})`,
+  );
+  await page.selectOption('#selStyle', 'standard');
+
+  // Student-separated 'sets' restarts at 1..8 on auto, continues 9..16 on always_continuous
+  await page.selectOption('#selMultiStrategy', 'sets');
+  await page.selectOption('#selNumbering', 'auto');
+  const setsAutoNums = await page.locator('#pages > .sheet').evaluateAll((sheets) => sheets.map((s) => Array.from(s.querySelectorAll('.q-num')).map((n) => (n.textContent || '').trim())));
+  check(
+    JSON.stringify(setsAutoNums[0]) === JSON.stringify(['1', '2', '3', '4', '5', '6', '7', '8'])
+    && JSON.stringify(setsAutoNums[1]) === JSON.stringify(['1', '2', '3', '4', '5', '6', '7', '8']),
+    `โหมดชุดแยกนักเรียน (auto) แต่ละแผ่นต้องเริ่มข้อ 1–8 (${JSON.stringify(setsAutoNums)})`,
+  );
+
+  await page.selectOption('#selNumbering', 'always_continuous');
+  const setsContNums = await page.locator('#pages > .sheet').nth(1).locator('.q-num').evaluateAll((els) => els.map((n) => (n.textContent || '').trim()));
+  check(
+    JSON.stringify(setsContNums) === JSON.stringify(['9', '10', '11', '12', '13', '14', '15', '16']),
+    `เมื่อบังคับต่อเนื่อง (always_continuous) แผ่นที่ 2 ต้องเป็นข้อ 9–16 (ได้ ${JSON.stringify(setsContNums)})`,
+  );
+
+  await page.selectOption('#selMultiStrategy', 'mix_within');
+  await page.selectOption('#selNumbering', 'per_page');
+  const perPageNums = await page.locator('#pages > .sheet').nth(1).locator('.q-num').evaluateAll((els) => els.map((n) => (n.textContent || '').trim()));
+  check(
+    JSON.stringify(perPageNums) === JSON.stringify(['1', '2', '3', '4', '5', '6', '7', '8']),
+    `เมื่อเลือกเริ่ม 1 ใหม่ทุกหน้า (per_page) แผ่นที่ 2 ต้องเป็นข้อ 1–8 (ได้ ${JSON.stringify(perPageNums)})`,
+  );
+  await page.selectOption('#selNumbering', 'auto');
+
+  // Legacy saved-set regression: old 'random' strategy must map to 'mix_within' without blank white select
+  const legacyRes = await page.evaluate(() => {
+    window.MultiplicationWorksheet.applyConfig({ multiStrategy: 'random', grade: 4 });
+    window.render();
+    const sel = document.getElementById('selMultiStrategy');
+    return { value: sel?.value, selectedIndex: sel?.selectedIndex ?? -1 };
+  });
+  check(
+    legacyRes.value === 'mix_within' && legacyRes.selectedIndex >= 0,
+    `ชุดบันทึกเก่าที่มี multiStrategy:"random" ต้องแปลงเป็น mix_within ไม่ปล่อยช่องเลือกขาวว่าง (ได้ ${JSON.stringify(legacyRes)})`,
+  );
+
   // Optional screenshot capture for visual review (--screenshots=<dir>)
   const shotArg = process.argv.find((a) => a.startsWith('--screenshots='));
   if (shotArg) {
     const shotDir = shotArg.slice('--screenshots='.length);
     await page.setViewportSize({ width: 1280, height: 720 });
+    await page.selectOption('#selTeacher', 'นายณัฐพงศ์ สิงห์ชมภู');
     await page.selectOption('#selGrade', '5');
-    await page.selectOption('#selPageCount', '1');
+    await page.selectOption('#selMultiStrategy', 'mix_within');
+    await page.selectOption('#selNumbering', 'auto');
     await page.selectOption('#selCount', '8');
+    await page.selectOption('#selPageCount', '2');
     await page.evaluate(() => {
       const p = document.getElementById('customPanel');
       if (p) p.hidden = true;
     });
     await page.screenshot({ path: path.join(shotDir, 'mw-desktop-p5.png') });
+    await page.emulateMedia({ media: 'print' });
+    await page.locator('#pages > .sheet').nth(0).screenshot({ path: path.join(shotDir, 'mw-2pages-p5-p1.png') });
+    await page.locator('#pages > .sheet').nth(1).screenshot({ path: path.join(shotDir, 'mw-2pages-p5-p2.png') });
+    await page.emulateMedia({ media: 'screen' });
 
+    await page.selectOption('#selPageCount', '1');
     await page.click('#btnCustomize');
     await page.selectOption('#selContentScope', 'mix_dec');
     await page.selectOption('#selDecRatio', 'fixed');

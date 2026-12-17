@@ -558,6 +558,7 @@
       lastSuggested = suggested;
       titleInput.value = suggested;
       titleTouched = false;
+      titleInput.dispatchEvent(new Event('change', { bubbles: true }));
       return suggested;
     }
 
@@ -852,6 +853,7 @@
         if (title != null) titleInput.value = String(title);
         lastSuggested = '';
         titleTouched = true;
+        titleInput.dispatchEvent(new Event('change', { bubbles: true }));
       },
       setMessage,
     };
