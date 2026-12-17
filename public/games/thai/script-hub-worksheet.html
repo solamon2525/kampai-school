@@ -11,7 +11,7 @@ const SCRIPT_ITEMS=[
 {type:'tone',prompt:'ไม้โท ใช้เมื่อ',context:'้',choices:['เสียงต่ำ','เสียงสูง'],answer:'เสียงต่ำ (โท)',step1:'ไม้โท',step2:'ต่ำ',step3:'โท=ต่ำ'},
 {type:'spell',prompt:'สะกด: /gai/ (ไก่)',context:'ไก่',choices:['ก+ไ+่','ก+า+่'],answer:'ก + ไ + ่ = ไก่',step1:'ก',step2:'สระไ- ไม้โท',step3:'ไก่'},
 {type:'spell',prompt:'สะกด: /maa/ (มา)',context:'มา',choices:['ม+า','ม+ะ'],answer:'ม + า = มา',step1:'ม',step2:'-า',step3:'มา'},
-{type:'class',prompt:'พยัญชนะต้น vs ท้าย',context:'ร ต้น/ท้าย',choices:['ร ต้น=รหัน · ท้าย=ร ล',answer:'ร ต้นคำ=รหัน · ท้าย=ร ล',step1:'ตำแหน่ง',step2:'รหัน vs ร ล',step3:'ต่างเสียง'},
+{type:'class',prompt:'พยัญชนะต้น vs ท้าย',context:'ร ต้น/ท้าย',choices:['ร ต้น=รหัน · ท้าย=ร ล','เหมือนกันทุกตำแหน่ง'],answer:'ร ต้นคำ=รหัน · ท้าย=ร ล',step1:'ตำแหน่ง',step2:'รหัน vs ร ล',step3:'ต่างเสียง'},
 {type:'vowel',prompt:'สระเอีย ตัวอย่าง',context:'เ-ีย',choices:['เกีย','กา'],answer:'เกีย (เ+ี+ย)',step1:'เ-ีย',step2:'เกีย',step3:'สระเอีย'},
 {type:'tone',prompt:'คำว่า "ไหม" (คำถาม) วรรณยุกต์',context:'ไหม?',choices:['ไม้ขึ้น','ไม้โท'],answer:'ไม้ขึ้น (หม)',step1:'คำถาม',step2:'ไม้ขึ้น',step3:'ไหม'},
 {type:'spell',prompt:'แยกพยางค์: นักเรียน',context:'นักเรียน',choices:['นัก·เรียน','นั·กเร·ียน'],answer:'นัก · เรียน (2 พยางค์)',step1:'นัก',step2:'เรียน',step3:'2 พยางค์'}

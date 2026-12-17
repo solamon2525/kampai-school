@@ -361,7 +361,10 @@
       { method: 'GET' },
       session?.accessToken,
     );
-    return Array.isArray(rows) && rows[0] ? rows[0] : null;
+    const row = Array.isArray(rows) && rows[0] ? rows[0] : null;
+    const numEl = document.getElementById('selNumbering');
+    if (numEl && row?.config?.numbering != null) numEl.value = String(row.config.numbering);
+    return row;
   }
 
   async function save(payload) {
@@ -763,12 +766,15 @@
       try {
         const state = getState() || {};
         const titleToSave = modalResult.title || suggested || 'ชุดใบงาน';
+        const cfgToSave = { ...(state.config || {}) };
+        const numEl = document.getElementById('selNumbering');
+        if (cfgToSave.numbering == null && numEl) cfgToSave.numbering = numEl.value || 'auto';
         const saved = await save({
           id: currentSetId || undefined,
           worksheetKey,
           title: titleToSave,
           seed: state.seed,
-          config: state.config || {},
+          config: cfgToSave,
           access: 'link',
         });
         currentSetId = saved.id;
@@ -807,7 +813,10 @@
           titleTouched = true;
         }
         writeUrl({ setId: row.id, seed: row.seed });
+        const numEl = document.getElementById('selNumbering');
+        if (numEl && row.config?.numbering != null) numEl.value = String(row.config.numbering);
         applyState({ seed: Number(row.seed), config: row.config || {}, title: row.title, setId: row.id });
+        if (window.KampaiWorksheetModes?.sync) window.KampaiWorksheetModes.sync();
         syncIdLabel();
         setMessage('โหลดชุด: ' + (row.title || row.id.slice(0, 8)));
       } catch (error) {

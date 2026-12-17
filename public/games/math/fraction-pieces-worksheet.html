@@ -20,8 +20,10 @@
     .questions.count-6 .q{padding:3mm;min-height:59mm}
     .questions.count-8 .q{padding:2mm;min-height:43mm}
     .q{border-color:var(--fraction-line);color:var(--fraction-ink);overflow:hidden}
-    .q-prompt{font-size:11pt;line-height:1.35;min-height:10mm}
-    .count-8 .q-prompt{font-size:9.5pt;min-height:8mm}
+    .q-prompt{font-size:11pt;line-height:1.35;min-height:10mm;padding-left:7.2mm}
+    .count-8 .q-prompt{font-size:9.5pt;min-height:8mm;padding-left:7mm}
+    .q[data-ws-qdigits="2"] .q-prompt{padding-left:9mm}
+    .q[data-ws-qdigits="3"] .q-prompt{padding-left:11mm}
     .fraction-stage{display:flex;align-items:center;justify-content:center;gap:3mm;min-height:24mm;width:100%}
     .fraction-svg{width:48mm;height:25mm;color:var(--fraction-ink);overflow:visible}
     .count-8 .fraction-svg{width:39mm;height:20mm}

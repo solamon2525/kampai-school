@@ -118,7 +118,7 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.6',
+    version: 'v2.9.7',
     verifiedDate: '17 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-17',
     productionUrl: 'https://kampai-school.vercel.app',
@@ -289,6 +289,16 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        version: 'v2.9.7',
+        date: '17 ธ.ค. 2569',
+        title: 'ขยายระบบรันเลขข้อต่อเนื่อง ป้ายเลขหน้า .page-badge และกัน footer/แถบมือถือล้นขอบครบทั้ง 147 ใบงาน',
+        items: [
+            'พัฒนาระบบกลางใน `worksheet-modes.js`, `worksheet-modes.css`, `worksheet-topic.js/css`, `worksheet-runtime.js`, `worksheet-sets.js` และ `color-fill-pack.css` ให้ทุกใบงานทั้ง 147 ไฟล์รันเลขข้อต่อเนื่องข้ามหน้าอัตโนมัติ (`1–100`) พร้อมป้าย `.page-badge` (`หน้า X / Y`), ตัวเลือก `#selNumbering` (บันทึก-คืนค่าตามชุด) และขยาย pill `.q-num` สำหรับเลข 2–3 หลักโดยอัตโนมัติ (ยังคงเริ่ม 1 ใหม่ในโหมด A–B–C / ชุดแยกนักเรียน และเคารพการรันข้อพิเศษของ `multiplication-worksheet.html`)',
+            'แก้ไข `baseRender` fallback สำหรับใบงาน Topic 16+ ไฟล์ที่เคยไม่ประกาศ `window.render`, เพิ่ม wrap บนแถบเครื่องมือ `<= 640px` แก้ `#btnPrint` ล้นจอ `360×800`, เติมระยะซ้ายของ `.q-prompt` ใน `fraction-pieces-worksheet.html`, และแก้ syntax error (`choices` ปิด `]` หาย) ใน `thai/script-hub-worksheet.html`',
+            'เพิ่มสคริปต์ทดสอบ Playwright ทั้งคลัง `scripts/verify-all-worksheets-numbering.mjs` ตรวจครบ 147 / 147 ใบงานบน `screen`, A4 `print`, เลขข้อ 1–100, โหมด A–B–C และ responsive 360/1280',
+        ],
+    },
     {
         version: 'v2.9.6',
         date: '17 ธ.ค. 2569',

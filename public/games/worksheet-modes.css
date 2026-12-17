@@ -1,3 +1,124 @@
+/* Shared page badge, continuous multi-digit numbering & anti-clipping layout */
+:root {
+  --ws-page-badge-default: #047857;
+  --ws-page-badge-fg: #ffffff;
+}
+
+.sheet > .sheet-head,
+.sheet > .parent-slip,
+.sheet > .sheet-foot {
+  flex-shrink: 0;
+}
+
+.sheet .sheet-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.sheet .sheet-title h2 {
+  min-width: 0;
+}
+
+.sheet .page-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 1px 7.5px;
+  background: var(
+    --ws-page-badge-bg,
+    var(--ws-accent, var(--cf-accent, var(--sd-green, var(--ra-brand, var(--mw-green,
+      var(--as-navy, var(--ang-navy, var(--dc-navy, var(--ln-navy, var(--fh-navy,
+      var(--rd-navy, var(--tm-navy, var(--wp-navy, var(--vs-navy, var(--ws-page-badge-default)))))))))))))))
+  );
+  color: var(--ws-page-badge-fg);
+  font-weight: 800;
+  font-size: 8.2pt;
+  line-height: 1.35;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+}
+
+.sheet .page-head {
+  position: relative;
+}
+
+.sheet .page-head .page-badge.cf-page-badge {
+  position: absolute;
+  right: 4mm;
+  top: 3mm;
+}
+
+.sheet .sheet-meta .page-badge {
+  margin-left: 4px;
+  font-size: 7.8pt;
+}
+
+.sheet .q:not(.word-card) .q-num[data-ws-digits="2"],
+.sheet .q:not(.word-card) .q-num[data-ws-digits="3"] {
+  width: auto;
+  min-width: 5.8mm;
+  padding: 0 1.35mm;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet .q[data-ws-qabs="1"][data-ws-qdigits="2"]:not(:has(.q-board, .sci-question, .code-question, .thai-word, .q-head-row, .word-main, .q-prompt)) {
+  padding-left: 9.6mm;
+}
+
+.sheet .q[data-ws-qabs="1"][data-ws-qdigits="3"]:not(:has(.q-board, .sci-question, .code-question, .thai-word, .q-head-row, .word-main, .q-prompt)) {
+  padding-left: 11.2mm;
+}
+
+.sheet .q[data-ws-qabs="1"][data-ws-qdigits="2"]:has(.q-stem) {
+  padding-left: 9.6mm;
+}
+
+.sheet .q[data-ws-qabs="1"][data-ws-qdigits="3"]:has(.q-stem) {
+  padding-left: 11.2mm;
+}
+
+.sheet .q[data-ws-qdigits="2"] :is(.sci-question, .code-question, .thai-word) {
+  margin-left: 9mm;
+}
+
+.sheet .q[data-ws-qdigits="3"] :is(.sci-question, .code-question, .thai-word) {
+  margin-left: 11mm;
+}
+
+.sheet .q[data-ws-qdigits="3"] .q-board {
+  padding-left: 11.4mm;
+}
+
+@media (max-width: 640px) {
+  .toolbar,
+  .toolbar-ctrls,
+  .kampai-set-bar {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .toolbar-ctrls > *,
+  .kampai-set-bar > * {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .toolbar .btn,
+  .toolbar .t-select,
+  .toolbar .t-input {
+    white-space: normal;
+    height: auto;
+  }
+}
+
 /* Student fill-in row — one line; name stretches; เลขที่ never wraps alone */
 .sheet .student {
   display: grid;

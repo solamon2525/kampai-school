@@ -194,6 +194,7 @@
       grade: document.getElementById('selGrade')?.value || '',
       schoolName: (document.getElementById('inpSchool')?.value || '').trim() || 'โรงเรียนบ้านคำไผ่',
       teacherName: document.getElementById('selTeacher')?.value || '',
+      numbering: document.getElementById('selNumbering')?.value || 'auto',
     };
     const extra = typeof config.readExtraControls === 'function' ? config.readExtraControls() : null;
     return extra && typeof extra === 'object' ? { ...controls, ...extra } : controls;
@@ -209,6 +210,7 @@
       grade: 'selGrade',
       schoolName: 'inpSchool',
       teacherName: 'selTeacher',
+      numbering: 'selNumbering',
     };
     Object.entries(map).forEach(([key, id]) => {
       const el = document.getElementById(id);
@@ -268,6 +270,7 @@
       html += renderSheet(page, controls.pageCount, controls.count, controls.style, controls.schoolName, controls.teacherName, controls.topic, pagesItems[page]);
     }
     document.getElementById('pages').innerHTML = html;
+    if (window.KampaiWorksheetModes?.sync) window.KampaiWorksheetModes.sync();
     revealCount = 0;
     syncReveal();
     if (window.KampaiWorksheetSets && (!freshOpenSeed || setsUi?.getCurrentSetId?.())) {
@@ -359,6 +362,8 @@
     toggleAllAnswers,
     syncReveal,
   });
+
+  if (typeof window.render !== 'function') window.render = render;
 
   function boot() {
     mountPrintControls(); mountRevealControls();

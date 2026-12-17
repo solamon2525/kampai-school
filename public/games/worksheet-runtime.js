@@ -100,11 +100,12 @@
 
   function upgradeLegacyWorksheet(options) {
     const questionSelector = options.questionSelector || '#pages .q';
-    const fieldIds = options.fieldIds || ['selStyle', 'selPageCount', 'selTopic', 'selGrade', 'selCount', 'inpSchool', 'selTeacher', 'selUseMode'];
+    const fieldIds = options.fieldIds || ['selStyle', 'selPageCount', 'selTopic', 'selGrade', 'selCount', 'inpSchool', 'selTeacher', 'selUseMode', 'selNumbering'];
     const fieldKeyById = {
       selStyle: 'style', selPageCount: 'pageCount', selTopic: 'topic', selGrade: 'grade',
       selCount: 'count', selMode: 'format', selMultiStrategy: 'multiStrategy',
       inpSchool: 'schoolName', selTeacher: 'teacherName', selUseMode: 'useMode',
+      selNumbering: 'numbering',
     };
     let renderSeed = Date.now();
     let revealCount = 0;
@@ -166,6 +167,7 @@
       const originalRandom = Math.random;
       Math.random = createSeededRandom(renderSeed);
       try { options.render(); } finally { Math.random = originalRandom; }
+      if (window.KampaiWorksheetModes?.sync) window.KampaiWorksheetModes.sync();
       revealCount = 0;
       syncReveal();
       if (window.KampaiWorksheetSets) window.KampaiWorksheetSets.writeUrl({ seed: renderSeed, setId: setsUi?.getCurrentSetId?.() || undefined });

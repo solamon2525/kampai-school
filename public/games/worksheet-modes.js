@@ -1,5 +1,9 @@
 (function enhanceWorksheetModes() {
-  const baseRender = window.render;
+  const baseRender = typeof window.render === 'function'
+    ? window.render
+    : (window.KampaiTopicWorksheet && typeof window.KampaiTopicWorksheet.render === 'function'
+      ? window.KampaiTopicWorksheet.render
+      : null);
   const controls = document.querySelector('.toolbar-ctrls');
   const pageCountSelect = document.getElementById('selPageCount');
   const styleSelect = document.getElementById('selStyle');
@@ -46,6 +50,21 @@
     '<option value="remedial">ใช้สอน: ซ่อมเสริมเฉพาะจุด</option>'
   ].join('');
   styleSelect.insertAdjacentElement('afterend', modeSelect);
+
+  let numberingSelect = document.getElementById('selNumbering');
+  const createdNumberingSelect = !numberingSelect;
+  if (!numberingSelect) {
+    numberingSelect = document.createElement('select');
+    numberingSelect.className = 't-select';
+    numberingSelect.id = 'selNumbering';
+    numberingSelect.setAttribute('aria-label', 'การรันเลขข้อข้ามหน้า');
+    numberingSelect.innerHTML = [
+      '<option value="auto" selected>เลขข้อ: ต่อเนื่องอัตโนมัติ</option>',
+      '<option value="always_continuous">เลขข้อ: ต่อเนื่องเสมอ</option>',
+      '<option value="per_page">เลขข้อ: เริ่ม 1 ทุกหน้า</option>'
+    ].join('');
+    pageCountSelect.insertAdjacentElement('afterend', numberingSelect);
+  }
 
   let savedPageCount = pageCountSelect.value;
   let savedStyle = styleSelect.value;
@@ -570,13 +589,21 @@
       addBadge(sheet, level.badge);
       addNote(sheet, level.note);
       if (level.count === 5) trimToFive(sheet);
+      sheet.dataset.wsDecorated = 'differentiated';
     });
   }
 
   function applyModeDecorations() {
     const mode = modeSelect.value;
     document.body.classList.remove('worksheet-mode-exit', 'worksheet-mode-diagnostic', 'worksheet-mode-remedial');
-    const sheets = Array.from(document.querySelectorAll('#pages > .sheet:not(.cover-sheet)'));
+    const sheets = Array.from(document.querySelectorAll('#pages > .sheet:not(.cover-sheet):not(.teacher-key-sheet)'));
+    if (!sheets.length) return;
+    if (sheets[0].dataset.wsDecorated === mode) {
+      if (mode === 'exit' || mode === 'diagnostic' || mode === 'remedial') {
+        document.body.classList.add('worksheet-mode-' + mode);
+      }
+      return;
+    }
 
     if (mode === 'differentiated') {
       decorateDifferentiated(sheets);
@@ -584,9 +611,13 @@
     }
 
     const sheet = sheets[0];
-    if (!sheet || mode === 'standard') return;
+    if (mode === 'standard') {
+      sheets.forEach((item) => { item.dataset.wsDecorated = 'standard'; });
+      return;
+    }
     document.body.classList.add('worksheet-mode-' + mode);
     trimToFive(sheet);
+    sheet.dataset.wsDecorated = mode;
 
     if (mode === 'exit') {
       addBadge(sheet, 'ตรวจเร็วท้ายคาบ · 5 ข้อ');
@@ -605,6 +636,130 @@
     }
   }
 
+  const THEME_COLOR_VARS = [
+    '--ws-accent', '--cf-accent', '--sd-green', '--ra-brand', '--mw-green',
+    '--as-navy', '--ang-navy', '--dc-navy', '--ln-navy', '--fh-navy',
+    '--rd-navy', '--tm-navy', '--wp-navy', '--vs-navy'
+  ];
+
+  function shouldUseContinuousNumbering() {
+    const pref = document.getElementById('selNumbering')?.value || 'auto';
+    if (pref === 'always_continuous') return true;
+    if (pref === 'per_page') return false;
+    if (modeSelect.value === 'differentiated') return false;
+    if (document.getElementById('selMultiStrategy')?.value === 'sets') return false;
+    return true;
+  }
+
+  function resolvePageBadgeBg(sheet) {
+    const qNum = sheet.querySelector('.q-num');
+    if (qNum) {
+      const bg = getComputedStyle(qNum).backgroundColor;
+      if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return bg;
+    }
+    const h2 = sheet.querySelector('.sheet-title h2, .page-head h2');
+    if (h2) {
+      const col = getComputedStyle(h2).color;
+      if (col && col !== 'rgba(0, 0, 0, 0)' && col !== 'transparent') return col;
+    }
+    return '';
+  }
+
+  function upsertPageBadge(sheet, pageNo, totalPages) {
+    const label = 'หน้า ' + pageNo + ' / ' + totalPages;
+    const existing = sheet.querySelector('.page-badge');
+    if (existing) {
+      existing.textContent = label;
+      return;
+    }
+
+    const badge = document.createElement('span');
+    badge.className = 'page-badge';
+    badge.textContent = label;
+
+    const titleRow = sheet.querySelector('.sheet-title');
+    const pageHead = sheet.querySelector('.page-head');
+    const sheetMeta = sheet.querySelector('.sheet-meta');
+
+    if (titleRow && !titleRow.matches('h1, h2, h3')) {
+      const modeBadge = titleRow.querySelector('.worksheet-mode-badge');
+      if (modeBadge) titleRow.insertBefore(badge, modeBadge);
+      else titleRow.appendChild(badge);
+    } else if (pageHead) {
+      badge.classList.add('cf-page-badge');
+      pageHead.appendChild(badge);
+    } else if (sheetMeta) {
+      const sheetBadge = sheetMeta.querySelector('.sheet-badge');
+      if (sheetBadge) sheetBadge.insertAdjacentElement('afterend', badge);
+      else sheetMeta.insertAdjacentElement('afterbegin', badge);
+    } else {
+      return;
+    }
+
+    const styles = getComputedStyle(sheet);
+    const hasThemeVar = THEME_COLOR_VARS.some((varName) => styles.getPropertyValue(varName).trim() !== '');
+    if (!hasThemeVar) {
+      const fallbackBg = resolvePageBadgeBg(sheet);
+      if (fallbackBg) badge.style.setProperty('--ws-page-badge-bg', fallbackBg);
+    }
+  }
+
+  function syncNumberingAndBadges() {
+    const customNumbering = document.body?.dataset?.wsCustomNumbering === '1';
+    const sheets = Array.from(document.querySelectorAll('#pages > .sheet:not(.cover-sheet):not(.teacher-key-sheet)'));
+    if (!sheets.length) return;
+
+    const totalPages = sheets.length;
+    const pref = document.getElementById('selNumbering')?.value || 'auto';
+    const globalContinuous = shouldUseContinuousNumbering();
+    let runningNumber = 0;
+
+    sheets.forEach((sheet, sheetIdx) => {
+      upsertPageBadge(sheet, sheetIdx + 1, totalPages);
+      if (customNumbering) return;
+
+      const continuous = sheet.dataset.wsNumbering === 'per_page' && pref === 'auto'
+        ? false
+        : globalContinuous;
+
+      const cards = Array.from(sheet.querySelectorAll('.q'));
+      if (cards.length) {
+        cards.forEach((card, localIdx) => {
+          const qNumEl = card.querySelector('.q-num');
+          if (!qNumEl) return;
+          const num = continuous ? (++runningNumber) : (localIdx + 1);
+          qNumEl.textContent = String(num);
+          const digits = num >= 100 ? '3' : num >= 10 ? '2' : '1';
+          qNumEl.setAttribute('data-ws-digits', digits);
+          card.setAttribute('data-ws-qdigits', digits);
+          if (getComputedStyle(qNumEl).position === 'absolute') {
+            card.setAttribute('data-ws-qabs', '1');
+          } else {
+            card.removeAttribute('data-ws-qabs');
+          }
+        });
+      } else {
+        Array.from(sheet.querySelectorAll('.q-num')).forEach((qNumEl, localIdx) => {
+          const num = continuous ? (++runningNumber) : (localIdx + 1);
+          qNumEl.textContent = String(num);
+          qNumEl.setAttribute('data-ws-digits', num >= 100 ? '3' : num >= 10 ? '2' : '1');
+        });
+      }
+    });
+  }
+
+  let isSyncingModes = false;
+  function syncModesAndNumbering() {
+    if (isSyncingModes) return;
+    isSyncingModes = true;
+    try {
+      applyModeDecorations();
+      syncNumberingAndBadges();
+    } finally {
+      isSyncingModes = false;
+    }
+  }
+
   function triggerRandomize() {
     if (typeof window.randomize === 'function') {
       window.randomize();
@@ -620,16 +775,28 @@
   function enhancedRender() {
     const mode = modeSelect.value;
     setForcedControls(mode);
-    baseRender();
-    applyModeDecorations();
+    isSyncingModes = true;
+    try {
+      baseRender();
+      applyModeDecorations();
+      syncNumberingAndBadges();
+    } finally {
+      isSyncingModes = false;
+    }
     syncPrintLabel();
   }
 
   function enhancedRandomize() {
     const mode = modeSelect.value;
     setForcedControls(mode);
-    if (!triggerRandomize()) baseRender();
-    applyModeDecorations();
+    isSyncingModes = true;
+    try {
+      if (!triggerRandomize()) baseRender();
+      applyModeDecorations();
+      syncNumberingAndBadges();
+    } finally {
+      isSyncingModes = false;
+    }
     syncPrintLabel();
   }
 
@@ -687,6 +854,26 @@
   document.addEventListener('change', (e) => {
     if (e.target && e.target.id === 'kampaiSetTitle') syncPrintLabel();
   });
+  if (createdNumberingSelect && numberingSelect) {
+    numberingSelect.onchange = () => {
+      syncModesAndNumbering();
+    };
+  }
+  const pagesHost = document.getElementById('pages');
+  let observerScheduled = false;
+  if (pagesHost && typeof MutationObserver === 'function') {
+    const observer = new MutationObserver(() => {
+      if (isSyncingModes || observerScheduled) return;
+      observerScheduled = true;
+      Promise.resolve().then(() => {
+        observerScheduled = false;
+        syncModesAndNumbering();
+      });
+    });
+    observer.observe(pagesHost, { childList: true });
+  }
+  window.KampaiWorksheetModes = Object.freeze({ sync: syncModesAndNumbering });
+
   setTimeout(syncPrintLabel, 800);
 
   enhancedRender();
