@@ -104,13 +104,25 @@
     'ป': 'kob', 'พ': 'kob', 'ฟ': 'kob', 'ภ': 'kob',
   };
 
-  const SILENT_TAIL_RE = /(?:[ก-ฮ][ก-ฮ][\u0E31\u0E34-\u0E3A]?\u0E4C|[ก-ฮ][\u0E31\u0E34-\u0E3A]?\u0E4C)/g;
-  const THAI_INITIAL_CLUSTER = '(?:ห[งญนมยรลว]|[กขคตปผพ][รลว]|ทร|[ก-ฮ])';
-  const THAI_VOWEL_CLUSTER = '(?:ห[งญนมยรลว]|[กขคตปผพบดฟ][รลว]|ทร|[ก-ฮ])';
+  const THAI_CLUSTER_ONSET = '(?:ห[งญนมยรลว]|อ[ย]|จ[ร](?=ิง)|สร(?=[ัว]|าง|อย|วง|็จ)|ทร(?=[าัิีึืุูเแโ]|ัว|[กงดตนบปพมย])|[กขคตปผพ][รลว]|[บดฟ][รล]|ศร)';
+  const THAI_INITIAL_CLUSTER = `(?:${THAI_CLUSTER_ONSET}|[ก-ฮ])`;
+  const THAI_VOWEL_CLUSTER = THAI_INITIAL_CLUSTER;
   const THAI_ATTACHED_VOWEL_RE = /^[\u0E30-\u0E39\u0E45\u0E47]/;
-  const THAI_LEADING_SYL_RE = new RegExp(`^(?:เ${THAI_VOWEL_CLUSTER}(?:ียะ|ีย|ือะ|ือ|าะ|อะ|[ิีึือาัะ็])?|แ${THAI_VOWEL_CLUSTER}[ะ็]?|โ${THAI_VOWEL_CLUSTER}ะ?|[ใไ]${THAI_VOWEL_CLUSTER})`);
-  const THAI_VOWEL_SYL_RE = new RegExp(`^${THAI_VOWEL_CLUSTER}(?:ัวะ|ัว|รร[ก-ฮ]?|[ะาำิีึืุูั็]|อ(?![\\u0E30-\\u0E39\\u0E45\\u0E47]))`);
+  const THAI_LEADING_SYL_RE = new RegExp(`^(?:เ${THAI_VOWEL_CLUSTER}(?:ียะ|ี[่้๊๋]?ย|ือะ|ื[่้๊๋]?อ|าะ|อะ|[ิีึือาัะ็])?|แ${THAI_VOWEL_CLUSTER}(?:็?อ?|[ะ็])?|โ${THAI_VOWEL_CLUSTER}ะ?|[ใไ]${THAI_VOWEL_CLUSTER})`);
+  const THAI_VOWEL_SYL_RE = new RegExp(`^${THAI_VOWEL_CLUSTER}(?:ัวะ|ัว|ือ|็อ?|รร[ก-ฮ]?$|รร|[ะาำิีึืุูั]|[่้๊๋]?ว(?=[กงดตนบปพมยจชลณศษสคฆขถทธภ](?![\\u0E30-\\u0E39\\u0E45\\u0E47])|ร(?![\\u0E30-\\u0E39\\u0E45\\u0E47ร]))|อ(?![\\u0E30-\\u0E39\\u0E45\\u0E47]))`);
   const THAI_CVC_SYL_RE = new RegExp(`^${THAI_INITIAL_CLUSTER}[ก-ฮ]`);
+
+  function stripKarantAndSilentStems(tok) {
+    let t = String(tok || '');
+    // Preserve leading onset after เ/แ/โ/ใ/ไ (e.g. ไมค์ must strip only ค์, not มค์)
+    t = t.replace(/(?<![เแโใไ][ก-ฮ])(?:สตร์|ตร์|ทธ์|นทร์|พท์|กษ์|นต์|ลน์|สด์|มส์|นส์)/g, '');
+    const stripped = t.replace(/[ก-ฮ][\u0E31\u0E34-\u0E3A]?\u0E4C/g, '');
+    t = /[ก-ฮ]/.test(stripped) ? stripped : t.replace(/\u0E4C/g, '');
+    // Silent final -ิ/-ุ on common Pali/Sanskrit stems (เหตุ, ชาติ, ญาติ, ธาตุ, เกียรติ, ปฏิบัติ, สมบัติ, ประวัติ)
+    t = t.replace(/(เหตุ)(?!การณ์)/g, 'เหต');
+    t = t.replace(/(ชาติ|ญาติ|ธาตุ|เกียรติ|ประวัติ|สมบัติ|ปฏิบัติ|วิบัติ|อนุมัติ)/g, (m) => m.slice(0, -1));
+    return t.replace(/[ฺ่้๊๋ๆ]/g, '');
+  }
 
   function segmentThaiGraphemes(str) {
     const text = String(str || '');
@@ -205,12 +217,33 @@
   }
 
   function countThaiSyllablesFallback(text) {
-    const tokens = segmentThaiWords(text);
+    // Strip only phinthu (ฺ) before Intl.Segmenter so tone-marked dictionary words (เครื่อง, เขื่อน, เกี๊ยว) stay intact
+    const normalizedText = String(text || '').replace(/\u0E3A/g, '');
+    const rawTokens = segmentThaiWords(normalizedText);
+    const tokens = [];
+    for (let i = 0; i < rawTokens.length; i++) {
+      const cleaned = stripKarantAndSilentStems(rawTokens[i]);
+      if (!cleaned) continue;
+      // Re-attach fragments erroneously split by Intl.Segmenter:
+      // 1) fragments starting with dependent vowels/tonemarks (e.g. เซ + ียม, หร + ่าม)
+      // 2) lone trailing coda consonants (e.g. เสีย + น)
+      // 3) leading-vowel onset split before cluster liquid+vowel (e.g. เห + รียน, แก + ร็ก, แค + ล่ว)
+      const prev = tokens.length > 0 ? tokens[tokens.length - 1] : '';
+      if (
+        tokens.length > 0 &&
+        (/^[\u0E30-\u0E3A\u0E45\u0E47\u0E48-\u0E4B]/.test(rawTokens[i].replace(/\u0E3A/g, '')) ||
+          (/^[ก-ฮ]$/.test(cleaned) && !/[ะาำ]$/.test(prev)) ||
+          (/^[เแโใไ][ก-ฮ]$/.test(prev) && /^[รลว][\u0E30-\u0E39\u0E45\u0E47]/.test(cleaned)) ||
+          (/^[เแโใไ]?ห$/.test(prev) && /^[งญนมยรลว]/.test(cleaned)))
+      ) {
+        tokens[tokens.length - 1] += cleaned;
+      } else {
+        tokens.push(cleaned);
+      }
+    }
     let total = 0;
     for (let t = 0; t < tokens.length; t++) {
       let tok = tokens[t];
-      if (!/[ก-ฮ]/.test(tok)) continue;
-      tok = tok.replace(SILENT_TAIL_RE, '').replace(/[ฺ่้๊๋ๆ]/g, '');
       if (!/[ก-ฮ]/.test(tok)) continue;
 
       let pos = 0;
@@ -225,7 +258,8 @@
             const rest = sub.slice(adv);
             const hasExplicitOpenEnd = /[ะาำ]/.test(m[0]) || /^เ.*[า]$/.test(m[0]);
             if (!hasExplicitOpenEnd && rest.length > 0 && /^[ก-ฮ]/.test(rest)) {
-              if (rest.length === 1 || !THAI_ATTACHED_VOWEL_RE.test(rest[1])) {
+              const startsWithClusterVowel = /^(?:ห[งญนมยรลว]|[กขคตปผพบดฟ][รลว]|ทร)[\u0E30-\u0E39\u0E45\u0E47]/.test(rest);
+              if (!startsWithClusterVowel && (rest.length === 1 || !THAI_ATTACHED_VOWEL_RE.test(rest[1]))) {
                 adv += 1;
               }
             }
@@ -238,9 +272,10 @@
         if (m) {
           let adv = m[0].length;
           const rest = sub.slice(adv);
-          const openOnly = /[ะำ]$/.test(m[0]) || /ัวะ?$/.test(m[0]);
+          const openOnly = /[ะำ]$/.test(m[0]) || /ัวะ?$/.test(m[0]) || /รร[ก-ฮ]?$/.test(m[0]);
           if (!openOnly && rest.length > 0 && /^[ก-ฮ]/.test(rest)) {
-            if (rest.length === 1 || !THAI_ATTACHED_VOWEL_RE.test(rest[1])) {
+            const startsWithClusterVowel = /^(?:ห[งญนมยรลว]|[กขคตปผพบดฟ][รลว]|ทร)[\u0E30-\u0E39\u0E45\u0E47]/.test(rest);
+            if (!startsWithClusterVowel && (rest.length === 1 || !THAI_ATTACHED_VOWEL_RE.test(rest[1]))) {
               adv += 1;
             }
           }

@@ -112,6 +112,74 @@ assert.equal(api.countWordSyllables({ word: 'หมอกหนาทึบ', re
 assert.equal(api.countWordSyllables({ word: 'เดรส', reading: 'เดรด' }), 1);
 assert.equal(api.countWordSyllables({ word: 'ฟลุต', reading: 'ฟลุด' }), 1);
 
+// Task 4b: Regression tests for reported & tricky syllable counting (both fallback and full GAME_DATA)
+for (const [w, expected] of [
+  ['บทบรรยายโวหาร', 5],
+  ['งานบวงสรวง', 3],
+  ['ไมค์ตั้งโต๊ะ', 3],
+  ['อธิบายเหตุผล', 5],
+  ['ภาพเสมือน', 3],
+  ['การสร้างชาติ', 3],
+  ['สำนวนชวนคิด', 4],
+  ['ฝนชะช่อมะม่วง', 5],
+  ['ระบบประมวลผล', 5],
+  ['เครื่อง', 1],
+  ['เขื่อน', 1],
+  ['เหนื่อย', 1],
+  ['เกี๊ยว', 1],
+  ['เหรียญ', 1],
+  ['สินทรัพย์', 2],
+]) {
+  assert.equal(api.countWordSyllables({ word: w, reading: w }), expected, `fallback syllable count for "${w}" must be ${expected}`);
+}
+
+const byWord = new Map();
+for (const list of Object.values(ctx.window.GAME_DATA.words)) {
+  for (const it of list) {
+    if (it && it.word && !byWord.has(it.word)) byWord.set(it.word, it);
+  }
+}
+for (const [w, expected] of [
+  ['บทบรรยายโวหาร', 5],
+  ['งานบวงสรวง', 3],
+  ['ไมค์ตั้งโต๊ะ', 3],
+  ['อธิบายเหตุผล', 5],
+  ['อารยธรรมโบราณ', 6],
+  ['ภาพเสมือน', 3],
+  ['การสร้างชาติ', 3],
+  ['สำนวนชวนคิด', 4],
+  ['ฝนชะช่อมะม่วง', 5],
+  ['ระบบประมวลผล', 5],
+  ['วรรณคดี', 4],
+  ['ห้องกิจกรรม', 4],
+  ['บทพรรณนา', 4],
+  ['คริปโตกราฟี', 4],
+  ['ระบบสมาร์ตโฮม', 5],
+  ['ลงมือปฏิบัติ', 5],
+  ['เหมันต์', 2],
+  ['พยนต์', 2],
+  ['สรรพ', 2],
+  ['ไถล', 2],
+  ['ผลาญ', 2],
+  ['ไผท', 2],
+]) {
+  const item = byWord.get(w);
+  assert.ok(item, `word "${w}" must exist in GAME_DATA`);
+  assert.equal(api.countWordSyllables(item), expected, `GAME_DATA syllable count for "${w}" (${item.reading}) must be ${expected}`);
+}
+
+// Guard: every multi-syllable word in GAME_DATA must have a hyphenated reading
+for (const [slug, list] of Object.entries(ctx.window.GAME_DATA.words)) {
+  for (const it of list) {
+    if (!it || !it.word) continue;
+    const r = String(it.reading || '').trim();
+    if (!r.includes('-')) {
+      const fb = api.countWordSyllables(it);
+      assert.equal(fb, 1, `${slug}:"${it.word}" (reading="${r}") counts as ${fb} syllables without hyphenated reading`);
+    }
+  }
+}
+
 // Task 5: Irregular final consonant spans & toggle
 const testCasesIrreg = [
   { item: { word: 'ศพ', reading: 'สบ' }, expectedChar: 'พ', expectedMatra: 'kob' },
