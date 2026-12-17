@@ -44,6 +44,8 @@ export const WORKSHEET_KEY_PATHS: Record<string, string> = {
   'math/math-fraction-hub': '/games/math/math-fraction-hub-worksheet.html',
   'time-p4': '/games/math/time-p4-worksheet.html',
   'math-data-p4': '/games/math/data-chart-worksheet.html',
+  'math/cross-math': '/games/math/cross-math-worksheet.html',
+  'cross-math': '/games/math/cross-math-worksheet.html',
   'vocab-story-p4': '/games/thai/vocab-story-p4-worksheet.html',
 };
 

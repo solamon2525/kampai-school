@@ -118,7 +118,7 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.7',
+    version: 'v2.9.9',
     verifiedDate: '17 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-17',
     productionUrl: 'https://kampai-school.vercel.app',
@@ -289,6 +289,16 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        version: 'v2.9.9',
+        date: '17 ธ.ค. 2569',
+        title: 'เพิ่มใบงานตารางคณิตศาสตร์ไขว้ ป.1–ป.6 พร้อมเอนจินสุ่มโจทย์ เฉลยทีละขั้น โหมดเล่นบนจอ และบันทึกชุดย้อนหลัง',
+        items: [
+            'สร้างเอนจินสุ่มตารางคณิตศาสตร์ไขว้ `public/games/math/cross-math-engine.js` รองรับ 4 โครงสร้างเชื่อมโยง (`5×5`, `7×7`, `9×9`, และ `11×11` สี่วง 20 สมการ) แบ่งระดับประถม ป.1–ป.6 หารลงตัวทุกสมการ ไม่มีโจทย์ซ้ำซาก (`×1`, `÷1`, `+0`, `−0`) และรับประกันคำตอบเดียวด้วยตัวเฉลยตรรกะทีละขั้นพร้อมคำอธิบายภาษาไทย (ผ่าน 500-seed unit test ใน `tests/cross-math-engine.test.mjs`)',
+            'สร้างหน้าใบงาน A4 `public/games/math/cross-math-worksheet.html` พร้อมระบบเฉลยทีละขั้น (`◀`/`▶`/ทั้งหมด + แถบคำอธิบายคิดตรง/คิดย้อนกลับโดยไม่เลื่อนขนาด A4), โหมดเล่นเติมคำตอบบนหน้าจอ (`💡 ใบ้ขั้นถัดไป` แบบไม่สปอยล์ · `✓ ตรวจคำตอบ` · `↺ ล้างที่พิมพ์` แยกจาก `@media print` 100%), บันทึกชุดใบงานดูย้อนหลัง (`math/cross-math`), รันเลขข้อต่อเนื่อง, ชุด A–B–C และชุดเล่มปก+เฉลยครู',
+            'สร้างภาพปก 16:9 (`cross-math-cover.svg`/`cross-math-cover.png`), ลงทะเบียน `WORKSHEET_KEY_PATHS` ใน `src/services/worksheet-sets.service.ts`, เพิ่ม migration `617_publish_cross_math_worksheet.sql` และตรวจ Playwright จริงด้วย `scripts/verify-cross-math-worksheet.mjs` + `scripts/verify-all-worksheets-numbering.mjs` ครบทั้งคลัง 148 ใบงาน',
+        ],
+    },
     {
         version: 'v2.9.8',
         date: '17 ธ.ค. 2569',

@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="worksheet-source-media" content="/games/math/math-24-thinking-media.html" />
+  <meta name="curriculum-indicators" content="ค 1.1 ป.1/4, ค 1.1 ป.2/4, ค 1.1 ป.3/5, ค 1.1 ป.4/10, ค 1.1 ป.5/1, ค 1.1 ป.6/1" />
+  <title>ใบงานตารางคณิตศาสตร์ไขว้ ป.1–ป.6 — โรงเรียนบ้านคำไผ่</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="/games/worksheet-modes.css?v=2.0.0" rel="stylesheet" />
+  <style>
+    :root {
+      --cm-bg: #f1f5f9;
+      --cm-paper: #ffffff;
+      --cm-ink: #0f172a;
+      --cm-navy: #17345f;
+      --cm-navy-dark: #0f2547;
+      --cm-navy-soft: #eef3fb;
+      --cm-navy-border: #cbd5e1;
+      --cm-accent: #1d4ed8;
+      --cm-gold: #fbbf24;
+      --cm-gold-ink: #78350f;
+      --cm-gold-soft: #fef9c3;
+      --cm-gold-border: #eab308;
+      --cm-emerald: #047857;
+      --cm-emerald-soft: #dcfce7;
+      --cm-emerald-border: #16a34a;
+      --cm-blue: #0284c7;
+      --cm-blue-soft: #e0f2fe;
+      --cm-ans-red: #b91c1c;
+      --cm-red-soft: #fee2e2;
+      --cm-red-border: #dc2626;
+      --cm-muted: #475569;
+      --cm-line: #334155;
+      --cm-grid-border: #1e293b;
+      --cm-block-bg: #9e9e9e;
+      --cm-op-ink: #0f172a;
+      --cm-card-border: #cbd5e1;
+      --cm-eq-hi-bg: #fef3c7;
+      --cm-hint-bg: #e0f2fe;
+      --cm-shadow: rgba(15, 37, 71, 0.14);
+      --cm-shadow-bar: rgba(15, 37, 71, 0.28);
+      --ws-accent: var(--cm-navy);
+      --cm-cell: 15.6mm;
+      --cm-fs: 12.2pt;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body { margin: 0; background: var(--cm-bg); color: var(--cm-ink); font-family: Sarabun, sans-serif; }
+
+    /* ── Sticky Toolbar ── */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--cm-navy);
+      color: var(--cm-paper);
+      box-shadow: 0 3px 12px var(--cm-shadow-bar);
+      max-width: 100%;
+    }
+    .toolbar-main {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      padding: 8px 12px;
+      max-width: 100%;
+    }
+    .toolbar h1 {
+      font-size: .95rem;
+      margin: 0;
+      flex: 0 0 auto;
+      line-height: 1.2;
+      color: var(--cm-paper);
+      padding-right: 4px;
+    }
+    .toolbar-ctrls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+      flex: 1 1 680px;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .toolbar-ctrls > *,
+    .toolbar-ctrls select,
+    .toolbar-ctrls input,
+    .toolbar-ctrls button {
+      max-width: 100%;
+      min-width: 0;
+    }
+    .t-select,
+    .t-input {
+      font: 700 .8rem Sarabun, sans-serif;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--cm-navy-border);
+      background: var(--cm-paper);
+      color: var(--cm-navy-dark);
+      max-width: 100%;
+    }
+    .t-input { width: 124px; }
+    .btn {
+      border: 0;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font: 700 .81rem Sarabun, sans-serif;
+      cursor: pointer;
+      background: var(--cm-paper);
+      color: var(--cm-navy-dark);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn:focus-visible,
+    .t-select:focus-visible,
+    .t-input:focus-visible {
+      outline: 3px solid var(--cm-gold);
+      outline-offset: 2px;
+    }
+    .btn:disabled { opacity: .48; cursor: not-allowed; }
+    .btn.primary { background: var(--cm-gold); color: var(--cm-gold-ink); }
+    .btn.green { background: var(--cm-emerald); color: var(--cm-paper); }
+    .btn.accent { background: var(--cm-blue); color: var(--cm-paper); }
+    .btn.soft { background: var(--cm-navy-soft); color: var(--cm-navy-dark); }
+    .cm-step-pill {
+      font: 800 .8rem Sarabun, sans-serif;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: var(--cm-navy-dark);
+      color: var(--cm-gold);
+      border: 1px solid var(--cm-gold-border);
+      white-space: nowrap;
+    }
+
+    /* ── Screen-only Step-by-Step Explanation / Hint / Score Bar ── */
+    .cm-step-bar {
+      background: var(--cm-gold-soft);
+      color: var(--cm-ink);
+      border-top: 2px solid var(--cm-gold-border);
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: .95rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .cm-step-bar[hidden] { display: none; }
+    .cm-step-bar.mode-hint {
+      background: var(--cm-blue-soft);
+      border-top-color: var(--cm-blue);
+    }
+    .cm-step-bar.mode-ok {
+      background: var(--cm-emerald-soft);
+      border-top-color: var(--cm-emerald-border);
+    }
+    .cm-step-bar.mode-warn {
+      background: var(--cm-red-soft);
+      border-top-color: var(--cm-red-border);
+    }
+    .cm-step-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--cm-navy);
+      color: var(--cm-paper);
+      font-size: .82rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .cm-step-text {
+      flex: 1 1 240px;
+      min-width: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── A4 Sheet Container ── */
+    .pages { padding: 14px; overflow-x: auto; max-width: 100%; }
+    .sheet {
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+      max-height: 297mm;
+      margin: 0 auto 16px;
+      background: var(--cm-paper);
+      padding: 5.5mm 7mm;
+      box-shadow: 0 5px 24px var(--cm-shadow);
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+      gap: 2mm;
+      position: relative;
+      overflow: hidden;
+    }
+    .sheet:last-child { page-break-after: auto; break-after: auto; }
+
+    /* ── Sheet Header (26mm right padding reserved for offline QR) ── */
+    .sheet-head {
+      border-bottom: 2px solid var(--cm-navy);
+      padding-bottom: 1.8mm;
+      padding-right: 26mm;
+      position: relative;
+      min-height: 24mm;
+      flex-shrink: 0;
+    }
+    .sheet-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sheet-title h2 {
+      margin: 0;
+      flex: 1 1 160px;
+      color: var(--cm-navy-dark);
+      font-size: 13.8pt;
+      font-weight: 800;
+      line-height: 1.18;
+      min-width: 0;
+    }
+    .level {
+      border: 1.4px solid var(--cm-navy);
+      border-radius: 999px;
+      padding: 1.5px 8px;
+      font-weight: 800;
+      color: var(--cm-navy-dark);
+      background: var(--cm-navy-soft);
+      font-size: 8pt;
+      white-space: nowrap;
+    }
+    .page-badge {
+      border: 1.4px solid var(--cm-navy);
+      border-radius: 999px;
+      padding: 1.5px 8px;
+      font-weight: 800;
+      color: var(--cm-paper);
+      background: var(--cm-navy);
+      font-size: 8pt;
+      white-space: nowrap;
+    }
+    .school-name {
+      font-size: 8.6pt;
+      font-weight: 700;
+      color: var(--cm-navy);
+      margin-top: .5mm;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .student {
+      font-size: 9.8pt;
+      color: var(--cm-ink);
+      margin-top: 1.2mm;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .student-line {
+      display: inline-block;
+      border-bottom: 1px dotted var(--cm-line);
+      min-width: 58mm;
+      height: 1.05em;
+      vertical-align: bottom;
+    }
+    .student-line.sm { min-width: 17mm; }
+    .directions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 8.4pt;
+      font-weight: 700;
+      color: var(--cm-line);
+      margin-top: 1.1mm;
+      line-height: 1.25;
+    }
+    .indicator {
+      color: var(--cm-navy-dark);
+      font-weight: 800;
+      background: var(--cm-navy-soft);
+      border: 1px solid var(--cm-navy-border);
+      border-radius: 6px;
+      padding: 1px 6px;
+      white-space: nowrap;
+      font-size: 7.7pt;
+    }
+
+    .qr-box {
+      position: absolute;
+      right: 0;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 24mm;
+    }
+    .qr-img {
+      width: 20.5mm;
+      height: 20.5mm;
+      border: 1px solid var(--cm-navy);
+      border-radius: 4px;
+      padding: 1px;
+      background: var(--cm-paper);
+    }
+    .qr-label {
+      font-size: 6.2pt;
+      font-weight: 700;
+      color: var(--cm-navy);
+      margin-top: 1px;
+      line-height: 1.1;
+    }
+
+    /* ── Questions Area & Cross-Math Cards ── */
+    .questions {
+      display: flex;
+      flex-direction: column;
+      gap: 2.5mm;
+      flex: 1;
+      min-height: 0;
+      justify-content: center;
+    }
+    .questions.count-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 2.8mm;
+    }
+
+    .q {
+      border: 1.3px solid var(--cm-card-border);
+      border-radius: 2.6mm;
+      padding: 2mm 2.6mm 2.2mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 1.4mm;
+      position: relative;
+      break-inside: avoid;
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      background: var(--cm-paper);
+    }
+    .q-head-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 8mm;
+      min-height: 5.5mm;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .q-num {
+      position: absolute;
+      left: 2mm;
+      top: 1.8mm;
+      min-width: 5.8mm;
+      width: auto;
+      height: 5.6mm;
+      padding: 0 1.5mm;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      background: var(--cm-navy);
+      color: var(--cm-paper);
+      font-weight: 800;
+      font-size: 8pt;
+      line-height: 1;
+    }
+    .q-tag {
+      font-size: 8pt;
+      font-weight: 800;
+      color: var(--cm-navy-dark);
+      background: var(--cm-navy-soft);
+      border: 1px solid var(--cm-navy-border);
+      border-radius: 999px;
+      padding: 1px 8px;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .q-meta-right {
+      font-size: 7.8pt;
+      color: var(--cm-muted);
+      font-weight: 700;
+      white-space: nowrap;
+      margin-left: auto;
+    }
+    .q-board {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      min-height: 0;
+    }
+
+    /* ── Responsive Cell Sizing Matrix (Screen + Print identical mm units) ── */
+    .q[data-topo="master_11x11"] { --cm-cell: 16.3mm; --cm-fs: 13pt; }
+    .q[data-topo="triple_9x9"]   { --cm-cell: 18.8mm; --cm-fs: 14.4pt; }
+    .q[data-topo="twin_7x7"]     { --cm-cell: 21mm; --cm-fs: 15.8pt; }
+    .q[data-topo="starter_5x5"]  { --cm-cell: 25mm; --cm-fs: 18.5pt; }
+
+    .questions.count-2 .q[data-topo="twin_7x7"]    { --cm-cell: 13.4mm; --cm-fs: 10.6pt; }
+    .questions.count-2 .q[data-topo="starter_5x5"] { --cm-cell: 17.8mm; --cm-fs: 14pt; }
+
+    /* Teaching mode extra-box clearance (exit / diagnostic / remedial) */
+    body.worksheet-mode-exit .q[data-topo="master_11x11"],
+    body.worksheet-mode-diagnostic .q[data-topo="master_11x11"],
+    body.worksheet-mode-remedial .q[data-topo="master_11x11"] { --cm-cell: 13.2mm; --cm-fs: 10.5pt; }
+
+    body.worksheet-mode-exit .q[data-topo="triple_9x9"],
+    body.worksheet-mode-diagnostic .q[data-topo="triple_9x9"],
+    body.worksheet-mode-remedial .q[data-topo="triple_9x9"] { --cm-cell: 15.4mm; --cm-fs: 12pt; }
+
+    body.worksheet-mode-exit .q[data-topo="twin_7x7"],
+    body.worksheet-mode-diagnostic .q[data-topo="twin_7x7"],
+    body.worksheet-mode-remedial .q[data-topo="twin_7x7"] { --cm-cell: 17.6mm; --cm-fs: 13.4pt; }
+
+    body.worksheet-mode-exit .q[data-topo="starter_5x5"],
+    body.worksheet-mode-diagnostic .q[data-topo="starter_5x5"],
+    body.worksheet-mode-remedial .q[data-topo="starter_5x5"] { --cm-cell: 21mm; --cm-fs: 15.5pt; }
+
+    /* ── Interlocking Cross-Math Grid ── */
+    .cm-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--cm-cols), var(--cm-cell));
+      grid-template-rows: repeat(var(--cm-rows), var(--cm-cell));
+      gap: 0;
+      padding: 0 1.4px 1.4px 0;
+      position: relative;
+      user-select: none;
+    }
+    .cm-cell {
+      width: calc(var(--cm-cell) + 1.4px);
+      height: calc(var(--cm-cell) + 1.4px);
+      border: 1.4px solid var(--cm-grid-border);
+      background: var(--cm-paper);
+      display: grid;
+      place-items: center;
+      position: relative;
+      z-index: 1;
+      font-family: Sarabun, sans-serif;
+      font-weight: 800;
+      font-size: var(--cm-fs);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      color: var(--cm-ink);
+    }
+    .cm-cell-op {
+      font-size: calc(var(--cm-fs) * 1.18);
+      color: var(--cm-op-ink);
+    }
+    .cm-cell-eq {
+      font-size: calc(var(--cm-fs) * 1.14);
+      color: var(--cm-op-ink);
+    }
+    .cm-cell-block {
+      background: var(--cm-block-bg);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .cm-cell-num.cm-given {
+      color: var(--cm-ink);
+    }
+    .cm-cell-blank {
+      background: var(--cm-paper);
+    }
+    .cm-cell.cm-digits-4 {
+      font-size: calc(var(--cm-fs) * 0.84);
+    }
+
+    /* Interactive screen input inside blank cell */
+    .cm-input {
+      position: absolute;
+      inset: 1px;
+      width: calc(100% - 2px);
+      height: calc(100% - 2px);
+      border: 0;
+      background: transparent;
+      text-align: center;
+      font: 800 var(--cm-fs) Sarabun, sans-serif;
+      font-variant-numeric: tabular-nums;
+      color: var(--cm-accent);
+      padding: 0;
+      outline: none;
+      z-index: 2;
+    }
+    .cm-input:focus {
+      background: var(--cm-navy-soft);
+      box-shadow: inset 0 0 0 2px var(--cm-accent);
+    }
+    .cm-cell-blank.cm-revealed .cm-input,
+    body.cm-reveal-active .cm-input {
+      display: none;
+    }
+
+    /* Fixed-size overlay for teacher crimson answer (0.0px layout shift) */
+    .cm-ans-val {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--cm-ans-red);
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 3;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .cm-cell-blank.cm-revealed .cm-ans-val {
+      opacity: 1;
+    }
+    .cm-step-tag {
+      position: absolute;
+      top: 1px;
+      right: 2px;
+      font-size: 6.2pt;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--cm-navy);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .cm-cell-blank.cm-revealed .cm-step-tag {
+      opacity: 0.78;
+    }
+
+    /* Active equation & current step highlights (screen) */
+    .cm-cell.cm-eq-active {
+      background: var(--cm-eq-hi-bg);
+      z-index: 2;
+    }
+    .cm-cell.cm-cell-current {
+      background: var(--cm-gold-soft);
+      box-shadow: inset 0 0 0 2.5px var(--cm-ans-red);
+      z-index: 4;
+    }
+
+    /* Interactive student hint & answer check feedback (screen) */
+    .cm-cell.cm-hint-eq {
+      background: var(--cm-hint-bg);
+      z-index: 2;
+    }
+    .cm-cell.cm-hint-target {
+      background: var(--cm-blue-soft);
+      box-shadow: inset 0 0 0 2.5px var(--cm-blue);
+      z-index: 4;
+    }
+    .cm-cell-blank.cm-play-ok {
+      background: var(--cm-emerald-soft);
+      box-shadow: inset 0 0 0 2px var(--cm-emerald-border);
+      z-index: 3;
+    }
+    .cm-cell-blank.cm-play-ok .cm-input {
+      color: var(--cm-emerald);
+    }
+    .cm-cell-blank.cm-play-wrong {
+      background: var(--cm-red-soft);
+      box-shadow: inset 0 0 0 2px var(--cm-red-border);
+      z-index: 3;
+    }
+    .cm-cell-blank.cm-play-wrong .cm-input {
+      color: var(--cm-ans-red);
+    }
+
+    /* ── Parent Slip & Footer ── */
+    .parent-slip {
+      border-top: 1.2px dashed var(--cm-navy-border);
+      padding-top: 1.4mm;
+      font-size: 7.8pt;
+      color: var(--cm-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .parent-slip strong { color: var(--cm-navy-dark); }
+    .teacher-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--cm-navy-border);
+      background: var(--cm-navy-soft);
+      color: var(--cm-navy-dark);
+      font-weight: 700;
+    }
+    .sheet-foot {
+      border-top: 1px solid var(--cm-navy-border);
+      padding-top: 1mm;
+      font-size: 7.2pt;
+      color: var(--cm-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ── Booklet Cover Sheet ── */
+    .cover-sheet {
+      justify-content: space-between;
+      padding: 14mm 14mm;
+      border: 2.5px solid var(--cm-navy);
+    }
+    .cover-hero {
+      text-align: center;
+      border: 2px solid var(--cm-navy);
+      border-radius: 6mm;
+      padding: 12mm 10mm;
+      background: var(--cm-navy-soft);
+    }
+    .cover-hero h2 {
+      margin: 0 0 4mm;
+      font-size: 24pt;
+      color: var(--cm-navy-dark);
+    }
+    .cover-hero p {
+      margin: 2mm 0;
+      font-size: 12pt;
+      color: var(--cm-line);
+      font-weight: 700;
+    }
+    .cover-box {
+      border: 1.5px solid var(--cm-navy-border);
+      border-radius: 4mm;
+      padding: 6mm 8mm;
+      font-size: 11.5pt;
+      line-height: 2;
+      color: var(--cm-ink);
+    }
+
+    /* ── Mobile Responsive <= 640px ── */
+    @media screen and (max-width: 640px) {
+      .toolbar { position: static; }
+      .toolbar-main { padding: 8px 10px; gap: 5px; }
+      .toolbar h1 { flex: 1 1 100%; font-size: .92rem; }
+      .toolbar-ctrls { flex: 1 1 100%; gap: 5px; }
+      .t-select, .t-input, .btn { font-size: .78rem; padding: 5px 7px; }
+      .t-input { width: 100%; flex: 1 1 130px; }
+      .pages { padding: 8px; }
+      .cm-step-bar { padding: 7px 10px; font-size: .85rem; }
+    }
+
+    /* ── Strict A4 Print Styles ── */
+    @page { size: A4 portrait; margin: 0; }
+    @media print {
+      body { background: var(--cm-paper); }
+      .no-print,
+      .toolbar,
+      .cm-step-bar,
+      .cm-input,
+      .cm-step-tag {
+        display: none !important;
+      }
+      .pages { padding: 0; overflow: visible; }
+      .sheet {
+        margin: 0;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        max-height: 297mm;
+        overflow: hidden;
+      }
+      .cm-cell-blank.cm-play-ok,
+      .cm-cell-blank.cm-play-wrong,
+      .cm-cell.cm-eq-active,
+      .cm-cell.cm-cell-current,
+      .cm-cell.cm-hint-eq,
+      .cm-cell.cm-hint-target {
+        background: var(--cm-paper) !important;
+        box-shadow: none !important;
+        outline: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header class="toolbar no-print">
+  <div class="toolbar-main">
+    <h1>🧮 ใบงานตารางคณิตศาสตร์ไขว้ ป.1–ป.6</h1>
+    <div class="toolbar-ctrls">
+      <select id="selStyle" class="t-select" aria-label="รูปแบบใบงาน">
+        <option value="standard" selected>รูปแบบ: มาตรฐาน (ตารางไขว้)</option>
+        <option value="progressive">รูปแบบ: ไล่ระดับง่าย→ยาก</option>
+        <option value="booklet">รูปแบบ: ชุดเล่ม (ปก+ใบงาน+เฉลย)</option>
+      </select>
+
+      <select id="selPageCount" class="t-select" aria-label="จำนวนหน้า">
+        <option value="1" selected>สร้าง 1 หน้า</option>
+        <option value="2">สร้าง 2 หน้าพร้อมกัน</option>
+        <option value="3">สร้าง 3 หน้าพร้อมกัน</option>
+        <option value="4">สร้าง 4 หน้าพร้อมกัน</option>
+      </select>
+
+      <select id="selGrade" class="t-select" aria-label="ระดับชั้นประถม">
+        <option value="p12">ชั้น ป.1–ป.2 (บวก–ลบ ≤100)</option>
+        <option value="p3">ชั้น ป.3 (4 เครื่องหมาย ≤250)</option>
+        <option value="p4">ชั้น ป.4 (คิดย้อนกลับ ≤999)</option>
+        <option value="p56" selected>ชั้น ป.5–ป.6 (ตารางใหญ่ท้าทาย)</option>
+      </select>
+
+      <select id="selTopology" class="t-select" aria-label="ขนาดตาราง">
+        <option value="auto" selected>ขนาดตาราง: อัตโนมัติตามชั้น</option>
+        <option value="starter_5x5">ตาราง 5×5 (4 สมการ)</option>
+        <option value="twin_7x7">ตาราง 7×7 (8 สมการ)</option>
+        <option value="triple_9x9">ตาราง 9×9 (12 สมการ)</option>
+        <option value="master_11x11">ตาราง 11×11 (20 สมการ · 4 วง)</option>
+      </select>
+
+      <select id="selOps" class="t-select" aria-label="เครื่องหมายคำนวณ">
+        <option value="auto" selected>เครื่องหมาย: อัตโนมัติตามชั้น</option>
+        <option value="addsub">เฉพาะ บวก ลบ (+ −)</option>
+        <option value="all4">ครบ 4 เครื่องหมาย (+ − × ÷)</option>
+      </select>
+
+      <select id="selBlankLevel" class="t-select" aria-label="ระดับช่องว่าง">
+        <option value="easy">ความท้าทาย: ง่าย (ช่องว่างน้อย)</option>
+        <option value="medium" selected>ความท้าทาย: กลาง (สมดุล)</option>
+        <option value="hard">ความท้าทาย: ยาก (ช่องว่างมาก)</option>
+      </select>
+
+      <select id="selCount" class="t-select" data-fixed-count="1" data-standard-count="1" aria-label="จำนวนตารางต่อหน้า">
+        <option value="1" selected>1 ตาราง/หน้า (เต็มหน้า)</option>
+        <option value="2">2 ตาราง/หน้า (5×5 · 7×7)</option>
+      </select>
+
+      <input id="inpSchool" class="t-input" type="text" value="โรงเรียนบ้านคำไผ่" aria-label="ชื่อโรงเรียน" placeholder="ชื่อโรงเรียน" />
+      <select id="selTeacher" class="t-select" aria-label="ครูผู้สอน">
+        <option value="">ครูผู้สอน (ไม่ระบุ)</option>
+      </select>
+
+      <button type="button" id="btnBack" class="btn soft">← สื่อ</button>
+      <button type="button" id="btnRandom" class="btn primary">🎲 สุ่มตารางใหม่</button>
+      <button type="button" id="btnHint" class="btn soft">💡 ใบ้ขั้นถัดไป</button>
+      <button type="button" id="btnCheckPlay" class="btn accent">✓ ตรวจคำตอบ</button>
+      <button type="button" id="btnClearPlay" class="btn soft">↺ ล้างที่พิมพ์</button>
+
+      <button type="button" id="btnAnswerPrev" class="btn soft">◀ ขั้นก่อน</button>
+      <button type="button" id="btnAnswerNext" class="btn primary">▶ เฉลยขั้นถัดไป</button>
+      <span id="answerStepLabel" class="cm-step-pill" aria-live="polite">เฉลย: ปิด</span>
+      <button type="button" id="btnAnswers" class="btn soft">👁 เฉลยทั้งหมด</button>
+      <button type="button" id="btnPrint" class="btn green">🖨️ พิมพ์ A4</button>
+    </div>
+  </div>
+  <div id="stepExplainBar" class="cm-step-bar no-print" hidden aria-live="polite">
+    <span id="stepExplainBadge" class="cm-step-badge">ขั้นที่ 1</span>
+    <span id="stepExplainText" class="cm-step-text"></span>
+  </div>
+</header>
+
+<main id="pages" class="pages"></main>
+
+<script src="/games/qrcode-generator.min.js?v=2.0.0"></script>
+<script src="/games/kampai-qr.js?v=2.0.0"></script>
+<script src="/games/worksheet-runtime.js?v=2.0.0"></script>
+<script src="/games/math/cross-math-engine.js?v=2.0.0"></script>
+<script>
+(function initCrossMathWorksheet() {
+  'use strict';
+
+  const WORKSHEET_KEY = 'math/cross-math';
+  const SET_TITLE_PREFIX = 'ตารางคณิตศาสตร์ไขว้';
+  const MEDIA_PATH = '/games/math/math-24-thinking-media.html';
+
+  const Engine = window.CrossMathEngine;
+  if (!Engine) {
+    console.error('CrossMathEngine failed to load');
+    return;
+  }
+
+  let renderSeed = Date.now();
+  let freshOpenSeed = true;
+  let setsUi = null;
+
+  let renderedPages = [];
+  let flatSteps = [];
+  let revealCount = 0;
+  let revealMode = 'off'; // 'off' | 'step' | 'all'
+
+  const BLANK_LABELS = Object.freeze({
+    easy: 'ระดับง่าย',
+    medium: 'ระดับกลาง',
+    hard: 'ระดับยาก',
+  });
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  function setSelectSafely(id, value, fallback) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const target = String(value ?? fallback ?? '');
+    if (Array.from(el.options).some((opt) => opt.value === target)) {
+      el.value = target;
+    } else if (fallback != null && Array.from(el.options).some((opt) => opt.value === String(fallback))) {
+      el.value = String(fallback);
+    }
+  }
+
+  function readSettings() {
+    const grade = document.getElementById('selGrade')?.value || 'p56';
+    const profile = Engine.GRADE_PROFILES[grade] || Engine.GRADE_PROFILES.p56;
+    const rawTopo = document.getElementById('selTopology')?.value || 'auto';
+    const topology = rawTopo === 'auto' ? profile.defaultTopology : rawTopo;
+    const rawOps = document.getElementById('selOps')?.value || 'auto';
+    const opsMode = grade === 'p12' ? 'addsub' : (rawOps === 'auto' ? profile.defaultOps : rawOps);
+    const blankLevel = document.getElementById('selBlankLevel')?.value || 'medium';
+    const style = document.getElementById('selStyle')?.value || 'standard';
+    const useMode = document.getElementById('selUseMode')?.value || 'standard';
+    const pageCount = Math.max(1, Math.min(10, Number(document.getElementById('selPageCount')?.value) || 1));
+    const requestedCount = Number(document.getElementById('selCount')?.value) || 1;
+    const canTwoUp = topology === 'starter_5x5' || topology === 'twin_7x7';
+    const perPage = (useMode === 'standard' && canTwoUp && requestedCount === 2) ? 2 : 1;
+
+    return {
+      grade,
+      profile,
+      rawTopo,
+      topology,
+      rawOps,
+      opsMode,
+      blankLevel,
+      style,
+      useMode,
+      pageCount,
+      requestedCount,
+      perPage,
+      numberingMode: document.getElementById('selNumbering')?.value || 'auto',
+      schoolName: (document.getElementById('inpSchool')?.value || '').trim() || 'โรงเรียนบ้านคำไผ่',
+      teacherName: (document.getElementById('selTeacher')?.value || '').trim(),
+    };
+  }
+
+  function syncDependentControls() {
+    const grade = document.getElementById('selGrade')?.value || 'p56';
+    const opsEl = document.getElementById('selOps');
+    if (opsEl) {
+      const optAll4 = opsEl.querySelector('option[value="all4"]');
+      if (grade === 'p12') {
+        if (optAll4) optAll4.disabled = true;
+        if (opsEl.value === 'all4') opsEl.value = 'addsub';
+      } else if (optAll4) {
+        optAll4.disabled = false;
+      }
+    }
+
+    const profile = Engine.GRADE_PROFILES[grade] || Engine.GRADE_PROFILES.p56;
+    const rawTopo = document.getElementById('selTopology')?.value || 'auto';
+    const effTopo = rawTopo === 'auto' ? profile.defaultTopology : rawTopo;
+    const countEl = document.getElementById('selCount');
+    if (countEl) {
+      const opt2 = countEl.querySelector('option[value="2"]');
+      const allowTwo = effTopo === 'starter_5x5' || effTopo === 'twin_7x7';
+      if (opt2) opt2.disabled = !allowTwo;
+      if (!allowTwo && countEl.value === '2') countEl.value = '1';
+    }
+  }
+
+  function resolvePageBlankLevel(settings, pageIndex, totalPages) {
+    if (settings.useMode === 'differentiated') {
+      return pageIndex === 0 ? 'easy' : pageIndex === 1 ? 'medium' : 'hard';
+    }
+    if (settings.style === 'progressive' && totalPages > 1) {
+      const ratio = pageIndex / Math.max(1, totalPages - 1);
+      if (ratio < 0.34) return 'easy';
+      if (ratio < 0.67) return 'medium';
+      return 'hard';
+    }
+    return settings.blankLevel;
+  }
+
+  function generateUniquePuzzle(opts, baseSeed, usedKeys) {
+    for (let offset = 0; offset < 32; offset += 1) {
+      const s = ((baseSeed + offset * 7919) >>> 0) || 1;
+      const pz = Engine.generateCrossMathPuzzle({ ...opts, seed: s });
+      if (!usedKeys.has(pz.canonicalKey)) {
+        usedKeys.add(pz.canonicalKey);
+        return pz;
+      }
+    }
+    return Engine.generateCrossMathPuzzle({ ...opts, seed: baseSeed });
+  }
+
+  function buildGridHtml(puzzle, puzzleGlobalIdx, isKeySheet) {
+    const cellHtml = puzzle.cells.map((cell) => {
+      const posStyle = `grid-row:${cell.r + 1};grid-column:${cell.c + 1};`;
+      const strVal = String(cell.value);
+      const digitCls = cell.kind === 'num' && strVal.length >= 4 ? ' cm-digits-4' : '';
+
+      if (cell.kind === 'block') {
+        return `<div class="cm-cell cm-cell-block" style="${posStyle}" data-cell-id="${cell.id}" aria-hidden="true"></div>`;
+      }
+      if (cell.kind === 'op') {
+        return `<div class="cm-cell cm-cell-op" style="${posStyle}" data-cell-id="${cell.id}">${escapeHtml(cell.value)}</div>`;
+      }
+      if (cell.kind === 'eq') {
+        return `<div class="cm-cell cm-cell-eq" style="${posStyle}" data-cell-id="${cell.id}">=</div>`;
+      }
+      if (cell.given) {
+        return `<div class="cm-cell cm-cell-num cm-given${digitCls}" style="${posStyle}" data-cell-id="${cell.id}">${escapeHtml(strVal)}</div>`;
+      }
+
+      const revCls = isKeySheet ? ' cm-revealed' : '';
+      const inputHtml = isKeySheet
+        ? ''
+        : `<input type="text" inputmode="numeric" autocomplete="off" class="cm-input no-print" data-pidx="${puzzleGlobalIdx}" data-cell-id="${cell.id}" data-answer="${escapeHtml(strVal)}" aria-label="ช่องเติมตัวเลขแถว ${cell.r + 1} หลัก ${cell.c + 1}" />`;
+      const stepTagHtml = isKeySheet
+        ? ''
+        : `<span class="cm-step-tag no-print" aria-hidden="true">${cell.stepNo || ''}</span>`;
+
+      return `<div class="cm-cell cm-cell-num cm-cell-blank${digitCls}${revCls}" style="${posStyle}" data-pidx="${puzzleGlobalIdx}" data-cell-id="${cell.id}" data-step-no="${cell.stepNo || 0}">${inputHtml}<span class="cm-ans-val" aria-hidden="true">${escapeHtml(strVal)}</span>${stepTagHtml}</div>`;
+    }).join('');
+
+    return `<div class="cm-grid" style="--cm-rows:${puzzle.rows};--cm-cols:${puzzle.cols};" data-pidx="${puzzleGlobalIdx}" role="group" aria-label="ตารางคณิตศาสตร์ไขว้ ${puzzle.rows} คูณ ${puzzle.cols}">${cellHtml}</div>`;
+  }
+
+  function buildQrBlock() {
+    const absUrl = location.origin && location.origin !== 'null'
+      ? location.origin + MEDIA_PATH
+      : 'https://kampai-school.vercel.app' + MEDIA_PATH;
+    const dataUrl = window.KampaiQR?.toDataUrl
+      ? window.KampaiQR.toDataUrl(absUrl, 120)
+      : '';
+    const imgHtml = dataUrl
+      ? `<img class="qr-img" src="${dataUrl}" alt="QR สื่อคณิตคิดเร็ว" />`
+      : '';
+    return `<div class="qr-box">${imgHtml}<div class="qr-label">สแกนฝึกคิดเลข</div></div>`;
+  }
+
+  function buildSheetHtml(pageInfo, settings, isKeySheet) {
+    const topo = Engine.TOPOLOGIES[settings.topology] || Engine.TOPOLOGIES.master_11x11;
+    const opsTitle = settings.opsMode === 'addsub' ? 'บวก ลบ' : 'บวก ลบ คูณ หาร';
+    const diffLabel = BLANK_LABELS[pageInfo.blankLevel] || 'ระดับกลาง';
+    const sheetTitleText = isKeySheet
+      ? `เฉลยครู: ตารางคณิตศาสตร์ไขว้ (${opsTitle})`
+      : `เกมตารางคณิตศาสตร์ไขว้: ${opsTitle}`;
+    const levelText = `${settings.profile.shortLabel} · ${topo.shortLabel} · ${diffLabel}`;
+    const qrHtml = buildQrBlock();
+    const teacherBadge = settings.teacherName
+      ? `<span class="teacher-pill">ครูผู้สอน: ${escapeHtml(settings.teacherName)}</span>`
+      : '';
+
+    const cardsHtml = pageInfo.puzzles.map((item) => {
+      const pz = item.puzzle;
+      const stars = pz.blankLevel === 'hard' ? '⭐⭐⭐⭐' : pz.blankLevel === 'medium' ? '⭐⭐⭐' : '⭐⭐';
+      const metaTag = `${pz.rows}×${pz.cols} · ${pz.stats.equationCount} สมการ · เติม ${pz.stats.blankCount} ช่อง`;
+      return `<article class="q" data-topo="${pz.topologyId}" data-pidx="${item.globalIdx}" data-canonical="${escapeHtml(pz.canonicalKey)}">`
+        + `<span class="q-num">${item.localNo}</span>`
+        + `<div class="q-head-row">`
+        + `<span class="q-tag">${escapeHtml(metaTag)}</span>`
+        + `<span class="q-meta-right">${stars}</span>`
+        + `</div>`
+        + `<div class="q-board">${buildGridHtml(pz, item.globalIdx, isKeySheet)}</div>`
+        + `</article>`;
+    }).join('');
+
+    const studentRow = isKeySheet
+      ? `<div class="student"><strong>เอกสารเฉลยสำหรับครูผู้สอน</strong> · แสดงคำตอบสีแดงครบทุกช่อง · ชุดรหัส #${String(renderSeed).slice(-6)}</div>`
+      : `<div class="student"><span>ชื่อ-นามสกุล <span class="student-line"></span></span><span>ชั้น <span class="student-line sm"></span></span><span>เลขที่ <span class="student-line sm"></span></span></div>`;
+
+    const sheetCls = isKeySheet ? 'sheet teacher-key-sheet' : 'sheet';
+    const countCls = pageInfo.puzzles.length === 2 ? ' count-2' : ' count-1';
+    const seedShort = String(renderSeed).slice(-6);
+
+    return `<section class="${sheetCls}" data-page-index="${pageInfo.pageIndex}">`
+      + `<header class="sheet-head">`
+      + `<div class="sheet-title">`
+      + `<h2>${escapeHtml(sheetTitleText)}</h2>`
+      + `<span class="level">${escapeHtml(levelText)}</span>`
+      + `</div>`
+      + `<div class="school-name">🏫 ${escapeHtml(settings.schoolName)}</div>`
+      + studentRow
+      + `<div class="directions">`
+      + `<span>คำชี้แจง: จงเติมตัวเลขลงในช่องว่างให้ได้คำตอบที่ถูกต้องทั้งแนวตั้งและแนวนอน</span>`
+      + `<span class="indicator">ตัวชี้วัด ${escapeHtml(settings.profile.indicators)}</span>`
+      + `</div>`
+      + qrHtml
+      + `</header>`
+      + `<div class="questions${countCls}">${cardsHtml}</div>`
+      + `<div class="parent-slip">`
+      + `<span><strong>แถบส่งผู้ปกครอง:</strong> ${teacherBadge}</span>`
+      + `<span>ผลการทำใบงาน: [ ] ผ่านเกณฑ์ &nbsp; [ ] ควรทบทวนเพิ่ม &nbsp; ลงชื่อผู้ปกครอง: ___________________</span>`
+      + `</div>`
+      + `<footer class="sheet-foot">`
+      + `<span>ชุดโจทย์ #${escapeHtml(seedShort)} · ตารางคณิตศาสตร์ไขว้ ${escapeHtml(settings.profile.shortLabel)}</span>`
+      + `<span>${escapeHtml(settings.schoolName)}${settings.teacherName ? ' · ' + escapeHtml(settings.teacherName) : ''}</span>`
+      + `</footer>`
+      + `</section>`;
+  }
+
+  function buildCoverSheetHtml(settings, totalStudentPages) {
+    const topo = Engine.TOPOLOGIES[settings.topology] || Engine.TOPOLOGIES.master_11x11;
+    const opsTitle = settings.opsMode === 'addsub' ? 'บวก ลบ (+ −)' : 'บวก ลบ คูณ หาร (+ − × ÷)';
+    return `<section class="sheet cover-sheet">`
+      + `<div class="cover-hero">`
+      + `<h2>🧮 ชุดใบงานตารางคณิตศาสตร์ไขว้</h2>`
+      + `<p>${escapeHtml(settings.profile.label)}</p>`
+      + `<p>โครงสร้าง ${escapeHtml(topo.label)} · เครื่องหมาย ${escapeHtml(opsTitle)}</p>`
+      + `<p>จำนวนใบงานฝึกหัด ${totalStudentPages} หน้า พร้อมหน้าเฉลยสำหรับครู</p>`
+      + `</div>`
+      + `<div class="cover-box">`
+      + `<div><strong>โรงเรียน:</strong> ${escapeHtml(settings.schoolName)}</div>`
+      + (settings.teacherName ? `<div><strong>ครูผู้สอน:</strong> ${escapeHtml(settings.teacherName)}</div>` : '')
+      + `<div><strong>ชื่อ-นามสกุลนักเรียน:</strong> __________________________________________</div>`
+      + `<div><strong>ชั้น:</strong> _______________ &nbsp;&nbsp; <strong>เลขที่:</strong> __________ &nbsp;&nbsp; <strong>คะแนนรวม:</strong> ________</div>`
+      + `<div><strong>หลักคิดตารางไขว้:</strong> มองหาสมการที่มีช่องว่างเพียง 1 ช่องก่อน แล้วคำนวณตรงหรือคิดย้อนกลับทีละขั้นจนครบทั้งตาราง</div>`
+      + `</div>`
+      + `<footer class="sheet-foot">`
+      + `<span>ชุดโจทย์ #${escapeHtml(String(renderSeed).slice(-6))} · ตัวชี้วัด ${escapeHtml(settings.profile.indicators)}</span>`
+      + `<span>${escapeHtml(settings.schoolName)}</span>`
+      + `</footer>`
+      + `</section>`;
+  }
+
+  function rebuildFlatSteps() {
+    flatSteps = [];
+    const pagesEl = document.getElementById('pages');
+    if (!pagesEl) return;
+    let globalStepNo = 0;
+
+    renderedPages.forEach((pageInfo) => {
+      pageInfo.puzzles.forEach((item) => {
+        const gridEl = pagesEl.querySelector(`.sheet:not(.teacher-key-sheet) .cm-grid[data-pidx="${item.globalIdx}"]`);
+        if (!gridEl) return;
+        item.puzzle.solveSteps.forEach((step) => {
+          globalStepNo += 1;
+          const cellEl = gridEl.querySelector(`.cm-cell-blank[data-cell-id="${step.targetId}"]`);
+          const eqCellEls = step.equationCellIds
+            .map((cid) => gridEl.querySelector(`.cm-cell[data-cell-id="${cid}"]`))
+            .filter(Boolean);
+          flatSteps.push({
+            globalStepNo,
+            pageIndex: pageInfo.pageIndex,
+            puzzleGlobalIdx: item.globalIdx,
+            puzzleNo: item.globalIdx + 1,
+            step,
+            cellEl,
+            eqCellEls,
+          });
+        });
+      });
+    });
+  }
+
+  function setExplainBar(state, badge, text) {
+    const bar = document.getElementById('stepExplainBar');
+    const badgeEl = document.getElementById('stepExplainBadge');
+    const textEl = document.getElementById('stepExplainText');
+    if (!bar || !badgeEl || !textEl) return;
+    bar.classList.remove('mode-hint', 'mode-ok', 'mode-warn');
+    if (!state) {
+      bar.hidden = true;
+      return;
+    }
+    if (state === 'hint') bar.classList.add('mode-hint');
+    if (state === 'ok') bar.classList.add('mode-ok');
+    if (state === 'warn') bar.classList.add('mode-warn');
+    badgeEl.textContent = badge;
+    textEl.textContent = text;
+    bar.hidden = false;
+  }
+
+  function clearPlayHints() {
+    document.querySelectorAll('.cm-hint-eq, .cm-hint-target').forEach((el) => {
+      el.classList.remove('cm-hint-eq', 'cm-hint-target');
+    });
+  }
+
+  function updateRevealUi() {
+    const total = flatSteps.length;
+    revealCount = Math.max(0, Math.min(total, revealCount));
+    document.body.classList.toggle('cm-reveal-active', revealCount > 0);
+
+    // Clear previous reveal highlights on student sheets
+    document.querySelectorAll('.sheet:not(.teacher-key-sheet) .cm-cell').forEach((el) => {
+      el.classList.remove('cm-revealed', 'cm-eq-active', 'cm-cell-current');
+    });
+    if (revealCount > 0) clearPlayHints();
+
+    for (let i = 0; i < revealCount; i += 1) {
+      const entry = flatSteps[i];
+      if (entry.cellEl) entry.cellEl.classList.add('cm-revealed');
+    }
+
+    const labelEl = document.getElementById('answerStepLabel');
+    const btnPrev = document.getElementById('btnAnswerPrev');
+    const btnNext = document.getElementById('btnAnswerNext');
+    const btnAll = document.getElementById('btnAnswers');
+
+    if (btnPrev) btnPrev.disabled = revealCount <= 0;
+    if (btnNext) btnNext.disabled = revealCount >= total;
+    if (btnAll) btnAll.textContent = revealCount >= total && total > 0 ? '🙈 ซ่อนเฉลย' : '👁 เฉลยทั้งหมด';
+
+    if (revealCount === 0) {
+      revealMode = 'off';
+      if (labelEl) labelEl.textContent = 'เฉลย: ปิด';
+      setExplainBar(null);
+      return;
+    }
+
+    if (revealMode === 'all' && revealCount === total) {
+      if (labelEl) labelEl.textContent = `เฉลย: ครบ ${total}/${total}`;
+      setExplainBar('ok', `เฉลยทั้งหมด (${total} ช่อง)`, `แสดงคำตอบครบทุกช่องแล้ว — กด ◀ ขั้นก่อน เพื่อดูวิธีคิดทีละขั้น หรือกดพิมพ์กระดาษเฉลย A4 ได้ทันที`);
+      return;
+    }
+
+    const active = flatSteps[revealCount - 1];
+    if (active) {
+      active.eqCellEls.forEach((el) => el.classList.add('cm-eq-active'));
+      if (active.cellEl) {
+        active.cellEl.classList.add('cm-cell-current');
+        if (typeof active.cellEl.scrollIntoView === 'function') {
+          active.cellEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+      const multiTag = renderedPages.reduce((acc, p) => acc + p.puzzles.length, 0) > 1
+        ? `ตารางที่ ${active.puzzleNo} · `
+        : '';
+      if (labelEl) labelEl.textContent = `เฉลย: ${revealCount}/${total}`;
+      setExplainBar('step', `ขั้นที่ ${revealCount} / ${total}`, `${multiTag}${active.step.thinkingText}`);
+    }
+  }
+
+  function revealNext() {
+    if (!flatSteps.length) return;
+    if (revealCount >= flatSteps.length) return;
+    revealMode = 'step';
+    revealCount += 1;
+    updateRevealUi();
+  }
+
+  function revealPrev() {
+    if (revealCount <= 0) return;
+    revealMode = 'step';
+    revealCount -= 1;
+    updateRevealUi();
+  }
+
+  function toggleAllAnswers() {
+    if (!flatSteps.length) return;
+    if (revealCount >= flatSteps.length) {
+      revealCount = 0;
+      revealMode = 'off';
+    } else {
+      revealCount = flatSteps.length;
+      revealMode = 'all';
+    }
+    updateRevealUi();
+  }
+
+  function showNextHint() {
+    if (!flatSteps.length) return;
+    if (revealCount > 0) {
+      revealCount = 0;
+      revealMode = 'off';
+      updateRevealUi();
+    }
+    clearPlayHints();
+
+    const nextEntry = flatSteps.find((entry) => {
+      const inp = entry.cellEl?.querySelector('.cm-input');
+      if (!inp) return false;
+      const typed = inp.value.trim();
+      return typed !== String(entry.step.answer);
+    });
+
+    if (!nextEntry) {
+      setExplainBar('ok', 'ครบทุกช่องแล้ว!', 'นักเรียนเติมคำตอบถูกต้องครบทุกช่องในตารางแล้ว กด "✓ ตรวจคำตอบ" เพื่อยืนยันผล');
+      return;
+    }
+
+    nextEntry.eqCellEls.forEach((el) => el.classList.add('cm-hint-eq'));
+    if (nextEntry.cellEl) {
+      nextEntry.cellEl.classList.add('cm-hint-target');
+      const inp = nextEntry.cellEl.querySelector('.cm-input');
+      if (inp) inp.focus();
+    }
+    const dirLabel = nextEntry.step.orientation === 'row' ? 'แนวนอน' : 'แนวตั้ง';
+    const roleHint = nextEntry.step.targetRole === 'c'
+      ? 'คำนวณผลลัพธ์ตรง ๆ ได้เลย'
+      : 'ใช้การคิดย้อนกลับจากคำตอบ';
+    // Non-spoiler clue: uses formulaText (contains □), NEVER reveals nextEntry.step.answer
+    setExplainBar(
+      'hint',
+      `💡 คำใบ้ (ลำดับที่ ${nextEntry.globalStepNo})`,
+      `เริ่มดูสมการ${dirLabel}: ${nextEntry.step.formulaText} — ${roleHint}`
+    );
+  }
+
+  function checkStudentInputs() {
+    if (revealCount > 0) {
+      revealCount = 0;
+      revealMode = 'off';
+      updateRevealUi();
+    }
+    clearPlayHints();
+
+    const inputs = Array.from(document.querySelectorAll('.sheet:not(.teacher-key-sheet) .cm-input'));
+    if (!inputs.length) return { total: 0, ok: 0, wrong: 0, empty: 0 };
+
+    let ok = 0;
+    let wrong = 0;
+    let empty = 0;
+
+    inputs.forEach((inp) => {
+      const cell = inp.closest('.cm-cell-blank');
+      if (!cell) return;
+      cell.classList.remove('cm-play-ok', 'cm-play-wrong');
+      const raw = inp.value.trim();
+      if (!raw) {
+        empty += 1;
+        return;
+      }
+      if (Number(raw) === Number(inp.dataset.answer)) {
+        ok += 1;
+        cell.classList.add('cm-play-ok');
+      } else {
+        wrong += 1;
+        cell.classList.add('cm-play-wrong');
+      }
+    });
+
+    const total = inputs.length;
+    if (ok === total) {
+      setExplainBar('ok', `ยอดเยี่ยม! ${ok}/${total}`, 'ถูกต้องครบทุกช่องทั้งแนวตั้งและแนวนอนแล้ว!');
+    } else if (wrong > 0) {
+      setExplainBar('warn', `ตรวจแล้ว: ถูก ${ok}/${total}`, `ผิด ${wrong} ช่อง (กรอบสีแดง) · ยังไม่ได้เติม ${empty} ช่อง — ลองตรวจดูใหม่หรือกด 💡 ใบ้ขั้นถัดไป`);
+    } else {
+      setExplainBar('hint', `ตรวจแล้ว: ถูก ${ok}/${total}`, `ยังเหลืออีก ${empty} ช่อง ลองเติมต่อให้ครบหรือกด 💡 ใบ้ขั้นถัดไป`);
+    }
+    return { total, ok, wrong, empty };
+  }
+
+  function clearStudentInputs() {
+    clearPlayHints();
+    document.querySelectorAll('.sheet:not(.teacher-key-sheet) .cm-input').forEach((inp) => {
+      inp.value = '';
+      inp.closest('.cm-cell-blank')?.classList.remove('cm-play-ok', 'cm-play-wrong');
+    });
+    if (revealCount === 0) setExplainBar(null);
+  }
+
+  function wireGridInputs() {
+    const inputs = Array.from(document.querySelectorAll('.sheet:not(.teacher-key-sheet) .cm-input'));
+    inputs.forEach((inp, idx) => {
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.replace(/[^0-9]/g, '').slice(0, 4);
+        inp.closest('.cm-cell-blank')?.classList.remove('cm-play-ok', 'cm-play-wrong');
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const next = inputs[idx + 1];
+          if (next) next.focus();
+        }
+      });
+    });
+  }
+
+  function updatePrintButtonLabel(settings, totalSheets) {
+    const btn = document.getElementById('btnPrint');
+    if (!btn) return;
+    btn.textContent = `🖨️ พิมพ์ A4 (${totalSheets} หน้า)`;
+  }
+
+  function render() {
+    syncDependentControls();
+    const settings = readSettings();
+    const usedKeys = new Set();
+    renderedPages = [];
+
+    let globalIdx = 0;
+    for (let p = 0; p < settings.pageCount; p += 1) {
+      const pageBlankLevel = resolvePageBlankLevel(settings, p, settings.pageCount);
+      const puzzles = [];
+      for (let q = 0; q < settings.perPage; q += 1) {
+        const puzzleSeed = ((renderSeed + p * 1009 + q * 313) >>> 0) || 1;
+        const puzzle = generateUniquePuzzle({
+          grade: settings.grade,
+          topology: settings.topology,
+          opsMode: settings.opsMode,
+          blankLevel: pageBlankLevel,
+        }, puzzleSeed, usedKeys);
+        puzzles.push({
+          globalIdx,
+          localNo: q + 1,
+          puzzle,
+        });
+        globalIdx += 1;
+      }
+      renderedPages.push({
+        pageIndex: p,
+        blankLevel: pageBlankLevel,
+        puzzles,
+      });
+    }
+
+    const htmlParts = [];
+    if (settings.style === 'booklet') {
+      htmlParts.push(buildCoverSheetHtml(settings, renderedPages.length));
+    }
+    renderedPages.forEach((pageInfo) => {
+      htmlParts.push(buildSheetHtml(pageInfo, settings, false));
+    });
+    if (settings.style === 'booklet') {
+      renderedPages.forEach((pageInfo) => {
+        htmlParts.push(buildSheetHtml(pageInfo, settings, true));
+      });
+    }
+
+    const pagesEl = document.getElementById('pages');
+    if (pagesEl) {
+      pagesEl.innerHTML = htmlParts.join('');
+    }
+
+    revealCount = 0;
+    revealMode = 'off';
+    rebuildFlatSteps();
+    wireGridInputs();
+    updateRevealUi();
+    updatePrintButtonLabel(settings, htmlParts.length);
+  }
+
+  function triggerWorksheetRender() {
+    if (typeof window.render === 'function') window.render();
+    else render();
+  }
+
+  function currentConfig() {
+    const s = readSettings();
+    return {
+      grade: s.grade,
+      topology: s.rawTopo,
+      opsMode: s.rawOps,
+      blankLevel: s.blankLevel,
+      style: s.style,
+      pageCount: s.pageCount,
+      count: s.requestedCount,
+      numberingMode: s.numberingMode,
+      schoolName: s.schoolName,
+      teacherName: s.teacherName,
+      useMode: s.useMode,
+    };
+  }
+
+  function applyConfig(cfg) {
+    if (!cfg || typeof cfg !== 'object') return;
+    if (cfg.grade != null) setSelectSafely('selGrade', cfg.grade, 'p56');
+    if (cfg.topology != null) setSelectSafely('selTopology', cfg.topology, 'auto');
+    if (cfg.opsMode != null) setSelectSafely('selOps', cfg.opsMode, 'auto');
+    if (cfg.blankLevel != null) setSelectSafely('selBlankLevel', cfg.blankLevel, 'medium');
+    if (cfg.style != null) setSelectSafely('selStyle', cfg.style, 'standard');
+    if (cfg.pageCount != null) setSelectSafely('selPageCount', cfg.pageCount, '1');
+    if (cfg.count != null) setSelectSafely('selCount', cfg.count, '1');
+    if (cfg.numberingMode != null) setSelectSafely('selNumbering', cfg.numberingMode, 'auto');
+    if (cfg.schoolName != null) {
+      const inp = document.getElementById('inpSchool');
+      if (inp) inp.value = String(cfg.schoolName);
+    }
+    if (cfg.teacherName != null) setSelectSafely('selTeacher', cfg.teacherName, '');
+    if (cfg.useMode != null) setSelectSafely('selUseMode', cfg.useMode, 'standard');
+    syncDependentControls();
+  }
+
+  function suggestCrossMathTitle(ctx) {
+    const s = readSettings();
+    const topo = Engine.TOPOLOGIES[s.topology] || Engine.TOPOLOGIES.master_11x11;
+    const rows = ctx?.rows || [];
+    let maxN = 0;
+    let count = 0;
+    rows.forEach((row) => {
+      const cfg = row?.config || {};
+      if (cfg.grade && cfg.grade !== s.grade) return;
+      if (Number(cfg.pageCount || 0) !== s.pageCount) return;
+      count += 1;
+      const m = String(row.title || '').match(/ชุด\s*(\d+)/);
+      if (m) maxN = Math.max(maxN, Number(m[1]) || 0);
+    });
+    const n = Math.max(maxN, count) + 1;
+    return `${SET_TITLE_PREFIX} - ${s.profile.shortLabel} (${topo.shortLabel}) · ${s.pageCount} หน้า · ชุด ${n}`;
+  }
+
+  function randomize() {
+    renderSeed = window.KampaiWorksheetSets
+      ? window.KampaiWorksheetSets.newSeed()
+      : (Date.now() + Math.floor(Math.random() * 100000));
+    freshOpenSeed = true;
+    window.KampaiWorksheetSets?.writeUrl({ clearSeed: true, clearSet: true });
+    setsUi?.setCurrentSetId?.('');
+    triggerWorksheetRender();
+    setsUi?.refreshSuggestedTitle?.(true);
+  }
+
+  function applySetState(state) {
+    if (state?.config) applyConfig(state.config);
+    if (state?.seed != null) {
+      renderSeed = Number(state.seed);
+      freshOpenSeed = false;
+    }
+    if (state?.setId) setsUi?.setCurrentSetId?.(state.setId);
+    triggerWorksheetRender();
+  }
+
+  async function bootSets() {
+    try {
+      const Sets = await window.KampaiWorksheet.loadSetsModule();
+      const fromUrl = Sets.getConfigFromUrl();
+      freshOpenSeed = fromUrl.seed == null && !fromUrl.setId;
+      renderSeed = fromUrl.seed != null ? Number(fromUrl.seed) : Sets.newSeed();
+      setsUi = Sets.mountToolbar({
+        worksheetKey: WORKSHEET_KEY,
+        titlePrefix: SET_TITLE_PREFIX,
+        suggestTitle: suggestCrossMathTitle,
+        initialSetId: fromUrl.setId || '',
+        getState: () => ({
+          seed: renderSeed,
+          config: currentConfig(),
+          title: document.getElementById('kampaiSetTitle')?.value || '',
+        }),
+        applyState: applySetState,
+      });
+      if (fromUrl.setId) {
+        const row = await Sets.load(fromUrl.setId);
+        if (row) {
+          applyConfig(row.config || {});
+          renderSeed = Number(row.seed);
+          freshOpenSeed = false;
+          setsUi?.markTitleLoaded?.(row.title || '');
+          setsUi?.setCurrentSetId?.(row.id);
+          triggerWorksheetRender();
+          setsUi?.setMessage?.('โหลดชุด: ' + (row.title || row.id.slice(0, 8)));
+          return;
+        }
+      }
+      triggerWorksheetRender();
+      setsUi?.refreshSuggestedTitle?.(false);
+    } catch (error) {
+      console.warn('worksheet sets unavailable', error);
+      triggerWorksheetRender();
+    }
+  }
+
+  function wireEvents() {
+    document.getElementById('btnBack').onclick = () => { location.href = MEDIA_PATH; };
+    document.getElementById('btnRandom').onclick = randomize;
+    document.getElementById('btnHint').onclick = showNextHint;
+    document.getElementById('btnCheckPlay').onclick = checkStudentInputs;
+    document.getElementById('btnClearPlay').onclick = clearStudentInputs;
+    document.getElementById('btnAnswerPrev').onclick = revealPrev;
+    document.getElementById('btnAnswerNext').onclick = revealNext;
+    document.getElementById('btnAnswers').onclick = toggleAllAnswers;
+    document.getElementById('btnPrint').onclick = () => window.KampaiWorksheet.printA4();
+
+    ['selGrade', 'selTopology', 'selOps', 'selBlankLevel', 'selCount', 'selTeacher'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('change', () => {
+        syncDependentControls();
+        if (typeof el.onchange !== 'function') {
+          triggerWorksheetRender();
+        }
+        setsUi?.refreshSuggestedTitle?.(true);
+      });
+    });
+
+    const inpSchool = document.getElementById('inpSchool');
+    if (inpSchool) {
+      inpSchool.addEventListener('input', () => {
+        triggerWorksheetRender();
+      });
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.target && event.target.matches && event.target.matches('input,textarea,select')) return;
+      if (event.key === 'ArrowRight' || event.key === 'n' || event.key === 'N') {
+        event.preventDefault();
+        revealNext();
+      } else if (event.key === 'ArrowLeft' || event.key === 'b' || event.key === 'B') {
+        event.preventDefault();
+        revealPrev();
+      }
+    });
+  }
+
+  function getPagesData() {
+    return renderedPages.map((p) => ({
+      pageIndex: p.pageIndex,
+      blankLevel: p.blankLevel,
+      puzzles: p.puzzles.map((item) => item.puzzle),
+    }));
+  }
+
+  syncDependentControls();
+  wireEvents();
+
+  window.render = render;
+  window.randomize = randomize;
+  window.CrossMathWorksheet = Object.freeze({
+    WORKSHEET_KEY,
+    currentConfig,
+    applyConfig,
+    getPagesData,
+    revealNext,
+    revealPrev,
+    toggleAllAnswers,
+    checkStudentInputs,
+    showNextHint,
+    clearStudentInputs,
+  });
+
+  window.KampaiWorksheet.loadTeachers();
+  bootSets();
+})();
+</script>
+<script src="/games/worksheet-modes.js?v=2.0.0"></script>
+</body>
+</html>
