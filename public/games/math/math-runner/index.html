@@ -28,7 +28,10 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
 <div id="hud-container">
   <div class="hud-left">
     <div id="life-container" class="hud-box">❤️ ❤️ ❤️</div>
-    <div id="level-badge" class="hud-box">ด่าน 1</div>
+    <div class="hud-box stage-card">
+      <span id="level-badge">ด่าน 1</span>
+      <progress id="route-progress" max="6" value="1" aria-label="ดินแดนที่ผ่านมาถึง"></progress>
+    </div>
   </div>
   <div id="math-problem-bar"> Ready? </div>
   <div class="hud-right">
@@ -71,13 +74,15 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
 <div id="blocker">
   <div class="menu-panel">
     <h1>MATH RUNNER</h1>
-    <p class="subtitle">กระโดดเปลี่ยนเลนอิฐบล็อก วิ่งชนกล่องคำตอบที่ถูกต้อง! 🧱</p>
+    <p class="subtitle">ผจญภัย 6 ดินแดน • เปลี่ยนเลนให้ตรงคำตอบ</p>
     
     <!-- Rules / Controls Guide -->
-    <div class="controls-guide">
+    <details class="controls-guide"><summary>วิธีเล่น · ลองเลือกเลน</summary>
+      <p>ถ้าโจทย์เป็น 3 × 4 ให้กด ▲ ▼ หรือแตะปุ่มบนจอเพื่อวิ่งเข้าหา 12</p>
+      <div id="try-lanes"><button type="button">9</button><button type="button">12</button><button type="button">16</button></div><output id="try-result"></output>
       <div class="guide-item">🔴 <b>ผู้เล่น 1</b>: ปุ่มลูกศร ◀ ▶ (ซ้าย/ขวา) / ▲ ▼ (สลับเลน) หรือจอยเกม 1</div>
       <div class="guide-item">🟢 <b>ผู้เล่น 2</b>: ปุ่ม W A S D (ขึ้น/ซ้าย/ลง/ขวา) หรือจอยเกม 2</div>
-    </div>
+    </details>
     
     <!-- Math Mode -->
     <div class="setting-section">
@@ -92,7 +97,7 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
       
       <label class="checkbox-container">
         <input type="checkbox" id="equation-mode">
-        <span>โหมดสมการ ? (เช่น ? × 4 = 12)</span>
+        <span>เล่นเดี่ยว · ทุกข้อเป็นสมการ ? × 4 = 12</span>
       </label>
     </div>
 
@@ -106,7 +111,14 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
       </div>
     </div>
 
-    <!-- Personal Stats -->
+    <!-- Start Actions -->
+    <div class="action-grid">
+      <button class="btn btn-primary" data-kampai-action="start" onclick="startSinglePlayer('adventure')">👤 1 คน (ผจญภัย - 6 ชีวิต)</button>
+      <button class="btn btn-blue" onclick="startSinglePlayer('time')">⏱️ 1 คน (แข่งเวลา 60 วิ)</button>
+      <button class="btn btn-orange" onclick="openVersusMenu()">🏁 แข่ง 2 คน (เครื่องนี้ / ออนไลน์)</button>
+      <button class="btn btn-purple" onclick="startLocalTwoPlayer()">👥 2 คน วิ่งพร้อมกันบนจอเดียว</button>
+      <button class="btn btn-dark" onclick="openMappingModal()">🎮 ตั้งค่าจอยเกม & ปุ่มควบคุม</button>
+    </div>
     <div id="my-stats">
       <div class="ms-cell"><div class="ms-val" id="ms-best">0</div><div class="ms-label">คะแนนสูงสุด</div></div>
       <div class="ms-cell"><div class="ms-val" id="ms-plays">0</div><div class="ms-label">เล่นไปแล้ว (ครั้ง)</div></div>
@@ -120,21 +132,15 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
       </ul>
     </div>
 
-    <!-- Start Actions -->
-    <div class="action-grid">
-      <button class="btn btn-primary" data-kampai-action="start" onclick="startSinglePlayer('adventure')">👤 1 คน (ผจญภัย - 6 ชีวิต)</button>
-      <button class="btn btn-blue" onclick="startSinglePlayer('time')">⏱️ 1 คน (แข่งเวลา 60 วิ)</button>
-      <button class="btn btn-orange" onclick="openVersusMenu()">🏁 แข่ง 2 คน (เครื่องนี้ / ออนไลน์)</button>
-      <button class="btn btn-purple" onclick="startLocalTwoPlayer()">👥 2 คน (จอเดียวกัน Split-Screen)</button>
-      <button class="btn btn-dark" onclick="openMappingModal()">🎮 ตั้งค่าจอยเกม & ปุ่มควบคุม</button>
-    </div>
+
   </div>
 </div>
 
 <!-- Game Over Screen -->
 <div id="gameover-screen" class="hidden">
   <div class="menu-panel">
-    <h1 class="red-title">GAME OVER!</h1>
+    <canvas id="result-hero" width="120" height="100" aria-hidden="true"></canvas>
+    <h1 id="result-title">จบรอบ</h1>
     <div id="go-stars">⭐⭐⭐</div>
     <div id="final-score">0</div>
     <p id="go-summary">เก่งมาก! วิ่งคว้าดาวคณิตศาสตร์สำเร็จ</p>
@@ -245,6 +251,8 @@ window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window
 <!-- Game scripts -->
 <script src="config.js"></script>
 <script src="data.js"></script>
+<script src="runner-art.js"></script>
+<script src="runner-audio.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

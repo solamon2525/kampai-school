@@ -2,7 +2,6 @@
 const CFG = window.GAME_CONFIG;
 const DATA = window.GAME_DATA;
 KAMPAI.setSlug(CFG.SLUG);
-KAMPAI.sound.defaultBgm(CFG.BGM);
 
 /* ── ข้อมูลผู้เล่น + กระดานคะแนน (SDK) ── */
 function renderPlayer() {
@@ -55,7 +54,7 @@ KAMPAI.onReady(function () {
 
 // ติดตั้งระบบควบคุมปุ่มลัด
 KAMPAI.controls.mount({ dpad: false, buttons: [] });
-KAMPAI.sound.mountToggles();
+KAMPAI.sound.mountToggles({ ttsOptIn: true });
 
 /* ── มือถือ: บังคับแนวนอน + ปุ่ม ▲▼ วิชวล (เฉพาะจอสัมผัส) ── */
 let gamePaused = false;
@@ -146,12 +145,12 @@ function updateRotateOverlay() {
     const portraitBlock = document.body.classList.contains('is-touch')
       && (parentViewport?.landscape === false
         || (parentViewport?.landscape !== true && isDevicePortrait()));
-    gamePaused = portraitBlock && started && !isGameOver;
+    gamePaused = (portraitBlock || (document.hidden && mode !== 'online')) && started && !isGameOver;
     return;
   }
   const portraitBlock = document.body.classList.contains('is-touch') && isDevicePortrait();
   document.body.classList.toggle('show-rotate', portraitBlock);
-  gamePaused = portraitBlock && started && !isGameOver;
+  gamePaused = (portraitBlock || (document.hidden && mode !== 'online')) && started && !isGameOver;
 }
 
 let canvasReady = false;
@@ -247,7 +246,7 @@ function nudgeLane(slot, dir) {
   if (kind === 'p1') targetP1Lane = Math.max(0, Math.min(3, targetP1Lane + d));
   else if (kind === 'p2') targetP2Lane = Math.max(0, Math.min(3, targetP2Lane + d));
   else targetPlayerLane = Math.max(0, Math.min(3, targetPlayerLane + d));
-  playSynthSFX('jump');
+
 }
 document.querySelectorAll('#dpad .dbtn').forEach((btn) => {
   const slot = btn.dataset.slot, dir = btn.dataset.dir;
@@ -290,8 +289,7 @@ if (CFG.ENABLE_ONLINE && window.KampaiVersus) {
       startVersusRound(info);
     },
     onEnd: function () {
-      isGameOver = true;
-      endGame();
+      endGame(true);
     }
   });
 }
@@ -346,7 +344,6 @@ let playerY = 0;
 let playerX = 0;
 let activeQuestion = null;
 let floatBlocks = []; // { x, y, lane, value, isCorrect }
-let blockSpeed = CFG.BLOCK_START_SPEED;
 
 // ข้อมูลสำหรับ Local 2 Players
 let p1Lane = 1, targetP1Lane = 1, p1Y = 0, p1Score = 0, p1Lives = 3;
@@ -388,7 +385,52 @@ let lastPlayerLane = 1, lastP1Lane = 1, lastP2Lane = 1;
 let playerTrail = [];
 let p1Trail = [];
 let p2Trail = [];
-let synthAudioContext = null;
+const airborne = [];
+let attempts = 0, bestChain = 0;
+const review = new Set();
+function updateStageDisplay() {
+  $('level-badge').textContent = level + ' · ' + RunnerArt.themes[level-1][0];
+  $('route-progress').value = level;
+}
+
+function resetRun() {
+  document.body.classList.toggle('dual-run', mode === 'local_2p');
+  document.body.classList.add('running');
+  lastTimestamp = 0;
+  coinParticles.length = 0;
+  floatingTexts.length = 0;
+  if (mode !== 'local_2p') {
+    $('player-chip').style.display = 'none';
+    renderPlayer();
+  }
+  correctAnswersCount = 0;
+  KAMPAI.sound.defaultBgm(RunnerAudio.music);
+  attempts = bestChain = 0;
+  review.clear();
+  airborne.length = 0;
+  if (mode === 'local_2p') {
+    lastP2Lane = targetP2Lane;
+    p1Y = ch * (.4 + targetP1Lane / 6.5);
+    p2Y = ch * (.4 + targetP2Lane / 6.5);
+  } else playerY = ch * (.4 + targetPlayerLane / 6.5);
+  $('combo-badge').classList.add('hidden');
+  updateStageDisplay();
+  RunnerAudio.unlock();
+  RunnerAudio.play('start');
+}
+function stopRunAudio() {
+  RunnerAudio.silence();
+  KAMPAI.sound.stopSpeak();
+  KAMPAI.sound.bgmStop();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!started || isGameOver) return;
+  updateRotateOverlay();
+  if (document.hidden) stopRunAudio();
+  else if (!gamePaused) KAMPAI.sound.bgmStart();
+});
+document.getElementById('kbtn-sfx')?.addEventListener('click', () => RunnerAudio.silence());
+
 let windForce = 0; // -1 (ซ้าย), 0 (สงบ), 1 (ขวา)
 let windTimer = 600; // 10 วินาที (60 FPS)
 let windParticles = [];
@@ -415,7 +457,8 @@ function generateNewQuestion(playerIndex = 1) {
   if (d.tierMode === 'fixed1') tier = 1;                  // ง่ายมาก: เลขน้อยคงที่
   else if (d.tierMode === 'boost') tier = Math.min(4, tier + 1);  // ยาก: ดันขึ้น 1 ชั้น
   // ยาก: สุ่มเป็นโจทย์หาตัวแปร (? × B = Ans) ตามโอกาส · ง่าย/ง่ายมาก/online = ปิด (ไม่เรียก random กัน online desync)
-  isEquationMode = (d.equationChance > 0) && (Math.random() < d.equationChance);
+  isEquationMode = (heartsActive() && eqBox.checked) ||
+    (d.equationChance > 0 && Math.random() < d.equationChance);
   const q = window.GAME_DATA.generateProblem(currentMathMode, tier, isEquationMode, onlineRng);
   
   activeQuestion = q;
@@ -425,6 +468,13 @@ function generateNewQuestion(playerIndex = 1) {
   const bar = $('math-problem-bar');
   if (bar) {
     bar.innerText = q.displayStr;
+    if (localStorage.getItem('mr_tts') === '1' && !gamePaused) {
+      const words = (dict) => q.displayStr.replace(/[×÷+?=−-]/g, op => dict[op] || dict['-']);
+      KAMPAI.sound.speakBilingual?.(
+        words({ '×':'times','÷':'divided by','+':'plus','-':'minus','?':'what','=':'equals' }),
+        words({ '×':'คูณ','÷':'หาร','+':'บวก','-':'ลบ','?':'เท่าไร','=':'เท่ากับ' })
+      );
+    }
   }
 }
 
@@ -837,557 +887,24 @@ window.addEventListener('touchend', e => {
 
 /* ── แอนิเมชันวาดรูป ── */
 
-// วาดท้องฟ้าและสนามหญ้าอิฐดิน (สไตล์มาริโอ้)
-function drawRetroHills(ctx, cw, ch, offset, screenYOffset, screenHeight, currentLvl = 1) {
-  ctx.save();
-  ctx.translate(0, screenYOffset);
-
-  const lvl = Math.max(1, Math.min(5, currentLvl));
-
-  // 1. Sky Color
-  let skyColor = '#5c94fc';
-  if (lvl === 2) skyColor = '#d68910';
-  else if (lvl === 3) skyColor = '#121214';
-  else if (lvl === 4) skyColor = '#d5b8ff';
-  else if (lvl === 5) skyColor = '#210404';
-  
-  ctx.fillStyle = skyColor;
-  ctx.fillRect(0, 0, cw, screenHeight);
-
-  // 2. Clouds / Sun / Stalactites / Ash
-  if (lvl === 1) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-    const numClouds = Math.ceil(cw / 350) + 1;
-    for (let i = 0; i < numClouds; i++) {
-      const cx = i * 350 - (offset * 0.15) % 350 + 50;
-      const cy = screenHeight * 0.18;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 25, 0, Math.PI * 2);
-      ctx.arc(cx + 20, cy - 10, 30, 0, Math.PI * 2);
-      ctx.arc(cx + 45, cy, 22, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (lvl === 2) {
-    ctx.fillStyle = '#f5b041';
-    ctx.beginPath();
-    ctx.arc(cw * 0.8, screenHeight * 0.2, 40, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(245, 176, 65, 0.2)';
-    ctx.beginPath();
-    ctx.arc(cw * 0.8, screenHeight * 0.2, 60, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(186, 74, 0, 0.3)';
-    const numClouds = Math.ceil(cw / 400) + 1;
-    for (let i = 0; i < numClouds; i++) {
-      const cx = i * 400 - (offset * 0.1) % 400 + 100;
-      const cy = screenHeight * 0.15;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 20, 0, Math.PI * 2);
-      ctx.arc(cx + 30, cy, 25, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (lvl === 3) {
-    ctx.fillStyle = '#1b2631';
-    const numStalactites = Math.ceil(cw / 80) + 1;
-    for (let i = 0; i < numStalactites; i++) {
-      const sx = i * 80 - (offset * 0.05) % 80;
-      const shHeight = 15 + ((i % 3) * 12);
-      ctx.beginPath();
-      ctx.moveTo(sx, 0);
-      ctx.lineTo(sx + 20, shHeight);
-      ctx.lineTo(sx + 40, 0);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.fillStyle = '#16a085';
-    for (let i = 0; i < numStalactites; i++) {
-      if (i % 2 === 0) {
-        const sx = i * 80 - (offset * 0.05) % 80 + 20;
-        const shHeight = 15 + ((i % 3) * 12);
-        ctx.beginPath();
-        ctx.arc(sx, shHeight, 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  } else if (lvl === 4) {
-    ctx.fillStyle = 'rgba(255, 235, 235, 0.8)';
-    const numClouds = Math.ceil(cw / 250) + 1;
-    for (let i = 0; i < numClouds; i++) {
-      const cx = i * 250 - (offset * 0.25) % 250;
-      const cy = screenHeight * 0.25;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 30, 0, Math.PI * 2);
-      ctx.arc(cx + 25, cy - 15, 35, 0, Math.PI * 2);
-      ctx.arc(cx + 50, cy, 25, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (lvl === 5) {
-    ctx.fillStyle = 'rgba(60, 60, 60, 0.7)';
-    const numClouds = Math.ceil(cw / 300) + 1;
-    for (let i = 0; i < numClouds; i++) {
-      const cx = i * 300 - (offset * 0.2) % 300;
-      const cy = screenHeight * 0.18;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 25, 0, Math.PI * 2);
-      ctx.arc(cx + 20, cy - 10, 30, 0, Math.PI * 2);
-      ctx.arc(cx + 40, cy, 22, 0, Math.PI * 2);
-      ctx.fill();
-    }
+function drawRunner(ctx, x, y, frame, slot, giant, invincible, slow, confused, shield, ghost = false) {
+  const local = mode === 'local_2p';
+  const lane = local ? (slot === 1 ? targetP1Lane : targetP2Lane) : targetPlayerLane;
+  const streak = local ? (slot === 1 ? p1Combo : p2Combo) : combo;
+  const jumping = Math.abs(y - ch * (.4 + lane / 6.5)) > 3;
+  if (!ghost) {
+    if (airborne[slot] && !jumping) RunnerAudio.play('land');
+    airborne[slot] = jumping;
   }
-
-  // 3 & 4. Hills / Pyramids / Rocks / Volcanoes
-  if (lvl === 1) {
-    // Distant mountain range (Layer 2)
-    ctx.fillStyle = '#1e5e1e';
-    const numFarMountains = Math.ceil(cw / 320) + 2;
-    for (let i = 0; i < numFarMountains; i++) {
-      const mx = i * 320 - (offset * 0.12) % 320;
-      ctx.beginPath();
-      ctx.moveTo(mx - 80, screenHeight - 20);
-      ctx.lineTo(mx + 80, screenHeight - 180);
-      ctx.lineTo(mx + 240, screenHeight - 20);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    ctx.fillStyle = '#008a00';
-    const numHills = Math.ceil(cw / 260) + 2;
-    for (let i = 0; i < numHills; i++) {
-      const hx = i * 260 - (offset * 0.3) % 260;
-      ctx.beginPath();
-      ctx.arc(hx, screenHeight - 20, 140, Math.PI, 0);
-      ctx.fill();
-    }
-    ctx.fillStyle = '#00a800';
-    for (let i = 0; i < numHills; i++) {
-      const hx = i * 260 - (offset * 0.5) % 260 + 130;
-      ctx.beginPath();
-      ctx.arc(hx, screenHeight - 10, 110, Math.PI, 0);
-      ctx.fill();
-    }
-  } else if (lvl === 2) {
-    // Distant giant pyramids (Layer 2)
-    ctx.fillStyle = '#7e5109';
-    const numFarPyramids = Math.ceil(cw / 360) + 2;
-    for (let i = 0; i < numFarPyramids; i++) {
-      const px = i * 360 - (offset * 0.12) % 360;
-      ctx.beginPath();
-      ctx.moveTo(px - 100, screenHeight - 20);
-      ctx.lineTo(px + 80, screenHeight - 220);
-      ctx.lineTo(px + 260, screenHeight - 20);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    ctx.fillStyle = '#ba4a00';
-    const numPyramids = Math.ceil(cw / 300) + 2;
-    for (let i = 0; i < numPyramids; i++) {
-      const px = i * 300 - (offset * 0.3) % 300;
-      ctx.beginPath();
-      ctx.moveTo(px - 50, screenHeight - 20);
-      ctx.lineTo(px + 70, screenHeight - 160);
-      ctx.lineTo(px + 190, screenHeight - 20);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.fillStyle = '#f5b041';
-    for (let i = 0; i < numPyramids; i++) {
-      const px = i * 300 - (offset * 0.5) % 300 + 150;
-      ctx.beginPath();
-      ctx.moveTo(px - 40, screenHeight - 15);
-      ctx.lineTo(px + 50, screenHeight - 110);
-      ctx.lineTo(px + 140, screenHeight - 15);
-      ctx.closePath();
-      ctx.fill();
-    }
-  } else if (lvl === 3) {
-    // Distant cavern pillars (Layer 2)
-    ctx.fillStyle = '#1b2631';
-    const numPillars = Math.ceil(cw / 240) + 2;
-    for (let i = 0; i < numPillars; i++) {
-      const px = i * 240 - (offset * 0.12) % 240;
-      ctx.beginPath();
-      ctx.moveTo(px - 40, screenHeight - 20);
-      ctx.lineTo(px + 20, screenHeight - 180);
-      ctx.lineTo(px + 80, screenHeight - 20);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    ctx.fillStyle = '#2c3e50';
-    const numRocks = Math.ceil(cw / 200) + 2;
-    for (let i = 0; i < numRocks; i++) {
-      const rx = i * 200 - (offset * 0.3) % 200;
-      ctx.beginPath();
-      ctx.moveTo(rx - 30, screenHeight - 20);
-      ctx.lineTo(rx + 40, screenHeight - 130);
-      ctx.lineTo(rx + 60, screenHeight - 110);
-      ctx.lineTo(rx + 110, screenHeight - 20);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.fillStyle = '#16a085';
-    for (let i = 0; i < numRocks; i++) {
-      const rx = i * 200 - (offset * 0.5) % 200 + 100;
-      ctx.beginPath();
-      ctx.moveTo(rx - 20, screenHeight - 10);
-      ctx.lineTo(rx + 30, screenHeight - 80);
-      ctx.lineTo(rx + 80, screenHeight - 10);
-      ctx.closePath();
-      ctx.fill();
-    }
-  } else if (lvl === 4) {
-    // Distant purple mountains (Layer 2)
-    ctx.fillStyle = '#5b2c6f';
-    const numFarMountains = Math.ceil(cw / 320) + 2;
-    for (let i = 0; i < numFarMountains; i++) {
-      const mx = i * 320 - (offset * 0.12) % 320;
-      ctx.beginPath();
-      ctx.moveTo(mx - 80, screenHeight - 20);
-      ctx.lineTo(mx + 80, screenHeight - 180);
-      ctx.lineTo(mx + 240, screenHeight - 20);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    ctx.fillStyle = '#ebdef0';
-    const numHills = Math.ceil(cw / 240) + 2;
-    for (let i = 0; i < numHills; i++) {
-      const hx = i * 240 - (offset * 0.3) % 240;
-      ctx.beginPath();
-      ctx.arc(hx, screenHeight - 10, 110, Math.PI, 0);
-      ctx.fill();
-    }
-    ctx.fillStyle = '#f1948a';
-    for (let i = 0; i < numHills; i++) {
-      const hx = i * 240 - (offset * 0.5) % 240 + 120;
-      ctx.beginPath();
-      ctx.arc(hx, screenHeight - 5, 80, Math.PI, 0);
-      ctx.fill();
-    }
-  } else if (lvl === 5) {
-    // Distant red volcanic peaks (Layer 2)
-    ctx.fillStyle = '#4a1212';
-    const numFarPeaks = Math.ceil(cw / 340) + 2;
-    for (let i = 0; i < numFarPeaks; i++) {
-      const px = i * 340 - (offset * 0.12) % 340;
-      ctx.beginPath();
-      ctx.moveTo(px - 90, screenHeight - 20);
-      ctx.lineTo(px + 70, screenHeight - 200);
-      ctx.lineTo(px + 230, screenHeight - 20);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    ctx.fillStyle = '#5c0e0e';
-    const numVolcanoes = Math.ceil(cw / 280) + 2;
-    for (let i = 0; i < numVolcanoes; i++) {
-      const vx = i * 280 - (offset * 0.3) % 280;
-      ctx.beginPath();
-      ctx.moveTo(vx - 50, screenHeight - 20);
-      ctx.lineTo(vx + 40, screenHeight - 150);
-      ctx.lineTo(vx + 60, screenHeight - 150);
-      ctx.lineTo(vx + 150, screenHeight - 20);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#e74c3c';
-      ctx.beginPath();
-      ctx.ellipse(vx + 50, screenHeight - 150, 10, 3, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = '#1f1f1f';
-    for (let i = 0; i < numVolcanoes; i++) {
-      const fx = i * 280 - (offset * 0.5) % 280 + 140;
-      ctx.fillRect(fx - 30, screenHeight - 90, 60, 90);
-      ctx.clearRect(fx - 20, screenHeight - 90, 10, 10);
-      ctx.clearRect(fx, screenHeight - 90, 10, 10);
-      ctx.clearRect(fx + 20, screenHeight - 90, 10, 10);
-      
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(fx - 30, screenHeight - 90, 60, 90);
-    }
-  }
-
-  // 5. Lanes
-  const laneHeight = screenHeight / 6.5;
-  for (let l = 0; l < 4; l++) {
-    const ly = screenHeight * 0.40 + l * laneHeight;
-    
-    let brickColor = '#e45c10';
-    let brickTopColor = '#00a800';
-    
-    if (lvl === 2) {
-      brickColor = '#873600';
-      brickTopColor = '#ba4a00';
-    } else if (lvl === 3) {
-      brickColor = '#1b2631';
-      brickTopColor = '#16a085';
-    } else if (lvl === 4) {
-      brickColor = '#85c1e9';
-      brickTopColor = '#ffffff';
-    } else if (lvl === 5) {
-      brickColor = '#78281f';
-      brickTopColor = '#e74c3c';
-    }
-
-    ctx.fillStyle = brickColor;
-    ctx.fillRect(0, ly, cw, 22);
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(-5, ly, cw + 10, 22);
-    
-    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-    ctx.lineWidth = 2;
-    for (let bx = 0; bx < cw + 50; bx += 40) {
-      ctx.beginPath();
-      ctx.moveTo(bx - (offset % 40), ly);
-      ctx.lineTo(bx - (offset % 40), ly + 22);
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = brickTopColor;
-    ctx.fillRect(0, ly - 6, cw, 6);
-    ctx.strokeStyle = '#000';
-    ctx.strokeRect(-5, ly - 6, cw + 10, 6);
-  }
-
-  ctx.restore();
-}
-
-// วาดตัวละคร P1/P2 Chibi Retro Runner พร้อมบัฟ/ดีบัฟ
-function drawChibiPlayer(ctx, x, y, frame, colorHead, colorBody, isGiant = false, invincibleTime = 0, slowTime = 0, confusedTime = 0, hasShield = false, isGhost = false) {
-  ctx.save();
-  const yOffset = isGiant ? -45 : -33;
-  ctx.translate(x, y + yOffset);
-
-  // 1. ขนาดตัวขยายใหญ่ (Mega Size)
-  if (isGiant) {
-    ctx.scale(1.45, 1.45);
-  }
-
-  // 2. การสลับสีอมตะสไตล์มาริโอ้
-  let drawHeadColor = colorHead;
-  let drawBodyColor = colorBody;
-  if (invincibleTime > 0) {
-    const rainbowHues = ['#ff4757', '#ffa502', '#eccc68', '#2ed573', '#1e90ff', '#ff6b81'];
-    drawHeadColor = rainbowHues[Math.floor(frame / 5) % rainbowHues.length];
-    drawBodyColor = rainbowHues[Math.floor((frame + 3) / 5) % rainbowHues.length];
-    
-    // วาดแสงออร่าวิบวับรอบตัวอมตะ
-    ctx.strokeStyle = 'rgba(255,215,0,0.4)';
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.arc(0, -10, 26, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  // ปรับความกว้างขาแกว่งตามสถานะเชื่องช้า
-  const swingSpeed = (slowTime > 0) ? 0.11 : 0.22;
-  const legSwing = Math.sin(frame * swingSpeed) * 14;
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 4;
-  ctx.lineCap = 'round';
-  
-  // ขาซ้าย
-  ctx.beginPath();
-  ctx.moveTo(-6, 8);
-  ctx.lineTo(-6 + legSwing, 22);
-  ctx.stroke();
-
-  // ขาขวา
-  ctx.beginPath();
-  ctx.moveTo(6, 8);
-  ctx.lineTo(6 - legSwing, 22);
-  ctx.stroke();
-
-  // รองเท้าบู๊ทเรโทร
-  ctx.fillStyle = '#8b5a2b';
-  ctx.beginPath();
-  ctx.arc(-6 + legSwing, 22, 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(6 - legSwing, 22, 5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // ตัว (ชุดเอี๊ยม)
-  ctx.fillStyle = drawBodyColor;
-  ctx.fillRect(-12, -12, 24, 22);
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(-12, -12, 24, 22);
-
-  // ปุ่มกลมสีทองของเอี๊ยม
-  ctx.fillStyle = '#FFD700';
-  ctx.beginPath();
-  ctx.arc(-6, -6, 2.5, 0, Math.PI * 2);
-  ctx.arc(6, -6, 2.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // เสื้อด้านใน
-  ctx.fillStyle = drawHeadColor;
-  ctx.fillRect(-16, -10, 4, 12);
-  ctx.fillRect(12, -10, 4, 12);
-  ctx.strokeRect(-16, -10, 4, 12);
-  ctx.strokeRect(12, -10, 4, 12);
-
-  // หัวกลม
-  ctx.fillStyle = '#ffdbac';
-  ctx.beginPath();
-  ctx.arc(0, -23, 11, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // หมวกแก็ปเรโทร
-  ctx.fillStyle = drawHeadColor;
-  ctx.beginPath();
-  ctx.arc(0, -29, 11, Math.PI, 0);
-  ctx.fill();
-  ctx.fillRect(0, -31, 16, 4); // ปีกหมวก
-  ctx.stroke();
-
-  // ตา
-  ctx.fillStyle = '#000';
-  ctx.beginPath();
-  ctx.arc(5, -24, 2, 0, Math.PI * 2);
-  ctx.fill();
-
-  // หนวดดำมาริโอ้
-  ctx.fillStyle = '#3a200a';
-  ctx.fillRect(4, -20, 8, 3.5);
-
-  // 3. ปรับตัวให้โปร่งแสงม่วงเมื่อติดดีบัฟ Slow
-  if (slowTime > 0) {
-    ctx.fillStyle = 'rgba(155, 93, 229, 0.35)';
-    ctx.beginPath();
-    ctx.arc(0, -10, 24, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // 4. แสดงสัญลักษณ์หัวหมุน 🌀 เมื่อติดดีบัฟ Confused
-  if (!isGhost && confusedTime > 0) {
-    ctx.fillStyle = '#000';
-    ctx.font = '24px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    const bounceY = Math.sin(frame * 0.15) * 4;
-    ctx.fillText('🌀', 0, -36 + bounceY);
-  }
-
-  // 5. วาดออร่าบาเรียโล่ป้องกันครอบตัวละคร
-  if (!isGhost && hasShield) {
-    const pulse = Math.sin(frame * 0.15) * 3;
-    ctx.strokeStyle = 'rgba(0, 210, 255, 0.75)';
-    ctx.lineWidth = 4 + pulse * 0.5;
-    ctx.beginPath();
-    ctx.arc(0, -10, 28 + pulse, 0, Math.PI * 2);
-    ctx.stroke();
-    
-    // ไอคอนเกราะลอยเหนือบาเรีย
-    ctx.fillStyle = '#00d2ff';
-    ctx.font = '12px Fredoka One, Sarabun';
-    ctx.textAlign = 'center';
-    ctx.fillText('🛡️', 0, -42);
-  }
-
-  ctx.restore();
-}
-
-// วาดบล็อกคำถามสีทอง (? Box) สำหรับเลือกคำตอบ
-function drawQuestionBlock(ctx, x, y, value, isCorrect, isChosen, hitResolved) {
-  ctx.save();
-  ctx.translate(x, y - 38);
-
-  if (hitResolved) {
-    if (isChosen) {
-      if (isCorrect) {
-        // ตอบถูก: แสดงบล็อกสีเขียว และมีเครื่องหมายถูก
-        ctx.fillStyle = '#2ecc71';
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.roundRect(-24, -24, 48, 48, 8);
-        ctx.fill();
-        ctx.stroke();
-
-        // เครื่องหมายถูกสีขาว (Checkmark)
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 4.5;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(-10, 0);
-        ctx.lineTo(-2, 8);
-        ctx.lineTo(10, -6);
-        ctx.stroke();
-      } else {
-        // ตอบผิด: แสดงบล็อกสีแดง และมีเครื่องหมายกากบาท
-        ctx.fillStyle = '#ff4757';
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.roundRect(-24, -24, 48, 48, 8);
-        ctx.fill();
-        ctx.stroke();
-
-        // เครื่องหมายกากบาทสีขาว (X)
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 4.5;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(-8, -8);
-        ctx.lineTo(8, 8);
-        ctx.moveTo(8, -8);
-        ctx.lineTo(-8, 8);
-        ctx.stroke();
-      }
-    } else {
-      // ตัวเลือกรองอื่นๆ ที่ไม่ได้เลือก: แสดงผลโปร่งใสจางๆ
-      ctx.globalAlpha = 0.25;
-      ctx.fillStyle = '#cccccc';
-      ctx.strokeStyle = '#666666';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(-24, -24, 48, 48, 8);
-      ctx.fill();
-      ctx.stroke();
-    }
-  } else {
-    // บล็อกปกติที่รอให้วิ่งชน (สีทอง ? Block สไตล์มาริโอ้)
-    ctx.fillStyle = '#fcb42c';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.roundRect(-24, -24, 48, 48, 8);
-    ctx.fill();
-    ctx.stroke();
-
-    // รายละเอียดจุดสี่สีมุมบล็อก
-    ctx.fillStyle = '#b87c04';
-    ctx.fillRect(-19, -19, 4, 4);
-    ctx.fillRect(15, -19, 4, 4);
-    ctx.fillRect(-19, 15, 4, 4);
-    ctx.fillRect(15, 15, 4, 4);
-  }
-
-  // วาดค่าของตัวเลือกตัวเลข (แสดงแบบขาวเมื่อชนแล้ว และดำปกติเมื่อรอชน)
-  ctx.fillStyle = (hitResolved && isChosen) ? '#ffffff' : '#000000';
-  ctx.font = 'bold 23px Fredoka One, Sarabun, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(value, 0, 0);
-
-  ctx.restore();
+  RunnerArt.hero(ctx,x,y,frame,slot,giant,invincible,slow,confused,shield,ghost,streak,jumping);
 }
 
 // อัปเดตแรงลมและอนุภาคสายลม
-function updateWind() {
+function updateWind(timeScale) {
   if (!started || isGameOver) return;
 
   // 1. อัปเดตระบบแรงลมเปลี่ยนทุก 10 วินาที
-  windTimer--;
+  windTimer -= timeScale;
   if (windTimer <= 0) {
     windTimer = 600;
     const forces = [-1, 0, 1];
@@ -1398,6 +915,7 @@ function updateWind() {
     } while (nextForce === prevForce && forces.length > 1);
     
     windForce = nextForce;
+    if (windForce) RunnerAudio.play('wind');
 
     // แจ้งเตือนทางตัวอักษรลอย
     let msg = '';
@@ -1466,7 +984,7 @@ function drawWindIndicator(ctx) {
   const w = 180;
   const h = 34;
   const x = cw * 0.5 - w * 0.5;
-  const y = 90;
+  const y = Math.min(ch * .165, 100);
   
   // Glassmorphic dark container
   ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
@@ -1507,80 +1025,6 @@ function drawWindIndicator(ctx) {
   ctx.restore();
 }
 
-// เล่นเสียงเอฟเฟกต์สังเคราะห์สไตล์ 8-bit (Web Audio API)
-function playSynthSFX(type) {
-  if (localStorage.getItem('mr_sfx') === '0') return;
-  try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return;
-    if (!synthAudioContext) {
-      synthAudioContext = new AudioContextClass();
-    }
-    if (synthAudioContext.state === 'suspended') {
-      synthAudioContext.resume();
-    }
-    const ctx = synthAudioContext;
-    const now = ctx.currentTime;
-
-    if (type === 'jump') {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(280, now);
-      osc.frequency.exponentialRampToValueAtTime(650, now + 0.12);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.12);
-    } else if (type === 'warning') {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(140, now);
-      osc.frequency.setValueAtTime(170, now + 0.08);
-      gain.gain.setValueAtTime(0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.15);
-    } else if (type === 'shield_collect') {
-      const freqs = [523.25, 659.25, 783.99, 1046.5];
-      freqs.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + idx * 0.05);
-        gain.gain.setValueAtTime(0.04, now + idx * 0.05);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.12);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + idx * 0.05);
-        osc.stop(now + idx * 0.05 + 0.12);
-      });
-    } else if (type === 'shield_break') {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(700, now);
-      osc.frequency.linearRampToValueAtTime(180, now + 0.35);
-      gain.gain.setValueAtTime(0.07, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'highpass';
-      filter.frequency.setValueAtTime(900, now);
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.35);
-    }
-  } catch (e) {
-    console.error("Synth SFX failed", e);
-  }
-}
 
 // วาดไอคอนตกใจแจ้งเตือนมอนสเตอร์กำลังมาสวนเลน
 function drawWarningIcon(ctx, x, y, spawnSide, ticks) {
@@ -1939,30 +1383,26 @@ function loseLife(n) {
 }
 
 function collectItem(playerIndex, type, x, y) {
+  RunnerAudio.play(type === 'shield' ? 'shield_collect' : type);
   if (playerIndex === 1) {
     if (type === 'mushroom') {
       p1IsGiant = true;
       addFloatingText(x, y, '🍄 ขยายร่าง!', '#2ecc71');
-      KAMPAI.sound.correct();
     } else if (type === 'star') {
       p1InvincibleTime = CFG.BUFF_INVINCIBLE_DURATION * 60;
       addFloatingText(x, y, '⭐ ร่างอมตะ!', '#FFD700');
-      KAMPAI.sound.correct();
     } else if (type === 'shield') {
       p1HasShield = true;
       addFloatingText(x, y, '🛡️ โล่ป้องกัน!', '#00d2ff');
-      playSynthSFX('shield_collect');
     } else if (type === 'poison') {
       p1ConfusedTime = CFG.DEBUFF_CONFUSED_DURATION * 60;
       p1Combo = 0;
       addFloatingText(x, y, '🌀 ปุ่มสลับข้าง!', '#ff4757');
-      KAMPAI.sound.wrong();
       p1RedFlash = 0.35;
     } else if (type === 'lightning') {
       p1SlowTime = CFG.DEBUFF_SLOW_DURATION * 60;
       p1Combo = 0;
       addFloatingText(x, y, '⚡ เชื่องช้า!', '#9b5de5');
-      KAMPAI.sound.wrong();
       p1RedFlash = 0.35;
     } else if (type === 'egg') {
       if (mode === 'local_2p') p1Score += 15; else {
@@ -1971,7 +1411,6 @@ function collectItem(playerIndex, type, x, y) {
       }
       addFloatingText(x, y, '+15 แต้ม!', '#FFD700');
       spawnCoins(x, y);
-      KAMPAI.sound.correct();
     } else if (type === 'heart') {
       if (heartsActive() && lives < maxLives) {
         gainLife(1);
@@ -1980,79 +1419,63 @@ function collectItem(playerIndex, type, x, y) {
         if (mode === 'local_2p') p1Score += 10; else { score += 10; $('score-value').innerText = score; }
         addFloatingText(x, y, '+10 แต้ม!', '#FFD700');
       }
-      KAMPAI.sound.correct();
     } else if (type === 'double') {
       p1DoubleTime = CFG.BUFF_DOUBLE_DURATION * 60;
       addFloatingText(x, y, '✖️2 คะแนนคูณสอง!', '#e67e22');
-      KAMPAI.sound.correct();
     } else if (type === 'magnet') {
       p1MagnetTime = CFG.BUFF_MAGNET_DURATION * 60;
       addFloatingText(x, y, '🧲 แม่เหล็กดูดของ!', '#c0392b');
-      KAMPAI.sound.correct();
     } else if (type === 'bomb') {
       const cleared = activeMonsters.length;
       activeMonsters = [];
       if (cleared > 0) { score += cleared * 5; $('score-value').innerText = score; }
       addFloatingText(x, y, `💣 เคลียร์มอนสเตอร์ ${cleared} ตัว!`, '#34495e');
-      KAMPAI.sound.correct(); KAMPAI.sound.fxFlash(true);
       redFlashAlpha = 0.25;
     } else if (type === 'oneup') {
       if (heartsActive()) { gainLife(1); addFloatingText(x, y, '🍀 1-UP! +หัวใจ', '#27ae60'); }
       else { score += 20; $('score-value').innerText = score; addFloatingText(x, y, '🍀 +20 แต้ม!', '#27ae60'); }
-      KAMPAI.sound.correct();
     }
   } else {
     if (type === 'mushroom') {
       p2IsGiant = true;
       addFloatingText(x, y, '🍄 P2 ขยายร่าง!', '#2ecc71');
-      KAMPAI.sound.correct();
     } else if (type === 'star') {
       p2InvincibleTime = CFG.BUFF_INVINCIBLE_DURATION * 60;
       addFloatingText(x, y, '⭐ P2 อมตะ!', '#FFD700');
-      KAMPAI.sound.correct();
     } else if (type === 'shield') {
       p2HasShield = true;
       addFloatingText(x, y, '🛡️ P2 โล่ป้องกัน!', '#00d2ff');
-      playSynthSFX('shield_collect');
     } else if (type === 'poison') {
       p2ConfusedTime = CFG.DEBUFF_CONFUSED_DURATION * 60;
       p2Combo = 0;
       addFloatingText(x, y, '🌀 P2 ปุ่มสลับข้าง!', '#ff4757');
-      KAMPAI.sound.wrong();
       p2RedFlash = 0.35;
     } else if (type === 'lightning') {
       p2SlowTime = CFG.DEBUFF_SLOW_DURATION * 60;
       p2Combo = 0;
       addFloatingText(x, y, '⚡ P2 เชื่องช้า!', '#9b5de5');
-      KAMPAI.sound.wrong();
       p2RedFlash = 0.35;
     } else if (type === 'egg') {
       p2Score += 15;
       addFloatingText(x, y, '+15 P2!', '#FFD700');
       spawnCoins(x, y);
-      KAMPAI.sound.correct();
     } else if (type === 'heart') {
       p2Score += 10;
       addFloatingText(x, y, '+10 P2!', '#FFD700');
-      KAMPAI.sound.correct();
     } else if (type === 'double') {
       p2Score += 20;
       addFloatingText(x, y, '✖️2 +20 P2!', '#e67e22');
-      KAMPAI.sound.correct();
     } else if (type === 'magnet') {
       p2Score += 10;
       addFloatingText(x, y, '🧲 +10 P2!', '#c0392b');
-      KAMPAI.sound.correct();
     } else if (type === 'bomb') {
       const cleared = activeMonsters.length;
       activeMonsters = [];
       if (cleared > 0) p2Score += cleared * 5;
       addFloatingText(x, y, `💣 P2 เคลียร์ ${cleared}!`, '#34495e');
-      KAMPAI.sound.correct();
     } else if (type === 'oneup') {
       p2Score += 20;
       addFloatingText(x, y, '🍀 +20 P2!', '#27ae60');
-      KAMPAI.sound.correct();
     }
   }
 }
@@ -2078,13 +1501,13 @@ function hitMonster(playerIndex, type, x, y) {
     // ตัวโต: บังตัวเสียหายแทนเกราะ
     if (playerIndex === 1) p1IsGiant = false; else p2IsGiant = false;
     addFloatingText(x, y, '💥 หดตัว!', '#ff4757');
-    KAMPAI.sound.wrong();
+    RunnerAudio.play('hit');
     if (playerIndex === 1) p1RedFlash = 0.45; else p2RedFlash = 0.45;
   } else if (hasShield) {
     // โล่ป้องกัน: ดูดซับความเสียหายแล้วแตกออก
     if (playerIndex === 1) p1HasShield = false; else p2HasShield = false;
     addFloatingText(x, y, '🛡️ เกราะแตก!', '#00d2ff');
-    playSynthSFX('shield_break');
+    RunnerAudio.play('shield_break');
     if (playerIndex === 1) p1RedFlash = 0.35; else p2RedFlash = 0.35;
   } else {
     // โดนชนจังๆ
@@ -2194,18 +1617,16 @@ function spawnMonstersAndItemsForQuestion(playerIndex, q) {
 }
 
 // เอฟเฟกต์ยิงเหรียญกระจาย (Coins Burst)
-function spawnCoins(x, y, playerIndex) {
+function spawnCoins(x, y) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const target = $('score-container').getBoundingClientRect();
   for (let i = 0; i < 8; i++) {
-    const angle = (Math.PI * 2 / 8) * i + Math.random() * 0.4;
-    const speed = 3 + Math.random() * 4;
+    const angle = Math.PI * i / 4;
     coinParticles.push({
-      x: x, y: y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 2,
-      life: 1.0, decay: 0.03 + Math.random() * 0.02,
-      playerIndex: playerIndex,
-      update: function() { this.x += this.vx; this.y += this.vy; this.vy += 0.2; this.life -= this.decay; },
-      draw: function(ctx) { ctx.fillStyle = '#FFD700'; ctx.beginPath(); ctx.arc(this.x, this.y, 4, 0, Math.PI * 2); ctx.fill(); }
+      x, y, startX: x, startY: y,
+      arcX: Math.cos(angle) * 90, arcY: Math.sin(angle) * 72 - 80,
+      endX: target.left + target.width / 2, endY: target.top + target.height / 2,
+      age: 0, duration: 32 + i * 2, life: 1,
     });
   }
 }
@@ -2223,8 +1644,14 @@ function addFloatingText(x, y, text, color, playerIndex) {
 
 let lastTimestamp = 0;
 
+// Give the answer priority over both rendering and collision for a passing obstacle.
+function overlapsAnswer(entity) {
+  const clearance = 38 + 42 * Math.max(.48, Math.min(1.85, ch / 720));
+  return floatBlocks.some(b => b.lane === entity.lane && Math.abs(b.x - entity.x) < clearance);
+}
+
 function loop(timestamp) {
-  if (isGameOver) return;
+  if (isGameOver || !started) return;
   if (gamePaused) {
     lastTimestamp = timestamp;
     animationFrameId = requestAnimationFrame(loop);
@@ -2245,32 +1672,32 @@ function loop(timestamp) {
   // ตรวจสอบการเปลี่ยนเลนเพื่อเล่นเสียง SFX
   if (mode === 'local_2p') {
     if (targetP1Lane !== lastP1Lane) {
-      playSynthSFX('jump');
+      RunnerAudio.play('jump');
       lastP1Lane = targetP1Lane;
     }
     if (targetP2Lane !== lastP2Lane) {
-      playSynthSFX('jump');
+      RunnerAudio.play('jump');
       lastP2Lane = targetP2Lane;
     }
   } else {
     if (targetPlayerLane !== lastPlayerLane) {
-      playSynthSFX('jump');
+      RunnerAudio.play('jump');
       lastPlayerLane = targetPlayerLane;
     }
   }
 
-  if (p1InvincibleTime > 0) p1InvincibleTime--;
-  if (p1SlowTime > 0) p1SlowTime--;
-  if (p1ConfusedTime > 0) p1ConfusedTime--;
-  if (p1DoubleTime > 0) p1DoubleTime--;
-  if (p1MagnetTime > 0) p1MagnetTime--;
-  if (p2InvincibleTime > 0) p2InvincibleTime--;
-  if (p2SlowTime > 0) p2SlowTime--;
-  if (p2ConfusedTime > 0) p2ConfusedTime--;
-  if (p2DoubleTime > 0) p2DoubleTime--;
-  if (p2MagnetTime > 0) p2MagnetTime--;
+  if (p1InvincibleTime > 0) p1InvincibleTime = Math.max(0, p1InvincibleTime - timeScale);
+  if (p1SlowTime > 0) p1SlowTime = Math.max(0, p1SlowTime - timeScale);
+  if (p1ConfusedTime > 0) p1ConfusedTime = Math.max(0, p1ConfusedTime - timeScale);
+  if (p1DoubleTime > 0) p1DoubleTime = Math.max(0, p1DoubleTime - timeScale);
+  if (p1MagnetTime > 0) p1MagnetTime = Math.max(0, p1MagnetTime - timeScale);
+  if (p2InvincibleTime > 0) p2InvincibleTime = Math.max(0, p2InvincibleTime - timeScale);
+  if (p2SlowTime > 0) p2SlowTime = Math.max(0, p2SlowTime - timeScale);
+  if (p2ConfusedTime > 0) p2ConfusedTime = Math.max(0, p2ConfusedTime - timeScale);
+  if (p2DoubleTime > 0) p2DoubleTime = Math.max(0, p2DoubleTime - timeScale);
+  if (p2MagnetTime > 0) p2MagnetTime = Math.max(0, p2MagnetTime - timeScale);
 
-  updateWind();
+  updateWind(timeScale);
 
   // Child Cognitive Pacing: Ensure traversal time from spawn to player >= 6.2s
   const distanceToPlayer = Math.max(300, (cw + 80) - playerX);
@@ -2286,10 +1713,10 @@ function loop(timestamp) {
     blockSpeed += Math.min(1.0, combo * 0.1);
     blockSpeed *= curDiff().speedMul;
   }
-  blockSpeed = Math.min(blockSpeed, pacingSpeedLimit);
+  blockSpeed = Math.min(blockSpeed * Math.max(1, cw / 1280), pacingSpeedLimit);
 
   const p1Speed = blockSpeed * timeScale;
-  const p2Speed = blockSpeed * timeScale;
+
 
   const forwardBaseSpeed = 6.5;
   const backwardBaseSpeed = 3.5;
@@ -2324,7 +1751,7 @@ function loop(timestamp) {
     // ══════════════════════════════════════════════════════════
     //  โหมด 2 คน (เล่นจอเดียวกัน แบบแย่งกัน)
     // ══════════════════════════════════════════════════════════
-    drawRetroHills(ctx, cw, ch, bgOffset, 0, ch, getTierByScore(Math.max(p1Score, p2Score)));
+    RunnerArt.scene(ctx, cw, ch, bgOffset, level);
     drawWindParticles(ctx);
 
     const laneHeight = ch / 6.5;
@@ -2346,12 +1773,12 @@ function loop(timestamp) {
       ctx.globalAlpha = 0.25;
       if (p1Trail.length >= 6) {
         const pt = p1Trail[p1Trail.length - 6];
-        drawChibiPlayer(ctx, pt.x, pt.y, bgOffset, '#FF4136', '#2b5c8f', p1IsGiant, p1InvincibleTime, p1SlowTime, p1ConfusedTime, p1HasShield, true);
+        drawRunner(ctx, pt.x, pt.y, bgOffset, 1, p1IsGiant, p1InvincibleTime, p1SlowTime, p1ConfusedTime, p1HasShield, true);
       }
       ctx.globalAlpha = 0.12;
       if (p1Trail.length >= 12) {
         const pt = p1Trail[p1Trail.length - 12];
-        drawChibiPlayer(ctx, pt.x, pt.y, bgOffset, '#FF4136', '#2b5c8f', p1IsGiant, p1InvincibleTime, p1SlowTime, p1ConfusedTime, p1HasShield, true);
+        drawRunner(ctx, pt.x, pt.y, bgOffset, 1, p1IsGiant, p1InvincibleTime, p1SlowTime, p1ConfusedTime, p1HasShield, true);
       }
       ctx.restore();
     }
@@ -2362,20 +1789,20 @@ function loop(timestamp) {
       ctx.globalAlpha = 0.25;
       if (p2Trail.length >= 6) {
         const pt = p2Trail[p2Trail.length - 6];
-        drawChibiPlayer(ctx, pt.x, pt.y, bgOffset, '#2ecc70', '#006400', p2IsGiant, p2InvincibleTime, p2SlowTime, p2ConfusedTime, p2HasShield, true);
+        drawRunner(ctx, pt.x, pt.y, bgOffset, 2, p2IsGiant, p2InvincibleTime, p2SlowTime, p2ConfusedTime, p2HasShield, true);
       }
       ctx.globalAlpha = 0.12;
       if (p2Trail.length >= 12) {
         const pt = p2Trail[p2Trail.length - 12];
-        drawChibiPlayer(ctx, pt.x, pt.y, bgOffset, '#2ecc70', '#006400', p2IsGiant, p2InvincibleTime, p2SlowTime, p2ConfusedTime, p2HasShield, true);
+        drawRunner(ctx, pt.x, pt.y, bgOffset, 2, p2IsGiant, p2InvincibleTime, p2SlowTime, p2ConfusedTime, p2HasShield, true);
       }
       ctx.restore();
     }
 
     // วาดผู้เล่น 1 (สีแดง)
-    drawChibiPlayer(ctx, p1X, p1Y, bgOffset, '#FF4136', '#2b5c8f', p1IsGiant, p1InvincibleTime, p1SlowTime, p1ConfusedTime, p1HasShield);
+    drawRunner(ctx, p1X, p1Y, bgOffset, 1, p1IsGiant, p1InvincibleTime, p1SlowTime, p1ConfusedTime, p1HasShield);
     // วาดผู้เล่น 2 (สีเขียว)
-    drawChibiPlayer(ctx, p2X, p2Y, bgOffset, '#2ecc70', '#006400', p2IsGiant, p2InvincibleTime, p2SlowTime, p2ConfusedTime, p2HasShield);
+    drawRunner(ctx, p2X, p2Y, bgOffset, 2, p2IsGiant, p2InvincibleTime, p2SlowTime, p2ConfusedTime, p2HasShield);
 
     // วาดข้อความ Combo เหนือหัวผู้เล่นเมื่อได้ Combo >= 3
     if (p1Combo >= 3) {
@@ -2410,9 +1837,9 @@ function loop(timestamp) {
     // วาดและประมวลผลกล่องคำถาม (ชอยส์คำตอบ)
     for (let i = floatBlocks.length - 1; i >= 0; i--) {
       const b = floatBlocks[i];
-      b.x -= blockSpeed;
+      b.x -= p1Speed;
       const by = getLanesY(b.lane);
-      drawQuestionBlock(ctx, b.x, by, b.value, b.isCorrect, b.isChosen, b.hitResolved);
+      RunnerArt.block(ctx, b.x, by, b.value, b.isCorrect, b.isChosen, b.hitResolved);
 
       // ชนสำหรับ P1
       if (!b.hitResolved && b.x <= p1X + 25 && b.x >= p1X - 25) {
@@ -2443,11 +1870,12 @@ function loop(timestamp) {
       const my = getLanesY(m.lane);
 
       if (m.warningTicks > 0) {
+        const before = m.warningTicks;
         m.warningTicks = Math.max(0, m.warningTicks - timeScale);
         m.x = m.spawnSide === 'right' ? cw + 100 : -100; // ล็อคให้อยู่ด้านนอกระหว่างแจ้งเตือน
         
-        if (m.warningTicks % 30 === 0) {
-          playSynthSFX('warning');
+        if (Math.ceil(before / 30) !== Math.ceil(m.warningTicks / 30)) {
+          RunnerAudio.play('warning');
         }
         
         // วาดไอคอนแจ้งเตือนตรงขอบจอตามฝั่งที่มันจะวิ่งออกมา
@@ -2456,11 +1884,12 @@ function loop(timestamp) {
       } else {
         // วิ่งสวนเลนเข้าหาผู้เล่น (ขวาไปซ้าย หรือ ซ้ายไปขวา)
         if (m.spawnSide === 'right') {
-          m.x -= (blockSpeed + 4.5); // สปีดวิ่งเร็วสวนเลนมาทางซ้าย
+          m.x -= (blockSpeed + 4.5) * timeScale; // สปีดวิ่งเร็วสวนเลนมาทางซ้าย
         } else {
           m.x += 4.5 * timeScale; // วิ่งตามหลังมาเพื่อแซงขวากลับไปชน
         }
         
+        if (overlapsAnswer(m)) continue;
         drawMonster(ctx, m.x, my, m.type, bgOffset);
 
         // ชนสำหรับ P1
@@ -2490,9 +1919,10 @@ function loop(timestamp) {
     // วาดและประมวลผลไอเทม
     for (let i = activeItems.length - 1; i >= 0; i--) {
       const it = activeItems[i];
-      const itSpeed = it.isPopped ? blockSpeed * 1.35 : blockSpeed;
+      const itSpeed = it.isPopped ? p1Speed * 1.35 : p1Speed;
       it.x -= itSpeed;
       const ity = getLanesY(it.lane);
+      if (overlapsAnswer(it)) continue;
       drawItem(ctx, it.x, ity, it.type, bgOffset);
 
       // ชนสำหรับ P1
@@ -2517,55 +1947,8 @@ function loop(timestamp) {
       generateNewQuestion(1);
     }
 
-    // วาดการ์ดกระดานคะแนนและเวลาในแคนวาส (บนขวา)
-    // 🔴 P1 Score Card
-    ctx.save();
-    ctx.fillStyle = 'rgba(255, 65, 54, 0.9)';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(cw - 360, 15, 110, 40, 10);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 15px Fredoka One, Sarabun';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${p1Student.displayName}`, cw - 305, 33);
-    ctx.fillStyle = '#FFD700';
-    ctx.fillText(`⭐ ${p1Score}`, cw - 305, 50);
-    ctx.restore();
-
-    // 🟢 P2 Score Card
-    ctx.save();
-    ctx.fillStyle = 'rgba(46, 204, 113, 0.9)';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(cw - 240, 15, 110, 40, 10);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 15px Fredoka One, Sarabun';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${p2Student.displayName}`, cw - 185, 33);
-    ctx.fillStyle = '#FFD700';
-    ctx.fillText(`⭐ ${p2Score}`, cw - 185, 50);
-    ctx.restore();
-
-    // ⏱️ Timer Card
-    ctx.save();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(cw - 120, 15, 105, 40, 10);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#000';
-    ctx.font = 'bold 16px Fredoka One, Sarabun';
-    ctx.textAlign = 'center';
-    ctx.fillText(`⏱️ ${gameTimeLeft} วิ`, cw - 67, 40);
-    ctx.restore();
+    const totals = 'P1  ' + p1Score + '   ·   P2  ' + p2Score;
+    if ($('score-value').textContent !== totals) $('score-value').textContent = totals;
 
     // วาดเหรียญกระจาย
     for (let i = 0; i < coinParticles.length; i++) {
@@ -2617,7 +2000,7 @@ function loop(timestamp) {
     //  โหมด 1 คน หรือ โหมดออนไลน์ (เต็มจอเดี่ยว)
     // ══════════════════════════════════════════════════════════
     
-    drawRetroHills(ctx, cw, ch, bgOffset, 0, ch, getTierByScore(score));
+    RunnerArt.scene(ctx, cw, ch, bgOffset, level);
     drawWindParticles(ctx);
     
     // คำนวณตำแหน่ง Y
@@ -2635,41 +2018,26 @@ function loop(timestamp) {
       ctx.globalAlpha = 0.25;
       if (playerTrail.length >= 6) {
         const pt = playerTrail[playerTrail.length - 6];
-        drawChibiPlayer(ctx, pt.x, pt.y, bgOffset, '#FF4136', '#2b5c8f', p1IsGiant, p1InvincibleTime, p1SlowTime, p1ConfusedTime, p1HasShield, true);
+        drawRunner(ctx, pt.x, pt.y, bgOffset, 1, p1IsGiant, p1InvincibleTime, p1SlowTime, p1ConfusedTime, p1HasShield, true);
       }
       ctx.globalAlpha = 0.12;
       if (playerTrail.length >= 12) {
         const pt = playerTrail[playerTrail.length - 12];
-        drawChibiPlayer(ctx, pt.x, pt.y, bgOffset, '#FF4136', '#2b5c8f', p1IsGiant, p1InvincibleTime, p1SlowTime, p1ConfusedTime, p1HasShield, true);
+        drawRunner(ctx, pt.x, pt.y, bgOffset, 1, p1IsGiant, p1InvincibleTime, p1SlowTime, p1ConfusedTime, p1HasShield, true);
       }
       ctx.restore();
     }
 
-    // วาดผู้เล่น (Red Cap) พร้อมบัฟ
-    drawChibiPlayer(ctx, playerX, playerY, bgOffset, '#FF4136', '#2b5c8f', p1IsGiant, p1InvincibleTime, p1SlowTime, p1ConfusedTime, p1HasShield);
+    // วาดผู้เล่น (P1) พร้อมบัฟ
+    drawRunner(ctx, playerX, playerY, bgOffset, 1, p1IsGiant, p1InvincibleTime, p1SlowTime, p1ConfusedTime, p1HasShield);
 
-    // วาดข้อความ Combo เหนือหัวผู้เล่นเมื่อได้ Combo >= 3
-    if (combo >= 3) {
-      ctx.save();
-      ctx.fillStyle = '#FFD700';
-      ctx.strokeStyle = '#000000';
-      ctx.lineWidth = 3;
-      ctx.font = 'bold 16px Fredoka One, Sarabun';
-      ctx.textAlign = 'center';
-      ctx.shadowColor = '#000';
-      ctx.shadowBlur = 4;
-      const pulse = Math.sin(bgOffset * 0.2) * 3;
-      ctx.fillText(`🔥 COMBO x${combo}`, playerX, playerY - (p1IsGiant ? 90 : 70) + pulse);
-      ctx.strokeText(`🔥 COMBO x${combo}`, playerX, playerY - (p1IsGiant ? 90 : 70) + pulse);
-      ctx.restore();
-    }
 
     // วาดบล็อกชอยส์คำตอบ
     for (let i = floatBlocks.length - 1; i >= 0; i--) {
       const b = floatBlocks[i];
       b.x -= p1Speed;
       const by = getLanesY(b.lane);
-      drawQuestionBlock(ctx, b.x, by, b.value, b.isCorrect, b.isChosen, b.hitResolved);
+      RunnerArt.block(ctx, b.x, by, b.value, b.isCorrect, b.isChosen, b.hitResolved);
 
       // ชน — เฉพาะก้อนที่อยู่เลนเดียวกับผู้เล่น (ก้อนเลนอื่นลอยผ่านเป็นอิสระ ไม่จาง · ตอบได้หลายก้อนต่อคำถาม)
       if (!b.hitResolved && playerLane === b.lane && b.x <= playerX + 25 && b.x >= playerX - 25) {
@@ -2690,11 +2058,12 @@ function loop(timestamp) {
       const my = getLanesY(m.lane);
 
       if (m.warningTicks > 0) {
+        const before = m.warningTicks;
         m.warningTicks = Math.max(0, m.warningTicks - timeScale);
         m.x = m.spawnSide === 'right' ? cw + 100 : -100; // ล็อคให้อยู่ด้านนอกระหว่างแจ้งเตือน
         
-        if (m.warningTicks % 30 === 0) {
-          playSynthSFX('warning');
+        if (Math.ceil(before / 30) !== Math.ceil(m.warningTicks / 30)) {
+          RunnerAudio.play('warning');
         }
         
         // วาดไอคอนแจ้งเตือนตรงขอบจอตามฝั่งที่มันจะวิ่งออกมา
@@ -2708,6 +2077,7 @@ function loop(timestamp) {
           m.x += 4.5 * timeScale; // วิ่งตามหลังมาเพื่อแซงขวากลับไปชน
         }
         
+        if (overlapsAnswer(m)) continue;
         drawMonster(ctx, m.x, my, m.type, bgOffset);
 
         if (!m.hitResolved && m.x <= playerX + 28 && m.x >= playerX - 28) {
@@ -2734,6 +2104,7 @@ function loop(timestamp) {
       // 🧲 แม่เหล็ก: ดูดไอเทมเข้าเลนผู้เล่นเมื่อเข้าใกล้
       if (p1MagnetTime > 0 && it.x < playerX + 320 && it.x > playerX - 40) it.lane = playerLane;
       const ity = getLanesY(it.lane);
+      if (overlapsAnswer(it)) continue;
       drawItem(ctx, it.x, ity, it.type, bgOffset);
 
       if (!it.hitResolved && it.x <= playerX + 28 && it.x >= playerX - 28) {
@@ -2800,22 +2171,24 @@ function loop(timestamp) {
   // เหรียญกระจาย
   for (let i = coinParticles.length - 1; i >= 0; i--) {
     const c = coinParticles[i];
-    c.x += c.vx;
-    c.y += c.vy;
-    c.vy += 0.2; // แรงโน้มถ่วง
-    c.life -= c.decay;
-    if (c.life <= 0) coinParticles.splice(i, 1);
+    c.age += timeScale;
+    const t = Math.min(1, c.age / c.duration);
+    const arc = 4 * t * (1 - t);
+    c.x = c.startX + (c.endX - c.startX) * t ** 3 + c.arcX * arc;
+    c.y = c.startY + (c.endY - c.startY) * t ** 2 + c.arcY * arc;
+    c.life = Math.min(1, (1 - t) * 4);
+    if (t === 1) coinParticles.splice(i, 1);
   }
 
   // อักษรคะแนนลอย
   for (let i = floatingTexts.length - 1; i >= 0; i--) {
     const f = floatingTexts[i];
-    f.y += f.vy;
+    f.y += f.vy * timeScale;
     f.alpha -= 0.02 * timeScale;
     if (f.alpha <= 0) floatingTexts.splice(i, 1);
   }
 
-  animationFrameId = requestAnimationFrame(loop);
+  if (!isGameOver) animationFrameId = requestAnimationFrame(loop);
 }
 
 // ตรวจสอบผลการชนเลือกคำตอบ
@@ -2827,8 +2200,11 @@ function resolveHit(playerIndex, isCorrect, x, y) {
 
   if (isCorrect) {
     // ตอบถูก
-    KAMPAI.sound.correct();
-    KAMPAI.sound.fxFlash(true);
+    const chain = mode === 'local_2p' ? (playerIndex === 1 ? p1Combo : p2Combo) : combo;
+    attempts++;
+    bestChain = Math.max(bestChain, chain + 1);
+    RunnerArt.react(playerIndex, true);
+    RunnerAudio.play('correct', chain + 1);
     spawnCoins(x, y);
 
     let base = CFG.CORRECT_POINTS;
@@ -2860,6 +2236,7 @@ function resolveHit(playerIndex, isCorrect, x, y) {
       // คอมโบครบทุก N ครั้ง → ได้หัวใจ 1 ดวง (เฉพาะโหมดที่มีหัวใจ)
       if (heartsActive() && combo % CFG.COMBO_HEART_EVERY === 0 && lives < maxLives) {
         gainLife(1);
+        RunnerAudio.play('heart');
         addFloatingText(x, y - 34, '❤️ คอมโบ! +หัวใจ', '#ff4757');
       }
       const multiplier = Math.min(5, 1 + Math.floor(combo / 3));
@@ -2870,7 +2247,7 @@ function resolveHit(playerIndex, isCorrect, x, y) {
       
       const b = $('combo-badge');
       if (multiplier > 1) {
-        b.innerText = `🔥 COMBO x${multiplier}`;
+        b.innerText = `ติดกัน ${combo} · แต้ม ×${multiplier}`;
         b.classList.remove('hidden');
       } else {
         b.classList.add('hidden');
@@ -2925,13 +2302,19 @@ function resolveHit(playerIndex, isCorrect, x, y) {
       // โล่ป้องกัน: ดูดซับผลการตอบผิด
       if (playerIndex === 1) p1HasShield = false; else p2HasShield = false;
       addFloatingText(x, y, '🛡️ เกราะแตก ป้องกันเสียหาย!', '#00d2ff');
-      playSynthSFX('shield_break');
+      RunnerAudio.play('shield_break');
       if (playerIndex === 1) p1RedFlash = 0.35; else p2RedFlash = 0.35;
       return;
     }
 
-    KAMPAI.sound.wrong();
-    KAMPAI.sound.fxFlash(false);
+    attempts++;
+    RunnerArt.react(playerIndex, false);
+    RunnerAudio.play('wrong');
+    if (heartsActive()) {
+      const solution = activeQuestion.displayStr.replace('?', activeQuestion.Target);
+      review.add(solution);
+      $('math-problem-bar').textContent = solution;
+    }
     
     if (mode === 'local_2p') {
       if (playerIndex === 1) {
@@ -2980,10 +2363,11 @@ function resolveHit(playerIndex, isCorrect, x, y) {
 
   // อัปเกรดเลเวลตามระดับคะแนน/ด่าน
   const currentMaxScore = mode === 'local_2p' ? Math.max(p1Score, p2Score) : score;
-  const nextLvl = getTierByScore(currentMaxScore);
+  const nextLvl = currentMaxScore >= 500 ? 6 : getTierByScore(currentMaxScore);
   if (nextLvl > level) {
     level = nextLvl;
-    $('level-badge').innerText = `ด่าน ${level}`;
+    RunnerAudio.play('stage');
+    updateStageDisplay();
     addFloatingText(cw * 0.5, ch * 0.35, `⚡ ด่าน ${level}!`, '#FFD700');
   }
 }
@@ -3037,7 +2421,6 @@ function startSinglePlayer(m) {
 
   $('score-container').style.display = 'block';
   $('score-value').innerText = 0;
-  $('level-badge').innerText = 'ด่าน 1';
   $('blocker').style.display = 'none';
   $('hud-container').style.display = 'flex';
   
@@ -3056,6 +2439,7 @@ function startSinglePlayer(m) {
 
   KAMPAI.sound.unlock();
   KAMPAI.sound.bgmStop();
+  resetRun();
   KAMPAI.sound.bgmStart();
   
   onlineRng = null;
@@ -3191,8 +2575,8 @@ function launchLocalTwoPlayer() {
   p1Lane = 1;
   targetP1Lane = 1;
   p1X = cw * 0.2;
-  p2Lane = 1;
-  targetP2Lane = 1;
+  p2Lane = 2;
+  targetP2Lane = 2;
   p2X = cw * 0.2;
   level = 1;
   p1SpeedStep = 0;
@@ -3221,15 +2605,17 @@ function launchLocalTwoPlayer() {
 
   $('blocker').style.display = 'none';
   $('hud-container').style.display = 'flex';
-  $('score-container').style.display = 'none';
+  $('score-container').style.display = 'block';
   $('life-container').style.display = 'none';
-  $('timer-container').style.display = 'none';
+  $('timer-container').style.display = 'block';
+  $('timer-value').textContent = CFG.TIME_SECONDS;
 
   // แสดงผลโปรไฟล์ชิป P1 & P2
   renderPlayerChips2P();
 
   KAMPAI.sound.unlock();
   KAMPAI.sound.bgmStop();
+  resetRun();
   KAMPAI.sound.bgmStart();
 
   onlineRng = null;
@@ -3245,34 +2631,25 @@ function launchLocalTwoPlayer() {
   // โหมด 2 คนในจอเดียวจะแข่งเวลากัน 60 วินาท
   gameTimeLeft = CFG.TIME_SECONDS;
   if (timerIntervalId) clearInterval(timerIntervalId);
-  timerIntervalId = setInterval(() => {
-    gameTimeLeft--;
-    if (gameTimeLeft <= 0) {
-      endGame();
-    }
-  }, 1000);
+  timerIntervalId = setInterval(tickTimer, 1000);
 }
 
 function renderPlayerChips2P() {
-  // P1 Chip
-  const chip1 = $('player-chip');
-  if (chip1) {
-    const av = p1Student.photoUrl 
-      ? `<img src="${p1Student.photoUrl}" alt="">` 
-      : `<div class="pc-init">${p1Student.displayName[0]}</div>`;
-    chip1.innerHTML = av + `<span>${p1Student.displayName} (P1)</span>`;
-    chip1.style.display = 'flex';
-  }
-
-  // P2 Chip
-  const chip2 = $('player-chip-p2');
-  if (chip2) {
-    const av = p2Student.photoUrl 
-      ? `<img src="${p2Student.photoUrl}" alt="">` 
-      : `<div class="pc-init">${p2Student.displayName[0]}</div>`;
-    chip2.innerHTML = av + `<span>${p2Student.displayName} (P2)</span>`;
-    chip2.style.display = 'flex';
-  }
+  [p1Student, p2Student].forEach((student, i) => {
+    const chip = $(i ? 'player-chip-p2' : 'player-chip');
+    const avatar = document.createElement(student.photoUrl ? 'img' : 'div');
+    if (student.photoUrl) {
+      avatar.src = student.photoUrl;
+      avatar.alt = '';
+    } else {
+      avatar.className = 'pc-init';
+      avatar.textContent = student.displayName[0];
+    }
+    const name = document.createElement('span');
+    name.textContent = 'P' + (i + 1) + ' · ' + student.displayName;
+    chip.replaceChildren(avatar, name);
+    chip.style.display = 'flex';
+  });
 }
 
 function startVersusRound(info) {
@@ -3321,7 +2698,6 @@ function startVersusRound(info) {
 
   $('score-container').style.display = 'block';
   $('score-value').innerText = '0';
-  $('level-badge').innerText = 'ด่าน 1';
   $('blocker').style.display = 'none';
   $('hud-container').style.display = 'flex';
   $('life-container').style.display = 'none';
@@ -3329,6 +2705,7 @@ function startVersusRound(info) {
 
   KAMPAI.sound.unlock();
   KAMPAI.sound.bgmStop();
+  resetRun();
   KAMPAI.sound.bgmStart();
 
   if (info && info.rng) {
@@ -3405,7 +2782,6 @@ function startGame(onlineMode, opts) {
 
   $('score-container').style.display = 'block';
   $('score-value').innerText = 0;
-  $('level-badge').innerText = 'ด่าน 1';
   $('blocker').style.display = 'none';
   $('hud-container').style.display = 'flex';
   $('life-container').style.display = 'none';
@@ -3413,6 +2789,7 @@ function startGame(onlineMode, opts) {
 
   KAMPAI.sound.unlock();
   KAMPAI.sound.bgmStop();
+  resetRun();
   KAMPAI.sound.bgmStart();
 
   // จัดการ Seeded RNG โหมดออนไลน์
@@ -3443,23 +2820,29 @@ function tickTimer() {
   if (gamePaused) return;   // หมุนจอ: ไม่ตัดเวลา
   gameTimeLeft--;
   $('timer-value').innerText = gameTimeLeft;
+  if (gameTimeLeft <= 3) RunnerAudio.play('countdown');
   if (gameTimeLeft <= 0) {
     endGame();
   }
 }
 
-function endGame() {
-  if (isGameOver && !started) return;
+function endGame(versusEnded = false) {
+  if (isGameOver || !started) return;
   isGameOver = true;
+  document.body.classList.remove('running','dual-run');
+  $('hud-container').style.display = 'none';
+  $('combo-badge').classList.add('hidden');
   syncDpad();
   if (timerIntervalId) {
     clearInterval(timerIntervalId);
     timerIntervalId = null;
   }
-  KAMPAI.sound.bgmStop();
+  stopRunAudio();
+  if (animationFrameId) cancelAnimationFrame(animationFrameId);
+  animationFrameId = null;
 
   // If playing in KampaiVersus mode (hot-seat or online), let KampaiVersus handle handoff/results
-  if (vs && vs.finish(score, { correct: correctAnswersCount })) return;
+  if (versusEnded || (vs && vs.finish(score, { correct: correctAnswersCount }))) return;
 
   KAMPAI.sound.gameOver();
 
@@ -3478,11 +2861,24 @@ function endGame() {
       summary = `🤝 เสมอกัน! ${p1Name} และ ${p2Name} ด้วยคะแนน ${p1Score} เท่ากัน`;
     }
   } else {
-    summary = `คุณตอบถูกไปทั้งหมด ${correctAnswersCount} ข้อ เลเวลสูงสุดคือด่าน ${level}`;
+    summary = 'ตอบถูก ' + correctAnswersCount + '/' + attempts + ' ครั้ง · ' +
+      (attempts ? Math.round(100 * correctAnswersCount / attempts) : 0) + '%\n' +
+      'คอมโบสูงสุด ' + bestChain + ' · ด่าน ' + level + ' ' + RunnerArt.themes[level-1][0];
+    if (review.size) summary += '\nลองทบทวน  ' + [...review].slice(-3).join('   •   ');
   }
 
   $('final-score').innerText = finalScore;
   $('go-summary').innerText = summary;
+  $('result-title').textContent = finalScore >= CFG.STAR_THRESHOLDS[2] ? 'ยอดเยี่ยม!' :
+    finalScore > 0 ? 'เก่งมาก!' : 'ลองอีกครั้งนะ';
+  const mascot = $('result-hero');
+  const brush = mascot.getContext('2d');
+  brush.clearRect(0,0,120,100);
+  brush.save();
+  brush.scale(1.9,1.9);
+  RunnerArt.hero(brush,32,50,11,mode === 'local_2p' && p2Score > p1Score ? 2 : 1,
+    false,0,0,0,false,false,0,finalScore>0);
+  brush.restore();
 
   // คำนวณดาว
   let stars = '☆☆☆';
@@ -3540,6 +2936,8 @@ function restartGame() {
 }
 
 function resetGame() {
+  document.body.classList.remove('running','dual-run');
+  stopRunAudio();
   if (window.KAMPAI) {
     window.KAMPAI._submitted = false;
   }
@@ -3646,6 +3044,7 @@ if (eqBox) {
 
 // ฟังก์ชันออกจากเกมและทำความสะอาดสเตทและ PvP
 function exitGame() {
+  stopRunAudio();
   if (timerIntervalId) {
     clearInterval(timerIntervalId);
     timerIntervalId = null;
@@ -3654,7 +3053,6 @@ function exitGame() {
     cancelAnimationFrame(animationFrameId);
     animationFrameId = null;
   }
-  KAMPAI.sound.bgmStop();
   if (vs) {
     try { vs.leave(); } catch (e) { /* */ }
   }
@@ -3690,4 +3088,12 @@ window.addEventListener('beforeunload', () => {
       console.error(e);
     }
   }
+});
+
+$('try-lanes').addEventListener('click', event => {
+  if (event.target.tagName !== 'BUTTON') return;
+  const right = event.target.textContent === '12';
+  $('try-result').textContent = right ? 'ถูกต้อง! 3 × 4 = 12' : 'ลองนับ 4 + 4 + 4 อีกครั้ง';
+  if (right) KAMPAI.sound.correct();
+  else KAMPAI.sound.wrong();
 });

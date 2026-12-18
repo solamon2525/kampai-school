@@ -1,7 +1,6 @@
 /* config.js — พารามิเตอร์เกม Math Runner */
 window.GAME_CONFIG = {
   SLUG: 'math-runner',        // slug ของเกม
-  BGM: 'playful',            // เพลงพื้นหลังสไตล์เรโทร: playful
 
   // ── การเล่น (Rule G: Forgiving Balance) ──
   LIVES: 6,                   // จำนวนชีวิตเริ่มต้น (โหมดผจญภัย: เริ่ม 6 หัวใจ ไม่ตายทันที)

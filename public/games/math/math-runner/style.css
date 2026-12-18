@@ -990,3 +990,196 @@ body.show-rotate { overflow: hidden; touch-action: none; }
   .dpad-right { right: 8px; }
   .dbtn { width: 52px; height: 52px; font-size: 1.4rem; }
 }
+
+/* Runner HUD and adventure lobby */
+:root {
+  --night: hsl(224 58% 16%);
+  --deep: hsl(220 58% 24%);
+  --cream: hsl(46 100% 97%);
+  --sun: hsl(44 100% 63%);
+  --mint: hsl(159 82% 66%);
+  --sky: hsl(201 95% 64%);
+  --rim: hsl(205 82% 80% / .32);
+}
+#blocker, #gameover-screen, #p2-selector-modal, #control-mapping-modal {
+  align-items: safe center;
+  box-sizing: border-box;
+  padding-bottom: 66px;
+}
+#blocker {
+  background: radial-gradient(ellipse at 30% 10%, var(--sky), var(--deep) 70%);
+}
+#blocker .menu-panel, #gameover-screen .menu-panel {
+  border: 2px solid var(--rim);
+  background: linear-gradient(150deg, var(--deep), var(--night));
+  box-shadow: 0 12px 0 var(--night), 0 20px 48px var(--night);
+  max-height: none;
+  overflow: visible;
+  width: min(94vw, 440px);
+  padding: 20px;
+}
+#blocker h1 { animation: none; color: var(--sun); line-height: 1.1; }
+#blocker .controls-guide, #blocker .setting-section, #blocker .leaderboard-box {
+  border: 1px solid var(--rim);
+  background: var(--night);
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+}
+#blocker .menu-panel { gap: 12px; }
+#blocker .controls-guide { font-size: .95rem; color: var(--cream); }
+#blocker summary { cursor: pointer; color: var(--mint); font-weight: bold; }
+#try-lanes { display: flex; gap: 8px; margin-block: 8px; }
+#try-lanes button {
+  color: var(--night);
+  background: var(--sun);
+  min-width: 48px;
+  min-height: 44px;
+  font-size: 1.2rem;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+#blocker .btn {
+  color: var(--cream);
+  background: var(--deep);
+  border: 1px solid var(--rim);
+  box-shadow: 0 4px 0 var(--night);
+  border-radius: 15px;
+  text-shadow: none;
+  white-space: normal;
+  padding: 9px;
+}
+#blocker .btn-primary { color: var(--night); background: var(--mint); }
+#blocker .btn-blue { color: var(--night); background: var(--sky); }
+#blocker .btn:hover { border-color: var(--sun); transform: translateY(-2px); }
+#blocker #my-stats { position: static; margin: 0; }
+#blocker .action-grid { gap: 10px; }
+#blocker .subtitle { margin: 0; }
+#blocker .button-group > button { min-width: 0; padding-inline: 5px; }
+#go-summary { white-space: pre-line; line-height: 1.65; }
+#hud-container { justify-content: space-between; align-items: flex-start; }
+.hud-box, #math-problem-bar, #combo-badge {
+  border: 2px solid var(--night);
+  box-shadow: 0 4px 0 var(--night);
+  background: var(--cream);
+  color: var(--night);
+  text-shadow: none;
+}
+#math-problem-bar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  animation: none;
+  font: 900 clamp(1.3rem, min(4vw,6vh), 5rem)/1.25 'Fredoka One', Sarabun, sans-serif;
+  background: var(--sun);
+  max-width: 42vw;
+  padding: .16em .6em;
+}
+.hud-left, .hud-right { flex-direction: column; align-items: flex-start; gap: 7px; }
+.hud-right { align-items: flex-end; }
+.hud-box { padding: 5px 10px; font-size: clamp(.8rem, 2.35vh, 2rem); }
+#combo-badge { top: 16vh; background: var(--mint); }
+@media (min-width: 760px) {
+  #blocker .menu-panel {
+    width: min(94vw, 880px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    padding: clamp(14px, 3vh, 32px);
+  }
+  #blocker h1, #blocker .subtitle { grid-column: 1/-1; text-align: center; }
+  #blocker .action-grid { grid-column: 2; grid-row: 3/6; }
+  #blocker .controls-guide, #blocker .setting-section { grid-column: 1; }
+  #blocker .leaderboard-box { grid-column: 2; }
+  #blocker #my-stats { grid-column: 1; align-self: center; }
+}
+@media (max-height: 520px), (max-width: 720px) {
+  .hud-box { font-size: clamp(10px,1.7vw,14px); padding: 2px 6px; }
+  #life-container { font-size: min(1.65vw, 14px); }
+  #combo-badge { top: 18vh; right: 8px; }
+  #math-problem-bar { padding: 4px 10px; font-size: min(4vw,6vh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+#go-summary, #blocker .subtitle { color: var(--cream); font-size: 1rem; }
+#result-title { font: 900 2rem/1.4 Sarabun, sans-serif; text-shadow: none; animation: none; }
+#result-hero { animation: celebrate .6s ease-out 2; }
+@keyframes celebrate {
+  50% { transform: translateY(-10px) rotate(-7deg); }
+}
+body:not(.running) #blocker, body:not(.running) #gameover-screen {
+  bottom: 58px;
+  height: auto;
+  padding: 14px 0 26px;
+}
+body:not(.running) { background: var(--night); }
+body:not(.running) #game-canvas { visibility: hidden; }
+body:not(.running) #kampai-snd { right: 50%; transform: translateX(50%); }
+#kampai-snd .ksnd { min-width: 46px; min-height: 46px; }
+body.running .kv-hud.on {
+  top: auto;
+  bottom: 6px;
+  max-width: min(44vw, 480px);
+  box-sizing: border-box;
+  padding: 5px 9px;
+  gap: 4px;
+  font-size: clamp(12px, 1.6vw, 16px);
+}
+.kv-hud .kv-hud-turn { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 730px) {
+  body.running .kv-hud.on { left: 36%; max-width: 40vw; }
+}
+body:not(.running) .ksnd { background: var(--deep); border: 1px solid var(--rim); }
+#player-chip, #player-chip-p2 {
+  position: fixed;
+  top: auto;
+  bottom: 6px;
+  left: 10px;
+  max-width: 26vw;
+  font-size: clamp(.72rem, 1.4vw, 1rem);
+  padding: 3px 8px;
+  border: 2px solid var(--night);
+}
+#player-chip span, #player-chip-p2 span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.running:not(.dual-run) #player-chip { top: 15vh; bottom: auto; }
+body.dual-run #player-chip-p2 { left: auto; right: 10px; }
+body.dual-run #kampai-snd { right: 50%; transform: translateX(50%); }
+body.dual-run #player-chip { background: var(--sun); }
+body.dual-run #player-chip-p2 { background: var(--mint); }
+body:not(.running) #player-chip-p2 { visibility: hidden; }
+@media (max-width: 760px) {
+  body:not(.running) #player-chip { visibility: hidden; }
+  #blocker h1 { font-size: 1.85rem; }
+}
+
+.stage-card { flex-direction: column; gap: 3px; }
+#route-progress {
+  width: 100%;
+  max-width: 7em;
+  height: 5px;
+  border: 0;
+  border-radius: 5px;
+  accent-color: var(--night);
+}
+body.dual-run #player-chip, body.dual-run #player-chip-p2 {
+  bottom: auto;
+  top: 16vh;
+  pointer-events: none;
+}
+body:has(#gameover-screen:not(.hidden)) #player-chip { visibility: hidden; }
+@media (max-height: 520px) {
+  body.dual-run #player-chip, body.dual-run #player-chip-p2,
+  body.running:not(.dual-run) #player-chip {
+    top: 19vh;
+    padding-block: 0;
+    box-shadow: none;
+  }
+  #player-chip img, #player-chip-p2 img, #player-chip .pc-init, #player-chip-p2 .pc-init {
+    width: 20px;
+    height: 20px;
+  }
+  #combo-badge { font-size: .72rem; top: 19vh; }
+}

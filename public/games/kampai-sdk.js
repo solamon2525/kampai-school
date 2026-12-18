@@ -666,7 +666,19 @@
   if ('speechSynthesis' in window) { _pickVoices(); try { window.speechSynthesis.onvoiceschanged = _pickVoices; } catch (e) { /* */ } }
   function _bgmEnsure() { if (!_ac()) return null; if (!_bgmGain) { _bgmGain = _actx.createGain(); _bgmGain.gain.value = 0.0001; var lp = _actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2000; _bgmGain.connect(lp); lp.connect(_actx.destination); } return _bgmGain; }
   function _bgmNote(freq, t, dur, vol, wave) { var o = _actx.createOscillator(), g = _actx.createGain(); o.type = wave; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(_bgmGain); o.start(t); o.stop(t + dur + 0.02); }
-  function _bgmTick() { if (!_bgmCfg || !_bgmEnsure()) return; var SPC = 8, chord = BGM_PROG[Math.floor(_bgmStep / SPC) % BGM_PROG.length], w = _bgmStep % SPC, t = _actx.currentTime; if (w === 0) _bgmNote(_bgmCfg.root * Math.pow(2, (chord[0] - 12) / 12), t, 0.55, 0.6, 'sine'); _bgmNote(_bgmCfg.root * Math.pow(2, chord[w % chord.length] / 12), t, 0.28, 0.4, _bgmCfg.wave); _bgmStep++; }
+  function _bgmTick() {
+    if (!_bgmCfg || !_bgmEnsure()) return;
+    var t = _actx.currentTime;
+    // Optional game score uses the same clock, gain, mute and stop controls as presets.
+    if (typeof _bgmCfg.tick === 'function') {
+      _bgmCfg.tick(_bgmNote, _bgmStep++, t);
+      return;
+    }
+    var SPC = 8, chord = BGM_PROG[Math.floor(_bgmStep / SPC) % BGM_PROG.length], w = _bgmStep % SPC;
+    if (w === 0) _bgmNote(_bgmCfg.root * Math.pow(2, (chord[0] - 12) / 12), t, 0.55, 0.6, 'sine');
+    _bgmNote(_bgmCfg.root * Math.pow(2, chord[w % chord.length] / 12), t, 0.28, 0.4, _bgmCfg.wave);
+    _bgmStep++;
+  }
   function _ensureFx() { if (_fxEl && _fxEl.isConnected) return _fxEl; _fxEl = document.getElementById('kampai-fx'); if (!_fxEl && document.body) { _fxEl = document.createElement('div'); _fxEl.id = 'kampai-fx'; document.body.appendChild(_fxEl); } return _fxEl; }
   function _injectCss() { if (document.getElementById('kampai-sound-css')) return; var s = document.createElement('style'); s.id = 'kampai-sound-css'; s.textContent =
     '#kampai-snd{position:fixed;top:auto;bottom:max(10px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right));left:auto;z-index:40;display:flex;gap:6px;flex-wrap:nowrap;pointer-events:auto}' +
@@ -735,7 +747,8 @@
       if (_bgmTimer) { clearInterval(_bgmTimer); _bgmTimer = null; }
       if (_bgmGain && _actx) { try { var t = _actx.currentTime; _bgmGain.gain.cancelScheduledValues(t); _bgmGain.gain.setValueAtTime(_bgmGain.gain.value, t); _bgmGain.gain.linearRampToValueAtTime(0.0001, t + 0.4); } catch (e) { /* */ } }
     },
-    mountToggles: function () {
+    mountToggles: function (options) {
+      if (options && options.ttsOptIn && localStorage.getItem('mr_tts') === null) _ttsOn = false;
       _injectCss();
       var build = function () {
         _ensureFx();
