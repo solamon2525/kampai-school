@@ -87,7 +87,8 @@ const AdminLogin = () => {
   useEffect(() => {
     // ตรวจสอบว่ามาจากการคลิกลิงก์ Recovery Email หรือไม่
     const hash = window.location.hash || '';
-    if (hash.includes('type=recovery')) {
+    const isRecoveryParam = searchParams.get('recovery') === '1';
+    if (hash.includes('type=recovery') || isRecoveryParam) {
       isRecoveryRef.current = true;
       setIsRecoveryMode(true);
     }
@@ -102,7 +103,7 @@ const AdminLogin = () => {
     });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user && !window.location.hash.includes('type=recovery')) {
+      if (session?.user && !window.location.hash.includes('type=recovery') && !isRecoveryParam) {
         redirectByRole(session.user.id);
       }
     });
@@ -192,6 +193,7 @@ const AdminLogin = () => {
         title: 'ตั้งรหัสผ่านใหม่สำเร็จ',
         description: 'กำลังนำท่านเข้าสู่ระบบ...',
       });
+      isRecoveryRef.current = false;
       setIsRecoveryMode(false);
       if (data.user) await redirectByRole(data.user.id);
       else navigate('/admin/dashboard');
