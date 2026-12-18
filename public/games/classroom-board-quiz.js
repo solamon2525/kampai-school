@@ -223,6 +223,47 @@
     });
   }
 
+  function assignAllAttendingToChoice(state, choiceKey) {
+    if (!state || state.graded) return state;
+    var key = String(choiceKey == null ? '' : choiceKey);
+    if (!key) return state;
+    var attending = getAttendingStudents(state);
+    if (attending.length === 0) return state;
+    var nextPlacements = Object.assign({}, state.placements || {});
+    for (var i = 0; i < attending.length; i += 1) {
+      nextPlacements[attending[i].id] = key;
+    }
+    return Object.assign({}, state, {
+      placements: nextPlacements,
+    });
+  }
+
+  function filterAvailableQuestions(questions, completedIds) {
+    if (!Array.isArray(questions)) return [];
+    var doneSet;
+    if (completedIds instanceof Set) {
+      doneSet = new Set();
+      completedIds.forEach(function addStr(id) {
+        if (id != null) doneSet.add(String(id));
+      });
+    } else if (Array.isArray(completedIds)) {
+      doneSet = new Set(
+        completedIds
+          .filter(function keep(id) {
+            return id != null;
+          })
+          .map(String),
+      );
+    } else {
+      doneSet = new Set();
+    }
+    if (doneSet.size === 0) return questions.slice();
+    return questions.filter(function keepAvail(q, idx) {
+      var qid = q && q.id != null ? String(q.id) : String(idx);
+      return !doneSet.has(qid);
+    });
+  }
+
   function canRevealAnswers(state) {
     if (!state || state.graded) return false;
     var attending = getAttendingStudents(state);
@@ -329,6 +370,7 @@
         changed: false,
         nextState: state,
         roundId: null,
+        questionId: null,
       };
     }
     var round = state.lastRound;
@@ -346,6 +388,7 @@
       changed: true,
       nextState: nextState,
       roundId: round.roundId,
+      questionId: round.questionId || null,
     };
   }
 
@@ -667,6 +710,39 @@
     return cloneScoreMap(store[className] || {});
   }
 
+  function localCompletedKey(mediaSlug) {
+    return 'cbq_done_questions_v1:' + String(mediaSlug || 'default');
+  }
+
+  function readLocalCompletedIds(mediaSlug) {
+    try {
+      if (!global.localStorage) return new Set();
+      var raw = global.localStorage.getItem(localCompletedKey(mediaSlug));
+      if (!raw) return new Set();
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return new Set();
+      return new Set(
+        parsed
+          .filter(function keep(id) {
+            return id != null && id !== '';
+          })
+          .map(String),
+      );
+    } catch (_e) {
+      return new Set();
+    }
+  }
+
+  function writeLocalCompletedIds(mediaSlug, idSet) {
+    try {
+      if (!global.localStorage) return;
+      var arr = idSet instanceof Set ? Array.from(idSet) : Array.isArray(idSet) ? idSet : [];
+      global.localStorage.setItem(localCompletedKey(mediaSlug), JSON.stringify(arr));
+    } catch (_e) {
+      /* ignore quota */
+    }
+  }
+
   // ── DOM Avatar Helper ─────────────────────────────────────────────────────
 
   function renderAvatarHtml(student, sizeClass, imgClass) {
@@ -744,8 +820,15 @@
     var allMediaRowsCache = null;
 
     var state = createBoardState([], {}, []);
+    var completedQuestionIds = readLocalCompletedIds(mediaSlug);
     var modalBackdrop = null;
     var pointerDrag = null;
+
+    function notifyCompletedChange() {
+      if (typeof config.onCompletedChange === 'function') {
+        config.onCompletedChange(Array.from(completedQuestionIds));
+      }
+    }
 
     rootEl.classList.add('cbq-root');
     rootEl.hidden = true;
@@ -1003,6 +1086,38 @@
         revealLabel = 'วางครบก่อนเฉลย (' + placedCount + '/' + attendingCount + ' คน)';
       }
 
+      var currentQuestion = typeof config.getQuestion === 'function' ? config.getQuestion() : null;
+      var questionChoices =
+        currentQuestion && Array.isArray(currentQuestion.choices) ? currentQuestion.choices : [];
+      var defaultLetters = ['ก', 'ข', 'ค', 'ง', 'จ', 'ฉ'];
+      var bulkDisabled = state.graded || attendingCount === 0;
+      var bulkButtonsHtml = questionChoices
+        .map(function buildBulkBtn(ch, idx) {
+          var key = String(ch && ch.key != null ? ch.key : idx);
+          var letterText =
+            (ch && ch.letter) ||
+            defaultLetters[idx] ||
+            (ch && ch.label && String(ch.label).length <= 3 ? String(ch.label) : key);
+          return (
+            '<button type="button" class="cbq-btn cbq-bulk-btn" data-cbq-bulk-choice="' +
+            escapeHtml(key) +
+            '"' +
+            (bulkDisabled ? ' disabled' : '') +
+            '>' +
+            escapeHtml(letterText) +
+            '</button>'
+          );
+        })
+        .join('');
+      var bulkBarHtml = bulkButtonsHtml
+        ? '<div class="cbq-bulk-bar">' +
+            '<span class="cbq-bulk-label">⚡ วางทุกคนในข้อเดียวกัน:</span>' +
+            '<div class="cbq-bulk-buttons">' +
+            bulkButtonsHtml +
+            '</div>' +
+          '</div>'
+        : '';
+
       rootEl.innerHTML =
         '<div class="cbq-command-bar">' +
           '<div class="cbq-command-top">' +
@@ -1070,6 +1185,7 @@
             dockHtml +
           '</div>' +
         '</div>' +
+        bulkBarHtml +
         '<div class="cbq-action-row">' +
           '<button type="button" id="cbqBtnReveal" class="cbq-btn cbq-btn-emerald"' +
             (ready ? '' : ' disabled') +
@@ -1078,7 +1194,7 @@
           '</button>' +
           '<button type="button" id="cbqBtnClear" class="cbq-btn"' +
             (state.graded || placedCount === 0 ? ' disabled' : '') +
-          '>↩️ เคลียร์กระดาน</button>' +
+          '>🗑️ ลบออกทั้งหมด</button>' +
           '<button type="button" id="cbqBtnUndo" class="cbq-btn cbq-btn-rose"' +
             (state.graded && state.lastRound ? '' : ' hidden') +
           '>⏪ ย้อนกลับรอบล่าสุด</button>' +
@@ -1220,6 +1336,14 @@
       state = result.nextState;
       selectedStudentId = null;
       writeLocalStore(mediaSlug, currentClass, state.scoreMap);
+
+      var revealedQid = question && question.id != null ? String(question.id) : null;
+      if (revealedQid) {
+        completedQuestionIds.add(revealedQid);
+        writeLocalCompletedIds(mediaSlug, completedQuestionIds);
+        notifyCompletedChange();
+      }
+
       renderBoard();
 
       if (typeof config.onRoundRevealed === 'function') {
@@ -1288,6 +1412,14 @@
       if (!result.changed) return;
       state = result.nextState;
       writeLocalStore(mediaSlug, currentClass, state.scoreMap);
+
+      var undoneQid = result.questionId != null ? String(result.questionId) : null;
+      if (undoneQid && completedQuestionIds.has(undoneQid)) {
+        completedQuestionIds.delete(undoneQid);
+        writeLocalCompletedIds(mediaSlug, completedQuestionIds);
+        notifyCompletedChange();
+      }
+
       allMediaRowsCache = null;
       renderBoard();
       if (leaderboardOpen) renderLeaderboardModal();
@@ -1753,6 +1885,16 @@
         handleUndo();
         return;
       }
+      var bulkBtn = e.target.closest('[data-cbq-bulk-choice]');
+      if (bulkBtn && !state.graded) {
+        var bulkKey = bulkBtn.getAttribute('data-cbq-bulk-choice');
+        if (bulkKey != null && bulkKey !== '') {
+          state = assignAllAttendingToChoice(state, bulkKey);
+          selectedStudentId = null;
+          renderBoard();
+        }
+        return;
+      }
       if (e.target.closest('#cbqBtnLeaderboard') || e.target.closest('#cbqBtnLeaderboardTop')) {
         openLeaderboard();
         return;
@@ -2055,6 +2197,32 @@
         return true;
       },
 
+      assignAllToChoice: function assignAllToChoice(choiceKey) {
+        if (!enabled || state.graded) return false;
+        if (choiceKey == null || choiceKey === '') return false;
+        if (getAttendingStudents(state).length === 0) return false;
+        state = assignAllAttendingToChoice(state, String(choiceKey));
+        selectedStudentId = null;
+        renderBoard();
+        return true;
+      },
+
+      isQuestionCompleted: function isQuestionCompleted(questionId) {
+        if (questionId == null || questionId === '') return false;
+        return completedQuestionIds.has(String(questionId));
+      },
+
+      getCompletedIds: function getCompletedIds() {
+        return Array.from(completedQuestionIds);
+      },
+
+      clearCompletedQuestions: function clearCompletedQuestions() {
+        completedQuestionIds = new Set();
+        writeLocalCompletedIds(mediaSlug, completedQuestionIds);
+        notifyCompletedChange();
+        if (enabled) renderBoard();
+      },
+
       refreshLeaderboard: refreshLeaderboard,
 
       getState: function getState() {
@@ -2071,6 +2239,7 @@
           attendingCount: attending.length,
           absentIds: Array.from(state.absentIds),
           placedCount: placedCount,
+          completedCount: completedQuestionIds.size,
           placements: Object.assign({}, state.placements),
           graded: state.graded,
           canReveal: canRevealAnswers(state),
@@ -2126,6 +2295,8 @@
       getAttendingStudents: getAttendingStudents,
       assignStudentToChoice: assignStudentToChoice,
       unassignStudent: unassignStudent,
+      assignAllAttendingToChoice: assignAllAttendingToChoice,
+      filterAvailableQuestions: filterAvailableQuestions,
       canRevealAnswers: canRevealAnswers,
       gradeRound: gradeRound,
       undoLastRound: undoLastRound,

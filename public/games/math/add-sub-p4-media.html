@@ -2,6 +2,8 @@
 <html lang="th">
 <head>
   <script src="/games/kampai-sdk.js?v=1.181.0"></script>
+  <link rel="stylesheet" href="/games/classroom-board-quiz.css">
+  <script src="/games/classroom-board-quiz.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="kampai-content-kind" content="teaching-media">
@@ -1042,19 +1044,54 @@
     }
 
     .choice-btn {
-      min-height: 54px;
+      min-height: 60px;
       min-width: 44px;
       padding: 12px 14px;
       border-radius: 14px;
       border: 2px solid var(--line);
       background: var(--paper);
-      color: var(--ink);
-      font-size: clamp(1rem, 1.8vw, 1.16rem);
+      color: var(--navy-deep);
+      font-size: clamp(1.18rem, 2.1vw, 1.45rem);
       font-weight: 800;
+      line-height: 1.35;
       cursor: pointer;
-      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      text-align: left;
       overflow-wrap: anywhere;
       transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+
+    .choice-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .choice-main > span:last-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      color: var(--navy-deep);
+      font-size: clamp(1.18rem, 2.1vw, 1.45rem);
+      font-weight: 800;
+    }
+
+    .choice-letter {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--navy);
+      color: var(--paper);
+      font-size: 1rem;
+      font-weight: 800;
     }
 
     .choice-btn:hover:not(:disabled) {
@@ -1062,16 +1099,88 @@
       background: var(--sky-bg);
     }
 
-    .choice-btn.correct {
+    .choice-btn.correct,
+    .choice-btn.is-correct {
       border-color: var(--green);
       background: var(--green-soft);
       color: var(--green);
     }
 
-    .choice-btn.try-again {
+    .choice-btn.correct .choice-letter,
+    .choice-btn.is-correct .choice-letter {
+      background: var(--green);
+      color: var(--paper);
+    }
+
+    .choice-btn.try-again,
+    .choice-btn.is-wrong {
       border-color: var(--amber);
       background: var(--amber-soft);
       color: var(--amber);
+    }
+
+    .choice-btn.try-again .choice-letter,
+    .choice-btn.is-wrong .choice-letter {
+      background: var(--amber);
+      color: var(--paper);
+    }
+
+    .practice-style-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: var(--cream);
+      border: 1px solid var(--line);
+    }
+
+    .practice-count-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--sky-bg);
+      border: 1px solid var(--line);
+      color: var(--navy-deep);
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .practice-complete-card {
+      border: 2px solid var(--green);
+      background: var(--green-soft);
+      border-radius: 16px;
+      padding: 18px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .practice-complete-card h3 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--green);
+    }
+
+    .practice-complete-card p {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .cbq-mount {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .practice-card.is-classroom-board .cbq-choice-tray {
+      margin-top: 0;
     }
 
     .hint-box {
@@ -1402,6 +1511,12 @@
           <p class="goal-text">ฝึกคิดทีละขั้น ไม่มีคะแนนแข่งขันหรือจับเวลา — ตอบผิดมีคำอธิบายเหตุผลและให้ลองใหม่ได้ทันที</p>
         </div>
 
+        <div class="practice-style-bar" role="group" aria-label="เลือกรูปแบบการฝึกคิด">
+          <span class="row-label">รูปแบบการตอบ:</span>
+          <button type="button" class="btn btn-preset active" data-practice-style="solo" aria-pressed="true">👤 ฝึกคิดทีละคน</button>
+          <button type="button" class="btn btn-preset" data-practice-style="classroom" aria-pressed="false">👥 ตอบหน้าชั้น ป.4 (ลากรูป +1/-1)</button>
+        </div>
+
         <div class="control-row" role="group" aria-label="เลือกหัวข้อฝึกคิด">
           <span class="row-label">รูปแบบฝึกคิด:</span>
           <button type="button" class="btn btn-preset active" data-practice-type="bar" aria-pressed="true">1. เลือกวิธีหา □ จากบาร์โมเดล</button>
@@ -1412,12 +1527,16 @@
         <div class="practice-card">
           <div class="practice-meta">
             <span class="practice-tag" id="practiceCounter">ข้อที่ 1 · เลือกวิธีหา □ จากบาร์โมเดล</span>
-            <button type="button" class="btn" id="btnNewPractice">🎲 โจทย์ใหม่</button>
+            <div class="control-row">
+              <span class="practice-count-pill" id="practiceRemainingPill">เหลือ 50 / 50 ข้อ</span>
+              <button type="button" class="btn" id="btnNewPractice">🎲 โจทย์ใหม่</button>
+            </div>
           </div>
 
           <p class="practice-prompt" id="practicePrompt"></p>
           <div class="practice-visual" id="practiceVisual"></div>
           <div class="practice-choices" id="practiceChoices"></div>
+          <div id="cbqMount" class="cbq-mount hidden"></div>
 
           <div class="control-row">
             <button type="button" class="btn" id="btnToggleHint">💡 ดูคำใบ้</button>
@@ -1950,11 +2069,15 @@
         barVals: Object.assign({}, BAR_DEFAULTS['add-left']),
         barStep: 0, // 0..3
         // Mode 3: Practice
+        practiceStyle: 'solo', // 'solo' | 'classroom'
         practiceType: 'bar', // 'bar' | 'regroup' | 'solve'
         practiceNumber: 1,
         practiceQuestion: null,
         practiceSolved: false,
         practiceHintOpen: false,
+        practiceBankExhausted: false,
+        practiceCursors: { bar: 0, regroup: 0, solve: 0 },
+        practiceDoneCount: 0,
         // TTS
         speaking: false,
         speechToken: 0,
@@ -2294,13 +2417,34 @@
         nextBtn.disabled = state.barStep >= 3;
       }
 
-      // ─── MODE 3: GUIDED PRACTICE (NON-COMPETITIVE) ─────────────────────────────
-      function createBarPracticeQuestion() {
-        const forms = ['add-left', 'add-right', 'sub-left', 'sub-right'];
-        const form = pick(forms);
-        const vals = generateRandomBarValues(form);
-        const spec = buildBarModelSpec(form, vals);
+      // ─── MODE 3: GUIDED PRACTICE (50 UNIQUE QUESTIONS PER CATEGORY) ─────────────
+      function createSeededRng(seed) {
+        let s = seed >>> 0;
+        return function () {
+          s = (s + 0x6d2b79f5) | 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
 
+      function seededShuffle(arr, r) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(r() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      function makeBarPracticeItem(index, form, vals, r) {
+        const spec = buildBarModelSpec(form, vals);
         let num1, num2;
         if (form === 'add-left') { num1 = spec.c; num2 = spec.b; }
         else if (form === 'add-right') { num1 = spec.c; num2 = spec.a; }
@@ -2315,15 +2459,22 @@
           : (formatComma(num1) + ' + ' + formatComma(num2));
         const reversedExpr = formatComma(Math.min(num1, num2)) + ' − ' + formatComma(Math.max(num1, num2));
         const misplaceExpr = spec.opToSolve === '+'
-          ? (formatComma(num1) + ' + ' + formatComma(Math.floor(num2 / 10)))
-          : (formatComma(num1) + ' − ' + formatComma(Math.floor(num2 / 10)));
+          ? (formatComma(num1) + ' + ' + formatComma(Math.max(1000, Math.floor(num2 / 10))))
+          : (formatComma(num1) + ' − ' + formatComma(Math.max(1000, Math.floor(num2 / 10))));
 
-        const choices = shuffle([correctExpr, wrongOpExpr, reversedExpr, misplaceExpr]);
+        const choiceSet = new Set([correctExpr, wrongOpExpr, reversedExpr, misplaceExpr]);
+        let bump = 1000;
+        while (choiceSet.size < 4) {
+          choiceSet.add(formatComma(num1) + (spec.opToSolve === '+' ? ' + ' : ' − ') + formatComma(num2 + bump));
+          bump += 1000;
+        }
+        const choices = seededShuffle(Array.from(choiceSet).slice(0, 4), r);
 
         return {
+          id: 'bar-' + pad2(index),
           type: 'bar',
           spec: spec,
-          prompt: 'จากบาร์โมเดลของ ' + spec.equationPlain + ' จะหาค่า □ ได้ด้วยวิธีใด?',
+          prompt: 'ข้อ ' + index + ': จากบาร์โมเดลของ ' + spec.equationPlain + ' จะหาค่า □ ได้ด้วยวิธีใด?',
           correct: correctExpr,
           choices: choices,
           hint: spec.wholeIsUnknown
@@ -2345,112 +2496,162 @@
         };
       }
 
-      function createRegroupPracticeQuestion() {
-        const isSub = rng() < 0.55;
-        if (isSub) {
-          // Borrow across zero question
-          const presets = [
-            { a: 500000, b: 184325, askPow: 2, qText: 'เมื่อกระจายข้ามศูนย์เพื่อลบหลักหน่วยแล้ว หลักร้อย (ที่เดิมเป็น 0) จะกลายเป็นเลขใด?' },
-            { a: 400000, b: 126748, askPow: 3, qText: 'เมื่อกระจายข้ามศูนย์จากหลักแสนเพื่อลบหลักหน่วยแล้ว หลักพัน (ที่เดิมเป็น 0) จะกลายเป็นเลขใด?' },
-            { a: 700000, b: 253614, askPow: 5, qText: 'เมื่อกระจายข้ามศูนย์จากหลักแสนเพื่อลบหลักหน่วย หลักแสน (เดิมเป็น 7) จะเหลือเท่าใด?' },
-            { a: 600000, b: 318459, askPow: 0, qText: 'เมื่อกระจายข้ามศูนย์มาถึงหลักหน่วยแล้ว หลักหน่วย (เดิมเป็น 0) จะกลายเป็นกี่หน่วยก่อนลบด้วย 9?' }
-          ];
-          const item = pick(presets);
-          const trace = computeVerticalTrace('-', item.a, item.b);
-          const step0 = trace.steps[0]; // After unit-column borrow-across-zero
-          const trailAtAsk = step0.trailsSnapshot[item.askPow];
-          const effVal = trailAtAsk.length ? trailAtAsk[trailAtAsk.length - 1] : trace.aDigs[item.askPow];
+      function buildBarBank50() {
+        const r = createSeededRng(40801);
+        const forms = ['add-left', 'add-right', 'sub-left', 'sub-right'];
+        const seenEq = new Set();
+        const bank = [];
+        for (let i = 1; i <= 50; i++) {
+          const form = forms[(i - 1) % forms.length];
+          let vals;
+          let tries = 0;
+          do {
+            const p1 = (110 + Math.floor(r() * 440)) * 1000 + Math.floor(r() * 9) * 100 + Math.floor(r() * 9) * 10;
+            const p2 = (105 + Math.floor(r() * 390)) * 1000 + Math.floor(r() * 9) * 100 + Math.floor(r() * 9) * 10;
+            const sum = p1 + p2;
+            if (form === 'add-left') vals = { a: p1, b: p2, c: sum };
+            else if (form === 'add-right') vals = { a: p1, b: p2, c: sum };
+            else if (form === 'sub-left') vals = { a: sum, b: p1, c: p2 };
+            else vals = { a: sum, b: p1, c: p2 };
+            tries += 1;
+          } while (seenEq.has(form + ':' + vals.a + ':' + vals.b + ':' + vals.c) && tries < 20);
+          seenEq.add(form + ':' + vals.a + ':' + vals.b + ':' + vals.c);
+          bank.push(makeBarPracticeItem(i, form, vals, r));
+        }
+        return bank;
+      }
+
+      function buildRegroupBank50() {
+        const r = createSeededRng(40802);
+        const bank = [];
+        const subHeads = [2, 3, 4, 5, 6, 7, 8, 9];
+        const askPowsSub = [0, 1, 2, 3, 4, 5];
+        for (let i = 1; i <= 25; i++) {
+          const head = subHeads[(i - 1) % subHeads.length];
+          const askPow = askPowsSub[(i - 1) % askPowsSub.length];
+          const tailZeros = i <= 15 ? 100000 : 10000;
+          const baseMult = i <= 15 ? head * 100000 : (head * 10 + ((i % 7) + 1)) * 10000;
+          const a = baseMult;
+          const b = Math.min(a - 12345, (1 + Math.floor(r() * Math.max(1, head - 1))) * (tailZeros) + (12345 + i * 317) % 85000);
+          const trace = computeVerticalTrace('-', a, b);
+          const step0 = trace.steps[0];
+          const trailAtAsk = step0.trailsSnapshot[askPow];
+          const effVal = trailAtAsk.length ? trailAtAsk[trailAtAsk.length - 1] : trace.aDigs[askPow];
           const correct = String(effVal);
           const pool = new Set([correct]);
-          [0, 1, 6, 7, 8, 9, 10].forEach(function (v) {
+          [0, 1, 6, 7, 8, 9, 10, 5, 4].forEach(function (v) {
             if (pool.size < 4 && String(v) !== correct) pool.add(String(v));
           });
-          const choices = shuffle(Array.from(pool).slice(0, 4));
-
-          return {
+          const choices = seededShuffle(Array.from(pool).slice(0, 4), r);
+          const qText = 'ข้อ ' + i + ': ในการลบ ' + formatComma(a) + ' − ' + formatComma(b) + ' เมื่อกระจายข้ามศูนย์เพื่อลบหลักหน่วยแล้ว หลัก' + PLACE_NAMES[askPow] + ' จะกลายเป็นเลขใด?';
+          bank.push({
+            id: 'regroup-' + pad2(i),
             type: 'regroup',
             op: '-',
-            a: item.a,
-            b: item.b,
-            hlPow: item.askPow,
+            a: a,
+            b: b,
+            hlPow: askPow,
             numCols: trace.numCols,
-            prompt: item.qText,
+            prompt: qText,
             correct: correct,
             choices: choices,
             hint: 'เมื่อกระจายข้ามศูนย์: หลักต้นทางลดลง 1, หลักศูนย์ระหว่างทางได้ 10 แล้วแบ่งต่อ 1 จึงเหลือ 9, และหลักปลายทาง (หน่วย) ได้ 10',
-            okReason: 'ถูกต้อง! ในการกระจายข้ามศูนย์ของ ' + formatComma(item.a) + ' − ' + formatComma(item.b) + ' หลัก' + PLACE_NAMES[item.askPow] + ' จะกลายเป็น ' + correct,
+            okReason: 'ถูกต้อง! ในการกระจายข้ามศูนย์ของ ' + formatComma(a) + ' − ' + formatComma(b) + ' หลัก' + PLACE_NAMES[askPow] + ' จะกลายเป็น ' + correct,
             wrongReason: function () {
-              return 'ลองไล่การกระจายทีละหลักจากหลักแสนไปหลักหน่วยดูนะ หลักแสนลดลง 1, หลัก 0 ระหว่างทางเหลือ 9 ทุกหลัก และหลักหน่วยได้ 10 — ลองเลือกใหม่ได้เลย';
+              return 'ลองไล่การกระจายทีละหลักจากหลักซ้ายสุดไปหลักหน่วยดูนะ หลักต้นทางลดลง 1, หลัก 0 ระหว่างทางเหลือ 9 ทุกหลัก และหลักหน่วยได้ 10 — ลองเลือกใหม่ได้เลย';
             },
-            speakText: item.qText
-          };
+            speakText: qText
+          });
         }
 
-        // Addition carry check question
-        const addPresets = [
-          { a: 248650, b: 135420, askPow: 2 }, // 6+4=10 -> ใส่ 0 ทด 1 ไปหลักพัน
-          { a: 468750, b: 375480, askPow: 3 }, // 8+5+1=14 -> ใส่ 4 ทด 1 ไปหลักหมื่น
-          { a: 356820, b: 274510, askPow: 4 }, // 5+7+1=13 -> ใส่ 3 ทด 1 ไปหลักแสน
-          { a: 524310, b: 143260, askPow: 2 }  // 3+2=5 -> ใส่ 5 ไม่ต้องทด
-        ];
-        const item = pick(addPresets);
-        const trace = computeVerticalTrace('+', item.a, item.b);
-        const st = trace.steps[item.askPow];
-        const place = PLACE_NAMES[item.askPow];
-        const nextPlace = PLACE_NAMES[item.askPow + 1];
-        const correct = st.carryOut > 0
-          ? ('ใส่ ' + st.outDigit + ' แล้วทด ' + st.carryOut + ' ไปหลัก' + nextPlace)
-          : ('ใส่ ' + st.outDigit + ' และไม่ต้องทด');
+        const addAskPows = [1, 2, 3, 4];
+        const seenAdd = new Set();
+        for (let i = 26; i <= 50; i++) {
+          const askPow = addAskPows[(i - 26) % addAskPows.length];
+          let a, b;
+          do {
+            a = 120000 + Math.floor(r() * 550000);
+            b = 110000 + Math.floor(r() * 350000);
+            a = Math.floor(a / 10) * 10;
+            b = Math.floor(b / 10) * 10;
+          } while (seenAdd.has(a + '+' + b + '@' + askPow));
+          seenAdd.add(a + '+' + b + '@' + askPow);
 
-        const opts = new Set([correct]);
-        opts.add('ใส่ ' + st.outDigit + (st.carryOut > 0 ? ' และไม่ต้องทด' : (' แล้วทด 1 ไปหลัก' + nextPlace)));
-        opts.add('ใส่ ' + ((st.outDigit + 1) % 10) + ' แล้วทด 1 ไปหลัก' + nextPlace);
-        opts.add('ใส่ ' + ((st.da + st.db) % 10) + ' และไม่ต้องทด');
-        if (opts.size < 4) opts.add('ใส่ ' + ((st.outDigit + 2) % 10) + ' และไม่ต้องทด');
-        const choices = shuffle(Array.from(opts).slice(0, 4));
+          const trace = computeVerticalTrace('+', a, b);
+          const st = trace.steps[askPow];
+          const place = PLACE_NAMES[askPow];
+          const nextPlace = PLACE_NAMES[askPow + 1];
+          const correct = st.carryOut > 0
+            ? ('ใส่ ' + st.outDigit + ' แล้วทด ' + st.carryOut + ' ไปหลัก' + nextPlace)
+            : ('ใส่ ' + st.outDigit + ' และไม่ต้องทด');
 
-        return {
-          type: 'regroup',
-          op: '+',
-          a: item.a,
-          b: item.b,
-          hlPow: item.askPow,
-          numCols: trace.numCols,
-          prompt: 'เมื่อบวกหลัก' + place + ' (อย่าลืมตรวจตัวทดจากหลักก่อนหน้า) จะได้ผลอย่างไร?',
-          correct: correct,
-          choices: choices,
-          hint: 'บวกเลขโดดในหลัก' + place + ' (' + st.da + ' + ' + st.db + ')' + (st.carryIn > 0 ? ' แล้วบวกตัวทด ' + st.carryIn + ' จากหลัก' + PLACE_NAMES[item.askPow - 1] : '') + ' ดูว่าถึง 10 หรือไม่',
-          okReason: 'ถูกต้อง! ' + st.explainMain,
-          wrongReason: function () {
-            return 'ลองบวกในหลัก' + place + ' อีกครั้งนะ: ' + st.da + ' + ' + st.db + (st.carryIn > 0 ? (' + ทด ' + st.carryIn) : '') + ' — ถ้าได้ตั้งแต่ 10 ขึ้นไปต้องทด 1 ไปหลัก' + nextPlace + ' ลองเลือกใหม่ได้เลย';
-          },
-          speakText: 'เมื่อบวกหลัก' + place + ' จะต้องใส่เลขใด และต้องทดไปหลัก' + nextPlace + 'หรือไม่'
-        };
+          const opts = new Set([correct]);
+          opts.add('ใส่ ' + st.outDigit + (st.carryOut > 0 ? ' และไม่ต้องทด' : (' แล้วทด 1 ไปหลัก' + nextPlace)));
+          opts.add('ใส่ ' + ((st.outDigit + 1) % 10) + ' แล้วทด 1 ไปหลัก' + nextPlace);
+          opts.add('ใส่ ' + ((st.outDigit + 2) % 10) + ' และไม่ต้องทด');
+          let extra = 3;
+          while (opts.size < 4) {
+            opts.add('ใส่ ' + ((st.outDigit + extra) % 10) + ' แล้วทด 1 ไปหลัก' + nextPlace);
+            extra += 1;
+          }
+          const choices = seededShuffle(Array.from(opts).slice(0, 4), r);
+
+          bank.push({
+            id: 'regroup-' + pad2(i),
+            type: 'regroup',
+            op: '+',
+            a: a,
+            b: b,
+            hlPow: askPow,
+            numCols: trace.numCols,
+            prompt: 'ข้อ ' + i + ': เมื่อบวกหลัก' + place + ' (อย่าลืมตรวจตัวทดจากหลักก่อนหน้า) จะได้ผลอย่างไร?',
+            correct: correct,
+            choices: choices,
+            hint: 'บวกเลขโดดในหลัก' + place + ' (' + st.da + ' + ' + st.db + ')' + (st.carryIn > 0 ? ' แล้วบวกตัวทด ' + st.carryIn + ' จากหลัก' + PLACE_NAMES[askPow - 1] : '') + ' ดูว่าถึง 10 หรือไม่',
+            okReason: 'ถูกต้อง! ' + st.explainMain,
+            wrongReason: function () {
+              return 'ลองบวกในหลัก' + place + ' อีกครั้งนะ: ' + st.da + ' + ' + st.db + (st.carryIn > 0 ? (' + ทด ' + st.carryIn) : '') + ' — ถ้าได้ตั้งแต่ 10 ขึ้นไปต้องทด 1 ไปหลัก' + nextPlace + ' ลองเลือกใหม่ได้เลย';
+            },
+            speakText: 'เมื่อบวกหลัก' + place + ' จะต้องใส่เลขใด และต้องทดไปหลัก' + nextPlace + 'หรือไม่'
+          });
+        }
+        return bank;
       }
 
-      function createSolvePracticeQuestion() {
-        const subKind = rng() < 0.5 ? 'vert' : 'box';
-        if (subKind === 'vert') {
-          const op = rng() < 0.5 ? '+' : '-';
-          const pair = generateRandomVertical(op);
-          const a = pair[0];
-          const b = pair[1];
+      function buildSolveBank50() {
+        const r = createSeededRng(40803);
+        const bank = [];
+        const seenVert = new Set();
+        for (let i = 1; i <= 25; i++) {
+          const op = i % 2 === 1 ? '+' : '-';
+          let a, b;
+          do {
+            if (op === '+') {
+              a = 125000 + Math.floor(r() * 580000);
+              b = 112000 + Math.floor(r() * 340000);
+            } else {
+              a = 350000 + Math.floor(r() * 580000);
+              b = 115000 + Math.floor(r() * (a - 150000));
+            }
+          } while (seenVert.has(op + ':' + a + ':' + b));
+          seenVert.add(op + ':' + a + ':' + b);
+
           const ans = op === '+' ? a + b : a - b;
           const opSym = op === '+' ? '+' : '−';
           const correct = formatComma(ans);
-
           const set = new Set([correct]);
           set.add(formatComma(ans + 1000));
           set.add(formatComma(Math.max(1000, ans - 1000)));
           set.add(formatComma(ans + 10000));
           if (set.size < 4) set.add(formatComma(ans + 100));
 
-          return {
+          bank.push({
+            id: 'solve-' + pad2(i),
             type: 'solve',
             heroText: formatComma(a) + ' ' + opSym + ' ' + formatComma(b) + ' = ?',
-            prompt: 'หาผลลัพธ์ของประโยคสัญลักษณ์ต่อไปนี้',
+            prompt: 'ข้อ ' + i + ': หาผลลัพธ์ของประโยคสัญลักษณ์ต่อไปนี้',
             correct: correct,
-            choices: shuffle(Array.from(set).slice(0, 4)),
+            choices: seededShuffle(Array.from(set).slice(0, 4), r),
             hint: op === '+'
               ? 'ตั้งหลักให้ตรงกันแล้วบวกจากหลักหน่วยไปซ้าย อย่าลืมบวกตัวทด และตรวจกลับด้วย ผลบวก − ตัวบวก'
               : 'ตั้งหลักให้ตรงกันแล้วลบจากหลักหน่วยไปซ้าย ตรวจหลักที่กระจาย และตรวจกลับด้วย ผลลบ + ตัวลบ',
@@ -2459,36 +2660,57 @@
               return 'ยังไม่ตรงนะ ลองตั้งหลักบวก/ลบจากหลักหน่วยไปซ้ายอีกครั้ง แล้วตรวจตัวทดหรือตัวกระจายในหลักพันและหลักหมื่น — ลองเลือกใหม่ได้เลย';
             },
             speakText: 'หาผลลัพธ์ของ ' + numberToThaiWords(a) + (op === '+' ? ' บวก ' : ' ลบ ') + numberToThaiWords(b)
-          };
+          });
         }
 
         const forms = ['add-left', 'add-right', 'sub-left', 'sub-right'];
-        const form = pick(forms);
-        const vals = generateRandomBarValues(form);
-        const spec = buildBarModelSpec(form, vals);
-        const ans = spec.unknownValue;
-        const correct = formatComma(ans);
-        const set = new Set([correct]);
-        set.add(formatComma(ans + 10000));
-        set.add(formatComma(Math.max(1000, ans - 10000)));
-        if (spec.opToSolve === '-') set.add(formatComma(spec.wholeNum + (spec.part1IsUnknown ? spec.part2Num : spec.part1Num)));
-        else set.add(formatComma(Math.abs(spec.c - spec.b)));
-        while (set.size < 4) set.add(formatComma(ans + set.size * 1000));
+        const seenBox = new Set();
+        for (let i = 26; i <= 50; i++) {
+          const form = forms[(i - 26) % forms.length];
+          let vals;
+          do {
+            const p1 = (115 + Math.floor(r() * 420)) * 1000 + Math.floor(r() * 9) * 100;
+            const p2 = (108 + Math.floor(r() * 380)) * 1000 + Math.floor(r() * 9) * 100;
+            const sum = p1 + p2;
+            vals = (form === 'add-left' || form === 'add-right')
+              ? { a: p1, b: p2, c: sum }
+              : { a: sum, b: p1, c: p2 };
+          } while (seenBox.has(form + ':' + vals.a + ':' + vals.b + ':' + vals.c));
+          seenBox.add(form + ':' + vals.a + ':' + vals.b + ':' + vals.c);
 
-        return {
-          type: 'solve',
-          heroText: spec.equationPlain,
-          prompt: 'หาค่าของตัวไม่ทราบค่า □ ที่ทำให้ประโยคสัญลักษณ์เป็นจริง',
-          correct: correct,
-          choices: shuffle(Array.from(set).slice(0, 4)),
-          hint: spec.step2Note + ' → ' + spec.step2Formula,
-          okReason: 'ถูกต้อง! ' + spec.step2Formula + ' = ' + correct + ' (' + spec.step3Check + ')',
-          wrongReason: function () {
-            return 'ลองแทนตัวเลือกกลับลงใน □ ดูนะ คำตอบที่ถูกต้องต้องทำให้ประโยค ' + spec.equationPlain + ' เป็นจริง (ใบ้: ' + spec.step2Formula + ') — ลองเลือกใหม่ได้เลย';
-          },
-          speakText: 'หาค่าของตัวไม่ทราบค่าในประโยคสัญลักษณ์นี้ แล้วลองตรวจคำตอบโดยแทนค่ากลับ'
-        };
+          const spec = buildBarModelSpec(form, vals);
+          const ans = spec.unknownValue;
+          const correct = formatComma(ans);
+          const set = new Set([correct]);
+          set.add(formatComma(ans + 10000));
+          set.add(formatComma(Math.max(1000, ans - 10000)));
+          if (spec.opToSolve === '-') set.add(formatComma(spec.wholeNum + (spec.part1IsUnknown ? spec.part2Num : spec.part1Num)));
+          else set.add(formatComma(Math.max(1000, Math.abs(spec.c - spec.b))));
+          while (set.size < 4) set.add(formatComma(ans + set.size * 1000));
+
+          bank.push({
+            id: 'solve-' + pad2(i),
+            type: 'solve',
+            heroText: spec.equationPlain,
+            prompt: 'ข้อ ' + i + ': หาค่าของตัวไม่ทราบค่า □ ที่ทำให้ประโยคสัญลักษณ์เป็นจริง',
+            correct: correct,
+            choices: seededShuffle(Array.from(set).slice(0, 4), r),
+            hint: spec.step2Note + ' → ' + spec.step2Formula,
+            okReason: 'ถูกต้อง! ' + spec.step2Formula + ' = ' + correct + ' (' + spec.step3Check + ')',
+            wrongReason: function () {
+              return 'ลองแทนตัวเลือกกลับลงใน □ ดูนะ คำตอบที่ถูกต้องต้องทำให้ประโยค ' + spec.equationPlain + ' เป็นจริง (ใบ้: ' + spec.step2Formula + ') — ลองเลือกใหม่ได้เลย';
+            },
+            speakText: 'หาค่าของตัวไม่ทราบค่าในประโยคสัญลักษณ์นี้ แล้วลองตรวจคำตอบโดยแทนค่ากลับ'
+          });
+        }
+        return bank;
       }
+
+      const PRACTICE_BANKS = {
+        bar: buildBarBank50(),
+        regroup: buildRegroupBank50(),
+        solve: buildSolveBank50()
+      };
 
       function buildMiniVertHtml(op, a, b, numCols, hlPow) {
         const aDigs = digitsByPow(a, numCols);
@@ -2514,20 +2736,146 @@
         );
       }
 
+      let boardController = null;
+
+      function getCompletedSet() {
+        const ids = boardController && typeof boardController.getCompletedIds === 'function'
+          ? boardController.getCompletedIds()
+          : [];
+        return new Set(ids);
+      }
+
+      function getAvailableForType(qType) {
+        const bank = PRACTICE_BANKS[qType] || [];
+        const done = getCompletedSet();
+        return bank.filter(function (item) { return !done.has(item.id); });
+      }
+
+      function updateRemainingPill() {
+        const bank = PRACTICE_BANKS[state.practiceType] || [];
+        const avail = getAvailableForType(state.practiceType);
+        const pill = $('practiceRemainingPill');
+        if (pill) {
+          pill.textContent = 'เหลือ ' + avail.length + ' / ' + bank.length + ' ข้อ';
+        }
+      }
+
+      function getCurrentBoardQuestion() {
+        const q = state.practiceQuestion;
+        if (!q || !Array.isArray(q.choices)) return null;
+        const letters = ['ก', 'ข', 'ค', 'ง'];
+        return {
+          id: q.id,
+          prompt: q.prompt,
+          explanation: q.okReason,
+          choices: q.choices.map(function (text, pos) {
+            return {
+              key: String(pos),
+              label: letters[pos] + '. ' + text,
+              ok: text === q.correct
+            };
+          })
+        };
+      }
+
+      function handleClassroomRoundRevealed(summary) {
+        const q = state.practiceQuestion;
+        document.querySelectorAll('#practiceChoices .choice-btn').forEach(function (b) {
+          const idx = Number(b.dataset.choiceIdx);
+          const chosen = q && q.choices ? q.choices[idx] : null;
+          b.classList.remove('correct', 'try-again', 'is-correct', 'is-wrong');
+          if (chosen != null) {
+            b.classList.add(chosen === q.correct ? 'is-correct' : 'is-wrong');
+          }
+        });
+        if (q && q.type === 'bar') {
+          $('practiceVisual').innerHTML =
+            '<div class="practice-eq-hero">' + q.spec.equationHtml + '</div>' +
+            renderBarModelSvg(q.spec, 3, true);
+        }
+        state.practiceSolved = true;
+        state.practiceDoneCount += 1;
+        const correctCount = summary && typeof summary.correctCount === 'number' ? summary.correctCount : 0;
+        const wrongCount = summary && typeof summary.wrongCount === 'number' ? summary.wrongCount : 0;
+        const fb = $('practiceFeedback');
+        fb.className = 'feedback-box ok';
+        fb.textContent =
+          '🎉 ตอบถูก ' + correctCount + ' คน (+1) · ตอบผิด ' + wrongCount + ' คน (-1)' +
+          (q && q.okReason ? ' — ' + q.okReason : '');
+        $('btnNextPractice').disabled = false;
+        updateRemainingPill();
+      }
+
+      function handleClassroomRoundUndone() {
+        if (state.practiceStyle !== 'classroom') return;
+        document.querySelectorAll('#practiceChoices .choice-btn').forEach(function (b) {
+          b.classList.remove('correct', 'try-again', 'is-correct', 'is-wrong');
+        });
+        if (state.practiceSolved) {
+          state.practiceSolved = false;
+          state.practiceDoneCount = Math.max(0, state.practiceDoneCount - 1);
+        }
+        const q = state.practiceQuestion;
+        if (q && q.type === 'bar') {
+          $('practiceVisual').innerHTML =
+            '<div class="practice-eq-hero">' + q.spec.equationHtml + '</div>' +
+            renderBarModelSvg(q.spec, 1, true);
+        }
+        const fb = $('practiceFeedback');
+        fb.className = 'feedback-box';
+        fb.textContent = 'เลือกคำตอบได้เลย หากยังไม่ถูก ระบบจะอธิบายเหตุผลและให้ลองใหม่ได้ทันที';
+        $('btnNextPractice').disabled = true;
+        updateRemainingPill();
+      }
+
+      function setPracticeStyle(nextStyle) {
+        const normalized = nextStyle === 'classroom' ? 'classroom' : 'solo';
+        if (state.practiceStyle === normalized) return;
+        stopSpeech();
+        state.practiceStyle = normalized;
+        const isClassroom = normalized === 'classroom';
+
+        document.querySelectorAll('[data-practice-style]').forEach(function (btn) {
+          const active = btn.dataset.practiceStyle === normalized;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        const card = document.querySelector('#panelPractice .practice-card');
+        if (card) card.classList.toggle('is-classroom-board', isClassroom);
+        $('cbqMount').classList.toggle('hidden', !isClassroom);
+
+        state.practiceSolved = false;
+        if (!state.practiceQuestion && !state.practiceBankExhausted) {
+          buildNewPracticeQuestion();
+        } else {
+          renderPractice();
+        }
+        if (boardController) {
+          boardController.setEnabled(isClassroom);
+        }
+      }
+
       function buildNewPracticeQuestion() {
         stopSpeech();
         state.practiceSolved = false;
         state.practiceHintOpen = false;
-        if (state.practiceType === 'bar') state.practiceQuestion = createBarPracticeQuestion();
-        else if (state.practiceType === 'regroup') state.practiceQuestion = createRegroupPracticeQuestion();
-        else state.practiceQuestion = createSolvePracticeQuestion();
+        const avail = getAvailableForType(state.practiceType);
+        if (avail.length === 0) {
+          state.practiceBankExhausted = true;
+          state.practiceQuestion = null;
+          renderPractice();
+          return;
+        }
+        state.practiceBankExhausted = false;
+        const cursor = state.practiceCursors[state.practiceType] || 0;
+        const picked = avail[cursor % avail.length];
+        state.practiceCursors[state.practiceType] = cursor + 1;
+        state.practiceQuestion = picked;
         renderPractice();
       }
 
       function renderPractice() {
-        const q = state.practiceQuestion;
-        if (!q) return;
-
         const labels = {
           bar: 'เลือกวิธีหา □ จากบาร์โมเดล',
           regroup: 'เช็กหลักที่ทด / กระจาย',
@@ -2540,6 +2888,29 @@
           btn.setAttribute('aria-pressed', String(active));
         });
 
+        updateRemainingPill();
+
+        if (state.practiceBankExhausted || !state.practiceQuestion) {
+          $('practiceCounter').textContent = 'ครบ 50 ข้อแล้ว · ' + labels[state.practiceType];
+          $('practicePrompt').textContent = 'ทำครบทั้ง 50 ข้อในหมวด "' + labels[state.practiceType] + '" แล้ว!';
+          $('practiceVisual').innerHTML =
+            '<div class="practice-complete-card">' +
+              '<h3>🎉 เยี่ยมมาก! ตอบครบ 50 / 50 ข้อในหมวดนี้แล้ว</h3>' +
+              '<p>กดปุ่มด้านล่างเพื่อล้างประวัติข้อที่ทำแล้วและเริ่มรอบ 50 ข้อใหม่</p>' +
+              '<button type="button" class="btn btn-primary" id="btnResetBank">🔄 เริ่มรอบ 50 ข้อใหม่</button>' +
+            '</div>';
+          $('practiceChoices').innerHTML = '';
+          $('practiceHint').classList.add('hidden');
+          $('practiceFeedback').className = 'feedback-box ok';
+          $('practiceFeedback').textContent = 'ครบ 50 ข้อในหมวดนี้แล้ว กด "🔄 เริ่มรอบ 50 ข้อใหม่" เพื่อฝึกซ้ำอีกรอบได้ทันที';
+          $('btnNextPractice').disabled = true;
+          if (boardController) {
+            boardController.onQuestionChanged(null);
+          }
+          return;
+        }
+
+        const q = state.practiceQuestion;
         $('practiceCounter').textContent = 'ข้อที่ ' + state.practiceNumber + ' · ' + labels[state.practiceType];
         $('practicePrompt').textContent = q.prompt;
 
@@ -2556,8 +2927,17 @@
           vis.innerHTML = '<div class="practice-eq-hero">' + q.heroText + '</div>';
         }
 
+        const letters = ['ก', 'ข', 'ค', 'ง'];
         $('practiceChoices').innerHTML = q.choices.map(function (c, idx) {
-          return '<button type="button" class="choice-btn" data-choice-idx="' + idx + '">' + c + '</button>';
+          return (
+            '<button type="button" class="choice-btn" data-choice-idx="' + idx + '" data-cbq-drop-choice="' + idx + '">' +
+              '<div class="choice-main">' +
+                '<span class="choice-letter">' + letters[idx] + '</span>' +
+                '<span>' + c + '</span>' +
+              '</div>' +
+              '<div class="cbq-choice-tray"></div>' +
+            '</button>'
+          );
         }).join('');
 
         const hintEl = $('practiceHint');
@@ -2570,9 +2950,19 @@
           fb.textContent = 'เลือกคำตอบได้เลย หากยังไม่ถูก ระบบจะอธิบายเหตุผลและให้ลองใหม่ได้ทันที';
         }
         $('btnNextPractice').disabled = !state.practiceSolved;
+
+        if (boardController) {
+          boardController.onQuestionChanged(getCurrentBoardQuestion());
+        }
       }
 
       function handleChoiceClick(idx, btnEl) {
+        if (state.practiceStyle === 'classroom') {
+          if (boardController) {
+            boardController.handleChoiceClick(String(idx));
+          }
+          return;
+        }
         const q = state.practiceQuestion;
         if (!q || state.practiceSolved) return;
         stopSpeech();
@@ -2581,6 +2971,7 @@
 
         if (chosen === q.correct) {
           state.practiceSolved = true;
+          state.practiceDoneCount += 1;
           btnEl.classList.add('correct');
           if (q.type === 'bar') {
             $('practiceVisual').innerHTML =
@@ -2801,12 +3192,29 @@
       $('btnStopBar').addEventListener('click', stopSpeech);
 
       // Mode 3 events
+      document.querySelectorAll('[data-practice-style]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setPracticeStyle(btn.dataset.practiceStyle);
+        });
+      });
+
       document.querySelectorAll('[data-practice-type]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           state.practiceType = btn.dataset.practiceType;
           state.practiceNumber = 1;
           buildNewPracticeQuestion();
         });
+      });
+
+      $('practiceVisual').addEventListener('click', function (e) {
+        if (e.target.closest('#btnResetBank')) {
+          if (boardController && typeof boardController.clearCompletedQuestions === 'function') {
+            boardController.clearCompletedQuestions();
+          }
+          state.practiceCursors[state.practiceType] = 0;
+          state.practiceNumber = 1;
+          buildNewPracticeQuestion();
+        }
       });
 
       $('btnNewPractice').addEventListener('click', function () {
@@ -2825,6 +3233,9 @@
       });
 
       $('practiceChoices').addEventListener('click', function (e) {
+        if (e.target.closest('.cbq-choice-tray [data-cbq-student-id], [data-cbq-remove-id]')) {
+          return;
+        }
         const btn = e.target.closest('[data-choice-idx]');
         if (btn) handleChoiceClick(Number(btn.dataset.choiceIdx), btn);
       });
@@ -2875,8 +3286,13 @@
           }),
           practice: Object.freeze({
             type: state.practiceType,
+            playStyle: state.practiceStyle,
             number: state.practiceNumber,
-            solved: state.practiceSolved
+            solved: state.practiceSolved,
+            doneCount: state.practiceDoneCount,
+            remainingCount: getAvailableForType(state.practiceType).length,
+            bankTotal: (PRACTICE_BANKS[state.practiceType] || []).length,
+            classroomBoard: boardController ? boardController.getState() : null
           }),
           speaking: state.speaking,
           ttsSupported: isSpeechSupported()
@@ -2884,6 +3300,30 @@
       };
 
       // Boot
+      if (window.KampaiClassroomBoardQuiz && typeof window.KampaiClassroomBoardQuiz.mount === 'function') {
+        boardController = window.KampaiClassroomBoardQuiz.mount({
+          rootEl: $('cbqMount'),
+          choicesEl: $('practiceChoices'),
+          mediaSlug: MEDIA_SLUG,
+          mediaTitle: 'บวก–ลบ > 100,000 และตัวไม่ทราบค่า ป.4',
+          defaultClass: 'ป.4',
+          getQuestion: getCurrentBoardQuestion,
+          onRoundRevealed: handleClassroomRoundRevealed,
+          onRoundUndone: handleClassroomRoundUndone,
+          onRequestNextQuestion: function () {
+            state.practiceNumber += 1;
+            buildNewPracticeQuestion();
+          },
+          onCompletedChange: function () {
+            updateRemainingPill();
+          }
+        });
+        $('cbqMount').addEventListener('click', function (e) {
+          if (e.target.closest('#cbqBtnUndo') && boardController && !boardController.getState().graded) {
+            handleClassroomRoundUndone();
+          }
+        });
+      }
       updateSpeechBadges();
       renderVertical();
       renderBarModel();

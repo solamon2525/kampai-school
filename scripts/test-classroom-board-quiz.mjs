@@ -274,4 +274,60 @@ const STUDENTS_P4 = [
   assert.ok(csv.includes('มาเรียน'), 'CSV must indicate attending status');
 }
 
+// ── Suite 7: Bulk assign, individual removal, bulk clear & completed filter ──
+{
+  let state = core.createBoardState(STUDENTS_P4, {}, ['s3', 's7']);
+  assert.equal(core.getAttendingStudents(state).length, 6);
+
+  // Bulk assign all attending students to 'ค'
+  state = core.assignAllAttendingToChoice(state, 'ค');
+  assert.equal(Object.keys(state.placements).length, 6);
+  assert.equal(state.placements.s1, 'ค');
+  assert.equal(state.placements.s2, 'ค');
+  assert.equal(state.placements.s3, undefined, 'absent student s3 must not be assigned');
+  assert.equal(state.placements.s7, undefined, 'absent student s7 must not be assigned');
+  assert.equal(core.canRevealAnswers(state), true);
+
+  // Individual removal after bulk assign
+  state = core.unassignStudent(state, 's2');
+  assert.equal(state.placements.s2, undefined);
+  assert.equal(state.placements.s1, 'ค');
+  assert.equal(core.canRevealAnswers(state), false);
+
+  // Bulk clear
+  state = core.resetQuestionPlacements(state);
+  assert.equal(Object.keys(state.placements).length, 0);
+
+  // Re-bulk-assign, grade, then verify assignAllAttendingToChoice is no-op when graded
+  state = core.assignAllAttendingToChoice(state, 'ก');
+  const graded = core.gradeRound(state, { ก: true, ข: false }, { id: 'q-bulk' });
+  assert.equal(graded.changed, true);
+  state = graded.nextState;
+  const afterGradedBulk = core.assignAllAttendingToChoice(state, 'ข');
+  assert.equal(afterGradedBulk.placements.s1, 'ก', 'bulk assign must be a no-op when graded');
+
+  // 0 attending guard
+  const allAbsent = core.createBoardState(STUDENTS_P4.slice(0, 2), {}, ['s1', 's2']);
+  const emptyBulk = core.assignAllAttendingToChoice(allAbsent, 'ก');
+  assert.equal(Object.keys(emptyBulk.placements).length, 0);
+
+  // filterAvailableQuestions with Array, Set, and index fallback
+  const questions = [
+    { id: 'q1', prompt: 'One' },
+    { id: 'q2', prompt: 'Two' },
+    { prompt: 'Three (index 2)' },
+    { id: 'q4', prompt: 'Four' },
+  ];
+  assert.deepEqual(
+    core.filterAvailableQuestions(questions, ['q1', '2']).map((q) => q.prompt),
+    ['Two', 'Four'],
+  );
+  assert.deepEqual(
+    core.filterAvailableQuestions(questions, new Set(['q2', 'q4'])).map((q) => q.prompt),
+    ['One', 'Three (index 2)'],
+  );
+  assert.equal(core.filterAvailableQuestions(questions, []).length, 4);
+  assert.equal(core.filterAvailableQuestions(questions, null).length, 4);
+}
+
 console.log('✅ All Classroom Board Quiz unit tests passed!');

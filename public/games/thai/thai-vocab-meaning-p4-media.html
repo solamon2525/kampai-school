@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <script src="/games/kampai-sdk.js?v=1.181.0"></script>
+  <link rel="stylesheet" href="/games/classroom-board-quiz.css?v=1.0.0" />
+  <script src="/games/classroom-board-quiz.js?v=1.0.0"></script>
+  <script src="/games/thai/thai-vocab-hub/data.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="kampai-content-kind" content="teaching-media" />
+  <meta name="curriculum-indicators" content="ท 4.1 ป.4/1, ท 4.1 ป.4/5, ท 1.1 ป.4/2" />
+  <title>คำศัพท์ ไวพจน์ และความหมาย ป.4 — สื่อการสอนบ้านคำไผ่</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy: #0f2544;
+      --navy-2: #1a3a66;
+      --gold: #eab308;
+      --gold-dark: #a16207;
+      --gold-soft: #fef9c3;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f2544;
+      --muted: #475569;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --bad: #b91c1c;
+      --bad-soft: #fee2e2;
+      --shadow: 0 14px 36px rgba(15, 37, 68, 0.1);
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      padding: 12px;
+      background: linear-gradient(155deg, #f8fafc 0%, #eff6ff 55%, #fefce8 100%);
+    }
+
+    .hidden { display: none !important; }
+
+    .app-shell {
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100vh - 24px);
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px;
+      background: linear-gradient(90deg, var(--navy) 0%, var(--navy-2) 100%);
+      color: #ffffff;
+      border-bottom: 4px solid var(--gold);
+    }
+
+    .topbar-title-wrap {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .topbar h1 {
+      font-size: clamp(1.1rem, 2.3vw, 1.5rem);
+      font-weight: 800;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+
+    .topbar-sub {
+      font-size: 0.85rem;
+      color: #fde68a;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      text-decoration: none;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:focus-visible, .chip:focus-visible, .choice-btn:focus-visible, .syn-chip:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .btn-top {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      font-size: 0.88rem;
+      padding: 8px 12px;
+    }
+    .btn-top:hover { background: rgba(255, 255, 255, 0.24); }
+
+    .btn-navy { background: var(--navy); color: #ffffff; }
+    .btn-navy:hover:not(:disabled) { background: var(--navy-2); }
+
+    .btn-gold { background: var(--gold); color: var(--navy); }
+    .btn-gold:hover:not(:disabled) { background: #facc15; }
+
+    .btn-ghost {
+      background: #ffffff;
+      color: var(--navy);
+      border: 2px solid var(--border);
+    }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--navy); background: #f8fafc; }
+
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .seg-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 14px;
+    }
+
+    .seg-btn {
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.96rem;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      min-height: 44px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--navy);
+    }
+
+    .seg-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 37, 68, 0.18);
+    }
+
+    .indicator-pill {
+      background: var(--gold-soft);
+      color: var(--gold-dark);
+      border: 1px solid #fde047;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .stage {
+      flex: 1;
+      padding: 16px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .chip {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.92rem;
+      border-radius: 999px;
+      padding: 8px 14px;
+      min-height: 40px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      color: var(--navy);
+      cursor: pointer;
+    }
+
+    .chip:hover { border-color: var(--navy); }
+    .chip.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    .chip.gold-active.active {
+      background: var(--gold);
+      color: var(--navy);
+      border-color: var(--gold-dark);
+    }
+
+    /* Learn Mode */
+    .learn-card {
+      background: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      padding: clamp(18px, 3vw, 30px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 8px 24px rgba(15, 37, 68, 0.05);
+    }
+
+    .learn-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .cat-badge {
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .grade-badge {
+      background: var(--gold-soft);
+      color: var(--gold-dark);
+      font-weight: 800;
+      font-size: 0.86rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid #fde047;
+    }
+
+    .counter-pill {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: #f1f5f9;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .flash-hero {
+      text-align: center;
+      padding: 14px 10px;
+      background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+      border-radius: 18px;
+      border: 1px solid #dbeafe;
+    }
+
+    .flash-emoji {
+      font-size: clamp(2.2rem, 5vw, 3.2rem);
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+
+    .flash-word {
+      font-size: clamp(2.1rem, 5vw, 3.6rem);
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.2;
+      word-break: break-word;
+    }
+
+    .flash-reading {
+      margin-top: 6px;
+      font-size: clamp(1.05rem, 2vw, 1.35rem);
+      font-weight: 700;
+      color: var(--gold-dark);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 760px) {
+      .info-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .info-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+
+    .info-box h3 {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .info-box p {
+      font-size: clamp(1.08rem, 1.9vw, 1.3rem);
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.5;
+    }
+
+    .syn-family {
+      background: #fefce8;
+      border: 1px solid #fde047;
+      border-radius: 16px;
+      padding: 12px 16px;
+    }
+
+    .syn-family-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--gold-dark);
+      margin-bottom: 8px;
+    }
+
+    .syn-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .syn-chip {
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.98rem;
+      background: #ffffff;
+      color: var(--navy);
+      border: 2px solid #facc15;
+      border-radius: 999px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+
+    .syn-chip.current {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Practice Mode */
+    .practice-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+
+    .practice-card {
+      background: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      padding: clamp(16px, 2.8vw, 26px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 8px 24px rgba(15, 37, 68, 0.05);
+    }
+
+    .practice-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .practice-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stat-pill {
+      font-size: 0.88rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--navy);
+    }
+
+    .stat-pill.done {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .stat-pill.rem {
+      background: var(--gold-soft);
+      color: var(--gold-dark);
+    }
+
+    .question-box {
+      background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+      border: 1px solid #dbeafe;
+      border-radius: 18px;
+      padding: clamp(16px, 2.5vw, 24px);
+      text-align: center;
+    }
+
+    .question-prompt {
+      font-size: clamp(1.3rem, 2.6vw, 1.85rem);
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .question-sub {
+      margin-top: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .choices-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .choice-btn {
+      font-family: inherit;
+      font-size: clamp(1.2rem, 2.2vw, 1.5rem);
+      font-weight: 800;
+      color: #0f2544;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 14px 16px;
+      min-height: 76px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: #f8fafc;
+    }
+
+    .choice-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .choice-letter {
+      flex: 0 0 auto;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--navy);
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .choice-text {
+      flex: 1;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .choice-btn.is-correct {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: #14532d;
+    }
+    .choice-btn.is-correct .choice-letter { background: var(--ok); }
+
+    .choice-btn.is-wrong {
+      background: var(--bad-soft);
+      border-color: var(--bad);
+      color: #7f1d1d;
+    }
+    .choice-btn.is-wrong .choice-letter { background: var(--bad); }
+
+    .feedback-box {
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.45;
+      display: none;
+    }
+    .feedback-box.ok { display: block; background: var(--ok-soft); color: #14532d; border: 1px solid #86efac; }
+    .feedback-box.no { display: block; background: var(--bad-soft); color: #7f1d1d; border: 1px solid #fca5a5; }
+
+    .complete-card {
+      background: #fefce8;
+      border: 2px solid #facc15;
+      border-radius: 18px;
+      padding: 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .complete-card h3 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .cbq-mount {
+      margin-top: 4px;
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 6px; }
+      .app-shell { border-radius: 16px; min-height: calc(100vh - 12px); }
+      .topbar { padding: 12px; }
+      .stage { padding: 12px; }
+      .mode-bar { padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="btn btn-top" href="javascript:history.back()" aria-label="กลับหน้าก่อนหน้า">⬅️ กลับ</a>
+      <div class="topbar-title-wrap">
+        <h1>📚 คำศัพท์ ไวพจน์ และความหมาย ป.4</h1>
+        <div class="topbar-sub">สื่อการสอนภาษาไทย ป.4 · สำรวจคำศัพท์ ไวพจน์ และตอบคำถามหน้าชั้น</div>
+      </div>
+      <button type="button" class="btn btn-top" id="btnFullscreen">⛶ เต็มจอ</button>
+    </header>
+
+    <div class="mode-bar">
+      <div class="seg-group" id="modeSwitcher" role="tablist" aria-label="โหมดการเรียนรู้">
+        <button type="button" class="seg-btn active" data-mode="learn" role="tab" aria-selected="true">📖 สำรวจคำศัพท์ &amp; ไวพจน์</button>
+        <button type="button" class="seg-btn" data-mode="practice" role="tab" aria-selected="false">✏️ ฝึกคิด &amp; ตอบหน้าชั้น</button>
+      </div>
+      <div class="indicator-pill">ตัวชี้วัด: ท 4.1 ป.4/1 · ท 4.1 ป.4/5 · ท 1.1 ป.4/2</div>
+    </div>
+
+    <main class="stage">
+      <!-- Learn Mode -->
+      <section id="panelLearn" aria-label="โหมดสำรวจคำศัพท์และไวพจน์">
+        <div class="chip-row" id="learnCatChips" role="group" aria-label="หมวดหมู่คำศัพท์"></div>
+
+        <div class="learn-card" style="margin-top: 14px;">
+          <div class="learn-meta">
+            <div class="badge-group">
+              <span class="cat-badge" id="learnCatBadge">คำไวพจน์</span>
+              <span class="grade-badge" id="learnGradeBadge">ป.4</span>
+            </div>
+            <span class="counter-pill" id="learnCounter">คำที่ 1 / 1</span>
+          </div>
+
+          <div class="flash-hero">
+            <div class="flash-emoji" id="learnEmoji">☀️</div>
+            <div class="flash-word" id="learnWord">ตะวัน</div>
+            <div class="flash-reading" id="learnReading">[ตะ-วัน]</div>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-box">
+              <h3>ความหมาย</h3>
+              <p id="learnMeaning">กำลังโหลดคำศัพท์...</p>
+            </div>
+            <div class="info-box">
+              <h3>ตัวอย่างประโยค</h3>
+              <p id="learnExample">—</p>
+            </div>
+          </div>
+
+          <div class="syn-family hidden" id="learnSynFamily">
+            <div class="syn-family-title">💎 กลุ่มคำไวพจน์เดียวกัน (แตะเพื่อสลับดูคำอื่น):</div>
+            <div class="syn-chips" id="learnSynChips"></div>
+          </div>
+
+          <div class="action-row">
+            <div class="btn-group">
+              <button type="button" class="btn btn-ghost" id="btnPrevWord">⬅️ คำก่อนหน้า</button>
+              <button type="button" class="btn btn-gold" id="btnRandomWord">🎲 สุ่มคำ</button>
+              <button type="button" class="btn btn-navy" id="btnNextWord">คำถัดไป ➡️</button>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn btn-navy" id="btnSpeakLearn">🔊 ฟังคำอ่านและความหมาย</button>
+              <button type="button" class="btn btn-ghost" id="btnStopLearn">⏹ หยุด</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Practice Mode -->
+      <section id="panelPractice" class="hidden" aria-label="โหมดฝึกคิดและตอบหน้าชั้น">
+        <div class="practice-toolbar">
+          <div class="seg-group" role="group" aria-label="รูปแบบการฝึก">
+            <button type="button" class="seg-btn active" data-practice-style="solo" aria-pressed="true">👤 ฝึกคิดทีละคน</button>
+            <button type="button" class="seg-btn" data-practice-style="classroom" aria-pressed="false">👥 ตอบหน้าชั้น ป.4 (ลากรูป +1/-1)</button>
+          </div>
+          <div class="chip-row" id="practiceCatChips" role="group" aria-label="หมวดคำถาม">
+            <button type="button" class="chip gold-active active" data-practice-cat="all" aria-pressed="true">🔀 ผสมทุกแบบ</button>
+            <button type="button" class="chip gold-active" data-practice-cat="synonym" aria-pressed="false">💎 คำไวพจน์</button>
+            <button type="button" class="chip gold-active" data-practice-cat="meaning" aria-pressed="false">📖 ทายความหมาย</button>
+            <button type="button" class="chip gold-active" data-practice-cat="word_from_meaning" aria-pressed="false">🔎 ทายคำจากความหมาย</button>
+            <button type="button" class="chip gold-active" data-practice-cat="mixed_cats" aria-pressed="false">👑 ราชาศัพท์/ตรงข้าม/สำนวน</button>
+          </div>
+        </div>
+
+        <div class="practice-card" style="margin-top: 14px;">
+          <div class="practice-header">
+            <span class="cat-badge" id="practiceCatBadge">💎 คำไวพจน์</span>
+            <div class="practice-stats">
+              <span class="stat-pill" id="practiceCounter">ข้อที่ 1</span>
+              <span class="stat-pill rem" id="practiceRemaining">เหลือ 50 / 50 ข้อ</span>
+              <span class="stat-pill done" id="practiceDonePill">ฝึกคิดสำเร็จแล้ว 0 ข้อ</span>
+            </div>
+          </div>
+
+          <div id="practiceQuestionWrap">
+            <div class="question-box">
+              <div class="question-prompt" id="practicePrompt">กำลังเตรียมคำถาม...</div>
+              <div class="question-sub" id="practiceSub"></div>
+            </div>
+
+            <div class="choices-grid" id="practiceChoices" style="margin-top: 14px;"></div>
+
+            <div id="cbqMount" class="cbq-mount hidden"></div>
+
+            <div class="feedback-box" id="practiceFeedback" style="margin-top: 14px;"></div>
+
+            <div class="action-row" style="margin-top: 14px;">
+              <div class="btn-group">
+                <button type="button" class="btn btn-navy" id="btnSpeakPractice">🔊 อ่านโจทย์</button>
+                <button type="button" class="btn btn-ghost" id="btnStopPractice">⏹ หยุด</button>
+              </div>
+              <div class="btn-group">
+                <button type="button" class="btn btn-gold" id="btnNextPractice">ข้อถัดไป ➡️</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="complete-card hidden" id="practiceCompleteCard">
+            <h3>🎉 ครบ 50 ข้อในหมวดนี้แล้ว!</h3>
+            <p id="practiceCompleteDesc">นักเรียนตอบคำถามครบทุกข้อในรอบนี้แล้ว สามารถกดเริ่มรอบใหม่ได้ทันที</p>
+            <button type="button" class="btn btn-navy" id="btnResetCategoryRound">🔄 เริ่มรอบ 50 ข้อใหม่</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function initThaiVocabMeaningQuizCore(global) {
+      'use strict';
+
+      var CATEGORY_LABELS = {
+        synonym: '💎 คำไวพจน์',
+        meaning: '📖 ทายความหมาย',
+        word_from_meaning: '🔎 ทายคำจากความหมาย',
+        mixed_cats: '👑 ราชาศัพท์/ตรงข้าม/สำนวน',
+        all: '🔀 ผสมทุกแบบ'
+      };
+
+      function normalizeText(value) {
+        return String(value == null ? '' : value)
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toLowerCase();
+      }
+
+      function stripMeaningNotes(meaning) {
+        return String(meaning == null ? '' : meaning)
+          .replace(/\([^)]*\)/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function normalizeMeaning(meaning) {
+        return normalizeText(stripMeaningNotes(meaning));
+      }
+
+      function cleanDisplayMeaning(meaning) {
+        var text = String(meaning == null ? '' : meaning)
+          .replace(/\s*\(ไม่ใช่[^)]*\)/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        return text || String(meaning || '').trim();
+      }
+
+      function extractSynonymTarget(item) {
+        var m = String(item && item.meaning ? item.meaning : '');
+        var match = m.match(/คำไวพจน์ของ\s*([^)）]+)/);
+        if (match && match[1]) return normalizeText(match[1]);
+        return '';
+      }
+
+      function getSynonymCluster(item) {
+        var g = String(item && item.synonym_group ? item.synonym_group : '').trim();
+        if (!g) return extractSynonymTarget(item);
+        return normalizeText(g.replace(/-\d+$/, ''));
+      }
+
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      function sortP4First(items) {
+        var p4 = [];
+        var others = [];
+        for (var i = 0; i < items.length; i += 1) {
+          var item = items[i];
+          if (!item || !item.word || !item.meaning) continue;
+          if (item.grade === 'ป.4') p4.push(item);
+          else others.push(item);
+        }
+        return p4.concat(others);
+      }
+
+      function deterministicRotate(arr, seed) {
+        var len = arr.length;
+        if (len <= 1) return arr.slice();
+        var offset = ((seed % len) + len) % len;
+        return arr.slice(offset).concat(arr.slice(0, offset));
+      }
+
+      function buildSynonymBank(gameData, count) {
+        var raw = (gameData && gameData.words && Array.isArray(gameData.words.synonyms))
+          ? gameData.words.synonyms
+          : [];
+        var sorted = sortP4First(raw);
+
+        var byGroup = {};
+        var byCluster = {};
+        for (var i = 0; i < sorted.length; i += 1) {
+          var it = sorted[i];
+          var grp = String(it.synonym_group || '').trim();
+          var clu = getSynonymCluster(it);
+          if (grp) {
+            if (!byGroup[grp]) byGroup[grp] = [];
+            byGroup[grp].push(it);
+          }
+          if (clu) {
+            if (!byCluster[clu]) byCluster[clu] = [];
+            byCluster[clu].push(it);
+          }
+        }
+
+        // Spread candidates across clusters first, then second pass if needed for 50 questions
+        var orderedTargets = [];
+        var seenClusterFirstPass = new Set();
+        var secondPass = [];
+        for (var j = 0; i < sorted.length, j < sorted.length; j += 1) {
+          var cand = sorted[j];
+          var cl = getSynonymCluster(cand);
+          if (cl && !seenClusterFirstPass.has(cl)) {
+            seenClusterFirstPass.add(cl);
+            orderedTargets.push(cand);
+          } else {
+            secondPass.push(cand);
+          }
+        }
+        orderedTargets = orderedTargets.concat(secondPass);
+
+        var questions = [];
+        var usedPromptWords = new Set();
+
+        for (var t = 0; t < orderedTargets.length && questions.length < count; t += 1) {
+          var target = orderedTargets[t];
+          var tWord = String(target.word || '').trim();
+          if (!tWord || usedPromptWords.has(normalizeText(tWord))) continue;
+
+          var tCluster = getSynonymCluster(target);
+          var tSynTarget = extractSynonymTarget(target);
+          var tNormMeaning = normalizeMeaning(target.meaning);
+          var groupPeers = (byGroup[target.synonym_group] || []).concat(byCluster[tCluster] || []);
+
+          var correctPeer = null;
+          for (var p = 0; p < groupPeers.length; p += 1) {
+            var peer = groupPeers[p];
+            var pWord = String(peer.word || '').trim();
+            if (pWord && normalizeText(pWord) !== normalizeText(tWord)) {
+              correctPeer = peer;
+              break;
+            }
+          }
+          if (!correctPeer) continue;
+
+          var correctText = String(correctPeer.word).trim();
+          var usedChoiceTexts = new Set([normalizeText(tWord), normalizeText(correctText)]);
+          var distractors = [];
+
+          // Pick 3 distractors from OTHER synonym clusters and OTHER meanings
+          var step = 7;
+          var startIdx = (t * 11 + 3) % sorted.length;
+          for (var k = 0; k < sorted.length && distractors.length < 3; k += 1) {
+            var dItem = sorted[(startIdx + k * step) % sorted.length];
+            var dWord = String(dItem.word || '').trim();
+            if (!dWord) continue;
+            var dNormWord = normalizeText(dWord);
+            if (usedChoiceTexts.has(dNormWord)) continue;
+
+            var dCluster = getSynonymCluster(dItem);
+            var dSynTarget = extractSynonymTarget(dItem);
+            var dNormMeaning = normalizeMeaning(dItem.meaning);
+
+            if (dCluster && tCluster && dCluster === tCluster) continue;
+            if (dSynTarget && tSynTarget && dSynTarget === tSynTarget) continue;
+            if (dNormMeaning && tNormMeaning && dNormMeaning === tNormMeaning) continue;
+
+            usedChoiceTexts.add(dNormWord);
+            distractors.push({
+              text: dWord,
+              ok: false,
+              cluster: dCluster,
+              normMeaning: dNormMeaning
+            });
+          }
+
+          if (distractors.length < 3) continue;
+
+          usedPromptWords.add(normalizeText(tWord));
+          var qNum = questions.length + 1;
+          var choices = deterministicRotate(
+            [{ text: correctText, ok: true, cluster: tCluster, normMeaning: tNormMeaning }].concat(distractors),
+            qNum * 3 + 1
+          );
+
+          questions.push({
+            id: 'synonym-' + pad2(qNum),
+            category: 'synonym',
+            categoryLabel: CATEGORY_LABELS.synonym,
+            prompt: 'คำในข้อใดเป็น "คำไวพจน์" (มีความหมายเหมือนหรือใกล้เคียง) กับคำว่า "' + tWord + '"',
+            sub: target.reading ? 'คำอ่าน: [' + target.reading + ']' : '',
+            explanation: '"' + tWord + '" และ "' + correctText + '" เป็นคำไวพจน์ หมายถึง ' + cleanDisplayMeaning(target.meaning),
+            speakText: 'คำในข้อใดเป็นคำไวพจน์กับคำว่า ' + tWord,
+            targetCluster: tCluster,
+            targetNormMeaning: tNormMeaning,
+            choices: choices
+          });
+        }
+
+        return questions;
+      }
+
+      function buildMeaningBank(gameData, count) {
+        var words = (gameData && gameData.words) || {};
+        var pool = []
+          .concat(Array.isArray(words.lesson) ? words.lesson : [])
+          .concat(Array.isArray(words['p5-focus']) ? words['p5-focus'] : [])
+          .concat(Array.isArray(words.difficult) ? words.difficult : []);
+        var sorted = sortP4First(pool);
+
+        var deduped = [];
+        var seenWords = new Set();
+        var seenMeanings = new Set();
+        for (var i = 0; i < sorted.length; i += 1) {
+          var item = sorted[i];
+          var w = String(item.word || '').trim();
+          var m = cleanDisplayMeaning(item.meaning);
+          var nw = normalizeText(w);
+          var nm = normalizeMeaning(m);
+          if (!w || !m || !nm || seenWords.has(nw) || seenMeanings.has(nm)) continue;
+          seenWords.add(nw);
+          seenMeanings.add(nm);
+          deduped.push({ item: item, word: w, meaning: m, normMeaning: nm });
+        }
+
+        var questions = [];
+        for (var idx = 0; idx < deduped.length && questions.length < count; idx += 1) {
+          var target = deduped[idx];
+          var usedMeanings = new Set([target.normMeaning]);
+          var usedDisplay = new Set([normalizeText(target.meaning)]);
+          var distractors = [];
+
+          for (var k = 1; k < deduped.length && distractors.length < 3; k += 1) {
+            var d = deduped[(idx + k * 13) % deduped.length];
+            if (d.word === target.word) continue;
+            if (usedMeanings.has(d.normMeaning) || usedDisplay.has(normalizeText(d.meaning))) continue;
+            usedMeanings.add(d.normMeaning);
+            usedDisplay.add(normalizeText(d.meaning));
+            distractors.push({ text: d.meaning, ok: false, normMeaning: d.normMeaning });
+          }
+
+          if (distractors.length < 3) continue;
+
+          var qNum = questions.length + 1;
+          var choices = deterministicRotate(
+            [{ text: target.meaning, ok: true, normMeaning: target.normMeaning }].concat(distractors),
+            qNum + 2
+          );
+
+          questions.push({
+            id: 'meaning-' + pad2(qNum),
+            category: 'meaning',
+            categoryLabel: CATEGORY_LABELS.meaning,
+            prompt: 'คำว่า "' + target.word + '" มีความหมายว่าอย่างไร',
+            sub: target.item.reading ? 'คำอ่าน: [' + target.item.reading + ']' : '',
+            explanation: '"' + target.word + '" หมายถึง ' + target.meaning,
+            speakText: 'คำว่า ' + target.word + ' มีความหมายว่าอย่างไร',
+            targetNormMeaning: target.normMeaning,
+            choices: choices
+          });
+        }
+
+        return questions;
+      }
+
+      function buildWordFromMeaningBank(gameData, count) {
+        var words = (gameData && gameData.words) || {};
+        var pool = []
+          .concat(Array.isArray(words.homophones) ? words.homophones : [])
+          .concat(Array.isArray(words.misspelled) ? words.misspelled : [])
+          .concat(Array.isArray(words.lesson) ? words.lesson.slice().reverse() : [])
+          .concat(Array.isArray(words['p5-focus']) ? words['p5-focus'].slice().reverse() : []);
+        var sorted = sortP4First(pool);
+
+        var deduped = [];
+        var seenWords = new Set();
+        var seenMeanings = new Set();
+        for (var i = 0; i < sorted.length; i += 1) {
+          var item = sorted[i];
+          var w = String(item.word || '').trim();
+          var m = cleanDisplayMeaning(item.meaning);
+          var nw = normalizeText(w);
+          var nm = normalizeMeaning(m);
+          if (!w || !m || !nm || seenWords.has(nw) || seenMeanings.has(nm)) continue;
+          seenWords.add(nw);
+          seenMeanings.add(nm);
+          deduped.push({ item: item, word: w, meaning: m, normMeaning: nm });
+        }
+
+        var questions = [];
+        for (var idx = 0; idx < deduped.length && questions.length < count; idx += 1) {
+          var target = deduped[idx];
+          var usedWords = new Set([normalizeText(target.word)]);
+          var usedMeanings = new Set([target.normMeaning]);
+          var distractors = [];
+
+          for (var k = 1; k < deduped.length && distractors.length < 3; k += 1) {
+            var d = deduped[(idx + k * 17) % deduped.length];
+            var dnw = normalizeText(d.word);
+            if (usedWords.has(dnw) || usedMeanings.has(d.normMeaning)) continue;
+            usedWords.add(dnw);
+            usedMeanings.add(d.normMeaning);
+            distractors.push({ text: d.word, ok: false, normMeaning: d.normMeaning });
+          }
+
+          if (distractors.length < 3) continue;
+
+          var qNum = questions.length + 1;
+          var choices = deterministicRotate(
+            [{ text: target.word, ok: true, normMeaning: target.normMeaning }].concat(distractors),
+            qNum * 2 + 1
+          );
+
+          questions.push({
+            id: 'word_from_meaning-' + pad2(qNum),
+            category: 'word_from_meaning',
+            categoryLabel: CATEGORY_LABELS.word_from_meaning,
+            prompt: 'ความหมาย "' + target.meaning + '" ตรงกับคำในข้อใด',
+            sub: target.item.pos ? 'ชนิดของคำ: ' + target.item.pos : '',
+            explanation: '"' + target.word + '" หมายถึง ' + target.meaning,
+            speakText: 'ความหมาย ' + target.meaning + ' ตรงกับคำในข้อใด',
+            targetNormMeaning: target.normMeaning,
+            choices: choices
+          });
+        }
+
+        return questions;
+      }
+
+      function buildMixedCatsBank(gameData, count) {
+        var words = (gameData && gameData.words) || {};
+        var royalRaw = sortP4First(Array.isArray(words.royal) ? words.royal : []);
+        var antonymsRaw = sortP4First(Array.isArray(words.antonyms) ? words.antonyms : []);
+        var idiomsRaw = sortP4First(Array.isArray(words.idioms) ? words.idioms : []);
+
+        var royalQs = [];
+        var seenRoyal = new Set();
+        var seenRoyalM = new Set();
+        var royalClean = [];
+        for (var r = 0; r < royalRaw.length; r += 1) {
+          var ri = royalRaw[r];
+          var rw = String(ri.word || '').trim();
+          var rm = cleanDisplayMeaning(ri.meaning);
+          var rnm = normalizeMeaning(rm);
+          if (!rw || !rm || !rnm || seenRoyal.has(normalizeText(rw)) || seenRoyalM.has(rnm)) continue;
+          seenRoyal.add(normalizeText(rw));
+          seenRoyalM.add(rnm);
+          royalClean.push({ item: ri, word: rw, meaning: rm, normMeaning: rnm });
+        }
+        for (var rIdx = 0; rIdx < royalClean.length && royalQs.length < 17; rIdx += 1) {
+          var rt = royalClean[rIdx];
+          var rUsedM = new Set([rt.normMeaning]);
+          var rDist = [];
+          for (var rk = 1; rk < royalClean.length && rDist.length < 3; rk += 1) {
+            var rd = royalClean[(rIdx + rk * 11) % royalClean.length];
+            if (rUsedM.has(rd.normMeaning)) continue;
+            rUsedM.add(rd.normMeaning);
+            rDist.push({ text: rd.meaning, ok: false, normMeaning: rd.normMeaning });
+          }
+          if (rDist.length < 3) continue;
+          royalQs.push({
+            category: 'mixed_cats',
+            categoryLabel: '👑 คำราชาศัพท์',
+            prompt: 'คำราชาศัพท์ "' + rt.word + '" หมายถึงข้อใด',
+            sub: rt.item.reading ? 'คำอ่าน: [' + rt.item.reading + ']' : '',
+            explanation: 'คำราชาศัพท์ "' + rt.word + '" หมายถึง ' + rt.meaning,
+            speakText: 'คำราชาศัพท์ ' + rt.word + ' หมายถึงข้อใด',
+            targetNormMeaning: rt.normMeaning,
+            choices: deterministicRotate([{ text: rt.meaning, ok: true, normMeaning: rt.normMeaning }].concat(rDist), rIdx + 1)
+          });
+        }
+
+        // Antonyms using pair_id
+        var antByPair = {};
+        for (var a = 0; a < antonymsRaw.length; a += 1) {
+          var ai = antonymsRaw[a];
+          if (!ai.pair_id || !ai.word) continue;
+          if (!antByPair[ai.pair_id]) antByPair[ai.pair_id] = [];
+          antByPair[ai.pair_id].push(ai);
+        }
+        var antQs = [];
+        var seenAntWords = new Set();
+        for (var aIdx = 0; aIdx < antonymsRaw.length && antQs.length < 17; aIdx += 1) {
+          var at = antonymsRaw[aIdx];
+          var aw = String(at.word || '').trim();
+          if (!aw || !at.pair_id || seenAntWords.has(normalizeText(aw))) continue;
+          var pairList = antByPair[at.pair_id] || [];
+          var opp = null;
+          for (var ap = 0; ap < pairList.length; ap += 1) {
+            if (normalizeText(pairList[ap].word) !== normalizeText(aw)) {
+              opp = pairList[ap];
+              break;
+            }
+          }
+          if (!opp) continue;
+          var oppWord = String(opp.word).trim();
+          var aUsedWords = new Set([normalizeText(aw), normalizeText(oppWord)]);
+          var aDist = [];
+          for (var ak = 1; ak < antonymsRaw.length && aDist.length < 3; ak += 1) {
+            var ad = antonymsRaw[(aIdx + ak * 19) % antonymsRaw.length];
+            var adw = String(ad.word || '').trim();
+            if (!adw || aUsedWords.has(normalizeText(adw))) continue;
+            if (ad.pair_id && ad.pair_id === at.pair_id) continue;
+            if (normalizeMeaning(ad.meaning) === normalizeMeaning(at.meaning)) continue;
+            if (normalizeMeaning(ad.meaning) === normalizeMeaning(opp.meaning)) continue;
+            aUsedWords.add(normalizeText(adw));
+            aDist.push({ text: adw, ok: false, normMeaning: normalizeMeaning(ad.meaning) });
+          }
+          if (aDist.length < 3) continue;
+          seenAntWords.add(normalizeText(aw));
+          antQs.push({
+            category: 'mixed_cats',
+            categoryLabel: '↔️ คำตรงข้าม',
+            prompt: 'คำในข้อใดมีความหมาย "ตรงข้าม" กับคำว่า "' + aw + '"',
+            sub: at.meaning ? 'ความหมายของ "' + aw + '": ' + cleanDisplayMeaning(at.meaning) : '',
+            explanation: '"' + aw + '" ตรงข้ามกับ "' + oppWord + '"',
+            speakText: 'คำในข้อใดมีความหมายตรงข้ามกับคำว่า ' + aw,
+            targetNormMeaning: normalizeMeaning(opp.meaning),
+            choices: deterministicRotate([{ text: oppWord, ok: true, normMeaning: normalizeMeaning(opp.meaning) }].concat(aDist), aIdx + 2)
+          });
+        }
+
+        // Idioms
+        var idiomQs = [];
+        var seenIdiom = new Set();
+        var seenIdiomM = new Set();
+        var idiomClean = [];
+        for (var im = 0; im < idiomsRaw.length; im += 1) {
+          var ii = idiomsRaw[im];
+          var iw = String(ii.word || '').trim();
+          var iMean = cleanDisplayMeaning(ii.meaning);
+          var inm = normalizeMeaning(iMean);
+          if (!iw || !iMean || !inm || seenIdiom.has(normalizeText(iw)) || seenIdiomM.has(inm)) continue;
+          seenIdiom.add(normalizeText(iw));
+          seenIdiomM.add(inm);
+          idiomClean.push({ item: ii, word: iw, meaning: iMean, normMeaning: inm });
+        }
+        for (var iIdx = 0; iIdx < idiomClean.length && idiomQs.length < 16; iIdx += 1) {
+          var it2 = idiomClean[iIdx];
+          var iUsedM = new Set([it2.normMeaning]);
+          var iDist = [];
+          for (var ik = 1; ik < idiomClean.length && iDist.length < 3; ik += 1) {
+            var id2 = idiomClean[(iIdx + ik * 7) % idiomClean.length];
+            if (iUsedM.has(id2.normMeaning)) continue;
+            iUsedM.add(id2.normMeaning);
+            iDist.push({ text: id2.meaning, ok: false, normMeaning: id2.normMeaning });
+          }
+          if (iDist.length < 3) continue;
+          idiomQs.push({
+            category: 'mixed_cats',
+            categoryLabel: '💬 สำนวนไทย',
+            prompt: 'สำนวน "' + it2.word + '" มีความหมายว่าอย่างไร',
+            sub: '',
+            explanation: 'สำนวน "' + it2.word + '" หมายถึง ' + it2.meaning,
+            speakText: 'สำนวน ' + it2.word + ' มีความหมายว่าอย่างไร',
+            targetNormMeaning: it2.normMeaning,
+            choices: deterministicRotate([{ text: it2.meaning, ok: true, normMeaning: it2.normMeaning }].concat(iDist), iIdx + 3)
+          });
+        }
+
+        // Interleave royal, antonym, idiom cleanly up to `count`
+        var combined = [];
+        var maxLen = Math.max(royalQs.length, antQs.length, idiomQs.length);
+        for (var m = 0; m < maxLen && combined.length < count; m += 1) {
+          if (m < royalQs.length && combined.length < count) combined.push(royalQs[m]);
+          if (m < antQs.length && combined.length < count) combined.push(antQs[m]);
+          if (m < idiomQs.length && combined.length < count) combined.push(idiomQs[m]);
+        }
+
+        for (var c = 0; c < combined.length; c += 1) {
+          combined[c].id = 'mixed_cats-' + pad2(c + 1);
+        }
+        return combined;
+      }
+
+      function buildCategoryBank(gameData, category, count) {
+        var targetCount = typeof count === 'number' && count > 0 ? count : 50;
+        if (category === 'synonym') return buildSynonymBank(gameData, targetCount);
+        if (category === 'meaning') return buildMeaningBank(gameData, targetCount);
+        if (category === 'word_from_meaning') return buildWordFromMeaningBank(gameData, targetCount);
+        if (category === 'mixed_cats') return buildMixedCatsBank(gameData, targetCount);
+        if (category === 'all') {
+          var s = buildSynonymBank(gameData, targetCount);
+          var m = buildMeaningBank(gameData, targetCount);
+          var w = buildWordFromMeaningBank(gameData, targetCount);
+          var x = buildMixedCatsBank(gameData, targetCount);
+          var out = [];
+          var maxL = Math.max(s.length, m.length, w.length, x.length);
+          for (var i = 0; i < maxL; i += 1) {
+            if (i < s.length) out.push(s[i]);
+            if (i < m.length) out.push(m[i]);
+            if (i < w.length) out.push(w[i]);
+            if (i < x.length) out.push(x[i]);
+          }
+          return out;
+        }
+        return [];
+      }
+
+      global.ThaiVocabMeaningQuizCore = {
+        CATEGORY_LABELS: CATEGORY_LABELS,
+        normalizeText: normalizeText,
+        normalizeMeaning: normalizeMeaning,
+        getSynonymCluster: getSynonymCluster,
+        extractSynonymTarget: extractSynonymTarget,
+        buildCategoryBank: buildCategoryBank
+      };
+    })(typeof window !== 'undefined' ? window : globalThis);
+  </script>
+
+  <script>
+    (function initMediaApp() {
+      'use strict';
+
+      var MEDIA_SLUG = 'thai-vocab-meaning-p4-media';
+      const GAME_SLUG = 'thai-vocab-meaning-p4-media';
+      if (window.KAMPAI && typeof window.KAMPAI.setSlug === 'function') {
+        window.KAMPAI.setSlug(MEDIA_SLUG);
+      }
+
+      var LEARN_CATEGORIES = [
+        { key: 'synonyms', label: '💎 คำไวพจน์' },
+        { key: 'lesson', label: '📖 คำศัพท์ ป.4' },
+        { key: 'antonyms', label: '↔️ คำตรงข้าม' },
+        { key: 'royal', label: '👑 คำราชาศัพท์' },
+        { key: 'idioms', label: '💬 สำนวนไทย' },
+        { key: 'homophones', label: '🔊 คำพ้องเสียง' }
+      ];
+
+      var GAME_DATA = window.GAME_DATA || { words: {} };
+      var QuizCore = window.ThaiVocabMeaningQuizCore;
+
+      var state = {
+        mode: 'learn',
+        learnCat: 'synonyms',
+        learnIndex: 0,
+        practiceStyle: 'solo',
+        practiceCat: 'all',
+        practiceQuestion: null,
+        practiceRotated: [],
+        practiceNumber: 0,
+        practiceSolved: false,
+        practiceDoneCount: 0,
+        speaking: false
+      };
+
+      var boardController = null;
+      var banks = {
+        synonym: QuizCore.buildCategoryBank(GAME_DATA, 'synonym', 50),
+        meaning: QuizCore.buildCategoryBank(GAME_DATA, 'meaning', 50),
+        word_from_meaning: QuizCore.buildCategoryBank(GAME_DATA, 'word_from_meaning', 50),
+        mixed_cats: QuizCore.buildCategoryBank(GAME_DATA, 'mixed_cats', 50),
+        all: QuizCore.buildCategoryBank(GAME_DATA, 'all', 50)
+      };
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function speakThai(text) {
+        var msg = String(text || '').trim();
+        if (!msg) return;
+        stopSpeech();
+        state.speaking = true;
+        if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.speak === 'function') {
+          try {
+            window.KAMPAI.sound.speak(msg, 'th-TH');
+            return;
+          } catch (_) {}
+        }
+        if (typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined') {
+          try {
+            var u = new window.SpeechSynthesisUtterance(msg);
+            u.lang = 'th-TH';
+            u.rate = 0.92;
+            u.onend = function () { state.speaking = false; };
+            u.onerror = function () { state.speaking = false; };
+            window.speechSynthesis.speak(u);
+          } catch (_) {
+            state.speaking = false;
+          }
+        } else {
+          state.speaking = false;
+        }
+      }
+
+      function stopSpeech() {
+        state.speaking = false;
+        if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.stopSpeak === 'function') {
+          try { window.KAMPAI.sound.stopSpeak(); } catch (_) {}
+        }
+        if (typeof window.speechSynthesis !== 'undefined') {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+      }
+
+      function getLearnWords(catKey) {
+        var raw = (GAME_DATA.words && Array.isArray(GAME_DATA.words[catKey])) ? GAME_DATA.words[catKey] : [];
+        if (catKey === 'lesson') {
+          var p4Only = raw.filter(function (x) { return x.grade === 'ป.4'; });
+          return p4Only.length >= 10 ? p4Only : raw;
+        }
+        return raw;
+      }
+
+      function renderLearnCatChips() {
+        var box = $('learnCatChips');
+        box.innerHTML = '';
+        LEARN_CATEGORIES.forEach(function (c) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip' + (state.learnCat === c.key ? ' active' : '');
+          btn.textContent = c.label;
+          btn.setAttribute('aria-pressed', String(state.learnCat === c.key));
+          btn.addEventListener('click', function () {
+            stopSpeech();
+            state.learnCat = c.key;
+            state.learnIndex = 0;
+            renderLearnCatChips();
+            renderLearnCard();
+          });
+          box.appendChild(btn);
+        });
+      }
+
+      function renderLearnCard() {
+        var list = getLearnWords(state.learnCat);
+        if (!list.length) {
+          $('learnWord').textContent = 'ไม่พบคำศัพท์ในหมวดนี้';
+          return;
+        }
+        if (state.learnIndex < 0) state.learnIndex = list.length - 1;
+        if (state.learnIndex >= list.length) state.learnIndex = 0;
+
+        var item = list[state.learnIndex];
+        var catMeta = LEARN_CATEGORIES.find(function (x) { return x.key === state.learnCat; });
+        $('learnCatBadge').textContent = catMeta ? catMeta.label : state.learnCat;
+        $('learnGradeBadge').textContent = item.grade || 'ป.4';
+        $('learnCounter').textContent = 'คำที่ ' + (state.learnIndex + 1) + ' / ' + list.length;
+        $('learnEmoji').textContent = item.emoji || '📘';
+        $('learnWord').textContent = item.word || '';
+        $('learnReading').textContent = item.reading ? '[' + item.reading + ']' : '';
+        $('learnMeaning').textContent = item.meaning || '—';
+        $('learnExample').textContent = item.example || '—';
+
+        var synWrap = $('learnSynFamily');
+        var synChips = $('learnSynChips');
+        synChips.innerHTML = '';
+        if (state.learnCat === 'synonyms' && item.synonym_group) {
+          var peers = list.filter(function (x) { return x.synonym_group === item.synonym_group; });
+          if (peers.length > 1) {
+            synWrap.classList.remove('hidden');
+            peers.forEach(function (peer) {
+              var cb = document.createElement('button');
+              cb.type = 'button';
+              cb.className = 'syn-chip' + (peer.word === item.word ? ' current' : '');
+              cb.textContent = peer.word;
+              cb.addEventListener('click', function () {
+                stopSpeech();
+                var idx = list.indexOf(peer);
+                if (idx >= 0) {
+                  state.learnIndex = idx;
+                  renderLearnCard();
+                }
+              });
+              synChips.appendChild(cb);
+            });
+          } else {
+            synWrap.classList.add('hidden');
+          }
+        } else {
+          synWrap.classList.add('hidden');
+        }
+      }
+
+      function setMode(nextMode) {
+        var mode = nextMode === 'practice' ? 'practice' : 'learn';
+        if (state.mode === mode) return;
+        stopSpeech();
+        state.mode = mode;
+
+        document.querySelectorAll('#modeSwitcher .seg-btn').forEach(function (btn) {
+          var active = btn.dataset.mode === mode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+
+        $('panelLearn').classList.toggle('hidden', mode !== 'learn');
+        $('panelPractice').classList.toggle('hidden', mode !== 'practice');
+
+        if (mode === 'practice' && !state.practiceQuestion) {
+          loadNextPracticeQuestion();
+        }
+      }
+
+      function getActiveBank() {
+        return banks[state.practiceCat] || banks.all || [];
+      }
+
+      function getAvailableQuestionsForCat() {
+        var bank = getActiveBank();
+        var completedIds = boardController ? boardController.getCompletedIds() : [];
+        if (window.KampaiClassroomBoardQuiz && window.KampaiClassroomBoardQuiz._core) {
+          return window.KampaiClassroomBoardQuiz._core.filterAvailableQuestions(bank, completedIds);
+        }
+        var doneSet = new Set(completedIds.map(String));
+        return bank.filter(function (q) { return !doneSet.has(String(q.id)); });
+      }
+
+      function updateRemainingPill() {
+        var bank = getActiveBank();
+        var avail = getAvailableQuestionsForCat();
+        $('practiceRemaining').textContent = 'เหลือ ' + avail.length + ' / ' + bank.length + ' ข้อ';
+      }
+
+      function loadNextPracticeQuestion() {
+        stopSpeech();
+        var avail = getAvailableQuestionsForCat();
+        updateRemainingPill();
+
+        if (!avail.length) {
+          state.practiceQuestion = null;
+          $('practiceQuestionWrap').classList.add('hidden');
+          $('practiceCompleteCard').classList.remove('hidden');
+          return;
+        }
+
+        $('practiceQuestionWrap').classList.remove('hidden');
+        $('practiceCompleteCard').classList.add('hidden');
+
+        var pickIdx = state.practiceNumber % avail.length;
+        state.practiceQuestion = avail[pickIdx];
+        state.practiceNumber += 1;
+        state.practiceSolved = false;
+        renderPracticeQuestion();
+      }
+
+      function getCurrentBoardQuestion() {
+        var q = state.practiceQuestion;
+        if (!q || !Array.isArray(state.practiceRotated)) return null;
+        var letters = ['ก', 'ข', 'ค', 'ง'];
+        return {
+          id: q.id,
+          prompt: q.prompt,
+          explanation: q.explanation,
+          choices: state.practiceRotated.map(function (entry, pos) {
+            return {
+              key: String(entry.origIdx),
+              label: letters[pos] + '. ' + entry.item.text,
+              ok: Boolean(entry.item.ok)
+            };
+          })
+        };
+      }
+
+      function renderPracticeQuestion() {
+        var q = state.practiceQuestion;
+        if (!q) return;
+
+        document.querySelectorAll('[data-practice-cat]').forEach(function (btn) {
+          var active = btn.dataset.practiceCat === state.practiceCat;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        $('practiceCatBadge').textContent = q.categoryLabel || QuizCore.CATEGORY_LABELS[state.practiceCat] || '';
+        $('practiceCounter').textContent = 'ข้อที่ ' + state.practiceNumber;
+        $('practiceDonePill').textContent = 'ฝึกคิดสำเร็จแล้ว ' + state.practiceDoneCount + ' ข้อ';
+        updateRemainingPill();
+
+        $('practicePrompt').textContent = q.prompt;
+        $('practiceSub').textContent = q.sub || '';
+        $('practiceSub').classList.toggle('hidden', !q.sub);
+
+        var letters = ['ก', 'ข', 'ค', 'ง'];
+        var offset = state.practiceNumber % q.choices.length;
+        var rotated = q.choices.map(function (_, i) {
+          var origIdx = (i + offset) % q.choices.length;
+          return { origIdx: origIdx, item: q.choices[origIdx] };
+        });
+        state.practiceRotated = rotated;
+
+        $('practiceChoices').innerHTML = rotated.map(function (entry, pos) {
+          return (
+            '<button type="button" class="choice-btn" data-choice-orig="' + entry.origIdx + '" data-cbq-drop-choice="' + entry.origIdx + '">' +
+              '<div class="choice-main">' +
+                '<span class="choice-letter">' + letters[pos] + '</span>' +
+                '<span class="choice-text">' + entry.item.text + '</span>' +
+              '</div>' +
+              '<div class="cbq-choice-tray"></div>' +
+            '</button>'
+          );
+        }).join('');
+
+        $('practiceFeedback').textContent = '';
+        $('practiceFeedback').className = 'feedback-box';
+
+        if (boardController) {
+          boardController.onQuestionChanged(getCurrentBoardQuestion());
+        }
+      }
+
+      function handleSoloChoice(origIdx, btnEl) {
+        var q = state.practiceQuestion;
+        if (!q || state.practiceSolved) return;
+        stopSpeech();
+        var choice = q.choices[origIdx];
+        if (!choice) return;
+
+        state.practiceSolved = true;
+        document.querySelectorAll('#practiceChoices .choice-btn').forEach(function (b) {
+          var idx = Number(b.dataset.choiceOrig);
+          var c = q.choices[idx];
+          b.disabled = true;
+          if (c && c.ok) b.classList.add('is-correct');
+        });
+
+        var fb = $('practiceFeedback');
+        if (choice.ok) {
+          btnEl.classList.add('is-correct');
+          state.practiceDoneCount += 1;
+          $('practiceDonePill').textContent = 'ฝึกคิดสำเร็จแล้ว ' + state.practiceDoneCount + ' ข้อ';
+          fb.className = 'feedback-box ok';
+          fb.textContent = '✅ ถูกต้อง! ' + (q.explanation || '');
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.correct === 'function') {
+            try { window.KAMPAI.sound.correct(); } catch (_) {}
+          }
+        } else {
+          btnEl.classList.add('is-wrong');
+          fb.className = 'feedback-box no';
+          fb.textContent = '❌ ยังไม่ถูก — ' + (q.explanation || '');
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.wrong === 'function') {
+            try { window.KAMPAI.sound.wrong(); } catch (_) {}
+          }
+        }
+      }
+
+      function handleClassroomRoundRevealed(summary) {
+        var q = state.practiceQuestion;
+        document.querySelectorAll('#practiceChoices .choice-btn').forEach(function (b) {
+          var origIdx = Number(b.dataset.choiceOrig);
+          var choice = q && q.choices ? q.choices[origIdx] : null;
+          b.classList.remove('is-correct', 'is-wrong');
+          if (choice) b.classList.add(choice.ok ? 'is-correct' : 'is-wrong');
+        });
+        state.practiceSolved = true;
+        state.practiceDoneCount += 1;
+        $('practiceDonePill').textContent = 'ฝึกคิดสำเร็จแล้ว ' + state.practiceDoneCount + ' ข้อ';
+        updateRemainingPill();
+        var correctCount = summary && typeof summary.correctCount === 'number' ? summary.correctCount : 0;
+        var wrongCount = summary && typeof summary.wrongCount === 'number' ? summary.wrongCount : 0;
+        $('practiceFeedback').className = 'feedback-box ok';
+        $('practiceFeedback').textContent =
+          '🎉 ตอบถูก ' + correctCount + ' คน (+1) · ตอบผิด ' + wrongCount + ' คน (-1)' +
+          (q && q.explanation ? ' — ' + q.explanation : '');
+      }
+
+      function handleClassroomRoundUndone() {
+        if (state.practiceStyle !== 'classroom') return;
+        document.querySelectorAll('#practiceChoices .choice-btn').forEach(function (b) {
+          b.classList.remove('is-correct', 'is-wrong');
+        });
+        if (state.practiceSolved) {
+          state.practiceSolved = false;
+          state.practiceDoneCount = Math.max(0, state.practiceDoneCount - 1);
+          $('practiceDonePill').textContent = 'ฝึกคิดสำเร็จแล้ว ' + state.practiceDoneCount + ' ข้อ';
+        }
+        $('practiceFeedback').textContent = '';
+        $('practiceFeedback').className = 'feedback-box';
+        updateRemainingPill();
+      }
+
+      function setPracticeStyle(nextStyle) {
+        var normalized = nextStyle === 'classroom' ? 'classroom' : 'solo';
+        if (state.practiceStyle === normalized) return;
+        stopSpeech();
+        state.practiceStyle = normalized;
+        var isClassroom = normalized === 'classroom';
+
+        document.querySelectorAll('[data-practice-style]').forEach(function (btn) {
+          var active = btn.dataset.practiceStyle === normalized;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        $('cbqMount').classList.toggle('hidden', !isClassroom);
+        state.practiceSolved = false;
+
+        if (!state.practiceQuestion) {
+          loadNextPracticeQuestion();
+        } else {
+          renderPracticeQuestion();
+        }
+        if (boardController) {
+          boardController.setEnabled(isClassroom);
+        }
+      }
+
+      // Wire events
+      $('modeSwitcher').addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-mode]');
+        if (btn) setMode(btn.dataset.mode);
+      });
+
+      $('btnFullscreen').addEventListener('click', function () {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(function () {});
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      });
+
+      $('btnPrevWord').addEventListener('click', function () {
+        stopSpeech();
+        state.learnIndex -= 1;
+        renderLearnCard();
+      });
+
+      $('btnNextWord').addEventListener('click', function () {
+        stopSpeech();
+        state.learnIndex += 1;
+        renderLearnCard();
+      });
+
+      $('btnRandomWord').addEventListener('click', function () {
+        stopSpeech();
+        var list = getLearnWords(state.learnCat);
+        if (list.length > 1) {
+          var nextIdx = Math.floor(Math.random() * list.length);
+          if (nextIdx === state.learnIndex) nextIdx = (nextIdx + 1) % list.length;
+          state.learnIndex = nextIdx;
+          renderLearnCard();
+        }
+      });
+
+      $('btnSpeakLearn').addEventListener('click', function () {
+        var list = getLearnWords(state.learnCat);
+        var item = list[state.learnIndex];
+        if (!item) return;
+        speakThai(item.word + ' อ่านว่า ' + (item.reading || item.word) + ' หมายถึง ' + (item.meaning || ''));
+      });
+
+      $('btnStopLearn').addEventListener('click', stopSpeech);
+
+      document.querySelectorAll('[data-practice-style]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setPracticeStyle(btn.dataset.practiceStyle);
+        });
+      });
+
+      document.querySelectorAll('[data-practice-cat]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.practiceCat = btn.dataset.practiceCat;
+          loadNextPracticeQuestion();
+        });
+      });
+
+      $('practiceChoices').addEventListener('click', function (e) {
+        if (e.target.closest('[data-cbq-remove-id]')) return;
+        var btn = e.target.closest('[data-choice-orig]');
+        if (!btn) return;
+        if (state.practiceStyle === 'classroom') {
+          if (boardController && boardController.handleChoiceClick(String(btn.dataset.choiceOrig))) {
+            e.stopImmediatePropagation();
+          }
+          return;
+        }
+        if (e.target.closest('.cbq-choice-tray [data-cbq-student-id]')) return;
+        handleSoloChoice(Number(btn.dataset.choiceOrig), btn);
+      });
+
+      $('btnSpeakPractice').addEventListener('click', function () {
+        var q = state.practiceQuestion;
+        if (!q) return;
+        speakThai(q.speakText || q.prompt);
+      });
+
+      $('btnStopPractice').addEventListener('click', stopSpeech);
+      $('btnNextPractice').addEventListener('click', loadNextPracticeQuestion);
+
+      $('btnResetCategoryRound').addEventListener('click', function () {
+        if (boardController && typeof boardController.clearCompletedQuestions === 'function') {
+          boardController.clearCompletedQuestions();
+        }
+        loadNextPracticeQuestion();
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) stopSpeech();
+      });
+      window.addEventListener('pagehide', stopSpeech);
+
+      window.getState = function () {
+        var list = getLearnWords(state.learnCat);
+        var currentWord = list[state.learnIndex] || null;
+        return Object.freeze({
+          slug: MEDIA_SLUG,
+          mode: state.mode,
+          learnCat: state.learnCat,
+          learnIndex: state.learnIndex,
+          learnWord: currentWord ? currentWord.word : null,
+          practiceStyle: state.practiceStyle,
+          practiceCat: state.practiceCat,
+          practiceNumber: state.practiceNumber,
+          practiceQuestionId: state.practiceQuestion ? state.practiceQuestion.id : null,
+          practiceSolved: state.practiceSolved,
+          practiceDoneCount: state.practiceDoneCount,
+          bankCounts: Object.freeze({
+            synonym: banks.synonym.length,
+            meaning: banks.meaning.length,
+            word_from_meaning: banks.word_from_meaning.length,
+            mixed_cats: banks.mixed_cats.length,
+            all: banks.all.length
+          }),
+          classroomBoard: boardController ? boardController.getState() : null,
+          speaking: state.speaking
+        });
+      };
+      window.__getState = window.getState;
+
+      if (window.KampaiClassroomBoardQuiz && typeof window.KampaiClassroomBoardQuiz.mount === 'function') {
+        boardController = window.KampaiClassroomBoardQuiz.mount({
+          rootEl: $('cbqMount'),
+          choicesEl: $('practiceChoices'),
+          mediaSlug: MEDIA_SLUG,
+          mediaTitle: 'คำศัพท์ ไวพจน์ และความหมาย ป.4',
+          defaultClass: 'ป.4',
+          getQuestion: getCurrentBoardQuestion,
+          onRoundRevealed: handleClassroomRoundRevealed,
+          onRoundUndone: handleClassroomRoundUndone,
+          onRequestNextQuestion: loadNextPracticeQuestion,
+          onCompletedChange: updateRemainingPill
+        });
+        $('cbqMount').addEventListener('click', function (e) {
+          if (e.target.closest('#cbqBtnUndo') && boardController && !boardController.getState().graded) {
+            handleClassroomRoundUndone();
+          }
+        });
+      }
+
+      renderLearnCatChips();
+      renderLearnCard();
+    })();
+  </script>
+</body>
+</html>

@@ -6,6 +6,8 @@
   <title>สื่อการสอน: การแต่งประโยค ป.4 (ประธาน + กริยา + กรรม + ขยายกรรม) — โรงเรียนบ้านคำไผ่</title>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="/games/kampai-sdk.js?v=1.181.0"></script>
+  <link rel="stylesheet" href="/games/classroom-board-quiz.css?v=1.0.0" />
+  <script src="/games/classroom-board-quiz.js?v=1.0.0"></script>
   <script src="/games/thai/sentence-composition-p4-media/data.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -596,20 +598,87 @@
     }
     .choice-btn {
       font-family: inherit;
-      font-size: 1rem;
+      font-size: clamp(1.18rem, 2.1vw, 1.45rem);
       font-weight: 800;
-      min-height: 50px;
-      padding: 10px 14px;
+      min-height: 54px;
+      padding: 12px 14px;
       border-radius: 12px;
       border: 2px solid var(--border);
       background: var(--surface);
-      color: var(--ink);
+      color: #0f2544;
       cursor: pointer;
-      text-align: center;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 8px;
     }
-    .choice-btn:hover { background: var(--surface-soft); }
+    .choice-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+    }
+    .choice-main > span:last-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .choice-letter {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      border: 2px solid #94a3b8;
+      color: #0f2544;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+    .choice-btn:hover:not(:disabled) { background: var(--surface-soft); }
     .choice-btn.is-correct { background: var(--ok-bg); border-color: var(--v-fg); color: var(--ok-fg); }
     .choice-btn.is-wrong { background: var(--bad-bg); border-color: var(--bad-fg); color: var(--bad-fg); }
+    .practice-style-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1.5px solid var(--border);
+    }
+    .remaining-pill {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #0f2544;
+      background: #e0e7ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 999px;
+      padding: 4px 12px;
+      white-space: nowrap;
+    }
+    .cbq-mount { width: 100%; min-width: 0; max-width: 100%; }
+    .cbq-mount.hidden, .hidden { display: none !important; }
+    .practice-card.is-classroom-board .choice-btn { min-height: 92px; }
+    .practice-card.is-classroom-board .cbq-choice-tray { margin-top: 0; }
+    .bank-done-box {
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--ok-bg);
+      border: 2px solid var(--v-fg);
+      color: var(--ok-fg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      text-align: center;
+    }
 
     .feedback-box {
       padding: 12px 14px;
@@ -816,13 +885,22 @@
 
       <!-- PRACTICE MODE -->
       <section id="practicePanel" class="practice-wrap panel-hidden" data-mode="practice">
+        <div class="practice-style-bar" id="practiceStyleBar" role="group" aria-label="เลือกรูปแบบการตอบ">
+          <span class="filter-label">รูปแบบการตอบ:</span>
+          <button type="button" class="filter-pill is-active" data-practice-style="solo" aria-pressed="true">👤 ฝึกคิดทีละคน</button>
+          <button type="button" class="filter-pill" data-practice-style="classroom" aria-pressed="false">👥 ตอบหน้าชั้น ป.4 (ลากรูป +1/-1)</button>
+        </div>
+
         <div class="practice-subbar">
           <div class="seg-group">
-            <button type="button" class="seg-btn is-active" id="subClassifyBtn" data-sub="classify">1. แยกหน้าที่คำ</button>
+            <button type="button" class="seg-btn is-active" id="subClassifyBtn" data-sub="classify">1. แยกหน้าที่คำ (50)</button>
             <button type="button" class="seg-btn" id="subBuildBtn" data-sub="build">2. ต่อบล็อก 4 ส่วน</button>
-            <button type="button" class="seg-btn" id="subModifierBtn" data-sub="modifier">3. สังเกตภาพเลือกขยายกรรม</button>
+            <button type="button" class="seg-btn" id="subModifierBtn" data-sub="modifier">3. สังเกตภาพเลือกขยายกรรม (50)</button>
           </div>
-          <div class="goal-text" id="practiceCounter">ข้อที่ 1 / 20</div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <span class="remaining-pill" id="practiceRemainingPill">เหลือ 50 / 50 ข้อ</span>
+            <div class="goal-text" id="practiceCounter">ข้อที่ 1 / 50</div>
+          </div>
         </div>
 
         <!-- Submode 1: Classify -->
@@ -840,15 +918,15 @@
             </div>
           </div>
 
-          <div style="display:flex; flex-direction:column; gap:12px;">
+          <div id="classifyRightCol" style="display:flex; flex-direction:column; gap:12px;">
             <div class="step-pill" style="align-self:flex-start;">คำที่ขีดกรอบสีเหลืองทำหน้าที่อะไรในประโยค?</div>
             <div class="sentence-prompt" id="classifySentence"></div>
-            <div class="choices-grid" id="classifyChoices">
-              <button type="button" class="choice-btn" data-ans="s">🟦 ประธาน</button>
-              <button type="button" class="choice-btn" data-ans="v">🟩 กริยา</button>
-              <button type="button" class="choice-btn" data-ans="o">🟪 กรรม</button>
-              <button type="button" class="choice-btn" data-ans="m">🟧 ขยายกรรม</button>
+            <div class="choices-grid" id="classifyChoices"></div>
+            <div id="classifyDoneBox" class="bank-done-box hidden">
+              <div>🎉 ทำครบทุกข้อในหมวดแยกหน้าที่คำแล้ว!</div>
+              <button type="button" class="btn btn-primary" id="btnResetClassifyBank">🔄 เริ่มรอบ 50 ข้อใหม่</button>
             </div>
+            <div id="cbqMount" class="cbq-mount hidden"></div>
             <div class="feedback-box" id="classifyFeedback"></div>
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
               <button type="button" class="btn btn-outline" id="btnClassifyPrev">◀ ข้อก่อนหน้า</button>
@@ -907,10 +985,14 @@
             </div>
           </div>
 
-          <div style="display:flex; flex-direction:column; gap:12px;">
-            <div class="step-pill" style="align-self:flex-start;">เลือกคำ "ขยายกรรม" ที่ตรงกับภาพมากที่สุด</div>
+          <div id="modRightCol" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="step-pill" id="modPromptPill" style="align-self:flex-start;">เลือกคำ "ขยายกรรม" ที่ตรงกับภาพมากที่สุด</div>
             <div class="sentence-prompt" id="modSentence"></div>
             <div class="choices-stack" id="modChoices"></div>
+            <div id="modDoneBox" class="bank-done-box hidden">
+              <div>🎉 ทำครบทุกข้อในหมวดสังเกตภาพแล้ว!</div>
+              <button type="button" class="btn btn-primary" id="btnResetModBank">🔄 เริ่มรอบ 50 ข้อใหม่</button>
+            </div>
             <div class="feedback-box" id="modFeedback"></div>
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
               <button type="button" class="btn btn-outline" id="btnModPrev">◀ ข้อก่อนหน้า</button>
@@ -949,18 +1031,92 @@
       revealStep: 0, // 0..5
       showCallouts: true,
       practiceSub: 'classify',
+      practiceStyle: 'solo',
       classifyIdx: 0,
       classifyAnswered: false,
+      classifyCurrent: null,
+      classifyRotated: [],
       buildIdx: 0,
       buildSlots: [null, null, null, null],
       buildChecked: false,
       modifierIdx: 0,
       modifierAnswered: false,
+      modifierCurrent: null,
+      modifierRotated: [],
     };
+
+    let boardController = null;
 
     function getFilteredItems() {
       if (state.dimensionFilter === 'all') return DATA.ITEMS;
       return DATA.ITEMS.filter((item) => item.dimension === state.dimensionFilter);
+    }
+
+    function getItemById(itemId) {
+      return DATA.ITEMS.find((it) => it.id === itemId) || DATA.ITEMS[0];
+    }
+
+    function getClassifyBasePool() {
+      const bank = Array.isArray(DATA.CLASSIFY_BANK) ? DATA.CLASSIFY_BANK : [];
+      if (state.dimensionFilter === 'all') return bank;
+      return bank.filter((q) => q.dimension === state.dimensionFilter);
+    }
+
+    function getObserveBasePool() {
+      const bank = Array.isArray(DATA.OBSERVE_BANK) ? DATA.OBSERVE_BANK : [];
+      if (state.dimensionFilter === 'all') return bank;
+      return bank.filter((q) => q.dimension === state.dimensionFilter);
+    }
+
+    function filterUncompleted(pool) {
+      if (!boardController || typeof boardController.getCompletedIds !== 'function') return pool;
+      const done = new Set(boardController.getCompletedIds());
+      return pool.filter((q) => !done.has(q.id));
+    }
+
+    function updateRemainingPill() {
+      const pill = document.getElementById('practiceRemainingPill');
+      if (!pill) return;
+      if (state.practiceSub === 'classify') {
+        const total = getClassifyBasePool().length;
+        const avail = filterUncompleted(getClassifyBasePool()).length;
+        pill.textContent = `เหลือ ${avail} / ${total} ข้อ`;
+        pill.classList.remove('hidden');
+      } else if (state.practiceSub === 'modifier') {
+        const total = getObserveBasePool().length;
+        const avail = filterUncompleted(getObserveBasePool()).length;
+        pill.textContent = `เหลือ ${avail} / ${total} ข้อ`;
+        pill.classList.remove('hidden');
+      } else {
+        pill.classList.add('hidden');
+      }
+    }
+
+    function mountCbqBelow(anchorEl) {
+      const mount = document.getElementById('cbqMount');
+      if (!mount || !anchorEl || !anchorEl.parentNode) return;
+      if (anchorEl.nextElementSibling !== mount) {
+        anchorEl.insertAdjacentElement('afterend', mount);
+      }
+    }
+
+    function syncClassroomMountVisibility() {
+      const mount = document.getElementById('cbqMount');
+      const isMcq = state.practiceSub === 'classify' || state.practiceSub === 'modifier';
+      const isClassroom = state.practiceStyle === 'classroom' && state.mode === 'practice' && isMcq;
+      const classifyPanel = document.getElementById('classifyPanel');
+      const modPanel = document.getElementById('modifierPanel');
+      if (classifyPanel) classifyPanel.classList.toggle('is-classroom-board', isClassroom && state.practiceSub === 'classify');
+      if (modPanel) modPanel.classList.toggle('is-classroom-board', isClassroom && state.practiceSub === 'modifier');
+      if (state.practiceSub === 'classify') {
+        mountCbqBelow(document.getElementById('classifyChoices'));
+      } else if (state.practiceSub === 'modifier') {
+        mountCbqBelow(document.getElementById('modChoices'));
+      }
+      if (mount) mount.classList.toggle('hidden', !isClassroom);
+      if (boardController) {
+        boardController.setEnabled(isClassroom);
+      }
     }
 
     function escapeHtml(text) {
@@ -1211,12 +1367,39 @@
     }
 
     function renderClassify() {
-      const list = getFilteredItems();
-      if (!list.length) return;
-      if (state.classifyIdx >= list.length) state.classifyIdx = 0;
-      const sc = list[state.classifyIdx];
+      updateRemainingPill();
+      const basePool = getClassifyBasePool();
+      const avail = filterUncompleted(basePool);
+      const choicesEl = document.getElementById('classifyChoices');
+      const doneBox = document.getElementById('classifyDoneBox');
+      const fb = document.getElementById('classifyFeedback');
+      fb.classList.remove('show', 'is-good', 'is-try');
+      fb.textContent = '';
 
-      document.getElementById('practiceCounter').textContent = `แยกหน้าที่คำ · ข้อที่ ${state.classifyIdx + 1} / ${list.length} (${sc.lengthLabel})`;
+      // Clear modChoices drop attributes so only active submode has drop zones
+      const modChoicesEl = document.getElementById('modChoices');
+      if (modChoicesEl) modChoicesEl.innerHTML = '';
+
+      if (!avail.length) {
+        state.classifyCurrent = null;
+        state.classifyRotated = [];
+        document.getElementById('practiceCounter').textContent = `แยกหน้าที่คำ · ครบ ${basePool.length} ข้อแล้ว`;
+        document.getElementById('classifySentence').textContent = 'ทำครบทุกข้อในหมวดนี้แล้ว กดปุ่มด้านล่างเพื่อเริ่มรอบใหม่';
+        choicesEl.innerHTML = '';
+        choicesEl.classList.add('hidden');
+        if (doneBox) doneBox.classList.remove('hidden');
+        if (boardController) boardController.onQuestionChanged(null);
+        return;
+      }
+
+      if (doneBox) doneBox.classList.add('hidden');
+      choicesEl.classList.remove('hidden');
+      if (state.classifyIdx >= avail.length) state.classifyIdx = 0;
+      const q = avail[state.classifyIdx];
+      const sc = getItemById(q.itemId);
+      state.classifyCurrent = { q, sc };
+
+      document.getElementById('practiceCounter').textContent = `แยกหน้าที่คำ · ข้อที่ ${state.classifyIdx + 1} / ${avail.length} (${sc.lengthLabel})`;
       bindImageWithFallback(
         document.getElementById('pracImg'),
         document.getElementById('pracImgWrap'),
@@ -1226,7 +1409,6 @@
       );
       document.getElementById('pracSceneTitle').textContent = sc.title;
 
-      // Clear callout until answered correctly
       renderCallouts(
         document.getElementById('pracCalloutSvg'),
         document.getElementById('pracCalloutLayer'),
@@ -1235,18 +1417,63 @@
         null
       );
 
-      const wrap = (role, txt) => sc.classifyTarget === role ? `<span class="hl-target">${escapeHtml(txt)}</span>` : escapeHtml(txt);
+      const wrap = (role, txt) => q.targetRole === role ? `<span class="hl-target">${escapeHtml(txt)}</span>` : escapeHtml(txt);
       document.getElementById('classifySentence').innerHTML =
         `${wrap('s', sc.s)} ${wrap('v', sc.v)} ${wrap('o', sc.o)} ${wrap('m', sc.m)}`;
 
-      const fb = document.getElementById('classifyFeedback');
-      fb.classList.remove('show', 'is-good', 'is-try');
-      fb.textContent = '';
-      document.querySelectorAll('#classifyChoices .choice-btn').forEach((btn) => {
-        btn.classList.remove('is-correct', 'is-wrong');
-        btn.disabled = false;
+      const letters = ['ก', 'ข', 'ค', 'ง'];
+      const rawChoices = [
+        { key: 's', label: '🟦 ประธาน', ok: q.targetRole === 's' },
+        { key: 'v', label: '🟩 กริยา', ok: q.targetRole === 'v' },
+        { key: 'o', label: '🟪 กรรม', ok: q.targetRole === 'o' },
+        { key: 'm', label: '🟧 ขยายกรรม', ok: q.targetRole === 'm' },
+      ];
+      state.classifyRotated = rawChoices;
+      choicesEl.innerHTML = rawChoices.map((ch, pos) => `
+        <button type="button" class="choice-btn" data-ans="${ch.key}" data-ok="${ch.ok ? '1' : '0'}" data-cbq-drop-choice="${ch.key}">
+          <div class="choice-main">
+            <span class="choice-letter">${letters[pos]}</span>
+            <span>${ch.label}</span>
+          </div>
+          <div class="cbq-choice-tray"></div>
+        </button>
+      `).join('');
+
+      choicesEl.querySelectorAll('.choice-btn').forEach((btn) => {
+        btn.onclick = () => {
+          if (state.practiceStyle === 'classroom') {
+            if (boardController && boardController.handleChoiceClick(btn.dataset.ans)) return;
+            return;
+          }
+          const ans = btn.dataset.ans;
+          fb.classList.add('show');
+          if (ans === q.targetRole) {
+            state.classifyAnswered = true;
+            btn.classList.add('is-correct');
+            choicesEl.querySelectorAll('.choice-btn').forEach((b) => { b.disabled = true; });
+            fb.classList.remove('is-try');
+            fb.classList.add('is-good');
+            fb.textContent = `✓ ถูกต้อง! ${q.reason}`;
+            renderCallouts(
+              document.getElementById('pracCalloutSvg'),
+              document.getElementById('pracCalloutLayer'),
+              sc,
+              [q.targetRole],
+              q.targetRole
+            );
+          } else {
+            btn.classList.add('is-wrong');
+            btn.disabled = true;
+            fb.classList.remove('is-good');
+            fb.classList.add('is-try');
+            fb.textContent = 'ยังไม่ใช่คำนี้ ลองดูคำถามประจำส่วนอีกครั้ง (ใครทำ = ประธาน, อาการ = กริยา, ถูกกระทำ = กรรม, บอกลักษณะของกรรม = ขยายกรรม)';
+          }
+        };
       });
+
       state.classifyAnswered = false;
+      syncClassroomMountVisibility();
+      if (boardController) boardController.onQuestionChanged(getCurrentBoardQuestion());
     }
 
     function renderBuild() {
@@ -1316,12 +1543,40 @@
     }
 
     function renderModifier() {
-      const list = getFilteredItems();
-      if (!list.length) return;
-      if (state.modifierIdx >= list.length) state.modifierIdx = 0;
-      const sc = list[state.modifierIdx];
+      updateRemainingPill();
+      const basePool = getObserveBasePool();
+      const avail = filterUncompleted(basePool);
+      const container = document.getElementById('modChoices');
+      const doneBox = document.getElementById('modDoneBox');
+      const fb = document.getElementById('modFeedback');
+      fb.classList.remove('show', 'is-good', 'is-try');
+      fb.textContent = '';
 
-      document.getElementById('practiceCounter').textContent = `เลือกขยายกรรมตรงภาพ · ข้อที่ ${state.modifierIdx + 1} / ${list.length} (${sc.lengthLabel})`;
+      // Clear classifyChoices drop attributes so only active submode has drop zones
+      const classifyChoicesEl = document.getElementById('classifyChoices');
+      if (classifyChoicesEl) classifyChoicesEl.innerHTML = '';
+
+      if (!avail.length) {
+        state.modifierCurrent = null;
+        state.modifierRotated = [];
+        document.getElementById('practiceCounter').textContent = `สังเกตภาพเลือกขยายกรรม · ครบ ${basePool.length} ข้อแล้ว`;
+        document.getElementById('modSentence').textContent = 'ทำครบทุกข้อในหมวดนี้แล้ว กดปุ่มด้านล่างเพื่อเริ่มรอบใหม่';
+        container.innerHTML = '';
+        container.classList.add('hidden');
+        if (doneBox) doneBox.classList.remove('hidden');
+        if (boardController) boardController.onQuestionChanged(null);
+        return;
+      }
+
+      if (doneBox) doneBox.classList.add('hidden');
+      container.classList.remove('hidden');
+      if (state.modifierIdx >= avail.length) state.modifierIdx = 0;
+      const q = avail[state.modifierIdx];
+      const sc = getItemById(q.itemId);
+      state.modifierCurrent = { q, sc };
+
+      document.getElementById('practiceCounter').textContent = `สังเกตภาพเลือกขยายกรรม · ข้อที่ ${state.modifierIdx + 1} / ${avail.length} (${sc.lengthLabel})`;
+      document.getElementById('modPromptPill').textContent = q.promptLabel || 'เลือกคำ "ขยายกรรม" ที่ตรงกับภาพมากที่สุด';
       bindImageWithFallback(
         document.getElementById('modImg'),
         document.getElementById('modImgWrap'),
@@ -1339,29 +1594,50 @@
         null
       );
 
-      document.getElementById('modSentence').innerHTML =
-        `<span class="tok-s">${escapeHtml(sc.s)}</span> <span class="tok-v">${escapeHtml(sc.v)}</span> <span class="tok-o">${escapeHtml(sc.o)}</span> <span class="blank-target" id="modBlankSlot">?</span>`;
+      if (q.promptTemplate) {
+        const parts = q.promptTemplate.split('___');
+        document.getElementById('modSentence').innerHTML =
+          `${escapeHtml(parts[0] || '')}<span class="blank-target" id="modBlankSlot">?</span>${escapeHtml(parts[1] || '')}`;
+      } else {
+        document.getElementById('modSentence').innerHTML =
+          `<span class="tok-s">${escapeHtml(sc.s)}</span> <span class="tok-v">${escapeHtml(sc.v)}</span> <span class="tok-o">${escapeHtml(sc.o)}</span> <span class="blank-target" id="modBlankSlot">?</span>`;
+      }
 
-      const choices = shuffleBySeed(sc.modifierChoices || [], state.modifierIdx + 19);
-      const container = document.getElementById('modChoices');
-      container.innerHTML = choices.map((ch, idx) => `
-        <button type="button" class="choice-btn" data-mod-idx="${idx}" data-correct="${ch.correct ? '1' : '0'}">
-          🟧 ${escapeHtml(ch.text)}
+      const letters = ['ก', 'ข', 'ค', 'ง'];
+      const choices = shuffleBySeed(q.choices || [], state.modifierIdx + 19);
+      state.modifierRotated = choices.map((ch, pos) => ({
+        key: String(pos),
+        letter: letters[pos],
+        text: ch.text,
+        ok: Boolean(ch.correct),
+        reason: ch.reason,
+      }));
+
+      container.innerHTML = state.modifierRotated.map((ch, idx) => `
+        <button type="button" class="choice-btn" data-mod-idx="${idx}" data-ok="${ch.ok ? '1' : '0'}" data-cbq-drop-choice="${ch.key}">
+          <div class="choice-main">
+            <span class="choice-letter">${ch.letter}</span>
+            <span>${escapeHtml(ch.text)}</span>
+          </div>
+          <div class="cbq-choice-tray"></div>
         </button>
       `).join('');
 
-      const fb = document.getElementById('modFeedback');
-      fb.classList.remove('show', 'is-good', 'is-try');
-      fb.textContent = '';
       state.modifierAnswered = false;
 
       container.querySelectorAll('.choice-btn').forEach((btn, idx) => {
         btn.onclick = () => {
-          const picked = choices[idx];
+          const picked = state.modifierRotated[idx];
+          if (!picked) return;
+          if (state.practiceStyle === 'classroom') {
+            if (boardController && boardController.handleChoiceClick(picked.key)) return;
+            return;
+          }
           fb.classList.add('show');
-          if (picked.correct) {
+          if (picked.ok) {
             state.modifierAnswered = true;
             btn.classList.add('is-correct');
+            container.querySelectorAll('.choice-btn').forEach((b) => { b.disabled = true; });
             fb.classList.remove('is-try');
             fb.classList.add('is-good');
             fb.textContent = `✓ ถูกต้อง! ${picked.reason}`;
@@ -1376,12 +1652,123 @@
             );
           } else {
             btn.classList.add('is-wrong');
+            btn.disabled = true;
             fb.classList.remove('is-good');
             fb.classList.add('is-try');
             fb.textContent = `ยังไม่ตรงภาพครับ: ${picked.reason}`;
           }
         };
       });
+
+      syncClassroomMountVisibility();
+      if (boardController) boardController.onQuestionChanged(getCurrentBoardQuestion());
+    }
+
+    function getCurrentBoardQuestion() {
+      if (state.practiceSub === 'classify' && state.classifyCurrent) {
+        const { q, sc } = state.classifyCurrent;
+        const letters = ['ก', 'ข', 'ค', 'ง'];
+        return {
+          id: q.id,
+          prompt: `${sc.s} ${sc.v} ${sc.o} ${sc.m} (${sc[q.targetRole]})`,
+          explanation: q.reason,
+          choices: state.classifyRotated.map((ch, pos) => ({
+            key: ch.key,
+            label: letters[pos] + '. ' + ch.label,
+            ok: Boolean(ch.ok),
+          })),
+        };
+      }
+      if (state.practiceSub === 'modifier' && state.modifierCurrent) {
+        const { q, sc } = state.modifierCurrent;
+        const okChoice = state.modifierRotated.find((c) => c.ok);
+        return {
+          id: q.id,
+          prompt: `${sc.s} ${sc.v} ${sc.o} ___`,
+          explanation: okChoice ? okChoice.reason : '',
+          choices: state.modifierRotated.map((ch) => ({
+            key: ch.key,
+            label: ch.letter + '. ' + ch.text,
+            ok: Boolean(ch.ok),
+          })),
+        };
+      }
+      return null;
+    }
+
+    function handleClassroomRoundRevealed(summary) {
+      const c = summary && typeof summary.correctCount === 'number' ? summary.correctCount : 0;
+      const w = summary && typeof summary.wrongCount === 'number' ? summary.wrongCount : 0;
+      if (state.practiceSub === 'classify' && state.classifyCurrent) {
+        const { q, sc } = state.classifyCurrent;
+        document.querySelectorAll('#classifyChoices .choice-btn').forEach((b) => {
+          b.classList.remove('is-correct', 'is-wrong');
+          b.classList.add(b.dataset.ok === '1' ? 'is-correct' : 'is-wrong');
+        });
+        state.classifyAnswered = true;
+        const fb = document.getElementById('classifyFeedback');
+        fb.classList.add('show', 'is-good');
+        fb.classList.remove('is-try');
+        fb.textContent = `🎉 ตอบถูก ${c} คน (+1) · ตอบผิด ${w} คน (-1) — ${q.reason}`;
+        renderCallouts(document.getElementById('pracCalloutSvg'), document.getElementById('pracCalloutLayer'), sc, [q.targetRole], q.targetRole);
+      } else if (state.practiceSub === 'modifier' && state.modifierCurrent) {
+        const { sc } = state.modifierCurrent;
+        document.querySelectorAll('#modChoices .choice-btn').forEach((b) => {
+          b.classList.remove('is-correct', 'is-wrong');
+          b.classList.add(b.dataset.ok === '1' ? 'is-correct' : 'is-wrong');
+        });
+        const okChoice = state.modifierRotated.find((ch) => ch.ok);
+        const blank = document.getElementById('modBlankSlot');
+        if (blank && okChoice) blank.textContent = okChoice.text;
+        state.modifierAnswered = true;
+        const fb = document.getElementById('modFeedback');
+        fb.classList.add('show', 'is-good');
+        fb.classList.remove('is-try');
+        fb.textContent = `🎉 ตอบถูก ${c} คน (+1) · ตอบผิด ${w} คน (-1)` + (okChoice ? ` — ${okChoice.reason}` : '');
+        renderCallouts(document.getElementById('modCalloutSvg'), document.getElementById('modCalloutLayer'), sc, ['o', 'm'], 'm');
+      }
+      updateRemainingPill();
+    }
+
+    function handleClassroomRoundUndone() {
+      if (state.practiceStyle !== 'classroom') return;
+      if (state.practiceSub === 'classify') {
+        document.querySelectorAll('#classifyChoices .choice-btn').forEach((b) => {
+          b.classList.remove('is-correct', 'is-wrong');
+        });
+        state.classifyAnswered = false;
+        const fb = document.getElementById('classifyFeedback');
+        fb.classList.remove('show', 'is-good', 'is-try');
+        fb.textContent = '';
+      } else if (state.practiceSub === 'modifier') {
+        document.querySelectorAll('#modChoices .choice-btn').forEach((b) => {
+          b.classList.remove('is-correct', 'is-wrong');
+        });
+        const blank = document.getElementById('modBlankSlot');
+        if (blank) blank.textContent = '?';
+        state.modifierAnswered = false;
+        const fb = document.getElementById('modFeedback');
+        fb.classList.remove('show', 'is-good', 'is-try');
+        fb.textContent = '';
+      }
+      updateRemainingPill();
+    }
+
+    function setPracticeStyle(nextStyle) {
+      const normalized = nextStyle === 'classroom' ? 'classroom' : 'solo';
+      if (state.practiceStyle === normalized) return;
+      cancelSpeech();
+      state.practiceStyle = normalized;
+      document.querySelectorAll('[data-practice-style]').forEach((btn) => {
+        const active = btn.dataset.practiceStyle === normalized;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      if (normalized === 'classroom' && state.practiceSub === 'build') {
+        switchPracticeSub('classify');
+      } else {
+        switchPracticeSub(state.practiceSub);
+      }
     }
 
     function switchMode(mode) {
@@ -1392,6 +1779,7 @@
       document.getElementById('learnPanel').classList.toggle('panel-hidden', mode !== 'learn');
       document.getElementById('practicePanel').classList.toggle('panel-hidden', mode !== 'practice');
       if (mode === 'learn') {
+        syncClassroomMountVisibility();
         renderLearn();
       } else {
         switchPracticeSub(state.practiceSub);
@@ -1407,9 +1795,15 @@
       document.getElementById('classifyPanel').classList.toggle('panel-hidden', sub !== 'classify');
       document.getElementById('buildPanel').classList.toggle('panel-hidden', sub !== 'build');
       document.getElementById('modifierPanel').classList.toggle('panel-hidden', sub !== 'modifier');
-      if (sub === 'classify') renderClassify();
-      else if (sub === 'build') renderBuild();
-      else renderModifier();
+      if (sub === 'classify') {
+        renderClassify();
+      } else if (sub === 'build') {
+        updateRemainingPill();
+        syncClassroomMountVisibility();
+        renderBuild();
+      } else {
+        renderModifier();
+      }
     }
 
     // Event bindings
@@ -1511,58 +1905,51 @@
     document.getElementById('btnSpeakFull').onclick = speakCurrentLearn;
 
     document.getElementById('btnSpeakPrac').onclick = () => {
-      const sc = getFilteredItems()[state.classifyIdx];
+      const sc = state.classifyCurrent ? state.classifyCurrent.sc : getFilteredItems()[0];
       if (sc) speakText(`${sc.s} ${sc.v} ${sc.o} ${sc.m}`);
     };
     document.getElementById('btnSpeakMod').onclick = () => {
-      const sc = getFilteredItems()[state.modifierIdx];
+      const sc = state.modifierCurrent ? state.modifierCurrent.sc : getFilteredItems()[0];
       if (sc) speakText(`${sc.s} ${sc.v} ${sc.o} ${sc.m}`);
     };
 
-    document.querySelectorAll('#classifyChoices .choice-btn').forEach((btn) => {
-      btn.onclick = () => {
-        const sc = getFilteredItems()[state.classifyIdx];
-        if (!sc) return;
-        const ans = btn.dataset.ans;
-        const fb = document.getElementById('classifyFeedback');
-        fb.classList.add('show');
-        if (ans === sc.classifyTarget) {
-          state.classifyAnswered = true;
-          btn.classList.add('is-correct');
-          fb.classList.remove('is-try');
-          fb.classList.add('is-good');
-          fb.textContent = `✓ ถูกต้อง! ${sc.classifyReason}`;
-          renderCallouts(
-            document.getElementById('pracCalloutSvg'),
-            document.getElementById('pracCalloutLayer'),
-            sc,
-            [sc.classifyTarget],
-            sc.classifyTarget
-          );
-        } else {
-          btn.classList.add('is-wrong');
-          fb.classList.remove('is-good');
-          fb.classList.add('is-try');
-          fb.textContent = 'ยังไม่ใช่คำนี้ ลองดูคำถามประจำส่วนอีกครั้ง (ใครทำ = ประธาน, อาการ = กริยา, ถูกกระทำ = กรรม, บอกลักษณะของกรรม = ขยายกรรม)';
-        }
-      };
+    document.querySelectorAll('[data-practice-style]').forEach((btn) => {
+      btn.onclick = () => setPracticeStyle(btn.dataset.practiceStyle);
     });
+
+    document.getElementById('btnResetClassifyBank').onclick = () => {
+      if (boardController && typeof boardController.clearCompletedQuestions === 'function') {
+        boardController.clearCompletedQuestions();
+      }
+      state.classifyIdx = 0;
+      renderClassify();
+    };
+
+    document.getElementById('btnResetModBank').onclick = () => {
+      if (boardController && typeof boardController.clearCompletedQuestions === 'function') {
+        boardController.clearCompletedQuestions();
+      }
+      state.modifierIdx = 0;
+      renderModifier();
+    };
 
     document.getElementById('btnClassifyPrev').onclick = () => {
       cancelSpeech();
-      const len = getFilteredItems().length;
+      const len = filterUncompleted(getClassifyBasePool()).length;
+      if (!len) return;
       state.classifyIdx = (state.classifyIdx - 1 + len) % len;
       renderClassify();
     };
     document.getElementById('btnClassifyNext').onclick = () => {
       cancelSpeech();
-      const len = getFilteredItems().length;
+      const len = filterUncompleted(getClassifyBasePool()).length;
+      if (!len) return;
       state.classifyIdx = (state.classifyIdx + 1) % len;
       renderClassify();
     };
     document.getElementById('btnClassifyRandom').onclick = () => {
       cancelSpeech();
-      const len = getFilteredItems().length;
+      const len = filterUncompleted(getClassifyBasePool()).length;
       if (len > 1) {
         let next = state.classifyIdx;
         while (next === state.classifyIdx) next = Math.floor(Math.random() * len);
@@ -1637,19 +2024,21 @@
 
     document.getElementById('btnModPrev').onclick = () => {
       cancelSpeech();
-      const len = getFilteredItems().length;
+      const len = filterUncompleted(getObserveBasePool()).length;
+      if (!len) return;
       state.modifierIdx = (state.modifierIdx - 1 + len) % len;
       renderModifier();
     };
     document.getElementById('btnModNext').onclick = () => {
       cancelSpeech();
-      const len = getFilteredItems().length;
+      const len = filterUncompleted(getObserveBasePool()).length;
+      if (!len) return;
       state.modifierIdx = (state.modifierIdx + 1) % len;
       renderModifier();
     };
     document.getElementById('btnModRandom').onclick = () => {
       cancelSpeech();
-      const len = getFilteredItems().length;
+      const len = filterUncompleted(getObserveBasePool()).length;
       if (len > 1) {
         let next = state.modifierIdx;
         while (next === state.modifierIdx) next = Math.floor(Math.random() * len);
@@ -1690,10 +2079,17 @@
       dimensionFilter: state.dimensionFilter,
       totalFiltered: getFilteredItems().length,
       totalItems: DATA.ITEMS.length,
+      classifyBankTotal: getClassifyBasePool().length,
+      observeBankTotal: getObserveBasePool().length,
+      classifyRemaining: filterUncompleted(getClassifyBasePool()).length,
+      observeRemaining: filterUncompleted(getObserveBasePool()).length,
+      classifyQuestionId: state.classifyCurrent ? state.classifyCurrent.q.id : null,
+      observeQuestionId: state.modifierCurrent ? state.modifierCurrent.q.id : null,
       sceneIndex: state.sceneIndex,
       revealStep: state.revealStep,
       showCallouts: state.showCallouts,
       practiceSub: state.practiceSub,
+      practiceStyle: state.practiceStyle,
       classifyIdx: state.classifyIdx,
       classifyAnswered: state.classifyAnswered,
       buildIdx: state.buildIdx,
@@ -1701,7 +2097,31 @@
       buildChecked: state.buildChecked,
       modifierIdx: state.modifierIdx,
       modifierAnswered: state.modifierAnswered,
+      classroomBoard: boardController ? boardController.getState() : null,
     });
+
+    if (window.KampaiClassroomBoardQuiz && typeof window.KampaiClassroomBoardQuiz.mount === 'function') {
+      boardController = window.KampaiClassroomBoardQuiz.mount({
+        rootEl: document.getElementById('cbqMount'),
+        choicesEl: document.getElementById('practicePanel'),
+        mediaSlug: MEDIA_SLUG,
+        mediaTitle: 'การแต่งประโยค ป.4 (ประธาน + กริยา + กรรม + ขยายกรรม)',
+        defaultClass: 'ป.4',
+        getQuestion: getCurrentBoardQuestion,
+        onRoundRevealed: handleClassroomRoundRevealed,
+        onRoundUndone: handleClassroomRoundUndone,
+        onCompletedChange: updateRemainingPill,
+        onRequestNextQuestion: () => {
+          if (state.practiceSub === 'classify') renderClassify();
+          else if (state.practiceSub === 'modifier') renderModifier();
+        },
+      });
+      document.getElementById('cbqMount').addEventListener('click', (e) => {
+        if (e.target.closest('#cbqBtnUndo') && boardController && !boardController.getState().graded) {
+          handleClassroomRoundUndone();
+        }
+      });
+    }
 
     renderDimensionBar();
     renderLearn();

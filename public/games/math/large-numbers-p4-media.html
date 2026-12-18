@@ -2,6 +2,8 @@
 <html lang="th">
 <head>
   <script src="/games/kampai-sdk.js?v=1.181.0"></script>
+  <link rel="stylesheet" href="/games/classroom-board-quiz.css">
+  <script src="/games/classroom-board-quiz.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="kampai-content-kind" content="teaching-media">
@@ -975,19 +977,54 @@
     }
 
     .choice-btn {
-      min-height: 54px;
+      min-height: 60px;
       min-width: 44px;
       padding: 12px 14px;
       border-radius: 14px;
       border: 2px solid var(--line);
       background: var(--paper);
-      color: var(--ink);
-      font-size: clamp(1rem, 1.8vw, 1.18rem);
+      color: var(--navy-deep);
+      font-size: clamp(1.18rem, 2.1vw, 1.45rem);
       font-weight: 800;
+      line-height: 1.35;
       cursor: pointer;
-      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      text-align: left;
       overflow-wrap: anywhere;
       transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+
+    .choice-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .choice-main > span:last-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      color: var(--navy-deep);
+      font-size: clamp(1.18rem, 2.1vw, 1.45rem);
+      font-weight: 800;
+    }
+
+    .choice-letter {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--navy);
+      color: var(--paper);
+      font-size: 1rem;
+      font-weight: 800;
     }
 
     .choice-btn:hover:not(:disabled) {
@@ -995,16 +1032,88 @@
       background: var(--sky-bg);
     }
 
-    .choice-btn.correct {
+    .choice-btn.correct,
+    .choice-btn.is-correct {
       border-color: var(--green);
       background: var(--green-soft);
       color: var(--green);
     }
 
-    .choice-btn.try-again {
+    .choice-btn.correct .choice-letter,
+    .choice-btn.is-correct .choice-letter {
+      background: var(--green);
+      color: var(--paper);
+    }
+
+    .choice-btn.try-again,
+    .choice-btn.is-wrong {
       border-color: var(--amber);
       background: var(--amber-soft);
       color: var(--amber);
+    }
+
+    .choice-btn.try-again .choice-letter,
+    .choice-btn.is-wrong .choice-letter {
+      background: var(--amber);
+      color: var(--paper);
+    }
+
+    .practice-style-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: var(--cream);
+      border: 1px solid var(--line);
+    }
+
+    .practice-count-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--sky-bg);
+      border: 1px solid var(--line);
+      color: var(--navy-deep);
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .practice-complete-card {
+      border: 2px solid var(--green);
+      background: var(--green-soft);
+      border-radius: 16px;
+      padding: 18px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .practice-complete-card h3 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--green);
+    }
+
+    .practice-complete-card p {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .cbq-mount {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .practice-card.is-classroom-board .cbq-choice-tray {
+      margin-top: 0;
     }
 
     /* Tap-to-Order Activity */
@@ -1388,6 +1497,12 @@
           <p class="goal-text">ฝึกคิดทีละขั้น ไม่มีคะแนนแข่งขันหรือจับเวลา — ตอบผิดมีคำอธิบายเหตุผลตามค่าประจำหลักและลองใหม่ได้ทันที</p>
         </div>
 
+        <div class="practice-style-bar" role="group" aria-label="เลือกรูปแบบการฝึกคิด">
+          <span class="preset-label">รูปแบบการตอบ:</span>
+          <button type="button" class="btn btn-preset active" data-practice-style="solo" aria-pressed="true">👤 ฝึกคิดทีละคน</button>
+          <button type="button" class="btn btn-preset" data-practice-style="classroom" aria-pressed="false">👥 ตอบหน้าชั้น ป.4 (ลากรูป +1/-1)</button>
+        </div>
+
         <div class="practice-type-bar" role="group" aria-label="เลือกหัวข้อฝึกคิด">
           <span class="preset-label">รูปแบบฝึกคิด:</span>
           <button type="button" class="btn btn-preset active" data-practice-type="place" aria-pressed="true">1. อ่านค่าประจำหลัก</button>
@@ -1398,13 +1513,17 @@
         <div class="practice-card">
           <div class="practice-meta">
             <span class="practice-tag" id="practiceCounter">ข้อที่ 1 · อ่านค่าประจำหลัก</span>
-            <button type="button" class="btn" id="btnNewPractice">🎲 โจทย์ใหม่</button>
+            <div class="practice-actions">
+              <span class="practice-count-pill" id="practiceRemainingPill">เหลือ 50 / 50 ข้อ</span>
+              <button type="button" class="btn" id="btnNewPractice">🎲 โจทย์ใหม่</button>
+            </div>
           </div>
 
           <p class="practice-prompt" id="practicePrompt"></p>
           <div class="practice-hero-num" id="practiceHero"></div>
 
           <div id="practiceInteraction"></div>
+          <div id="cbqMount" class="cbq-mount hidden"></div>
 
           <div class="practice-actions">
             <button type="button" class="btn" id="btnToggleHint">💡 ดูคำใบ้</button>
@@ -1584,11 +1703,15 @@
         compareA: 250430,
         compareB: 258100,
         compareStep: 0, // 0 = not started, 1..7 = checked up to col index (compareStep - 1)
+        practiceStyle: 'solo', // 'solo' | 'classroom'
         practiceType: 'place', // 'place' | 'compare' | 'order'
         practiceNumber: 1,
         practiceQuestion: null,
         practiceSolved: false,
         practiceHintOpen: false,
+        practiceBankExhausted: false,
+        practiceCursors: { place: 0, compare: 0, order: 0 },
+        practiceDoneCount: 0,
         orderSelected: [], // indices into question.items
         speaking: false,
         speechToken: 0,
@@ -1961,136 +2084,357 @@
         return [a, b];
       }
 
-      // ─── Mode 3: Guided Practice (No Competitive Score) ────────────────────────
-      function createPlaceQuestion() {
-        const subType = randInt(0, 1);
-        if (subType === 0) {
-          // Identify place & value of a highlighted digit
-          const num = randInt(100001, 9899999);
-          const digits = valueToDigits(num);
-          const nonZeroCols = [];
-          for (let i = 0; i < 7; i++) {
-            if (digits[i] > 0) nonZeroCols.push(i);
-          }
-          const targetCol = pick(nonZeroCols);
+      // ─── Mode 3: Guided Practice (50 Unique Questions Per Category) ──────────────
+      function createSeededRng(seed) {
+        let s = seed >>> 0;
+        return function () {
+          s = (s + 0x6d2b79f5) | 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function seededShuffle(arr, r) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(r() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      function buildPlaceBank50() {
+        const r = createSeededRng(41101);
+        const bank = [];
+        const seenNums = new Set();
+        for (let i = 1; i <= 30; i++) {
+          let num, digits, targetCol;
+          do {
+            num = 100001 + Math.floor(r() * 8900000);
+            digits = valueToDigits(num);
+            const nonZeroCols = [];
+            for (let c = 0; c < 7; c++) {
+              if (digits[c] > 0) nonZeroCols.push(c);
+            }
+            targetCol = nonZeroCols[(i + Math.floor(r() * nonZeroCols.length)) % nonZeroCols.length];
+          } while (seenNums.has(num + ':' + targetCol));
+          seenNums.add(num + ':' + targetCol);
+
           const d = digits[targetCol];
           const correctVal = d * PLACES[targetCol].value;
           const correctLabel = 'หลัก' + PLACES[targetCol].name + ' มีค่า ' + formatComma(correctVal);
-
           const distractors = new Set([correctLabel]);
-          const candidateCols = shuffle([0, 1, 2, 3, 4, 5, 6].filter(function (c) { return c !== targetCol; }));
-          for (let i = 0; i < candidateCols.length && distractors.size < 4; i++) {
-            const c = candidateCols[i];
+          const candidateCols = seededShuffle([0, 1, 2, 3, 4, 5, 6].filter(function (c) { return c !== targetCol; }), r);
+          for (let j = 0; j < candidateCols.length && distractors.size < 4; j++) {
+            const c = candidateCols[j];
             distractors.add('หลัก' + PLACES[c].name + ' มีค่า ' + formatComma(d * PLACES[c].value));
           }
-
-          return {
+          bank.push({
+            id: 'place-' + pad2(i),
             type: 'place',
-            prompt: 'เลขโดดที่เน้นสีเหลืองอยู่ในหลักใด และมีค่าเท่าใด?',
+            prompt: 'ข้อ ' + i + ': เลขโดดที่เน้นสีเหลืองอยู่ในหลักใด และมีค่าเท่าใด?',
             num: num,
             highlightCol: targetCol,
             correct: correctLabel,
-            choices: shuffle(Array.from(distractors)),
+            choices: seededShuffle(Array.from(distractors), r),
             hint: 'ลองนับจากหลักหน่วยทางขวาสุดไปทางซ้าย: หน่วย → สิบ → ร้อย → พัน → หมื่น → แสน → ล้าน',
             okReason: 'ถูกต้อง! เลขโดด ' + d + ' อยู่ในหลัก' + PLACES[targetCol].name + ' จึงมีค่า ' + d + ' × ' + PLACES[targetCol].shortBase + ' = ' + formatComma(correctVal),
             wrongReason: function (chosen) {
               return 'ยังไม่ตรงกับ "' + chosen + '" ลองนับหลักจากขวาสุด (หน่วย) ไปทางซ้ายทีละหลักดูนะ เลขโดด ' + d + ' อยู่ในหลัก' + PLACES[targetCol].name + ' (คูณ ' + PLACES[targetCol].shortBase + ') — ลองเลือกคำตอบใหม่ได้เลย';
             },
             speakText: 'เลขโดด ' + d + ' ในจำนวน ' + numberToThaiWords(num) + ' อยู่ในหลักใด และมีค่าเท่าใด'
-          };
+          });
         }
 
-        // Thai reading question (highlights เอ็ด / ยี่สิบ / 0 skipping)
-        const curated = [101001, 2120021, 1040501, 250430, 3021010, 4500021, 6080101, 7200311];
-        const num = pick(curated);
-        const correct = numberToThaiWords(num);
-        const altSet = new Set([correct]);
+        const curatedRead = [
+          101001, 2120021, 1040501, 250430, 3021010,
+          4500021, 6080101, 7200311, 1205021, 3004011,
+          5020301, 8100021, 9040011, 1502021, 2030401,
+          4010021, 5600101, 6200011, 7050021, 8002011
+        ];
+        for (let i = 31; i <= 50; i++) {
+          const num = curatedRead[i - 31];
+          const correct = numberToThaiWords(num);
+          const altSet = new Set([correct]);
+          if (correct.indexOf('เอ็ด') !== -1) altSet.add(correct.replace('เอ็ด', 'หนึ่ง'));
+          if (correct.indexOf('ยี่สิบ') !== -1) altSet.add(correct.replace('ยี่สิบ', 'สองสิบ'));
+          if (num >= 1000000) altSet.add(numberToThaiWords(num + 10000));
+          altSet.add(numberToThaiWords(num + 100));
+          altSet.add(numberToThaiWords(Math.max(100001, num - 10)));
+          altSet.add(numberToThaiWords(num + 1000));
+          const choices = seededShuffle(Array.from(altSet).slice(0, 4), r);
 
-        // Craft plausible reading misconceptions (e.g. สองสิบ instead of ยี่สิบ, หนึ่ง instead of เอ็ด, missing place)
-        if (correct.indexOf('เอ็ด') !== -1) altSet.add(correct.replace('เอ็ด', 'หนึ่ง'));
-        if (correct.indexOf('ยี่สิบ') !== -1) altSet.add(correct.replace('ยี่สิบ', 'สองสิบ'));
-        if (num >= 1000000) altSet.add(numberToThaiWords(num + 10000));
-        altSet.add(numberToThaiWords(Math.max(100001, num + 100)));
-        altSet.add(numberToThaiWords(Math.max(100001, num - 10)));
-        altSet.add(numberToThaiWords(num + 1000));
-
-        const choices = shuffle(Array.from(altSet).slice(0, 4));
-        return {
-          type: 'place',
-          prompt: 'จำนวนนี้เขียนเป็นตัวหนังสือ (คำอ่าน) ได้ตรงกับข้อใด?',
-          num: num,
-          highlightCol: -1,
-          correct: correct,
-          choices: choices,
-          hint: 'จำกฎสำคัญ: เลข 2 ในหลักสิบอ่านว่า "ยี่สิบ", เลข 1 ในหลักหน่วยที่มีหลักหน้าอ่านว่า "เอ็ด" และหลักที่เป็น 0 ข้ามไปเลย',
-          okReason: 'ถูกต้อง! ' + formatComma(num) + ' อ่านว่า "' + correct + '"',
-          wrongReason: function () {
-            return 'ลองตรวจแต่ละหลักจากซ้ายไปขวาอีกครั้งนะ สังเกตหลักที่เป็น 0 (ไม่ออกเสียง) รวมถึงกฎ "ยี่สิบ" และ "เอ็ด" แล้วลองเลือกใหม่ได้เลย';
-          },
-          speakText: 'จำนวน ' + formatComma(num) + ' อ่านเป็นตัวหนังสือได้ตรงกับข้อใด'
-        };
+          bank.push({
+            id: 'place-' + pad2(i),
+            type: 'place',
+            prompt: 'ข้อ ' + i + ': จำนวนนี้เขียนเป็นตัวหนังสือ (คำอ่าน) ได้ตรงกับข้อใด?',
+            num: num,
+            highlightCol: -1,
+            correct: correct,
+            choices: choices,
+            hint: 'จำกฎสำคัญ: เลข 2 ในหลักสิบอ่านว่า "ยี่สิบ", เลข 1 ในหลักหน่วยที่มีหลักหน้าอ่านว่า "เอ็ด" และหลักที่เป็น 0 ข้ามไปเลย',
+            okReason: 'ถูกต้อง! ' + formatComma(num) + ' อ่านว่า "' + correct + '"',
+            wrongReason: function () {
+              return 'ลองตรวจแต่ละหลักจากซ้ายไปขวาอีกครั้งนะ สังเกตหลักที่เป็น 0 (ไม่ออกเสียง) รวมถึงกฎ "ยี่สิบ" และ "เอ็ด" แล้วลองเลือกใหม่ได้เลย';
+            },
+            speakText: 'จำนวน ' + formatComma(num) + ' อ่านเป็นตัวหนังสือได้ตรงกับข้อใด'
+          });
+        }
+        return bank;
       }
 
-      function createCompareQuestion() {
-        const pair = generateRandomComparePair();
-        const a = pair[0];
-        const b = pair[1];
-        const dA = valueToDigits(a);
-        const dB = valueToDigits(b);
-        const diff = firstDiffIndex(dA, dB);
-        const correct = compareNumbers(a, b);
-        const reasonDetail = diff === -1
-          ? 'เลขโดดเหมือนกันทุกหลักตั้งแต่หลักล้านถึงหลักหน่วย ดังนั้น ' + formatComma(a) + ' = ' + formatComma(b)
-          : 'เทียบจากซ้ายไปขวา พบความต่างแรกที่หลัก' + PLACES[diff].name + ': ' + dA[diff] + ' ' + correct + ' ' + dB[diff] + ' ดังนั้น ' + formatComma(a) + ' ' + correct + ' ' + formatComma(b);
-
-        return {
-          type: 'compare',
-          prompt: 'เลือกเครื่องหมายที่ถูกต้องเพื่อเปรียบเทียบจำนวนทั้งสอง',
-          a: a,
-          b: b,
-          correct: correct,
-          choices: ['>', '<', '='],
-          hint: 'เทียบจำนวนหลักก่อน ถ้าหลักเท่ากันให้เทียบเลขโดดทีละหลักจากซ้ายไปขวา',
-          okReason: 'ถูกต้อง! ' + reasonDetail,
-          wrongReason: function () {
-            if (diff === -1) {
-              return 'ลองตรวจเลขโดดทีละหลักของทั้งสองจำนวนดูอีกครั้งนะ ทั้งสองจำนวนมีเลขโดดเหมือนกันทุกหลักเลย — ลองเลือกใหม่ได้เลย';
+      function buildCompareBank50() {
+        const r = createSeededRng(41102);
+        const bank = [];
+        const seen = new Set();
+        const labelMap = {
+          '>': '> (มากกว่า)',
+          '<': '< (น้อยกว่า)',
+          '=': '= (เท่ากับ)',
+          'unknown': '≠ (เทียบกันไม่ได้)'
+        };
+        for (let i = 1; i <= 50; i++) {
+          let a, b;
+          const kind = i % 5; // 0: =, 1/2: different digits same length, 3/4: 6 vs 7 digits
+          do {
+            if (kind === 0) {
+              a = 120000 + Math.floor(r() * 8800000);
+              b = a;
+            } else if (kind === 1 || kind === 2) {
+              const base = (1 + Math.floor(r() * 8)) * 1000000 + Math.floor(r() * 800000);
+              const shiftCol = [100000, 10000, 1000, 100][i % 4];
+              const delta = (1 + Math.floor(r() * 4)) * shiftCol;
+              a = base + (kind === 1 ? delta : 0);
+              b = base + (kind === 2 ? delta : 0);
+            } else {
+              const six = 150000 + Math.floor(r() * 820000);
+              const seven = 1050000 + Math.floor(r() * 7500000);
+              a = kind === 3 ? seven : six;
+              b = kind === 3 ? six : seven;
             }
-            return 'ลองเทียบจากซ้ายไปขวาดูที่หลัก' + PLACES[diff].name + 'นะ จำนวนแรกมีเลขโดด ' + dA[diff] + ' ส่วนจำนวนที่สองมีเลขโดด ' + dB[diff] + ' — ลองเลือกเครื่องหมายใหม่อีกครั้ง';
-          },
-          speakText: 'เปรียบเทียบ ' + numberToThaiWords(a) + ' กับ ' + numberToThaiWords(b) + ' ควรเติมเครื่องหมายมากกว่า น้อยกว่า หรือเท่ากับ'
+          } while (seen.has(a + ':' + b));
+          seen.add(a + ':' + b);
+
+          const dA = valueToDigits(a);
+          const dB = valueToDigits(b);
+          const diff = firstDiffIndex(dA, dB);
+          const correct = compareNumbers(a, b);
+          const reasonDetail = diff === -1
+            ? 'เลขโดดเหมือนกันทุกหลักตั้งแต่หลักล้านถึงหลักหน่วย ดังนั้น ' + formatComma(a) + ' = ' + formatComma(b)
+            : 'เทียบจากซ้ายไปขวา พบความต่างแรกที่หลัก' + PLACES[diff].name + ': ' + dA[diff] + ' ' + correct + ' ' + dB[diff] + ' ดังนั้น ' + formatComma(a) + ' ' + correct + ' ' + formatComma(b);
+
+          bank.push({
+            id: 'compare-' + pad2(i),
+            type: 'compare',
+            prompt: 'ข้อ ' + i + ': เลือกเครื่องหมายที่ถูกต้องเพื่อเปรียบเทียบจำนวนทั้งสอง',
+            a: a,
+            b: b,
+            correct: correct,
+            choices: ['>', '<', '=', 'unknown'],
+            labelMap: labelMap,
+            hint: 'เทียบจำนวนหลักก่อน ถ้าหลักเท่ากันให้เทียบเลขโดดทีละหลักจากซ้ายไปขวา',
+            okReason: 'ถูกต้อง! ' + reasonDetail,
+            wrongReason: function () {
+              if (diff === -1) {
+                return 'ลองตรวจเลขโดดทีละหลักของทั้งสองจำนวนดูอีกครั้งนะ ทั้งสองจำนวนมีเลขโดดเหมือนกันทุกหลักเลย — ลองเลือกใหม่ได้เลย';
+              }
+              return 'ลองเทียบจากซ้ายไปขวาดูที่หลัก' + PLACES[diff].name + 'นะ จำนวนแรกมีเลขโดด ' + dA[diff] + ' ส่วนจำนวนที่สองมีเลขโดด ' + dB[diff] + ' — ลองเลือกเครื่องหมายใหม่อีกครั้ง';
+            },
+            speakText: 'เปรียบเทียบ ' + numberToThaiWords(a) + ' กับ ' + numberToThaiWords(b) + ' ควรเติมเครื่องหมายมากกว่า น้อยกว่า หรือเท่ากับ'
+          });
+        }
+        return bank;
+      }
+
+      function buildOrderBank50() {
+        const r = createSeededRng(41103);
+        const bank = [];
+        const seen = new Set();
+        for (let i = 1; i <= 50; i++) {
+          const asc = i % 2 === 1;
+          let items;
+          let key;
+          do {
+            const baseMillion = (1 + Math.floor(r() * 6)) * 1000000;
+            const set = new Set();
+            while (set.size < 3) {
+              const v = r() < 0.55
+                ? baseMillion + 10000 + Math.floor(r() * 880000)
+                : 120000 + Math.floor(r() * 850000);
+              set.add(v);
+            }
+            items = seededShuffle(Array.from(set), r);
+            key = items.slice().sort(function (x, y) { return x - y; }).join(',') + ':' + (asc ? 'asc' : 'desc');
+          } while (seen.has(key));
+          seen.add(key);
+
+          const sorted = items.slice().sort(function (x, y) { return asc ? x - y : y - x; });
+          const dirText = asc ? 'น้อยไปมาก' : 'มากไปน้อย';
+          const sep = asc ? ' < ' : ' > ';
+          const correctStr = sorted.map(formatComma).join(sep);
+
+          const perms = [
+            [sorted[0], sorted[1], sorted[2]],
+            [sorted[2], sorted[1], sorted[0]],
+            [sorted[1], sorted[0], sorted[2]],
+            [sorted[0], sorted[2], sorted[1]]
+          ];
+          const choiceSet = new Set();
+          perms.forEach(function (p) {
+            choiceSet.add(p.map(formatComma).join(sep));
+          });
+          const choices = seededShuffle(Array.from(choiceSet).slice(0, 4), r);
+
+          bank.push({
+            id: 'order-' + pad2(i),
+            type: 'order',
+            prompt: 'ข้อ ' + i + ': เรียงลำดับจำนวนต่อไปนี้จาก ' + dirText,
+            asc: asc,
+            dirText: dirText,
+            items: items,
+            correctOrder: sorted,
+            correct: correctStr,
+            choices: choices,
+            hint: 'ดูจำนวนหลักก่อน (6 หลักน้อยกว่า 7 หลักเสมอ) ถ้าจำนวนหลักเท่ากันให้เทียบเลขโดดหลักซ้ายสุดก่อน',
+            okReason: 'เยี่ยมมาก! เรียงจาก' + dirText + 'ได้ถูกต้องคือ ' + correctStr,
+            wrongReason: function () {
+              const firstNum = sorted[0];
+              return 'ยังเรียงไม่ตรงลำดับ' + dirText + ' ลองเทียบหลักซ้ายสุดของทั้ง 3 จำนวนดูก่อนนะ จำนวนที่ควรอยู่ลำดับที่ 1 คือ ' + formatComma(firstNum) + ' — ลองปรับใหม่ได้เลย';
+            },
+            speakText: 'เรียงลำดับจำนวนต่อไปนี้จาก' + dirText
+          });
+        }
+        return bank;
+      }
+
+      const PRACTICE_BANKS = {
+        place: buildPlaceBank50(),
+        compare: buildCompareBank50(),
+        order: buildOrderBank50()
+      };
+
+      let boardController = null;
+
+      function getCompletedSet() {
+        const ids = boardController && typeof boardController.getCompletedIds === 'function'
+          ? boardController.getCompletedIds()
+          : [];
+        return new Set(ids);
+      }
+
+      function getAvailableForType(qType) {
+        const bank = PRACTICE_BANKS[qType] || [];
+        const done = getCompletedSet();
+        return bank.filter(function (item) { return !done.has(item.id); });
+      }
+
+      function updateRemainingPill() {
+        const bank = PRACTICE_BANKS[state.practiceType] || [];
+        const avail = getAvailableForType(state.practiceType);
+        const pill = $('practiceRemainingPill');
+        if (pill) {
+          pill.textContent = 'เหลือ ' + avail.length + ' / ' + bank.length + ' ข้อ';
+        }
+      }
+
+      function getCurrentBoardQuestion() {
+        const q = state.practiceQuestion;
+        if (!q || !Array.isArray(q.choices)) return null;
+        const letters = ['ก', 'ข', 'ค', 'ง'];
+        return {
+          id: q.id,
+          prompt: q.prompt,
+          explanation: q.okReason,
+          choices: q.choices.map(function (c, pos) {
+            const labelText = q.labelMap ? (q.labelMap[c] || c) : c;
+            return {
+              key: String(pos),
+              label: letters[pos] + '. ' + labelText,
+              ok: c === q.correct
+            };
+          })
         };
       }
 
-      function createOrderQuestion() {
-        const asc = rng() < 0.5;
-        const baseMillion = randInt(1, 6) * 1000000;
-        const set = new Set();
-        while (set.size < 3) {
-          const modeVariant = rng() < 0.5
-            ? baseMillion + randInt(10000, 899999)
-            : randInt(120000, 980000);
-          set.add(modeVariant);
+      function handleClassroomRoundRevealed(summary) {
+        const q = state.practiceQuestion;
+        document.querySelectorAll('#practiceInteraction .choice-btn').forEach(function (b) {
+          const idx = Number(b.dataset.choiceIdx);
+          const chosen = q && q.choices ? q.choices[idx] : null;
+          b.classList.remove('correct', 'try-again', 'is-correct', 'is-wrong');
+          if (chosen != null) {
+            b.classList.add(chosen === q.correct ? 'is-correct' : 'is-wrong');
+          }
+        });
+        if (q && q.type === 'compare') {
+          $('practiceHero').innerHTML = '<span>' + formatComma(q.a) + '</span><span class="hl-digit">' + q.correct + '</span><span>' + formatComma(q.b) + '</span>';
         }
-        const items = shuffle(Array.from(set));
-        const sorted = items.slice().sort(function (x, y) { return asc ? x - y : y - x; });
-        const dirText = asc ? 'น้อยไปมาก' : 'มากไปน้อย';
+        state.practiceSolved = true;
+        state.practiceDoneCount += 1;
+        const correctCount = summary && typeof summary.correctCount === 'number' ? summary.correctCount : 0;
+        const wrongCount = summary && typeof summary.wrongCount === 'number' ? summary.wrongCount : 0;
+        const fb = $('practiceFeedback');
+        fb.className = 'feedback-box ok';
+        fb.textContent =
+          '🎉 ตอบถูก ' + correctCount + ' คน (+1) · ตอบผิด ' + wrongCount + ' คน (-1)' +
+          (q && q.okReason ? ' — ' + q.okReason : '');
+        $('btnNextPractice').disabled = false;
+        updateRemainingPill();
+      }
 
-        return {
-          type: 'order',
-          prompt: 'เรียงลำดับจำนวนต่อไปนี้จาก ' + dirText + ' (แตะบัตรตัวเลขตามลำดับที่ 1, 2, 3)',
-          asc: asc,
-          dirText: dirText,
-          items: items,
-          correctOrder: sorted,
-          hint: 'ดูจำนวนหลักก่อน (6 หลักน้อยกว่า 7 หลักเสมอ) ถ้าจำนวนหลักเท่ากันให้เทียบเลขโดดหลักซ้ายสุดก่อน',
-          okReason: 'เยี่ยมมาก! เรียงจาก' + dirText + 'ได้ถูกต้องคือ ' + sorted.map(formatComma).join(asc ? ' < ' : ' > '),
-          wrongReason: function () {
-            const firstNum = sorted[0];
-            return 'ยังเรียงไม่ตรงลำดับ' + dirText + ' ลองเทียบหลักซ้ายสุดของทั้ง 3 จำนวนดูก่อนนะ จำนวนที่ควรอยู่ลำดับที่ 1 คือ ' + formatComma(firstNum) + ' — กด "ล้างลำดับ" หรือแตะช่องเพื่อปรับใหม่ได้เลย';
-          },
-          speakText: 'เรียงลำดับจำนวนต่อไปนี้จาก' + dirText
-        };
+      function handleClassroomRoundUndone() {
+        if (state.practiceStyle !== 'classroom') return;
+        document.querySelectorAll('#practiceInteraction .choice-btn').forEach(function (b) {
+          b.classList.remove('correct', 'try-again', 'is-correct', 'is-wrong');
+        });
+        if (state.practiceSolved) {
+          state.practiceSolved = false;
+          state.practiceDoneCount = Math.max(0, state.practiceDoneCount - 1);
+        }
+        const q = state.practiceQuestion;
+        if (q && q.type === 'compare') {
+          $('practiceHero').innerHTML = '<span>' + formatComma(q.a) + '</span><span class="hl-digit" aria-label="ช่องเติมเครื่องหมาย">?</span><span>' + formatComma(q.b) + '</span>';
+        }
+        const fb = $('practiceFeedback');
+        fb.className = 'feedback-box';
+        fb.textContent = 'เลือกคำตอบได้เลย หากยังไม่ถูก ระบบจะอธิบายเหตุผลตามค่าประจำหลักให้ลองคิดใหม่';
+        $('btnNextPractice').disabled = true;
+        updateRemainingPill();
+      }
+
+      function setPracticeStyle(nextStyle) {
+        const normalized = nextStyle === 'classroom' ? 'classroom' : 'solo';
+        if (state.practiceStyle === normalized) return;
+        stopSpeech();
+        state.practiceStyle = normalized;
+        const isClassroom = normalized === 'classroom';
+
+        document.querySelectorAll('[data-practice-style]').forEach(function (btn) {
+          const active = btn.dataset.practiceStyle === normalized;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        const card = document.querySelector('#panelPractice .practice-card');
+        if (card) card.classList.toggle('is-classroom-board', isClassroom);
+        $('cbqMount').classList.toggle('hidden', !isClassroom);
+
+        state.practiceSolved = false;
+        if (!state.practiceQuestion && !state.practiceBankExhausted) {
+          buildNewPracticeQuestion();
+        } else {
+          renderPractice();
+        }
+        if (boardController) {
+          boardController.setEnabled(isClassroom);
+        }
       }
 
       function buildNewPracticeQuestion() {
@@ -2098,9 +2442,18 @@
         state.practiceSolved = false;
         state.practiceHintOpen = false;
         state.orderSelected = [];
-        if (state.practiceType === 'place') state.practiceQuestion = createPlaceQuestion();
-        else if (state.practiceType === 'compare') state.practiceQuestion = createCompareQuestion();
-        else state.practiceQuestion = createOrderQuestion();
+        const avail = getAvailableForType(state.practiceType);
+        if (avail.length === 0) {
+          state.practiceBankExhausted = true;
+          state.practiceQuestion = null;
+          renderPractice();
+          return;
+        }
+        state.practiceBankExhausted = false;
+        const cursor = state.practiceCursors[state.practiceType] || 0;
+        const picked = avail[cursor % avail.length];
+        state.practiceCursors[state.practiceType] = cursor + 1;
+        state.practiceQuestion = picked;
         renderPractice();
       }
 
@@ -2120,9 +2473,6 @@
       }
 
       function renderPractice() {
-        const q = state.practiceQuestion;
-        if (!q) return;
-
         const typeNames = {
           place: 'อ่านค่าประจำหลัก',
           compare: 'เปรียบเทียบ > < =',
@@ -2135,29 +2485,86 @@
           btn.setAttribute('aria-pressed', String(active));
         });
 
-        $('practiceCounter').textContent = 'ข้อที่ ' + state.practiceNumber + ' · ' + typeNames[state.practiceType];
-        $('practicePrompt').textContent = q.prompt;
+        updateRemainingPill();
 
         const hero = $('practiceHero');
         const interaction = $('practiceInteraction');
 
+        if (state.practiceBankExhausted || !state.practiceQuestion) {
+          $('practiceCounter').textContent = 'ครบ 50 ข้อแล้ว · ' + typeNames[state.practiceType];
+          $('practicePrompt').textContent = 'ทำครบทั้ง 50 ข้อในหมวด "' + typeNames[state.practiceType] + '" แล้ว!';
+          hero.style.display = 'none';
+          hero.innerHTML = '';
+          interaction.innerHTML =
+            '<div class="practice-complete-card">' +
+              '<h3>🎉 เยี่ยมมาก! ตอบครบ 50 / 50 ข้อในหมวดนี้แล้ว</h3>' +
+              '<p>กดปุ่มด้านล่างเพื่อล้างประวัติข้อที่ทำแล้วและเริ่มรอบ 50 ข้อใหม่</p>' +
+              '<button type="button" class="btn btn-primary" id="btnResetBank">🔄 เริ่มรอบ 50 ข้อใหม่</button>' +
+            '</div>';
+          $('practiceHint').classList.add('hidden');
+          $('practiceFeedback').className = 'feedback-box ok';
+          $('practiceFeedback').textContent = 'ครบ 50 ข้อในหมวดนี้แล้ว กด "🔄 เริ่มรอบ 50 ข้อใหม่" เพื่อฝึกซ้ำอีกรอบได้ทันที';
+          $('btnNextPractice').disabled = true;
+          if (boardController) {
+            boardController.onQuestionChanged(null);
+          }
+          return;
+        }
+
+        const q = state.practiceQuestion;
+        $('practiceCounter').textContent = 'ข้อที่ ' + state.practiceNumber + ' · ' + typeNames[state.practiceType];
+        $('practicePrompt').textContent = q.prompt;
+
+        const letters = ['ก', 'ข', 'ค', 'ง'];
         if (q.type === 'place') {
           hero.style.display = 'inline-flex';
           hero.innerHTML = formatHighlightedNumber(q.num, q.highlightCol);
           interaction.innerHTML =
             '<div class="practice-choices">' +
               q.choices.map(function (c, idx) {
-                return '<button type="button" class="choice-btn" data-choice-idx="' + idx + '">' + c + '</button>';
+                return (
+                  '<button type="button" class="choice-btn" data-choice-idx="' + idx + '" data-cbq-drop-choice="' + idx + '">' +
+                    '<div class="choice-main">' +
+                      '<span class="choice-letter">' + letters[idx] + '</span>' +
+                      '<span>' + c + '</span>' +
+                    '</div>' +
+                    '<div class="cbq-choice-tray"></div>' +
+                  '</button>'
+                );
               }).join('') +
             '</div>';
         } else if (q.type === 'compare') {
           hero.style.display = 'inline-flex';
           hero.innerHTML = '<span>' + formatComma(q.a) + '</span><span class="hl-digit" aria-label="ช่องเติมเครื่องหมาย">?</span><span>' + formatComma(q.b) + '</span>';
           interaction.innerHTML =
-            '<div class="practice-choices cols-3">' +
+            '<div class="practice-choices">' +
               q.choices.map(function (c, idx) {
-                const labelMap = { '>': '> (มากกว่า)', '<': '< (น้อยกว่า)', '=': '= (เท่ากับ)' };
-                return '<button type="button" class="choice-btn" data-choice-idx="' + idx + '">' + labelMap[c] + '</button>';
+                return (
+                  '<button type="button" class="choice-btn" data-choice-idx="' + idx + '" data-cbq-drop-choice="' + idx + '">' +
+                    '<div class="choice-main">' +
+                      '<span class="choice-letter">' + letters[idx] + '</span>' +
+                      '<span>' + q.labelMap[c] + '</span>' +
+                    '</div>' +
+                    '<div class="cbq-choice-tray"></div>' +
+                  '</button>'
+                );
+              }).join('') +
+            '</div>';
+        } else if (state.practiceStyle === 'classroom') {
+          hero.style.display = 'inline-flex';
+          hero.innerHTML = '<span>' + q.items.map(formatComma).join(' · ') + '</span>';
+          interaction.innerHTML =
+            '<div class="practice-choices">' +
+              q.choices.map(function (c, idx) {
+                return (
+                  '<button type="button" class="choice-btn" data-choice-idx="' + idx + '" data-cbq-drop-choice="' + idx + '">' +
+                    '<div class="choice-main">' +
+                      '<span class="choice-letter">' + letters[idx] + '</span>' +
+                      '<span>' + c + '</span>' +
+                    '</div>' +
+                    '<div class="cbq-choice-tray"></div>' +
+                  '</button>'
+                );
               }).join('') +
             '</div>';
         } else {
@@ -2176,6 +2583,10 @@
           fb.textContent = 'เลือกคำตอบได้เลย หากยังไม่ถูก ระบบจะอธิบายเหตุผลตามค่าประจำหลักให้ลองคิดใหม่';
         }
         $('btnNextPractice').disabled = !state.practiceSolved;
+
+        if (boardController) {
+          boardController.onQuestionChanged(getCurrentBoardQuestion());
+        }
       }
 
       function renderOrderInteraction(q, container) {
@@ -2207,6 +2618,12 @@
       }
 
       function handleChoiceAnswer(choiceIdx, btnEl) {
+        if (state.practiceStyle === 'classroom') {
+          if (boardController) {
+            boardController.handleChoiceClick(String(choiceIdx));
+          }
+          return;
+        }
         const q = state.practiceQuestion;
         if (!q || state.practiceSolved) return;
         stopSpeech();
@@ -2216,6 +2633,7 @@
 
         if (isCorrect) {
           state.practiceSolved = true;
+          state.practiceDoneCount += 1;
           btnEl.classList.add('correct');
           if (q.type === 'compare') {
             $('practiceHero').innerHTML = '<span>' + formatComma(q.a) + '</span><span class="hl-digit">' + q.correct + '</span><span>' + formatComma(q.b) + '</span>';
@@ -2226,7 +2644,7 @@
         } else {
           btnEl.classList.add('try-again');
           fb.className = 'feedback-box guide';
-          fb.textContent = '💡 ' + q.wrongReason(chosen);
+          fb.textContent = '💡 ' + (chosen === 'unknown' ? 'จำนวนทั้งสองสามารถเปรียบเทียบกันได้เสมอ ลองเทียบจำนวนหลักและเลขโดดจากซ้ายไปขวาดูนะ' : q.wrongReason(chosen));
         }
       }
 
@@ -2430,6 +2848,12 @@
       $('btnStopCompare').addEventListener('click', stopSpeech);
 
       // Mode 3 events
+      document.querySelectorAll('[data-practice-style]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setPracticeStyle(btn.dataset.practiceStyle);
+        });
+      });
+
       document.querySelectorAll('[data-practice-type]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           state.practiceType = btn.dataset.practiceType;
@@ -2454,6 +2878,18 @@
       });
 
       $('practiceInteraction').addEventListener('click', function (e) {
+        if (e.target.closest('.cbq-choice-tray [data-cbq-student-id], [data-cbq-remove-id]')) {
+          return;
+        }
+        if (e.target.closest('#btnResetBank')) {
+          if (boardController && typeof boardController.clearCompletedQuestions === 'function') {
+            boardController.clearCompletedQuestions();
+          }
+          state.practiceCursors[state.practiceType] = 0;
+          state.practiceNumber = 1;
+          buildNewPracticeQuestion();
+          return;
+        }
         const choiceBtn = e.target.closest('[data-choice-idx]');
         if (choiceBtn) {
           handleChoiceAnswer(Number(choiceBtn.dataset.choiceIdx), choiceBtn);
@@ -2508,6 +2944,7 @@
       window.getState = function () {
         const val = digitsToValue(state.digits);
         return Object.freeze({
+          slug: MEDIA_SLUG,
           mode: state.mode,
           digits: Object.freeze(state.digits.slice()),
           value: val,
@@ -2515,11 +2952,45 @@
           thaiDigits: toThaiDigits(formatComma(val)),
           compareStep: state.compareStep,
           practiceType: state.practiceType,
+          practice: Object.freeze({
+            type: state.practiceType,
+            playStyle: state.practiceStyle,
+            number: state.practiceNumber,
+            solved: state.practiceSolved,
+            doneCount: state.practiceDoneCount,
+            remainingCount: getAvailableForType(state.practiceType).length,
+            bankTotal: (PRACTICE_BANKS[state.practiceType] || []).length,
+            classroomBoard: boardController ? boardController.getState() : null
+          }),
           speaking: state.speaking
         });
       };
 
       // Boot
+      if (window.KampaiClassroomBoardQuiz && typeof window.KampaiClassroomBoardQuiz.mount === 'function') {
+        boardController = window.KampaiClassroomBoardQuiz.mount({
+          rootEl: $('cbqMount'),
+          choicesEl: $('practiceInteraction'),
+          mediaSlug: MEDIA_SLUG,
+          mediaTitle: 'จำนวนนับ > 100,000 ป.4',
+          defaultClass: 'ป.4',
+          getQuestion: getCurrentBoardQuestion,
+          onRoundRevealed: handleClassroomRoundRevealed,
+          onRoundUndone: handleClassroomRoundUndone,
+          onRequestNextQuestion: function () {
+            state.practiceNumber += 1;
+            buildNewPracticeQuestion();
+          },
+          onCompletedChange: function () {
+            updateRemainingPill();
+          }
+        });
+        $('cbqMount').addEventListener('click', function (e) {
+          if (e.target.closest('#cbqBtnUndo') && boardController && !boardController.getState().graded) {
+            handleClassroomRoundUndone();
+          }
+        });
+      }
       buildHouseDom();
       buildCompareHeaders();
       updateSpeechBadges();

@@ -2,6 +2,8 @@
 <html lang="th">
 <head>
   <script src="/games/kampai-sdk.js?v=1.181.0"></script>
+  <link rel="stylesheet" href="/games/classroom-board-quiz.css?v=1.0.0" />
+  <script src="/games/classroom-board-quiz.js?v=1.0.0"></script>
   <script src="/games/media-lab-runtime.js?v=2.0.0"></script>
   <script src="/games/engine/vocab-quiz-engine.js?v=2.0.0"></script>
   <script src="/games/engine/connect-match-engine.js?v=2.0.0"></script>
@@ -128,15 +130,60 @@
     .actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
     .actions .btn { flex: 1; min-width: 110px; }
     .practice-word { font-size: 2.4rem; font-weight: 800; color: var(--deep); }
-    .choices { display: grid; grid-template-columns: 1fr; gap: 8px; width: 100%; }
-    .choice-btn {
-      font-family: inherit; font-weight: 800; font-size: 1.1rem; border: 2px solid #fdba74;
-      background: #fff; border-radius: 14px; padding: 14px; cursor: pointer; color: var(--deep);
+    .practice-sentence-ex {
+      font-size: 1.08rem; font-weight: 700; color: #334155;
+      background: #fff; border: 1.5px solid #fed7aa; border-radius: 12px;
+      padding: 8px 14px; max-width: 100%;
     }
-    .choice-btn:hover { background: #ffedd5; }
-    .choice-btn.correct { background: #dcfce7; border-color: #86efac; color: var(--ok); }
-    .choice-btn.wrong { background: #fee2e2; border-color: #fca5a5; color: var(--bad); }
+    .practice-style-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      padding-bottom: 10px; border-bottom: 1px solid #fed7aa;
+    }
+    .practice-style-label { font-size: .9rem; font-weight: 800; color: var(--deep); }
+    .btn-chip {
+      background: #fff; color: var(--deep); border: 2px solid var(--line);
+      font-size: .9rem; padding: 8px 12px; min-height: 44px;
+    }
+    .btn-chip.active { background: var(--deep); color: #fff; border-color: var(--deep); }
+    .practice-cat-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; width: 100%;
+    }
+    .practice-meta-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; width: 100%;
+    }
+    .remaining-pill {
+      font-size: .88rem; font-weight: 800; color: #0f2544; background: #ffedd5;
+      border: 1.5px solid #fdba74; border-radius: 999px; padding: 4px 12px;
+    }
+    .choices { display: grid; grid-template-columns: 1fr; gap: 10px; width: 100%; }
+    @media (min-width: 560px) { .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .choice-btn {
+      font-family: inherit; font-weight: 800; font-size: clamp(1.18rem, 2.1vw, 1.45rem);
+      border: 2px solid #fdba74; background: #fff; border-radius: 14px; padding: 14px;
+      cursor: pointer; color: #0f2544; display: flex; flex-direction: column;
+      align-items: stretch; justify-content: center; gap: 8px; min-height: 58px; text-align: left;
+    }
+    .choice-main { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; }
+    .choice-main > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+    .choice-letter {
+      width: 34px; height: 34px; flex: 0 0 34px; border-radius: 999px;
+      background: #ffedd5; border: 2px solid #fb923c; color: #7c2d12;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1rem; font-weight: 800;
+    }
+    .choice-btn:hover:not(:disabled) { background: #ffedd5; }
+    .choice-btn.correct, .choice-btn.is-correct { background: #dcfce7; border-color: #15803d; color: #14532d; }
+    .choice-btn.wrong, .choice-btn.is-wrong { background: #fee2e2; border-color: #b91c1c; color: #7f1d1d; }
     .choice-btn:disabled { cursor: default; }
+    .cbq-mount { width: 100%; min-width: 0; max-width: 100%; text-align: left; }
+    .cbq-mount.hidden, .hidden { display: none !important; }
+    .practice-card.is-classroom-board .choice-btn { min-height: 92px; }
+    .practice-card.is-classroom-board .cbq-choice-tray { margin-top: 0; }
+    .bank-done-box {
+      width: 100%; padding: 18px; border-radius: 16px; background: #dcfce7;
+      border: 2px solid #86efac; color: #14532d; display: flex; flex-direction: column;
+      align-items: center; gap: 10px; font-weight: 800;
+    }
     .practice-fb { min-height: 28px; font-weight: 800; }
     .practice-fb.ok { color: var(--ok); }
     .practice-fb.no { color: var(--bad); }
@@ -306,6 +353,11 @@
 
     <div class="practice-wrap">
       <div class="engine-card">
+        <div class="practice-style-bar" role="group" aria-label="เลือกรูปแบบการตอบ">
+          <span class="practice-style-label">รูปแบบการตอบ:</span>
+          <button type="button" class="btn btn-chip active" data-practice-style="solo" aria-pressed="true">👤 ฝึกคิดทีละคน</button>
+          <button type="button" class="btn btn-chip" data-practice-style="classroom" aria-pressed="false">👥 ตอบหน้าชั้น ป.4 (ลากรูป +1/-1)</button>
+        </div>
         <div class="engine-toolbar">
           <div class="engine-mode-group">
             <button type="button" class="btn btn-primary" id="btnPracTypes">🏷️ ทายชนิดของคำ</button>
@@ -315,11 +367,26 @@
           <button type="button" class="btn btn-ghost" id="btnPracEngineNew" style="display:none;">🔄 ชุดใหม่</button>
         </div>
         <div id="practiceTypesBox">
-          <div class="practice-card show">
-            <p class="streak" id="streakLabel">ถูกติดกัน: 0</p>
+          <div class="practice-card show" id="practiceTypesCard">
+            <div class="practice-cat-bar" id="practiceCatBar" role="group" aria-label="เลือกหมวดคำ">
+              <button type="button" class="btn btn-chip active" data-practice-cat="all" aria-pressed="true">🔀 ผสมทุกชนิด (150)</button>
+              <button type="button" class="btn btn-chip" data-practice-cat="noun" aria-pressed="false">🏷️ คำนาม (50)</button>
+              <button type="button" class="btn btn-chip" data-practice-cat="verb" aria-pressed="false">⚡ คำกริยา (50)</button>
+              <button type="button" class="btn btn-chip" data-practice-cat="adj" aria-pressed="false">🎨 คำคุณศัพท์ (50)</button>
+            </div>
+            <div class="practice-meta-row">
+              <p class="streak" id="streakLabel">ถูกติดกัน: 0</p>
+              <span class="remaining-pill" id="practiceRemainingPill">เหลือ 150 / 150 ข้อ</span>
+            </div>
             <div class="practice-word" id="practiceWord">?</div>
-            <p class="explain">คำนี้เป็นอะไร?</p>
+            <div class="practice-sentence-ex" id="practiceSentenceEx"></div>
+            <p class="explain">คำนี้เป็นคำชนิดใด?</p>
             <div class="choices" id="practiceChoices"></div>
+            <div id="bankDoneBox" class="bank-done-box hidden">
+              <div>🎉 ทำครบทุกข้อในหมวดนี้แล้ว!</div>
+              <button type="button" class="btn btn-ok" id="btnResetBank">🔄 เริ่มรอบ 50 ข้อใหม่</button>
+            </div>
+            <div id="cbqMount" class="cbq-mount hidden"></div>
             <div class="practice-fb" id="practiceFb"></div>
             <div class="actions">
               <button type="button" class="btn btn-accent" id="btnPracticeSpeak">🔊 อ่านคำ</button>
@@ -362,7 +429,11 @@
           def: 'บอกการกระทำ สภาวะ — เช่น วิ่ง กิน อ่าน นอน' },
         adj: { label: 'คำคุณศัพท์ (ค.)', short: 'คำคุณศัพท์', emoji: '🎨',
           def: 'บอกลักษณะ คุณสมบัติ — เช่น สูง ใหญ่ สวย อร่อย' },
+        conj: { label: 'คำสันธาน (ส.)', short: 'คำสันธาน', emoji: '🔗',
+          def: 'คำเชื่อมประโยคหรือข้อความ — เช่น และ แต่ หรือ เพราะ' },
       };
+
+      var LEARN_TYPE_KEYS = ['noun', 'verb', 'adj'];
 
       var WORDS = [
         { w: 'นักเรียน', t: 'noun', ex: 'นักเรียนไปโรงเรียน' },
@@ -381,6 +452,187 @@
         { w: 'เร็ว', t: 'adj', ex: 'รถวิ่งเร็ว' },
         { w: 'อร่อย', t: 'adj', ex: 'อาหารอร่อย' },
       ];
+
+      var PRACTICE_BANK_50 = {
+        noun: [
+          { w: 'นักเรียน', ex: 'นักเรียนตั้งใจเรียนในห้อง' },
+          { w: 'คุณครู', ex: 'คุณครูใจดีสอนภาษาไทย' },
+          { w: 'โรงเรียน', ex: 'โรงเรียนบ้านคำไผ่อยู่ใกล้สวน' },
+          { w: 'กระเป๋า', ex: 'น้องสะพายกระเป๋าใบใหม่' },
+          { w: 'ดินสอ', ex: 'ฉันใช้ดินสอวาดรูป' },
+          { w: 'ยางลบ', ex: 'เพื่อนขอยืมยางลบสีขาว' },
+          { w: 'สมุด', ex: 'เธอจดบันทึกในสมุดปกแข็ง' },
+          { w: 'หนังสือ', ex: 'พี่อ่านหนังสือในห้องสมุด' },
+          { w: 'โต๊ะ', ex: 'วางแก้วน้ำไว้บนโต๊ะ' },
+          { w: 'เก้าอี้', ex: 'จัดเก้าอี้ให้เป็นระเบียบ' },
+          { w: 'กระดานดำ', ex: 'คุณครูเขียนโจทย์บนกระดานดำ' },
+          { w: 'แมว', ex: 'แมวตัวน้อยนอนบนเบาะ' },
+          { w: 'สุนัข', ex: 'สุนัขเฝ้าบ้านอย่างซื่อสัตย์' },
+          { w: 'ช้าง', ex: 'ช้างไทยมีงวงยาว' },
+          { w: 'นก', ex: 'นกเกาะอยู่บนกิ่งไม้' },
+          { w: 'ปลา', ex: 'ปลาว่ายน้ำอยู่ในสระ' },
+          { w: 'ผีเสื้อ', ex: 'ผีเสื้อตอมดอกไม้หลากสี' },
+          { w: 'ต้นไม้', ex: 'ต้นไม้ใหญ่ให้ร่มเงา' },
+          { w: 'ดอกไม้', ex: 'ดอกไม้บานในสวนยามเช้า' },
+          { w: 'ผลไม้', ex: 'ตลาดมีผลไม้สดมากมาย' },
+          { w: 'มะม่วง', ex: 'มะม่วงสุกมีสีเหลืองทอง' },
+          { w: 'กล้วย', ex: 'ลิงชอบกินกล้วยหอม' },
+          { w: 'ข้าว', ex: 'ชาวนาปลูกข้าวในทุ่งนา' },
+          { w: 'น้ำดื่ม', ex: 'หลังเล่นกีฬาควรดื่มน้ำดื่มสะอาด' },
+          { w: 'ขนม', ex: 'คุณยายทำขนมไทยแสนอร่อย' },
+          { w: 'บ้าน', ex: 'ครอบครัวอาศัยอยู่ในบ้านอบอุ่น' },
+          { w: 'วัด', ex: 'วันพระครอบครัวไปทำบุญที่วัด' },
+          { w: 'ตลาด', ex: 'แม่ไปซื้อผักสดที่ตลาด' },
+          { w: 'โรงพยาบาล', ex: 'หมอทำงานที่โรงพยาบาล' },
+          { w: 'ห้องสมุด', ex: 'เด็กๆ อ่านนิทานในห้องสมุด' },
+          { w: 'สนามกีฬา', ex: 'นักเรียนวิ่งเล่นที่สนามกีฬา' },
+          { w: 'ทะเล', ex: 'ปิดเทอมครอบครัวไปเที่ยวทะเล' },
+          { w: 'ภูเขา', ex: 'บนภูเขามีอากาศเย็นสบาย' },
+          { w: 'แม่น้ำ', ex: 'เรือแล่นไปตามแม่น้ำสายใหญ่' },
+          { w: 'ท้องฟ้า', ex: 'ท้องฟ้ายามเช้าสีสดใส' },
+          { w: 'ดวงอาทิตย์', ex: 'ดวงอาทิตย์ขึ้นทางทิศตะวันออก' },
+          { w: 'ดวงจันทร์', ex: 'คืนนี้ดวงจันทร์เต็มดวง' },
+          { w: 'ก้อนเมฆ', ex: 'ก้อนเมฆสีขาวลอยบนฟ้า' },
+          { w: 'สายฝน', ex: 'สายฝนช่วยให้ต้นไม้ชุ่มชื้น' },
+          { w: 'รุ้งกินน้ำ', ex: 'หลังฝนตกเห็นรุ้งกินน้ำเจ็ดสี' },
+          { w: 'รถยนต์', ex: 'รถยนต์แล่นบนถนนอย่างปลอดภัย' },
+          { w: 'จักรยาน', ex: 'พี่ชายปั่นจักรยานไปสวน' },
+          { w: 'รถไฟ', ex: 'รถไฟแล่นไปตามรางเหล็ก' },
+          { w: 'เรือ', ex: 'ชาวประมงพายเรือออกหาปลา' },
+          { w: 'เครื่องบิน', ex: 'เครื่องบินบินสูงเหนือเมฆ' },
+          { w: 'นาฬิกา', ex: 'นาฬิกาบอกเวลาอย่างเที่ยงตรง' },
+          { w: 'รองเท้า', ex: 'ถอดรองเท้าวางให้เรียบร้อย' },
+          { w: 'เสื้อผ้า', ex: 'ซักเสื้อผ้าให้สะอาดหอม' },
+          { w: 'ร่ม', ex: 'พกร่มติดตัวไว้กันฝน' },
+          { w: 'แว่นตา', ex: 'คุณตาสวมแว่นตาอ่านหนังสือ' },
+        ],
+        verb: [
+          { w: 'วิ่ง', ex: 'นักกีฬาวิ่งรอบสนาม' },
+          { w: 'เดิน', ex: 'นักเรียนเดินเข้าแถวอย่างเป็นระเบียบ' },
+          { w: 'กระโดด', ex: 'กบกระโดดลงในสระน้ำ' },
+          { w: 'นั่ง', ex: 'เด็กๆ นั่งฟังนิทานอย่างตั้งใจ' },
+          { w: 'ยืน', ex: 'ทุกคนยืนตรงเคารพธงชาติ' },
+          { w: 'นอน', ex: 'เด็กดีเข้านอนแต่หัวค่ำ' },
+          { w: 'กิน', ex: 'เรากินอาหารที่มีประโยชน์' },
+          { w: 'ดื่ม', ex: 'น้องดื่มนมทุกเช้า' },
+          { w: 'อ่าน', ex: 'ฉันอ่านหนังสือทุกวัน' },
+          { w: 'เขียน', ex: 'นักเรียนเขียนคำตอบลงในสมุด' },
+          { w: 'วาด', ex: 'พี่สาววาดภาพธรรมชาติ' },
+          { w: 'ระบายสี', ex: 'น้องระบายสีรูปดอกไม้' },
+          { w: 'ร้องเพลง', ex: 'นักเรียนร้องเพลงร่วมกัน' },
+          { w: 'เต้นรำ', ex: 'เด็กๆ เต้นรำในงานโรงเรียน' },
+          { w: 'หัวเราะ', ex: 'เพื่อนๆ หัวเราะอย่างมีความสุข' },
+          { w: 'ยิ้ม', ex: 'คุณครูยิ้มให้กำลังใจนักเรียน' },
+          { w: 'ร้องไห้', ex: 'น้องร้องไห้เมื่อทำของเล่นหล่น' },
+          { w: 'พูด', ex: 'เราควรพูดจาไพเราะ' },
+          { w: 'ฟัง', ex: 'ตั้งใจฟังครูอธิบายบทเรียน' },
+          { w: 'มอง', ex: 'นักเรียนมองภาพบนกระดาน' },
+          { w: 'คิด', ex: 'ฝึกคิดวิเคราะห์ก่อนตอบคำถาม' },
+          { w: 'ถาม', ex: 'เมื่อสงสัยให้ยกมือถามคุณครู' },
+          { w: 'ตอบ', ex: 'นักเรียนช่วยกันตอบคำถาม' },
+          { w: 'เรียน', ex: 'เด็กๆ มาเรียนหนังสือทุกวัน' },
+          { w: 'สอน', ex: 'คุณครูสอนวิชาภาษาไทย' },
+          { w: 'เล่น', ex: 'หลังเลิกเรียนเด็กๆ เล่นกีฬา' },
+          { w: 'เตะ', ex: 'พี่ชายเตะฟุตบอลเข้าประตู' },
+          { w: 'โยน', ex: 'โยนลูกบอลส่งให้เพื่อนรับ' },
+          { w: 'จับ', ex: 'จับมือกันเดินข้ามถนน' },
+          { w: 'ถือ', ex: 'ช่วยคุณแม่ถือถุงกับข้าว' },
+          { w: 'ยก', ex: 'เพื่อนสองคนช่วยกันยกกล่อง' },
+          { w: 'ผลัก', ex: 'ผลักประตูห้องสมุดเบาๆ' },
+          { w: 'ดึง', ex: 'ช่วยกันดึงเชือกในการแข่งชักเย่อ' },
+          { w: 'เปิด', ex: 'เปิดหน้าต่างรับลมตอนเช้า' },
+          { w: 'ปิด', ex: 'ปิดไฟทุกครั้งเมื่อออกจากห้อง' },
+          { w: 'ล้าง', ex: 'ล้างมือให้สะอาดก่อนรับประทานอาหาร' },
+          { w: 'กวาด', ex: 'นักเรียนช่วยกันกวาดห้องเรียน' },
+          { w: 'ถู', ex: 'เวรประจำวันช่วยกันถูพื้น' },
+          { w: 'ปลูก', ex: 'นักเรียนปลูกต้นไม้ในวันสิ่งแวดล้อม' },
+          { w: 'รดน้ำ', ex: 'รดน้ำต้นไม้ทุกเช้าเย็น' },
+          { w: 'ทำอาหาร', ex: 'คุณพ่อทำอาหารเช้าให้ลูก' },
+          { w: 'ต้ม', ex: 'แม่ต้มน้ำซุปในหม้อ' },
+          { w: 'ผัด', ex: 'พ่อครัวผัดผักอย่างคล่องแคล่ว' },
+          { w: 'ว่ายน้ำ', ex: 'ปลาว่ายน้ำไปมาในบ่อ' },
+          { w: 'บิน', ex: 'ฝูงนกบินกลับรังยามเย็น' },
+          { w: 'ปีน', ex: 'กระรอกปีนขึ้นต้นมะพร้าว' },
+          { w: 'ขี่', ex: 'น้องขี่จักรยานในสวนสาธารณะ' },
+          { w: 'พาย', ex: 'ลุงพายเรือข้ามแม่น้ำ' },
+          { w: 'ซื้อ', ex: 'แม่ซื้อสมุดเล่มใหม่ให้น้อง' },
+          { w: 'แบ่งปัน', ex: 'เพื่อนที่ดีรู้จักแบ่งปันขนม' },
+        ],
+        adj: [
+          { w: 'สูง', ex: 'ตึกใบหยกมีขนาดสูงมาก' },
+          { w: 'เตี้ย', ex: 'ม้านั่งตัวนี้เตี้ยเหมาะกับเด็ก' },
+          { w: 'ยาว', ex: 'ไม้บรรทัดอันนี้ยาวกว่าอันนั้น' },
+          { w: 'สั้น', ex: 'ดินสอแท่งนี้สั้นลงแล้ว' },
+          { w: 'ใหญ่', ex: 'ช้างเป็นสัตว์บกที่ตัวใหญ่' },
+          { w: 'เล็ก', ex: 'มดเป็นแมลงตัวเล็กขยัน' },
+          { w: 'กว้าง', ex: 'สนามฟุตบอลมีพื้นที่กว้าง' },
+          { w: 'แคบ', ex: 'ซอยนี้ทางเดินค่อนข้างแคบ' },
+          { w: 'หนา', ex: 'พจนานุกรมเป็นหนังสือเล่มหนา' },
+          { w: 'บาง', ex: 'กระดาษแผ่นนี้บางมาก' },
+          { w: 'หนัก', ex: 'กระเป๋าหนังสือใบนี้หนักจัง' },
+          { w: 'เบา', ex: 'ลูกโป่งลอยได้เพราะน้ำหนักเบา' },
+          { w: 'เร็ว', ex: 'รถไฟความเร็วสูงแล่นเร็วมาก' },
+          { w: 'ช้า', ex: 'เต่าคลานช้าแต่มีความอดทน' },
+          { w: 'สวย', ex: 'ดอกบัวในสระบานสวย' },
+          { w: 'งดงาม', ex: 'ชุดไทยมีลวดลายงดงาม' },
+          { w: 'น่ารัก', ex: 'ลูกแมวตัวนี้น่ารักมาก' },
+          { w: 'สะอาด', ex: 'ห้องเรียนของเราสะอาดน่าอยู่' },
+          { w: 'สกปรก', ex: 'รองเท้าเลอะโคลนจนสกปรก' },
+          { w: 'ใหม่', ex: 'นักเรียนใส่เสื้อนักเรียนตัวใหม่' },
+          { w: 'เก่า', ex: 'หนังสือเล่มนี้เก่าแต่มีคุณค่า' },
+          { w: 'ร้อน', ex: 'น้ำแกงเพิ่งต้มยังร้อนอยู่' },
+          { w: 'เย็น', ex: 'น้ำแข็งทำให้น้ำดื่มเย็นชื่นใจ' },
+          { w: 'อุ่น', ex: 'ผ้าห่มทำให้นอนหลับอุ่นสบาย' },
+          { w: 'หนาว', ex: 'ฤดูหนาวอากาศบนดอยหนาวเย็น' },
+          { w: 'หวาน', ex: 'แตงโมลูกนี้รสหวานฉ่ำ' },
+          { w: 'เปรี้ยว', ex: 'มะนาวมีรสเปรี้ยวมาก' },
+          { w: 'เค็ม', ex: 'น้ำทะเลมีรสเค็ม' },
+          { w: 'เผ็ด', ex: 'ส้มตำจานนี้รสเผ็ดจัด' },
+          { w: 'ขม', ex: 'มะระมีรสขมแต่มีประโยชน์' },
+          { w: 'อร่อย', ex: 'อาหารฝีมือคุณแม่อร่อยที่สุด' },
+          { w: 'หอม', ex: 'ดอกมะลิส่งกลิ่นหอมชื่นใจ' },
+          { w: 'ดัง', ex: 'เสียงกลองดังก้องทั่วสนาม' },
+          { w: 'เงียบ', ex: 'ห้องสมุดมีบรรยากาศเงียบสงบ' },
+          { w: 'สว่าง', ex: 'เปิดหน้าต่างแล้วห้องสว่างขึ้น' },
+          { w: 'มืด', ex: 'เวลากลางคืนท้องฟ้ามืดสนิท' },
+          { w: 'สดใส', ex: 'วันนี้อากาศแจ่มใสสดใส' },
+          { w: 'เขียวขจี', ex: 'ทุ่งนาเขียวขจีดูสบายตา' },
+          { w: 'แข็ง', ex: 'ก้อนหินมีผิวแข็งมาก' },
+          { w: 'นุ่ม', ex: 'หมอนใบนี้มีสัมผัสนุ่มสบาย' },
+          { w: 'เรียบ', ex: 'ผิวกระจกเรียบเป็นมัน' },
+          { w: 'ขรุขระ', ex: 'เปลือกไม้มีผิวขรุขระ' },
+          { w: 'คม', ex: 'กรรไกรเล่มนี้คมต้องระวัง' },
+          { w: 'ทื่อ', ex: 'ดินสอหัวทื่อต้องเหลาใหม่' },
+          { w: 'กลม', ex: 'ลูกฟุตบอลมีรูปทรงกลม' },
+          { w: 'แบน', ex: 'เหรียญบาทมีลักษณะแบน' },
+          { w: 'ขยัน', ex: 'นักเรียนขยันอ่านหนังสือ' },
+          { w: 'ใจดี', ex: 'คุณยายเป็นคนใจดีมีเมตตา' },
+          { w: 'สุภาพ', ex: 'เด็กดีพูดจาสุภาพอ่อนน้อม' },
+          { w: 'แข็งแรง', ex: 'ออกกำลังกายทำให้ร่างกายแข็งแรง' },
+        ]
+      };
+
+      var ALL_PRACTICE_QUESTIONS = [];
+      ['noun', 'verb', 'adj'].forEach(function (cat) {
+        PRACTICE_BANK_50[cat].forEach(function (entry, idx) {
+          var num = idx + 1;
+          var pad = num < 10 ? '0' + num : String(num);
+          ALL_PRACTICE_QUESTIONS.push({
+            id: cat + '-' + pad,
+            category: cat,
+            word: entry.w,
+            sentence: entry.ex,
+            answerType: cat,
+            explanation: '「' + entry.w + '」เป็น' + TYPES[cat].label + ' — ' + TYPES[cat].def,
+            choices: [
+              { key: 'noun', text: 'คำนาม (คน สัตว์ สิ่งของ สถานที่)', ok: cat === 'noun' },
+              { key: 'verb', text: 'คำกริยา (การกระทำ อาการ)', ok: cat === 'verb' },
+              { key: 'adj', text: 'คำคุณศัพท์ (ลักษณะ คุณสมบัติ)', ok: cat === 'adj' },
+              { key: 'conj', text: 'คำสันธาน (คำเชื่อมประโยค)', ok: false },
+            ]
+          });
+        });
+      });
 
       var IDIOMS = [
         { p: 'น้ำท่วมทุ่ง', m: 'มีคนมากมาย' },
@@ -426,6 +678,12 @@
       var sortPlaced = {};
       var streak = 0;
       var practiceItem = null;
+      var practiceCategory = 'all';
+      var practiceStyle = 'solo';
+      var practiceCursor = 0;
+      var practiceRemaining = ALL_PRACTICE_QUESTIONS.length;
+      var practiceRotated = [];
+      var boardController = null;
       var practiceSubMode = 'types';
       var quizQuestionType = 'choice';
       var matchSubMode = 'connect';
@@ -504,7 +762,7 @@
       function renderTypeTabs() {
         var el = document.getElementById('typeTabs');
         el.innerHTML = '';
-        Object.keys(TYPES).forEach(function (key) {
+        LEARN_TYPE_KEYS.forEach(function (key) {
           var b = document.createElement('button');
           b.type = 'button';
           b.className = 'type-tab' + (key === activeType ? ' on' : '');
@@ -549,37 +807,175 @@
         document.getElementById('explainText').textContent = item.ex;
       }
 
-      function nextPractice() {
-        practiceItem = WORDS[Math.floor(Math.random() * WORDS.length)];
-        document.getElementById('practiceWord').textContent = practiceItem.w;
-        document.getElementById('practiceFb').textContent = '';
-        document.getElementById('practiceFb').className = 'practice-fb';
+      function getCategoryPool() {
+        if (practiceCategory === 'all') return ALL_PRACTICE_QUESTIONS;
+        return ALL_PRACTICE_QUESTIONS.filter(function (q) { return q.category === practiceCategory; });
+      }
+
+      function getAvailablePracticePool() {
+        var base = getCategoryPool();
+        if (!boardController || typeof boardController.getCompletedIds !== 'function') return base;
+        var doneSet = new Set(boardController.getCompletedIds());
+        return base.filter(function (q) { return !doneSet.has(q.id); });
+      }
+
+      function updateRemainingDisplay() {
+        var total = getCategoryPool().length;
+        var avail = getAvailablePracticePool().length;
+        practiceRemaining = avail;
+        var pill = document.getElementById('practiceRemainingPill');
+        if (pill) pill.textContent = 'เหลือ ' + avail + ' / ' + total + ' ข้อ';
+      }
+
+      function getCurrentBoardQuestion() {
+        if (!practiceItem || !Array.isArray(practiceRotated) || practiceRotated.length === 0) return null;
+        var letters = ['ก', 'ข', 'ค', 'ง'];
+        return {
+          id: practiceItem.id,
+          prompt: practiceItem.word + ' (' + practiceItem.sentence + ')',
+          explanation: practiceItem.explanation,
+          choices: practiceRotated.map(function (entry, pos) {
+            return {
+              key: entry.item.key,
+              label: letters[pos] + '. ' + entry.item.text,
+              ok: Boolean(entry.item.ok)
+            };
+          })
+        };
+      }
+
+      function handleClassroomRoundRevealed(summary) {
         var box = document.getElementById('practiceChoices');
+        if (box) {
+          box.querySelectorAll('.choice-btn').forEach(function (b) {
+            var isOk = b.dataset.choiceOk === '1';
+            b.classList.remove('correct', 'wrong', 'is-correct', 'is-wrong');
+            b.classList.add(isOk ? 'is-correct' : 'is-wrong');
+          });
+        }
+        var c = summary && typeof summary.correctCount === 'number' ? summary.correctCount : 0;
+        var w = summary && typeof summary.wrongCount === 'number' ? summary.wrongCount : 0;
+        var fb = document.getElementById('practiceFb');
+        fb.textContent = '🎉 ตอบถูก ' + c + ' คน (+1) · ตอบผิด ' + w + ' คน (-1) — ' + (practiceItem ? practiceItem.explanation : '');
+        fb.className = 'practice-fb ok';
+        updateRemainingDisplay();
+      }
+
+      function handleClassroomRoundUndone() {
+        if (practiceStyle !== 'classroom') return;
+        var box = document.getElementById('practiceChoices');
+        if (box) {
+          box.querySelectorAll('.choice-btn').forEach(function (b) {
+            b.classList.remove('correct', 'wrong', 'is-correct', 'is-wrong');
+          });
+        }
+        var fb = document.getElementById('practiceFb');
+        fb.textContent = '';
+        fb.className = 'practice-fb';
+        updateRemainingDisplay();
+      }
+
+      function setPracticeStyle(nextStyle) {
+        var normalized = nextStyle === 'classroom' ? 'classroom' : 'solo';
+        if (practiceStyle === normalized) return;
+        stopSpeech();
+        practiceStyle = normalized;
+        var isClassroom = normalized === 'classroom';
+        if (isClassroom && practiceSubMode !== 'types') {
+          practiceSubMode = 'types';
+          updatePracticeSubUI();
+        }
+        document.querySelectorAll('[data-practice-style]').forEach(function (btn) {
+          var active = btn.dataset.practiceStyle === normalized;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+        var card = document.getElementById('practiceTypesCard');
+        if (card) card.classList.toggle('is-classroom-board', isClassroom);
+        var mount = document.getElementById('cbqMount');
+        if (mount) mount.classList.toggle('hidden', !isClassroom);
+        nextPractice();
+        if (boardController) {
+          boardController.setEnabled(isClassroom);
+        }
+      }
+
+      function nextPractice() {
+        updateRemainingDisplay();
+        var avail = getAvailablePracticePool();
+        var box = document.getElementById('practiceChoices');
+        var doneBox = document.getElementById('bankDoneBox');
+        var fb = document.getElementById('practiceFb');
+        fb.textContent = '';
+        fb.className = 'practice-fb';
+
+        if (avail.length === 0) {
+          practiceItem = null;
+          practiceRotated = [];
+          document.getElementById('practiceWord').textContent = 'ครบแล้ว!';
+          document.getElementById('practiceSentenceEx').textContent = 'ทำครบทุกข้อในหมวดนี้แล้ว กดปุ่มด้านล่างเพื่อเริ่มรอบใหม่';
+          box.innerHTML = '';
+          box.classList.add('hidden');
+          if (doneBox) doneBox.classList.remove('hidden');
+          if (boardController) boardController.onQuestionChanged(null);
+          return;
+        }
+
+        if (doneBox) doneBox.classList.add('hidden');
+        box.classList.remove('hidden');
+        practiceItem = avail[practiceCursor % avail.length];
+        practiceCursor += 1;
+
+        document.getElementById('practiceWord').textContent = practiceItem.word;
+        document.getElementById('practiceSentenceEx').textContent = 'ตัวอย่าง: "' + practiceItem.sentence + '"';
+
+        var letters = ['ก', 'ข', 'ค', 'ง'];
+        var offset = practiceCursor % practiceItem.choices.length;
+        practiceRotated = practiceItem.choices.map(function (_, i) {
+          var origIdx = (i + offset) % practiceItem.choices.length;
+          return { origIdx: origIdx, item: practiceItem.choices[origIdx] };
+        });
+
         box.innerHTML = '';
-        var keys = Object.keys(TYPES).sort(function () { return Math.random() - 0.5; });
-        keys.forEach(function (k) {
+        practiceRotated.forEach(function (entry, pos) {
+          var ch = entry.item;
           var b = document.createElement('button');
           b.type = 'button';
           b.className = 'choice-btn';
-          b.textContent = TYPES[k].label;
+          b.dataset.choiceKey = ch.key;
+          b.dataset.choiceOk = ch.ok ? '1' : '0';
+          b.setAttribute('data-cbq-drop-choice', ch.key);
+          b.innerHTML =
+            '<div class="choice-main">' +
+              '<span class="choice-letter">' + letters[pos] + '</span>' +
+              '<span>' + ch.text + '</span>' +
+            '</div>' +
+            '<div class="cbq-choice-tray"></div>';
           b.addEventListener('click', function () {
+            if (practiceStyle === 'classroom') {
+              if (boardController && boardController.handleChoiceClick(ch.key)) return;
+              return;
+            }
             if (b.disabled) return;
-            var ok = k === practiceItem.t;
+            var ok = Boolean(ch.ok);
             box.querySelectorAll('.choice-btn').forEach(function (x) { x.disabled = true; });
-            b.classList.add(ok ? 'correct' : 'wrong');
+            b.classList.add(ok ? 'is-correct' : 'is-wrong');
             if (!ok) {
               box.querySelectorAll('.choice-btn').forEach(function (x) {
-                if (x.textContent === TYPES[practiceItem.t].label) x.classList.add('correct');
+                if (x.dataset.choiceOk === '1') x.classList.add('is-correct');
               });
             }
-            var fb = document.getElementById('practiceFb');
-            fb.textContent = ok ? '✅ ถูกต้อง!' : '❌ คำตอบที่ถูก: ' + TYPES[practiceItem.t].short;
+            fb.textContent = ok ? '✅ ถูกต้อง! ' + practiceItem.explanation : '❌ ยังไม่ใช่ — ' + practiceItem.explanation;
             fb.className = 'practice-fb ' + (ok ? 'ok' : 'no');
             streak = ok ? streak + 1 : 0;
             document.getElementById('streakLabel').textContent = 'ถูกติดกัน: ' + streak;
           });
           box.appendChild(b);
         });
+
+        if (boardController) {
+          boardController.onQuestionChanged(getCurrentBoardQuestion());
+        }
       }
 
       function resetSort() {
@@ -594,7 +990,7 @@
       function renderSort() {
         var binsEl = document.getElementById('bins');
         binsEl.innerHTML = '';
-        Object.keys(TYPES).forEach(function (key) {
+        LEARN_TYPE_KEYS.forEach(function (key) {
           var bin = document.createElement('div');
           bin.className = 'bin';
           bin.dataset.type = key;
@@ -653,9 +1049,33 @@
         if (selectedWord) speak(selectedWord.w + ' เป็น' + TYPES[selectedWord.t].short);
       });
       document.getElementById('btnPracticeSpeak').addEventListener('click', function () {
-        if (practiceItem) speak(practiceItem.w);
+        if (practiceItem) speak(practiceItem.word + ' — ' + practiceItem.sentence);
       });
       document.getElementById('btnPracticeNext').addEventListener('click', nextPractice);
+      document.getElementById('btnResetBank').addEventListener('click', function () {
+        if (boardController && typeof boardController.clearCompletedQuestions === 'function') {
+          boardController.clearCompletedQuestions();
+        }
+        practiceCursor = 0;
+        nextPractice();
+      });
+      document.querySelectorAll('[data-practice-style]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setPracticeStyle(btn.dataset.practiceStyle);
+        });
+      });
+      document.querySelectorAll('[data-practice-cat]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          practiceCategory = btn.dataset.practiceCat || 'all';
+          practiceCursor = 0;
+          document.querySelectorAll('[data-practice-cat]').forEach(function (b) {
+            var active = b.dataset.practiceCat === practiceCategory;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+          nextPractice();
+        });
+      });
       document.getElementById('btnSortReset').addEventListener('click', resetSort);
       document.getElementById('btnSortCheck').addEventListener('click', function () {
         var left = WORDS.filter(function (x) { return !sortPlaced[x.w]; }).length;
@@ -740,10 +1160,12 @@
         stopSpeech();
         practiceSubMode = 'types';
         updatePracticeSubUI();
+        if (boardController) boardController.setEnabled(practiceStyle === 'classroom');
         nextPractice();
       });
       document.getElementById('btnPracChoice').addEventListener('click', function () {
         stopSpeech();
+        if (practiceStyle === 'classroom') setPracticeStyle('solo');
         practiceSubMode = 'choice';
         quizQuestionType = 'choice';
         updatePracticeSubUI();
@@ -751,6 +1173,7 @@
       });
       document.getElementById('btnPracListen').addEventListener('click', function () {
         stopSpeech();
+        if (practiceStyle === 'classroom') setPracticeStyle('solo');
         practiceSubMode = 'listen';
         quizQuestionType = 'listen';
         updatePracticeSubUI();
@@ -790,6 +1213,12 @@
           wordCount: WORDS.length,
           idiomCount: IDIOMS.length,
           practiceSubMode: practiceSubMode,
+          practiceStyle: practiceStyle,
+          practiceCategory: practiceCategory,
+          practiceRemaining: practiceRemaining,
+          practiceQuestionId: practiceItem ? practiceItem.id : null,
+          practiceBankTotal: ALL_PRACTICE_QUESTIONS.length,
+          classroomBoard: boardController ? boardController.getState() : null,
           quizQuestionType: quizQuestionType,
           matchSubMode: matchSubMode,
           quizState: quizSession ? quizSession.getState() : null,
@@ -800,6 +1229,26 @@
         });
       };
       window.__getState = window.getState;
+
+      if (window.KampaiClassroomBoardQuiz && typeof window.KampaiClassroomBoardQuiz.mount === 'function') {
+        boardController = window.KampaiClassroomBoardQuiz.mount({
+          rootEl: document.getElementById('cbqMount'),
+          choicesEl: document.getElementById('practiceChoices'),
+          mediaSlug: MEDIA_SLUG,
+          mediaTitle: 'ชนิดของคำ — นาม · กริยา · คุณศัพท์',
+          defaultClass: 'ป.4',
+          getQuestion: getCurrentBoardQuestion,
+          onRoundRevealed: handleClassroomRoundRevealed,
+          onRoundUndone: handleClassroomRoundUndone,
+          onCompletedChange: updateRemainingDisplay,
+          onRequestNextQuestion: nextPractice
+        });
+        document.getElementById('cbqMount').addEventListener('click', function (e) {
+          if (e.target.closest('#cbqBtnUndo') && boardController && !boardController.getState().graded) {
+            handleClassroomRoundUndone();
+          }
+        });
+      }
 
       renderTypeTabs();
       renderLearnWords();

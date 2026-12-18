@@ -68,12 +68,24 @@ const CLASS_OPTIONS = [
 ] as const;
 
 const SCOPE_OPTIONS = [
-  { value: 'all', label: 'รวมทุกสื่อ' },
-  { value: 'time-p4-media', label: 'เวลาและเส้นเวลา ป.4' },
+  { value: 'all', label: 'รวมทุกสื่อ (คะแนนเก็บรวม)' },
+  { value: 'time-p4-media', label: 'คณิต ป.4: เวลาและเส้นเวลา' },
+  { value: 'add-sub-p4-media', label: 'คณิต ป.4: การบวก ลบ และโจทย์ปัญหา' },
+  { value: 'large-numbers-p4-media', label: 'คณิต ป.4: จำนวนนับมากกว่า 100,000' },
+  { value: 'angle-media', label: 'คณิต ป.4: มุมและโพรแทรกเตอร์' },
+  { value: 'thai-vocab-meaning-p4-media', label: 'ไทย ป.4: คำศัพท์ ไวพจน์ และความหมาย' },
+  { value: 'sentence-composition-p4-media', label: 'ไทย ป.4: การแต่งประโยค 4 ส่วน' },
+  { value: 'thai-word-types-media', label: 'ไทย ป.4: ชนิดของคำ' },
 ] as const;
 
 const MEDIA_LABELS: Record<string, string> = {
-  'time-p4-media': 'เวลาและเส้นเวลา ป.4',
+  'time-p4-media': 'คณิต ป.4: เวลาและเส้นเวลา',
+  'add-sub-p4-media': 'คณิต ป.4: การบวก ลบ และโจทย์ปัญหา',
+  'large-numbers-p4-media': 'คณิต ป.4: จำนวนนับมากกว่า 100,000',
+  'angle-media': 'คณิต ป.4: มุมและโพรแทรกเตอร์',
+  'thai-vocab-meaning-p4-media': 'ไทย ป.4: คำศัพท์ ไวพจน์ และความหมาย',
+  'sentence-composition-p4-media': 'ไทย ป.4: การแต่งประโยค 4 ส่วน',
+  'thai-word-types-media': 'ไทย ป.4: ชนิดของคำ',
 };
 
 function formatSignedScore(score: number): string {

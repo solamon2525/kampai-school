@@ -602,8 +602,295 @@
     },
   ];
 
+  // ==================== 5. คลังฝึกแยกหน้าที่คำ 50 ข้อ (classify-01..50) ====================
+  const ROLE_EXPLAIN_MAP = {
+    s: 'ทำหน้าที่เป็น ประธาน (ผู้กระทำกริยา)',
+    v: 'ทำหน้าที่เป็น กริยา (แสดงอาการกระทำ)',
+    o: 'ทำหน้าที่เป็น กรรม (ผู้ถูกกระทำ)',
+    m: 'ทำหน้าที่เป็น ขยายกรรม (บอกลักษณะ/จำนวน/รายละเอียดของกรรม)',
+  };
+
+  const CLASSIFY_PLAN = [];
+  const ALL_ROLES = ['s', 'v', 'o', 'm'];
+  ITEMS.forEach((item, idx) => {
+    const primary = item.classifyTarget || 'm';
+    const others = ALL_ROLES.filter((r) => r !== primary);
+    CLASSIFY_PLAN.push({ item, role: primary, reason: item.classifyReason });
+    const second = others[idx % others.length];
+    CLASSIFY_PLAN.push({
+      item,
+      role: second,
+      reason: `"${item[second]}" ${ROLE_EXPLAIN_MAP[second]} — ${item[second + 'Exp'] || ''}`,
+    });
+  });
+  for (let i = 0; i < 10; i += 1) {
+    const item = ITEMS[i];
+    const primary = item.classifyTarget || 'm';
+    const others = ALL_ROLES.filter((r) => r !== primary);
+    const third = others[(i + 1) % others.length];
+    CLASSIFY_PLAN.push({
+      item,
+      role: third,
+      reason: `"${item[third]}" ${ROLE_EXPLAIN_MAP[third]} — ${item[third + 'Exp'] || ''}`,
+    });
+  }
+
+  const CLASSIFY_BANK = CLASSIFY_PLAN.map((entry, idx) => {
+    const n = idx + 1;
+    const pad = n < 10 ? '0' + n : String(n);
+    return {
+      id: 'classify-' + pad,
+      itemId: entry.item.id,
+      dimension: entry.item.dimension,
+      targetRole: entry.role,
+      reason: entry.reason,
+    };
+  });
+
+  // ==================== 6. คลังฝึกสังเกตภาพเลือกคำขยาย 50 ข้อ (observe-01..50, ข้อละ 4 ตัวเลือก) ====================
+  const EXTRA_4TH_DISTRACTOR = {
+    'short-01-library': { text: 'สมุดบัญชี', correct: false, reason: 'ในภาพเป็นหนังสือนิทานที่มีภาพวาดสีสันสดใส ไม่ใช่สมุดบัญชี' },
+    'short-02-kitchen': { text: 'รสเค็มจัด', correct: false, reason: 'คุณแม่ยิ้มแย้มปรุงอาหารน่ารับประทาน ไม่ใช่อาหารรสเค็มจัด' },
+    'short-03-garden': { text: 'ใบแห้งกรอบ', correct: false, reason: 'ต้นกล้ามะม่วงมีใบเขียวสด ไม่ใช่ใบแห้งกรอบ' },
+    'short-04-field': { text: 'สีน้ำเงินลายดาว', correct: false, reason: 'ลูกบอลในภาพเป็นสีแดงล้วน ไม่ใช่สีน้ำเงินลายดาว' },
+    'short-05-farm': { text: 'เมล็ดสีดำ', correct: false, reason: 'รวงข้าวสุกในภาพเป็นสีเหลืองทอง ไม่ใช่เมล็ดสีดำ' },
+    'trait-06-pencil': { text: 'สีเขียวแท่งสั้น', correct: false, reason: 'ดินสอในมือเพื่อนชายเป็นสีเหลืองแท่งยาว ไม่ใช่สีเขียวแท่งสั้น' },
+    'trait-07-puppy': { text: 'สีดำปลอกคอฟ้า', correct: false, reason: 'ลูกสุนัขในภาพมีขนสีน้ำตาลและปลอกคอสีแดง' },
+    'trait-08-banana': { text: 'สีส้มลูกเล็ก', correct: false, reason: 'ผลไม้ที่แบ่งปันคือกล้วยหอมสีเหลืองผลสุก' },
+    'trait-09-notebook': { text: 'ปกสีเขียวเล่มบาง', correct: false, reason: 'สมุดที่ส่งคืนมีปกสีน้ำเงินเล่มหนาชัดเจน' },
+    'trait-10-guitar': { text: 'โลหะสีเงิน', correct: false, reason: 'กีตาร์ในภาพทำจากไม้สีน้ำตาล ไม่ใช่โลหะสีเงิน' },
+    'qty-11-blocks': { text: 'สีดำสองชิ้น', correct: false, reason: 'บนโต๊ะมีบล็อกไม้หลากสีหลายชิ้นต่อเป็นปราสาท' },
+    'qty-12-soccer': { text: 'สีน้ำเงินสองลูก', correct: false, reason: 'เด็กชายถือลูกฟุตบอลลายขาวดำเพียง 1 ลูก' },
+    'qty-13-flags': { text: 'สีขาวสองผืน', correct: false, reason: 'ธงกลางสนามมี 4 สี 4 ผืนปักเรียงสวยงาม' },
+    'qty-14-family': { text: 'ภาพสัตว์ป่าสามตัว', correct: false, reason: 'ในกรอบรูปเป็นภาพครอบครัว 5 คน ไม่ใช่สัตว์ป่า' },
+    'qty-15-star': { text: 'รูปหัวใจสีชมพูสองดวง', correct: false, reason: 'กระดาษที่ชูมีรูปดาวสีทอง 1 ดวง' },
+    'long-16-box': { text: 'สีแดงใบเล็กในสวน', correct: false, reason: 'กล่องในภาพเป็นกล่องกระดาษสีน้ำตาลใบใหญ่ในห้องเรียน' },
+    'long-17-water': { text: 'กระติกน้ำสีชมพูใบใหญ่', correct: false, reason: 'ในมือเด็กหญิงคือขวดน้ำดื่มสีใสฝาฟ้า' },
+    'long-18-trip': { text: 'สีดำใบเล็กบนรถไฟ', correct: false, reason: 'นักเรียนสะพายกระเป๋าเป้ใบใหญ่หน้ารถบัสสีเหลืองลายสัตว์' },
+    'long-19-artbook': { text: 'ปกสีน้ำตาลริมสนาม', correct: false, reason: 'หนังสือศิลปะมีปกสีสันสดใสและอยู่ในห้องเรียนหน้ากระดานดำ' },
+    'long-20-school': { text: 'สีดำชั้นเดียวริมคลอง', correct: false, reason: 'ในภาพเป็นอาคารโรงเรียนหลังใหญ่ที่มีธงชาติไทยโบกสะบัด' },
+  };
+
+  const EXTRA_OBSERVE_SCENES = [
+    { itemId: 'short-01-library', promptText: 'นักเรียนนั่งอ่านหนังสือบนโต๊ะ ___', label: 'สังเกตลักษณะโต๊ะในห้องสมุด', choices: [
+      { text: 'ไม้สีน้ำตาลเรียบ', correct: true, reason: 'ในภาพนักเรียนนั่งอ่านหนังสือบนโต๊ะไม้สีน้ำตาล' },
+      { text: 'เหล็กสีดำสนิท', correct: false, reason: 'โต๊ะในห้องสมุดเป็นโต๊ะไม้สีน้ำตาล ไม่ใช่เหล็กสีดำ' },
+      { text: 'พลาสติกสีชมพู', correct: false, reason: 'ในภาพเป็นโต๊ะไม้สีน้ำตาล' },
+      { text: 'กระจกใสทรงกลม', correct: false, reason: 'โต๊ะอ่านหนังสือในภาพเป็นโต๊ะไม้' },
+    ]},
+    { itemId: 'short-02-kitchen', promptText: 'คุณแม่สวมผ้ากันเปื้อน ___', label: 'สังเกตเครื่องแต่งกายของคุณแม่ในครัว', choices: [
+      { text: 'สีสันสะอาดตาในครัว', correct: true, reason: 'คุณแม่สวมผ้ากันเปื้อนสะอาดตาขณะปรุงอาหารในครัว' },
+      { text: 'ชุดกันฝนกลางถนน', correct: false, reason: 'ในภาพคุณแม่สวมผ้ากันเปื้อนในครัว ไม่ใช่ชุดกันฝน' },
+      { text: 'ชุดว่ายน้ำริมสระ', correct: false, reason: 'ฉากในภาพคือห้องครัวภายในบ้าน' },
+      { text: 'ชุดนักเรียนสีขาว', correct: false, reason: 'คุณแม่สวมผ้ากันเปื้อนทำอาหาร' },
+    ]},
+    { itemId: 'short-03-garden', promptText: 'พี่ชายปลูกต้นมะม่วงใน ___', label: 'สังเกตบริเวณที่ปลูกต้นกล้า', choices: [
+      { text: 'สวนดินร่วนหลังบ้าน', correct: true, reason: 'ในภาพพี่ชายกำลังปลูกต้นกล้าลงหลุมดินในสวน' },
+      { text: 'ห้องนอนปูพรม', correct: false, reason: 'การปลูกต้นไม้ทำกลางแจ้งในสวนหลังบ้าน' },
+      { text: 'สระว่ายน้ำลึก', correct: false, reason: 'ต้นกล้าปลูกในดินกลางสวน ไม่ใช่ในสระน้ำ' },
+      { text: 'บนหลังคาตึกสูง', correct: false, reason: 'ในภาพเป็นพื้นดินในสวนหลังบ้าน' },
+    ]},
+    { itemId: 'short-04-field', promptText: 'น้องสาวสวมชุดพละ ___', label: 'สังเกตชุดของเด็กหญิงในสนาม', choices: [
+      { text: 'สีเหลืองน้ำเงินกลางสนามหญ้า', correct: true, reason: 'เด็กหญิงสวมชุดพละสีเหลืองน้ำเงินเตะบอลกลางสนามหญ้า' },
+      { text: 'ชุดราตรียาวสีดำ', correct: false, reason: 'ในภาพเป็นชุดพละสำหรับเล่นกีฬา' },
+      { text: 'ชุดนอนลายการ์ตูน', correct: false, reason: 'น้องสาวสวมชุดพละสีเหลืองน้ำเงิน' },
+      { text: 'ชุดกันหนาวหนาเตอะ', correct: false, reason: 'ในภาพน้องสาวสวมชุดพละกลางแจ้ง' },
+    ]},
+    { itemId: 'short-05-farm', promptText: 'ชาวนาสวมหมวก ___', label: 'สังเกตหมวกของชาวนาในทุ่งนา', choices: [
+      { text: 'สานใบใหญ่กันแดด', correct: true, reason: 'ชาวนาสวมหมวกสานใบใหญ่ขณะเกี่ยวข้าวกลางแจ้ง' },
+      { text: 'หมวกกันน็อกสีดำ', correct: false, reason: 'ชาวนาในภาพสวมหมวกสาน ไม่ใช่หมวกกันน็อก' },
+      { text: 'หมวกไหมพรมหน้าหนาว', correct: false, reason: 'หมวกในภาพเป็นหมวกสานกันแดด' },
+      { text: 'มงกุฎสีเงินวาว', correct: false, reason: 'ชาวนาสวมหมวกสานแบบไทย' },
+    ]},
+    { itemId: 'trait-06-pencil', promptText: 'เพื่อนชายและเพื่อนหญิงเรียนอยู่ใน ___', label: 'สังเกตสถานที่ในภาพยื่นดินสอ', choices: [
+      { text: 'ห้องเรียนที่อบอุ่น', correct: true, reason: 'ในภาพทั้งสองคนนั่งอยู่ที่โต๊ะเรียนในห้องเรียน' },
+      { text: 'ตลาดนัดกลางคืน', correct: false, reason: 'ฉากในภาพคือห้องเรียน ไม่ใช่ตลาดนัด' },
+      { text: 'สถานีรถไฟใต้ดิน', correct: false, reason: 'ในภาพมีโต๊ะเรียนและเพื่อนนักเรียนในห้องเรียน' },
+      { text: 'กลางทะเลทราย', correct: false, reason: 'ทั้งคู่กำลังเรียนหนังสือในห้องเรียน' },
+    ]},
+    { itemId: 'trait-07-puppy', promptText: 'พี่ชายยืนยิ้มข้างลูกสุนัขบน ___', label: 'สังเกตพื้นสนามในภาพลูกสุนัข', choices: [
+      { text: 'สนามหญ้าสีเขียวหน้าบ้าน', correct: true, reason: 'ลูกสุนัขและพี่ชายอยู่บนสนามหญ้าสีเขียวหน้าบ้าน' },
+      { text: 'พื้นน้ำแข็งลื่น', correct: false, reason: 'ในภาพเป็นสนามหญ้าสีเขียว ไม่ใช่ลานน้ำแข็ง' },
+      { text: 'พื้นทรายชายหาด', correct: false, reason: 'พื้นในภาพเป็นสนามหญ้าหน้าบ้าน' },
+      { text: 'ถนนคอนกรีตกลางเมือง', correct: false, reason: 'ทั้งคู่ยืนอยู่บนสนามหญ้าสีเขียว' },
+    ]},
+    { itemId: 'trait-08-banana', promptText: 'เด็กชายแบ่งปันกล้วยหอมใน ___', label: 'สังเกตสถานที่ในภาพแบ่งปันกล้วยหอม', choices: [
+      { text: 'โรงอาหารโรงเรียน', correct: true, reason: 'ฉากหลังมีโต๊ะอาหารและนักเรียนในโรงอาหาร' },
+      { text: 'ห้องทดลองวิทยาศาสตร์', correct: false, reason: 'ในภาพเป็นโรงอาหาร ไม่ใช่ห้องทดลอง' },
+      { text: 'โรงภาพยนตร์มืด', correct: false, reason: 'สถานที่ในภาพสว่างและเป็นโรงอาหาร' },
+      { text: 'บนยอดเขาสูง', correct: false, reason: 'ในภาพเป็นโรงอาหารของโรงเรียน' },
+    ]},
+    { itemId: 'trait-09-notebook', promptText: 'เพื่อนหญิงกำลังเปิดหาของใน ___', label: 'สังเกตท่าทางของเพื่อนหญิงในภาพ', choices: [
+      { text: 'กระเป๋านักเรียนบนโต๊ะ', correct: true, reason: 'เพื่อนหญิงกำลังค้นหาสมุดในกระเป๋านักเรียน' },
+      { text: 'ตู้เย็นในครัว', correct: false, reason: 'ในภาพเป็นห้องเรียนและเพื่อนหญิงกำลังค้นกระเป๋า' },
+      { text: 'กล่องเครื่องมือช่าง', correct: false, reason: 'สิ่งที่เพื่อนหญิงค้นคือกระเป๋านักเรียน' },
+      { text: 'ตะกร้าผลไม้สด', correct: false, reason: 'ในภาพเป็นกระเป๋านักเรียนในห้องเรียน' },
+    ]},
+    { itemId: 'trait-10-guitar', promptText: 'เด็กชายเล่นกีตาร์โปร่งอยู่ใน ___', label: 'สังเกตห้องในภาพเล่นกีตาร์', choices: [
+      { text: 'ห้องดนตรีแสนสนุก', correct: true, reason: 'ฉากหลังในภาพเป็นห้องดนตรีที่เหมาะกับการซ้อมเครื่องดนตรี' },
+      { text: 'ห้องพยาบาลเงียบกริบ', correct: false, reason: 'ในภาพเด็กชายกำลังเล่นกีตาร์ในห้องดนตรี' },
+      { text: 'ลานจอดรถกลางแจ้ง', correct: false, reason: 'เด็กชายเล่นกีตาร์ภายในห้องดนตรี' },
+      { text: 'ร้านขายยาใกล้บ้าน', correct: false, reason: 'สถานที่ในภาพคือห้องดนตรี' },
+    ]},
+    { itemId: 'qty-11-blocks', promptText: 'เด็กๆ ต่อบล็อกไม้เป็นรูป ___', label: 'สังเกตผลงานที่เด็กๆ ต่อจากบล็อกไม้', choices: [
+      { text: 'ปราสาทแสนสวยบนโต๊ะ', correct: true, reason: 'บล็อกไม้หลากสีถูกนำมาต่อเป็นรูปปราสาทบนโต๊ะ' },
+      { text: 'เรือดำน้ำขนาดจริง', correct: false, reason: 'เด็กๆ ต่อบล็อกไม้เป็นรูปปราสาทจำลองบนโต๊ะ' },
+      { text: 'สะพานข้ามแม่น้ำใหญ่', correct: false, reason: 'รูปร่างที่ต่อขึ้นบนโต๊ะคือปราสาท' },
+      { text: 'รถไฟเหาะตีลังกา', correct: false, reason: 'บล็อกไม้ถูกต่อเป็นรูปปราสาทชัดเจน' },
+    ]},
+    { itemId: 'qty-12-soccer', promptText: 'เด็กชายเสื้อแดงยืนถือลูกฟุตบอลใน ___', label: 'สังเกตสถานที่ในภาพถือลูกฟุตบอล', choices: [
+      { text: 'สนามหญ้ากลางแจ้ง', correct: true, reason: 'ด้านหลังและพื้นเป็นสนามหญ้ากลางแจ้งสำหรับเล่นฟุตบอล' },
+      { text: 'ห้องสมุดเงียบสงบ', correct: false, reason: 'ในภาพเป็นสนามหญ้ากลางแจ้ง ไม่ใช่ห้องสมุด' },
+      { text: 'ห้างสรรพสินค้าติดแอร์', correct: false, reason: 'เด็กชายยืนอยู่กลางสนามหญ้า' },
+      { text: 'ห้องครัวในบ้าน', correct: false, reason: 'สถานที่ในภาพคือสนามกีฬาหญ้าเขียว' },
+    ]},
+    { itemId: 'qty-13-flags', promptText: 'ธงสีสี่ผืนในสนามมีสี ___', label: 'สังเกตสีของธงทั้ง 4 ผืนในภาพ', choices: [
+      { text: 'แดง เหลือง น้ำเงิน เขียว', correct: true, reason: 'ธงทั้ง 4 ผืนเรียงเป็นสีแดง เหลือง น้ำเงิน และเขียว' },
+      { text: 'ดำ เทา น้ำตาล ขาว', correct: false, reason: 'ธงในภาพมีสีสันสดใส แดง เหลือง น้ำเงิน เขียว' },
+      { text: 'ชมพูล้วนทุกผืน', correct: false, reason: 'ธงแต่ละผืนมีสีต่างกัน 4 สีสดใส' },
+      { text: 'ม่วงกับส้มสองสี', correct: false, reason: 'ในภาพมีธง 4 สีคือ แดง เหลือง น้ำเงิน เขียว' },
+    ]},
+    { itemId: 'qty-14-family', promptText: 'พี่ชายถือกรอบรูปที่ทำจาก ___', label: 'สังเกตวัสดุของกรอบรูปในมือพี่ชาย', choices: [
+      { text: 'ไม้สีน้ำตาลอบอุ่น', correct: true, reason: 'ขอบกรอบรูปในมือพี่ชายเป็นกรอบไม้สีน้ำตาล' },
+      { text: 'น้ำแข็งใสละลายเร็ว', correct: false, reason: 'กรอบรูปทำจากไม้สีน้ำตาลแข็งแรง' },
+      { text: 'กระดาษหนังสือพิมพ์ยับยู่ยี่', correct: false, reason: 'กรอบรูปเป็นไม้เรียบร้อยสวยงาม' },
+      { text: 'เหล็กสนิมสีดำ', correct: false, reason: 'กรอบรูปในภาพเป็นไม้สีน้ำตาล' },
+    ]},
+    { itemId: 'qty-15-star', promptText: 'เด็กชายชูกระดาษสี ___', label: 'สังเกตสีพื้นของแผ่นกระดาษรูปดาว', choices: [
+      { text: 'ขาวสะอาดตาที่มีดาวทอง', correct: true, reason: 'แผ่นกระดาษพื้นสีขาวมีรูปดาวสีทองอยู่ตรงกลาง' },
+      { text: 'ดำสนิททั้งแผ่น', correct: false, reason: 'แผ่นกระดาษในมือเด็กชายเป็นสีขาว' },
+      { text: 'ลายตารางหมากรุก', correct: false, reason: 'กระดาษเป็นสีขาวพื้นเรียบมีดาวทองตรงกลาง' },
+      { text: 'สีน้ำเงินเข้มทั้งแผ่น', correct: false, reason: 'ในภาพเป็นกระดาษสีขาวสะอาดตา' },
+    ]},
+    { itemId: 'long-16-box', promptText: 'นักเรียนช่วยกันยกกล่องด้วย ___', label: 'สังเกตความร่วมมือของนักเรียนในภาพ', choices: [
+      { text: 'ความสามัคคีสองคน', correct: true, reason: 'นักเรียนชายและหญิงช่วยกันประคองยกกล่องลังใบใหญ่ด้วยกัน' },
+      { text: 'การใช้เท้าเตะกล่อง', correct: false, reason: 'ทั้งคู่ใช้สองมือช่วยกันยกกล่องอย่างระมัดระวัง' },
+      { text: 'การโยนกล่องข้ามห้อง', correct: false, reason: 'นักเรียนช่วยกันยกอย่างระมัดระวัง ไม่ได้โยน' },
+      { text: 'การนั่งทับบนกล่อง', correct: false, reason: 'ทั้งคู่กำลังยืนยกกล่องกระดาษด้วยกัน' },
+    ]},
+    { itemId: 'long-17-water', promptText: 'เพื่อนชายนั่งพักอยู่บน ___', label: 'สังเกตที่นั่งของเพื่อนชายริมสนาม', choices: [
+      { text: 'ม้านั่งยาวริมสนาม', correct: true, reason: 'เพื่อนชายนั่งพักเหนื่อยอยู่บนม้านั่งริมสนามกีฬา' },
+      { text: 'บนหลังคาบ้าน', correct: false, reason: 'เพื่อนชายนั่งอยู่บนม้านั่งริมสนามพละ' },
+      { text: 'บนเรือหางยาว', correct: false, reason: 'สถานที่ในภาพคือริมสนามกีฬา' },
+      { text: 'บนเก้าอี้ทำฟัน', correct: false, reason: 'ในภาพเป็นม้านั่งพักริมสนามกีฬา' },
+    ]},
+    { itemId: 'long-18-trip', promptText: 'รถบัสทัศนศึกษาด้านหลังมีสี ___', label: 'สังเกตสีและลายของรถบัสในภาพ', choices: [
+      { text: 'เหลืองสดใสลายสัตว์น่ารัก', correct: true, reason: 'รถบัสทัศนศึกษาด้านหลังเป็นสีเหลืองมีลายสัตว์น่ารัก' },
+      { text: 'ดำสนิทไม่มีลวดลาย', correct: false, reason: 'รถบัสในภาพเป็นสีเหลืองสดใสลายสัตว์' },
+      { text: 'เขียวลายทหาร', correct: false, reason: 'รถบัสทัศนศึกษาเป็นสีเหลืองลายสัตว์' },
+      { text: 'ขาวล้วนเหมือนรถพยาบาล', correct: false, reason: 'ในภาพเป็นรถบัสสีเหลืองสดใส' },
+    ]},
+    { itemId: 'long-19-artbook', promptText: 'ด้านหลังเด็กชายในห้องเรียนมี ___', label: 'สังเกตฉากหลังในภาพถือหนังสือศิลปะ', choices: [
+      { text: 'กระดานดำหน้าชั้นเรียน', correct: true, reason: 'ด้านหลังเด็กชายคือกระดานดำขนาดใหญ่หน้าชั้นเรียน' },
+      { text: 'น้ำตกกลางป่าใหญ่', correct: false, reason: 'ในภาพเป็นห้องเรียนที่มีกระดานดำด้านหลัง' },
+      { text: 'รางรถไฟความเร็วสูง', correct: false, reason: 'ฉากหลังในภาพคือกระดานดำในห้องเรียน' },
+      { text: 'ชิงช้าสวรรค์งานวัด', correct: false, reason: 'เด็กชายยืนอยู่หน้ากระดานดำในห้องเรียน' },
+    ]},
+    { itemId: 'long-20-school', promptText: 'หน้าอาคารโรงเรียนมี ___', label: 'สังเกตสัญลักษณ์สำคัญหน้าอาคารเรียน', choices: [
+      { text: 'เสาธงชาติไทยสูงเด่น', correct: true, reason: 'หน้าอาคารเรียนมีเสาธงชาติไทยโบกสะบัดชัดเจน' },
+      { text: 'ประภาคารริมทะเล', correct: false, reason: 'หน้าอาคารเรียนเป็นเสาธงชาติไทย ไม่ใช่ประภาคาร' },
+      { text: 'กังหันลมผลิตไฟฟ้า', correct: false, reason: 'ในภาพเป็นเสาธงชาติไทยหน้าโรงเรียน' },
+      { text: 'สถานีดับเพลิงสีแดง', correct: false, reason: 'ภาพนี้คืออาคารโรงเรียนและเสาธงชาติไทย' },
+    ]},
+    { itemId: 'short-01-library', promptText: 'เด็กหญิงผมเปียอ่านหนังสืออย่าง ___', label: 'สังเกตสีหน้าท่าทางของเด็กหญิงในห้องสมุด', choices: [
+      { text: 'ตั้งใจและมีความสุข', correct: true, reason: 'เด็กหญิงก้มมองหน้าหนังสือนิทานอย่างตั้งใจและยิ้มแย้ม' },
+      { text: 'ง่วงนอนหลับคาโต๊ะ', correct: false, reason: 'เด็กหญิงกำลังตื่นตัวอ่านนิทานอย่างสนุก' },
+      { text: 'วิ่งกระโดดบนเก้าอี้', correct: false, reason: 'เด็กหญิงนั่งอ่านหนังสือเรียบร้อยบนเก้าอี้' },
+      { text: 'ร้องไห้เสียงดัง', correct: false, reason: 'สีหน้าของเด็กหญิงดูสดใสมีความสุข' },
+    ]},
+    { itemId: 'short-04-field', promptText: 'น้องสาวเตะลูกบอลด้วย ___', label: 'สังเกตท่าทางในภาพเตะลูกบอล', choices: [
+      { text: 'เท้าอย่างคล่องแคล่ว', correct: true, reason: 'น้องสาวง้างเท้าเตะลูกฟุตบอลสีแดงกลางสนามหญ้า' },
+      { text: 'ไม้แบดมินตันสีขาว', correct: false, reason: 'ในภาพเป็นการเตะลูกฟุตบอลด้วยเท้า ไม่ใช่ไม้แบดมินตัน' },
+      { text: 'การโหม่งจากบนฟ้า', correct: false, reason: 'น้องสาวกำลังใช้เท้าเตะลูกบอล' },
+      { text: 'การกลิ้งตัวบนพื้น', correct: false, reason: 'น้องสาวยืนทรงตัวเตะลูกฟุตบอลอย่างคล่องแคล่ว' },
+    ]},
+    { itemId: 'trait-06-pencil', promptText: 'เพื่อนชายยื่นดินสอให้เพื่อนด้วย ___', label: 'สังเกตน้ำใจในภาพยื่นดินสอ', choices: [
+      { text: 'ความมีน้ำใจยิ้มแย้ม', correct: true, reason: 'เพื่อนชายยิ้มและยื่นดินสอสีเหลืองให้เพื่อนหญิงยืมอย่างเต็มใจ' },
+      { text: 'การซ่อนดินสอไว้ข้างหลัง', correct: false, reason: 'เพื่อนชายยื่นดินสอส่งให้เพื่อนอย่างเป็นมิตร' },
+      { text: 'การโยนดินสอลงพื้น', correct: false, reason: 'เพื่อนชายยื่นส่งให้ถึงมือเพื่อน' },
+      { text: 'ท่าทางโกรธบึ้งตึง', correct: false, reason: 'สีหน้าของเพื่อนชายยิ้มแย้มเป็นมิตร' },
+    ]},
+    { itemId: 'trait-07-puppy', promptText: 'ลูกสุนัขสวมปลอกคอ ___', label: 'สังเกตปลอกคอของลูกสุนัข', choices: [
+      { text: 'สีแดงสดใสบนคอ', correct: true, reason: 'ลูกสุนัขขนน้ำตาลสวมปลอกคอสีแดงชัดเจน' },
+      { text: 'สีเขียวสะท้อนแสง', correct: false, reason: 'ปลอกคอของลูกสุนัขเป็นสีแดง' },
+      { text: 'ไม่มีปลอกคอเลย', correct: false, reason: 'สังเกตที่คอลูกสุนัขมีปลอกคอสีแดง' },
+      { text: 'สร้อยเพชรสีขาว', correct: false, reason: 'ลูกสุนัขสวมปลอกคอผ้าสีแดง' },
+    ]},
+    { itemId: 'qty-11-blocks', promptText: 'เด็กๆ นั่งล้อมวงต่อบล็อกไม้บน ___', label: 'สังเกตพื้นผิวที่วางบล็อกไม้', choices: [
+      { text: 'โต๊ะไม้ในห้องเรียน', correct: true, reason: 'บล็อกไม้หลากสีวางต่อกันอยู่บนโต๊ะไม้' },
+      { text: 'พื้นหญ้าเปียกน้ำ', correct: false, reason: 'เด็กๆ นั่งต่อบล็อกไม้บนโต๊ะไม้' },
+      { text: 'เบาะรถยนต์ที่กำลังแล่น', correct: false, reason: 'ในภาพเป็นโต๊ะไม้ในห้องเรียน' },
+      { text: 'พื้นทรายริมทะเล', correct: false, reason: 'เด็กๆ ต่อบล็อกไม้บนโต๊ะไม้' },
+    ]},
+    { itemId: 'qty-15-star', promptText: 'บนกระดาษสีขาวมีรูปดาว ___', label: 'สังเกตจำนวนและสีของดาวบนกระดาษ', choices: [
+      { text: 'สีทองหนึ่งดวงตรงกลาง', correct: true, reason: 'บนแผ่นกระดาษมีรูปดาวสีทองเด่นชัด 1 ดวงตรงกลาง' },
+      { text: 'สีแดงสิบดวงเรียงขอบ', correct: false, reason: 'ในภาพมีดาวสีทองเพียง 1 ดวงตรงกลาง' },
+      { text: 'สีดำสามดวงมุมขวา', correct: false, reason: 'ดาวบนกระดาษเป็นสีทอง 1 ดวงตรงกลาง' },
+      { text: 'สีฟ้าห้าดวงเต็มแผ่น', correct: false, reason: 'มีดาวสีทอง 1 ดวงเท่านั้น' },
+    ]},
+    { itemId: 'long-16-box', promptText: 'กล่องกระดาษในมือเด็กๆ มีขนาด ___', label: 'สังเกตขนาดและสีของกล่องกระดาษ', choices: [
+      { text: 'ใหญ่และเป็นสีน้ำตาล', correct: true, reason: 'กล่องลังกระดาษมีขนาดใหญ่สีน้ำตาลจึงต้องช่วยกันยกสองคน' },
+      { text: 'จิ๋วเท่ากล่องไม้ขีด', correct: false, reason: 'กล่องกระดาษใบใหญ่ต้องใช้สองคนช่วยกันยก' },
+      { text: 'บางแบนเหมือนซองจดหมาย', correct: false, reason: 'กล่องลังในภาพเป็นทรงสี่เหลี่ยมใบใหญ่' },
+      { text: 'กลมเหมือนลูกบอล', correct: false, reason: 'กล่องกระดาษเป็นทรงสี่เหลี่ยมใบใหญ่สีน้ำตาล' },
+    ]},
+    { itemId: 'long-17-water', promptText: 'เด็กหญิงยื่นขวดน้ำดื่มที่มีฝา ___', label: 'สังเกตสีฝาของขวดน้ำดื่ม', choices: [
+      { text: 'สีฟ้าสดใสจับถนัดมือ', correct: true, reason: 'ขวดน้ำดื่มสีใสในมือเด็กหญิงมีฝาสีฟ้าชัดเจน' },
+      { text: 'สีแดงเข้มมีหลอดดูด', correct: false, reason: 'ฝาขวดน้ำในภาพเป็นสีฟ้า' },
+      { text: 'สีดำไม่มีฉลาก', correct: false, reason: 'ขวดน้ำดื่มมีฝาสีฟ้า' },
+      { text: 'สีเหลืองรูปเป็ด', correct: false, reason: 'ฝาขวดน้ำดื่มเป็นสีฟ้าเรียบ' },
+    ]},
+    { itemId: 'long-18-trip', promptText: 'นักเรียนสะพายกระเป๋าเป้ใบใหญ่เตรียมไป ___', label: 'สังเกตสถานการณ์จากภาพรถบัสและกระเป๋าเป้', choices: [
+      { text: 'ทัศนศึกษากับเพื่อนๆ', correct: true, reason: 'นักเรียนสะพายเป้ยืนยิ้มหน้ารถบัสทัศนศึกษาสีเหลือง' },
+      { text: 'ดำน้ำลึกใต้ทะเล', correct: false, reason: 'ในภาพเป็นรถบัสทัศนศึกษาบนบก' },
+      { text: 'เข้านอนในห้องนอน', correct: false, reason: 'นักเรียนแต่งตัวพร้อมสะพายเป้ไปทัศนศึกษา' },
+      { text: 'ทำอาหารในห้องครัว', correct: false, reason: 'ฉากในภาพคือหน้าโรงเรียนที่มีรถบัสทัศนศึกษาจอดรอ' },
+    ]},
+    { itemId: 'long-20-school', promptText: 'เด็กหญิงชี้ไปยังอาคารเรียนขนาด ___', label: 'สังเกตขนาดของอาคารโรงเรียนในภาพ', choices: [
+      { text: 'ใหญ่สามชั้นดูสง่างาม', correct: true, reason: 'อาคารโรงเรียนด้านหลังมีขนาดใหญ่ 3 ชั้นพร้อมธงชาติไทย' },
+      { text: 'เล็กชั้นเดียวทำจากฟาง', correct: false, reason: 'อาคารเรียนในภาพเป็นตึกขนาดใหญ่หลายชั้น' },
+      { text: 'เต็นท์ผ้าใบชั่วคราว', correct: false, reason: 'ในภาพเป็นอาคารเรียนถาวรขนาดใหญ่' },
+      { text: 'บ้านต้นไม้บนกิ่งไม้', correct: false, reason: 'สิ่งที่เด็กหญิงชี้คืออาคารโรงเรียนขนาดใหญ่' },
+    ]},
+  ];
+
+  const OBSERVE_BANK = ITEMS.map((item, idx) => {
+    const n = idx + 1;
+    const pad = n < 10 ? '0' + n : String(n);
+    const baseChoices = (item.modifierChoices || []).slice(0, 3);
+    const extra = EXTRA_4TH_DISTRACTOR[item.id];
+    const choices = extra ? baseChoices.concat([extra]) : baseChoices;
+    return {
+      id: 'observe-' + pad,
+      itemId: item.id,
+      dimension: item.dimension,
+      promptLabel: 'เลือกคำ "ขยายกรรม" ที่ตรงกับภาพมากที่สุด',
+      promptPrefix: `${item.s} ${item.v} ${item.o}`,
+      choices: choices.map((c) => ({
+        text: c.text,
+        correct: Boolean(c.correct),
+        reason: c.reason,
+      })),
+    };
+  }).concat(
+    EXTRA_OBSERVE_SCENES.map((entry, idx) => {
+      const n = 21 + idx;
+      const item = ITEMS.find((it) => it.id === entry.itemId) || ITEMS[0];
+      return {
+        id: 'observe-' + n,
+        itemId: item.id,
+        dimension: item.dimension,
+        promptLabel: entry.label,
+        promptTemplate: entry.promptText,
+        choices: entry.choices,
+      };
+    })
+  );
+
   window.SENTENCE_P4_DATA = {
     DIMENSIONS,
     ITEMS,
+    CLASSIFY_BANK,
+    OBSERVE_BANK,
   };
 })();
