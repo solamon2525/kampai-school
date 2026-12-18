@@ -2,6 +2,8 @@
 <html lang="th">
 <head>
   <script src="/games/kampai-sdk.js?v=1.181.0"></script>
+  <link rel="stylesheet" href="/games/classroom-board-quiz.css">
+  <script src="/games/classroom-board-quiz.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="kampai-content-kind" content="teaching-media">
@@ -1159,6 +1161,42 @@
       color: var(--paper);
     }
 
+    .practice-style-bar {
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: var(--cream);
+      border: 1px solid var(--line);
+    }
+
+    .cbq-mount {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .choice-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .choice-main > span:last-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .practice-card.is-classroom-board .choice-btn {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      min-height: 92px;
+    }
+
+    .practice-card.is-classroom-board .cbq-choice-tray {
+      margin-top: 0;
+    }
+
     .practice-actions {
       display: flex;
       align-items: center;
@@ -1519,6 +1557,12 @@
           <p class="goal-text">เป้าหมาย: ฝึกคิดสั้นเรื่องการแปลงหน่วยเวลา การหาระยะเวลา และโจทย์ตารางเวลาแบบค่อย ๆ คิด พร้อมคำอธิบายเหตุผล (ไม่ใช่เกมแข่งขัน)</p>
         </div>
 
+        <div class="preset-row practice-style-bar" role="group" aria-label="เลือกรูปแบบการฝึกคิด">
+          <span class="preset-label">รูปแบบการตอบ:</span>
+          <button type="button" class="btn btn-chip active" data-practice-style="solo" aria-pressed="true">👤 ฝึกคิดทีละคน</button>
+          <button type="button" class="btn btn-chip" data-practice-style="classroom" aria-pressed="false">👥 ตอบหน้าชั้น ป.4 (ลากรูป +1/-1)</button>
+        </div>
+
         <div class="preset-row" aria-label="เลือกประเภทโจทย์ฝึกคิด">
           <span class="preset-label">เลือกแนวโจทย์:</span>
           <button type="button" class="btn btn-chip active" data-practice-type="mixed" aria-pressed="true">🔀 ผสมทุกแบบ</button>
@@ -1538,6 +1582,8 @@
 
           <p class="practice-prompt" id="practicePrompt"></p>
           <div class="practice-visual" id="practiceVisual"></div>
+
+          <div id="cbqMount" class="cbq-mount hidden"></div>
 
           <div class="practice-choices" id="practiceChoices" role="group" aria-label="ตัวเลือกคำตอบ"></div>
 
@@ -2080,11 +2126,13 @@
         activeSchedule: 'train',
         selectedScheduleRow: 0,
         // Mode 3: Practice (independent counters per question type!)
+        practiceStyle: 'solo',
         practiceFilter: 'mixed',
         deckCounters: { convert: 0, elapsed: 0, schedule: 0 },
         mixedCursor: 0,
         practiceQuestionType: 'convert',
         practiceQuestion: null,
+        practiceRotated: [],
         practiceNumber: 0,
         practiceSolved: false,
         practiceDoneCount: 0,
@@ -2525,6 +2573,91 @@
         renderPractice();
       }
 
+      let boardController = null;
+
+      function getCurrentBoardQuestion() {
+        const q = state.practiceQuestion;
+        if (!q || !Array.isArray(state.practiceRotated)) return null;
+        const letters = ['ก', 'ข', 'ค', 'ง'];
+        return {
+          id: state.practiceQuestionType + '-' + state.practiceNumber,
+          prompt: q.prompt,
+          explanation: q.explanation,
+          choices: state.practiceRotated.map(function (entry, pos) {
+            return {
+              key: String(entry.origIdx),
+              label: letters[pos] + '. ' + entry.item.text,
+              ok: Boolean(entry.item.ok)
+            };
+          })
+        };
+      }
+
+      function handleClassroomRoundRevealed(summary) {
+        const q = state.practiceQuestion;
+        document.querySelectorAll('#practiceChoices .choice-btn').forEach(function (b) {
+          const origIdx = Number(b.dataset.choiceOrig);
+          const choice = q && q.choices ? q.choices[origIdx] : null;
+          b.classList.remove('is-correct', 'is-wrong');
+          if (choice) {
+            b.classList.add(choice.ok ? 'is-correct' : 'is-wrong');
+          }
+        });
+        state.practiceSolved = true;
+        state.practiceDoneCount += 1;
+        $('practiceDonePill').textContent = 'ฝึกคิดสำเร็จแล้ว ' + state.practiceDoneCount + ' ข้อ';
+        const correctCount = summary && typeof summary.correctCount === 'number' ? summary.correctCount : 0;
+        const wrongCount = summary && typeof summary.wrongCount === 'number' ? summary.wrongCount : 0;
+        $('practiceFeedback').className = 'feedback-box ok';
+        $('practiceFeedback').textContent =
+          '🎉 ตอบถูก ' + correctCount + ' คน (+1) · ตอบผิด ' + wrongCount + ' คน (-1)' +
+          (q && q.explanation ? ' — ' + q.explanation : '');
+        $('btnNextPractice').disabled = false;
+      }
+
+      function handleClassroomRoundUndone() {
+        if (state.practiceStyle !== 'classroom') return;
+        document.querySelectorAll('#practiceChoices .choice-btn').forEach(function (b) {
+          b.classList.remove('is-correct', 'is-wrong');
+        });
+        if (state.practiceSolved) {
+          state.practiceSolved = false;
+          state.practiceDoneCount = Math.max(0, state.practiceDoneCount - 1);
+          $('practiceDonePill').textContent = 'ฝึกคิดสำเร็จแล้ว ' + state.practiceDoneCount + ' ข้อ';
+        }
+        $('practiceFeedback').textContent = '';
+        $('practiceFeedback').className = 'feedback-box';
+        $('btnNextPractice').disabled = true;
+      }
+
+      function setPracticeStyle(nextStyle) {
+        const normalized = nextStyle === 'classroom' ? 'classroom' : 'solo';
+        if (state.practiceStyle === normalized) return;
+        stopSpeech();
+        state.practiceStyle = normalized;
+        const isClassroom = normalized === 'classroom';
+
+        document.querySelectorAll('[data-practice-style]').forEach(function (btn) {
+          const active = btn.dataset.practiceStyle === normalized;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        const card = document.querySelector('#panelPractice .practice-card');
+        if (card) card.classList.toggle('is-classroom-board', isClassroom);
+        $('cbqMount').classList.toggle('hidden', !isClassroom);
+
+        state.practiceSolved = false;
+        if (!state.practiceQuestion) {
+          loadNewPracticeQuestion();
+        } else {
+          renderPractice();
+        }
+        if (boardController) {
+          boardController.setEnabled(isClassroom);
+        }
+      }
+
       function renderPractice() {
         const q = state.practiceQuestion;
         if (!q) return;
@@ -2549,12 +2682,16 @@
           const origIdx = (i + offset) % q.choices.length;
           return { origIdx: origIdx, item: q.choices[origIdx] };
         });
+        state.practiceRotated = rotated;
 
         $('practiceChoices').innerHTML = rotated.map(function (entry, pos) {
           return (
-            '<button type="button" class="choice-btn" data-choice-orig="' + entry.origIdx + '">' +
-              '<span class="choice-letter">' + letters[pos] + '</span>' +
-              '<span>' + entry.item.text + '</span>' +
+            '<button type="button" class="choice-btn" data-choice-orig="' + entry.origIdx + '" data-cbq-drop-choice="' + entry.origIdx + '">' +
+              '<div class="choice-main">' +
+                '<span class="choice-letter">' + letters[pos] + '</span>' +
+                '<span>' + entry.item.text + '</span>' +
+              '</div>' +
+              '<div class="cbq-choice-tray"></div>' +
             '</button>'
           );
         }).join('');
@@ -2562,6 +2699,10 @@
         $('practiceFeedback').textContent = '';
         $('practiceFeedback').className = 'feedback-box';
         $('btnNextPractice').disabled = true;
+
+        if (boardController) {
+          boardController.onQuestionChanged(getCurrentBoardQuestion());
+        }
       }
 
       function handlePracticeChoice(origIdx, btnEl) {
@@ -2852,6 +2993,12 @@
       $('btnStopConvert').addEventListener('click', stopSpeech);
 
       // Mode 3 Events
+      document.querySelectorAll('[data-practice-style]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setPracticeStyle(btn.dataset.practiceStyle);
+        });
+      });
+
       document.querySelectorAll('[data-practice-type]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           state.practiceFilter = btn.dataset.practiceType;
@@ -2868,15 +3015,27 @@
       });
 
       $('practiceChoices').addEventListener('click', function (e) {
+        if (e.target.closest('[data-cbq-remove-id]')) {
+          return;
+        }
         const btn = e.target.closest('[data-choice-orig]');
         if (!btn) return;
+        if (state.practiceStyle === 'classroom') {
+          if (boardController && boardController.handleChoiceClick(String(btn.dataset.choiceOrig))) {
+            e.stopImmediatePropagation();
+          }
+          return;
+        }
+        if (e.target.closest('.cbq-choice-tray [data-cbq-student-id]')) {
+          return;
+        }
         handlePracticeChoice(Number(btn.dataset.choiceOrig), btn);
       });
 
       $('btnSpeakPractice').addEventListener('click', function () {
         const q = state.practiceQuestion;
         if (!q) return;
-        const fbText = $('practiceFeedback').textContent.replace(/^[✅💡]\s*/, '');
+        const fbText = $('practiceFeedback').textContent.replace(/^[✅💡🎉]\s*/, '');
         speakThai(state.practiceSolved && fbText ? fbText : q.speakText);
       });
 
@@ -2929,6 +3088,7 @@
             end: activeRow.end
           }),
           practice: Object.freeze({
+            playStyle: state.practiceStyle,
             filterType: state.practiceFilter,
             questionType: state.practiceQuestionType,
             questionNumber: state.practiceNumber,
@@ -2938,13 +3098,32 @@
               convert: state.deckCounters.convert,
               elapsed: state.deckCounters.elapsed,
               schedule: state.deckCounters.schedule
-            })
+            }),
+            classroomBoard: boardController ? boardController.getState() : null
           }),
           speaking: state.speaking
         });
       };
 
       // Boot
+      if (window.KampaiClassroomBoardQuiz && typeof window.KampaiClassroomBoardQuiz.mount === 'function') {
+        boardController = window.KampaiClassroomBoardQuiz.mount({
+          rootEl: $('cbqMount'),
+          choicesEl: $('practiceChoices'),
+          mediaSlug: MEDIA_SLUG,
+          mediaTitle: 'เวลาและเส้นเวลา ป.4',
+          defaultClass: 'ป.4',
+          getQuestion: getCurrentBoardQuestion,
+          onRoundRevealed: handleClassroomRoundRevealed,
+          onRoundUndone: handleClassroomRoundUndone,
+          onRequestNextQuestion: loadNewPracticeQuestion
+        });
+        $('cbqMount').addEventListener('click', function (e) {
+          if (e.target.closest('#cbqBtnUndo') && boardController && !boardController.getState().graded) {
+            handleClassroomRoundUndone();
+          }
+        });
+      }
       buildLadderDom();
       updateSpeechBadges();
       renderTimeline();

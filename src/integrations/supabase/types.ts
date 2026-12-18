@@ -1121,6 +1121,153 @@ export type Database = {
           },
         ]
       }
+      classroom_board_quiz_logs: {
+        Row: {
+          chosen_label: string | null
+          created_at: string
+          id: string
+          is_correct: boolean
+          media_slug: string
+          points_after: number
+          points_delta: number
+          question_key: string | null
+          recorded_by: string | null
+          round_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chosen_label?: string | null
+          created_at?: string
+          id?: string
+          is_correct: boolean
+          media_slug: string
+          points_after: number
+          points_delta: number
+          question_key?: string | null
+          recorded_by?: string | null
+          round_id: string
+          student_id: string
+        }
+        Update: {
+          chosen_label?: string | null
+          created_at?: string
+          id?: string
+          is_correct?: boolean
+          media_slug?: string
+          points_after?: number
+          points_delta?: number
+          question_key?: string | null
+          recorded_by?: string | null
+          round_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "classroom_board_quiz_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "reading_student_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "classroom_board_quiz_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "savings_student_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "classroom_board_quiz_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "classroom_board_quiz_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "waste_student_summary"
+            referencedColumns: ["student_id"]
+          },
+        ]
+      }
+      classroom_board_quiz_scores: {
+        Row: {
+          best_streak: number
+          class_name: string
+          correct_count: number
+          current_streak: number
+          id: string
+          last_delta: number
+          media_slug: string
+          questions_answered: number
+          student_id: string
+          total_points: number
+          updated_at: string
+          wrong_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          best_streak?: number
+          class_name?: string
+          correct_count?: number
+          current_streak?: number
+          id?: string
+          last_delta?: number
+          media_slug: string
+          questions_answered?: number
+          student_id: string
+          total_points?: number
+          updated_at?: string
+          wrong_count?: number
+        }
+        Update: {
+          best_streak?: number
+          class_name?: string
+          correct_count?: number
+          current_streak?: number
+          id?: string
+          last_delta?: number
+          media_slug?: string
+          questions_answered?: number
+          student_id?: string
+          total_points?: number
+          updated_at?: string
+          wrong_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "classroom_board_quiz_scores_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "reading_student_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "classroom_board_quiz_scores_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "savings_student_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "classroom_board_quiz_scores_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "classroom_board_quiz_scores_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "waste_student_summary"
+            referencedColumns: ["student_id"]
+          },
+        ]
+      }
       classroom_competition_attempts: {
         Row: {
           attempt_no: number
@@ -11218,6 +11365,26 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_classroom_board_quiz_leaderboard: {
+        Args: { p_class?: string; p_media_slug?: string }
+        Returns: {
+          accuracy_pct: number
+          best_streak: number
+          class_name: string
+          class_number: number
+          correct_count: number
+          current_streak: number
+          last_delta: number
+          name: string
+          photo_url: string
+          questions_answered: number
+          student_code: string
+          student_id: string
+          total_points: number
+          updated_at: string
+          wrong_count: number
+        }[]
+      }
       get_classroom_waste_rankings: {
         Args: {
           p_academic_year?: string
@@ -12107,6 +12274,24 @@ export type Database = {
           total_amount: number
         }[]
       }
+      record_classroom_board_quiz_round: {
+        Args: {
+          p_entries: Json
+          p_media_slug: string
+          p_question_key: string
+          p_round_id: string
+        }
+        Returns: {
+          best_streak: number
+          correct_count: number
+          current_streak: number
+          last_delta: number
+          questions_answered: number
+          student_id: string
+          total_points: number
+          wrong_count: number
+        }[]
+      }
       record_classroom_competition_attempt: {
         Args: {
           p_competition_id: string
@@ -12222,6 +12407,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      reset_classroom_board_quiz_scores: {
+        Args: { p_class?: string; p_media_slug?: string }
+        Returns: number
+      }
       reset_research_student_scores: {
         Args: { p_student_id: string; p_study_id: string }
         Returns: Json
@@ -12300,6 +12489,10 @@ export type Database = {
           score: number
           was_first: boolean
         }[]
+      }
+      undo_classroom_board_quiz_round: {
+        Args: { p_round_id: string }
+        Returns: number
       }
       update_multiply_race_mastery: {
         Args: { p_per_table: Json; p_student_code: string }

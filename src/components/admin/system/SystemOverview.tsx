@@ -118,9 +118,9 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.9',
-    verifiedDate: '17 ธ.ค. 2569',
-    verifiedIsoDate: '2026-12-17',
+    version: 'v2.9.10',
+    verifiedDate: '18 ธ.ค. 2569',
+    verifiedIsoDate: '2026-12-18',
     productionUrl: 'https://kampai-school.vercel.app',
     database: {
         tables: 166,
@@ -289,6 +289,16 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        version: 'v2.9.10',
+        date: '18 ธ.ค. 2569',
+        title: 'เพิ่มโหมดตอบคำถามหน้าชั้นเรียนแบบลากรูปนักเรียน 8 คน (+1/-1) พร้อมเช็คชื่อคนขาดเรียน ลีดเดอร์บอร์ด Podium และแท็บคะแนนเก็บใน Portal ครู',
+        items: [
+            'สร้างตารางและ RPC แยกเฉพาะระบบใน `supabase/migrations/618_classroom_board_quiz_scores.sql` (`classroom_board_quiz_scores`, `classroom_board_quiz_logs`, `record_classroom_board_quiz_round`, `undo_classroom_board_quiz_round`, `get_classroom_board_quiz_leaderboard`, `reset_classroom_board_quiz_scores`) รองรับคะแนนติดลบ (`+1`/`-1`) แบบ atomic, ป้องกันบันทึกซ้ำด้วย `round_id`, ย้อนกลับรอบล่าสุดได้ และไม่ปะปนกับคะแนน ปพ.5 หรือคะแนนความประพฤติ',
+            'สร้างเอนจินกลาง `public/games/classroom-board-quiz.js` + `classroom-board-quiz.css` และเชื่อมในสื่อ `public/games/math/time-p4-media.html` โหมดตอบหน้าชั้น ป.4: ดึงรายชื่อพร้อมรูปนักเรียน 8 คน, ปุ่มเช็คชื่อมาเรียน/ขาดเรียน (นักเรียนที่ขาดจะไม่ถูกนับและไม่โดนหักคะแนน), ลากรูปหรือแตะเพื่อวางในตัวเลือกจนครบทุกคนที่เข้าเรียนแล้วกดเฉลย +1/-1 พร้อมปุ่มย้อนกลับและหน้าต่างลีดเดอร์บอร์ด Top 3 Podium + โหมดฉายเต็มจอ',
+            'เพิ่ม `src/services/classroom-board-quiz.service.ts` และหน้าแสดงผล `src/components/admin/scores/ClassroomBoardQuizPanel.tsx` ในแท็บที่ 3 "คะแนนเก็บตอบหน้าชั้น" ของ `src/pages/teacher/TeacherScores.tsx` พร้อม KPI 4 ช่อง, Top 3 Podium, ตารางคะแนนสะสมพร้อมแถบความแม่นยำและสตรีค (`<PersonAvatar>` ครบทุกจุด), ประวัติการตอบล่าสุด, ส่งออก CSV (UTF-8 BOM) และปุ่มรีเซ็ตคะแนนพร้อมกล่องยืนยัน',
+        ],
+    },
     {
         version: 'v2.9.9',
         date: '17 ธ.ค. 2569',
