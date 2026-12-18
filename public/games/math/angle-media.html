@@ -2454,23 +2454,10 @@
       function createNextPracticeQuestion() {
         stopSpeech('next-question');
         const counts = getAvailableCounts();
-        let qType = state.practiceFilter;
-        if (qType === 'mixed') {
-          if (counts.classify.length === 0 && counts.protractor.length === 0) {
-            state.practiceBankExhausted = true;
-            state.practiceQuestion = null;
-            renderPractice();
-            return;
-          }
-          if (counts.classify.length === 0) qType = 'protractor';
-          else if (counts.protractor.length === 0) qType = 'classify';
-          else {
-            qType = state.practiceMixTurn % 2 === 0 ? 'classify' : 'protractor';
-            state.practiceMixTurn += 1;
-          }
-        }
-
-        const pool = qType === 'classify' ? counts.classify : counts.protractor;
+        const qType = state.practiceFilter;
+        const pool = qType === 'mixed'
+          ? counts.classify.concat(counts.protractor)
+          : (qType === 'classify' ? counts.classify : counts.protractor);
         if (pool.length === 0) {
           state.practiceBankExhausted = true;
           state.practiceQuestion = null;
@@ -2479,13 +2466,11 @@
         }
 
         state.practiceBankExhausted = false;
-        if (qType === 'classify') {
-          state.practiceQuestion = pool[state.classifyDeckIdx % pool.length];
-          state.classifyDeckIdx += 1;
-        } else {
-          state.practiceQuestion = pool[state.protractorDeckIdx % pool.length];
-          state.protractorDeckIdx += 1;
-        }
+        const currentId = state.practiceQuestion && state.practiceQuestion.id;
+        const candidates = pool.length > 1 && currentId
+          ? pool.filter(function (item) { return item.id !== currentId; })
+          : pool;
+        state.practiceQuestion = candidates[Math.floor(Math.random() * candidates.length)];
 
         state.practiceSolved = false;
         state.practiceHintOpen = false;

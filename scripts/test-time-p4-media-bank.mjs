@@ -50,19 +50,21 @@ try {
 
   const bank = await page.evaluate(() => window.TimeP4Core.getPracticeBank());
 
-  assert.equal(bank.convert.length, 50, `Expected 50 convert questions, got ${bank.convert.length}`);
-  assert.equal(bank.elapsed.length, 50, `Expected 50 elapsed questions, got ${bank.elapsed.length}`);
-  assert.equal(bank.schedule.length, 50, `Expected 50 schedule questions, got ${bank.schedule.length}`);
+  const categories = ['convert', 'elapsed', 'schedule', 'compare', 'clock', 'calendar', 'word2step'];
+  for (const cat of categories) {
+    assert.ok(Array.isArray(bank[cat]), `Missing category: ${cat}`);
+    assert.equal(bank[cat].length, 50, `Expected 50 ${cat} questions, got ${bank[cat].length}`);
+  }
 
-  const allQuestions = [...bank.convert, ...bank.elapsed, ...bank.schedule];
-  assert.equal(allQuestions.length, 150, 'Total questions must be 150');
+  const allQuestions = categories.flatMap((cat) => bank[cat]);
+  assert.equal(allQuestions.length, 350, 'Total questions must be 350');
 
   const idSet = new Set();
   const promptSet = new Set();
 
   for (const q of allQuestions) {
     assert.ok(q.id && typeof q.id === 'string', 'Question must have string id');
-    assert.ok(['convert', 'elapsed', 'schedule'].includes(q.type), `Invalid type: ${q.type}`);
+    assert.ok(categories.includes(q.type), `Invalid type: ${q.type}`);
     assert.equal(idSet.has(q.id), false, `Duplicate id: ${q.id}`);
     idSet.add(q.id);
 
@@ -71,6 +73,9 @@ try {
     promptSet.add(q.prompt);
 
     assert.ok(q.visual && typeof q.visual === 'string', `${q.id}: missing visual`);
+    if (q.type === 'clock') {
+      assert.ok(q.visual.includes('<svg') && q.visual.includes('analog-clock-svg'), `${q.id}: clock visual must contain <svg clock markup`);
+    }
     assert.ok(q.hint && typeof q.hint === 'string', `${q.id}: missing hint`);
     assert.ok(q.explanation && typeof q.explanation === 'string', `${q.id}: missing explanation`);
     assert.ok(q.speakText && typeof q.speakText === 'string', `${q.id}: missing speakText`);
@@ -92,8 +97,38 @@ try {
     assert.equal(okCount, 1, `${q.id}: must have exactly 1 ok=true choice, got ${okCount}`);
   }
 
-  // Verify solo completion exhaustion & restart banner in convert filter
+  // Verify mixed mode initial pill & true random picking via #btnNewPractice (10 clicks)
   await page.click('#tabPractice');
+  const mixedPill = await page.textContent('#practiceDonePill');
+  assert.ok(mixedPill && mixedPill.includes('เหลือ 350 / 350 ข้อ (ตอบแล้ว 0 ข้อ)'), `Unexpected mixed pill: ${mixedPill}`);
+
+  const drawnPrompts = [await page.textContent('#practicePrompt')];
+  for (let i = 0; i < 10; i += 1) {
+    await page.click('#btnNewPractice');
+    const nextPrompt = await page.textContent('#practicePrompt');
+    assert.notEqual(nextPrompt, drawnPrompts[drawnPrompts.length - 1], `Back-to-back duplicate prompt on click ${i + 1}`);
+    drawnPrompts.push(nextPrompt);
+  }
+  const uniqueDrawn = new Set(drawnPrompts);
+  assert.ok(uniqueDrawn.size >= 4, `Expected random variation across 10 clicks, got only ${uniqueDrawn.size} unique prompts`);
+
+  // Verify non-sequential random variation in single-category mode (compare)
+  await page.click('[data-practice-type="compare"]');
+  const comparePrompts = [await page.textContent('#practicePrompt')];
+  for (let i = 0; i < 10; i += 1) {
+    await page.click('#btnNewPractice');
+    const nextPrompt = await page.textContent('#practicePrompt');
+    assert.notEqual(nextPrompt, comparePrompts[comparePrompts.length - 1], `Back-to-back duplicate prompt in compare on click ${i + 1}`);
+    comparePrompts.push(nextPrompt);
+  }
+  const firstThreeCompare = bank.compare.slice(0, 3).map((q) => q.prompt);
+  const isSequentialFirstThree =
+    comparePrompts[0] === firstThreeCompare[0] &&
+    comparePrompts[1] === firstThreeCompare[1] &&
+    comparePrompts[2] === firstThreeCompare[2];
+  assert.equal(isSequentialFirstThree, false, 'compare mode must not pick sequentially 01, 02, 03');
+
+  // Verify solo completion exhaustion & restart banner in convert filter
   await page.click('[data-practice-type="convert"]');
   const initialPill = await page.textContent('#practiceDonePill');
   assert.ok(initialPill && initialPill.includes('เหลือ 50 / 50 ข้อ (ตอบแล้ว 0 ข้อ)'), `Unexpected pill: ${initialPill}`);
@@ -118,7 +153,7 @@ try {
   assert.ok(resetPill && resetPill.includes('เหลือ 50 / 50 ข้อ (ตอบแล้ว 0 ข้อ)'), `Unexpected reset pill: ${resetPill}`);
 
   assert.deepEqual(pageErrors, [], `Expected 0 pageerrors, got: ${pageErrors.join('; ')}`);
-  console.log('ALL TIME-P4-MEDIA BANK & EXCLUSION TESTS PASSED (150 unique questions + exhaustion/restart)');
+  console.log('ALL TIME-P4-MEDIA BANK & RANDOM PICKING TESTS PASSED (350 unique questions + 7 categories + exhaustion/restart)');
 } finally {
   await browser.close();
   server.close();

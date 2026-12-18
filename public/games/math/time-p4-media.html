@@ -1094,6 +1094,36 @@
       font-weight: 700;
     }
 
+    .clock-visual-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 4px 0;
+    }
+
+    .analog-clock-svg {
+      width: 156px;
+      height: 156px;
+      max-width: 100%;
+      display: block;
+      flex: 0 0 auto;
+    }
+
+    .clock-period-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--paper);
+      border: 2px solid var(--navy);
+      color: var(--navy-deep);
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
     .practice-choices {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1596,13 +1626,17 @@
           <button type="button" class="btn btn-chip" data-practice-type="convert" aria-pressed="false">🔄 แปลงหน่วยเวลา</button>
           <button type="button" class="btn btn-chip" data-practice-type="elapsed" aria-pressed="false">⏱️ หาระยะเวลา</button>
           <button type="button" class="btn btn-chip" data-practice-type="schedule" aria-pressed="false">🗓️ โจทย์ตารางเวลา</button>
+          <button type="button" class="btn btn-chip" data-practice-type="compare" aria-pressed="false">⚖️ เปรียบเทียบเวลา</button>
+          <button type="button" class="btn btn-chip" data-practice-type="clock" aria-pressed="false">🕰️ อ่านนาฬิกา 24 ชม.</button>
+          <button type="button" class="btn btn-chip" data-practice-type="calendar" aria-pressed="false">📅 ปฏิทิน &amp; วันเดือนปี</button>
+          <button type="button" class="btn btn-chip" data-practice-type="word2step" aria-pressed="false">🧩 โจทย์ 2 ขั้นตอน</button>
         </div>
 
         <div class="practice-card" id="practiceCard">
           <div class="practice-header">
             <span class="practice-tag" id="practiceCounter">ข้อที่ 1 · แปลงหน่วยเวลา</span>
             <div class="preset-row">
-              <span class="practice-count-pill" id="practiceDonePill">เหลือ 150 / 150 ข้อ (ตอบแล้ว 0 ข้อ)</span>
+              <span class="practice-count-pill" id="practiceDonePill">เหลือ 350 / 350 ข้อ (ตอบแล้ว 0 ข้อ)</span>
               <button type="button" class="btn" id="btnNewPractice">🎲 เปลี่ยนโจทย์</button>
             </div>
           </div>
@@ -1610,7 +1644,7 @@
           <div class="practice-complete-banner hidden" id="practiceCompleteBanner" role="status" aria-live="polite">
             <h3 id="practiceCompleteTitle">🎉 ยอดเยี่ยม! ทำครบทุกข้อในหมวดนี้แล้ว</h3>
             <p id="practiceCompleteDesc">นักเรียนช่วยกันฝึกคิดครบทุกข้อแล้ว สามารถกดปุ่มด้านล่างเพื่อเริ่มรอบใหม่ได้เลย</p>
-            <button type="button" class="btn btn-success" id="btnRestartRound">🔄 เริ่มรอบ 50 ข้อใหม่</button>
+            <button type="button" class="btn btn-success" id="btnRestartRound">🔄 เริ่มรอบใหม่</button>
           </div>
 
           <p class="practice-prompt" id="practicePrompt"></p>
@@ -2638,10 +2672,583 @@
         });
       }
 
+      function renderAnalogClockSvg(hour24, minute) {
+        const h12 = ((Number(hour24) % 12) + 12) % 12;
+        const min = ((Number(minute) % 60) + 60) % 60;
+        const hourAngle = (h12 * 30) + (min * 0.5);
+        const minAngle = min * 6;
+        let ticks = '';
+        for (let t = 0; t < 60; t += 1) {
+          const isMajor = t % 5 === 0;
+          const r1 = isMajor ? 75 : 78;
+          const r2 = 82;
+          const sw = isMajor ? 2.4 : 1.1;
+          const rad = (t * 6 - 90) * Math.PI / 180;
+          const x1 = (90 + r1 * Math.cos(rad)).toFixed(1);
+          const y1 = (90 + r1 * Math.sin(rad)).toFixed(1);
+          const x2 = (90 + r2 * Math.cos(rad)).toFixed(1);
+          const y2 = (90 + r2 * Math.sin(rad)).toFixed(1);
+          ticks += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#1e3a5f" stroke-width="' + sw + '" stroke-linecap="round"/>';
+        }
+        let nums = '';
+        for (let n = 1; n <= 12; n += 1) {
+          const rad = (n * 30 - 90) * Math.PI / 180;
+          const x = (90 + 62 * Math.cos(rad)).toFixed(1);
+          const y = (90 + 62 * Math.sin(rad)).toFixed(1);
+          nums += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="800" fill="#102542" font-family="Sarabun, sans-serif">' + n + '</text>';
+        }
+        return (
+          '<svg class="analog-clock-svg" viewBox="0 0 180 180" role="img" aria-label="นาฬิกาเข็มแสดงเวลา ' + pad2(hour24) + ':' + pad2(min) + ' นาฬิกา">' +
+            '<circle cx="90" cy="90" r="85" fill="#fffdf8" stroke="#1e3a5f" stroke-width="4"/>' +
+            '<circle cx="90" cy="90" r="81" fill="none" stroke="#d97706" stroke-width="1.5" stroke-opacity="0.45"/>' +
+            ticks +
+            nums +
+            '<line x1="90" y1="90" x2="90" y2="54" stroke="#102542" stroke-width="5.5" stroke-linecap="round" transform="rotate(' + hourAngle.toFixed(1) + ' 90 90)"/>' +
+            '<line x1="90" y1="90" x2="90" y2="41" stroke="#b45309" stroke-width="3.5" stroke-linecap="round" transform="rotate(' + minAngle.toFixed(1) + ' 90 90)"/>' +
+            '<circle cx="90" cy="90" r="4.5" fill="#102542"/>' +
+          '</svg>'
+        );
+      }
+
+      function buildCompareBank() {
+        const items = [];
+        const pairSpecs = [
+          { aName: 'ซ้อมเปียโน', aH: 1, aM: 40, bName: 'วาดภาพ', bTotal: 90, unit: 'hm' },
+          { aName: 'อ่านนิทาน', aH: 2, aM: 15, bName: 'ต่อตัวต่อ', bTotal: 145, unit: 'hm' },
+          { aName: 'ทำการบ้านคณิต', aH: 1, aM: 25, bName: 'คัดลายมือ', bTotal: 75, unit: 'hm' },
+          { aName: 'ปลูกต้นไม้', aH: 2, aM: 5, bName: 'รดน้ำสวน', bTotal: 130, unit: 'hm' },
+          { aName: 'พับกระดาษ', aH: 1, aM: 50, bName: 'ระบายสี', bTotal: 100, unit: 'hm' },
+          { aName: 'ซ้อมฟ้อนรำ', aH: 2, aM: 30, bName: 'ร้องเพลง', bTotal: 165, unit: 'hm' },
+          { aName: 'จัดกระเป๋า', aH: 1, aM: 15, bName: 'จัดโต๊ะเรียน', bTotal: 65, unit: 'hm' },
+          { aName: 'อบขนมปัง', aH: 3, aM: 10, bName: 'ทำวุ้นผลไม้', bTotal: 180, unit: 'hm' },
+          { aName: 'ชมพิพิธภัณฑ์', aH: 2, aM: 45, bName: 'ชมสวนสัตว์', bTotal: 175, unit: 'hm' },
+          { aName: 'ซ้อมขี่จักรยาน', aH: 1, aM: 35, bName: 'เล่นแบดมินตัน', bTotal: 85, unit: 'hm' },
+          { aName: 'กลั้นหายใจใต้น้ำ', aH: 2, aM: 10, bName: 'กระโดดเชือก', bTotal: 140, unit: 'ms' },
+          { aName: 'วิ่งอุ่นเครื่อง', aH: 3, aM: 20, bName: 'ยืดเหยียดกล้ามเนื้อ', bTotal: 190, unit: 'ms' },
+          { aName: 'ท่องสูตรคูณ', aH: 1, aM: 45, bName: 'อ่านออกเสียง', bTotal: 115, unit: 'ms' },
+          { aName: 'ต่อจิ๊กซอว์จิ๋ว', aH: 4, aM: 5, bName: 'เรียงแก้ว', bTotal: 230, unit: 'ms' },
+          { aName: 'ปั้นดินน้ำมัน', aH: 2, aM: 50, bName: 'ร้อยลูกปัด', bTotal: 180, unit: 'ms' },
+          { aName: 'เดินทางไปค่าย A', aH: 1, aM: 6, bName: 'เดินทางไปค่าย B', bTotal: 28, unit: 'dh' },
+          { aName: 'เข้าค่ายลูกเสือ', aH: 2, aM: 4, bName: 'ค่ายวิทยาศาสตร์', bTotal: 55, unit: 'dh' },
+          { aName: 'เพาะถั่วงอก', aH: 3, aM: 2, bName: 'เพาะเมล็ดทานตะวัน', bTotal: 70, unit: 'dh' },
+          { aName: 'อบรมศิลปะ', aH: 1, aM: 12, bName: 'อบรมดนตรี', bTotal: 40, unit: 'dh' },
+          { aName: 'เดินทางรถไฟ', aH: 2, aM: 8, bName: 'เดินทางเรือ', bTotal: 52, unit: 'dh' }
+        ];
+        pairSpecs.forEach(function (sp) {
+          let factor = 60;
+          let bigU = 'ชั่วโมง';
+          let smallU = 'นาที';
+          if (sp.unit === 'ms') { bigU = 'นาที'; smallU = 'วินาที'; }
+          if (sp.unit === 'dh') { factor = 24; bigU = 'วัน'; smallU = 'ชั่วโมง'; }
+          const aTotal = sp.aH * factor + sp.aM;
+          const diff = Math.abs(aTotal - sp.bTotal);
+          const aStr = sp.aH + ' ' + bigU + ' ' + sp.aM + ' ' + smallU;
+          const bStr = sp.bTotal + ' ' + smallU;
+          const aLonger = aTotal > sp.bTotal;
+          const ansText = (aLonger ? sp.aName : sp.bName) + ' นานกว่า ' + diff + ' ' + smallU;
+          const wrongOpp = (aLonger ? sp.bName : sp.aName) + ' นานกว่า ' + diff + ' ' + smallU;
+          const wrongTrap = (aLonger ? sp.aName : sp.bName) + ' นานกว่า ' + (diff + 10) + ' ' + smallU;
+          const choices = ensureDistinctChoices(
+            { text: ansText, ok: true },
+            [
+              { text: wrongOpp, why: 'ลองแปลง ' + aStr + ' เป็น ' + aTotal + ' ' + smallU + ' แล้วเทียบกับ ' + bStr + ' อีกครั้ง' },
+              { text: 'ใช้เวลาเท่ากันพอดี', why: aStr + ' เท่ากับ ' + aTotal + ' ' + smallU + ' ซึ่งไม่เท่ากับ ' + bStr },
+              { text: wrongTrap, why: 'ผลต่างระหว่าง ' + aTotal + ' กับ ' + sp.bTotal + ' คือ ' + diff + ' ' + smallU }
+            ]
+          );
+          items.push({
+            prompt: 'เปรียบเทียบเวลา: ' + sp.aName + ' ใช้เวลา ' + aStr + ' ส่วน' + sp.bName + ' ใช้เวลา ' + bStr + ' กิจกรรมใดใช้เวลานานกว่า และต่างกันเท่าใด?',
+            visual: '⚖️ <strong>' + sp.aName + ':</strong> ' + aStr + ' &nbsp;vs&nbsp; <strong>' + sp.bName + ':</strong> ' + bStr,
+            choices: choices,
+            hint: 'แปลงหน่วยใหญ่ให้เป็นหน่วยเล็ก (' + factor + ' ' + smallU + ' = 1 ' + bigU + ') ก่อนแล้วนำมาลบกัน',
+            explanation: aStr + ' = (' + sp.aH + ' × ' + factor + ') + ' + sp.aM + ' = ' + aTotal + ' ' + smallU + ' เทียบกับ ' + bStr + ' ต่างกัน ' + diff + ' ' + smallU + ' ดังนั้น ' + ansText,
+            speakText: 'เปรียบเทียบเวลา ' + sp.aName + ' ' + aStr + ' กับ ' + sp.bName + ' ' + bStr + ' กิจกรรมใดนานกว่า'
+          });
+        });
+
+        const raceNames = [
+          'วิ่ง 400 เมตร รอบที่ 1', 'ว่ายน้ำ 50 เมตร กลุ่ม A', 'ปั่นจักรยานฐานที่ 1', 'วิ่งผลัด 200 เมตร', 'ว่ายน้ำ 100 เมตร',
+          'ต่อตัวต่อความเร็วสูง', 'แก้รูบิค 3×3', 'วิ่งเก็บของรอบที่ 2', 'กระโดดเชือก 100 ครั้ง', 'ปั่นจักรยานฐานที่ 2',
+          'ว่ายน้ำผลัด 50 เมตร', 'คัดแยกเมล็ดพืช', 'จัดหนังสือเข้าชั้น', 'วิ่งซิกแซกผ่านกรวย', 'ประกอบหุ่นยนต์จิ๋ว'
+        ];
+        const runners = ['ต้นกล้า', 'มะลิ', 'ภูผา', 'ใบเฟิร์น'];
+        raceNames.forEach(function (race, i) {
+          const askFastest = i % 2 === 0;
+          const baseMin = 1 + (i % 3);
+          const times = [
+            baseMin * 60 + 15 + (i % 4) * 5,
+            baseMin * 60 + 5 + ((i + 1) % 4) * 7,
+            baseMin * 60 + 28 + (i % 3) * 4,
+            baseMin * 60 + 12 + ((i + 2) % 3) * 9
+          ];
+          // Guarantee unique times
+          for (let k = 1; k < times.length; k += 1) {
+            while (times.slice(0, k).indexOf(times[k]) !== -1) times[k] += 3;
+          }
+          const fmt = function (sec, idx) {
+            if (idx % 2 === 0) return Math.floor(sec / 60) + ' นาที ' + (sec % 60) + ' วินาที';
+            return sec + ' วินาที';
+          };
+          let bestIdx = 0;
+          for (let k = 1; k < 4; k += 1) {
+            if (askFastest ? times[k] < times[bestIdx] : times[k] > times[bestIdx]) bestIdx = k;
+          }
+          const labels = runners.map(function (r, idx) { return r + ' (' + fmt(times[idx], idx) + ')'; });
+          const choices = ensureDistinctChoices(
+            { text: runners[bestIdx], ok: true },
+            runners.filter(function (_, idx) { return idx !== bestIdx; }).map(function (r, idx2) {
+              const realIdx = runners.indexOf(r);
+              return { text: r, why: r + ' ใช้เวลา ' + times[realIdx] + ' วินาที ส่วน ' + runners[bestIdx] + ' ใช้เวลา ' + times[bestIdx] + ' วินาที' };
+            })
+          );
+          const tableHtml = '<table class="practice-mini-table"><thead><tr><th>นักเรียน</th><th>เวลาที่ทำได้</th></tr></thead><tbody>' +
+            runners.map(function (r, idx) { return '<tr><td>' + r + '</td><td>' + fmt(times[idx], idx) + '</td></tr>'; }).join('') +
+            '</tbody></table>';
+          items.push({
+            prompt: 'ในการแข่งขัน' + race + ' ' + (askFastest ? 'ใครเข้าเส้นชัยเร็วที่สุด (ใช้เวลาน้อยที่สุด)?' : 'ใครใช้เวลามากที่สุด?'),
+            visual: '🏁 <strong>' + race + '</strong>' + tableHtml,
+            choices: choices,
+            hint: 'แปลงเวลาของทุกคนให้เป็นวินาทีทั้งหมดก่อน (1 นาที = 60 วินาที) แล้วจึงเปรียบเทียบ',
+            explanation: 'แปลงเป็นวินาที: ' + labels.map(function (l, idx) { return runners[idx] + ' = ' + times[idx] + ' วินาที'; }).join(', ') + ' ดังนั้นคำตอบคือ ' + runners[bestIdx],
+            speakText: 'ในการแข่งขัน' + race + ' ' + (askFastest ? 'ใครใช้เวลาน้อยที่สุด' : 'ใครใช้เวลามากที่สุด')
+          });
+        });
+
+        for (let i = 0; i < 15; i += 1) {
+          const askMax = i % 2 === 0;
+          const baseM = 75 + i * 7;
+          const vals = [baseM, baseM + 15, baseM - 10, baseM + 25];
+          const strs = vals.map(function (v, idx) {
+            if (idx % 2 === 0) return Math.floor(v / 60) + ' ชั่วโมง ' + (v % 60) + ' นาที';
+            return v + ' นาที';
+          });
+          let ansIdx = 0;
+          for (let k = 1; k < 4; k += 1) {
+            if (askMax ? vals[k] > vals[ansIdx] : vals[k] < vals[ansIdx]) ansIdx = k;
+          }
+          const choices = ensureDistinctChoices(
+            { text: strs[ansIdx], ok: true },
+            strs.filter(function (_, idx) { return idx !== ansIdx; }).map(function (s) {
+              const v = vals[strs.indexOf(s)];
+              return { text: s, why: s + ' เท่ากับ ' + v + ' นาที ส่วน ' + strs[ansIdx] + ' เท่ากับ ' + vals[ansIdx] + ' นาที' };
+            })
+          );
+          items.push({
+            prompt: 'ชุดโจทย์ที่ ' + (i + 1) + ': ช่วงเวลาใดต่อไปนี้' + (askMax ? 'ยาวนานที่สุด?' : 'สั้นที่สุด?'),
+            visual: '⚖️ เปรียบเทียบระยะเวลา 4 ตัวเลือก (1 ชั่วโมง = 60 นาที)',
+            choices: choices,
+            hint: 'เปลี่ยนทุกตัวเลือกให้เป็นหน่วยนาทีทั้งหมด แล้วหาค่าที่' + (askMax ? 'มากที่สุด' : 'น้อยที่สุด'),
+            explanation: strs.map(function (s, idx) { return s + ' = ' + vals[idx] + ' นาที'; }).join(' · ') + ' จึงตอบ ' + strs[ansIdx],
+            speakText: 'ช่วงเวลาใดต่อไปนี้' + (askMax ? 'ยาวนานที่สุด' : 'สั้นที่สุด')
+          });
+        }
+
+        return items.map(function (item, idx) {
+          return Object.assign({}, item, { id: 'compare-' + pad2(idx + 1), type: 'compare' });
+        });
+      }
+
+      function buildClockBank() {
+        const items = [];
+        const activities = [
+          'ตื่นนอนตอนเช้า', 'เข้าแถวเคารพธงชาติ', 'เรียนคณิตศาสตร์', 'พักดื่มนม', 'เรียนภาษาไทย',
+          'รับประทานอาหารกลางวัน', 'เรียนศิลปะ', 'เล่นกีฬาหลังเลิกเรียน', 'ทำการบ้าน', 'รับประทานอาหารเย็น',
+          'อาบน้ำเตรียมเข้านอน', 'อ่านนิทานก่อนนอน', 'เดินออกกำลังกาย', 'รดน้ำต้นไม้', 'ช่วยแม่จัดโต๊ะอาหาร',
+          'ซ้อมดนตรี', 'เข้าชมรมวิทยาศาสตร์', 'นั่งรถกลับบ้าน', 'ดูสารคดีสัตว์โลก', 'จัดกระเป๋านักเรียน',
+          'ฝึกคัดลายมือ', 'ทำการทดลอง', 'เรียนภาษาอังกฤษ', 'วาดภาพระบายสี', 'ทบทวนบทเรียน',
+          'พักผ่อนช่วงบ่าย', 'เล่นเกมฝึกสมอง', 'ปั่นจักรยานในสวน', 'ช่วยงานบ้าน', 'เตรียมตัวไปโรงเรียน'
+        ];
+        function getPeriodInfo(h24) {
+          if (h24 >= 0 && h24 < 6) return { badge: '🌌 หลังเที่ยงคืน (00:00 – 05:59 น.)', name: 'ช่วงหลังเที่ยงคืน' };
+          if (h24 >= 6 && h24 < 12) return { badge: '☀️ ช่วงเช้า (06:00 – 11:59 น.)', name: 'ช่วงเช้า' };
+          if (h24 >= 12 && h24 < 18) return { badge: '🌤️ ช่วงบ่าย (12:00 – 17:59 น.)', name: 'ช่วงบ่าย' };
+          return { badge: '🌙 ช่วงค่ำ (18:00 – 23:59 น.)', name: 'ช่วงค่ำ' };
+        }
+
+        const readSpecs = [
+          [7, 15], [8, 30], [9, 20], [10, 45], [11, 10],
+          [13, 25], [14, 40], [15, 10], [16, 35], [17, 50],
+          [18, 15], [19, 30], [20, 45], [21, 20], [22, 10],
+          [0, 30], [1, 15], [5, 45], [6, 20], [9, 50],
+          [12, 15], [13, 55], [15, 30], [16, 5], [18, 40],
+          [19, 5], [20, 20], [21, 55], [23, 10], [14, 15]
+        ];
+        readSpecs.forEach(function (pair, i) {
+          const h24 = pair[0];
+          const m = pair[1];
+          const period = getPeriodInfo(h24);
+          const ansStr = pad2(h24) + ':' + pad2(m) + ' น.';
+          const alt12 = pad2(h24 >= 12 ? (h24 === 12 ? 0 : h24 - 12) : h24 + 12) + ':' + pad2(m) + ' น.';
+          const offHour = pad2((h24 + 1) % 24) + ':' + pad2(m) + ' น.';
+          const swapMin = pad2(h24) + ':' + pad2((m + 30) % 60) + ' น.';
+          const choices = ensureDistinctChoices(
+            { text: ansStr, ok: true },
+            [
+              { text: alt12, why: 'ดูช่วงเวลาให้ดี! ' + period.name + ' ต้องเขียนแบบ 24 นาฬิกาเป็น ' + ansStr },
+              { text: offHour, why: 'สังเกตเข็มสั้นอีกครั้ง ยังชี้ไม่ถึงชั่วโมงถัดไป' },
+              { text: swapMin, why: 'นับช่องนาทีจากเลข 12 ทีละ 5 นาที เข็มยาวชี้ที่ ' + m + ' นาที' }
+            ]
+          );
+          items.push({
+            prompt: 'สถานการณ์ที่ ' + (i + 1) + ' (' + activities[i] + ' ใน' + period.name + '): จากหน้าปัดนาฬิกา เขียนบอกเวลาแบบ 24 นาฬิกาได้ตรงกับข้อใด?',
+            visual: '<div class="clock-visual-wrap">' + renderAnalogClockSvg(h24, m) + '<div class="clock-period-badge">' + period.badge + '</div></div>',
+            choices: choices,
+            hint: 'ดูเข็มสั้นบอกชั่วโมง (ช่วงบ่าย/ค่ำให้บวก 12 จากตัวเลขบนหน้าปัด) และเข็มยาวนับทีละ 5 นาที',
+            explanation: 'เข็มสั้นและเข็มยาวใน' + period.name + ' อ่านเวลาแบบ 24 นาฬิกาได้เป็น ' + ansStr,
+            speakText: activities[i] + ' ใน' + period.name + ' หน้าปัดนาฬิกาตรงกับเวลาใดแบบ 24 นาฬิกา'
+          });
+        });
+
+        const addSpecs = [
+          [8, 15, 35], [9, 20, 45], [10, 30, 40], [13, 10, 35], [14, 25, 45],
+          [15, 40, 30], [16, 15, 45], [17, 20, 35], [18, 30, 45], [19, 15, 35],
+          [20, 10, 45], [21, 25, 30], [7, 45, 35], [11, 15, 40], [12, 35, 35],
+          [13, 50, 25], [16, 40, 35], [18, 50, 30], [19, 45, 40], [20, 35, 45]
+        ];
+        const addActs = [
+          'ฝึกอ่านภาษาไทย', 'ทำแบบฝึกหัดคณิต', 'วาดภาพสีน้ำ', 'ทดลองวิทยาศาสตร์', 'ซ้อมร้องเพลงประสานเสียง',
+          'เล่นฟุตบอล', 'ปั้นดินเหนียว', 'อ่านสารานุกรม', 'ทำการบ้านวิทย์', 'ซ้อมขลุ่ย',
+          'ต่อโมเดลกระดาษ', 'ทบทวนคำศัพท์', 'ปลูกผักสวนครัว', 'ประดิษฐ์ของเล่น', 'จัดนิทรรศการห้อง',
+          'ฝึกคิดเลขเร็ว', 'ซ้อมรำไทย', 'ทำความสะอาดบ้าน', 'เล่นหมากรุก', 'อ่านหนังสือการ์ตูนความรู้'
+        ];
+        addSpecs.forEach(function (sp, i) {
+          const h24 = sp[0];
+          const m = sp[1];
+          const addM = sp[2];
+          const period = getPeriodInfo(h24);
+          const startTotal = h24 * 60 + m;
+          const endTotal = startTotal + addM;
+          const ansStr = formatTime24(endTotal) + ' น.';
+          const choices = ensureDistinctChoices(
+            { text: ansStr, ok: true },
+            [
+              { text: formatTime24(endTotal + 10) + ' น.', why: 'บวกเพิ่มอีก ' + addM + ' นาที ไม่ใช่ ' + (addM + 10) + ' นาที' },
+              { text: formatTime24(Math.max(0, endTotal - 15)) + ' น.', why: 'ลองบวกนาทีจาก ' + formatTime24(startTotal) + ' น. ทีละขั้นให้ครบ ' + addM + ' นาที' },
+              { text: formatTime24(startTotal) + ' น.', why: formatTime24(startTotal) + ' น. คือเวลาเริ่มต้น ต้องบวกเพิ่มอีก ' + addM + ' นาที' }
+            ]
+          );
+          items.push({
+            prompt: 'สถานการณ์ที่ ' + (31 + i) + ' (' + addActs[i] + ' ใน' + period.name + '): จากเวลาบนหน้าปัด ถ้าทำกิจกรรมต่ออีก ' + addM + ' นาที จะเสร็จเวลาใดแบบ 24 นาฬิกา?',
+            visual: '<div class="clock-visual-wrap">' + renderAnalogClockSvg(h24, m) + '<div class="clock-period-badge">' + period.badge + ' · เพิ่ม +' + addM + ' นาที</div></div>',
+            choices: choices,
+            hint: 'ขั้นแรกอ่านเวลาบนหน้าปัดให้ได้ก่อน (' + formatTime24(startTotal) + ' น.) แล้วบวกเพิ่ม ' + addM + ' นาที',
+            explanation: 'เวลาบนหน้าปัดคือ ' + formatTime24(startTotal) + ' น. บวกเพิ่มอีก ' + addM + ' นาที เป็นเวลา ' + ansStr,
+            speakText: 'เริ่มจากเวลาบนหน้าปัดใน' + period.name + ' ทำกิจกรรมต่ออีก ' + addM + ' นาที จะเสร็จเวลาใด'
+          });
+        });
+
+        return items.map(function (item, idx) {
+          return Object.assign({}, item, { id: 'clock-' + pad2(idx + 1), type: 'clock' });
+        });
+      }
+
+      function buildCalendarBank() {
+        const items = [];
+        const months = [
+          { name: 'มกราคม', days: 31 }, { name: 'กุมภาพันธ์', days: 28 }, { name: 'มีนาคม', days: 31 },
+          { name: 'เมษายน', days: 30 }, { name: 'พฤษภาคม', days: 31 }, { name: 'มิถุนายน', days: 30 },
+          { name: 'กรกฎาคม', days: 31 }, { name: 'สิงหาคม', days: 31 }, { name: 'กันยายน', days: 30 },
+          { name: 'ตุลาคม', days: 31 }, { name: 'พฤศจิกายน', days: 30 }, { name: 'ธันวาคม', days: 31 }
+        ];
+        const eventNames = [
+          'ค่ายวิชาการ', 'สัปดาห์ห้องสมุด', 'งานกีฬาสี', 'ค่ายวิทยาศาสตร์', 'นิทรรศการศิลปะ',
+          'สัปดาห์รักการอ่าน', 'ค่ายภาษาอังกฤษ', 'อบรมคุณธรรม', 'โครงการรักษ์สิ่งแวดล้อม', 'เทศกาลดนตรี',
+          'ค่ายคณิตคิดสนุก', 'สัปดาห์อาเซียน', 'กิจกรรมจิตอาสา', 'ค่ายลูกเสือ', 'งานวันเด็ก',
+          'สัปดาห์สุขภาพดี', 'ค่ายคอมพิวเตอร์', 'เทศกาลอาหารพื้นบ้าน'
+        ];
+        for (let i = 0; i < 18; i += 1) {
+          if (i < 10) {
+            const mo = months[(i * 2) % 12];
+            const d1 = 3 + (i % 7) * 2;
+            const span = 4 + (i % 6);
+            const d2 = d1 + span - 1;
+            const choices = ensureDistinctChoices(
+              { text: span + ' วัน', ok: true },
+              [
+                { text: (span - 1) + ' วัน', why: 'โจทย์ให้นับรวมทั้งวันแรกและวันสุดท้ายด้วย ต้องใช้ (' + d2 + ' − ' + d1 + ') + 1 = ' + span + ' วัน' },
+                { text: (span + 1) + ' วัน', why: 'ลองนับนิ้วตั้งแต่ ' + d1 + ' ถึง ' + d2 + ' จะได้ ' + span + ' วัน' },
+                { text: (span + 3) + ' วัน', why: 'ตรวจสอบผลต่างของวันที่ ' + d2 + ' กับ ' + d1 + ' อีกครั้ง' }
+              ]
+            );
+            items.push({
+              prompt: 'กิจกรรม' + eventNames[i] + ' จัดตั้งแต่วันที่ ' + d1 + ' ถึงวันที่ ' + d2 + ' ' + mo.name + ' (นับรวมวันแรกและวันสุดท้าย) รวมกี่วัน?',
+              visual: '📅 ปฏิทินเดือน <strong>' + mo.name + '</strong>: วันที่ ' + d1 + ' – ' + d2,
+              choices: choices,
+              hint: 'สูตรนับรวมวันแรกและวันสุดท้าย = (วันสุดท้าย − วันแรก) + 1',
+              explanation: 'นับจากวันที่ ' + d1 + ' ถึง ' + d2 + ' ' + mo.name + ' ได้ (' + d2 + ' − ' + d1 + ') + 1 = ' + span + ' วัน',
+              speakText: 'กิจกรรม' + eventNames[i] + ' ตั้งแต่วันที่ ' + d1 + ' ถึงวันที่ ' + d2 + ' ' + mo.name + ' นับรวมทั้งสองวัน กี่วัน'
+            });
+          } else {
+            const mIdx = (i - 10) % 11;
+            const mo1 = months[mIdx === 1 ? 2 : mIdx];
+            const mo2 = months[(mIdx === 1 ? 2 : mIdx) + 1];
+            const d1 = mo1.days - (2 + (i % 4));
+            const remInMo1 = mo1.days - d1 + 1;
+            const d2 = 3 + (i % 5);
+            const totalDays = remInMo1 + d2;
+            const choices = ensureDistinctChoices(
+              { text: totalDays + ' วัน', ok: true },
+              [
+                { text: (totalDays - 1) + ' วัน', why: 'อย่าลืมนับวันที่ ' + d1 + ' ในเดือน' + mo1.name + ' (มี ' + mo1.days + ' วัน)' },
+                { text: (totalDays + 2) + ' วัน', why: 'เดือน' + mo1.name + ' มี ' + mo1.days + ' วัน ไม่ใช่ ' + (mo1.days + 2) + ' วัน' },
+                { text: (totalDays - 2) + ' วัน', why: 'นับในเดือน' + mo1.name + ' ได้ ' + remInMo1 + ' วัน รวมกับเดือน' + mo2.name + ' อีก ' + d2 + ' วัน' }
+              ]
+            );
+            items.push({
+              prompt: 'กิจกรรม' + eventNames[i] + ' เริ่มวันที่ ' + d1 + ' ' + mo1.name + ' ถึงวันที่ ' + d2 + ' ' + mo2.name + ' (นับรวมวันแรกและวันสุดท้าย) รวมกี่วัน?',
+              visual: '📅 ข้ามเดือน: <strong>' + mo1.name + '</strong> (' + mo1.days + ' วัน) → <strong>' + mo2.name + '</strong>',
+              choices: choices,
+              hint: 'แบ่งคิด 2 ช่วง: ช่วงแรกในเดือน' + mo1.name + ' (มี ' + mo1.days + ' วัน) แล้วบวกกับวันในเดือน' + mo2.name,
+              explanation: 'เดือน' + mo1.name + ' วันที่ ' + d1 + '–' + mo1.days + ' มี ' + remInMo1 + ' วัน รวมกับวันที่ 1–' + d2 + ' ' + mo2.name + ' อีก ' + d2 + ' วัน = ' + totalDays + ' วัน',
+              speakText: 'กิจกรรม' + eventNames[i] + ' เริ่มวันที่ ' + d1 + ' ' + mo1.name + ' ถึงวันที่ ' + d2 + ' ' + mo2.name + ' รวมกี่วัน'
+            });
+          }
+        }
+
+        for (let i = 0; i < 12; i += 1) {
+          if (i < 6) {
+            const mo = months[(i * 2) % 12];
+            const startD = 2 + i;
+            const weeks = 2 + (i % 2);
+            const ansD = startD + weeks * 7;
+            const choices = ensureDistinctChoices(
+              { text: 'วันที่ ' + ansD + ' ' + mo.name, ok: true },
+              [
+                { text: 'วันที่ ' + (ansD - 2) + ' ' + mo.name, why: '1 สัปดาห์มี 7 วัน ดังนั้น ' + weeks + ' สัปดาห์เท่ากับ ' + (weeks * 7) + ' วัน' },
+                { text: 'วันที่ ' + (ansD + 1) + ' ' + mo.name, why: 'นำ ' + startD + ' + (' + weeks + ' × 7) = ' + ansD },
+                { text: 'วันที่ ' + (startD + weeks * 5) + ' ' + mo.name, why: '1 สัปดาห์มี 7 วัน ไม่ใช่ 5 วัน' }
+              ]
+            );
+            items.push({
+              prompt: 'ปฏิทินชุดที่ ' + (i + 1) + ': ถ้าวันนี้ตรงกับวันที่ ' + startD + ' ' + mo.name + ' อีก ' + weeks + ' สัปดาห์ข้างหน้าจะตรงกับวันที่เท่าใด?',
+              visual: '📅 <strong>1 สัปดาห์ = 7 วัน</strong> · เริ่มวันที่ ' + startD + ' ' + mo.name + ' (+ ' + weeks + ' สัปดาห์)',
+              choices: choices,
+              hint: 'เปลี่ยน ' + weeks + ' สัปดาห์เป็นวันโดยคูณด้วย 7 แล้วบวกกับวันที่ ' + startD,
+              explanation: weeks + ' สัปดาห์ = ' + (weeks * 7) + ' วัน ดังนั้น ' + startD + ' + ' + (weeks * 7) + ' = วันที่ ' + ansD + ' ' + mo.name,
+              speakText: 'ถ้าวันนี้วันที่ ' + startD + ' ' + mo.name + ' อีก ' + weeks + ' สัปดาห์ข้างหน้าจะตรงกับวันที่เท่าใด'
+            });
+          } else {
+            const totalW = 3 + (i - 6);
+            const remD = (i % 3) + 2;
+            const totalDays = totalW * 7 + remD;
+            const ansText = totalW + ' สัปดาห์ ' + remD + ' วัน';
+            const choices = ensureDistinctChoices(
+              { text: ansText, ok: true },
+              [
+                { text: (totalW - 1) + ' สัปดาห์ ' + (remD + 2) + ' วัน', why: 'หาร ' + totalDays + ' ด้วย 7 จะได้ ' + totalW + ' สัปดาห์ เศษ ' + remD + ' วัน' },
+                { text: totalW + ' สัปดาห์ ' + (remD + 1) + ' วัน', why: totalW + ' × 7 = ' + (totalW * 7) + ' เหลือเศษ ' + totalDays + ' − ' + (totalW * 7) + ' = ' + remD + ' วัน' },
+                { text: (totalW + 1) + ' สัปดาห์', why: (totalW + 1) + ' สัปดาห์เท่ากับ ' + ((totalW + 1) * 7) + ' วัน' }
+              ]
+            );
+            items.push({
+              prompt: 'ปฏิทินชุดที่ ' + (i + 1) + ': โครงการปลูกป่านาน ' + totalDays + ' วัน คิดเป็นกี่สัปดาห์ กี่วัน?',
+              visual: '📅 แปลง <strong>' + totalDays + ' วัน</strong> → สัปดาห์และวัน (1 สัปดาห์ = 7 วัน)',
+              choices: choices,
+              hint: 'นำ ' + totalDays + ' ÷ 7 ผลหารคือจำนวนสัปดาห์ และเศษคือจำนวนวัน',
+              explanation: totalDays + ' ÷ 7 = ' + totalW + ' เศษ ' + remD + ' จึงเท่ากับ ' + ansText,
+              speakText: 'โครงการปลูกป่านาน ' + totalDays + ' วัน คิดเป็นกี่สัปดาห์ กี่วัน'
+            });
+          }
+        }
+
+        const monthFactSpecs = [
+          { q: 'เดือนกุมภาพันธ์ พ.ศ. 2567 (ค.ศ. 2024 ปีอธิกสุรทิน) มีกี่วัน?', a: '29 วัน', w1: '28 วัน', w2: '30 วัน', w3: '31 วัน', hint: 'ปี 2024 หารด้วย 4 ลงตัว เป็นปีอธิกสุรทิน', exp: 'ปีอธิกสุรทิน (ค.ศ. 2024 / พ.ศ. 2567) เดือนกุมภาพันธ์มี 29 วัน' },
+          { q: 'เดือนกุมภาพันธ์ พ.ศ. 2568 (ค.ศ. 2025) มีกี่วัน?', a: '28 วัน', w1: '29 วัน', w2: '30 วัน', w3: '31 วัน', hint: 'ปี 2025 หารด้วย 4 ไม่ลงตัว เป็นปีปกติ', exp: 'ปีปกติที่ไม่ใช่ปีอธิกสุรทิน เดือนกุมภาพันธ์มี 28 วัน' },
+          { q: 'เดือนใดต่อไปนี้ลงท้ายด้วย "-ยน" และมี 30 วัน?', a: 'กันยายน', w1: 'สิงหาคม', w2: 'ตุลาคม', w3: 'ธันวาคม', hint: 'เดือนที่ลงท้ายด้วย "-ยน" มี 30 วัน ส่วน "-คม" มี 31 วัน', exp: 'กันยายน ลงท้ายด้วย "-ยน" จึงมี 30 วัน' },
+          { q: 'เดือนใดต่อไปนี้ลงท้ายด้วย "-คม" และมี 31 วัน?', a: 'กรกฎาคม', w1: 'มิถุนายน', w2: 'พฤศจิกายน', w3: 'เมษายน', hint: 'เดือนที่ลงท้ายด้วย "-คม" มี 31 วัน', exp: 'กรกฎาคม ลงท้ายด้วย "-คม" จึงมี 31 วัน' },
+          { q: 'ใน 1 ปีปกติ (ไม่ใช่ปีอธิกสุรทิน) มีทั้งหมดกี่วัน?', a: '365 วัน', w1: '366 วัน', w2: '360 วัน', w3: '354 วัน', hint: 'ปีปกติเดือนกุมภาพันธ์มี 28 วัน', exp: '1 ปีปกติมี 365 วัน (ปีอธิกสุรทินมี 366 วัน)' },
+          { q: '1 ปีมีทั้งหมดกี่เดือน?', a: '12 เดือน', w1: '10 เดือน', w2: '11 เดือน', w3: '13 เดือน', hint: 'นับตั้งแต่มกราคมถึงธันวาคม', exp: '1 ปีมี 12 เดือน ตั้งแต่มกราคมถึงธันวาคม' },
+          { q: 'ไตรมาสที่ 1 (มกราคม + กุมภาพันธ์ + มีนาคม) ในปีปกติมีรวมกี่วัน?', a: '90 วัน', w1: '91 วัน', w2: '89 วัน', w3: '92 วัน', hint: 'นำ 31 + 28 + 31 มาบวกกัน', exp: '31 + 28 + 31 = 90 วัน' },
+          { q: 'เดือนเมษายนและเดือนพฤษภาคมรวมกันมีทั้งหมดกี่วัน?', a: '61 วัน', w1: '60 วัน', w2: '62 วัน', w3: '59 วัน', hint: 'เมษายนมี 30 วัน และพฤษภาคมมี 31 วัน', exp: '30 + 31 = 61 วัน' },
+          { q: 'ถ้านับจากวันที่ 29 มกราคม ไปอีก 5 วันข้างหน้า จะตรงกับวันที่เท่าใด?', a: '3 กุมภาพันธ์', w1: '2 กุมภาพันธ์', w2: '4 กุมภาพันธ์', w3: '34 มกราคม', hint: 'เดือนมกราคมมี 31 วัน (เหลือ 30, 31 ม.ค. แล้วต่อ 1, 2, 3 ก.พ.)', exp: 'มกราคมมี 31 วัน นับต่อ 2 วันถึง 31 ม.ค. และอีก 3 วันเป็นวันที่ 3 กุมภาพันธ์' },
+          { q: 'ถ้านับจากวันที่ 28 เมษายน ไปอีก 4 วันข้างหน้า จะตรงกับวันที่เท่าใด?', a: '2 พฤษภาคม', w1: '1 พฤษภาคม', w2: '3 พฤษภาคม', w3: '32 เมษายน', hint: 'เดือนเมษายนมี 30 วัน (นับ 29, 30 เม.ย. แล้วต่อ 1, 2 พ.ค.)', exp: 'เมษายนมี 30 วัน นับต่อ 2 วันถึง 30 เม.ย. และอีก 2 วันเป็นวันที่ 2 พฤษภาคม' }
+        ];
+        monthFactSpecs.forEach(function (mf) {
+          items.push({
+            prompt: mf.q,
+            visual: '📅 ความรู้เรื่อง <strong>เดือนและปฏิทิน</strong> (-คม = 31 วัน, -ยน = 30 วัน)',
+            choices: ensureDistinctChoices(
+              { text: mf.a, ok: true },
+              [
+                { text: mf.w1, why: mf.exp },
+                { text: mf.w2, why: mf.exp },
+                { text: mf.w3, why: mf.exp }
+              ]
+            ),
+            hint: mf.hint,
+            explanation: mf.exp,
+            speakText: mf.q
+          });
+        });
+
+        const dayNames = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+        for (let i = 0; i < 10; i += 1) {
+          const startDayIdx = i % 7;
+          const addDays = 9 + i * 2;
+          const ansIdx = (startDayIdx + addDays) % 7;
+          const choices = ensureDistinctChoices(
+            { text: dayNames[ansIdx], ok: true },
+            [
+              { text: dayNames[(ansIdx + 1) % 7], why: 'เศษจาก ' + addDays + ' ÷ 7 คือ ' + (addDays % 7) + ' วัน นับต่อจาก' + dayNames[startDayIdx] + ' จะได้' + dayNames[ansIdx] },
+              { text: dayNames[(ansIdx + 6) % 7], why: 'นับวันถัดไปอีก ' + (addDays % 7) + ' วันจาก' + dayNames[startDayIdx] },
+              { text: dayNames[(ansIdx + 2) % 7], why: 'ทุก ๆ 7 วันจะวนกลับมาเป็น' + dayNames[startDayIdx] + ' เหมือนเดิม แล้วค่อยนับเศษที่เหลือ' }
+            ]
+          );
+          items.push({
+            prompt: 'ปฏิทินวันสัปดาห์ ข้อที่ ' + (i + 1) + ': ถ้าวันนี้เป็น' + dayNames[startDayIdx] + ' อีก ' + addDays + ' วันข้างหน้าจะเป็นวันอะไร?',
+            visual: '📅 <strong>1 สัปดาห์วนครบ 7 วัน</strong> · เริ่มที่ ' + dayNames[startDayIdx] + ' (+' + addDays + ' วัน)',
+            choices: choices,
+            hint: 'นำ ' + addDays + ' ÷ 7 เพื่อหาเศษ แล้วนับวันต่อจาก' + dayNames[startDayIdx] + ' ตามจำนวนเศษ',
+            explanation: addDays + ' ÷ 7 = ' + Math.floor(addDays / 7) + ' สัปดาห์ เศษ ' + (addDays % 7) + ' วัน นับต่อจาก' + dayNames[startDayIdx] + ' อีก ' + (addDays % 7) + ' วันคือ' + dayNames[ansIdx],
+            speakText: 'ถ้าวันนี้เป็น' + dayNames[startDayIdx] + ' อีก ' + addDays + ' วันข้างหน้าจะเป็นวันอะไร'
+          });
+        }
+
+        return items.map(function (item, idx) {
+          return Object.assign({}, item, { id: 'calendar-' + pad2(idx + 1), type: 'calendar' });
+        });
+      }
+
+      function buildWord2StepBank() {
+        const items = [];
+        const habitSpecs = [
+          { who: 'ต้นกล้า', act: 'อ่านหนังสือ', perDay: 25, days: 6 },
+          { who: 'มะลิ', act: 'ซ้อมเปียโน', perDay: 35, days: 4 },
+          { who: 'ภูผา', act: 'วิ่งออกกำลังกาย', perDay: 20, days: 7 },
+          { who: 'ใบเฟิร์น', act: 'ฝึกคัดลายมือ', perDay: 15, days: 9 },
+          { who: 'ข้าวปั้น', act: 'ทบทวนสูตรคูณ', perDay: 18, days: 5 },
+          { who: 'น้ำใส', act: 'วาดภาพระบายสี', perDay: 40, days: 4 },
+          { who: 'ปั้นจั่น', act: 'ทำแบบฝึกหัดคณิต', perDay: 30, days: 5 },
+          { who: 'แก้มใส', act: 'อ่านนิทานภาษาอังกฤษ', perDay: 25, days: 4 },
+          { who: 'สายฟ้า', act: 'กระโดดเชือก', perDay: 15, days: 7 },
+          { who: 'ใบบัว', act: 'ช่วยแม่รดน้ำต้นไม้', perDay: 20, days: 8 },
+          { who: 'กัปตัน', act: 'ต่อตัวต่อฝึกสมาธิ', perDay: 35, days: 6 },
+          { who: 'พลอยใส', act: 'ซ้อมขลุ่ยเพียงออ', perDay: 25, days: 8 },
+          { who: 'โอโซน', act: 'ปั่นจักรยาน', perDay: 45, days: 3 },
+          { who: 'ชมพู่', act: 'ฝึกอ่านออกเสียง', perDay: 20, days: 5 },
+          { who: 'อั่งเปา', act: 'เล่นหมากรุก', perDay: 50, days: 3 },
+          { who: 'มิ้นท์', act: 'เขียนบันทึกประจำวัน', perDay: 15, days: 6 },
+          { who: 'เจมส์', act: 'ซ้อมเดาะลูกบอล', perDay: 30, days: 7 }
+        ];
+        habitSpecs.forEach(function (sp) {
+          const totalMin = sp.perDay * sp.days;
+          const ansStr = formatDurationFull(totalMin);
+          const choices = ensureDistinctChoices(
+            { text: ansStr, ok: true },
+            [
+              { text: formatDurationFull(totalMin + 20), why: 'ขั้นที่ 1: ' + sp.perDay + ' × ' + sp.days + ' = ' + totalMin + ' นาที แล้วค่อยแปลงเป็นชั่วโมงและนาที' },
+              { text: formatDurationFull(Math.max(15, totalMin - 30)), why: 'ตรวจสอบผลคูณ ' + sp.perDay + ' × ' + sp.days + ' = ' + totalMin + ' นาทีอีกครั้ง' },
+              { text: Math.floor(totalMin / 100) + ' ชั่วโมง ' + (totalMin % 100) + ' นาที', why: '1 ชั่วโมงมี 60 นาที ไม่ใช่ 100 นาที ต้องหาร ' + totalMin + ' ด้วย 60' }
+            ]
+          );
+          items.push({
+            prompt: sp.who + sp.act + 'วันละ ' + sp.perDay + ' นาที เป็นเวลา ' + sp.days + ' วัน รวมใช้เวลาทั้งหมดกี่ชั่วโมง กี่นาที?',
+            visual: '🧩 <strong>ขั้นที่ 1:</strong> คูณหาเวลารวม (' + sp.perDay + ' × ' + sp.days + ') → <strong>ขั้นที่ 2:</strong> แปลงเป็นชั่วโมงและนาที',
+            choices: choices,
+            hint: 'นำ ' + sp.perDay + ' × ' + sp.days + ' นาทีก่อน แล้วหารด้วย 60 เพื่อเปลี่ยนเป็นชั่วโมงกับนาที',
+            explanation: 'ขั้นที่ 1: ' + sp.perDay + ' × ' + sp.days + ' = ' + totalMin + ' นาที · ขั้นที่ 2: ' + totalMin + ' นาที = ' + ansStr,
+            speakText: sp.who + sp.act + 'วันละ ' + sp.perDay + ' นาที เป็นเวลา ' + sp.days + ' วัน รวมใช้เวลาทั้งหมดกี่ชั่วโมง กี่นาที'
+          });
+        });
+
+        const tripSpecs = [
+          { start: '07:30', d1: 65, rest: 15, d2: 40, place: 'สวนสัตว์เปิด' },
+          { start: '08:15', d1: 50, rest: 20, d2: 45, place: 'พิพิธภัณฑ์วิทยาศาสตร์' },
+          { start: '08:40', d1: 75, rest: 15, d2: 30, place: 'ฟาร์มโคนม' },
+          { start: '09:10', d1: 45, rest: 25, d2: 55, place: 'น้ำตกเอราวัณ' },
+          { start: '09:25', d1: 80, rest: 20, d2: 35, place: 'อุทยานประวัติศาสตร์' },
+          { start: '10:00', d1: 70, rest: 15, d2: 50, place: 'ศูนย์เรียนรู้เกษตร' },
+          { start: '10:20', d1: 55, rest: 20, d2: 45, place: 'สวนพฤกษศาสตร์' },
+          { start: '11:05', d1: 60, rest: 25, d2: 40, place: 'หาดบางแสน' },
+          { start: '12:30', d1: 85, rest: 15, d2: 35, place: 'ตลาดน้ำอัมพวา' },
+          { start: '13:15', d1: 50, rest: 20, d2: 55, place: 'หอดูดาว' },
+          { start: '13:45', d1: 65, rest: 15, d2: 45, place: 'พิพิธภัณฑ์สัตว์น้ำ' },
+          { start: '14:10', d1: 70, rest: 20, d2: 40, place: 'บ้านคุณยาย' },
+          { start: '14:35', d1: 40, rest: 15, d2: 50, place: 'สนามกีฬาจังหวัด' },
+          { start: '15:00', d1: 75, rest: 25, d2: 35, place: 'สถานีรถไฟ' },
+          { start: '15:30', d1: 60, rest: 15, d2: 45, place: 'หอสมุดประชาชน' },
+          { start: '06:45', d1: 90, rest: 20, d2: 40, place: 'ดอยอินทนนท์' },
+          { start: '07:50', d1: 55, rest: 15, d2: 50, place: 'ศูนย์อนุรักษ์ช้าง' }
+        ];
+        tripSpecs.forEach(function (tr) {
+          const sMin = parseTimeStr(tr.start);
+          const totalTravel = tr.d1 + tr.rest + tr.d2;
+          const endMin = sMin + totalTravel;
+          const ansStr = formatTime24(endMin) + ' น.';
+          const choices = ensureDistinctChoices(
+            { text: ansStr, ok: true },
+            [
+              { text: formatTime24(endMin - tr.rest) + ' น.', why: 'อย่าลืมบวกเวลาแวะพักอีก ' + tr.rest + ' นาทีด้วยนะ!' },
+              { text: formatTime24(endMin + 15) + ' น.', why: 'เวลารวมคือ ' + tr.d1 + ' + ' + tr.rest + ' + ' + tr.d2 + ' = ' + totalTravel + ' นาที (' + formatDurationFull(totalTravel) + ')' },
+              { text: formatTime24(endMin - 35) + ' น.', why: 'ลองบวกทีละช่วงจาก ' + tr.start + ' น. อีกครั้ง' },
+              { text: formatTime24(endMin + 30) + ' น.', why: 'รวมเวลาเดินทางและพักทั้งหมดได้ ' + formatDurationFull(totalTravel) }
+            ]
+          );
+          items.push({
+            prompt: 'รถบัสทัศนศึกษาออกเดินทางไป' + tr.place + ' เวลา ' + tr.start + ' น. ช่วงแรกใช้เวลา ' + formatDurationFull(tr.d1) + ' แวะพัก ' + tr.rest + ' นาที แล้วเดินทางต่ออีก ' + formatDurationFull(tr.d2) + ' จะถึงเวลาใด?',
+            visual: '🧩 <strong>ขั้นที่ 1:</strong> รวมเวลาทั้งหมด (' + tr.d1 + ' + ' + tr.rest + ' + ' + tr.d2 + ' นาที) → <strong>ขั้นที่ 2:</strong> บวกจาก ' + tr.start + ' น.',
+            choices: choices,
+            hint: 'นำเวลาเดินทางช่วงแรก + เวลาแวะพัก + เวลาเดินทางช่วงที่สอง แล้วบวกต่อจากเวลา ' + tr.start + ' น.',
+            explanation: 'รวมเวลาทั้งหมด ' + totalTravel + ' นาที (' + formatDurationFull(totalTravel) + ') บวกจาก ' + tr.start + ' น. จะถึงเวลา ' + ansStr,
+            speakText: 'รถบัสออกเวลา ' + tr.start + ' น. ไป' + tr.place + ' เดินทางช่วงแรก ' + formatDurationFull(tr.d1) + ' แวะพัก ' + tr.rest + ' นาที แล้วเดินทางต่ออีก ' + formatDurationFull(tr.d2) + ' จะถึงเวลาใด'
+          });
+        });
+
+        const remSpecs = [
+          { who: 'มะลิ', totalH: 3, a1Name: 'ทำการบ้าน', a1M: 70, a2Name: 'ช่วยแม่จัดโต๊ะ', a2M: 35 },
+          { who: 'ต้นกล้า', totalH: 2, a1Name: 'อ่านหนังสือ', a1M: 45, a2Name: 'รดน้ำต้นไม้', a2M: 25 },
+          { who: 'ภูผา', totalH: 4, a1Name: 'ซ้อมฟุตบอล', a1M: 95, a2Name: 'อาบน้ำเก็บของ', a2M: 30 },
+          { who: 'ใบเฟิร์น', totalH: 3, a1Name: 'วาดภาพ', a1M: 80, a2Name: 'จัดกระเป๋า', a2M: 25 },
+          { who: 'ข้าวปั้น', totalH: 2, a1Name: 'ต่อตัวต่อ', a1M: 50, a2Name: 'ล้างจาน', a2M: 20 },
+          { who: 'น้ำใส', totalH: 3, a1Name: 'ซ้อมรำไทย', a1M: 75, a2Name: 'พักดื่มน้ำ', a2M: 20 },
+          { who: 'ปั้นจั่น', totalH: 4, a1Name: 'ทำโครงงานวิทย์', a1M: 110, a2Name: 'ทบทวนคณิต', a2M: 45 },
+          { who: 'แก้มใส', totalH: 2, a1Name: 'พับกระดาษ', a1M: 40, a2Name: 'อ่านการ์ตูนความรู้', a2M: 35 },
+          { who: 'สายฟ้า', totalH: 3, a1Name: 'ปั่นจักรยาน', a1M: 65, a2Name: 'เช็ดทำความสะอาดรถ', a2M: 25 },
+          { who: 'ใบบัว', totalH: 4, a1Name: 'ทำขนมไทย', a1M: 105, a2Name: 'ล้างอุปกรณ์', a2M: 35 },
+          { who: 'กัปตัน', totalH: 3, a1Name: 'เล่นหมากรุก', a1M: 85, a2Name: 'เก็บกระดาน', a2M: 15 },
+          { who: 'พลอยใส', totalH: 2, a1Name: 'ซ้อมร้องเพลง', a1M: 55, a2Name: 'จดเนื้อเพลง', a2M: 25 },
+          { who: 'โอโซน', totalH: 3, a1Name: 'ปลูกต้นไม้', a1M: 90, a2Name: 'กวาดลานบ้าน', a2M: 30 },
+          { who: 'ชมพู่', totalH: 4, a1Name: 'เย็บกระเป๋าผ้า', a1M: 125, a2Name: 'เก็บเข็มด้าย', a2M: 20 },
+          { who: 'อั่งเปา', totalH: 2, a1Name: 'ฝึกคิดเลขเร็ว', a1M: 50, a2Name: 'ตรวจคำตอบ', a2M: 30 },
+          { who: 'มิ้นท์', totalH: 3, a1Name: 'จัดชั้นหนังสือ', a1M: 60, a2Name: 'เขียนป้ายหมวดหมู่', a2M: 40 }
+        ];
+        remSpecs.forEach(function (sp) {
+          const totalAvail = sp.totalH * 60;
+          const used = sp.a1M + sp.a2M;
+          const rem = totalAvail - used;
+          const ansStr = formatDurationFull(rem);
+          const choices = ensureDistinctChoices(
+            { text: ansStr, ok: true },
+            [
+              { text: formatDurationFull(rem + sp.a2M), why: 'อย่าลืมลบเวลาที่' + sp.a2Name + 'อีก ' + sp.a2M + ' นาทีด้วย' },
+              { text: formatDurationFull(rem + 25), why: 'เวลาที่ใช้ไปทั้งหมดคือ ' + sp.a1M + ' + ' + sp.a2M + ' = ' + used + ' นาที' },
+              { text: formatDurationFull(Math.max(10, rem - 20)), why: 'นำ ' + totalAvail + ' นาที − ' + used + ' นาที จะเหลือ ' + rem + ' นาที' },
+              { text: formatDurationFull(rem + 10), why: 'ตรวจสอบผลลบ ' + totalAvail + ' − ' + used + ' = ' + rem + ' นาที' }
+            ]
+          );
+          items.push({
+            prompt: sp.who + 'มีเวลาว่าง ' + sp.totalH + ' ชั่วโมง ใช้' + sp.a1Name + ' ' + formatDurationFull(sp.a1M) + ' และ' + sp.a2Name + ' ' + formatDurationFull(sp.a2M) + ' จะเหลือเวลาว่างอีกเท่าใด?',
+            visual: '🧩 <strong>ขั้นที่ 1:</strong> รวมเวลาที่ใช้ไป (' + sp.a1M + ' + ' + sp.a2M + ' นาที) → <strong>ขั้นที่ 2:</strong> ลบออกจาก ' + sp.totalH + ' ชั่วโมง (' + totalAvail + ' นาที)',
+            choices: choices,
+            hint: 'เปลี่ยน ' + sp.totalH + ' ชั่วโมงเป็น ' + totalAvail + ' นาที แล้วลบด้วยผลรวมของทั้ง 2 กิจกรรม',
+            explanation: 'ใช้เวลาไป ' + sp.a1M + ' + ' + sp.a2M + ' = ' + used + ' นาที เหลือเวลา ' + totalAvail + ' − ' + used + ' = ' + rem + ' นาที (' + ansStr + ')',
+            speakText: sp.who + 'มีเวลาว่าง ' + sp.totalH + ' ชั่วโมง ใช้' + sp.a1Name + ' ' + formatDurationFull(sp.a1M) + ' และ' + sp.a2Name + ' ' + formatDurationFull(sp.a2M) + ' เหลือเวลาว่างเท่าใด'
+          });
+        });
+
+        return items.map(function (item, idx) {
+          return Object.assign({}, item, { id: 'word2step-' + pad2(idx + 1), type: 'word2step' });
+        });
+      }
+
       const PRACTICE_BANK = {
         convert: buildConvertBank(),
         elapsed: buildElapsedBank(),
-        schedule: buildScheduleBank()
+        schedule: buildScheduleBank(),
+        compare: buildCompareBank(),
+        clock: buildClockBank(),
+        calendar: buildCalendarBank(),
+        word2step: buildWord2StepBank()
       };
 
       window.TimeP4Core = {
@@ -2667,12 +3274,28 @@
       }
 
       // ─── Application State ─────────────────────────────────────────────────────
-      const PRACTICE_ORDER = ['convert', 'elapsed', 'schedule'];
+      const PRACTICE_ORDER = ['convert', 'elapsed', 'schedule', 'compare', 'clock', 'calendar', 'word2step'];
       const TYPE_LABELS = {
         convert: 'แปลงหน่วยเวลา',
         elapsed: 'หาระยะเวลา',
-        schedule: 'โจทย์ตารางเวลา'
+        schedule: 'โจทย์ตารางเวลา',
+        compare: 'เปรียบเทียบเวลา',
+        clock: 'อ่านนาฬิกา 24 ชม.',
+        calendar: 'ปฏิทิน & วันเดือนปี',
+        word2step: 'โจทย์ 2 ขั้นตอน'
       };
+
+      function createEmptyDeckCounters() {
+        return {
+          convert: 0,
+          elapsed: 0,
+          schedule: 0,
+          compare: 0,
+          clock: 0,
+          calendar: 0,
+          word2step: 0
+        };
+      }
 
       const state = {
         mode: 'learn',
@@ -2690,7 +3313,7 @@
         // Mode 3: Practice (independent counters per question type!)
         practiceStyle: 'solo',
         practiceFilter: 'mixed',
-        deckCounters: { convert: 0, elapsed: 0, schedule: 0 },
+        deckCounters: createEmptyDeckCounters(),
         mixedCursor: 0,
         practiceQuestionType: 'convert',
         practiceQuestion: null,
@@ -3130,7 +3753,9 @@
 
       function getFilterPool(filterType) {
         if (filterType === 'mixed') {
-          return PRACTICE_BANK.convert.concat(PRACTICE_BANK.elapsed, PRACTICE_BANK.schedule);
+          return PRACTICE_ORDER.reduce(function (acc, key) {
+            return acc.concat(PRACTICE_BANK[key] || []);
+          }, []);
         }
         return PRACTICE_BANK[filterType] || [];
       }
@@ -3143,36 +3768,41 @@
         $('practiceDonePill').textContent = 'เหลือ ' + remaining + ' / ' + total + ' ข้อ (ตอบแล้ว ' + done + ' ข้อ)';
       }
 
+      function pickRandomFromAvailable(avail, currentId) {
+        const candidates = avail.length > 1 && currentId
+          ? avail.filter(function (q) { return q.id !== currentId; })
+          : avail;
+        const pool = candidates.length > 0 ? candidates : avail;
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+
       function getNextPracticeQuestion() {
         const completedIds = getActiveCompletedIds();
         const currentId = state.practiceQuestion ? state.practiceQuestion.id : null;
         if (state.practiceFilter === 'mixed') {
-          for (let attempt = 0; attempt < PRACTICE_ORDER.length; attempt += 1) {
-            const qType = PRACTICE_ORDER[state.mixedCursor % PRACTICE_ORDER.length];
-            state.mixedCursor += 1;
-            const avail = filterAvailablePool(PRACTICE_BANK[qType], completedIds);
-            if (avail.length > 0) {
-              let idx = state.deckCounters[qType] % avail.length;
-              if (avail.length > 1 && avail[idx].id === currentId) {
-                idx = (idx + 1) % avail.length;
-              }
-              state.deckCounters[qType] += 1;
-              return { type: qType, data: avail[idx] };
-            }
-          }
-          return null;
+          const nonEmptyTypes = PRACTICE_ORDER.map(function (qType) {
+            return {
+              type: qType,
+              avail: filterAvailablePool(PRACTICE_BANK[qType] || [], completedIds)
+            };
+          }).filter(function (entry) {
+            return entry.avail.length > 0;
+          });
+          if (nonEmptyTypes.length === 0) return null;
+          const chosen = nonEmptyTypes[Math.floor(Math.random() * nonEmptyTypes.length)];
+          state.deckCounters[chosen.type] += 1;
+          return {
+            type: chosen.type,
+            data: pickRandomFromAvailable(chosen.avail, currentId)
+          };
         }
         const qType = state.practiceFilter;
         const avail = filterAvailablePool(PRACTICE_BANK[qType] || [], completedIds);
         if (avail.length === 0) return null;
-        let idx = state.deckCounters[qType] % avail.length;
-        if (avail.length > 1 && avail[idx].id === currentId) {
-          idx = (idx + 1) % avail.length;
-        }
         state.deckCounters[qType] += 1;
         return {
           type: qType,
-          data: avail[idx]
+          data: pickRandomFromAvailable(avail, currentId)
         };
       }
 
@@ -3663,7 +4293,7 @@
           boardController.clearCompletedQuestions();
         }
         state.soloCompletedIds.clear();
-        state.deckCounters = { convert: 0, elapsed: 0, schedule: 0 };
+        state.deckCounters = createEmptyDeckCounters();
         state.mixedCursor = 0;
         state.practiceAllDone = false;
         loadNewPracticeQuestion();
@@ -3757,7 +4387,11 @@
             deckCounters: Object.freeze({
               convert: state.deckCounters.convert,
               elapsed: state.deckCounters.elapsed,
-              schedule: state.deckCounters.schedule
+              schedule: state.deckCounters.schedule,
+              compare: state.deckCounters.compare,
+              clock: state.deckCounters.clock,
+              calendar: state.deckCounters.calendar,
+              word2step: state.deckCounters.word2step
             }),
             classroomBoard: boardController ? boardController.getState() : null
           }),

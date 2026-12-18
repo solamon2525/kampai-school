@@ -923,7 +923,11 @@
 
         if (doneBox) doneBox.classList.add('hidden');
         box.classList.remove('hidden');
-        practiceItem = avail[practiceCursor % avail.length];
+        var currentId = practiceItem && practiceItem.id;
+        var candidates = (avail.length > 1 && currentId)
+          ? avail.filter(function (item) { return item.id !== currentId; })
+          : avail;
+        practiceItem = candidates[Math.floor(Math.random() * candidates.length)];
         practiceCursor += 1;
 
         document.getElementById('practiceWord').textContent = practiceItem.word;

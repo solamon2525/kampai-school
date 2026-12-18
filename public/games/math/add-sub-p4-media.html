@@ -2868,9 +2868,11 @@
           return;
         }
         state.practiceBankExhausted = false;
-        const cursor = state.practiceCursors[state.practiceType] || 0;
-        const picked = avail[cursor % avail.length];
-        state.practiceCursors[state.practiceType] = cursor + 1;
+        const currentId = state.practiceQuestion && state.practiceQuestion.id;
+        const candidates = avail.length > 1 && currentId
+          ? avail.filter(function (item) { return item.id !== currentId; })
+          : avail;
+        const picked = candidates[Math.floor(Math.random() * candidates.length)];
         state.practiceQuestion = picked;
         renderPractice();
       }

@@ -1240,12 +1240,12 @@
           state.dimensionFilter = btn.dataset.dim;
           state.sceneIndex = 0;
           state.revealStep = 0;
-          state.classifyIdx = 0;
+          state.classifyIdx = pickRandomUncompletedIndex(filterUncompleted(getClassifyBasePool()), null);
           state.classifyAnswered = false;
           state.buildIdx = 0;
           state.buildSlots = [null, null, null, null];
           state.buildChecked = false;
-          state.modifierIdx = 0;
+          state.modifierIdx = pickRandomUncompletedIndex(filterUncompleted(getObserveBasePool()), null);
           state.modifierAnswered = false;
           renderDimensionBar();
           if (state.mode === 'learn') renderLearn();
@@ -1351,6 +1351,14 @@
 
       document.getElementById('btnStepPrev').disabled = state.revealStep <= 0;
       document.getElementById('btnStepNext').disabled = state.revealStep >= 5;
+    }
+
+    function pickRandomUncompletedIndex(avail, currentId) {
+      if (!avail.length || avail.length === 1) return 0;
+      const entries = avail.map((item, idx) => ({ item, idx }));
+      const candidates = currentId ? entries.filter((entry) => entry.item.id !== currentId) : entries;
+      const pool = candidates.length ? candidates : entries;
+      return pool[Math.floor(Math.random() * pool.length)].idx;
     }
 
     function shuffleBySeed(arr, seed) {
@@ -1796,12 +1804,18 @@
       document.getElementById('buildPanel').classList.toggle('panel-hidden', sub !== 'build');
       document.getElementById('modifierPanel').classList.toggle('panel-hidden', sub !== 'modifier');
       if (sub === 'classify') {
+        if (!state.classifyCurrent) {
+          state.classifyIdx = pickRandomUncompletedIndex(filterUncompleted(getClassifyBasePool()), null);
+        }
         renderClassify();
       } else if (sub === 'build') {
         updateRemainingPill();
         syncClassroomMountVisibility();
         renderBuild();
       } else {
+        if (!state.modifierCurrent) {
+          state.modifierIdx = pickRandomUncompletedIndex(filterUncompleted(getObserveBasePool()), null);
+        }
         renderModifier();
       }
     }
@@ -1921,7 +1935,7 @@
       if (boardController && typeof boardController.clearCompletedQuestions === 'function') {
         boardController.clearCompletedQuestions();
       }
-      state.classifyIdx = 0;
+      state.classifyIdx = pickRandomUncompletedIndex(filterUncompleted(getClassifyBasePool()), null);
       renderClassify();
     };
 
@@ -1929,7 +1943,7 @@
       if (boardController && typeof boardController.clearCompletedQuestions === 'function') {
         boardController.clearCompletedQuestions();
       }
-      state.modifierIdx = 0;
+      state.modifierIdx = pickRandomUncompletedIndex(filterUncompleted(getObserveBasePool()), null);
       renderModifier();
     };
 
@@ -1942,19 +1956,18 @@
     };
     document.getElementById('btnClassifyNext').onclick = () => {
       cancelSpeech();
-      const len = filterUncompleted(getClassifyBasePool()).length;
-      if (!len) return;
-      state.classifyIdx = (state.classifyIdx + 1) % len;
+      const avail = filterUncompleted(getClassifyBasePool());
+      if (!avail.length) return;
+      const currentId = state.classifyCurrent && state.classifyCurrent.q ? state.classifyCurrent.q.id : null;
+      state.classifyIdx = pickRandomUncompletedIndex(avail, currentId);
       renderClassify();
     };
     document.getElementById('btnClassifyRandom').onclick = () => {
       cancelSpeech();
-      const len = filterUncompleted(getClassifyBasePool()).length;
-      if (len > 1) {
-        let next = state.classifyIdx;
-        while (next === state.classifyIdx) next = Math.floor(Math.random() * len);
-        state.classifyIdx = next;
-      }
+      const avail = filterUncompleted(getClassifyBasePool());
+      if (!avail.length) return;
+      const currentId = state.classifyCurrent && state.classifyCurrent.q ? state.classifyCurrent.q.id : null;
+      state.classifyIdx = pickRandomUncompletedIndex(avail, currentId);
       renderClassify();
     };
 
@@ -2031,19 +2044,18 @@
     };
     document.getElementById('btnModNext').onclick = () => {
       cancelSpeech();
-      const len = filterUncompleted(getObserveBasePool()).length;
-      if (!len) return;
-      state.modifierIdx = (state.modifierIdx + 1) % len;
+      const avail = filterUncompleted(getObserveBasePool());
+      if (!avail.length) return;
+      const currentId = state.modifierCurrent && state.modifierCurrent.q ? state.modifierCurrent.q.id : null;
+      state.modifierIdx = pickRandomUncompletedIndex(avail, currentId);
       renderModifier();
     };
     document.getElementById('btnModRandom').onclick = () => {
       cancelSpeech();
-      const len = filterUncompleted(getObserveBasePool()).length;
-      if (len > 1) {
-        let next = state.modifierIdx;
-        while (next === state.modifierIdx) next = Math.floor(Math.random() * len);
-        state.modifierIdx = next;
-      }
+      const avail = filterUncompleted(getObserveBasePool());
+      if (!avail.length) return;
+      const currentId = state.modifierCurrent && state.modifierCurrent.q ? state.modifierCurrent.q.id : null;
+      state.modifierIdx = pickRandomUncompletedIndex(avail, currentId);
       renderModifier();
     };
 
@@ -2112,8 +2124,17 @@
         onRoundUndone: handleClassroomRoundUndone,
         onCompletedChange: updateRemainingPill,
         onRequestNextQuestion: () => {
-          if (state.practiceSub === 'classify') renderClassify();
-          else if (state.practiceSub === 'modifier') renderModifier();
+          if (state.practiceSub === 'classify') {
+            const avail = filterUncompleted(getClassifyBasePool());
+            const currentId = state.classifyCurrent && state.classifyCurrent.q ? state.classifyCurrent.q.id : null;
+            state.classifyIdx = pickRandomUncompletedIndex(avail, currentId);
+            renderClassify();
+          } else if (state.practiceSub === 'modifier') {
+            const avail = filterUncompleted(getObserveBasePool());
+            const currentId = state.modifierCurrent && state.modifierCurrent.q ? state.modifierCurrent.q.id : null;
+            state.modifierIdx = pickRandomUncompletedIndex(avail, currentId);
+            renderModifier();
+          }
         },
       });
       document.getElementById('cbqMount').addEventListener('click', (e) => {
