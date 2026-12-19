@@ -842,7 +842,7 @@ export default function StudentHeroPublic() {
                               คะแนนความดีพร้อมแลก
                             </span>
                             <BankWalletPill
-                              domain="virtue"
+                              bank="virtue"
                               label="พร้อมแลก"
                               value={availablePoints}
                               emphasis="solid"

@@ -262,7 +262,7 @@ export const KampaiHeroDashboard: React.FC<KampaiHeroDashboardProps> = ({
                   <div className="rounded-xl border border-border bg-muted/40 p-3 space-y-1.5">
                     <div className="text-xs font-bold text-foreground">คะแนนความดีพร้อมแลก</div>
                     <BankWalletPill
-                      domain="virtue"
+                      bank="virtue"
                       label="พร้อมแลก"
                       value={profile.redeemablePoints}
                       emphasis="solid"
