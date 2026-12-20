@@ -50,7 +50,8 @@ function makeDom(url, html = '<!doctype html><html><body><div id="wrap"><canvas 
   assert.equal(dom.window.KampaiGodot.RUNTIME_BASE, '/games/godot-runtime/godot44');
   const res = await dom.window.KampaiGodot.boot({
     canvas: dom.window.document.getElementById('c'),
-    mainPack: 'godot/x.pck'
+    mainPack: 'godot/x.pck',
+    onReady: () => { throw new Error('onReady must not fire when skippedForTest is true'); }
   });
   assert.equal(res.skippedForTest, true);
   assert.equal(dom.window.document.querySelectorAll('script[src*="godot44.js"]').length, 0);
@@ -154,10 +155,112 @@ function makeDom(url, html = '<!doctype html><html><body><div id="wrap"><canvas 
   assert.equal(Number(progressEl.value), 100);
   assert.ok(loadingEl.classList.contains('hidden'), 'loadingEl must hide after boot completes');
 
+  // 5b. Cached boot still fires onReady for subsequent rounds
+  let round2ReadyEngine = null;
+  const e3 = await dom.window.KampaiGodot.boot({
+    canvas,
+    mainPack: 'godot/x.pck',
+    loadingEl,
+    progressEl,
+    onReady: (eng) => { round2ReadyEngine = eng; }
+  });
+  assert.equal(e3, e1);
+  assert.equal(round2ReadyEngine, e1, 'cached boot must invoke onReady with engine for subsequent rounds');
+
   // visibilitychange auto-pause hook
   Object.defineProperty(doc, 'hidden', { configurable: true, get: () => true });
   doc.dispatchEvent(new dom.window.Event('visibilitychange'));
   assert.equal(dom.window.KAMPAI_BRIDGE_IN.paused, true, 'visibilitychange hidden must auto-pause bridge state');
+}
+
+// 5c. Recovery UI "ลองใหม่" retry re-invokes onReady after both WebGL2 and load failures
+{
+  // WebGL2 failure -> user enables WebGL2 -> clicks "ลองใหม่" -> onReady fires with engine
+  const dom = makeDom('http://localhost/games/math/x/index.html?kampai_test=1&godot_live=1');
+  const doc = dom.window.document;
+  const canvas = doc.getElementById('c');
+  let webglAvailable = false;
+  canvas.getContext = (type) => (type === 'webgl2' && webglAvailable ? {} : null);
+  canvas.focus = () => {};
+  const mockEngine = { started: true };
+  dom.window.Engine = class MockRetryEngine {
+    startGame() { return Promise.resolve(); }
+  };
+  let readyCalls = 0;
+  let readyEngine = null;
+  await assert.rejects(
+    () =>
+      dom.window.KampaiGodot.boot({
+        canvas,
+        mainPack: 'godot/retry-gl.pck',
+        loadingEl: doc.getElementById('loading'),
+        onReady: (eng) => {
+          readyCalls += 1;
+          readyEngine = eng;
+        }
+      }),
+    /WebGL2/i
+  );
+  assert.equal(readyCalls, 0, 'onReady must not fire when WebGL2 check fails');
+  const retryBtn = [...doc.querySelectorAll('[role="alert"] button')].find((b) => b.textContent === 'ลองใหม่');
+  assert.ok(retryBtn, 'recovery UI must render "ลองใหม่" retry button');
+  webglAvailable = true;
+  retryBtn.click();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(readyCalls, 1, 'onReady must fire once after WebGL2 recovery retry succeeds');
+  assert.ok(readyEngine instanceof dom.window.Engine);
+  assert.equal(doc.querySelector('[role="alert"]'), null, 'recovery UI must clear on retry');
+  assert.ok(mockEngine.started);
+}
+
+{
+  // Load/startGame failure -> clicks "ลองใหม่" -> second attempt succeeds -> onReady fires
+  const dom = makeDom('http://localhost/games/math/x/index.html?kampai_test=1&godot_live=1');
+  const doc = dom.window.document;
+  const canvas = doc.getElementById('c');
+  canvas.getContext = (type) => (type === 'webgl2' ? {} : null);
+  canvas.focus = () => {};
+  let attempt = 0;
+  dom.window.Engine = class MockFlakyEngine {
+    startGame() {
+      attempt += 1;
+      if (attempt === 1) return Promise.reject(new Error('network blip'));
+      return Promise.resolve();
+    }
+  };
+  let readyCalls = 0;
+  let readyEngine = null;
+  await assert.rejects(
+    () =>
+      dom.window.KampaiGodot.boot({
+        canvas,
+        mainPack: 'godot/retry-load.pck',
+        loadingEl: doc.getElementById('loading'),
+        onReady: (eng) => {
+          readyCalls += 1;
+          readyEngine = eng;
+        }
+      }),
+    /network blip/i
+  );
+  assert.equal(readyCalls, 0, 'onReady must not fire on failed boot');
+  const retryBtn = [...doc.querySelectorAll('[role="alert"] button')].find((b) => b.textContent === 'ลองใหม่');
+  assert.ok(retryBtn, 'recovery UI must render "ลองใหม่" retry button on load error');
+  retryBtn.click();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(attempt, 2, 'retry must re-attempt engine.startGame()');
+  assert.equal(readyCalls, 1, 'onReady must fire after load-failure recovery retry succeeds');
+  assert.ok(readyEngine instanceof dom.window.Engine);
+}
+
+{
+  // Both Godot games wire onReady through bootGodotEngine
+  const mathGame = readFileSync(p('public/games/math/math-survivors/game.js'), 'utf8');
+  assert.match(mathGame, /function bootGodotEngine\(onReady\)/, 'math-survivors must accept onReady in bootGodotEngine');
+  assert.match(mathGame, /onReady:\s*onReady/, 'math-survivors must pass onReady to KampaiGodot.boot');
+  const thaiGame = readFileSync(p('public/games/thai/thai-mario-vocab/game.js'), 'utf8');
+  assert.match(thaiGame, /function bootGodotEngine\(onReady\)/, 'thai-mario-vocab must accept onReady in bootGodotEngine');
+  assert.match(thaiGame, /onReady:\s*onReady/, 'thai-mario-vocab must pass onReady to KampaiGodot.boot');
 }
 
 // 6. createBridgeState syncs with KAMPAI.sound + KampaiJuice.settings and falls back safely standalone
@@ -337,6 +440,37 @@ function makeDom(url, html = '<!doctype html><html><body><div id="wrap"><canvas 
   assert.ok(batchOnIdx > -1 && batchOffIdx > batchOnIdx, 'sync_from_bridge must wrap property updates with _batching_bus_sync');
   assert.equal(applyAllMatches.length, 1, 'sync_from_bridge must call apply_all_buses() exactly once');
   assert.ok(batchOffIdx < applyAllIdx, '_batching_bus_sync must reset before apply_all_buses()');
+
+  // Final Review Fix Wave regression assertions
+  // 4) kampai_bridge.gd: null-safe typed getters + is_finite + explicit null fallback for opponents/versusOpponents
+  for (const helper of ['func _get_bool(', 'func _get_float(', 'func _get_int(', 'func _get_str(']) {
+    assert.ok(bridgeGd.includes(helper), `kampai_bridge.gd missing ${helper}`);
+  }
+  const bridgeFloatHelper = bridgeGd.slice(bridgeGd.indexOf('func _get_float('), bridgeGd.indexOf('func _get_int('));
+  assert.match(bridgeFloatHelper, /d\.has\(key\)\s+and\s+d\[key\]\s*!=\s*null/, 'kampai_bridge._get_float must guard has + != null');
+  assert.match(bridgeFloatHelper, /is_finite\(/, 'kampai_bridge._get_float must guard is_finite');
+  const bridgeApplyBody = bridgeGd.slice(bridgeGd.indexOf('func apply_bridge_in('), bridgeGd.indexOf('func emit_web('));
+  assert.ok(!bridgeApplyBody.includes('d.get('), 'apply_bridge_in must not call raw d.get() (explicit JSON null bypasses default)');
+  assert.match(bridgeApplyBody, /d\.has\("opponents"\)\s+and\s+d\["opponents"\]\s*!=\s*null/, 'opponents must guard explicit null');
+  assert.match(bridgeApplyBody, /elif\s+d\.has\("versusOpponents"\)\s+and\s+d\["versusOpponents"\]\s*!=\s*null/, 'versusOpponents fallback must run when opponents is null');
+
+  // 5) kampai_audio.gd: null-safe typed getters + is_finite in sync_from_bridge
+  for (const helper of ['func _get_bool(', 'func _get_float(']) {
+    assert.ok(audioGd.includes(helper), `kampai_audio.gd missing ${helper}`);
+  }
+  const audioFloatHelper = audioGd.slice(audioGd.indexOf('func _get_float('), audioGd.indexOf('func sync_from_bridge('));
+  assert.match(audioFloatHelper, /d\.has\(key\)\s+and\s+d\[key\]\s*!=\s*null/, 'kampai_audio._get_float must guard has + != null');
+  assert.match(audioFloatHelper, /is_finite\(/, 'kampai_audio._get_float must guard is_finite');
+  assert.ok(!syncBody.includes('state.get('), 'sync_from_bridge must not call raw state.get() (explicit JSON null bypasses default)');
+
+  // 6) kampai_juice.gd: pop() guards node.is_inside_tree() before kill/create_tween and null-checks tw
+  const popBody = juiceGd.slice(juiceGd.indexOf('func pop('), juiceGd.indexOf('func request_flash('));
+  const insideTreeIdx = popBody.indexOf('node.is_inside_tree()');
+  const createTweenIdx = popBody.indexOf('node.create_tween()');
+  const killIdx = popBody.indexOf('.kill()');
+  assert.ok(insideTreeIdx > -1, 'pop() must check node.is_inside_tree()');
+  assert.ok(insideTreeIdx < killIdx && insideTreeIdx < createTweenIdx, 'is_inside_tree() check must precede tween kill and create_tween()');
+  assert.match(popBody, /if\s+tw\s*==\s*null:\s*return/, 'pop() must null-check create_tween() result');
 }
 
 // 9. export-godot-pck.mjs CLI checks

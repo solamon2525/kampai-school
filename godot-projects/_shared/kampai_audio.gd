@@ -47,16 +47,26 @@ func apply_all_buses() -> void:
 	_apply_bus_candidates([&"SFX"], sfx_enabled, sfx_volume)
 	_apply_bus_candidates([&"BGM", &"Music"], bgm_enabled, bgm_volume)
 
+func _get_bool(d: Dictionary, key: String, fallback: bool) -> bool:
+	if d.has(key) and d[key] != null:
+		return bool(d[key])
+	return fallback
+
+func _get_float(d: Dictionary, key: String, fallback: float) -> float:
+	if d.has(key) and d[key] != null:
+		var v: float = float(d[key])
+		if is_finite(v):
+			return v
+	return fallback
+
 func sync_from_bridge(state: Dictionary) -> void:
 	_batching_bus_sync = true
-	if state.has("masterOn"):
-		master_enabled = bool(state["masterOn"])
-	if state.has("masterVol"):
-		master_volume = float(state["masterVol"])
-	sfx_enabled = bool(state.get("sfxOn", sfx_enabled))
-	bgm_enabled = bool(state.get("bgmOn", bgm_enabled))
-	sfx_volume = float(state.get("sfxVol", sfx_volume))
-	bgm_volume = float(state.get("bgmVol", bgm_volume))
+	master_enabled = _get_bool(state, "masterOn", master_enabled)
+	master_volume = _get_float(state, "masterVol", master_volume)
+	sfx_enabled = _get_bool(state, "sfxOn", sfx_enabled)
+	bgm_enabled = _get_bool(state, "bgmOn", bgm_enabled)
+	sfx_volume = _get_float(state, "sfxVol", sfx_volume)
+	bgm_volume = _get_float(state, "bgmVol", bgm_volume)
 	_batching_bus_sync = false
 	apply_all_buses()
 

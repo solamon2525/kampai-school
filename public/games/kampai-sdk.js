@@ -653,7 +653,7 @@
   var _actx = null, _thaiVoice = null, _enVoice = null, _noiseBuf = null;
   var _bgmTimer = null, _bgmGain = null, _bgmFilter = null, _bgmStep = 0, _bgmFromInit = false, _fxEl = null;
   var _bgmUrl = null, _bgmAudio = null;   // เพลงอัปโหลด (mp3) — ถ้ามี = เล่นแทน synth
-  var _bgmIntensity = 0, _ducked = false, _speakSeq = 0, _duckFadeTimer = null;
+  var _bgmIntensity = 0, _ducked = false, _speakSeq = 0, _speakPending = false, _duckFadeTimer = null;
   var BGM_GAIN_BASE = 0.07, BGM_AUDIO_BASE = 0.45, DUCK_MULT = 0.25, DUCK_DOWN_S = 0.12, DUCK_UP_S = 0.3;
   var BGM_PRESETS = {
     none:      null,
@@ -924,10 +924,11 @@
       var seq = 0;
       try {
         if (interrupt) { window.speechSynthesis.cancel(); }
-        else if (window.speechSynthesis.speaking || window.speechSynthesis.pending) { return; }
+        else if (window.speechSynthesis.speaking || window.speechSynthesis.pending || _speakPending) { return; }
         seq = ++_speakSeq;
+        if (interrupt) _speakPending = true;
         _setDucked(true);
-        var release = function () { if (seq === _speakSeq) _setDucked(false); };
+        var release = function () { if (seq === _speakSeq) { _speakPending = false; _setDucked(false); } };
         var isEn = !!(lang && lang.toLowerCase().indexOf('en') === 0);
         var u = new SpeechSynthesisUtterance(text);
         u.lang = lang || 'th-TH'; u.rate = isEn ? 0.85 : 0.92; u.pitch = 1.06;
@@ -936,7 +937,7 @@
         if (interrupt) {
           setTimeout(function () { if (seq !== _speakSeq) return; try { window.speechSynthesis.speak(u); } catch (e) { release(); } }, 90);
         } else { window.speechSynthesis.speak(u); }
-      } catch (e) { if (seq && seq === _speakSeq) _setDucked(false); }
+      } catch (e) { if (seq && seq === _speakSeq) { _speakPending = false; _setDucked(false); } }
     },
     getVoiceMode: function () { return _voiceMode; },
     setVoiceMode: function (m) { if (m === 'en' || m === 'th' || m === 'both') { _voiceMode = m; _wLS('mr_voice_mode', m); _updateBtns(); } },
@@ -947,11 +948,12 @@
       var mode = (opts.force === 'en' || opts.force === 'th' || opts.force === 'both') ? opts.force : _voiceMode;
       if (opts.interrupt !== false) { try { window.speechSynthesis.cancel(); } catch (e) { /* */ } }
       var seq = ++_speakSeq, finished = false;
+      _speakPending = true;
       _setDucked(true);
       var finish = function () {
         if (finished) return;
         finished = true;
-        if (seq === _speakSeq) _setDucked(false);
+        if (seq === _speakSeq) { _speakPending = false; _setDucked(false); }
         done();
       };
       var sayOne = function (text, lang, voice, rate, cb) {
@@ -975,7 +977,7 @@
         }, 180);
       });
     },
-    stopSpeak: function () { _speakSeq++; _setDucked(false); try { window.speechSynthesis.cancel(); } catch (e) { /* */ } },
+    stopSpeak: function () { _speakSeq++; _speakPending = false; _setDucked(false); try { window.speechSynthesis.cancel(); } catch (e) { /* */ } },
     fxFlash: function (good) { var el = _ensureFx(); if (!el) return; el.classList.remove('good', 'bad'); void el.offsetWidth; el.classList.add(good ? 'good' : 'bad'); setTimeout(function () { el.classList.remove('good', 'bad'); }, 160); },
     setBgm: function (preset) { if (typeof preset === 'string') { if (Object.prototype.hasOwnProperty.call(BGM_PRESETS, preset)) _bgmCfg = BGM_PRESETS[preset]; } else if (preset && typeof preset === 'object') { _bgmCfg = preset; } return Sound; },
     setBgmUrl: function (url) { _bgmUrl = url || null; return Sound; },   // เพลงอัปโหลด (mp3) — มีค่า = เล่นแทน synth

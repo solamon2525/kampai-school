@@ -49,15 +49,37 @@ func _process(_delta: float) -> void:
 	_last_raw_json = raw_str
 	apply_bridge_in(parsed as Dictionary)
 
+func _get_bool(d: Dictionary, key: String, fallback: bool) -> bool:
+	if d.has(key) and d[key] != null:
+		return bool(d[key])
+	return fallback
+
+func _get_float(d: Dictionary, key: String, fallback: float) -> float:
+	if d.has(key) and d[key] != null:
+		var v: float = float(d[key])
+		if is_finite(v):
+			return v
+	return fallback
+
+func _get_int(d: Dictionary, key: String, fallback: int) -> int:
+	if d.has(key) and d[key] != null:
+		return int(d[key])
+	return fallback
+
+func _get_str(d: Dictionary, key: String, fallback: String) -> String:
+	if d.has(key) and d[key] != null:
+		return str(d[key])
+	return fallback
+
 func apply_bridge_in(d: Dictionary) -> void:
-	sfx_enabled = bool(d.get("sfxOn", true))
-	bgm_enabled = bool(d.get("bgmOn", true))
-	sfx_volume = clampf(float(d.get("sfxVol", 1.0)), 0.0, 1.0)
-	bgm_volume = clampf(float(d.get("bgmVol", 0.8)), 0.0, 1.0)
-	reduce_shake = bool(d.get("reduceShake", false))
-	reduce_flash = bool(d.get("reduceFlash", false))
-	seed_val = int(d.get("seed", 1337))
-	mode_name = str(d.get("mode", "normal"))
+	sfx_enabled = _get_bool(d, "sfxOn", true)
+	bgm_enabled = _get_bool(d, "bgmOn", true)
+	sfx_volume = clampf(_get_float(d, "sfxVol", 1.0), 0.0, 1.0)
+	bgm_volume = clampf(_get_float(d, "bgmVol", 0.8), 0.0, 1.0)
+	reduce_shake = _get_bool(d, "reduceShake", false)
+	reduce_flash = _get_bool(d, "reduceFlash", false)
+	seed_val = _get_int(d, "seed", 1337)
+	mode_name = _get_str(d, "mode", "normal")
 
 	var audio_node: Node = get_node_or_null("/root/KampaiAudio")
 	if audio_node != null and audio_node.has_method("sync_from_bridge"):
@@ -70,13 +92,17 @@ func apply_bridge_in(d: Dictionary) -> void:
 		if "reduce_flash" in juice_node:
 			juice_node.set("reduce_flash", reduce_flash)
 
-	var p_flag: bool = bool(d.get("paused", false))
+	var p_flag: bool = _get_bool(d, "paused", false)
 	if p_flag != _last_paused:
 		_last_paused = p_flag
 		is_paused = p_flag
 		external_pause_changed.emit(p_flag)
 
-	var opp_raw: Variant = d.get("opponents", d.get("versusOpponents", null))
+	var opp_raw: Variant = null
+	if d.has("opponents") and d["opponents"] != null:
+		opp_raw = d["opponents"]
+	elif d.has("versusOpponents") and d["versusOpponents"] != null:
+		opp_raw = d["versusOpponents"]
 	if typeof(opp_raw) == TYPE_ARRAY:
 		var opp_arr: Array = opp_raw as Array
 		var opp_json: String = JSON.stringify(opp_arr)
@@ -85,7 +111,7 @@ func apply_bridge_in(d: Dictionary) -> void:
 			opponents = opp_arr.duplicate(true)
 			external_versus_opponents.emit(opponents)
 
-	var s_seq: int = int(d.get("startSeq", 0))
+	var s_seq: int = _get_int(d, "startSeq", 0)
 	if s_seq != _last_start_seq:
 		_last_start_seq = s_seq
 		external_start_requested.emit(seed_val, mode_name, d.duplicate(true))

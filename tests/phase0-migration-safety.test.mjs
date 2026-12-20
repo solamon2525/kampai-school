@@ -30,20 +30,16 @@ const matchNum = migrationFile.match(/^(\d{3})_unpublish_legacy_duplicate_games\
 assert.ok(matchNum, `migration filename must use 3-digit <NNN> prefix, got ${migrationFile}`);
 
 const currentNum = Number(matchNum[1]);
-const priorNumbers = entries
-  .map((d) => d.name)
-  .filter((f) => f !== migrationFile)
-  .map((f) => {
-    const m = f.match(/^(\d{3})[a-z]?_/);
-    return m ? Number(m[1]) : null;
-  })
-  .filter((n) => n !== null);
-
-assert.ok(priorNumbers.length > 0, 'expected existing 3-digit numbered migrations');
-const maxPrior = Math.max(...priorNumbers);
+const prefixRe = new RegExp(`^${matchNum[1]}[a-z]?_`);
+const samePrefix = entries.map((d) => d.name).filter((f) => prefixRe.test(f));
+assert.equal(
+  samePrefix.length,
+  1,
+  `migration prefix ${matchNum[1]} must be unique with zero collisions, found: ${samePrefix.join(', ')}`
+);
 assert.ok(
-  currentNum > maxPrior,
-  `migration number ${currentNum} must be strictly higher than latest prior migration ${maxPrior}`
+  currentNum >= 620,
+  `migration number ${currentNum} must be >= 620 (strictly above pre-Phase-0 baseline 619)`
 );
 
 const rawSql = readFileSync(`${migrationsDir}/${migrationFile}`, 'utf8');

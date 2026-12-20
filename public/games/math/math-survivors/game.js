@@ -671,12 +671,13 @@
   });
 
   // ── Lazy Boot Shared Godot 4.4.1 Engine ──
-  function bootGodotEngine() {
+  function bootGodotEngine(onReady) {
     return window.KampaiGodot.boot({
       canvas: godotCanvas,
       mainPack: 'godot/math_survivors.pck',
       loadingEl: $('godot-loading'),
       progressEl: $('godot-progress'),
+      onReady: onReady,
       onError: function (err) {
         showToast('⚠️ โหลด Godot Web ไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'bad');
       }
@@ -758,8 +759,8 @@
       weapons: [{ icon: h1.icon, name: h1.weapon, lv: 1 }], seed: seedVal, dashRatio: 1, players: initPlayers
     });
 
-    bootGodotEngine().then(function (res) {
-      if (res && res.skippedForTest) return;
+    bootGodotEngine(function () {
+      if (!gameActive) return;
       window.KAMPAI_BRIDGE_IN.seed = seedVal;
       window.KAMPAI_BRIDGE_IN.mode = roundMode;
       window.KAMPAI_BRIDGE_IN.mapId = selectedMap;

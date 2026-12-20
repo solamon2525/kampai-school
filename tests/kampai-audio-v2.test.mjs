@@ -295,6 +295,42 @@ spoken[cancelBiStart].onend?.();
 await wait(300);
 assert.equal(spoken.length, cancelBiStart + 1, 'TH utterance must not start after stopSpeak');
 
+// Regression: speak(..., false) must not abort speakBilingual during 60ms/180ms setTimeout gaps
+let raceBiDone = 0;
+const raceBiStart = spoken.length;
+S.speakBilingual('sun', 'พระอาทิตย์', { force: 'both', onDone: () => { raceBiDone++; } });
+S.speak('intruder-during-60ms', 'en-US', false);
+await wait(110);
+assert.equal(spoken.length, raceBiStart + 1, 'EN utterance starts without intruder during 60ms gap');
+assert.equal(spoken[raceBiStart].text, 'sun');
+assert.equal(raceBiDone, 0, 'onDone must not fire early during 60ms gap');
+spoken[raceBiStart].onend?.();
+// Now inside the 180ms gap between EN and TH (speaking/pending remain false in mock)
+S.speak('intruder-during-180ms', 'en-US', false);
+assert.equal(raceBiDone, 0, 'onDone must not fire early during 180ms gap');
+assert.equal(S.isDucked(), true, 'ducking stays active during 180ms gap');
+await wait(310);
+assert.equal(spoken.length, raceBiStart + 2, 'TH utterance still runs after 180ms gap');
+assert.equal(spoken[raceBiStart + 1].text, 'พระอาทิตย์');
+spoken[raceBiStart + 1].onend?.();
+assert.equal(raceBiDone, 1, 'onDone fires once after full bilingual sequence completes');
+assert.equal(S.isDucked(), false, 'ducking clears after full bilingual sequence completes');
+
+// Regression: speak(..., false) must not cancel speak(..., true) during its 90ms delay,
+// and stopSpeak() must clear _speakPending so subsequent speak(..., false) runs.
+const delayStart = spoken.length;
+S.speak('delayed-interrupt', 'en-US', true);
+S.speak('intruder-during-90ms', 'en-US', false);
+await wait(120);
+assert.equal(spoken.length, delayStart + 1, 'only delayed interrupt utterance speaks');
+assert.equal(spoken[delayStart].text, 'delayed-interrupt');
+S.stopSpeak();
+const afterStopStart = spoken.length;
+S.speak('after-stop', 'en-US', false);
+assert.equal(spoken.length, afterStopStart + 1, 'stopSpeak clears _speakPending so non-interrupt speak proceeds');
+spoken[afterStopStart].onend?.();
+assert.equal(S.isDucked(), false);
+
 // mountToggles smoke test (backward compatibility)
 S.mountToggles();
 for (const id of ['kbtn-sfx', 'kbtn-tts', 'kbtn-bgm', 'kbtn-voice']) {

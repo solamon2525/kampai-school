@@ -213,12 +213,13 @@
   updateHudDisplay({ score: 0, correct: 0, wrong: 0, lives: CFG.LIVES, maxLives: CFG.MAX_LIVES, stageName: 'ด่าน 1-1: ทุ่งคำวิสรรชนีย์' });
 
   // ── Boot Shared Godot 4.4.1 Engine ──
-  function bootGodotEngine() {
+  function bootGodotEngine(onReady) {
     return window.KampaiGodot.boot({
       canvas: document.getElementById('godot-canvas'),
       mainPack: 'godot/thai_mario.pck',
       loadingEl: document.getElementById('godot-loading'),
       progressEl: document.getElementById('godot-progress'),
+      onReady: onReady,
       onError: function (err) {
         showToast('⚠️ โหลด Godot Web ไม่สำเร็จ: ' + (err && err.message ? err.message : err), false);
       }
@@ -275,8 +276,8 @@
     document.getElementById('gameover-screen').style.display = 'none';
     updateHudDisplay({ score: 0, correct: 0, wrong: 0, lives: CFG.LIVES, maxLives: CFG.MAX_LIVES, stageName: 'ด่าน 1-1: ทุ่งคำวิสรรชนีย์' });
 
-    bootGodotEngine().then(function (res) {
-      if (res && res.skippedForTest) return;
+    bootGodotEngine(function () {
+      if (!gameActive) return;
       triggerGodotRound(seedVal);
     }).catch(function () {});
   };

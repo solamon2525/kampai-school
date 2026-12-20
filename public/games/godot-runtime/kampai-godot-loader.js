@@ -276,6 +276,7 @@
     var loadingEl = o.loadingEl || null;
     var progressEl = o.progressEl || null;
     var onProgress = typeof o.onProgress === 'function' ? o.onProgress : null;
+    var onReady = typeof o.onReady === 'function' ? o.onReady : null;
     var onError = typeof o.onError === 'function' ? o.onError : null;
     var base = o.runtimeBase || RUNTIME_BASE;
 
@@ -284,82 +285,88 @@
     }
 
     var bootKey = String(base) + '|' + String(mainPack || '') + '|' + String(canvas && canvas.id ? canvas.id : 'default');
-    if (_bootPromises[bootKey]) {
-      return _bootPromises[bootKey];
-    }
+    var p = _bootPromises[bootKey];
+    if (!p) {
+      if (o.autoPause !== false) {
+        bindAutoPause();
+      }
 
-    if (o.autoPause !== false) {
-      bindAutoPause();
-    }
+      clearRecoveryUI();
 
-    clearRecoveryUI();
+      var recoveryHost = o.recoveryEl || (canvas && canvas.parentNode) || (typeof document !== 'undefined' ? document.body : null);
 
-    var recoveryHost = o.recoveryEl || (canvas && canvas.parentNode) || (typeof document !== 'undefined' ? document.body : null);
-
-    if (!hasWebGL2(canvas)) {
-      var glErr = new Error('WebGL2 is unavailable in this browser or device. Please enable hardware acceleration or use a modern browser.');
-      glErr.code = 'WEBGL2_UNAVAILABLE';
-      if (loadingEl && loadingEl.classList) loadingEl.classList.add('hidden');
-      showRecoveryUI(
-        recoveryHost,
-        'อุปกรณ์หรือเบราว์เซอร์นี้ไม่รองรับ WebGL2 — กรุณาเปิดใช้ Hardware Acceleration หรือเปิดผ่าน Chrome / Edge / Firefox รุ่นล่าสุด (WebGL2 unavailable)',
-        function () {
-          boot(o).catch(function () {});
-        }
-      );
-      if (onError) onError(glErr);
-      return Promise.reject(glErr);
-    }
-
-    if (loadingEl && loadingEl.classList) loadingEl.classList.remove('hidden');
-
-    var p = ensureScript(base + '.js').then(function () {
-      var cfg = Object.assign(
-        {
-          args: [],
-          canvas: canvas,
-          canvasResizePolicy: 2,
-          ensureCrossOriginIsolationHeaders: false,
-          executable: base,
-          mainPack: mainPack,
-          experimentalVK: false,
-          focusCanvas: true,
-          gdextensionLibs: []
-        },
-        o.engineOptions && typeof o.engineOptions === 'object' ? o.engineOptions : {}
-      );
-      var engine = new window.Engine(cfg);
-      if (typeof window !== 'undefined') window.godotEngine = engine;
-      return engine.startGame({
-        canvas: canvas,
-        onProgress: function (current, total) {
-          if (progressEl && total > 0) {
-            progressEl.max = total;
-            progressEl.value = current;
-          }
-          if (onProgress) onProgress(current, total);
-        }
-      }).then(function () {
+      if (!hasWebGL2(canvas)) {
+        var glErr = new Error('WebGL2 is unavailable in this browser or device. Please enable hardware acceleration or use a modern browser.');
+        glErr.code = 'WEBGL2_UNAVAILABLE';
         if (loadingEl && loadingEl.classList) loadingEl.classList.add('hidden');
-        if (canvas && typeof canvas.focus === 'function') canvas.focus();
-        return engine;
-      });
-    }).catch(function (err) {
-      delete _bootPromises[bootKey];
-      if (loadingEl && loadingEl.classList) loadingEl.classList.add('hidden');
-      var msg = err && err.message ? err.message : String(err);
-      showRecoveryUI(
-        recoveryHost,
-        'โหลดเกม Godot ไม่สำเร็จ: ' + msg,
-        function () {
-          boot(o).catch(function () {});
-        }
-      );
-      if (onError) onError(err);
-      throw err;
-    });
+        showRecoveryUI(
+          recoveryHost,
+          'อุปกรณ์หรือเบราว์เซอร์นี้ไม่รองรับ WebGL2 — กรุณาเปิดใช้ Hardware Acceleration หรือเปิดผ่าน Chrome / Edge / Firefox รุ่นล่าสุด (WebGL2 unavailable)',
+          function () {
+            boot(o).catch(function () {});
+          }
+        );
+        if (onError) onError(glErr);
+        return Promise.reject(glErr);
+      }
 
-    _bootPromises[bootKey] = p;
+      if (loadingEl && loadingEl.classList) loadingEl.classList.remove('hidden');
+
+      p = ensureScript(base + '.js').then(function () {
+        var cfg = Object.assign(
+          {
+            args: [],
+            canvas: canvas,
+            canvasResizePolicy: 2,
+            ensureCrossOriginIsolationHeaders: false,
+            executable: base,
+            mainPack: mainPack,
+            experimentalVK: false,
+            focusCanvas: true,
+            gdextensionLibs: []
+          },
+          o.engineOptions && typeof o.engineOptions === 'object' ? o.engineOptions : {}
+        );
+        var engine = new window.Engine(cfg);
+        if (typeof window !== 'undefined') window.godotEngine = engine;
+        return engine.startGame({
+          canvas: canvas,
+          onProgress: function (current, total) {
+            if (progressEl && total > 0) {
+              progressEl.max = total;
+              progressEl.value = current;
+            }
+            if (onProgress) onProgress(current, total);
+          }
+        }).then(function () {
+          if (loadingEl && loadingEl.classList) loadingEl.classList.add('hidden');
+          if (canvas && typeof canvas.focus === 'function') canvas.focus();
+          return engine;
+        });
+      }).catch(function (err) {
+        delete _bootPromises[bootKey];
+        if (loadingEl && loadingEl.classList) loadingEl.classList.add('hidden');
+        var msg = err && err.message ? err.message : String(err);
+        showRecoveryUI(
+          recoveryHost,
+          'โหลดเกม Godot ไม่สำเร็จ: ' + msg,
+          function () {
+            boot(o).catch(function () {});
+          }
+        );
+        if (onError) onError(err);
+        throw err;
+      });
+
+      _bootPromises[bootKey] = p;
+    }
+
+    if (onReady) {
+      p.then(function (res) {
+        if (res && res.skippedForTest) return;
+        onReady(res);
+      }, function () {});
+    }
     return p;
   }
 

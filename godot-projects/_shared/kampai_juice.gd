@@ -105,7 +105,7 @@ func hit_stop(duration: float = 0.06, slow: float = 0.05) -> void:
 		Engine.time_scale = 1.0
 
 func pop(node: Node, scale_vec: Vector2 = Vector2(1.22, 0.82), duration: float = 0.16) -> void:
-	if not is_instance_valid(node) or not (node is Node2D or node is Control):
+	if not is_instance_valid(node) or not (node is Node2D or node is Control) or not node.is_inside_tree():
 		return
 	if node.has_meta("_kampai_pop_tw"):
 		var prev: Variant = node.get_meta("_kampai_pop_tw")
@@ -113,6 +113,8 @@ func pop(node: Node, scale_vec: Vector2 = Vector2(1.22, 0.82), duration: float =
 			(prev as Tween).kill()
 	node.set("scale", scale_vec)
 	var tw: Tween = node.create_tween()
+	if tw == null:
+		return
 	tw.tween_property(node, "scale", Vector2.ONE, maxf(0.05, duration)) \
 		.set_trans(Tween.TRANS_BACK) \
 		.set_ease(Tween.EASE_OUT)
