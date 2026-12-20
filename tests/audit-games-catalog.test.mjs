@@ -21,6 +21,46 @@ function makePng(width, height) {
   return buf;
 }
 
+function makeWebpVP8X(width, height) {
+  const buf = Buffer.alloc(30);
+  buf.write('RIFF', 0, 'ascii');
+  buf.writeUInt32LE(22, 4);
+  buf.write('WEBP', 8, 'ascii');
+  buf.write('VP8X', 12, 'ascii');
+  buf.writeUInt32LE(10, 16);
+  buf.writeUIntLE(width - 1, 24, 3);
+  buf.writeUIntLE(height - 1, 27, 3);
+  return buf;
+}
+
+function makeWebpVP8(width, height) {
+  const buf = Buffer.alloc(30);
+  buf.write('RIFF', 0, 'ascii');
+  buf.writeUInt32LE(22, 4);
+  buf.write('WEBP', 8, 'ascii');
+  buf.write('VP8 ', 12, 'ascii');
+  buf.writeUInt32LE(10, 16);
+  buf[23] = 0x9d;
+  buf[24] = 0x01;
+  buf[25] = 0x2a;
+  buf.writeUInt16LE(width & 0x3fff, 26);
+  buf.writeUInt16LE(height & 0x3fff, 28);
+  return buf;
+}
+
+function makeWebpVP8L(width, height) {
+  const buf = Buffer.alloc(25);
+  buf.write('RIFF', 0, 'ascii');
+  buf.writeUInt32LE(17, 4);
+  buf.write('WEBP', 8, 'ascii');
+  buf.write('VP8L', 12, 'ascii');
+  buf.writeUInt32LE(5, 16);
+  buf[20] = 0x2f;
+  const bits = ((width - 1) & 0x3fff) | (((height - 1) & 0x3fff) << 14);
+  buf.writeUInt32LE(bits >>> 0, 21);
+  return buf;
+}
+
 function writeFile(root, rel, content) {
   const full = join(root, rel);
   mkdirSync(dirname(full), { recursive: true });
@@ -286,6 +326,57 @@ function writeFile(root, rel, content) {
   } finally {
     rmSync(tmpFail, { recursive: true, force: true });
     rmSync(tmpPass, { recursive: true, force: true });
+  }
+}
+
+// 4. WebP cover header parsing (VP8X/VP8/VP8L) and stale/retired exact overrides
+{
+  const tmp = mkdtempSync(join(tmpdir(), 'kampai-audit-fixes-'));
+  try {
+    // WebP covers: VP8X 16:9 (ok), VP8 lossy 16:9 (ok), VP8L lossless 1:1 (bad)
+    writeFile(tmp, 'public/games/arts/vp8x-game.html', '<canvas></canvas>');
+    writeFile(tmp, 'public/games/arts/vp8x-game-cover.webp', makeWebpVP8X(1280, 720));
+    writeFile(tmp, 'public/games/arts/vp8-game.html', '<canvas></canvas>');
+    writeFile(tmp, 'public/games/arts/vp8-game-cover.webp', makeWebpVP8(1280, 720));
+    writeFile(tmp, 'public/games/arts/vp8l-game.html', '<canvas></canvas>');
+    writeFile(tmp, 'public/games/arts/vp8l-game-cover.webp', makeWebpVP8L(800, 800));
+
+    // Stale exact override pointing to nonexistent #folder must NOT block surviving #single
+    writeFile(tmp, 'public/games/math/24.html', '<canvas></canvas>');
+
+    // Retired exact override (marked archive-duplicate in Pass 1) must NOT block surviving #single
+    writeFile(tmp, 'public/games/math/multiply-race/index.html', '<canvas></canvas>');
+    writeFile(tmp, 'public/games/math/multiply-race.html', '<canvas></canvas>');
+
+    writeFile(
+      tmp,
+      'docs/game-evolution/tier-overrides.json',
+      JSON.stringify({
+        duplicates: {
+          'math/multiply-race#folder': 'math/multiply-race#single',
+        },
+        tierBWebFlagship: [
+          'math/24#folder',
+          'math/multiply-race#folder',
+        ],
+      })
+    );
+
+    const res = scanCatalog(tmp);
+    const byId = new Map(res.entries.map((e) => [e.entryId, e]));
+
+    assert.equal(byId.get('arts/vp8x-game#single').hasCover, true);
+    assert.equal(byId.get('arts/vp8x-game#single').coverRatioOk, true);
+    assert.equal(byId.get('arts/vp8-game#single').hasCover, true);
+    assert.equal(byId.get('arts/vp8-game#single').coverRatioOk, true);
+    assert.equal(byId.get('arts/vp8l-game#single').hasCover, true);
+    assert.equal(byId.get('arts/vp8l-game#single').coverRatioOk, false);
+
+    assert.equal(byId.get('math/24#single').tier, 'tier-b-web-flagship');
+    assert.equal(byId.get('math/multiply-race#folder').tier, 'archive-duplicate');
+    assert.equal(byId.get('math/multiply-race#single').tier, 'tier-b-web-flagship');
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
   }
 }
 

@@ -158,7 +158,7 @@ function detectDeclaredSlug(scanSource) {
   return candidate;
 }
 
-/** Read width/height from PNG/JPEG/SVG via magic bytes and headers (matches verify-game.mjs). */
+/** Read width/height from PNG/JPEG/WebP/SVG via magic bytes and headers. */
 function readImageSize(filePath) {
   let buf;
   try {
@@ -169,6 +169,25 @@ function readImageSize(filePath) {
   // PNG: 89 50 4E 47 ... IHDR width@16 height@20 (BE)
   if (buf.length >= 24 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
     return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+  }
+  // WebP: RIFF....WEBP followed by VP8X, VP8 (lossy), or VP8L (lossless) chunk
+  if (
+    buf.length >= 25 &&
+    buf.toString('ascii', 0, 4) === 'RIFF' &&
+    buf.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    const chunk = buf.toString('ascii', 12, 16);
+    if (chunk === 'VP8X' && buf.length >= 30) {
+      return { w: 1 + buf.readUIntLE(24, 3), h: 1 + buf.readUIntLE(27, 3) };
+    }
+    if (chunk === 'VP8 ' && buf.length >= 30 && buf[23] === 0x9d && buf[24] === 0x01 && buf[25] === 0x2a) {
+      return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
+    }
+    if (chunk === 'VP8L' && buf[20] === 0x2f) {
+      const bits = buf.readUInt32LE(21);
+      return { w: (bits & 0x3fff) + 1, h: ((bits >> 14) & 0x3fff) + 1 };
+    }
+    return null;
   }
   // JPEG: FF D8 ... SOF marker (C0-CF except C4/C8/CC) -> height@+5 width@+7 (BE)
   if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xd8) {
@@ -225,14 +244,6 @@ function findCover(dir, slugs, isFolder) {
   return { name: pick, w: size?.w ?? 0, h: size?.h ?? 0 };
 }
 
-function hasAnyExactForBase(set, baseKey) {
-  const prefix = `${baseKey}#`;
-  for (const key of set) {
-    if (key.startsWith(prefix)) return true;
-  }
-  return false;
-}
-
 function assignTiers(entries, overrides) {
   // Pass 1: archive-duplicate (takes priority) and reclassify-media
   for (const entry of entries) {
@@ -284,11 +295,7 @@ function assignTiers(entries, overrides) {
   for (const [baseKey, group] of survivorsByBase) {
     // Prefer #folder as the single fallback representative if both #folder and #single survive
     const preferred = group.find((e) => e.kind === 'folder') || group[0];
-    const hasExactTierOverride =
-      exactAssignedBases.has(baseKey) ||
-      hasAnyExactForBase(overrides.tierAGodot, baseKey) ||
-      hasAnyExactForBase(overrides.tierBWebFlagship, baseKey) ||
-      hasAnyExactForBase(overrides.engineCandidates, baseKey);
+    const hasExactTierOverride = exactAssignedBases.has(baseKey);
 
     for (const entry of group) {
       if (entry.tier) continue;
