@@ -33,6 +33,7 @@
     "verify:worksheet:matrix:strict": "node scripts/verify-worksheet-matrix.mjs --strict",
     "verify:worksheet:production": "node scripts/verify-worksheet-production.mjs",
     "audit:game-scores": "node scripts/audit-game-score-submit.mjs",
+    "audit:games-catalog": "node scripts/audit-games-catalog.mjs",
     "verify:media": "node scripts/verify-media.mjs",
     "verify:media:matrix": "node scripts/verify-media-matrix.mjs",
     "compare:learning-artifact": "node scripts/compare-learning-artifact.mjs",
