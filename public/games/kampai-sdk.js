@@ -30,7 +30,7 @@
 
   var K = {
     __real: true,
-    version: '1.0.0',
+    version: '2.0.0',
     isEmbed: IS_EMBED,
     isTouch: IS_TOUCH,
     ready: false,
@@ -634,38 +634,164 @@
     leave: function () { parentMsg({ type: 'rtLeave' }); K._online = { room: null, onJoined: null, onPresence: null, onEvent: null }; return K.online; },
   };
 
-  // ═══ AUDIO — SFX(synth) + TTS + BGM + ปุ่มเปิด/ปิด (single source ทุกเกมใช้ร่วม) ═══
+  // ═══ AUDIO v2 — SFX(17 cues+jitter) + TTS(ducking) + BGM(multi-voice+intensity) ═══
   // เกมเรียก: KAMPAI.sound.mountToggles(); .defaultBgm('calm'); + correct()/wrong()/timeUp()/
-  // gameOver()/speak(text,lang)/stopSpeak()/fxFlash(good)/bgmStart()/bgmStop()/unlock()
-  // เพลงรายเกมตั้งจากหลังบ้านได้: wrapper ส่ง init.audio.bgm → override default ของเกม
-  var _sfxOn = localStorage.getItem('mr_sfx') !== '0';
-  var _ttsOn = localStorage.getItem('mr_tts') !== '0';
-  var _bgmOn = localStorage.getItem('mr_bgm') !== '0';
-  var _voiceMode = (function(){ var v = localStorage.getItem('mr_voice_mode'); return (v==='th'||v==='both') ? v : 'en'; })();
-  var _actx = null, _thaiVoice = null, _enVoice = null;
-  var _bgmTimer = null, _bgmGain = null, _bgmStep = 0, _bgmFromInit = false, _fxEl = null;
+  // gameOver()/play(name,opts)/streak(n)/countdown(n)/speak(text,lang)/stopSpeak()/bgmStart()/bgmStop()
+  function _rLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function _wLS(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } }
+  function _parseVol(v, fb) {
+    if (v === null || v === undefined || v === '' || typeof v === 'boolean') return fb;
+    var n = Number(v);
+    return isFinite(n) ? (n < 0 ? 0 : n > 1 ? 1 : n) : fb;
+  }
+  var _sfxOn = _rLS('mr_sfx') !== '0';
+  var _ttsOn = _rLS('mr_tts') !== '0';
+  var _bgmOn = _rLS('mr_bgm') !== '0';
+  var _sfxVol = _parseVol(_rLS('mr_sfx_vol'), 1.0);
+  var _bgmVol = _parseVol(_rLS('mr_bgm_vol'), 0.8);
+  var _voiceMode = (function () { var v = _rLS('mr_voice_mode'); return (v === 'th' || v === 'both') ? v : 'en'; })();
+  var _actx = null, _thaiVoice = null, _enVoice = null, _noiseBuf = null;
+  var _bgmTimer = null, _bgmGain = null, _bgmFilter = null, _bgmStep = 0, _bgmFromInit = false, _fxEl = null;
   var _bgmUrl = null, _bgmAudio = null;   // เพลงอัปโหลด (mp3) — ถ้ามี = เล่นแทน synth
+  var _bgmIntensity = 0.3, _ducked = false, _speakSeq = 0, _duckFadeTimer = null;
+  var BGM_GAIN_BASE = 0.07, BGM_AUDIO_BASE = 0.45, DUCK_MULT = 0.25, DUCK_DOWN_S = 0.12, DUCK_UP_S = 0.3;
   var BGM_PRESETS = {
-    none:     null,
-    cheerful: { root: 261.63, bpm: 104, wave: 'triangle' },   // C สดใส
-    calm:     { root: 293.66, bpm: 88,  wave: 'sine' },        // D นุ่ม สงบ
-    warm:     { root: 220.00, bpm: 96,  wave: 'triangle' },    // A อุ่น
-    playful:  { root: 329.63, bpm: 110, wave: 'triangle' },    // E สดใส
-    bright:   { root: 349.23, bpm: 100, wave: 'triangle' },    // F
-    mellow:   { root: 196.00, bpm: 82,  wave: 'sine' },        // G ช้า ผ่อนคลาย
+    none:      null,
+    cheerful:  { root: 261.63, bpm: 104, wave: 'triangle' },   // C สดใส
+    calm:      { root: 293.66, bpm: 88,  wave: 'sine' },        // D นุ่ม สงบ
+    warm:      { root: 220.00, bpm: 96,  wave: 'triangle' },    // A อุ่น
+    playful:   { root: 329.63, bpm: 110, wave: 'triangle' },    // E สดใส
+    bright:    { root: 349.23, bpm: 100, wave: 'triangle' },    // F
+    mellow:    { root: 196.00, bpm: 82,  wave: 'sine' },        // G ช้า ผ่อนคลาย
+    arcade:    { root: 261.63, bpm: 132, wave: 'square',   bass: 'sawtooth', perc: 0.55, prog: [[0,4,7,12],[5,9,12,17],[7,11,14,19],[9,12,16,21]] },
+    adventure: { root: 293.66, bpm: 118, wave: 'triangle', bass: 'triangle', perc: 0.4,  prog: [[0,3,7,12],[8,12,15,20],[10,14,17,22],[7,11,14,19]] },
+    boss:      { root: 220.00, bpm: 148, wave: 'sawtooth', bass: 'sawtooth', perc: 0.75, prog: [[0,3,7,12],[1,5,8,13],[3,7,10,15],[7,10,14,19]] },
   };
   var _bgmCfg = BGM_PRESETS.cheerful;
   var BGM_PROG = [[0,4,7,12],[7,11,14,19],[9,12,16,21],[5,9,12,17]];
+  var PENTA = [523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760];
+  // [freq, delay, dur, vol, wave|'note', endFreq?]
+  var SFX_RECIPES = {
+    correct:   [[784,0,.22,.16,'note'],[988,.07,.22,.16,'note'],[1319,.14,.22,.16,'note']],
+    wrong:     [[311,0,.18,.17,'triangle'],[233,.12,.26,.17,'triangle']],
+    timeUp:    [[196,0,.34,.16,'triangle'],[146,.18,.4,.16,'triangle']],
+    gameOver:  [[523,0,.34,.15,'note'],[659,.14,.34,.15,'note'],[784,.28,.34,.15,'note'],[1047,.42,.34,.15,'note']],
+    click:     [[920,0,.045,.12,'triangle',620]],
+    hover:     [[660,0,.03,.055,'sine',720]],
+    jump:      [[260,0,.14,.13,'triangle',560]],
+    land:      [[160,0,.09,.14,'sine',62]],
+    coin:      [[988,0,.09,.13,'sine'],[1319,.055,.2,.14,'note']],
+    hit:       [[180,0,.11,.19,'sawtooth',55],[110,0,.08,.12,'triangle',45]],
+    dash:      [[520,0,.12,.11,'sawtooth',190],[880,.02,.1,.06,'triangle',320]],
+    powerup:   [[523,0,.12,.12,'triangle',659],[659,.07,.12,.13,'triangle',784],[784,.14,.14,.14,'triangle',1047],[1047,.21,.28,.13,'note']],
+    streak:    [[523.25,0,.2,.14,'note'],[783.99,.05,.18,.06,'triangle']],
+    countdown: [[587.33,0,.13,.13,'triangle']],
+    levelUp:   [[523,0,.12,.14,'note'],[659,.08,.12,.14,'note'],[784,.16,.12,.15,'note'],[1047,.24,.36,.16,'note'],[1319,.3,.34,.12,'sine']],
+    bossWarn:  [[146,0,.22,.17,'sawtooth',110],[138,.26,.22,.17,'sawtooth',104],[130,.52,.36,.19,'sawtooth',82]],
+    victory:   [[523,0,.13,.14,'note'],[659,.09,.13,.14,'note'],[784,.18,.13,.14,'note'],[1047,.28,.22,.16,'note'],[988,.44,.12,.12,'triangle'],[1047,.54,.48,.17,'note']],
+  };
 
   function _ac() { try { if (!_actx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; _actx = new AC(); } if (_actx.state === 'suspended') _actx.resume(); } catch (e) { return null; } return _actx; }
-  function _blip(freq, t0, dur, vol, type) { var c = _actx; if (!c) return; var o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02); }
+  function _blip(freq, t0, dur, vol, type, endFreq) {
+    var c = _actx, v = Math.min(1, vol * _sfxVol);
+    if (!c || !(v > 0)) return;
+    var o = c.createOscillator(), g = c.createGain(), f0 = Math.max(20, freq);
+    o.type = type || 'sine'; o.frequency.value = f0;
+    if (endFreq > 0 && o.frequency.setValueAtTime && o.frequency.exponentialRampToValueAtTime) {
+      o.frequency.setValueAtTime(f0, t0);
+      o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + dur);
+    }
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, v), t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
   function _note(freq, off, dur, vol) { var t0 = _actx.currentTime + off; _blip(freq, t0, dur, vol, 'sine'); _blip(freq * 2, t0, dur * 0.7, vol * 0.35, 'sine'); }
   function _vscore(v) { return (/(google|natural|enhanced|premium|neural|siri)/i.test(v.name) ? 2 : 0) + (v.localService === false ? 1 : 0); }
   function _bestVoice(prefix) { try { var vs = window.speechSynthesis.getVoices().filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf(prefix) === 0; }); if (!vs.length) return null; vs.sort(function (a, b) { return _vscore(b) - _vscore(a); }); return vs[0]; } catch (e) { return null; } }
   function _pickVoices() { _thaiVoice = _bestVoice('th'); _enVoice = _bestVoice('en'); }
   if ('speechSynthesis' in window) { _pickVoices(); try { window.speechSynthesis.onvoiceschanged = _pickVoices; } catch (e) { /* */ } }
-  function _bgmEnsure() { if (!_ac()) return null; if (!_bgmGain) { _bgmGain = _actx.createGain(); _bgmGain.gain.value = 0.0001; var lp = _actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2000; _bgmGain.connect(lp); lp.connect(_actx.destination); } return _bgmGain; }
-  function _bgmNote(freq, t, dur, vol, wave) { var o = _actx.createOscillator(), g = _actx.createGain(); o.type = wave; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(_bgmGain); o.start(t); o.stop(t + dur + 0.02); }
+  function _bgmTargetGain() { return _bgmVol > 0 ? BGM_GAIN_BASE * _bgmVol * (_ducked ? DUCK_MULT : 1) : 0.0001; }
+  function _bgmTargetAudioVol() { return Math.max(0, Math.min(1, BGM_AUDIO_BASE * _bgmVol * (_ducked ? DUCK_MULT : 1))); }
+  function _clearDuckFade() { if (_duckFadeTimer) { clearInterval(_duckFadeTimer); _duckFadeTimer = null; } }
+  function _applyBgmVolume(rampSec) {
+    _clearDuckFade();
+    var r = rampSec > 0 ? rampSec : 0;
+    if (_bgmTimer && _bgmGain && _actx) {
+      try {
+        var t = _actx.currentTime, g = _bgmGain.gain, tgt = _bgmTargetGain();
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(g.value, t);
+        if (r > 0) g.linearRampToValueAtTime(tgt, t + r); else g.setValueAtTime(tgt, t);
+      } catch (e) { /* */ }
+    }
+    if (_bgmAudio) {
+      try {
+        var aTgt = _bgmTargetAudioVol();
+        if (_bgmAudio.paused || !r) { _bgmAudio.volume = aTgt; }
+        else {
+          var aStart = _bgmAudio.volume, tStart = Date.now(), durMs = r * 1000;
+          _duckFadeTimer = setInterval(function () {
+            var p = Math.min(1, (Date.now() - tStart) / durMs);
+            try { _bgmAudio.volume = Math.max(0, Math.min(1, aStart + (aTgt - aStart) * p)); } catch (e) { _clearDuckFade(); }
+            if (p >= 1) _clearDuckFade();
+          }, 16);
+        }
+      } catch (e) { /* */ }
+    }
+  }
+  function _setDucked(on) {
+    var next = !!on;
+    if (_ducked === next) return;
+    _ducked = next;
+    _applyBgmVolume(next ? DUCK_DOWN_S : DUCK_UP_S);
+  }
+  function _bgmIntervalMs() {
+    var bpm = (_bgmCfg && _bgmCfg.bpm) || 100;
+    return (60 / (bpm * (1 + _bgmIntensity * 0.25)) / 2) * 1000;
+  }
+  function _bgmEnsure() {
+    if (!_ac()) return null;
+    if (!_bgmGain) {
+      _bgmGain = _actx.createGain(); _bgmGain.gain.value = 0.0001;
+      _bgmFilter = _actx.createBiquadFilter(); _bgmFilter.type = 'lowpass'; _bgmFilter.frequency.value = 1600 + _bgmIntensity * 1400;
+      _bgmGain.connect(_bgmFilter); _bgmFilter.connect(_actx.destination);
+    }
+    return _bgmGain;
+  }
+  function _bgmNote(freq, t, dur, vol, wave, endFreq) {
+    var o = _actx.createOscillator(), g = _actx.createGain(), f0 = Math.max(20, freq);
+    o.type = wave; o.frequency.value = f0;
+    if (endFreq > 0 && o.frequency.setValueAtTime && o.frequency.exponentialRampToValueAtTime) {
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + dur);
+    }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol), t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(_bgmGain); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function _bgmNoise(t, dur, vol) {
+    var c = _actx; if (!c || !_bgmGain) return;
+    if (c.createBuffer && c.createBufferSource) {
+      try {
+        if (!_noiseBuf) {
+          var len = Math.max(1, Math.floor((c.sampleRate || 44100) * 0.04));
+          _noiseBuf = c.createBuffer(1, len, c.sampleRate || 44100);
+          var ch = _noiseBuf.getChannelData(0);
+          for (var i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+        }
+        var src = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain();
+        src.buffer = _noiseBuf; hp.type = 'highpass'; hp.frequency.value = 5500;
+        g.gain.setValueAtTime(Math.max(0.0001, vol), t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(hp); hp.connect(g); g.connect(_bgmGain);
+        src.start(t); src.stop(t + dur + 0.01);
+        return;
+      } catch (e) { /* fallback */ }
+    }
+    _bgmNote(6200, t, dur, vol * 0.35, 'triangle', 3600);
+  }
   function _bgmTick() {
     if (!_bgmCfg || !_bgmEnsure()) return;
     var t = _actx.currentTime;
@@ -674,9 +800,20 @@
       _bgmCfg.tick(_bgmNote, _bgmStep++, t);
       return;
     }
-    var SPC = 8, chord = BGM_PROG[Math.floor(_bgmStep / SPC) % BGM_PROG.length], w = _bgmStep % SPC;
-    if (w === 0) _bgmNote(_bgmCfg.root * Math.pow(2, (chord[0] - 12) / 12), t, 0.55, 0.6, 'sine');
-    _bgmNote(_bgmCfg.root * Math.pow(2, chord[w % chord.length] / 12), t, 0.28, 0.4, _bgmCfg.wave);
+    var prog = _bgmCfg.prog || BGM_PROG, SPC = 8;
+    var chord = prog[Math.floor(_bgmStep / SPC) % prog.length], w = _bgmStep % SPC;
+    var pLvl = Math.max(_bgmCfg.perc || 0, _bgmIntensity);
+    if (w === 0 || (w === 4 && (_bgmCfg.perc || _bgmIntensity >= 0.4))) {
+      _bgmNote(_bgmCfg.root * Math.pow(2, (chord[0] - 12) / 12), t, 0.5, 0.55, _bgmCfg.bass || 'sine');
+    }
+    _bgmNote(_bgmCfg.root * Math.pow(2, chord[w % chord.length] / 12), t, 0.28, 0.38, _bgmCfg.wave);
+    if (_bgmIntensity > 0.35 && w % 2 === 1) {
+      _bgmNote(_bgmCfg.root * Math.pow(2, chord[(w + 2) % chord.length] / 12), t, 0.18, 0.12 + 0.16 * _bgmIntensity, 'triangle');
+    }
+    if (_bgmCfg.perc || _bgmIntensity > 0.2) {
+      if (w === 0 || w === 4) _bgmNote(120, t, 0.09, 0.18 + pLvl * 0.18, 'triangle', 46);
+      if (w % 2 === 1 || pLvl > 0.7) _bgmNoise(t, 0.032, (0.09 + 0.14 * pLvl) * (w % 2 === 1 ? 1 : 0.7));
+    }
     _bgmStep++;
   }
   function _ensureFx() { if (_fxEl && _fxEl.isConnected) return _fxEl; _fxEl = document.getElementById('kampai-fx'); if (!_fxEl && document.body) { _fxEl = document.createElement('div'); _fxEl.id = 'kampai-fx'; document.body.appendChild(_fxEl); } return _fxEl; }
@@ -700,35 +837,132 @@
   var Sound = {
     available: true,
     unlock: function () { _ac(); return Sound; },
-    correct: function () { if (!_sfxOn || !_ac()) return; [[784, 0], [988, 0.07], [1319, 0.14]].forEach(function (a) { _note(a[0], a[1], 0.22, 0.16); }); },
-    wrong: function () { if (!_sfxOn || !_ac()) return; var t = _actx.currentTime; _blip(311, t, 0.18, 0.17, 'triangle'); _blip(233, t + 0.12, 0.26, 0.17, 'triangle'); },
-    timeUp: function () { if (!_sfxOn || !_ac()) return; var t = _actx.currentTime; _blip(196, t, 0.34, 0.16, 'triangle'); _blip(146, t + 0.18, 0.40, 0.16, 'triangle'); },
-    gameOver: function () { if (!_sfxOn || !_ac()) return; [[523, 0], [659, 0.14], [784, 0.28], [1047, 0.42]].forEach(function (a) { _note(a[0], a[1], 0.34, 0.15); }); },
-    speak: function (text, lang, interrupt) { if (!_ttsOn || !('speechSynthesis' in window)) return; try { if (interrupt) { window.speechSynthesis.cancel(); } else if (window.speechSynthesis.speaking || window.speechSynthesis.pending) { return; } var isEn = !!(lang && lang.toLowerCase().indexOf('en') === 0); var u = new SpeechSynthesisUtterance(text); u.lang = lang || 'th-TH'; u.rate = isEn ? 0.85 : 0.92; u.pitch = 1.06; var v = isEn ? _enVoice : _thaiVoice; if (v) u.voice = v; if (interrupt) { setTimeout(function () { try { window.speechSynthesis.speak(u); } catch (e) { /* */ } }, 90); } else { window.speechSynthesis.speak(u); } } catch (e) { /* */ } },
+    play: function (name, opts) {
+      if (!_sfxOn || !(_sfxVol > 0) || !Object.prototype.hasOwnProperty.call(SFX_RECIPES, name) || !_ac()) return false;
+      opts = opts || {};
+      var jitter = (typeof opts.jitter === 'number' && isFinite(opts.jitter) && opts.jitter >= 0) ? opts.jitter : 0.06;
+      var pMul = ((typeof opts.pitch === 'number' && isFinite(opts.pitch) && opts.pitch > 0) ? opts.pitch : 1) *
+        (jitter > 0 ? 1 + (Math.random() * 2 - 1) * jitter : 1);
+      var vMul = (typeof opts.volume === 'number' && isFinite(opts.volume)) ? Math.max(0, opts.volume) : 1;
+      if (!(vMul > 0)) return false;
+      var steps = SFX_RECIPES[name], t0 = _actx.currentTime;
+      for (var i = 0; i < steps.length; i++) {
+        var s = steps[i];
+        if (s[4] === 'note') _note(s[0] * pMul, s[1], s[2], s[3] * vMul);
+        else _blip(s[0] * pMul, t0 + s[1], s[2], s[3] * vMul, s[4], s[5] ? s[5] * pMul : 0);
+      }
+      return true;
+    },
+    correct:  function () { return Sound.play('correct'); },
+    wrong:    function () { return Sound.play('wrong'); },
+    timeUp:   function () { return Sound.play('timeUp'); },
+    gameOver: function () { return Sound.play('gameOver'); },
+    click:    function () { return Sound.play('click'); },
+    hover:    function () { return Sound.play('hover'); },
+    jump:     function () { return Sound.play('jump'); },
+    land:     function () { return Sound.play('land'); },
+    coin:     function () { return Sound.play('coin'); },
+    hit:      function () { return Sound.play('hit'); },
+    dash:     function () { return Sound.play('dash'); },
+    powerup:  function () { return Sound.play('powerup'); },
+    levelUp:  function () { return Sound.play('levelUp'); },
+    bossWarn: function () { return Sound.play('bossWarn'); },
+    victory:  function () { return Sound.play('victory'); },
+    streak: function (combo) {
+      if (!_sfxOn || !(_sfxVol > 0) || !_ac()) return false;
+      var n = Math.max(1, Math.min(10, Math.floor(isFinite(combo) ? combo : 1)));
+      var f = PENTA[n - 1], t0 = _actx.currentTime;
+      _note(f, 0, 0.2, 0.14);
+      _blip(f * 1.5, t0 + 0.05, 0.18, 0.06, 'triangle');
+      if (n >= 5) _blip(f * 2, t0 + 0.09, 0.22, 0.07, 'sine');
+      return true;
+    },
+    countdown: function (n) {
+      if (!_sfxOn || !(_sfxVol > 0) || !_ac()) return false;
+      var t0 = _actx.currentTime, c = isFinite(n) ? Math.floor(n) : 3;
+      if (c <= 0) { _note(1046.5, 0, 0.34, 0.16); _blip(1318.5, t0 + 0.04, 0.3, 0.09, 'sine'); }
+      else _blip(c === 1 ? 784 : 587.33, t0, c === 1 ? 0.16 : 0.13, c === 1 ? 0.15 : 0.13, 'triangle');
+      return true;
+    },
+    getSfxVolume: function () { return _sfxVol; },
+    setSfxVolume: function (vol) {
+      var next = _parseVol(vol, null);
+      if (next !== null) { _sfxVol = next; _wLS('mr_sfx_vol', String(next)); }
+      return Sound;
+    },
+    getBgmVolume: function () { return _bgmVol; },
+    setBgmVolume: function (vol) {
+      var next = _parseVol(vol, null);
+      if (next !== null) { _bgmVol = next; _wLS('mr_bgm_vol', String(next)); _applyBgmVolume(0.08); }
+      return Sound;
+    },
+    setBgmIntensity: function (level) {
+      var next = _parseVol(level, null);
+      if (next !== null) {
+        _bgmIntensity = next;
+        if (_bgmFilter) _bgmFilter.frequency.value = 1600 + _bgmIntensity * 1400;
+        if (_bgmTimer && _bgmCfg && _bgmCfg.bpm) { clearInterval(_bgmTimer); _bgmTimer = setInterval(_bgmTick, _bgmIntervalMs()); }
+      }
+      return Sound;
+    },
+    isDucked: function () { return _ducked; },
+    speak: function (text, lang, interrupt) {
+      if (!_ttsOn || !('speechSynthesis' in window)) return;
+      var seq = 0;
+      try {
+        if (interrupt) { window.speechSynthesis.cancel(); }
+        else if (window.speechSynthesis.speaking || window.speechSynthesis.pending) { return; }
+        seq = ++_speakSeq;
+        _setDucked(true);
+        var release = function () { if (seq === _speakSeq) _setDucked(false); };
+        var isEn = !!(lang && lang.toLowerCase().indexOf('en') === 0);
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = lang || 'th-TH'; u.rate = isEn ? 0.85 : 0.92; u.pitch = 1.06;
+        var v = isEn ? _enVoice : _thaiVoice; if (v) u.voice = v;
+        u.onend = release; u.onerror = release;
+        if (interrupt) {
+          setTimeout(function () { if (seq !== _speakSeq) return; try { window.speechSynthesis.speak(u); } catch (e) { release(); } }, 90);
+        } else { window.speechSynthesis.speak(u); }
+      } catch (e) { if (seq && seq === _speakSeq) _setDucked(false); }
+    },
     getVoiceMode: function () { return _voiceMode; },
-    setVoiceMode: function (m) { if (m === 'en' || m === 'th' || m === 'both') { _voiceMode = m; try { localStorage.setItem('mr_voice_mode', m); } catch (e) { /* */ } _updateBtns(); } },
+    setVoiceMode: function (m) { if (m === 'en' || m === 'th' || m === 'both') { _voiceMode = m; _wLS('mr_voice_mode', m); _updateBtns(); } },
     speakBilingual: function (enText, thText, opts) {
       opts = opts || {};
       var done = typeof opts.onDone === 'function' ? opts.onDone : function () {};
       if (!_ttsOn || !('speechSynthesis' in window)) { done(); return; }
       var mode = (opts.force === 'en' || opts.force === 'th' || opts.force === 'both') ? opts.force : _voiceMode;
       if (opts.interrupt !== false) { try { window.speechSynthesis.cancel(); } catch (e) { /* */ } }
+      var seq = ++_speakSeq, finished = false;
+      _setDucked(true);
+      var finish = function () {
+        if (finished) return;
+        finished = true;
+        if (seq === _speakSeq) _setDucked(false);
+        done();
+      };
       var sayOne = function (text, lang, voice, rate, cb) {
+        var called = false, next = function () { if (called) return; called = true; cb(); };
+        if (seq !== _speakSeq) { next(); return; }
         try {
           var u = new SpeechSynthesisUtterance(text);
           u.lang = lang; u.rate = rate; u.pitch = 1.06;
           if (voice) u.voice = voice;
-          u.onend = cb; u.onerror = cb;
-          setTimeout(function () { try { window.speechSynthesis.speak(u); } catch (e) { cb(); } }, 60);
-        } catch (e) { cb(); }
+          u.onend = next; u.onerror = next;
+          setTimeout(function () { if (seq !== _speakSeq) { next(); return; } try { window.speechSynthesis.speak(u); } catch (e) { next(); } }, 60);
+        } catch (e) { next(); }
       };
-      if (mode === 'th') { sayOne(thText || enText, 'th-TH', _thaiVoice, 0.92, done); return; }
-      if (mode === 'en') { sayOne(enText, 'en-US', _enVoice, 0.85, done); return; }
+      if (mode === 'th') { sayOne(thText || enText, 'th-TH', _thaiVoice, 0.92, finish); return; }
+      if (mode === 'en') { sayOne(enText, 'en-US', _enVoice, 0.85, finish); return; }
       sayOne(enText, 'en-US', _enVoice, 0.85, function () {
-        setTimeout(function () { sayOne(thText || enText, 'th-TH', _thaiVoice, 0.92, done); }, 180);
+        if (seq !== _speakSeq) { finish(); return; }
+        setTimeout(function () {
+          if (seq !== _speakSeq) { finish(); return; }
+          sayOne(thText || enText, 'th-TH', _thaiVoice, 0.92, finish);
+        }, 180);
       });
     },
-    stopSpeak: function () { try { window.speechSynthesis.cancel(); } catch (e) { /* */ } },
+    stopSpeak: function () { _speakSeq++; _setDucked(false); try { window.speechSynthesis.cancel(); } catch (e) { /* */ } },
     fxFlash: function (good) { var el = _ensureFx(); if (!el) return; el.classList.remove('good', 'bad'); void el.offsetWidth; el.classList.add(good ? 'good' : 'bad'); setTimeout(function () { el.classList.remove('good', 'bad'); }, 160); },
     setBgm: function (preset) { if (typeof preset === 'string') { if (Object.prototype.hasOwnProperty.call(BGM_PRESETS, preset)) _bgmCfg = BGM_PRESETS[preset]; } else if (preset && typeof preset === 'object') { _bgmCfg = preset; } return Sound; },
     setBgmUrl: function (url) { _bgmUrl = url || null; return Sound; },   // เพลงอัปโหลด (mp3) — มีค่า = เล่นแทน synth
@@ -736,28 +970,29 @@
     bgmStart: function () {
       if (!_bgmOn) return;
       if (_bgmUrl) {   // โหมด mp3 (เพลงอัปโหลด)
-        try { _ac(); if (!_bgmAudio) { _bgmAudio = new Audio(_bgmUrl); _bgmAudio.loop = true; _bgmAudio.volume = 0.45; } var p = _bgmAudio.play(); if (p && p.catch) p.catch(function () { /* autoplay ถูกบล็อก */ }); } catch (e) { /* */ }
+        try { _ac(); if (!_bgmAudio) { _bgmAudio = new Audio(_bgmUrl); _bgmAudio.loop = true; } _bgmAudio.volume = _bgmTargetAudioVol(); var p = _bgmAudio.play(); if (p && p.catch) p.catch(function () { /* autoplay ถูกบล็อก */ }); } catch (e) { /* */ }
         return;
       }
       if (!_bgmCfg || _bgmTimer || !_bgmEnsure()) return;   // โหมด synth
-      var t = _actx.currentTime; _bgmGain.gain.cancelScheduledValues(t); _bgmGain.gain.setValueAtTime(0.0001, t); _bgmGain.gain.linearRampToValueAtTime(0.07, t + 0.8); _bgmStep = 0; _bgmTick(); _bgmTimer = setInterval(_bgmTick, (60 / _bgmCfg.bpm / 2) * 1000);
+      var t = _actx.currentTime; _bgmGain.gain.cancelScheduledValues(t); _bgmGain.gain.setValueAtTime(0.0001, t); _bgmGain.gain.linearRampToValueAtTime(_bgmTargetGain(), t + 0.8); _bgmStep = 0; _bgmTick(); _bgmTimer = setInterval(_bgmTick, _bgmIntervalMs());
     },
     bgmStop: function () {
+      _clearDuckFade();
       if (_bgmAudio) { try { _bgmAudio.pause(); } catch (e) { /* */ } }
       if (_bgmTimer) { clearInterval(_bgmTimer); _bgmTimer = null; }
       if (_bgmGain && _actx) { try { var t = _actx.currentTime; _bgmGain.gain.cancelScheduledValues(t); _bgmGain.gain.setValueAtTime(_bgmGain.gain.value, t); _bgmGain.gain.linearRampToValueAtTime(0.0001, t + 0.4); } catch (e) { /* */ } }
     },
     mountToggles: function (options) {
-      if (options && options.ttsOptIn && localStorage.getItem('mr_tts') === null) _ttsOn = false;
+      if (options && options.ttsOptIn && _rLS('mr_tts') === null) _ttsOn = false;
       _injectCss();
       var build = function () {
         _ensureFx();
         if (document.getElementById('kampai-snd')) { _updateBtns(); return; }
         var wrap = document.createElement('div'); wrap.id = 'kampai-snd';
         var mk = function (id, title, icon, fn) { var b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'ksnd'; b.title = title; b.textContent = icon; b.onclick = fn; return b; };
-        wrap.appendChild(mk('kbtn-sfx', 'เสียงเอฟเฟกต์', '🔊', function () { _sfxOn = !_sfxOn; localStorage.setItem('mr_sfx', _sfxOn ? '1' : '0'); _updateBtns(); if (_sfxOn) Sound.correct(); }));
-        wrap.appendChild(mk('kbtn-tts', 'เสียงพูด', '🗣️', function () { _ttsOn = !_ttsOn; localStorage.setItem('mr_tts', _ttsOn ? '1' : '0'); _updateBtns(); if (!_ttsOn) Sound.stopSpeak(); }));
-        wrap.appendChild(mk('kbtn-bgm', 'เพลงประกอบ', '🎵', function () { _bgmOn = !_bgmOn; localStorage.setItem('mr_bgm', _bgmOn ? '1' : '0'); _updateBtns(); if (_bgmOn) { _ac(); Sound.bgmStart(); } else Sound.bgmStop(); }));
+        wrap.appendChild(mk('kbtn-sfx', 'เสียงเอฟเฟกต์', '🔊', function () { _sfxOn = !_sfxOn; _wLS('mr_sfx', _sfxOn ? '1' : '0'); _updateBtns(); if (_sfxOn) Sound.correct(); }));
+        wrap.appendChild(mk('kbtn-tts', 'เสียงพูด', '🗣️', function () { _ttsOn = !_ttsOn; _wLS('mr_tts', _ttsOn ? '1' : '0'); _updateBtns(); if (!_ttsOn) Sound.stopSpeak(); }));
+        wrap.appendChild(mk('kbtn-bgm', 'เพลงประกอบ', '🎵', function () { _bgmOn = !_bgmOn; _wLS('mr_bgm', _bgmOn ? '1' : '0'); _updateBtns(); if (_bgmOn) { _ac(); Sound.bgmStart(); } else Sound.bgmStop(); }));
         wrap.appendChild(mk('kbtn-voice', 'ภาษาเสียงอ่าน (EN / ไทย / EN+ไทย)', '🌐 EN', function () { Sound.setVoiceMode(_voiceMode === 'en' ? 'th' : _voiceMode === 'th' ? 'both' : 'en'); }));
         document.body.appendChild(wrap); _updateBtns();
       };
