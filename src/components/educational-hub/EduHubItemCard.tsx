@@ -90,15 +90,17 @@ export const EduHubItemCard = ({
         void Promise.resolve(educationalHubService.incrementDownload(item.id)).catch(() => {});
     };
 
+    const playHref = item.game_slug === 'english-quest'
+        ? '/english-quest'
+        : item.tracked_game && item.game_slug ? `/play/${item.game_slug}` : null;
+    const mediaHref = playHref || (item.item_type === 'file' ? item.file_url
+        : item.item_type === 'link' ? item.external_url : null);
+    const mediaLabel = <><PlayCircle className="h-3.5 w-3.5 mr-1" />เปิดสื่อ</>;
+
     const handleClick = () => {
-        if (item.game_slug === 'english-quest') {
+        if (playHref) {
             trackView();
-            navigate('/english-quest');
-            return;
-        }
-        if (item.tracked_game && item.game_slug) {
-            trackView();
-            navigate(`/play/${item.game_slug}`);
+            navigate(playHref);
             return;
         }
         if (item.item_type === 'file' && item.file_url) {
@@ -367,16 +369,21 @@ export const EduHubItemCard = ({
                     {(categoryKey === 'media' || teachingUnit || fallbackPair) && (
                         <div className="shrink-0 flex flex-wrap gap-2 py-2 border-t border-border/70 mt-2">
                             <Button
-                                type="button"
+                                asChild={Boolean(mediaHref)}
                                 size="sm"
                                 className="h-11 text-sm font-semibold"
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    handleClick();
+                                    if (!mediaHref) handleClick();
+                                    else if (item.item_type === 'file' && !playHref) trackDownload();
+                                    else trackView();
                                 }}
                             >
-                                <PlayCircle className="h-3.5 w-3.5 mr-1" />
-                                เปิดสื่อ
+                                {mediaHref ? (
+                                    <a href={mediaHref} target="_blank" rel="noopener noreferrer" title="เปิดสื่อในแท็บใหม่">
+                                        {mediaLabel}
+                                    </a>
+                                ) : mediaLabel}
                             </Button>
                             <TeachingUnitActions
                                 worksheets={worksheetResources}
