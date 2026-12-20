@@ -1,0 +1,10 @@
+{
+  "phaser": "3.88.2",
+  "file": "phaser.min.js",
+  "sha256": "397FC65BB751B2549B59C64647EDF70300D604B742CD6BE03D8298B8F35CA9D6",
+  "bytes": 1193491,
+  "gzipBytes": 317322,
+  "license": "MIT",
+  "licenseFile": "PHASER-LICENSE.md",
+  "source": "https://cdn.jsdelivr.net/npm/phaser@3.88.2/dist/phaser.min.js"
+}
