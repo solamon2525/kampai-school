@@ -85,12 +85,18 @@ function loadOverrides(rootDir, opts = {}) {
 
 function normalizeOverrides(raw) {
   const obj = raw && typeof raw === 'object' ? raw : {};
+  const rawEngineCandidates = obj.engineCandidates;
+  const engineCandidates = Array.isArray(rawEngineCandidates)
+    ? new Set(rawEngineCandidates)
+    : rawEngineCandidates && typeof rawEngineCandidates === 'object'
+      ? new Set(Object.keys(rawEngineCandidates))
+      : new Set();
   return {
     duplicates: obj.duplicates && typeof obj.duplicates === 'object' ? obj.duplicates : {},
     reclassifyMedia: new Set(Array.isArray(obj.reclassifyMedia) ? obj.reclassifyMedia : []),
     tierAGodot: new Set(Array.isArray(obj.tierAGodot) ? obj.tierAGodot : []),
     tierBWebFlagship: new Set(Array.isArray(obj.tierBWebFlagship) ? obj.tierBWebFlagship : []),
-    engineCandidates: new Set(Array.isArray(obj.engineCandidates) ? obj.engineCandidates : []),
+    engineCandidates,
   };
 }
 
