@@ -3,7 +3,9 @@
 -- =============================================================================
 -- Source manifest: docs/game-evolution/catalog-manifest.json
 --   - archive-duplicate: 6 non-canonical duplicate entries (7 URL literals incl. raw UTF-8)
---   - reclassify-media:  27 pure teaching-media entries (+13 renamed *-media.html URLs from 427/429/431)
+--   - reclassify-media:  26 non-exempt pure teaching-media entries
+--                        (excludes /games/english/vocab-hub.html per Ruling 5;
+--                        excludes *-media.html renames already set tracked_game = false by 427/429/431)
 --
 -- Non-destructive & idempotent:
 --   - NEVER deletes from public.educational_hub_items or public.game_sessions
@@ -22,14 +24,16 @@
 --      and is_published = true before unpublishing the three single-file variants.
 --      Note: Migration 283 already remapped /games/math/math-hand-raising.html to
 --      /games/math/math-hand-raising/index.html, so 0 rows matching the old URL is expected.
---   3. CRITICAL BLOCKER CHECK — /games/english/vocab-hub.html:
+--   3. Ruling 5 — /games/english/vocab-hub.html is DELIBERATELY EXEMPTED:
 --      public/games/english/vocab-hub.html redirects to /play/vocab-hub, and
---      trackedGamesService.getBySlug() in src/services/game-play.service.ts:226
---      currently filters .eq('tracked_game', true).eq('is_published', true).
---      (Migration 513 also cloned vocab-hub.html to Kru Maliwan.)
---      Either update trackedGamesService.getBySlug() to allow vocab-hub when
---      tracked_game = false BEFORE applying this migration, or exempt vocab-hub
---      until the wrapper route is decoupled from tracked_game.
+--      migrations 525 & 529 explicitly keep it registered for /play/vocab-hub
+--      (src/services/game-play.service.ts:226 enforces .eq('tracked_game', true)
+--      .eq('is_published', true); migration 513 also cloned it to Kru Maliwan).
+--      Do NOT set tracked_game = false on vocab-hub.html until trackedGamesService
+--      is decoupled from tracked_game for that wrapper route.
+--      Also note: 13 legacy stub URLs below were already renamed to *-media.html
+--      with tracked_game = false by migrations 427/429/431; those *-media.html
+--      rows are deliberately excluded here to avoid out-of-scope updates.
 -- =============================================================================
 
 -- 1. Unpublish non-canonical archive-duplicate rows (keep canonical survivors published)
@@ -51,26 +55,23 @@ WHERE is_published IS DISTINCT FROM false
     '/games/thai/waipot.html'
   );
 
--- 2. Mark confirmed pure teaching-media rows as untracked (keep published)
+-- 2. Mark 26 non-exempt pure teaching-media manifest rows as untracked (keep published)
+--    Deliberately excludes /games/english/vocab-hub.html per Ruling 5 (protects /play/vocab-hub
+--    per migrations 525/529 and src/services/game-play.service.ts:226).
+--    Deliberately excludes *-media.html rows (already set tracked_game = false in migrations 427/429/431).
 UPDATE public.educational_hub_items
 SET tracked_game = false,
     updated_at   = now()
 WHERE tracked_game IS DISTINCT FROM false
   AND external_url IN (
-    -- English (6 manifest entries + 4 dual-track *-media.html renames from migration 427)
+    -- English (5; vocab-hub.html intentionally exempted per Ruling 5)
     '/games/english/english-grammar-p45-hub/index.html',
     '/games/english/follow-instructions.html',
-    '/games/english/follow-instructions-media.html',
     '/games/english/grammar-mini.html',
-    '/games/english/grammar-mini-media.html',
     '/games/english/phonics-chart.html',
-    '/games/english/phonics-media.html',
     '/games/english/sight-words-p4.html',
-    '/games/english/sight-words-media.html',
-    '/games/english/vocab-hub.html',
-    -- Math (8 manifest entries + 1 dual-track *-media.html rename from migration 431)
+    -- Math (8)
     '/games/math/fraction-pieces.html',
-    '/games/math/fraction-pieces-media.html',
     '/games/math/math-data-hub/index.html',
     '/games/math/math-decimal-hub/index.html',
     '/games/math/math-fraction-hub/index.html',
@@ -78,28 +79,20 @@ WHERE tracked_game IS DISTINCT FROM false
     '/games/math/math-word-problem-hub/index.html',
     '/games/math/rounding.html',
     '/games/math/times-table.html',
-    -- Science (4 manifest entries + 3 dual-track *-media.html renames from migrations 429 & 431)
+    -- Science (4)
     '/games/science/science-p45-hub/index.html',
     '/games/science/states-of-matter.html',
-    '/games/science/states-of-matter-media.html',
     '/games/science/vertebrate-sort.html',
-    '/games/science/vertebrate-sort-media.html',
     '/games/science/water-cycle.html',
-    '/games/science/water-cycle-media.html',
-    -- Social (3 manifest entries + 2 dual-track *-media.html renames from migration 429)
+    -- Social (3)
     '/games/social/social-thailand-hub/index.html',
     '/games/social/sukhothai-timeline.html',
-    '/games/social/sukhothai-timeline-media.html',
     '/games/social/thailand-map.html',
-    '/games/social/thailand-map-media.html',
-    -- Thai (6 manifest entries + 3 dual-track *-media.html renames from migration 431)
+    -- Thai (6)
     '/games/thai/fact-opinion.html',
-    '/games/thai/fact-opinion-media.html',
     '/games/thai/sentence-structure.html',
-    '/games/thai/sentence-structure-media.html',
     '/games/thai/thai-idiom-hub/index.html',
     '/games/thai/thai-matra-chart.html',
     '/games/thai/thai-sara-chart.html',
-    '/games/thai/thai-word-types.html',
-    '/games/thai/thai-word-types-media.html'
+    '/games/thai/thai-word-types.html'
   );

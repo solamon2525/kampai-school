@@ -122,8 +122,22 @@ for (const entry of duplicateEntries) {
   );
 }
 
-// Every reclassify-media externalUrl must be untracked only (not unpublished)
-for (const entry of mediaEntries) {
+// Ruling 5: vocab-hub.html redirects to /play/vocab-hub, which requires tracked_game = true
+// (per migrations 525/529 and src/services/game-play.service.ts:226).
+const EXEMPT_MEDIA_URLS = new Set(['/games/english/vocab-hub.html']);
+
+for (const exemptUrl of EXEMPT_MEDIA_URLS) {
+  assert.ok(
+    !untrackedUrls.has(exemptUrl) && !unpublishedUrls.has(exemptUrl),
+    `exempt URL must NOT appear in either UPDATE statement (protects /play/vocab-hub): ${exemptUrl}`
+  );
+}
+
+// Every non-exempt reclassify-media externalUrl (26 entries) must be untracked only (not unpublished)
+const nonExemptMediaEntries = mediaEntries.filter((entry) => !EXEMPT_MEDIA_URLS.has(entry.externalUrl));
+assert.equal(nonExemptMediaEntries.length, 26, 'expected 26 non-exempt reclassify-media entries');
+
+for (const entry of nonExemptMediaEntries) {
   assert.ok(
     untrackedUrls.has(entry.externalUrl),
     `missing reclassify-media externalUrl in tracked_game = false UPDATE: ${entry.externalUrl}`
@@ -134,30 +148,19 @@ for (const entry of mediaEntries) {
   );
 }
 
-// Also verify the 13 renamed *-media.html URLs from migrations 427/429/431 are covered in tracked_game = false
-for (const renamedUrl of [
-  '/games/english/phonics-media.html',
-  '/games/english/sight-words-media.html',
-  '/games/english/grammar-mini-media.html',
-  '/games/english/follow-instructions-media.html',
-  '/games/social/thailand-map-media.html',
-  '/games/social/sukhothai-timeline-media.html',
-  '/games/science/water-cycle-media.html',
-  '/games/thai/fact-opinion-media.html',
-  '/games/thai/thai-word-types-media.html',
-  '/games/science/states-of-matter-media.html',
-  '/games/science/vertebrate-sort-media.html',
-  '/games/math/fraction-pieces-media.html',
-  '/games/thai/sentence-structure-media.html',
-]) {
-  assert.ok(
-    untrackedUrls.has(renamedUrl),
-    `missing renamed *-media.html URL in tracked_game = false UPDATE: ${renamedUrl}`
-  );
-  assert.ok(
-    !unpublishedUrls.has(renamedUrl),
-    `renamed *-media.html URL must NOT be unpublished: ${renamedUrl}`
-  );
+// Ruling 5: Scope Statement 2 strictly to the 26 non-exempt manifest URLs (no *-media.html renames)
+for (const url of [...untrackedUrls, ...unpublishedUrls]) {
+  assert.doesNotMatch(url, /-media\.html$/i, `must not touch *-media.html rows: ${url}`);
 }
+assert.equal(
+  untrackedUrls.size,
+  26,
+  `expected strictly 26 URLs in tracked_game = false UPDATE, got ${untrackedUrls.size}`
+);
+assert.equal(
+  unpublishedUrls.size,
+  7,
+  `expected strictly 7 URLs (6 duplicates + 1 decoded UTF-8) in is_published = false UPDATE, got ${unpublishedUrls.size}`
+);
 
 console.log('✅ Phase 0 migration safety verified:', migrationFile);
