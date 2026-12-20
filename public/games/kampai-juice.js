@@ -72,7 +72,7 @@
   var _reduceShake = readFlag(KEY_SHAKE);
   var _reduceFlash = readFlag(KEY_FLASH);
   var _trauma = 0, _shakeTime = 0;
-  var _hitStopId = 0, _hitStopEndMs = 0, _timeScale = 1;
+  var _hitStopId = 0, _hitStops = [];
   var _flashTimes = [], _flashEl = null, _flashTimer = null;
   var _elEffects = [], _floats = [];
 
@@ -159,8 +159,9 @@
 
   function shakeElement(el, traumaAmount) {
     if (!el || !el.style || shakeOff()) return;
-    var t0 = clamp01(Number(traumaAmount) || 0.45);
-    if (t0 <= 0) return;
+    var raw = traumaAmount === undefined ? 0.45 : Number(traumaAmount);
+    if (!isFinite(raw) || raw <= 0) return;
+    var t0 = clamp01(raw);
     var durMs = Math.min(420, Math.max(120, t0 * 400));
     var m0 = t0 * t0;
     var initTf = 'translate(' + (10 * m0 * wave(0.05, 2.1)).toFixed(2) + 'px,' +
@@ -193,21 +194,26 @@
     scale = isFinite(scale) ? clamp01(scale) : 0.05;
     var now = nowMs();
     var endMs = now + Math.min(1.0, dur) * 1000;
-    if (_hitStopEndMs > now) {
-      _timeScale = Math.min(_timeScale, scale);
-      _hitStopEndMs = Math.max(_hitStopEndMs, endMs);
-    } else {
-      _timeScale = scale;
-      _hitStopEndMs = endMs;
+    for (var i = _hitStops.length - 1; i >= 0; i--) {
+      if (_hitStops[i].endMs <= now) _hitStops.splice(i, 1);
     }
+    _hitStops.push({ endMs: endMs, scale: scale });
     return id;
   }
 
   function getTimeScale(explicitNow) {
-    var now = (explicitNow === undefined || explicitNow === null) ? nowMs() : Number(explicitNow);
-    if (_hitStopEndMs > 0 && now < _hitStopEndMs) return _timeScale;
-    if (_hitStopEndMs > 0) { _hitStopEndMs = 0; _timeScale = 1; }
-    return 1;
+    var hasExplicit = explicitNow !== undefined && explicitNow !== null;
+    var now = hasExplicit ? Number(explicitNow) : nowMs();
+    var min = 1;
+    for (var i = _hitStops.length - 1; i >= 0; i--) {
+      var h = _hitStops[i];
+      if (h.endMs <= now) {
+        if (!hasExplicit) _hitStops.splice(i, 1);
+      } else if (h.scale < min) {
+        min = h.scale;
+      }
+    }
+    return min;
   }
 
   function createSpringScale(opts) {
@@ -279,7 +285,7 @@
         p.life = p.maxLife;
         p.gravity = (o && o.gravity !== undefined) ? o.gravity : cfg.g;
         p.drag = (o && o.drag !== undefined) ? o.drag : cfg.d;
-        p.color = fixedColor || palette[(n + cursor) % palette.length];
+        p.color = fixedColor || palette[cursor % palette.length];
       }
     }
 
@@ -487,7 +493,7 @@
   };
 
   function reset() {
-    _trauma = 0; _shakeTime = 0; _hitStopEndMs = 0; _timeScale = 1; _flashTimes = [];
+    _trauma = 0; _shakeTime = 0; _hitStops = []; _flashTimes = [];
     clearFlash();
     while (_elEffects.length > 0) {
       var e = _elEffects.pop();

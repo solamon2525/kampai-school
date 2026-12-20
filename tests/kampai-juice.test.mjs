@@ -43,8 +43,10 @@ function createHarness(opts = {}) {
 
 function createMockCtx() {
   const calls = [];
+  const fills = [];
   const ctx = {
     calls,
+    fills,
     save: () => calls.push('save'),
     restore: () => calls.push('restore'),
     translate: () => {},
@@ -54,9 +56,9 @@ function createMockCtx() {
     moveTo: () => {},
     lineTo: () => {},
     arc: () => {},
-    fill: () => calls.push('fill'),
+    fill: () => { calls.push('fill'); fills.push(ctx.fillStyle); },
     stroke: () => calls.push('stroke'),
-    fillRect: () => calls.push('fillRect'),
+    fillRect: () => { calls.push('fillRect'); fills.push(ctx.fillStyle); },
     fillStyle: '#000',
     strokeStyle: '#000',
     lineWidth: 1,
@@ -129,6 +131,23 @@ J.hitStop(0.05, 0); // 1135 -> 1185
 assert.equal(J.getTimeScale(1150), 0);
 assert.equal(J.getTimeScale(1190), 1.0);
 
+// Mixed-scale hitStop overlap must restore to remaining window's scale (both orders)
+setNow(2000);
+J.reset();
+J.hitStop(0.05, 0);   // 2000 -> 2050 @ 0
+J.hitStop(0.4, 0.5);  // 2000 -> 2400 @ 0.5
+assert.equal(J.getTimeScale(2025), 0, 'stronger freeze active while both overlap');
+assert.equal(J.getTimeScale(2060), 0.5, 'restores to 0.5 once 50ms freeze ends');
+assert.equal(J.getTimeScale(2405), 1.0, 'restores to 1.0 once 400ms slow-mo ends');
+
+setNow(3000);
+J.reset();
+J.hitStop(0.4, 0.5);  // 3000 -> 3400 @ 0.5
+J.hitStop(0.05, 0);   // 3000 -> 3050 @ 0
+assert.equal(J.getTimeScale(3025), 0, 'short freeze overrides while active');
+assert.equal(J.getTimeScale(3060), 0.5, 'restores to 0.5 once short freeze ends (reverse order)');
+assert.equal(J.getTimeScale(3405), 1.0, 'restores to 1.0 once long slow-mo ends (reverse order)');
+
 // 4. Pooled particles never exceed capacity and draw all 5 shapes
 const pool = J.createParticlePool(120);
 for (let i = 0; i < 200; i++) pool.spawn(10, 10, { count: 1, shape: 'star' });
@@ -146,6 +165,13 @@ assert.ok(ctx.calls.includes('save') && ctx.calls.includes('restore'));
 assert.ok(ctx.calls.includes('fill') && ctx.calls.includes('stroke') && ctx.calls.includes('fillRect'));
 pool.clear();
 assert.equal(pool.activeCount(), 0);
+
+// Default palette emits all 6 colors in a burst of 6
+pool.spawn(10, 10, { count: 6, shape: 'star' });
+const colorCtx = createMockCtx();
+pool.draw(colorCtx);
+assert.equal(new Set(colorCtx.fills).size, 6, 'burst of 6 must emit all 6 default palette colors');
+pool.clear();
 
 // 5. WCAG 2.3.1 flash rate limiter (<= 3 per rolling 1000ms)
 J.reset();
@@ -180,6 +206,10 @@ J.reset();
 assert.equal(btn.style.transform, 'translateX(2px)', 'reset restores base transform after popElement');
 
 stage.style.transform = 'translateY(1px)';
+J.shakeElement(stage, 0);
+assert.equal(stage.style.transform, 'translateY(1px)', 'shakeElement(el, 0) must no-op');
+J.shakeElement(stage, NaN);
+assert.equal(stage.style.transform, 'translateY(1px)', 'shakeElement(el, NaN) must no-op');
 J.shakeElement(stage, 0.7);
 assert.notEqual(stage.style.transform, 'translateY(1px)', 'shakeElement applies offset transform');
 J.reset();
