@@ -36,6 +36,7 @@ var bgm_volume: float = 0.8:
 var _last_play_ms: Dictionary = {}
 var _duck_tw: Tween
 var _is_ducked: bool = false
+var _batching_bus_sync: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -47,6 +48,7 @@ func apply_all_buses() -> void:
 	_apply_bus_candidates([&"BGM", &"Music"], bgm_enabled, bgm_volume)
 
 func sync_from_bridge(state: Dictionary) -> void:
+	_batching_bus_sync = true
 	if state.has("masterOn"):
 		master_enabled = bool(state["masterOn"])
 	if state.has("masterVol"):
@@ -55,9 +57,12 @@ func sync_from_bridge(state: Dictionary) -> void:
 	bgm_enabled = bool(state.get("bgmOn", bgm_enabled))
 	sfx_volume = float(state.get("sfxVol", sfx_volume))
 	bgm_volume = float(state.get("bgmVol", bgm_volume))
+	_batching_bus_sync = false
 	apply_all_buses()
 
 func _apply_bus_candidates(candidates: Array[StringName], enabled: bool, slider01: float) -> void:
+	if _batching_bus_sync:
+		return
 	for bus_name: StringName in candidates:
 		var idx: int = AudioServer.get_bus_index(bus_name)
 		if idx >= 0:

@@ -22,6 +22,7 @@ var opponents: Array = []
 var _last_start_seq: int = 0
 var _last_paused: bool = false
 var _last_opponents_json: String = ""
+var _last_raw_json: String = ""
 var _is_web: bool = false
 
 func _ready() -> void:
@@ -37,11 +38,15 @@ func _process(_delta: float) -> void:
 		"window.KAMPAI_BRIDGE_IN ? JSON.stringify(window.KAMPAI_BRIDGE_IN) : ''",
 		true
 	)
-	if typeof(raw) != TYPE_STRING or str(raw).is_empty():
+	if typeof(raw) != TYPE_STRING:
 		return
-	var parsed: Variant = JSON.parse_string(str(raw))
+	var raw_str: String = str(raw)
+	if raw_str.is_empty() or raw_str == _last_raw_json:
+		return
+	var parsed: Variant = JSON.parse_string(raw_str)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
+	_last_raw_json = raw_str
 	apply_bridge_in(parsed as Dictionary)
 
 func apply_bridge_in(d: Dictionary) -> void:

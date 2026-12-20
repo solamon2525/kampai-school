@@ -88,12 +88,12 @@ func _wave(t: float, seed_phase: float) -> float:
 	return 0.6 * sin(t * 11.0 + seed_phase) + 0.4 * sin(t * 23.0 + seed_phase * 2.0)
 
 func hit_stop(duration: float = 0.06, slow: float = 0.05) -> void:
-	_hit_stop_id += 1
-	var my_id: int = _hit_stop_id
 	if not is_finite(duration) or duration <= 0.0:
 		return
+	_hit_stop_id += 1
+	var my_id: int = _hit_stop_id
 	var safe_dur: float = clampf(duration, 0.0, 1.0)
-	var safe_slow: float = clampf(slow, 0.01, 1.0)
+	var safe_slow: float = clampf(slow, 0.01, 1.0) if is_finite(slow) else 0.05
 	Engine.time_scale = safe_slow
 	var tree: SceneTree = get_tree()
 	if tree == null:

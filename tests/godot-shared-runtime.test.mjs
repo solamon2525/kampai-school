@@ -307,6 +307,36 @@ function makeDom(url, html = '<!doctype html><html><body><div id="wrap"><canvas 
   for (const token of ['Master', 'SFX', 'BGM', 'sync_from_bridge', 'play_varied', 'set_bus_mute']) {
     assert.ok(audioGd.includes(token), `kampai_audio.gd missing ${token}`);
   }
+
+  // Fix Round 1 regression assertions
+  // 1) kampai_juice.gd: duration guard must precede _hit_stop_id += 1, and slow must check is_finite before clampf
+  const hitStopBody = juiceGd.slice(juiceGd.indexOf('func hit_stop('));
+  const durGuardIdx = hitStopBody.indexOf('if not is_finite(duration) or duration <= 0.0:');
+  const hitStopIncIdx = hitStopBody.indexOf('_hit_stop_id += 1');
+  assert.ok(durGuardIdx > -1 && hitStopIncIdx > -1, 'hit_stop must include duration guard and _hit_stop_id increment');
+  assert.ok(durGuardIdx < hitStopIncIdx, 'duration validity guard must appear BEFORE _hit_stop_id += 1');
+  assert.match(hitStopBody, /clampf\(slow,\s*0\.01,\s*1\.0\)\s+if\s+is_finite\(slow\)|if\s+is_finite\(slow\)[\s\S]{0,80}clampf\(slow/, 'is_finite(slow) must be guarded alongside clampf');
+
+  // 2) kampai_bridge.gd: _last_raw_json short-circuits unchanged JSON before JSON.parse_string / apply_bridge_in
+  const bridgeProcessBody = bridgeGd.slice(bridgeGd.indexOf('func _process('), bridgeGd.indexOf('func apply_bridge_in('));
+  const rawCheckIdx = bridgeProcessBody.indexOf('raw_str == _last_raw_json');
+  const parseIdx = bridgeProcessBody.indexOf('JSON.parse_string(');
+  const applyIdx = bridgeProcessBody.indexOf('apply_bridge_in(');
+  assert.ok(bridgeGd.includes('var _last_raw_json: String = ""'), 'kampai_bridge.gd must declare _last_raw_json cache');
+  assert.ok(rawCheckIdx > -1 && parseIdx > -1 && applyIdx > -1, '_process must compare raw_str == _last_raw_json before parsing/applying');
+  assert.ok(rawCheckIdx < parseIdx && rawCheckIdx < applyIdx, '_last_raw_json check must short-circuit BEFORE JSON.parse_string and apply_bridge_in');
+
+  // 3) kampai_audio.gd: sync_from_bridge skips per-setter bus updates and calls apply_all_buses() once
+  const syncBody = audioGd.slice(audioGd.indexOf('func sync_from_bridge('), audioGd.indexOf('func _apply_bus_candidates('));
+  assert.ok(audioGd.includes('var _batching_bus_sync: bool = false'), 'kampai_audio.gd must declare _batching_bus_sync');
+  assert.match(audioGd, /func _apply_bus_candidates\([^)]*\)\s*->\s*void:\s*if _batching_bus_sync:\s*return/, '_apply_bus_candidates must short-circuit while batching');
+  const batchOnIdx = syncBody.indexOf('_batching_bus_sync = true');
+  const batchOffIdx = syncBody.indexOf('_batching_bus_sync = false');
+  const applyAllMatches = syncBody.match(/apply_all_buses\(\)/g) || [];
+  const applyAllIdx = syncBody.indexOf('apply_all_buses()');
+  assert.ok(batchOnIdx > -1 && batchOffIdx > batchOnIdx, 'sync_from_bridge must wrap property updates with _batching_bus_sync');
+  assert.equal(applyAllMatches.length, 1, 'sync_from_bridge must call apply_all_buses() exactly once');
+  assert.ok(batchOffIdx < applyAllIdx, '_batching_bus_sync must reset before apply_all_buses()');
 }
 
 // 9. export-godot-pck.mjs CLI checks
