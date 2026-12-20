@@ -119,6 +119,21 @@ function createDom({ withPhaser = false, webgl = false, userAgent = undefined, w
   assert.equal(cfg.physics.arcade.fps, 60);
   assert.equal(cfg.physics.arcade.fixedStep, true);
   assert.deepEqual({ ...cfg.physics.arcade.gravity }, { y: 0 });
+  assert.deepEqual({ ...cfg.fps }, { limit: 60, smoothStep: true });
+
+  // Non-arcade physics config must not inject arcade defaults; fps merges caller overrides
+  const matterCfg = KP.createConfig({
+    parent: 'game',
+    width: 800,
+    height: 600,
+    physics: { default: 'matter', matter: { debug: true } },
+    fps: { target: 30 },
+    scene: [],
+  });
+  assert.equal(matterCfg.physics.default, 'matter');
+  assert.equal(matterCfg.physics.arcade, undefined, 'must not inject arcade when default physics is matter');
+  assert.equal(matterCfg.physics.matter.debug, true);
+  assert.deepEqual({ ...matterCfg.fps }, { limit: 60, smoothStep: true, target: 30 });
 }
 
 // 5. Real-browser-like environment detection & createConfig Phaser constants/merge
@@ -182,13 +197,14 @@ function createDom({ withPhaser = false, webgl = false, userAgent = undefined, w
   let scenePauseCalls = 0;
   let sceneResumeCalls = 0;
   const onceListeners = {};
+  const offCalls = [];
   const scrollHistory = [];
   const rotHistory = [];
 
   const mockCamera = {
     scrollX: 100,
     scrollY: 50,
-    rotation: 0,
+    rotation: 0.25,
     setScroll(x, y) {
       this.scrollX = x;
       this.scrollY = y;
@@ -202,8 +218,11 @@ function createDom({ withPhaser = false, webgl = false, userAgent = undefined, w
 
   const mockWorld = {
     timeScale: 1,
-    pause() { worldPaused = true; physicsPauseCalls++; },
-    resume() { worldPaused = false; physicsResumeCalls++; },
+    _frameTimeMS: 1000 / 60,
+    _elapsed: 0,
+    isPaused: false,
+    pause() { this.isPaused = true; worldPaused = true; physicsPauseCalls++; },
+    resume() { this.isPaused = false; worldPaused = false; physicsResumeCalls++; },
   };
 
   const mockScene = {
@@ -214,11 +233,13 @@ function createDom({ withPhaser = false, webgl = false, userAgent = undefined, w
     },
     physics: { world: mockWorld },
     scene: {
+      isPaused() { return scenePaused; },
       pause() { scenePaused = true; scenePauseCalls++; },
       resume() { scenePaused = false; sceneResumeCalls++; },
     },
     events: {
       once(ev, cb) { onceListeners[ev] = cb; },
+      off(ev, cb) { offCalls.push({ ev, cb }); },
     },
   };
 
@@ -259,13 +280,13 @@ function createDom({ withPhaser = false, webgl = false, userAgent = undefined, w
 
   // Huge dtMs is clamped to 50ms so trauma does not instantly disappear in one spike frame
   handle.update(5000);
-  assert.ok(mockCamera.scrollX !== 100 || mockCamera.scrollY !== 50 || mockCamera.rotation !== 0, 'single huge dtMs must be clamped to <= 50ms');
+  assert.ok(mockCamera.scrollX !== 100 || mockCamera.scrollY !== 50 || mockCamera.rotation !== 0.25, 'single huge dtMs must be clamped to <= 50ms');
 
   // Advance enough clamped frames to decay trauma to 0 and verify exact return to base (no drift)
   for (let i = 0; i < 60; i++) handle.update(32);
   assert.equal(mockCamera.scrollX, 100, 'camera scrollX must return to exact base without drift');
   assert.equal(mockCamera.scrollY, 50, 'camera scrollY must return to exact base without drift');
-  assert.equal(mockCamera.rotation, 0, 'camera rotation must return to 0');
+  assert.equal(mockCamera.rotation, 0.25, 'camera rotation must return to baseRotation');
 
   // bindCamera updates base scroll cleanly
   handle.bindCamera(240, 120);
@@ -318,7 +339,9 @@ function createDom({ withPhaser = false, webgl = false, userAgent = undefined, w
   assert.equal(mockWorld.timeScale, 1, 'shutdown cleanup must restore physics.world.timeScale to 1');
   assert.equal(mockCamera.scrollX, 250, 'shutdown cleanup must restore base scrollX');
   assert.equal(mockCamera.scrollY, 115, 'shutdown cleanup must restore base scrollY');
-  assert.equal(mockCamera.rotation, 0, 'shutdown cleanup must reset camera rotation');
+  assert.equal(mockCamera.rotation, 0.25, 'shutdown cleanup must restore baseRotation');
+  assert.ok(offCalls.some((c) => c.ev === 'shutdown' && c.cb === onceListeners.shutdown), 'cleanup must detach shutdown listener');
+  assert.ok(offCalls.some((c) => c.ev === 'destroy' && c.cb === onceListeners.destroy), 'cleanup must detach destroy listener');
 
   // visibilitychange listener must be detached after shutdown
   hidden = true;
@@ -326,9 +349,191 @@ function createDom({ withPhaser = false, webgl = false, userAgent = undefined, w
   assert.equal(scenePauseCalls, pauseBefore, 'visibilitychange listener must be removed on cleanup');
   assert.equal(physicsPauseCalls, physPauseBefore);
 
-  // cleanup is idempotent
+  // cleanup is strictly idempotent (zero extra calls on second invocation)
+  const snap = {
+    scrollLen: scrollHistory.length,
+    rotLen: rotHistory.length,
+    scenePauseCalls,
+    sceneResumeCalls,
+    physicsPauseCalls,
+    physicsResumeCalls,
+    offLen: offCalls.length,
+  };
   handle.cleanup();
-  assert.equal(physicsResumeCalls >= 1, true);
+  assert.equal(scrollHistory.length, snap.scrollLen);
+  assert.equal(rotHistory.length, snap.rotLen);
+  assert.equal(scenePauseCalls, snap.scenePauseCalls);
+  assert.equal(sceneResumeCalls, snap.sceneResumeCalls);
+  assert.equal(physicsPauseCalls, snap.physicsPauseCalls);
+  assert.equal(physicsResumeCalls, snap.physicsResumeCalls);
+  assert.equal(offCalls.length, snap.offLen);
+}
+
+// 6b. Arcade.World accumulator catch-up burst guard during medium/large hit-stop and slowScale 0
+{
+  for (const [tier, totalFrames] of [['medium', 12], ['large', 16]]) {
+    const { KP, J, setNow } = createDom();
+    const frameMs = 1000 / 60;
+    const world = {
+      timeScale: 1,
+      _frameTimeMS: frameMs,
+      _elapsed: 0,
+      isPaused: false,
+      pause() { this.isPaused = true; },
+      resume() { this.isPaused = false; },
+      simulateFrame(dtMs) {
+        if (this.isPaused) return 0;
+        const r = this._frameTimeMS * this.timeScale;
+        this._elapsed += dtMs;
+        let steps = 0;
+        while (this._elapsed >= r) {
+          this._elapsed -= r;
+          steps++;
+        }
+        return steps;
+      },
+    };
+    const scene = {
+      cameras: { main: { scrollX: 0, scrollY: 0, rotation: 0, setScroll() {}, setRotation() {} } },
+      time: { timeScale: 1 },
+      physics: { world },
+      events: { once() {}, off() {} },
+    };
+    const handle = KP.attachJuice(scene);
+    setNow(1000);
+    J.feedback(tier);
+    let maxSteps = 0;
+    for (let i = 0; i < totalFrames; i++) {
+      setNow(1000 + Math.round(i * frameMs));
+      handle.update(frameMs);
+      const steps = world.simulateFrame(frameMs);
+      if (steps > maxSteps) maxSteps = steps;
+    }
+    assert.ok(maxSteps <= 1, `${tier} hit-stop must not trigger catch-up burst (maxSteps=${maxSteps})`);
+    assert.equal(world.timeScale, 1, `${tier} hit-stop must return world.timeScale to 1`);
+    handle.cleanup();
+  }
+
+  // slowScale === 0 freeze exit must also yield <= 1 step
+  const { KP, J, setNow } = createDom();
+  const frameMs = 1000 / 60;
+  const world = {
+    timeScale: 1,
+    _frameTimeMS: frameMs,
+    _elapsed: frameMs * 0.9,
+    isPaused: false,
+    pause() { this.isPaused = true; },
+    resume() { this.isPaused = false; },
+  };
+  const scene = {
+    cameras: { main: { scrollX: 0, scrollY: 0, rotation: 0, setScroll() {}, setRotation() {} } },
+    time: { timeScale: 1 },
+    physics: { world },
+    events: { once() {}, off() {} },
+  };
+  const handle = KP.attachJuice(scene);
+  setNow(1000);
+  J.hitStop(0.1, 0);
+  handle.update(frameMs);
+  assert.equal(world.isPaused, true);
+  setNow(1200);
+  handle.update(frameMs);
+  assert.equal(world.isPaused, false);
+  assert.equal(world._elapsed, 0, 'unpausing from slowScale=0 must reset world._elapsed to prevent catch-up');
+  handle.cleanup();
+}
+
+// 6c. visibilitychange respects already-paused scene/world, hitStop pause, and cleanup target symmetry
+{
+  // (a) Already-paused scene must not be resumed on tab show
+  const { dom, KP } = createDom();
+  let scenePaused = true;
+  let scenePauseCalls = 0;
+  let sceneResumeCalls = 0;
+  let worldResumeCalls = 0;
+  const scene = {
+    cameras: { main: { scrollX: 0, scrollY: 0, rotation: 0, setScroll() {}, setRotation() {} } },
+    time: { timeScale: 1 },
+    physics: { world: { timeScale: 1, isPaused: false, pause() {}, resume() { worldResumeCalls++; } } },
+    scene: {
+      isPaused() { return scenePaused; },
+      pause() { scenePaused = true; scenePauseCalls++; },
+      resume() { scenePaused = false; sceneResumeCalls++; },
+    },
+    events: { once() {}, off() {} },
+  };
+  const handle = KP.attachJuice(scene);
+  let hidden = true;
+  Object.defineProperty(dom.window.document, 'hidden', { configurable: true, get: () => hidden });
+  dom.window.document.dispatchEvent(new dom.window.Event('visibilitychange'));
+  assert.equal(scenePauseCalls, 0, 'must not pause an already-paused scene');
+  hidden = false;
+  dom.window.document.dispatchEvent(new dom.window.Event('visibilitychange'));
+  assert.equal(sceneResumeCalls, 0, 'must not resume a user-paused scene on visibility restore');
+  handle.cleanup();
+  assert.equal(sceneResumeCalls, 0);
+  assert.equal(worldResumeCalls, 0);
+}
+{
+  // (b) world-fallback visibilitychange while hitStop(dur, 0) is active must not prematurely resume physics
+  const { dom, KP, J, setNow } = createDom();
+  let worldPaused = false;
+  let worldPauseCalls = 0;
+  let worldResumeCalls = 0;
+  const world = {
+    timeScale: 1,
+    get isPaused() { return worldPaused; },
+    pause() { worldPaused = true; worldPauseCalls++; },
+    resume() { worldPaused = false; worldResumeCalls++; },
+  };
+  const scene = {
+    cameras: { main: { scrollX: 0, scrollY: 0, rotation: 0, setScroll() {}, setRotation() {} } },
+    time: { timeScale: 1 },
+    physics: { world },
+    events: { once() {}, off() {} },
+  };
+  const handle = KP.attachJuice(scene);
+  setNow(1000);
+  J.hitStop(0.2, 0);
+  handle.update(16);
+  assert.equal(worldPaused, true);
+  let hidden = true;
+  Object.defineProperty(dom.window.document, 'hidden', { configurable: true, get: () => hidden });
+  dom.window.document.dispatchEvent(new dom.window.Event('visibilitychange'));
+  hidden = false;
+  dom.window.document.dispatchEvent(new dom.window.Event('visibilitychange'));
+  assert.equal(worldPaused, true, 'must keep physics paused while hitStop(dur, 0) is still active');
+  assert.equal(worldResumeCalls, 0);
+  handle.cleanup();
+  assert.equal(worldPaused, false, 'cleanup must resume hitStop-paused physics');
+  assert.equal(worldResumeCalls, 1);
+}
+{
+  // (c) cleanup() while scene is paused by visibility must resume scene, NOT world
+  const { dom, KP } = createDom();
+  let scenePaused = false;
+  let sceneResumeCalls = 0;
+  let worldResumeCalls = 0;
+  const scene = {
+    cameras: { main: { scrollX: 0, scrollY: 0, rotation: 0, setScroll() {}, setRotation() {} } },
+    time: { timeScale: 1 },
+    physics: { world: { timeScale: 1, isPaused: false, pause() {}, resume() { worldResumeCalls++; } } },
+    scene: {
+      isPaused() { return scenePaused; },
+      pause() { scenePaused = true; },
+      resume() { scenePaused = false; sceneResumeCalls++; },
+    },
+    events: { once() {}, off() {} },
+  };
+  const handle = KP.attachJuice(scene);
+  let hidden = true;
+  Object.defineProperty(dom.window.document, 'hidden', { configurable: true, get: () => hidden });
+  dom.window.document.dispatchEvent(new dom.window.Event('visibilitychange'));
+  assert.equal(scenePaused, true);
+  handle.cleanup();
+  assert.equal(scenePaused, false, 'cleanup must resume scene paused by visibility');
+  assert.equal(sceneResumeCalls, 1);
+  assert.equal(worldResumeCalls, 0, 'cleanup must NOT call world.resume() when scene.scene.pause() was used');
 }
 
 // 7. readInput merges KAMPAI.input with Phaser cursors safely
@@ -365,6 +570,11 @@ function createDom({ withPhaser = false, webgl = false, userAgent = undefined, w
   dom.window.KAMPAI = null;
   assert.deepEqual({ ...KP.readInput({}, { space: { isDown: true }, shift: { isDown: false } }) }, {
     left: false, right: false, up: false, down: false, a: true, b: false,
+  });
+
+  // Explicit a/b cursor key properties
+  assert.deepEqual({ ...KP.readInput({}, { space: { isDown: false }, a: { isDown: true }, shift: { isDown: false }, b: { isDown: true } }) }, {
+    left: false, right: false, up: false, down: false, a: true, b: true,
   });
 }
 

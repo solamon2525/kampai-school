@@ -58,6 +58,7 @@
     }
     var merged = copyObj(input);
     if (!merged.default) merged.default = 'arcade';
+    if (merged.default !== 'arcade') return merged;
     var userArcade = input.arcade && typeof input.arcade === 'object' ? input.arcade : {};
     var arcade = copyObj(baseArcade);
     for (var k in userArcade) {
@@ -70,6 +71,15 @@
     }
     merged.arcade = arcade;
     return merged;
+  }
+
+  function mergeFps(input) {
+    var fps = { limit: 60, smoothStep: true };
+    if (!input || typeof input !== 'object') return fps;
+    for (var k in input) {
+      if (Object.prototype.hasOwnProperty.call(input, k)) fps[k] = input[k];
+    }
+    return fps;
   }
 
   function createConfig(opts) {
@@ -93,12 +103,12 @@
         width: width,
         height: height
       },
+      fps: mergeFps(o.fps),
       physics: mergePhysics(o.physics),
       scene: o.scene !== undefined ? o.scene : []
     };
     if (o.backgroundColor !== undefined) cfg.backgroundColor = o.backgroundColor;
     if (o.pixelArt !== undefined) cfg.pixelArt = o.pixelArt;
-    if (o.fps !== undefined) cfg.fps = o.fps;
     return cfg;
   }
 
@@ -109,9 +119,11 @@
     var lastRoll = 0;
     var baseX = 0;
     var baseY = 0;
+    var baseRotation = 0;
     var hasBase = false;
     var explicitBase = false;
-    var pausedByVisibility = false;
+    var pausedSceneByVisibility = false;
+    var pausedPhysicsByVisibility = false;
     var pausedPhysicsByHitStop = false;
 
     function getCam() {
@@ -126,10 +138,13 @@
       return (typeof window !== 'undefined' && window.KampaiJuice) ? window.KampaiJuice : null;
     }
 
-    function bindCamera(nextX, nextY) {
+    // With cameras.main.startFollow(...) active, leave bindCamera unpinned (or call bindCamera()
+    // with no args after programmatic jumps) so shake offsets track the followed camera position.
+    function bindCamera(nextX, nextY, nextRot) {
       var cam = getCam();
       var hasExplicitX = typeof nextX === 'number' && isFinite(nextX);
       var hasExplicitY = typeof nextY === 'number' && isFinite(nextY);
+      var hasExplicitRot = typeof nextRot === 'number' && isFinite(nextRot);
       if (hasExplicitX) {
         baseX = nextX;
       } else if (cam) {
@@ -140,9 +155,14 @@
       } else if (cam) {
         baseY = (typeof cam.scrollY === 'number' ? cam.scrollY : 0) - lastOffsetY;
       }
+      if (hasExplicitRot) {
+        baseRotation = nextRot;
+      } else if (cam) {
+        baseRotation = (typeof cam.rotation === 'number' && isFinite(cam.rotation) ? cam.rotation : 0) - lastRoll;
+      }
       hasBase = true;
-      explicitBase = hasExplicitX || hasExplicitY;
-      return { x: baseX, y: baseY };
+      explicitBase = hasExplicitX || hasExplicitY || hasExplicitRot;
+      return { x: baseX, y: baseY, rotation: baseRotation };
     }
 
     bindCamera();
@@ -155,16 +175,17 @@
         if (!hasBase || (!explicitBase && lastOffsetX === 0 && lastOffsetY === 0 && lastRoll === 0)) {
           baseX = typeof cam.scrollX === 'number' ? cam.scrollX : 0;
           baseY = typeof cam.scrollY === 'number' ? cam.scrollY : 0;
+          baseRotation = (typeof cam.rotation === 'number' && isFinite(cam.rotation)) ? cam.rotation : 0;
           hasBase = true;
         }
         if (typeof cam.setScroll === 'function') cam.setScroll(baseX + offsetX, baseY + offsetY);
-        if (typeof cam.setRotation === 'function') cam.setRotation(roll);
+        if (typeof cam.setRotation === 'function') cam.setRotation(baseRotation + roll);
         lastOffsetX = offsetX;
         lastOffsetY = offsetY;
         lastRoll = roll;
       } else if (lastOffsetX !== 0 || lastOffsetY !== 0 || lastRoll !== 0) {
         if (typeof cam.setScroll === 'function') cam.setScroll(baseX, baseY);
-        if (typeof cam.setRotation === 'function') cam.setRotation(0);
+        if (typeof cam.setRotation === 'function') cam.setRotation(baseRotation);
         lastOffsetX = 0;
         lastOffsetY = 0;
         lastRoll = 0;
@@ -172,8 +193,30 @@
       } else if (!explicitBase) {
         baseX = typeof cam.scrollX === 'number' ? cam.scrollX : 0;
         baseY = typeof cam.scrollY === 'number' ? cam.scrollY : 0;
+        baseRotation = (typeof cam.rotation === 'number' && isFinite(cam.rotation)) ? cam.rotation : 0;
         hasBase = true;
       }
+    }
+
+    function setWorldTimeScale(world, nextScale, resetElapsed) {
+      var prevScale = (typeof world.timeScale === 'number' && isFinite(world.timeScale) && world.timeScale > 0)
+        ? world.timeScale
+        : 1;
+      if (typeof world._elapsed === 'number' && isFinite(world._elapsed)) {
+        if (resetElapsed) {
+          world._elapsed = 0;
+        } else if (nextScale !== prevScale) {
+          var scaled = Math.max(0, world._elapsed * (nextScale / prevScale));
+          if (nextScale < prevScale) {
+            var frameMs = (typeof world._frameTimeMS === 'number' && isFinite(world._frameTimeMS) && world._frameTimeMS > 0)
+              ? world._frameTimeMS
+              : (1000 / 60);
+            scaled = Math.min(scaled, frameMs * 0.99 * nextScale);
+          }
+          world._elapsed = scaled;
+        }
+      }
+      world.timeScale = nextScale;
     }
 
     function applyTimeScale(ts) {
@@ -185,22 +228,25 @@
       // Phaser 3 Arcade Physics world.timeScale is an inverted divisor (this._frameTimeMS * this.timeScale)
       if (ts <= 0.01) {
         if (typeof world.pause === 'function') {
-          if (!pausedPhysicsByHitStop) {
+          if (!pausedPhysicsByHitStop && !pausedPhysicsByVisibility && !world.isPaused) {
             pausedPhysicsByHitStop = true;
             world.pause();
           }
-          world.timeScale = 1;
+          setWorldTimeScale(world, 1, false);
         } else {
-          world.timeScale = 20;
+          setWorldTimeScale(world, 20, false);
         }
         return;
       }
+      var unpausedFromHitStop = false;
       if (pausedPhysicsByHitStop) {
         pausedPhysicsByHitStop = false;
-        if (!pausedByVisibility && typeof world.resume === 'function') world.resume();
+        unpausedFromHitStop = true;
+        if (!pausedPhysicsByVisibility && typeof world.resume === 'function') world.resume();
       }
       var clampedTs = ts < 0.05 ? 0.05 : ts;
-      world.timeScale = clampedTs >= 1 ? 1 : (1 / clampedTs);
+      var nextScale = clampedTs >= 1 ? 1 : (1 / clampedTs);
+      setWorldTimeScale(world, nextScale, unpausedFromHitStop);
     }
 
     function update(dtMs) {
@@ -231,21 +277,41 @@
     function onVisibilityChange() {
       if (cleaned || typeof document === 'undefined') return;
       if (document.hidden) {
-        if (pausedByVisibility) return;
-        pausedByVisibility = true;
         if (scene && scene.scene && typeof scene.scene.pause === 'function') {
-          scene.scene.pause();
+          if (pausedSceneByVisibility) return;
+          var alreadyScenePaused = typeof scene.scene.isPaused === 'function'
+            ? Boolean(scene.scene.isPaused())
+            : false;
+          if (!alreadyScenePaused) {
+            pausedSceneByVisibility = true;
+            scene.scene.pause();
+          }
         } else {
           var worldToPause = getWorld();
-          if (worldToPause && typeof worldToPause.pause === 'function') worldToPause.pause();
+          if (
+            worldToPause &&
+            typeof worldToPause.pause === 'function' &&
+            !pausedPhysicsByVisibility &&
+            !pausedPhysicsByHitStop &&
+            !worldToPause.isPaused
+          ) {
+            pausedPhysicsByVisibility = true;
+            worldToPause.pause();
+          }
         }
-      } else if (pausedByVisibility) {
-        pausedByVisibility = false;
-        if (scene && scene.scene && typeof scene.scene.resume === 'function') {
-          scene.scene.resume();
-        } else if (!pausedPhysicsByHitStop) {
-          var worldToResume = getWorld();
-          if (worldToResume && typeof worldToResume.resume === 'function') worldToResume.resume();
+      } else {
+        if (pausedSceneByVisibility) {
+          pausedSceneByVisibility = false;
+          if (scene && scene.scene && typeof scene.scene.resume === 'function') {
+            scene.scene.resume();
+          }
+        }
+        if (pausedPhysicsByVisibility) {
+          pausedPhysicsByVisibility = false;
+          if (!pausedPhysicsByHitStop) {
+            var worldToResume = getWorld();
+            if (worldToResume && typeof worldToResume.resume === 'function') worldToResume.resume();
+          }
         }
       }
     }
@@ -256,11 +322,15 @@
       if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
         document.removeEventListener('visibilitychange', onVisibilityChange);
       }
+      if (scene && scene.events && typeof scene.events.off === 'function') {
+        scene.events.off('shutdown', cleanup);
+        scene.events.off('destroy', cleanup);
+      }
       if (lastOffsetX !== 0 || lastOffsetY !== 0 || lastRoll !== 0) {
         var cam = getCam();
         if (cam) {
           if (typeof cam.setScroll === 'function') cam.setScroll(baseX, baseY);
-          if (typeof cam.setRotation === 'function') cam.setRotation(0);
+          if (typeof cam.setRotation === 'function') cam.setRotation(baseRotation);
         }
         lastOffsetX = 0;
         lastOffsetY = 0;
@@ -269,16 +339,17 @@
       if (scene && scene.time) scene.time.timeScale = 1;
       var world = getWorld();
       if (world) {
-        world.timeScale = 1;
-        if ((pausedPhysicsByHitStop || pausedByVisibility) && typeof world.resume === 'function') {
+        setWorldTimeScale(world, 1, pausedPhysicsByHitStop);
+        if ((pausedPhysicsByHitStop || pausedPhysicsByVisibility) && typeof world.resume === 'function') {
           world.resume();
         }
       }
-      if (pausedByVisibility && scene && scene.scene && typeof scene.scene.resume === 'function') {
+      if (pausedSceneByVisibility && scene && scene.scene && typeof scene.scene.resume === 'function') {
         scene.scene.resume();
       }
       pausedPhysicsByHitStop = false;
-      pausedByVisibility = false;
+      pausedPhysicsByVisibility = false;
+      pausedSceneByVisibility = false;
     }
 
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
