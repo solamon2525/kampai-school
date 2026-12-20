@@ -1,5 +1,22 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+function collectEntrySource(row) {
+  let source = readFileSync(row.relPath, 'utf8');
+  if (row.kind !== 'folder') return source;
+  const walk = (dir) => {
+    for (const item of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = join(dir, item.name);
+      if (item.isDirectory()) walk(full);
+      else if (item.isFile() && /\.(?:m?js)$/i.test(item.name)) {
+        source += `\n/* ${full} */\n` + readFileSync(full, 'utf8');
+      }
+    }
+  };
+  walk(dirname(row.relPath));
+  return source;
+}
 
 const VALID_ENGINES = new Set([
   'vocab-quiz',
@@ -39,14 +56,14 @@ for (const dupId of [
   assert.equal(byId.get(row.duplicateOf).eligibleForUpgrade, true, `canonical ${row.duplicateOf} must be eligible`);
 }
 
-// Every reclassify-media entry must carry teaching-media meta, zero submitScore/versus calls, and match overrides
+// Every reclassify-media entry must carry teaching-media meta, zero submitScore/versus/match wiring across HTML + sibling JS, and match overrides
 const mediaRows = manifest.entries.filter((e) => e.tier === 'reclassify-media');
 for (const row of mediaRows) {
   assert.equal(row.isTeachingMedia, true, `${row.entryId} must have teaching-media meta tag`);
   assert.equal(row.eligibleForUpgrade, false);
-  const html = readFileSync(row.relPath, 'utf8');
-  assert.doesNotMatch(html, /\bsubmitScore\s*\(|\bsendGameEnd\s*\(/, `${row.entryId} must not submit scores`);
-  assert.doesNotMatch(html, /KampaiVersus\s*\.\s*create|KampaiMatch\s*\.\s*create/, `${row.entryId} must not wire Versus/Match`);
+  const source = collectEntrySource(row);
+  assert.doesNotMatch(source, /\bsubmitScore\s*\(|\bsendGameEnd\s*\(/, `${row.entryId} must not submit scores`);
+  assert.doesNotMatch(source, /\bkampai-(?:versus|match)\.js\b|\bKampai(?:Versus|Match)\b/i, `${row.entryId} must not reference Versus/Match`);
 }
 assert.deepEqual(
   mediaRows.map((r) => r.entryId).sort(),
