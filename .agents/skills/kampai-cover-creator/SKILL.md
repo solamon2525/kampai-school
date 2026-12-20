@@ -63,3 +63,7 @@ node -e "import('sharp').then(({default: sharp}) => sharp('public/games/math/mat
    Include the thumbnail update in the next sequential migration in `supabase/migrations/NNN_...sql`.
 3. **Commit & Version History:**
    Record cover generation and database synchronization in `src/components/admin/system/SystemOverview.tsx` (`versionHistory`).
+
+
+### ปกเกม สื่อ และใบงานในคลัง
+ใช้ภาพนักเรียนจิบิทำกิจกรรมตรงกับบทเรียนและชื่อเรื่องสั้นที่อ่านออกเมื่อย่อเหลือ 180 px หลีกเลี่ยงปกที่มีเพียงข้อความ ไอคอน หรือพื้นไล่สี ตรวจภาพรวมแบบกริดเพื่อหาปกซ้ำ ชื่อผิด และตัวอักษรถูกตัด ตรวจไฟล์ 1280×720 และทดสอบการ์ดจริงบนมือถือและจอห้องเรียนก่อนเผยแพร่
