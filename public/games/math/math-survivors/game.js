@@ -64,7 +64,6 @@
   let pauseOpen = false;
   let chestChoices = [];
   let toastTimer = null;
-  let godotBootPromise = null;
   let lastSnapshot = { score: 0, p1Score: 0, p2Score: 0, twoPlayer: false, correct: 0, wrong: 0, level: 1, kills: 0, actIndex: 0, bestStreak: 0, bossKills: 0, evolutions: 0, alchemistUnlockEligible: false, seed: 1337, weapons: [], players: [] };
 
   // ── KAMPAI Bridge Input State ──
@@ -671,44 +670,17 @@
     if (gameActive && document.hidden && !pauseOpen && !levelUpOpen && !chestOpen) window.togglePause(true);
   });
 
-  // ── Lazy Boot Godot 4.4.1 Engine ──
-  function ensureGodotScript() {
-    if (typeof Engine !== 'undefined') return Promise.resolve();
-    return new Promise(function (resolve, reject) {
-      const s = document.createElement('script');
-      s.src = 'godot/math_survivors.js';
-      s.onload = function () { typeof Engine !== 'undefined' ? resolve() : reject(new Error('Engine missing')); };
-      s.onerror = function () { reject(new Error('Failed to load godot/math_survivors.js')); };
-      document.body.appendChild(s);
-    });
-  }
-
+  // ── Lazy Boot Shared Godot 4.4.1 Engine ──
   function bootGodotEngine() {
-    if (godotBootPromise) return godotBootPromise;
-    const loadingEl = $('godot-loading');
-    const progEl = $('godot-progress');
-    if (loadingEl) loadingEl.classList.remove('hidden');
-    godotBootPromise = ensureGodotScript().then(function () {
-      const engine = new Engine({
-        args: [], canvas: godotCanvas, canvasResizePolicy: 2, ensureCrossOriginIsolationHeaders: false,
-        executable: 'godot/math_survivors', mainPack: 'godot/math_survivors.pck', experimentalVK: false, focusCanvas: true, gdextensionLibs: []
-      });
-      window.godotEngine = engine;
-      return engine.startGame({
-        canvas: godotCanvas,
-        onProgress: function (cur, tot) { if (progEl && tot > 0) { progEl.max = tot; progEl.value = cur; } }
-      });
-    }).then(function () {
-      if (loadingEl) loadingEl.classList.add('hidden');
-      if (godotCanvas) godotCanvas.focus();
-      return true;
-    }).catch(function (err) {
-      if (loadingEl) loadingEl.classList.add('hidden');
-      showToast('⚠️ โหลด Godot Web ไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'bad');
-      godotBootPromise = null;
-      throw err;
+    return window.KampaiGodot.boot({
+      canvas: godotCanvas,
+      mainPack: 'godot/math_survivors.pck',
+      loadingEl: $('godot-loading'),
+      progressEl: $('godot-progress'),
+      onError: function (err) {
+        showToast('⚠️ โหลด Godot Web ไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'bad');
+      }
     });
-    return godotBootPromise;
   }
 
   // ── KampaiVersus ──
@@ -786,10 +758,8 @@
       weapons: [{ icon: h1.icon, name: h1.weapon, lv: 1 }], seed: seedVal, dashRatio: 1, players: initPlayers
     });
 
-    const isTestHarness = new URLSearchParams(location.search).get('kampai_test') === '1';
-    if (isTestHarness && typeof Engine === 'undefined') return;
-
-    bootGodotEngine().then(function () {
+    bootGodotEngine().then(function (res) {
+      if (res && res.skippedForTest) return;
       window.KAMPAI_BRIDGE_IN.seed = seedVal;
       window.KAMPAI_BRIDGE_IN.mode = roundMode;
       window.KAMPAI_BRIDGE_IN.mapId = selectedMap;

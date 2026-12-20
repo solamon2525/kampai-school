@@ -36,7 +36,6 @@
   let lastLives = CFG.LIVES;
   let gameActive = false;
   let toastTimer = null;
-  let godotBootPromise = null;
 
   document.addEventListener('click', function (e) {
     if (e.target && (e.target.id === 'kbtn-sfx' || e.target.id === 'kbtn-bgm')) {
@@ -213,67 +212,17 @@
   bootMenu();
   updateHudDisplay({ score: 0, correct: 0, wrong: 0, lives: CFG.LIVES, maxLives: CFG.MAX_LIVES, stageName: 'ด่าน 1-1: ทุ่งคำวิสรรชนีย์' });
 
-  // ── Boot Godot 4.4.1 Engine ──
-  function ensureGodotScript() {
-    if (typeof Engine !== 'undefined') return Promise.resolve();
-    return new Promise(function (resolve, reject) {
-      const s = document.createElement('script');
-      s.src = 'godot/thai_mario.js';
-      s.onload = function () {
-        if (typeof Engine !== 'undefined') resolve();
-        else reject(new Error('Godot Engine script missing Engine global'));
-      };
-      s.onerror = function () {
-        reject(new Error('Failed to load godot/thai_mario.js'));
-      };
-      document.body.appendChild(s);
-    });
-  }
-
+  // ── Boot Shared Godot 4.4.1 Engine ──
   function bootGodotEngine() {
-    if (godotBootPromise) return godotBootPromise;
-    const loadingEl = document.getElementById('godot-loading');
-    const progEl = document.getElementById('godot-progress');
-    const canvas = document.getElementById('godot-canvas');
-    if (loadingEl) loadingEl.classList.remove('hidden');
-
-    godotBootPromise = ensureGodotScript().then(function () {
-      const godotConfig = {
-        args: [],
-        canvas: canvas,
-        canvasResizePolicy: 2,
-        ensureCrossOriginIsolationHeaders: false,
-        executable: 'godot/thai_mario',
-        mainPack: 'godot/thai_mario.pck',
-        experimentalVK: false,
-        focusCanvas: true,
-        gdextensionLibs: []
-      };
-
-      const engine = new Engine(godotConfig);
-      window.godotEngine = engine;
-
-      return engine.startGame({
-        canvas: canvas,
-        onProgress: function (current, total) {
-          if (progEl && total > 0) {
-            progEl.max = total;
-            progEl.value = current;
-          }
-        }
-      });
-    }).then(function () {
-      if (loadingEl) loadingEl.classList.add('hidden');
-      if (canvas) canvas.focus();
-      return true;
-    }).catch(function (err) {
-      if (loadingEl) loadingEl.classList.add('hidden');
-      showToast('⚠️ โหลด Godot Web ไม่สำเร็จ: ' + (err && err.message ? err.message : err), false);
-      godotBootPromise = null;
-      throw err;
+    return window.KampaiGodot.boot({
+      canvas: document.getElementById('godot-canvas'),
+      mainPack: 'godot/thai_mario.pck',
+      loadingEl: document.getElementById('godot-loading'),
+      progressEl: document.getElementById('godot-progress'),
+      onError: function (err) {
+        showToast('⚠️ โหลด Godot Web ไม่สำเร็จ: ' + (err && err.message ? err.message : err), false);
+      }
     });
-
-    return godotBootPromise;
   }
 
   function triggerGodotRound(seedVal) {
@@ -326,10 +275,8 @@
     document.getElementById('gameover-screen').style.display = 'none';
     updateHudDisplay({ score: 0, correct: 0, wrong: 0, lives: CFG.LIVES, maxLives: CFG.MAX_LIVES, stageName: 'ด่าน 1-1: ทุ่งคำวิสรรชนีย์' });
 
-    const isTestHarness = new URLSearchParams(location.search).get('kampai_test') === '1';
-    if (isTestHarness && typeof Engine === 'undefined') return;
-
-    bootGodotEngine().then(function () {
+    bootGodotEngine().then(function (res) {
+      if (res && res.skippedForTest) return;
       triggerGodotRound(seedVal);
     }).catch(function () {});
   };
