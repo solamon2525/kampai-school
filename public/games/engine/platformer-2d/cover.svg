@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="58%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#bbf7d0"/>
+    </linearGradient>
+    <linearGradient id="plat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <!-- Soft clouds -->
+  <g fill="#ffffff" opacity="0.88">
+    <ellipse cx="220" cy="180" rx="95" ry="38"/>
+    <ellipse cx="275" cy="160" rx="68" ry="36"/>
+    <ellipse cx="1010" cy="165" rx="110" ry="40"/>
+    <ellipse cx="950" cy="145" rx="65" ry="34"/>
+  </g>
+  <!-- Distant hills -->
+  <path d="M0 620 Q240 460 520 590 T1080 560 T1280 610 V720 H0 Z" fill="#4ade80" opacity="0.6"/>
+  <path d="M0 650 Q320 520 690 630 T1280 600 V720 H0 Z" fill="#22c55e" opacity="0.8"/>
+  <!-- Ground -->
+  <rect x="0" y="610" width="1280" height="110" fill="#78716c"/>
+  <rect x="0" y="606" width="1280" height="22" rx="6" fill="#16a34a"/>
+  <!-- Platforms -->
+  <g>
+    <rect x="190" y="485" width="220" height="36" rx="12" fill="url(#plat)"/>
+    <rect x="190" y="485" width="220" height="9" rx="4" fill="#fde68a" opacity="0.65"/>
+    <rect x="495" y="395" width="230" height="36" rx="12" fill="url(#plat)"/>
+    <rect x="495" y="395" width="230" height="9" rx="4" fill="#fde68a" opacity="0.65"/>
+    <rect x="820" y="305" width="240" height="36" rx="12" fill="url(#plat)"/>
+    <rect x="820" y="305" width="240" height="9" rx="4" fill="#fde68a" opacity="0.65"/>
+  </g>
+  <!-- Stars -->
+  <g fill="#facc15" stroke="#fef08a" stroke-width="4" stroke-linejoin="round">
+    <polygon points="300,400 311,426 339,428 317,446 324,473 300,458 276,473 283,446 261,428 289,426"/>
+    <polygon points="610,305 621,331 649,333 627,351 634,378 610,363 586,378 593,351 571,333 599,331"/>
+    <polygon points="940,215 951,241 979,243 957,261 964,288 940,273 916,288 923,261 901,243 929,241"/>
+  </g>
+  <!-- Hero jumping -->
+  <g transform="translate(430,350) rotate(-10)">
+    <rect width="74" height="94" rx="18" fill="url(#hero)" stroke="#ffffff" stroke-width="5"/>
+    <rect x="40" y="20" width="16" height="16" rx="4" fill="#ffffff"/>
+    <rect x="46" y="24" width="7" height="8" rx="2" fill="#0f172a"/>
+    <path d="M22 60 Q38 72 54 58" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <!-- Safe-zone Title Badge -->
+  <g transform="translate(640,145)">
+    <rect x="-310" y="-44" width="620" height="88" rx="44" fill="#0f172a" opacity="0.72"/>
+    <text x="0" y="14" text-anchor="middle" font-family="Kanit, Sarabun, sans-serif" font-size="44" font-weight="800" fill="#ffffff">Platformer Blueprint</text>
+  </g>
+  <g transform="translate(640,222)">
+    <rect x="-132" y="-20" width="264" height="40" rx="20" fill="#facc15"/>
+    <text x="0" y="7" text-anchor="middle" font-family="Kanit, Sarabun, sans-serif" font-size="22" font-weight="700" fill="#0f172a">CORE v2 ENGINE</text>
+  </g>
+</svg>

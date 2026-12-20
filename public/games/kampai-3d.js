@@ -14,19 +14,21 @@ window.Kampai3D = (function () {
 
   if (!window.THREE) {
     const noop = function () {};
-    const vec3 = {
-      set: function () { return this; },
-      copy: function () { return this; },
-      add: function () { return this; },
-      multiplyScalar: function () { return this; },
-      distanceTo: function () { return 0; },
-      project: noop,
-      x: 0, y: 0, z: 0
+    const makeVec3 = function (x, y, z) {
+      return {
+        set: function (nx, ny, nz) { this.x = nx; this.y = ny; this.z = nz; return this; },
+        copy: function (v) { if (v) { this.x = v.x; this.y = v.y; this.z = v.z; } return this; },
+        add: function (v) { if (v) { this.x += v.x; this.y += v.y; this.z += v.z; } return this; },
+        multiplyScalar: function (s) { this.x *= s; this.y *= s; this.z *= s; return this; },
+        distanceTo: function () { return 0; },
+        project: noop,
+        x: x || 0, y: y || 0, z: z || 0
+      };
     };
     window.THREE = {
       Clock: function () { return { getDelta: function () { return 0.016; }, getElapsedTime: function () { return 0; } }; },
-      Scene: function () { return { add: noop, remove: noop, background: {}, fog: {} }; },
-      PerspectiveCamera: function () { return { position: vec3, lookAt: noop, aspect: 1, updateProjectionMatrix: noop }; },
+      Scene: function () { return { add: noop, remove: noop, traverse: noop, children: [], background: {}, fog: {} }; },
+      PerspectiveCamera: function () { return { position: makeVec3(), rotation: makeVec3(), lookAt: noop, aspect: 1, updateProjectionMatrix: noop }; },
       WebGLRenderer: function () {
         return {
           setSize: noop,
@@ -36,10 +38,10 @@ window.Kampai3D = (function () {
           shadowMap: { enabled: false }
         };
       },
-      AmbientLight: function () { return { position: vec3 }; },
+      AmbientLight: function () { return { position: makeVec3() }; },
       DirectionalLight: function () {
         return {
-          position: vec3,
+          position: makeVec3(),
           castShadow: false,
           shadow: {
             mapSize: { set: noop },
@@ -47,13 +49,13 @@ window.Kampai3D = (function () {
           }
         };
       },
-      HemisphereLight: function () { return { position: vec3 }; },
+      HemisphereLight: function () { return { position: makeVec3() }; },
       BoxGeometry: function () { return { dispose: noop }; },
       CylinderGeometry: function () { return { dispose: noop }; },
       SphereGeometry: function () { return { dispose: noop }; },
       ConeGeometry: function () { return { dispose: noop }; },
       EdgesGeometry: function () { return { dispose: noop }; },
-      LineSegments: function () { return { position: vec3, rotation: vec3, scale: vec3, geometry: { dispose: noop }, material: { dispose: noop } }; },
+      LineSegments: function () { return { position: makeVec3(), rotation: makeVec3(), scale: makeVec3(1, 1, 1), geometry: { dispose: noop }, material: { dispose: noop } }; },
       LineBasicMaterial: function () { return { dispose: noop }; },
       MeshPhongMaterial: function () { return { dispose: noop }; },
       MeshStandardMaterial: function () { return { dispose: noop }; },
@@ -63,27 +65,28 @@ window.Kampai3D = (function () {
       CanvasTexture: function () { return { repeat: { set: noop } }; },
       Sprite: function () {
         return {
-          position: vec3,
-          scale: vec3,
+          position: makeVec3(),
+          scale: makeVec3(1, 1, 1),
           lookAt: noop
         };
       },
       GLTFLoader: function () {
         return {
-          load: function (url, onLoad) {
+          load: function () {
             // mock load callback
           }
         };
       },
-      Mesh: function () {
+      Mesh: function (geometry, material) {
         return {
-          position: vec3,
-          rotation: vec3,
-          scale: vec3,
+          position: makeVec3(),
+          rotation: makeVec3(),
+          scale: makeVec3(1, 1, 1),
+          visible: true,
           castShadow: false,
           receiveShadow: false,
-          geometry: { dispose: noop },
-          material: { dispose: noop }
+          geometry: geometry || { dispose: noop },
+          material: material || { dispose: noop }
         };
       },
       Group: function () {
@@ -91,20 +94,319 @@ window.Kampai3D = (function () {
           add: noop,
           remove: noop,
           traverse: noop,
-          position: vec3,
-          rotation: vec3,
-          scale: vec3,
+          position: makeVec3(),
+          rotation: makeVec3(),
+          scale: makeVec3(1, 1, 1),
           children: [],
           userData: {}
         };
       },
       Color: function () { return {}; },
-      Vector3: function () { return vec3; },
+      Vector3: makeVec3,
       Vector2: function () { return { x: 0, y: 0 }; },
       Raycaster: function () { return { setFromCamera: noop, intersectObjects: function () { return []; } }; },
       MathUtils: { lerp: function (a, b, t) { return a + (b - a) * t; } },
       PCFSoftShadowMap: 1
     };
+  }
+
+  // 1b. Shared Core v2 Juice State (camera trauma + pooled 3D burst particles)
+  const MAX_BURST_PARTICLES = 64;
+  let _trauma = 0;
+  let _shakeTime = 0;
+  const _cameraOffsets = typeof WeakMap === 'function' ? new WeakMap() : null;
+  let _sharedBurstGeo = null;
+  const _burstMaterials = new Map();
+  const _burstPool = [];
+  let _burstCursor = 0;
+
+  function wave(t, seed) {
+    return 0.6 * Math.sin(t * 11 + seed) + 0.4 * Math.sin(t * 23 + seed * 2);
+  }
+
+  function isShakeReduced() {
+    try {
+      if (window.KampaiJuice && window.KampaiJuice.settings && typeof window.KampaiJuice.settings.get === 'function') {
+        if (window.KampaiJuice.settings.get().reduceShake) return true;
+      }
+      if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return true;
+      }
+    } catch (e) { /* ignore */ }
+    return false;
+  }
+
+  function isPooledMaterial(mat) {
+    if (!mat) return false;
+    for (const cached of _burstMaterials.values()) {
+      if (cached === mat) return true;
+    }
+    return false;
+  }
+
+  function disposeObject(obj) {
+    if (!obj) return;
+    if (obj.geometry && obj.geometry !== _sharedBurstGeo) {
+      try { obj.geometry.dispose(); } catch (e) { /* */ }
+    }
+    if (obj.material) {
+      try {
+        if (Array.isArray(obj.material)) {
+          obj.material.forEach(function (m) {
+            if (m && !isPooledMaterial(m) && typeof m.dispose === 'function') m.dispose();
+          });
+        } else if (!isPooledMaterial(obj.material) && typeof obj.material.dispose === 'function') {
+          obj.material.dispose();
+        }
+      } catch (e) { /* */ }
+    }
+  }
+
+  function getBurstGeometry() {
+    if (!_sharedBurstGeo && window.THREE && typeof window.THREE.BoxGeometry === 'function') {
+      _sharedBurstGeo = new window.THREE.BoxGeometry(0.16, 0.16, 0.16);
+    }
+    return _sharedBurstGeo;
+  }
+
+  function getBurstMaterial(color) {
+    const key = color === undefined || color === null ? '#facc15' : String(color);
+    if (_burstMaterials.has(key)) return _burstMaterials.get(key);
+    let mat = null;
+    if (window.THREE && typeof window.THREE.MeshBasicMaterial === 'function') {
+      mat = new window.THREE.MeshBasicMaterial({ color: color === undefined ? 0xfacc15 : color });
+    } else if (window.THREE && typeof window.THREE.MeshPhongMaterial === 'function') {
+      mat = new window.THREE.MeshPhongMaterial({ color: color === undefined ? 0xfacc15 : color });
+    } else {
+      mat = { dispose: function () {} };
+    }
+    _burstMaterials.set(key, mat);
+    return mat;
+  }
+
+  function deactivateBurstSlot(slot) {
+    if (!slot) return;
+    slot.active = false;
+    slot.life = 0;
+    if (slot.mesh) slot.mesh.visible = false;
+    if (slot.parent && typeof slot.parent.remove === 'function' && slot.mesh) {
+      try { slot.parent.remove(slot.mesh); } catch (e) { /* */ }
+    }
+    slot.parent = null;
+  }
+
+  function isSameOrDescendant(rootObj, targetObj) {
+    if (!rootObj || !targetObj) return false;
+    if (rootObj === targetObj) return true;
+    let found = false;
+    if (typeof rootObj.traverse === 'function') {
+      rootObj.traverse(function (node) {
+        if (node === targetObj) found = true;
+      });
+    }
+    return found;
+  }
+
+  function maybeDisposeIdlePool() {
+    for (let i = 0; i < _burstPool.length; i++) {
+      if (_burstPool[i].active) return;
+    }
+    if (_sharedBurstGeo && typeof _sharedBurstGeo.dispose === 'function') {
+      try { _sharedBurstGeo.dispose(); } catch (e) { /* */ }
+    }
+    _sharedBurstGeo = null;
+    _burstMaterials.forEach(function (mat) {
+      if (mat && typeof mat.dispose === 'function') {
+        try { mat.dispose(); } catch (e) { /* */ }
+      }
+    });
+    _burstMaterials.clear();
+    _burstPool.length = 0;
+    _burstCursor = 0;
+  }
+
+  function releaseBurstsFor(target) {
+    if (!target) return;
+    for (let i = 0; i < _burstPool.length; i++) {
+      const slot = _burstPool[i];
+      if (slot.active && isSameOrDescendant(target, slot.parent)) {
+        deactivateBurstSlot(slot);
+      }
+    }
+  }
+
+  function addCameraTrauma(amount) {
+    if (isShakeReduced()) {
+      _trauma = 0;
+      return 0;
+    }
+    const n = Number(amount);
+    if (!Number.isFinite(n)) return _trauma;
+    _trauma = Math.max(0, Math.min(1, _trauma + n));
+    return _trauma;
+  }
+
+  function applyCameraOffset(camera, ox, oy, rz) {
+    if (!camera || !_cameraOffsets) return;
+    const prev = _cameraOffsets.get(camera) || { ox: 0, oy: 0, rz: 0 };
+    if (camera.position) {
+      camera.position.x = (camera.position.x || 0) - prev.ox + ox;
+      camera.position.y = (camera.position.y || 0) - prev.oy + oy;
+    }
+    if (camera.rotation) {
+      camera.rotation.z = (camera.rotation.z || 0) - prev.rz + rz;
+    }
+    _cameraOffsets.set(camera, { ox: ox, oy: oy, rz: rz });
+  }
+
+  function updateJuice(dtSec, camera) {
+    let dt = Number(dtSec);
+    if (!Number.isFinite(dt) || dt < 0) dt = 0;
+    if (dt > 0.05) dt = 0.05;
+
+    _shakeTime += dt;
+    if (isShakeReduced()) {
+      _trauma = 0;
+    } else if (dt > 0 && _trauma > 0) {
+      _trauma = Math.max(0, _trauma - 1.25 * dt);
+    }
+
+    const mag = _trauma * _trauma;
+    const ox = mag === 0 ? 0 : 0.35 * mag * wave(_shakeTime, 1.7);
+    const oy = mag === 0 ? 0 : 0.25 * mag * wave(_shakeTime, 4.3);
+    const rz = mag === 0 ? 0 : 0.04 * mag * wave(_shakeTime, 9.1);
+    applyCameraOffset(camera, ox, oy, rz);
+
+    let activeParticles = 0;
+    for (let i = 0; i < _burstPool.length; i++) {
+      const slot = _burstPool[i];
+      if (!slot.active) continue;
+      slot.life -= dt;
+      if (slot.life <= 0) {
+        deactivateBurstSlot(slot);
+        continue;
+      }
+      activeParticles += 1;
+      slot.vy -= 9.8 * dt;
+      if (slot.mesh && slot.mesh.position) {
+        slot.mesh.position.x += slot.vx * dt;
+        slot.mesh.position.y += slot.vy * dt;
+        slot.mesh.position.z += slot.vz * dt;
+      }
+      if (slot.mesh && slot.mesh.rotation) {
+        slot.mesh.rotation.x += slot.rotSpeed * dt;
+        slot.mesh.rotation.y += slot.rotSpeed * 0.8 * dt;
+      }
+      if (slot.mesh && slot.mesh.scale) {
+        const ratio = slot.maxLife > 0 ? Math.max(0, slot.life / slot.maxLife) : 0;
+        const sc = slot.scale0 * ratio;
+        if (typeof slot.mesh.scale.set === 'function') slot.mesh.scale.set(sc, sc, sc);
+        else { slot.mesh.scale.x = sc; slot.mesh.scale.y = sc; slot.mesh.scale.z = sc; }
+      }
+    }
+
+    return {
+      trauma: _trauma,
+      offsetX: ox,
+      offsetY: oy,
+      roll: rz,
+      activeParticles: activeParticles
+    };
+  }
+
+  function spawnBurst3D(scene, pos, color, count) {
+    if (!scene || typeof scene.add !== 'function' || !window.THREE) return 0;
+    const rawCount = count === undefined ? 10 : Math.floor(Number(count));
+    if (!Number.isFinite(rawCount) || rawCount <= 0) return 0;
+
+    const scaled = isShakeReduced() ? Math.max(1, Math.round(rawCount * 0.35)) : rawCount;
+    const finalCount = Math.min(MAX_BURST_PARTICLES, scaled);
+    const geo = getBurstGeometry();
+    const mat = getBurstMaterial(color);
+    const px = pos && Number.isFinite(pos.x) ? pos.x : 0;
+    const py = pos && Number.isFinite(pos.y) ? pos.y : 0;
+    const pz = pos && Number.isFinite(pos.z) ? pos.z : 0;
+
+    for (let i = 0; i < finalCount; i++) {
+      let slot = null;
+      if (_burstPool.length < MAX_BURST_PARTICLES) {
+        const mesh = new window.THREE.Mesh(geo, mat);
+        slot = {
+          mesh: mesh,
+          active: false,
+          parent: null,
+          vx: 0, vy: 0, vz: 0,
+          life: 0, maxLife: 0.6,
+          scale0: 1, rotSpeed: 4
+        };
+        _burstPool.push(slot);
+      } else {
+        slot = _burstPool[_burstCursor];
+        _burstCursor = (_burstCursor + 1) % MAX_BURST_PARTICLES;
+        deactivateBurstSlot(slot);
+      }
+
+      const angle = (Math.PI * 2 * i) / finalCount + (Math.random() - 0.5) * 0.4;
+      const speed = 1.6 + Math.random() * 2.8;
+      slot.active = true;
+      slot.parent = scene;
+      slot.vx = Math.cos(angle) * speed;
+      slot.vy = 2.4 + Math.random() * 2.8;
+      slot.vz = Math.sin(angle) * speed;
+      slot.maxLife = 0.45 + Math.random() * 0.35;
+      slot.life = slot.maxLife;
+      slot.scale0 = 0.75 + Math.random() * 0.6;
+      slot.rotSpeed = (Math.random() - 0.5) * 10;
+
+      if (slot.mesh) {
+        slot.mesh.geometry = geo;
+        slot.mesh.material = mat;
+        slot.mesh.visible = true;
+        if (slot.mesh.position) {
+          if (typeof slot.mesh.position.set === 'function') slot.mesh.position.set(px, py, pz);
+          else { slot.mesh.position.x = px; slot.mesh.position.y = py; slot.mesh.position.z = pz; }
+        }
+        if (slot.mesh.scale) {
+          if (typeof slot.mesh.scale.set === 'function') slot.mesh.scale.set(slot.scale0, slot.scale0, slot.scale0);
+          else { slot.mesh.scale.x = slot.scale0; slot.mesh.scale.y = slot.scale0; slot.mesh.scale.z = slot.scale0; }
+        }
+        scene.add(slot.mesh);
+      }
+    }
+    return finalCount;
+  }
+
+  function clearGroup(targetGroup) {
+    if (!targetGroup) return;
+    releaseBurstsFor(targetGroup);
+
+    const toRemove = [];
+    if (typeof targetGroup.traverse === 'function') {
+      targetGroup.traverse(function (obj) {
+        if (obj !== targetGroup) toRemove.push(obj);
+      });
+    }
+    const disposed = new Set();
+    toRemove.forEach(function (obj) {
+      if (obj.userData && obj.userData.danceIntervalId) {
+        clearInterval(obj.userData.danceIntervalId);
+      }
+      if (typeof obj.traverse === 'function') {
+        obj.traverse(function (node) {
+          if (!disposed.has(node)) {
+            disposed.add(node);
+            disposeObject(node);
+          }
+        });
+      } else if (!disposed.has(obj)) {
+        disposed.add(obj);
+        disposeObject(obj);
+      }
+      if (typeof targetGroup.remove === 'function') {
+        targetGroup.remove(obj);
+      }
+    });
+    maybeDisposeIdlePool();
   }
 
 
@@ -124,6 +426,9 @@ window.Kampai3D = (function () {
         renderer: new window.THREE.WebGLRenderer(),
         group: new window.THREE.Group(),
         clearGroup: function () {},
+        addCameraTrauma: addCameraTrauma,
+        updateJuice: updateJuice,
+        spawnBurst3D: spawnBurst3D,
         raycast: function () { return []; },
         createVoxel: function () { return new window.THREE.Mesh(); },
         getScreenPosition: function () { return { x: window.innerWidth / 2, y: window.innerHeight / 2 }; },
@@ -242,11 +547,22 @@ window.Kampai3D = (function () {
     // ลูปจำลองเฟรมการเรนเดอร์ (Animation Loop)
     const clock = new window.THREE.Clock();
     let animationFrameId = null;
+    let paused = false;
     const idleSpeed = opts.idleRotateSpeed !== undefined ? opts.idleRotateSpeed : 0.08;
+
+    function onVisibilityChange() {
+      paused = Boolean(document.hidden);
+      if (!paused) {
+        clock.getDelta();
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     function tick() {
       animationFrameId = requestAnimationFrame(tick);
-      const delta = clock.getDelta();
+      if (paused) return;
+      const rawDelta = clock.getDelta();
+      const delta = Math.min(0.05, Math.max(0, Number.isFinite(rawDelta) ? rawDelta : 0));
       const time = clock.getElapsedTime();
 
       // หมุนเอื่อยๆ หากผู้เล่นไม่ได้ลากหมุน
@@ -262,50 +578,27 @@ window.Kampai3D = (function () {
         }
       }
 
+      updateJuice(delta, camera);
       renderer.render(scene, camera);
     }
 
     // เริ่มรันลูป
     tick();
 
-    // ตัวล้างทรัพยากรส่วนบุคคลเพื่อประหยัดหน่วยความจำการ์ดจอ
-    function disposeObject(obj) {
-      if (obj.geometry) {
-        try { obj.geometry.dispose(); } catch (e) { /* */ }
-      }
-      if (obj.material) {
-        try {
-          if (Array.isArray(obj.material)) {
-            obj.material.forEach(function (m) { m.dispose(); });
-          } else {
-            obj.material.dispose();
-          }
-        } catch (e) { /* */ }
-      }
-    }
-
     return {
       scene: scene,
       camera: camera,
       renderer: renderer,
       group: group,
-      
+
       // ล้างข้อมูลโมเดลทั้งหมดออกจากกลุ่มหลัก พร้อมปลดปล่อยการใช้หน่วยความจำ
       clearGroup: function () {
-        const toRemove = [];
-        group.traverse(function (obj) {
-          if (obj !== group) toRemove.push(obj);
-        });
-        toRemove.forEach(function (obj) {
-          // เคลียร์ Interval แดนซ์
-          if (obj.userData && obj.userData.danceIntervalId) {
-             clearInterval(obj.userData.danceIntervalId);
-          }
-          // ปลดปล่อย Resource
-          obj.traverse(disposeObject);
-          group.remove(obj);
-        });
+        clearGroup(group);
       },
+
+      addCameraTrauma: addCameraTrauma,
+      updateJuice: updateJuice,
+      spawnBurst3D: spawnBurst3D,
 
       // ยิงรังสีคลิกจับตำแหน่ง 3D (Raycasting)
       raycast: function (e, targetObjects) {
@@ -350,13 +643,16 @@ window.Kampai3D = (function () {
       // สั่งหยุดระบบและทำความสะอาดทั้งหมดเมื่อปิดเกม/เปลี่ยนหน้า
       stop: function () {
         if (animationFrameId) cancelAnimationFrame(animationFrameId);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
         window.removeEventListener('resize', handleResize);
         if (opts.dragRotate) {
           container.removeEventListener('pointerdown', onPointerDown);
           container.removeEventListener('pointermove', onPointerMove);
           window.removeEventListener('pointerup', onPointerUp);
         }
+        releaseBurstsFor(scene);
         scene.traverse(disposeObject);
+        maybeDisposeIdlePool();
         if (!opts.canvas && renderer && renderer.domElement && renderer.domElement.parentNode) {
           renderer.domElement.parentNode.removeChild(renderer.domElement);
         }
@@ -367,6 +663,10 @@ window.Kampai3D = (function () {
 
   return {
     create: create,
+    clearGroup: clearGroup,
+    addCameraTrauma: addCameraTrauma,
+    updateJuice: updateJuice,
+    spawnBurst3D: spawnBurst3D,
     isMock: isMock
   };
 })();

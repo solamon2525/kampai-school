@@ -39,15 +39,52 @@
     return result;
   }
 
-  function shuffle(arr) {
+  function safeRandom(rng) {
+    const fn = typeof rng === 'function' ? rng : Math.random;
+    const raw = Number(fn());
+    if (!Number.isFinite(raw) || raw < 0) return 0;
+    if (raw >= 1) return 1 - Number.EPSILON;
+    return raw;
+  }
+
+  function shuffle(arr, rng) {
     const copy = Array.isArray(arr) ? arr.slice() : [];
     for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(safeRandom(rng) * (i + 1));
       const tmp = copy[i];
       copy[i] = copy[j];
       copy[j] = tmp;
     }
     return copy;
+  }
+
+  function updateBgmIntensity(level) {
+    try {
+      if (root.KAMPAI && root.KAMPAI.sound && typeof root.KAMPAI.sound.setBgmIntensity === 'function') {
+        root.KAMPAI.sound.setBgmIntensity(level);
+      }
+    } catch (_) {}
+  }
+
+  function triggerJuiceFeedback(tier, opts) {
+    try {
+      if (root.KampaiJuice && typeof root.KampaiJuice.feedback === 'function') {
+        root.KampaiJuice.feedback(tier, opts);
+      }
+    } catch (_) {}
+  }
+
+  function playQuizSound(isCorrect, streak) {
+    try {
+      const snd = root.KAMPAI && root.KAMPAI.sound;
+      if (!snd) return;
+      if (isCorrect) {
+        if (streak >= 2 && typeof snd.streak === 'function') snd.streak(streak);
+        else if (typeof snd.correct === 'function') snd.correct();
+      } else if (typeof snd.wrong === 'function') {
+        snd.wrong();
+      }
+    } catch (_) {}
   }
 
   function escapeRegExp(str) {
@@ -77,9 +114,9 @@
     return { matched: false, masked: text };
   }
 
-  function pickUniqueStrings(candidates, excludeSet, limit) {
+  function pickUniqueStrings(candidates, excludeSet, limit, rng) {
     const picked = [];
-    const shuffled = shuffle(candidates);
+    const shuffled = shuffle(candidates, rng);
     for (let i = 0; i < shuffled.length && picked.length < limit; i++) {
       const val = typeof shuffled[i] === 'string' ? shuffled[i].trim() : '';
       if (!val || excludeSet.has(val)) continue;
@@ -89,10 +126,13 @@
     return picked;
   }
 
-  function createDeck(items, roundSize, categorySlug) {
+  function createDeck(items, roundSize, categorySlug, rngOrOpts) {
     const cleanPool = filterCleanPool(items);
     const targetSize = Number.isFinite(roundSize) && roundSize > 0 ? Math.floor(roundSize) : 10;
-    let queue = shuffle(cleanPool);
+    const rng = typeof rngOrOpts === 'function'
+      ? rngOrOpts
+      : (rngOrOpts && typeof rngOrOpts.rng === 'function' ? rngOrOpts.rng : Math.random);
+    let queue = shuffle(cleanPool, rng);
 
     function nextRound() {
       if (cleanPool.length === 0) return [];
@@ -112,7 +152,7 @@
       if (picked.length < count) {
         const refill = shuffle(cleanPool.filter(function (item) {
           return !pickedTerms.has(getItemTerm(item));
-        }));
+        }), rng);
         while (picked.length < count && refill.length > 0) {
           const item = refill.shift();
           picked.push(item);
@@ -125,7 +165,7 @@
     }
 
     function reset() {
-      queue = shuffle(cleanPool);
+      queue = shuffle(cleanPool, rng);
     }
 
     return {
@@ -172,14 +212,14 @@
       const sameGroup = cleanPool
         .filter(function (w) { return getItemTerm(w) !== targetTerm && w.synonym_group === item.synonym_group; })
         .map(getItemMeaning);
-      Array.prototype.push.apply(decoys, pickUniqueStrings(sameGroup, excludeMeanings, 3));
+      Array.prototype.push.apply(decoys, pickUniqueStrings(sameGroup, excludeMeanings, 3, opts.rng));
     }
 
     if (decoys.length < 3) {
       const wider = cleanPool
         .filter(function (w) { return getItemTerm(w) !== targetTerm; })
         .map(getItemMeaning);
-      Array.prototype.push.apply(decoys, pickUniqueStrings(wider, excludeMeanings, 3 - decoys.length));
+      Array.prototype.push.apply(decoys, pickUniqueStrings(wider, excludeMeanings, 3 - decoys.length, opts.rng));
     }
 
     const explainParts = [targetTerm];
@@ -193,7 +233,7 @@
       prompt: prompt,
       badge: badge,
       answer: answer,
-      options: shuffle((answer ? [answer] : []).concat(decoys)),
+      options: shuffle((answer ? [answer] : []).concat(decoys), opts.rng),
       reading: reading,
       example: example,
       explain: explain,
@@ -223,7 +263,7 @@
       const sameReading = cleanPool
         .filter(function (w) { return getItemTerm(w) !== targetTerm && String(w.reading || '').trim() === targetReading; })
         .map(getItemTerm);
-      Array.prototype.push.apply(decoys, pickUniqueStrings(sameReading, excludeTerms, 3));
+      Array.prototype.push.apply(decoys, pickUniqueStrings(sameReading, excludeTerms, 3, opts.rng));
     }
 
     if (decoys.length < 3 && initialChar) {
@@ -233,14 +273,14 @@
           return t !== targetTerm && t.charAt(0).toLowerCase() === initialChar;
         })
         .map(getItemTerm);
-      Array.prototype.push.apply(decoys, pickUniqueStrings(sameInitial, excludeTerms, 3 - decoys.length));
+      Array.prototype.push.apply(decoys, pickUniqueStrings(sameInitial, excludeTerms, 3 - decoys.length, opts.rng));
     }
 
     if (decoys.length < 3) {
       const wider = cleanPool
         .filter(function (w) { return getItemTerm(w) !== targetTerm; })
         .map(getItemTerm);
-      Array.prototype.push.apply(decoys, pickUniqueStrings(wider, excludeTerms, 3 - decoys.length));
+      Array.prototype.push.apply(decoys, pickUniqueStrings(wider, excludeTerms, 3 - decoys.length, opts.rng));
     }
 
     return {
@@ -248,7 +288,7 @@
       prompt: prompt,
       clue: clue,
       answer: targetTerm,
-      options: shuffle((targetTerm ? [targetTerm] : []).concat(decoys)),
+      options: shuffle((targetTerm ? [targetTerm] : []).concat(decoys), opts.rng),
       reading: targetReading,
       locale: (item && item.locale) || opts.locale || 'th-TH',
       item: item,
@@ -329,8 +369,20 @@
         : (Number.isFinite(cfg.timerSeconds) && cfg.timerSeconds > 0));
     const scoreEnabled = !isMedia;
 
-    const deck = createDeck(cleanPool, roundSize, categorySlug);
-    let roundItems = deck.nextRound();
+    const rng = typeof cfg.rng === 'function' ? cfg.rng : Math.random;
+    const feverThreshold = Number.isFinite(cfg.feverThreshold) && cfg.feverThreshold >= 1
+      ? Math.floor(cfg.feverThreshold)
+      : 4;
+    const useMastery = Boolean(
+      cfg.useMasteryLoop &&
+      root.KampaiEngines &&
+      typeof root.KampaiEngines.createMasteryLoop === 'function'
+    );
+    const deck = createDeck(cleanPool, roundSize, categorySlug, rng);
+    let masteryLoop = null;
+    let activeItem = null;
+    let roundItems = [];
+    let currentAct = 1;
     let index = 0;
     let streak = 0;
     let bestStreak = 0;
@@ -339,21 +391,47 @@
     let score = 0;
     let lives = initialLives;
     let isGameOver = false;
-    let isComplete = roundItems.length === 0;
+    let isComplete = false;
     let cachedQuestion = null;
+
+    function initItems() {
+      currentAct = 1;
+      if (useMastery) {
+        masteryLoop = root.KampaiEngines.createMasteryLoop({
+          items: cleanPool,
+          rng: rng,
+          roundSize: roundSize,
+          maxRetries: cfg.maxRetries,
+          feverThreshold: feverThreshold,
+        });
+        activeItem = masteryLoop.next();
+        if (activeItem && activeItem.act) currentAct = activeItem.act;
+        roundItems = activeItem ? [activeItem] : [];
+        isComplete = !activeItem;
+      } else {
+        masteryLoop = null;
+        roundItems = deck.nextRound();
+        activeItem = roundItems.length > 0 ? roundItems[0] : null;
+        isComplete = roundItems.length === 0;
+      }
+    }
+
+    initItems();
 
     function buildQ(item) {
       if (!item) return null;
-      const qOpts = { categorySlug: categorySlug, locale: item.locale || locale };
+      const qOpts = { categorySlug: categorySlug, locale: item.locale || locale, rng: rng };
       return questionType === 'listen'
         ? buildListenQuestion(item, cleanPool, qOpts)
         : buildChoiceQuestion(item, cleanPool, qOpts);
     }
 
     function currentQuestion() {
-      if (isComplete || isGameOver || index >= roundItems.length) return null;
+      if (isComplete || isGameOver) return null;
+      const target = masteryLoop ? activeItem : roundItems[index];
+      if (!target) return null;
       if (!cachedQuestion) {
-        cachedQuestion = buildQ(roundItems[index]);
+        cachedQuestion = buildQ(target);
       }
       return cachedQuestion;
     }
@@ -368,6 +446,8 @@
           points: 0,
           multiplier: 1,
           streak: streak,
+          fever: false,
+          act: currentAct,
           livesRemaining: lives,
           isGameOver: isGameOver,
           isComplete: isComplete,
@@ -376,6 +456,12 @@
 
       attemptedCount += 1;
       const isCorrect = String(selectedOption || '') === String(q.answer || '');
+      let masteryInfo = null;
+      if (masteryLoop && q.item) {
+        masteryInfo = masteryLoop.record(q.item.id != null ? q.item.id : getItemTerm(q.item), isCorrect);
+        currentAct = masteryInfo.act || currentAct;
+      }
+
       let points = 0;
       let multiplier = 1;
 
@@ -397,25 +483,51 @@
         }
       }
 
+      const fever = masteryInfo ? Boolean(masteryInfo.fever) : streak >= feverThreshold;
       const result = {
         isCorrect: isCorrect,
         answer: q.answer,
-        explain: q.explain || (q.clue || ''),
+        explain: q.explain || (q.clue || '') || (masteryInfo && masteryInfo.explanation) || '',
         points: points,
         multiplier: multiplier,
         streak: streak,
+        fever: fever,
+        act: currentAct,
+        reQueued: masteryInfo ? Boolean(masteryInfo.reQueued) : false,
+        masteryPct: masteryInfo ? masteryInfo.masteryPct : null,
         livesRemaining: lives,
         isGameOver: isGameOver,
         isComplete: isComplete,
         item: q.item,
       };
 
+      if (!isCorrect && typeof cfg.onWrongExplain === 'function' && q.item) {
+        cfg.onWrongExplain(q.item, result);
+      }
       if (typeof cfg.onAnswer === 'function') cfg.onAnswer(result);
       return result;
     }
 
     function next() {
-      if (isGameOver || index + 1 >= roundItems.length) {
+      if (isGameOver) {
+        isComplete = true;
+        cachedQuestion = null;
+        if (typeof cfg.onComplete === 'function') cfg.onComplete(getState());
+        return null;
+      }
+      if (masteryLoop) {
+        activeItem = masteryLoop.next();
+        cachedQuestion = null;
+        if (!activeItem) {
+          isComplete = true;
+          if (typeof cfg.onComplete === 'function') cfg.onComplete(getState());
+          return null;
+        }
+        if (activeItem.act) currentAct = activeItem.act;
+        index += 1;
+        return currentQuestion();
+      }
+      if (index + 1 >= roundItems.length) {
         isComplete = true;
         cachedQuestion = null;
         if (typeof cfg.onComplete === 'function') cfg.onComplete(getState());
@@ -427,8 +539,8 @@
     }
 
     function reset() {
-      deck.reset();
-      roundItems = deck.nextRound();
+      if (!masteryLoop) deck.reset();
+      initItems();
       index = 0;
       streak = 0;
       bestStreak = 0;
@@ -437,7 +549,6 @@
       score = 0;
       lives = initialLives;
       isGameOver = false;
-      isComplete = roundItems.length === 0;
       cachedQuestion = null;
     }
 
@@ -447,11 +558,13 @@
         questionType: questionType,
         locale: locale,
         index: index,
-        total: roundItems.length,
+        total: masteryLoop ? roundSize : roundItems.length,
         correctCount: correctCount,
         attemptedCount: attemptedCount,
         streak: streak,
         bestStreak: bestStreak,
+        fever: streak >= feverThreshold,
+        act: currentAct,
         score: scoreEnabled ? score : null,
         lives: lives,
         timerEnabled: timerEnabled,
@@ -592,6 +705,18 @@
       const feedbackEl = container.querySelector('.ke-feedback');
       const nextBtn = container.querySelector('.ke-next-btn');
 
+      function renderExplainBanner(text) {
+        if (!feedbackEl) return;
+        const old = container.querySelector('.ke-explain-banner');
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        const clean = String(text || '').trim();
+        if (!clean) return;
+        const banner = doc.createElement('div');
+        banner.className = 'ke-explain-banner';
+        banner.textContent = clean;
+        feedbackEl.insertAdjacentElement('afterend', banner);
+      }
+
       if (optionsEl) {
         q.options.forEach(function (optText) {
           const btn = doc.createElement('button');
@@ -603,12 +728,33 @@
             if (answeredCurrent || token !== activeSessionToken) return;
             const res = session.submitAnswer(optText);
 
+            if (res.isCorrect) {
+              if (!opts.disableJuice) {
+                triggerJuiceFeedback(res.fever ? 'medium' : 'small', {
+                  targetEl: btn,
+                  color: res.fever ? '#facc15' : '#22c55e',
+                });
+              }
+              playQuizSound(true, res.streak);
+              updateBgmIntensity(res.fever ? 1 : (res.act === 3 ? 0.85 : (res.act === 2 ? 0.65 : 0.4)));
+              renderExplainBanner('');
+            } else {
+              if (!opts.disableJuice) {
+                triggerJuiceFeedback('small', { targetEl: btn, color: '#ef4444' });
+              }
+              playQuizSound(false, 0);
+              updateBgmIntensity(res.act === 3 ? 0.85 : (res.act === 2 ? 0.65 : 0.4));
+            }
+
             if (st.mode === 'media' && !res.isCorrect) {
               btn.disabled = true;
               btn.classList.add('is-wrong');
               if (feedbackEl) {
                 feedbackEl.className = 'ke-feedback is-learn';
                 feedbackEl.textContent = 'ยังไม่ตรง — ลองเลือกอีกครั้ง (' + (res.explain || 'สังเกตคำศัพท์และความหมาย') + ')';
+              }
+              if ((q.item && q.item.explain) || res.explain) {
+                renderExplainBanner((q.item && q.item.explain) || res.explain);
               }
               return;
             }
@@ -618,7 +764,12 @@
               b.disabled = true;
               if (b.textContent === res.answer) b.classList.add('is-correct');
             });
-            if (!res.isCorrect) btn.classList.add('is-wrong');
+            if (!res.isCorrect) {
+              btn.classList.add('is-wrong');
+              if ((q.item && q.item.explain) || res.explain) {
+                renderExplainBanner((q.item && q.item.explain) || res.explain);
+              }
+            }
             if (feedbackEl) {
               feedbackEl.className = 'ke-feedback ' + (res.isCorrect ? 'is-good' : 'is-learn');
               feedbackEl.textContent = (res.isCorrect ? 'ถูกต้อง! ' : 'คำตอบที่ถูก: ' + res.answer + ' · ') + (res.explain || '');

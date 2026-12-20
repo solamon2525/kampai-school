@@ -10,31 +10,51 @@
 html,body{height:100%;font-family:'Kanit',sans-serif;overflow:hidden;touch-action:none;user-select:none;background:#0f172a}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#1e293b}
 #gameCanvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto;aspect-ratio:16/9;background:linear-gradient(180deg,#7dd3fc 0%,#bae6fd 55%,#86efac 100%)}
-#hud{position:fixed;top:12px;left:12px;right:12px;display:none;justify-content:space-between;pointer-events:none;z-index:10;font-weight:700;font-size:clamp(14px,3vw,20px)}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:none;flex-wrap:wrap;gap:8px;justify-content:space-between;pointer-events:none;z-index:10;font-weight:700;font-size:clamp(13px,2.8vw,18px)}
 #hud.on{display:flex}
-.hud-pill{background:rgba(255,255,255,.9);color:#0f172a;padding:6px 14px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.hud-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hud-pill{background:rgba(255,255,255,.92);color:#0f172a;padding:6px 12px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.hud-pill.fever{background:linear-gradient(135deg,#facc15,#f97316);color:#0f172a}
+#explainBanner{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);max-width:min(92vw,520px);background:rgba(15,23,42,.92);color:#fef08a;border:2px solid #facc15;border-radius:14px;padding:10px 16px;font-size:14px;font-weight:600;text-align:center;z-index:20;display:none;pointer-events:none}
+#explainBanner.on{display:block}
 .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;z-index:30;background:rgba(15,23,42,.85)}
 .modal.off{display:none}
-.modal-card{max-width:420px;width:100%;background:#fff;border-radius:20px;padding:24px;text-align:center;color:#334155}
-.modal-card h1{font-size:28px;color:#0369a1;margin-bottom:8px}
+.modal-card{max-width:420px;width:100%;background:#fff;border-radius:20px;padding:24px;text-align:center;color:#334155;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.modal-card h1{font-size:clamp(22px,5vw,28px);color:#0369a1;margin-bottom:8px}
 .modal-card p{font-size:15px;margin-bottom:12px;color:#64748b}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 24px;margin:4px;border:none;border-radius:999px;font-family:inherit;font-size:17px;font-weight:600;color:#fff;cursor:pointer;background:linear-gradient(135deg,#22c55e,#16a34a)}
+.btn-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:48px;padding:10px 24px;border:none;border-radius:999px;font-family:inherit;font-size:17px;font-weight:600;color:#fff;cursor:pointer;background:linear-gradient(135deg,#22c55e,#16a34a)}
+.btn.versus{background:linear-gradient(135deg,#f59e0b,#f97316)}
+.btn.home{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+#kampai-result{margin:8px 0 12px;font-size:14px;color:#475569;min-height:20px}
+button:focus-visible,[role="button"]:focus-visible{outline:3px solid #facc15;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
 </style>
 </head>
 <body>
 <div id="wrap"><canvas id="gameCanvas" width="1280" height="720"></canvas></div>
 <div id="hud" class="hud">
-  <div class="hud-pill">⭐ <span id="scoreVal">0</span></div>
-  <div class="hud-pill">⏱ <span id="timeVal">90</span></div>
-  <div class="hud-pill">❤️ <span id="lifeVal">5</span></div>
-  <div class="hud-pill" id="qPrompt" style="display:none;max-width:40vw;overflow:hidden;text-overflow:ellipsis">?</div>
+  <div class="hud-group">
+    <div class="hud-pill">⭐ <span id="scoreVal">0</span></div>
+    <div class="hud-pill" id="streakPill" style="display:none">🔥 <span id="streakVal">0</span></div>
+  </div>
+  <div class="hud-group">
+    <div class="hud-pill">⏱ <span id="timeVal">90</span></div>
+    <div class="hud-pill">❤️ <span id="lifeVal">5</span></div>
+  </div>
+  <div class="hud-pill" id="qPrompt" style="display:none;max-width:90vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">?</div>
 </div>
+<div id="explainBanner" role="status" aria-live="polite"></div>
 <div id="startModal" class="modal">
   <div class="modal-card">
     <h1>🏗️ Platformer Blueprint</h1>
     <p>เก็บดาวให้ครบก่อนหมดเวลา — ใช้ลูกศรหรือปุ่มบนมือถือ</p>
-    <button class="btn" id="btnStart">▶ เริ่มเกม (เดี่ยว)</button>
-    <button class="btn" id="btnVersus" style="background:linear-gradient(135deg,#f59e0b,#f97316);margin-top:8px">🏁 แข่ง 2 คน</button>
+    <div class="btn-row">
+      <button type="button" class="btn" id="btnStart" data-kampai-action="start">▶ เริ่มเกม (เดี่ยว)</button>
+      <button type="button" class="btn versus" id="btnVersus">🏁 แข่ง 2 คน</button>
+    </div>
   </div>
 </div>
 <div id="endModal" class="modal off">
@@ -42,10 +62,17 @@ html,body{height:100%;font-family:'Kanit',sans-serif;overflow:hidden;touch-actio
     <h1>จบเกม!</h1>
     <p>คะแนน</p>
     <div id="finalScore" style="font-size:42px;font-weight:800;color:#f59e0b">0</div>
-    <button class="btn" id="btnRetry">เล่นอีกครั้ง</button>
+    <div id="kampai-result"></div>
+    <div class="btn-row">
+      <button type="button" class="btn" id="btnRetry" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+      <button type="button" class="btn home" id="btnHome">🏠 หน้าหลัก</button>
+    </div>
   </div>
 </div>
+<button type="button" id="btnFinishTest" data-kampai-action="finish-test" hidden>จบเกมสำหรับทดสอบ</button>
 <script src="/games/kampai-sdk.js"></script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/engine/mastery-loop.js"></script>
 <script src="/games/kampai-match.js"></script>
 <script src="/games/kampai-versus.js"></script>
 <script src="game.js"></script>

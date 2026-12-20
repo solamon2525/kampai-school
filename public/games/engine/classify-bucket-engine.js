@@ -5,15 +5,52 @@
   const root = global || (typeof window !== 'undefined' ? window : globalThis);
   root.KampaiEngines = root.KampaiEngines || {};
 
-  function shuffle(arr) {
+  function safeRandom(rng) {
+    const fn = typeof rng === 'function' ? rng : Math.random;
+    const raw = Number(fn());
+    if (!Number.isFinite(raw) || raw < 0) return 0;
+    if (raw >= 1) return 1 - Number.EPSILON;
+    return raw;
+  }
+
+  function shuffle(arr, rng) {
     const out = Array.isArray(arr) ? arr.slice() : [];
     for (let i = out.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(safeRandom(rng) * (i + 1));
       const tmp = out[i];
       out[i] = out[j];
       out[j] = tmp;
     }
     return out;
+  }
+
+  function updateBgmIntensity(level) {
+    try {
+      if (root.KAMPAI && root.KAMPAI.sound && typeof root.KAMPAI.sound.setBgmIntensity === 'function') {
+        root.KAMPAI.sound.setBgmIntensity(level);
+      }
+    } catch (_) {}
+  }
+
+  function triggerJuiceFeedback(tier, opts) {
+    try {
+      if (root.KampaiJuice && typeof root.KampaiJuice.feedback === 'function') {
+        root.KampaiJuice.feedback(tier, opts);
+      }
+    } catch (_) {}
+  }
+
+  function playAnswerSound(isCorrect, streak) {
+    try {
+      const snd = root.KAMPAI && root.KAMPAI.sound;
+      if (!snd) return;
+      if (isCorrect) {
+        if (streak >= 2 && typeof snd.streak === 'function') snd.streak(streak);
+        else if (typeof snd.correct === 'function') snd.correct();
+      } else if (typeof snd.wrong === 'function') {
+        snd.wrong();
+      }
+    } catch (_) {}
   }
 
   function normalizeBuckets(buckets) {
@@ -106,6 +143,15 @@
     const cleanBuckets = normalizeBuckets(buckets);
     const cleanItems = filterItems(items, cleanBuckets);
     const shouldShuffle = opts.shuffle !== false;
+    const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
+    const feverThreshold = Number.isFinite(opts.feverThreshold) && opts.feverThreshold >= 1
+      ? Math.floor(opts.feverThreshold)
+      : 4;
+    const useMastery = Boolean(
+      opts.useMasteryLoop &&
+      root.KampaiEngines &&
+      typeof root.KampaiEngines.createMasteryLoop === 'function'
+    );
     const roundSize = Number.isFinite(opts.roundSize) && opts.roundSize > 0
       ? Math.min(Math.floor(opts.roundSize), cleanItems.length)
       : cleanItems.length;
@@ -120,7 +166,10 @@
         : (Number.isFinite(opts.timerSeconds) && opts.timerSeconds > 0));
     const scoreEnabled = !isMedia;
 
-    let queue = (shouldShuffle ? shuffle(cleanItems) : cleanItems.slice()).slice(0, roundSize);
+    let masteryLoop = null;
+    let activeItem = null;
+    let queue = [];
+    let currentAct = 1;
     let index = 0;
     let streak = 0;
     let bestStreak = 0;
@@ -129,11 +178,37 @@
     let score = 0;
     let lives = initialLives;
     let isGameOver = false;
-    let isComplete = queue.length === 0;
+    let isComplete = false;
     const history = [];
 
+    function initQueue() {
+      currentAct = 1;
+      if (useMastery) {
+        masteryLoop = root.KampaiEngines.createMasteryLoop({
+          items: cleanItems,
+          rng: rng,
+          roundSize: roundSize,
+          maxRetries: opts.maxRetries,
+          feverThreshold: feverThreshold,
+        });
+        activeItem = masteryLoop.next();
+        if (activeItem && activeItem.act) currentAct = activeItem.act;
+        queue = activeItem ? [activeItem] : [];
+        isComplete = !activeItem;
+      } else {
+        masteryLoop = null;
+        queue = (shouldShuffle ? shuffle(cleanItems, rng) : cleanItems.slice()).slice(0, roundSize);
+        activeItem = queue.length > 0 ? queue[0] : null;
+        isComplete = queue.length === 0;
+      }
+    }
+
+    initQueue();
+
     function currentItem() {
-      if (isComplete || isGameOver || index >= queue.length) return null;
+      if (isComplete || isGameOver) return null;
+      if (masteryLoop) return activeItem;
+      if (index >= queue.length) return null;
       return queue[index];
     }
 
@@ -167,6 +242,12 @@
       const baseResult = checkAnswer(targetItem, chosenBucketId, cleanBuckets);
       attemptedCount += 1;
 
+      let masteryInfo = null;
+      if (masteryLoop) {
+        masteryInfo = masteryLoop.record(targetItem.id, baseResult.isCorrect);
+        currentAct = masteryInfo.act || currentAct;
+      }
+
       if (baseResult.isCorrect) {
         correctCount += 1;
         streak += 1;
@@ -180,16 +261,29 @@
         }
       }
 
+      const fever = masteryInfo ? Boolean(masteryInfo.fever) : streak >= feverThreshold;
+      const explainText = String(
+        (targetItem && (targetItem.explain || targetItem.reason)) ||
+        (masteryInfo && masteryInfo.explanation) ||
+        baseResult.reason ||
+        ''
+      ).trim();
+
       const fullResult = Object.assign({}, baseResult, {
         item: targetItem,
         streak: streak,
+        fever: fever,
+        act: currentAct,
+        explanation: explainText,
+        reQueued: masteryInfo ? Boolean(masteryInfo.reQueued) : false,
+        masteryPct: masteryInfo ? masteryInfo.masteryPct : null,
         livesRemaining: lives,
         canRetry: isMedia && !baseResult.isCorrect,
         isComplete: isComplete,
         isGameOver: isGameOver,
         progress: {
-          current: Math.min(index + 1, queue.length),
-          total: queue.length,
+          current: Math.min(index + 1, masteryLoop ? Math.max(roundSize, index + 1) : queue.length),
+          total: masteryLoop ? roundSize : queue.length,
         },
       });
 
@@ -200,12 +294,31 @@
         isCorrect: baseResult.isCorrect,
       });
 
+      if (!baseResult.isCorrect && typeof opts.onWrongExplain === 'function') {
+        opts.onWrongExplain(targetItem, fullResult);
+      }
       if (typeof opts.onAnswer === 'function') opts.onAnswer(fullResult);
       return fullResult;
     }
 
     function next() {
-      if (isGameOver || index + 1 >= queue.length) {
+      if (isGameOver) {
+        isComplete = true;
+        if (typeof opts.onComplete === 'function') opts.onComplete(getState());
+        return null;
+      }
+      if (masteryLoop) {
+        activeItem = masteryLoop.next();
+        if (!activeItem) {
+          isComplete = true;
+          if (typeof opts.onComplete === 'function') opts.onComplete(getState());
+          return null;
+        }
+        if (activeItem.act) currentAct = activeItem.act;
+        index += 1;
+        return activeItem;
+      }
+      if (index + 1 >= queue.length) {
         isComplete = true;
         if (typeof opts.onComplete === 'function') opts.onComplete(getState());
         return null;
@@ -215,7 +328,7 @@
     }
 
     function reset() {
-      queue = (shouldShuffle ? shuffle(cleanItems) : cleanItems.slice()).slice(0, roundSize);
+      initQueue();
       index = 0;
       streak = 0;
       bestStreak = 0;
@@ -224,7 +337,6 @@
       score = 0;
       lives = initialLives;
       isGameOver = false;
-      isComplete = queue.length === 0;
       history.length = 0;
     }
 
@@ -232,11 +344,13 @@
       return Object.freeze({
         mode: mode,
         index: index,
-        total: queue.length,
+        total: masteryLoop ? roundSize : queue.length,
         correctCount: correctCount,
         attemptedCount: attemptedCount,
         streak: streak,
         bestStreak: bestStreak,
+        fever: streak >= feverThreshold,
+        act: currentAct,
         score: scoreEnabled ? score : null,
         lives: lives,
         timerEnabled: timerEnabled,
@@ -336,6 +450,18 @@
       const feedbackEl = container.querySelector('.ke-classify-feedback');
       const nextBtn = container.querySelector('.ke-classify-next');
 
+      function renderExplainBanner(text) {
+        if (!feedbackEl) return;
+        const old = container.querySelector('.ke-explain-banner');
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        const clean = String(text || '').trim();
+        if (!clean) return;
+        const banner = doc.createElement('div');
+        banner.className = 'ke-explain-banner';
+        banner.textContent = clean;
+        feedbackEl.insertAdjacentElement('afterend', banner);
+      }
+
       function chooseBucket(bucketId, btnEl) {
         if (itemSolved) return;
         const res = session.checkAnswer(item, bucketId);
@@ -344,6 +470,15 @@
           itemSolved = true;
           Array.from(bucketsEl.querySelectorAll('.ke-bucket-btn')).forEach(function (b) { b.disabled = true; });
           btnEl.classList.add('is-correct');
+          if (!cfg.disableJuice) {
+            triggerJuiceFeedback(res.fever ? 'medium' : 'small', {
+              targetEl: btnEl,
+              color: res.fever ? '#facc15' : '#22c55e',
+            });
+          }
+          playAnswerSound(true, res.streak);
+          updateBgmIntensity(res.fever ? 1 : (res.act === 3 ? 0.85 : (res.act === 2 ? 0.65 : 0.4)));
+          renderExplainBanner('');
           if (feedbackEl) {
             feedbackEl.className = 'ke-classify-feedback is-good';
             feedbackEl.textContent = 'ถูกต้อง! (' + res.correctBucket.label + ') · ' + res.reason;
@@ -358,10 +493,15 @@
         } else if (st.mode === 'media') {
           btnEl.classList.add('is-wrong');
           btnEl.disabled = true;
+          if (!cfg.disableJuice) {
+            triggerJuiceFeedback('small', { targetEl: btnEl, color: '#ef4444' });
+          }
+          playAnswerSound(false, 0);
           if (feedbackEl) {
             feedbackEl.className = 'ke-classify-feedback is-learn';
             feedbackEl.textContent = 'ยังไม่ใช่หมวดนี้ — ' + (res.reason || 'ลองสังเกตลักษณะอีกครั้ง');
           }
+          if (item.explain || res.explanation) renderExplainBanner(item.explain || res.explanation);
         } else {
           itemSolved = true;
           Array.from(bucketsEl.querySelectorAll('.ke-bucket-btn')).forEach(function (b) {
@@ -369,10 +509,16 @@
             if (b.dataset.bucketId === res.correctBucketId) b.classList.add('is-correct');
           });
           btnEl.classList.add('is-wrong');
+          if (!cfg.disableJuice) {
+            triggerJuiceFeedback('small', { targetEl: btnEl, color: '#ef4444' });
+          }
+          playAnswerSound(false, 0);
+          updateBgmIntensity(res.act === 3 ? 0.85 : (res.act === 2 ? 0.65 : 0.4));
           if (feedbackEl) {
             feedbackEl.className = 'ke-classify-feedback is-learn';
             feedbackEl.textContent = 'คำตอบที่ถูกคือ "' + res.correctBucket.label + '" · ' + res.reason;
           }
+          if (item.explain || res.explanation) renderExplainBanner(item.explain || res.explanation);
           if (nextBtn) {
             nextBtn.style.display = 'inline-flex';
             nextBtn.onclick = function () {

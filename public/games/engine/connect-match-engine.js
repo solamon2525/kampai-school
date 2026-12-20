@@ -10,15 +10,52 @@
     '#fb923c', '#2dd4bf', '#facc15', '#60a5fa', '#e879f9',
   ];
 
-  function shuffleArr(arr) {
+  function safeRandom(rng) {
+    const fn = typeof rng === 'function' ? rng : Math.random;
+    const raw = Number(fn());
+    if (!Number.isFinite(raw) || raw < 0) return 0;
+    if (raw >= 1) return 1 - Number.EPSILON;
+    return raw;
+  }
+
+  function shuffleArr(arr, rng) {
     const out = Array.isArray(arr) ? arr.slice() : [];
     for (let i = out.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(safeRandom(rng) * (i + 1));
       const tmp = out[i];
       out[i] = out[j];
       out[j] = tmp;
     }
     return out;
+  }
+
+  function updateBgmIntensity(level) {
+    try {
+      if (root.KAMPAI && root.KAMPAI.sound && typeof root.KAMPAI.sound.setBgmIntensity === 'function') {
+        root.KAMPAI.sound.setBgmIntensity(level);
+      }
+    } catch (_) {}
+  }
+
+  function triggerJuiceFeedback(tier, opts) {
+    try {
+      if (root.KampaiJuice && typeof root.KampaiJuice.feedback === 'function') {
+        root.KampaiJuice.feedback(tier, opts);
+      }
+    } catch (_) {}
+  }
+
+  function playMatchSound(isMatch, streak) {
+    try {
+      const snd = root.KAMPAI && root.KAMPAI.sound;
+      if (!snd) return;
+      if (isMatch) {
+        if (streak >= 2 && typeof snd.streak === 'function') snd.streak(streak);
+        else if (typeof snd.correct === 'function') snd.correct();
+      } else if (typeof snd.wrong === 'function') {
+        snd.wrong();
+      }
+    } catch (_) {}
   }
 
   function computeComboPoints(baseScore, streak) {
@@ -111,6 +148,7 @@
     const opts = typeof optionsOrSlug === 'string'
       ? { categorySlug: optionsOrSlug }
       : (optionsOrSlug || {});
+    const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
     const raw = (Array.isArray(items) ? items : []).filter(function (item) {
       return item && item.content_status !== 'quarantined' && extractLeft(item).length > 0;
     });
@@ -119,7 +157,7 @@
       ? raw
       : raw.filter(function (item) { return extractRight(item).length > 0; });
 
-    let queue = shuffleArr(eligible);
+    let queue = shuffleArr(eligible, rng);
 
     function drawWave(pairCount) {
       const target = Math.max(1, Number(pairCount) || 6);
@@ -155,14 +193,14 @@
 
       queue = tryTakeFrom(queue);
       if (picked.length < target && eligible.length > picked.length) {
-        queue = shuffleArr(eligible);
+        queue = shuffleArr(eligible, rng);
         queue = tryTakeFrom(queue);
       }
       return picked;
     }
 
     function reset() {
-      queue = shuffleArr(eligible);
+      queue = shuffleArr(eligible, rng);
     }
 
     return {
@@ -180,6 +218,9 @@
     const pairCount = Math.max(1, Number(cfg.pairCount) || 6);
     const totalWaves = Math.max(1, Number(cfg.totalWaves) || 1);
     const baseScore = Number.isFinite(cfg.baseScore) && cfg.baseScore > 0 ? cfg.baseScore : 10;
+    const feverThreshold = Number.isFinite(cfg.feverThreshold) && cfg.feverThreshold >= 1
+      ? Math.floor(cfg.feverThreshold)
+      : 4;
     const initialLives = isMedia
       ? null
       : (Number.isFinite(cfg.lives) && cfg.lives > 0 ? Math.floor(cfg.lives) : 6);
@@ -197,7 +238,7 @@
 
     function checkMatch(leftId, rightId) {
       if (isComplete || isGameOver) {
-        return { isMatch: false, points: 0, multiplier: 1, livesRemaining: lives, waveCleared: false, isGameOver: isGameOver };
+        return { isMatch: false, points: 0, multiplier: 1, streak: streak, fever: false, livesRemaining: lives, waveCleared: false, isGameOver: isGameOver };
       }
 
       const isMatch = String(leftId || '') !== '' && String(leftId) === String(rightId) && !matchedIds.has(String(leftId));
@@ -222,15 +263,28 @@
       }
 
       const waveCleared = matchedIds.size >= currentPairs.length && currentPairs.length > 0;
-      return {
+      const fever = streak >= feverThreshold;
+      const pairObj = currentPairs.find(function (p) { return p.id === String(leftId); }) || null;
+      const explainItem = pairObj ? (pairObj.item || pairObj) : null;
+      const explanation = explainItem
+        ? String(explainItem.explain || explainItem.reason || '').trim()
+        : '';
+
+      const res = {
         isMatch: isMatch,
         points: points,
         multiplier: multiplier,
         streak: streak,
+        fever: fever,
+        explanation: explanation,
         livesRemaining: lives,
         waveCleared: waveCleared,
         isGameOver: isGameOver,
       };
+      if (!isMatch && typeof cfg.onWrongExplain === 'function' && explainItem) {
+        cfg.onWrongExplain(explainItem, res);
+      }
+      return res;
     }
 
     function nextWave() {
@@ -301,12 +355,25 @@
     if (!container) return null;
 
     const session = createSession(cfg);
+    const rng = typeof cfg.rng === 'function' ? cfg.rng : Math.random;
     const subMode = cfg.subMode === 'memory' ? 'memory' : 'connect';
     let selectedLeft = null;
     let selectedRight = null;
     let memoryFlipped = [];
     let memoryLocked = false;
     const connections = [];
+
+    function renderExplainBanner(feedbackEl, text) {
+      if (!feedbackEl) return;
+      const old = container.querySelector('.ke-explain-banner');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      const banner = doc.createElement('div');
+      banner.className = 'ke-explain-banner';
+      banner.textContent = clean;
+      feedbackEl.insertAdjacentElement('afterend', banner);
+    }
 
     function renderMemoryWave() {
       const pairs = session.getPairs();
@@ -327,7 +394,7 @@
         cards.push({ id: p.id, side: 'right', text: p.rightText, pair: p });
       });
 
-      shuffleArr(cards).forEach(function (cardData, idx) {
+      shuffleArr(cards, rng).forEach(function (cardData, idx) {
         const btn = doc.createElement('button');
         btn.type = 'button';
         btn.className = 'ke-memory-card';
@@ -358,13 +425,28 @@
             first.el.classList.add('matched');
             second.el.classList.add('matched');
             memoryLocked = false;
+            if (!cfg.disableJuice) {
+              triggerJuiceFeedback(res.fever ? 'medium' : 'small', {
+                targetEl: second.el,
+                color: res.fever ? '#facc15' : '#22c55e',
+              });
+            }
+            playMatchSound(true, res.streak);
+            updateBgmIntensity(res.fever ? 1 : 0.55);
+            renderExplainBanner(feedbackEl, '');
             if (feedbackEl) feedbackEl.textContent = 'จับคู่สำเร็จ! ' + first.data.pair.leftText + ' ↔ ' + first.data.pair.rightText;
             if (typeof cfg.onMatch === 'function') cfg.onMatch(first.data.pair, res);
             if (res.waveCleared && typeof cfg.onWaveClear === 'function') cfg.onWaveClear(session.getState());
           } else {
             first.el.classList.add('error');
             second.el.classList.add('error');
+            if (!cfg.disableJuice) {
+              triggerJuiceFeedback('small', { targetEl: second.el, color: '#ef4444' });
+            }
+            playMatchSound(false, 0);
+            updateBgmIntensity(0.4);
             if (feedbackEl) feedbackEl.textContent = 'ยังไม่ตรงคู่ ลองจำตำแหน่งแล้วเปิดใหม่อีกครั้ง';
+            renderExplainBanner(feedbackEl, res.explanation);
             timers.push(setTimeout(function () {
               first.el.classList.remove('flipped', 'error');
               second.el.classList.remove('flipped', 'error');
@@ -455,13 +537,28 @@
           r.el.style.borderColor = color;
           connections.push({ leftEl: l.el, rightEl: r.el, color: color });
           redrawSvg();
+          if (!cfg.disableJuice) {
+            triggerJuiceFeedback(res.fever ? 'medium' : 'small', {
+              targetEl: r.el,
+              color: res.fever ? '#facc15' : color,
+            });
+          }
+          playMatchSound(true, res.streak);
+          updateBgmIntensity(res.fever ? 1 : 0.55);
+          renderExplainBanner(feedbackEl, '');
           if (feedbackEl) feedbackEl.textContent = 'จับคู่ถูกต้อง! ' + l.pair.leftText + ' ↔ ' + l.pair.rightText;
           if (typeof cfg.onMatch === 'function') cfg.onMatch(l.pair, res);
           if (res.waveCleared && typeof cfg.onWaveClear === 'function') cfg.onWaveClear(session.getState());
         } else {
           l.el.classList.add('error');
           r.el.classList.add('error');
+          if (!cfg.disableJuice) {
+            triggerJuiceFeedback('small', { targetEl: r.el, color: '#ef4444' });
+          }
+          playMatchSound(false, 0);
+          updateBgmIntensity(0.4);
           if (feedbackEl) feedbackEl.textContent = 'ยังไม่ตรงกัน ลองสังเกตความหมายใหม่อีกครั้ง';
+          renderExplainBanner(feedbackEl, res.explanation || (l.pair.item && l.pair.item.explain) || '');
           timers.push(setTimeout(function () {
             l.el.classList.remove('error');
             r.el.classList.remove('error');
@@ -469,7 +566,7 @@
         }
       }
 
-      shuffleArr(pairs).forEach(function (pair) {
+      shuffleArr(pairs, rng).forEach(function (pair) {
         const btn = doc.createElement('button');
         btn.type = 'button';
         btn.className = 'ke-match-card ke-match-card-left';
@@ -480,7 +577,7 @@
         leftCol.appendChild(btn);
       });
 
-      shuffleArr(pairs).forEach(function (pair) {
+      shuffleArr(pairs, rng).forEach(function (pair) {
         const btn = doc.createElement('button');
         btn.type = 'button';
         btn.className = 'ke-match-card ke-match-card-right';
