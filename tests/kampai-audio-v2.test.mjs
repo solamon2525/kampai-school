@@ -23,18 +23,26 @@ assert.ok(gzTotal <= 25600, `gzip combined ${gzTotal} > 25 KB`);
 
 function createParam(initial = 0) {
   const ops = [];
+  let val = initial;
+  let lastStatic = initial;
   const param = {
-    value: initial,
+    get value() { return val; },
+    set value(v) { val = v; lastStatic = v; },
     ops,
-    setValueAtTime(v, t) { this.value = v; ops.push(['set', v, t]); return this; },
-    linearRampToValueAtTime(v, t) { this.value = v; ops.push(['lin', v, t]); return this; },
+    setValueAtTime(v, t) { val = v; lastStatic = v; ops.push(['set', v, t]); return this; },
+    linearRampToValueAtTime(v, t) { val = v; ops.push(['lin', v, t]); return this; },
     exponentialRampToValueAtTime(v, t) {
       if (v <= 0) throw new RangeError(`exponentialRamp target must be > 0, got ${v}`);
-      this.value = v;
+      val = v;
       ops.push(['exp', v, t]);
       return this;
     },
-    cancelScheduledValues(t) { ops.push(['cancel', t]); return this; },
+    cancelScheduledValues(t) {
+      // Simulate Web Audio spec discarding active automation back to last static value
+      val = lastStatic;
+      ops.push(['cancel', t]);
+      return this;
+    },
   };
   return param;
 }
@@ -376,18 +384,26 @@ for (const cue of ['correct', 'wrong', 'timeUp', 'gameOver', 'click', 'hover', '
 const bgmGainsBefore = mock.gains.length;
 A.setBgmVolume(0.5);
 A.setBgm('arcade').setBgmIntensity(0.1).bgmStart();
-// _bgmGain is the first gain created by _bgmEnsure() (or find the gain connected to filter)
-const bgmGain = mock.gains.slice(bgmGainsBefore).find((g) => g.connected.some((c) => c === mock.filters[0]));
-assert.ok(bgmGain, 'BGM gain node created and routed through lowpass filter');
+// Signal chain: tonal _bgmNote -> _bgmFilter(lowpass) -> _bgmGain -> destination
+const bgmFilter = mock.filters[0];
+const bgmGain = mock.gains.slice(bgmGainsBefore).find((g) => g.connected.some((c) => c.kind === 'destination'));
+assert.ok(bgmGain, 'BGM gain node created and routed to destination');
+assert.ok(bgmFilter.connected.includes(bgmGain), 'tonal lowpass filter routes into master BGM gain');
 const startLinOp = bgmGain.gain.ops.filter((o) => o[0] === 'lin').pop();
 const expectedFullBgm = 0.07 * 0.5;
 assert.ok(Math.abs(startLinOp[1] - expectedFullBgm) < 1e-6, `BGM start gain expected ${expectedFullBgm}, got ${startLinOp[1]}`);
 
-// Ducking ramps _bgmGain to 0.25x over 120ms, restores over 300ms on onend
+// Fix #4: _applyBgmVolume reads g.value BEFORE cancelScheduledValues (no snap back to 0.0001 mid-ramp)
+bgmGain.gain.setValueAtTime(0.0001, 10);
+bgmGain.gain.linearRampToValueAtTime(0.03, 12); // val=0.03, lastStatic=0.0001
 mock.setNow(12);
 A.speak('hello', 'en-US', false);
 assert.equal(A.isDucked(), true);
-const duckLinOp = bgmGain.gain.ops.filter((o) => o[0] === 'lin').pop();
+const duckOps = bgmGain.gain.ops.slice(-3);
+assert.equal(duckOps[0][0], 'cancel');
+assert.equal(duckOps[1][0], 'set');
+assert.ok(Math.abs(duckOps[1][1] - 0.03) < 1e-6, `duck ramp must anchor at pre-cancel value 0.03, got ${duckOps[1][1]}`);
+const duckLinOp = duckOps[2];
 assert.ok(Math.abs(duckLinOp[1] - expectedFullBgm * 0.25) < 1e-6, `ducked BGM gain expected ${expectedFullBgm * 0.25}, got ${duckLinOp[1]}`);
 assert.ok(Math.abs((duckLinOp[2] - 12) - 0.12) < 1e-6, `duck ramp duration expected 0.12s, got ${duckLinOp[2] - 12}`);
 
@@ -405,9 +421,9 @@ const volUpdateOp = bgmGain.gain.ops.filter((o) => o[0] === 'lin').pop();
 assert.ok(Math.abs(volUpdateOp[1] - 0.07 * 0.8) < 1e-6, 'setBgmVolume updates active BGM gain');
 
 // setBgmIntensity scales filter cutoff and adds harmony/percussion voices
-const lowCut = mock.filters[0].frequency.value;
+const lowCut = bgmFilter.frequency.value;
 A.setBgmIntensity(0.95);
-assert.ok(mock.filters[0].frequency.value > lowCut, 'higher BGM intensity opens lowpass cutoff');
+assert.ok(bgmFilter.frequency.value > lowCut, 'higher BGM intensity opens lowpass cutoff');
 const oscBeforeHigh = mock.oscillators.length;
 const bufBeforeHigh = mock.bufferSources.length;
 for (const preset of ['arcade', 'adventure', 'boss']) {
@@ -416,7 +432,78 @@ for (const preset of ['arcade', 'adventure', 'boss']) {
 }
 assert.ok(mock.oscillators.length > oscBeforeHigh, 'arcade/adventure/boss schedule multi-voice oscillators');
 assert.ok(mock.bufferSources.length > bufBeforeHigh, 'high-intensity presets emit filtered percussion pulse');
+
+// Fix #3: _bgmNoise() highpass chain connects directly to _bgmGain, bypassing tonal lowpass _bgmFilter
+const hiHatSrc = mock.bufferSources[mock.bufferSources.length - 1];
+const hiHatHp = hiHatSrc.connected[0];
+assert.equal(hiHatHp.type, 'highpass', 'hi-hat noise passes through highpass filter');
+const hiHatGain = hiHatHp.connected[0];
+assert.ok(hiHatGain.connected.includes(bgmGain), 'hi-hat gain routes directly to master _bgmGain');
+assert.ok(!hiHatGain.connected.includes(bgmFilter), 'hi-hat gain must bypass tonal lowpass _bgmFilter');
+
+// Fix #4: bgmStop reads g.value BEFORE cancelScheduledValues
+bgmGain.gain.setValueAtTime(0.0001, 14);
+bgmGain.gain.linearRampToValueAtTime(0.025, 15); // val=0.025, lastStatic=0.0001
+mock.setNow(15);
 A.bgmStop();
+const stopOps = bgmGain.gain.ops.slice(-3);
+assert.equal(stopOps[0][0], 'cancel');
+assert.equal(stopOps[1][0], 'set');
+assert.ok(Math.abs(stopOps[1][1] - 0.025) < 1e-6, `bgmStop ramp must anchor at pre-cancel value 0.025, got ${stopOps[1][1]}`);
+
+// Fix #4 (cancelAndHoldAtTime path): preferred when supported on AudioParam
+let holdCalls = 0;
+bgmGain.gain.cancelAndHoldAtTime = (t) => { holdCalls++; bgmGain.gain.ops.push(['hold', t]); };
+A.setBgm('arcade').bgmStart();
+const beforeHold = holdCalls;
+A.bgmStop();
+assert.equal(holdCalls, beforeHold + 1, 'bgmStop uses cancelAndHoldAtTime when available');
+delete bgmGain.gain.cancelAndHoldAtTime;
+
+// Fix #1: Default _bgmIntensity === 0 preserves original calm BPM (88), 2000Hz cutoff, and zero percussion
+const calmMock = createMockAudioContext();
+const calmDom = createDom({ AudioContext: calmMock.MockAudioContext });
+const calmTimers = [];
+let calmClears = 0;
+const origSetTimeout = calmDom.window.setTimeout;
+const origClearTimeout = calmDom.window.clearTimeout;
+calmDom.window.setTimeout = (fn, ms) => {
+  const id = calmTimers.length + 1;
+  calmTimers.push({ id, fn, ms, cleared: false });
+  return id;
+};
+calmDom.window.clearTimeout = (id) => {
+  calmClears++;
+  const t = calmTimers.find((x) => x.id === id);
+  if (t) t.cleared = true;
+};
+const C = calmDom.window.KAMPAI.sound;
+C.setBgm('calm').bgmStart();
+const expectedCalmMs = (60 / 88 / 2) * 1000;
+assert.ok(Math.abs(calmTimers[0].ms - expectedCalmMs) < 1e-6, `calm default step ms expected ${expectedCalmMs}, got ${calmTimers[0].ms}`);
+assert.equal(calmMock.filters[0].frequency.value, 2000, 'default calm lowpass cutoff must remain 2000 Hz');
+for (let step = 0; step < 8; step++) {
+  calmTimers[calmTimers.length - 1].fn();
+}
+assert.equal(calmMock.bufferSources.length, 0, 'default calm preset must emit zero noise hi-hats');
+assert.equal(calmMock.oscillators.filter((o) => o.frequency.value === 120).length, 0, 'default calm preset must emit zero kick drums');
+
+// Fix #2: Repeated/ramped setBgmIntensity() calls never clear/starve the scheduled BGM timer
+const clearsBefore = calmClears;
+const oscsBefore = calmMock.oscillators.length;
+const pendingBefore = calmTimers[calmTimers.length - 1];
+for (let i = 0; i < 20; i++) C.setBgmIntensity(0.5);
+for (let i = 1; i <= 90; i++) C.setBgmIntensity(i / 100);
+assert.equal(calmClears, clearsBefore, 'setBgmIntensity must not cancel/starve BGM timer');
+assert.equal(pendingBefore.cleared, false);
+pendingBefore.fn();
+assert.ok(calmMock.oscillators.length > oscsBefore, 'BGM keeps ticking through continuous intensity ramps');
+const expectedFastMs = (60 / (88 * (1 + 0.9 * 0.25)) / 2) * 1000;
+assert.ok(Math.abs(calmTimers[calmTimers.length - 1].ms - expectedFastMs) < 1e-6, `next tick reflects updated intensity tempo ${expectedFastMs}, got ${calmTimers[calmTimers.length - 1].ms}`);
+C.bgmStop();
+calmDom.window.setTimeout = origSetTimeout;
+calmDom.window.clearTimeout = origClearTimeout;
+calmDom.window.close();
 
 // mp3 BGM mode scales _bgmAudio.volume by bgmVol and ducks to 0.25x
 let fakeAudio = null;

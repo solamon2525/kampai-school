@@ -653,7 +653,7 @@
   var _actx = null, _thaiVoice = null, _enVoice = null, _noiseBuf = null;
   var _bgmTimer = null, _bgmGain = null, _bgmFilter = null, _bgmStep = 0, _bgmFromInit = false, _fxEl = null;
   var _bgmUrl = null, _bgmAudio = null;   // เพลงอัปโหลด (mp3) — ถ้ามี = เล่นแทน synth
-  var _bgmIntensity = 0.3, _ducked = false, _speakSeq = 0, _duckFadeTimer = null;
+  var _bgmIntensity = 0, _ducked = false, _speakSeq = 0, _duckFadeTimer = null;
   var BGM_GAIN_BASE = 0.07, BGM_AUDIO_BASE = 0.45, DUCK_MULT = 0.25, DUCK_DOWN_S = 0.12, DUCK_UP_S = 0.3;
   var BGM_PRESETS = {
     none:      null,
@@ -714,14 +714,19 @@
   function _bgmTargetGain() { return _bgmVol > 0 ? BGM_GAIN_BASE * _bgmVol * (_ducked ? DUCK_MULT : 1) : 0.0001; }
   function _bgmTargetAudioVol() { return Math.max(0, Math.min(1, BGM_AUDIO_BASE * _bgmVol * (_ducked ? DUCK_MULT : 1))); }
   function _clearDuckFade() { if (_duckFadeTimer) { clearInterval(_duckFadeTimer); _duckFadeTimer = null; } }
+  function _holdGain(g, t) {
+    if (typeof g.cancelAndHoldAtTime === 'function') { g.cancelAndHoldAtTime(t); return; }
+    var cur = g.value;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(cur, t);
+  }
   function _applyBgmVolume(rampSec) {
     _clearDuckFade();
     var r = rampSec > 0 ? rampSec : 0;
     if (_bgmTimer && _bgmGain && _actx) {
       try {
         var t = _actx.currentTime, g = _bgmGain.gain, tgt = _bgmTargetGain();
-        g.cancelScheduledValues(t);
-        g.setValueAtTime(g.value, t);
+        _holdGain(g, t);
         if (r > 0) g.linearRampToValueAtTime(tgt, t + r); else g.setValueAtTime(tgt, t);
       } catch (e) { /* */ }
     }
@@ -750,16 +755,25 @@
     var bpm = (_bgmCfg && _bgmCfg.bpm) || 100;
     return (60 / (bpm * (1 + _bgmIntensity * 0.25)) / 2) * 1000;
   }
+  function _bgmSchedule() {
+    if (!_bgmCfg) return;
+    _bgmTimer = setTimeout(function () {
+      _bgmTimer = null;
+      if (!_bgmOn || !_bgmCfg) return;
+      _bgmTick();
+      _bgmSchedule();
+    }, _bgmIntervalMs());
+  }
   function _bgmEnsure() {
     if (!_ac()) return null;
     if (!_bgmGain) {
       _bgmGain = _actx.createGain(); _bgmGain.gain.value = 0.0001;
-      _bgmFilter = _actx.createBiquadFilter(); _bgmFilter.type = 'lowpass'; _bgmFilter.frequency.value = 1600 + _bgmIntensity * 1400;
-      _bgmGain.connect(_bgmFilter); _bgmFilter.connect(_actx.destination);
+      _bgmFilter = _actx.createBiquadFilter(); _bgmFilter.type = 'lowpass'; _bgmFilter.frequency.value = 2000 + _bgmIntensity * 1200;
+      _bgmFilter.connect(_bgmGain); _bgmGain.connect(_actx.destination);
     }
     return _bgmGain;
   }
-  function _bgmNote(freq, t, dur, vol, wave, endFreq) {
+  function _bgmNote(freq, t, dur, vol, wave, endFreq, dest) {
     var o = _actx.createOscillator(), g = _actx.createGain(), f0 = Math.max(20, freq);
     o.type = wave; o.frequency.value = f0;
     if (endFreq > 0 && o.frequency.setValueAtTime && o.frequency.exponentialRampToValueAtTime) {
@@ -769,7 +783,7 @@
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol), t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(_bgmGain); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g); g.connect(dest || _bgmFilter); o.start(t); o.stop(t + dur + 0.02);
   }
   function _bgmNoise(t, dur, vol) {
     var c = _actx; if (!c || !_bgmGain) return;
@@ -790,7 +804,7 @@
         return;
       } catch (e) { /* fallback */ }
     }
-    _bgmNote(6200, t, dur, vol * 0.35, 'triangle', 3600);
+    _bgmNote(6200, t, dur, vol * 0.35, 'triangle', 3600, _bgmGain);
   }
   function _bgmTick() {
     if (!_bgmCfg || !_bgmEnsure()) return;
@@ -898,10 +912,9 @@
     },
     setBgmIntensity: function (level) {
       var next = _parseVol(level, null);
-      if (next !== null) {
+      if (next !== null && next !== _bgmIntensity) {
         _bgmIntensity = next;
-        if (_bgmFilter) _bgmFilter.frequency.value = 1600 + _bgmIntensity * 1400;
-        if (_bgmTimer && _bgmCfg && _bgmCfg.bpm) { clearInterval(_bgmTimer); _bgmTimer = setInterval(_bgmTick, _bgmIntervalMs()); }
+        if (_bgmFilter) _bgmFilter.frequency.value = 2000 + _bgmIntensity * 1200;
       }
       return Sound;
     },
@@ -974,13 +987,13 @@
         return;
       }
       if (!_bgmCfg || _bgmTimer || !_bgmEnsure()) return;   // โหมด synth
-      var t = _actx.currentTime; _bgmGain.gain.cancelScheduledValues(t); _bgmGain.gain.setValueAtTime(0.0001, t); _bgmGain.gain.linearRampToValueAtTime(_bgmTargetGain(), t + 0.8); _bgmStep = 0; _bgmTick(); _bgmTimer = setInterval(_bgmTick, _bgmIntervalMs());
+      var t = _actx.currentTime; _bgmGain.gain.cancelScheduledValues(t); _bgmGain.gain.setValueAtTime(0.0001, t); _bgmGain.gain.linearRampToValueAtTime(_bgmTargetGain(), t + 0.8); _bgmStep = 0; _bgmTick(); _bgmSchedule();
     },
     bgmStop: function () {
       _clearDuckFade();
       if (_bgmAudio) { try { _bgmAudio.pause(); } catch (e) { /* */ } }
-      if (_bgmTimer) { clearInterval(_bgmTimer); _bgmTimer = null; }
-      if (_bgmGain && _actx) { try { var t = _actx.currentTime; _bgmGain.gain.cancelScheduledValues(t); _bgmGain.gain.setValueAtTime(_bgmGain.gain.value, t); _bgmGain.gain.linearRampToValueAtTime(0.0001, t + 0.4); } catch (e) { /* */ } }
+      if (_bgmTimer) { clearTimeout(_bgmTimer); _bgmTimer = null; }
+      if (_bgmGain && _actx) { try { var t = _actx.currentTime; _holdGain(_bgmGain.gain, t); _bgmGain.gain.linearRampToValueAtTime(0.0001, t + 0.4); } catch (e) { /* */ } }
     },
     mountToggles: function (options) {
       if (options && options.ttsOptIn && _rLS('mr_tts') === null) _ttsOn = false;
