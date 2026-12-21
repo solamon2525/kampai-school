@@ -912,17 +912,21 @@ for (const shell of ['platformer-2d', 'quiz', 'matching']) {
     assert.ok(minFootY < 600, `platformer-2d must jump when K.input.a is true (minFootY=${minFootY})`);
   }
 
-  // 8c. platformer-2d preserves answer at index 3 of 4+ options & never strands re-queued item across 2 question platforms
-  {
+  // 8c. platformer-2d preserves answer at index 3 of 4+ options & deterministically prevents gate lockout stranding
+  function makePlatformerHarness(questions, platforms) {
     const dom = makeShellDom('platformer-2d');
     const win = dom.window;
     let fakeNow = 0;
     let rafQueue = [];
     let drawnBubbles = [];
+    let playerFootX = 0;
     const noop = () => {};
     const ctxStub = new Proxy({}, {
       get: (_t, prop) => {
         if (prop === 'measureText') return () => ({ width: 20 });
+        if (prop === 'translate') {
+          return (x, y) => { if (y >= 0 && x > 0) playerFootX = x; };
+        }
         if (prop === 'fillText') {
           return (text, x, y) => {
             if (text !== '⭐') drawnBubbles.push({ text: String(text), x, y });
@@ -941,25 +945,15 @@ for (const shell of ['platformer-2d', 'quiz', 'matching']) {
       const cbs = rafQueue.splice(0, rafQueue.length);
       cbs.forEach((cb) => cb(fakeNow));
     };
-
-    const qList = [
-      { id: 'q1', platformId: 'p1', prompt: 'Q1?', options: ['W1a', 'W1b', 'W1c', 'ANS1'], answer: 'ANS1', difficulty: 1, explain: 'exp1' },
-      { id: 'q2', platformId: 'p2', prompt: 'Q2?', options: ['W2a', 'W2b', 'W2c', 'ANS2'], answer: 'ANS2', difficulty: 1, explain: 'exp2' },
-    ];
-    const qByPrompt = Object.fromEntries(qList.map((q) => [q.prompt, q]));
-
-    installShellStubs(win, {
+    const stubs = installShellStubs(win, {
       blueprint: {
         version: 1, engine: 'platformer-2d',
         world: { width: 1280, height: 720, groundY: 620 },
         rules: { lives: 5, timeLimitSec: 90, starPoints: 10 },
         spawn: { x: 120, y: 556 },
-        platforms: [
-          { id: 'p1', x: 0, y: 620, w: 600, h: 24 },
-          { id: 'p2', x: 640, y: 620, w: 640, h: 24 },
-        ],
-        collectibles: [{ id: 's1', x: 1100, y: 580, kind: 'star' }],
-        questions: qList,
+        platforms,
+        collectibles: [{ id: 's1', x: 1200, y: 580, kind: 'star' }],
+        questions,
       },
     });
     win.eval(read('public/games/kampai-juice.js'));
@@ -972,49 +966,117 @@ for (const shell of ['platformer-2d', 'quiz', 'matching']) {
       canvas.dispatchEvent(new win.MouseEvent('click', { clientX: b.x, clientY: b.y }));
     };
     const waitForPrompt = (label) => {
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 40; i++) {
         stepFrame(0.05);
         if (win.document.getElementById('qPrompt').style.display === 'block' && drawnBubbles.length > 0) return;
       }
       assert.fail(`Timed out waiting for prompt (${label})`);
     };
+    const walkToX = (targetX) => {
+      win.KAMPAI.input.right = true;
+      for (let i = 0; i < 80; i++) {
+        stepFrame(0.05);
+        if (playerFootX >= targetX) break;
+      }
+      win.KAMPAI.input.right = false;
+      assert.ok(playerFootX >= targetX, `player should walk to x>=${targetX} (got ${playerFootX})`);
+    };
 
-    win.document.getElementById('btnStart').click();
+    return {
+      win,
+      stubs,
+      stepFrame,
+      clickBubble,
+      waitForPrompt,
+      walkToX,
+      getBubbles: () => drawnBubbles,
+      qPromptEl: () => win.document.getElementById('qPrompt'),
+    };
+  }
 
-    // 1) First prompt spawns on p1; index-3 answer MUST be present in the 3 bubbles
-    waitForPrompt('first');
-    const firstQ = qByPrompt[win.document.getElementById('qPrompt').textContent];
+  // 8c-i. 2-platform blueprint (seeded RNG): miss first on p1, answer second on p1 -> p1 locks; walk to p2 -> re-queued first spawns on p2
+  {
+    const qList = [
+      { id: 'q1', platformId: 'p1', prompt: 'Q1?', options: ['W1a', 'W1b', 'W1c', 'ANS1'], answer: 'ANS1', difficulty: 1, explain: 'exp1' },
+      { id: 'q2', platformId: 'p2', prompt: 'Q2?', options: ['W2a', 'W2b', 'W2c', 'ANS2'], answer: 'ANS2', difficulty: 1, explain: 'exp2' },
+    ];
+    const qByPrompt = Object.fromEntries(qList.map((q) => [q.prompt, q]));
+    const h = makePlatformerHarness(qList, [
+      { id: 'p1', x: 0, y: 620, w: 620, h: 24 },
+      { id: 'p2', x: 640, y: 620, w: 640, h: 24 },
+    ]);
+
+    h.stubs.vsState.hooks.onPlay({ rng: mulberry32(42), player: 1 });
+
+    // First prompt on p1: index-3 answer preserved; answer wrong -> re-queued
+    h.waitForPrompt('8c-i first');
+    const firstQ = qByPrompt[h.qPromptEl().textContent];
     assert.ok(firstQ, 'first spawned prompt must match a blueprint question');
-    assert.equal(drawnBubbles.length, 3, 'platformer-2d must display 3 bubbles');
-    assert.ok(
-      drawnBubbles.some((b) => b.text === firstQ.answer),
-      `index-3 answer "${firstQ.answer}" must be preserved among 3 bubbles: ${drawnBubbles.map((b) => b.text).join(', ')}`,
-    );
+    assert.equal(h.getBubbles().length, 3, 'platformer-2d must display 3 bubbles');
+    assert.ok(h.getBubbles().some((b) => b.text === firstQ.answer), `index-3 answer "${firstQ.answer}" must be preserved`);
+    h.clickBubble(h.getBubbles().find((b) => b.text !== firstQ.answer));
+    assert.equal(h.win.document.getElementById('lifeVal').textContent, '4');
 
-    // Miss firstQ on p1 -> re-queued
-    clickBubble(drawnBubbles.find((b) => b.text !== firstQ.answer));
-    assert.equal(win.document.getElementById('lifeVal').textContent, '4');
-
-    // 2) Second prompt spawns on p1 -> answer correctly (index-3 answer MUST also be present!)
-    waitForPrompt('second');
-    const secondQ = qByPrompt[win.document.getElementById('qPrompt').textContent];
+    // Second prompt on p1: index-3 answer preserved; answer right -> p1 locks (activePlatId)
+    h.waitForPrompt('8c-i second');
+    const secondQ = qByPrompt[h.qPromptEl().textContent];
     assert.ok(secondQ && secondQ.id !== firstQ.id, 'second prompt should be the other question');
-    const rightSecond = drawnBubbles.find((b) => b.text === secondQ.answer);
+    const rightSecond = h.getBubbles().find((b) => b.text === secondQ.answer);
     assert.ok(rightSecond, `index-3 answer "${secondQ.answer}" must be preserved on second prompt`);
-    clickBubble(rightSecond);
-    assert.equal(win.document.getElementById('scoreVal').textContent, '10');
+    h.clickBubble(rightSecond);
+    assert.equal(h.win.document.getElementById('scoreVal').textContent, '10');
 
-    // 3) Re-queued firstQ MUST still be accessible on p1 (not stranded with all platforms locked!)
-    waitForPrompt('re-queued first');
-    assert.equal(
-      win.document.getElementById('qPrompt').textContent,
-      firstQ.prompt,
-      're-queued question must re-spawn on p1 after answering the second question on p1',
-    );
-    const rightFirst = drawnBubbles.find((b) => b.text === firstQ.answer);
+    // Staying on p1 past gateCooldown keeps p1 locked
+    for (let i = 0; i < 20; i++) h.stepFrame(0.05);
+    assert.equal(h.qPromptEl().style.display, 'none', 'cleared platform p1 must stay locked while p2 is still open');
+
+    // Walk onto p2 -> re-queued firstQ spawns on p2
+    h.walkToX(740);
+    h.waitForPrompt('8c-i re-queued on p2');
+    assert.equal(h.qPromptEl().textContent, firstQ.prompt, 're-queued question must spawn on open platform p2');
+    const rightFirst = h.getBubbles().find((b) => b.text === firstQ.answer);
     assert.ok(rightFirst, 'index-3 answer must still be present on re-queued prompt');
-    clickBubble(rightFirst);
-    assert.equal(win.document.getElementById('scoreVal').textContent, '20');
+    h.clickBubble(rightFirst);
+    assert.equal(h.win.document.getElementById('scoreVal').textContent, '20');
+  }
+
+  // 8c-ii. All question platforms locked while re-queued item remains -> ensureAccessibleGate() reopens gates cleanly
+  {
+    const qList = [
+      { id: 'q1', platformId: 'p1', prompt: 'R1?', options: ['A1', 'A2', 'A3', 'OK1'], answer: 'OK1', difficulty: 1, explain: 'r1' },
+      { id: 'q2', platformId: 'p2', prompt: 'R2?', options: ['B1', 'B2', 'B3', 'OK2'], answer: 'OK2', difficulty: 1, explain: 'r2' },
+      { id: 'q3', platformId: 'p1', prompt: 'R3?', options: ['C1', 'C2', 'C3', 'OK3'], answer: 'OK3', difficulty: 1, explain: 'r3' },
+    ];
+    const qByPrompt = Object.fromEntries(qList.map((q) => [q.prompt, q]));
+    const h = makePlatformerHarness(qList, [
+      { id: 'p1', x: 0, y: 620, w: 620, h: 24 },
+      { id: 'p2', x: 640, y: 620, w: 640, h: 24 },
+    ]);
+
+    h.stubs.vsState.hooks.onPlay({ rng: mulberry32(7), player: 1 });
+
+    // Miss first on p1 (re-queued), answer second on p1 (locks p1)
+    h.waitForPrompt('8c-ii first');
+    const qFirst = qByPrompt[h.qPromptEl().textContent];
+    h.clickBubble(h.getBubbles().find((b) => b.text !== qFirst.answer));
+    h.waitForPrompt('8c-ii second');
+    const qSecond = qByPrompt[h.qPromptEl().textContent];
+    h.clickBubble(h.getBubbles().find((b) => b.text === qSecond.answer));
+    assert.equal(h.win.document.getElementById('scoreVal').textContent, '10');
+
+    // Walk to p2 and answer third (locks p2 -> all platforms locked while qFirst is still re-queued!)
+    h.walkToX(740);
+    h.waitForPrompt('8c-ii third on p2');
+    const qThird = qByPrompt[h.qPromptEl().textContent];
+    assert.ok(qThird && qThird.id !== qFirst.id && qThird.id !== qSecond.id);
+    h.clickBubble(h.getBubbles().find((b) => b.text === qThird.answer));
+    assert.equal(h.win.document.getElementById('scoreVal').textContent, '20');
+
+    // ensureAccessibleGate() must have reopened gates so re-queued qFirst spawns immediately without timing out
+    h.waitForPrompt('8c-ii reopened gate for re-queued first');
+    assert.equal(h.qPromptEl().textContent, qFirst.prompt, 'reopened gate must spawn the re-queued question');
+    h.clickBubble(h.getBubbles().find((b) => b.text === qFirst.answer));
+    assert.equal(h.win.document.getElementById('scoreVal').textContent, '30');
   }
 }
 

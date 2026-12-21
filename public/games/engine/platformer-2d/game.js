@@ -224,11 +224,7 @@
     if (!platIds.length) return;
     var hasOpen = platIds.some(function (id) { return !answeredQs[id]; });
     if (!hasOpen) {
-      if (currentMasteryItem.platformId && qByPlat[currentMasteryItem.platformId]) {
-        delete answeredQs[currentMasteryItem.platformId];
-      } else {
-        answeredQs = {};
-      }
+      answeredQs = {};
     }
   }
 
@@ -276,8 +272,7 @@
       else soundCall('correct');
       soundCall('setBgmIntensity', streak >= FEVER_THRESHOLD ? 1 : (mInfo && mInfo.act === 3 ? 0.85 : 0.6));
       showExplain('');
-      var lockPlatId = (q && q.platformId) || activePlatId;
-      if (lockPlatId) answeredQs[lockPlatId] = true;
+      if (activePlatId) answeredQs[activePlatId] = true;
       if (masteryLoop) {
         currentMasteryItem = masteryLoop.next();
         ensureAccessibleGate();
@@ -291,8 +286,7 @@
       soundCall('wrong');
       soundCall('setBgmIntensity', mInfo && mInfo.act === 3 ? 0.85 : 0.4);
       if (q && (q.explain || q.hint)) showExplain(q.explain || q.hint);
-      var wrongLockPlatId = (q && q.platformId) || activePlatId;
-      if (wrongLockPlatId && !(mInfo && mInfo.reQueued)) answeredQs[wrongLockPlatId] = true;
+      if (activePlatId && !(mInfo && mInfo.reQueued)) answeredQs[activePlatId] = true;
       if (masteryLoop) {
         currentMasteryItem = masteryLoop.next();
         ensureAccessibleGate();
