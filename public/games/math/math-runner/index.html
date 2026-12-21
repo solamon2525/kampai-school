@@ -4,18 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Math Runner: วิ่งสู้สูตรคูณ</title>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700;800&family=Fredoka+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
 <style>
-button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #ffd700; outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+button:focus-visible,[role="button"]:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd700;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 }
 </style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- บังคับแนวนอนบนมือถือ — ต้องหมุนเครื่องก่อนเล่น (ไม่มีปุ่มข้าม) -->
+<!-- บังคับแนวนอนบนมือถือ — ต้องหมุนเครื่องก่อนเล่น -->
 <div id="rotate-overlay">
   <div class="ro-inner">
     <div class="ro-phone">📱</div>
@@ -33,7 +32,10 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
       <progress id="route-progress" max="6" value="1" aria-label="ดินแดนที่ผ่านมาถึง"></progress>
     </div>
   </div>
-  <div id="math-problem-bar"> Ready? </div>
+  <div class="hud-center-col">
+    <div id="math-problem-bar">Ready?</div>
+    <div id="rival-strip" class="hidden" aria-live="polite"></div>
+  </div>
   <div class="hud-right">
     <div id="score-container" class="hud-box">⭐ <span id="score-value">0</span></div>
     <div id="timer-container" class="hud-box" style="display:none;">⏱️ <span id="timer-value">60</span></div>
@@ -41,16 +43,15 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
 </div>
 
 <div id="combo-badge" class="hidden">COMBO x0</div>
+<div id="hint-banner" class="hidden" role="status" aria-live="polite"></div>
 <div id="toast" class="hidden"></div>
 <div id="player-chip"></div>
 <div id="player-chip-p2"></div>
 
 <!-- Mobile Touch Control Overlays (for split screen touch) -->
 <div id="mobile-control-zones">
-  <!-- P1 Zone (Left Half of screen for P1 in split-screen, or whole screen for Single Player) -->
   <div class="p1-touch-zone" id="p1-touch-up"></div>
   <div class="p1-touch-zone" id="p1-touch-down"></div>
-  <!-- P2 Zone (Right Half of screen for P2 in split-screen) -->
   <div class="p2-touch-zone" id="p2-touch-up"></div>
   <div class="p2-touch-zone" id="p2-touch-down"></div>
 </div>
@@ -58,7 +59,7 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
 <!-- Canvas -->
 <canvas id="game-canvas"></canvas>
 
-<!-- ปุ่ม ▲▼ วิชวล (เฉพาะจอสัมผัส · 1 คน=ซ้าย · 2 คน=ซ้าย P1 / ขวา P2) -->
+<!-- ปุ่ม ▲▼ + กระโดด (clear #kampai-snd bottom-right >= 66px) -->
 <div id="dpad">
   <div class="dpad-side dpad-left" id="dpad-left">
     <button class="dbtn" type="button" data-slot="left" data-dir="up" aria-label="P1 ขึ้น">▲</button>
@@ -75,64 +76,58 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
   <div class="menu-panel">
     <h1>MATH RUNNER</h1>
     <p class="subtitle">ผจญภัย 6 ดินแดน • เปลี่ยนเลนให้ตรงคำตอบ</p>
-    
-    <!-- Rules / Controls Guide -->
+
     <details class="controls-guide"><summary>วิธีเล่น · ลองเลือกเลน</summary>
-      <p>ถ้าโจทย์เป็น 3 × 4 ให้กด ▲ ▼ หรือแตะปุ่มบนจอเพื่อวิ่งเข้าหา 12</p>
+      <p>ถ้าโจทย์เป็น 3 × 4 ให้กด ▲ ▼ หรือแตะปุ่มบนจอเพื่อวิ่งเข้าหา 12 · กด Space กระโดดหลบได้!</p>
       <div id="try-lanes"><button type="button">9</button><button type="button">12</button><button type="button">16</button></div><output id="try-result"></output>
-      <div class="guide-item">🔴 <b>ผู้เล่น 1</b>: ปุ่มลูกศร ◀ ▶ (ซ้าย/ขวา) / ▲ ▼ (สลับเลน) หรือจอยเกม 1</div>
+      <div class="guide-item">🔴 <b>ผู้เล่น 1</b>: ปุ่มลูกศร ◀ ▶ (ซ้าย/ขวา) / ▲ ▼ (สลับเลน) / Space (กระโดด) หรือจอยเกม 1</div>
       <div class="guide-item">🟢 <b>ผู้เล่น 2</b>: ปุ่ม W A S D (ขึ้น/ซ้าย/ลง/ขวา) หรือจอยเกม 2</div>
     </details>
-    
-    <!-- Math Mode -->
+
     <div class="setting-section">
       <div class="setting-label">🧮 เครื่องหมายคณิตศาสตร์</div>
       <div class="button-group" id="math-mode-group">
-        <button class="mode-btn" data-val="add" onclick="selectMathMode('add')">+</button>
-        <button class="mode-btn" data-val="sub" onclick="selectMathMode('sub')">-</button>
-        <button class="mode-btn" data-val="mul" onclick="selectMathMode('mul')">×</button>
-        <button class="mode-btn" data-val="div" onclick="selectMathMode('div')">÷</button>
-        <button class="mode-btn active" data-val="mix" onclick="selectMathMode('mix')">Mix</button>
+        <button type="button" class="mode-btn" data-val="add" onclick="selectMathMode('add')">+</button>
+        <button type="button" class="mode-btn" data-val="sub" onclick="selectMathMode('sub')">-</button>
+        <button type="button" class="mode-btn" data-val="mul" onclick="selectMathMode('mul')">×</button>
+        <button type="button" class="mode-btn" data-val="div" onclick="selectMathMode('div')">÷</button>
+        <button type="button" class="mode-btn active" data-val="mix" onclick="selectMathMode('mix')">Mix</button>
       </div>
-      
+
       <label class="checkbox-container">
         <input type="checkbox" id="equation-mode">
         <span>เล่นเดี่ยว · ทุกข้อเป็นสมการ ? × 4 = 12</span>
       </label>
     </div>
 
-    <!-- Difficulty -->
     <div class="setting-section">
       <div class="setting-label">🏔️ ระดับความยาก</div>
       <div class="button-group" id="diff-group">
-        <button class="diff-btn" data-val="very_easy" onclick="selectDifficulty('very_easy')">ง่ายมาก</button>
-        <button class="diff-btn active" data-val="easy" onclick="selectDifficulty('easy')">ง่าย</button>
-        <button class="diff-btn" data-val="hard" onclick="selectDifficulty('hard')">ยาก</button>
+        <button type="button" class="diff-btn" data-val="very_easy" onclick="selectDifficulty('very_easy')">ง่ายมาก</button>
+        <button type="button" class="diff-btn active" data-val="easy" onclick="selectDifficulty('easy')">ง่าย</button>
+        <button type="button" class="diff-btn" data-val="hard" onclick="selectDifficulty('hard')">ยาก</button>
       </div>
     </div>
 
-    <!-- Start Actions -->
     <div class="action-grid">
-      <button class="btn btn-primary" data-kampai-action="start" onclick="startSinglePlayer('adventure')">👤 1 คน (ผจญภัย - 6 ชีวิต)</button>
-      <button class="btn btn-blue" onclick="startSinglePlayer('time')">⏱️ 1 คน (แข่งเวลา 60 วิ)</button>
-      <button class="btn btn-orange" onclick="openVersusMenu()">🏁 แข่ง 2 คน (เครื่องนี้ / ออนไลน์)</button>
-      <button class="btn btn-purple" onclick="startLocalTwoPlayer()">👥 2 คน วิ่งพร้อมกันบนจอเดียว</button>
-      <button class="btn btn-dark" onclick="openMappingModal()">🎮 ตั้งค่าจอยเกม & ปุ่มควบคุม</button>
+      <button type="button" class="btn btn-primary" data-kampai-action="start" onclick="startSinglePlayer('adventure')">👤 1 คน (ผจญภัย - 6 ชีวิต)</button>
+      <button type="button" class="btn btn-blue" onclick="startSinglePlayer('time')">⏱️ 1 คน (แข่งเวลา 60 วิ)</button>
+      <button type="button" class="btn btn-orange" onclick="openVersusMenu()">🏁 แข่ง 2 คน (เครื่องนี้ / ออนไลน์)</button>
+      <button type="button" class="btn btn-purple" onclick="startLocalTwoPlayer()">👥 2 คน วิ่งพร้อมกันบนจอเดียว</button>
+      <button type="button" class="btn btn-dark" onclick="openMappingModal()">🎮 ตั้งค่าจอยเกม & ปุ่มควบคุม</button>
     </div>
+
     <div id="my-stats">
       <div class="ms-cell"><div class="ms-val" id="ms-best">0</div><div class="ms-label">คะแนนสูงสุด</div></div>
       <div class="ms-cell"><div class="ms-val" id="ms-plays">0</div><div class="ms-label">เล่นไปแล้ว (ครั้ง)</div></div>
     </div>
 
-    <!-- Leaderboard -->
     <div class="leaderboard-box">
       <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
       <ul id="score-list" class="leaderboard-list">
         <li class="lb-loading">กำลังโหลดอันดับ...</li>
       </ul>
     </div>
-
-
   </div>
 </div>
 
@@ -152,10 +147,10 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
         <li class="lb-loading">—</li>
       </ul>
     </div>
-    
+
     <div class="action-row">
-      <button class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นอีกครั้ง</button>
-      <button class="btn btn-blue" onclick="exitGame()">🏠 กลับพอร์ทัล</button>
+      <button type="button" class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นอีกครั้ง</button>
+      <button type="button" class="btn btn-blue" onclick="exitGame()">🏠 กลับพอร์ทัล</button>
     </div>
   </div>
 </div>
@@ -165,21 +160,21 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
   <div class="menu-panel select-panel">
     <h1>👥 เลือกผู้เล่นที่ 2</h1>
     <p class="subtitle">เลือกเพื่อนร่วมชั้นเรียนเพื่อเข้าแข่งท้าดวล หรือเล่นเป็นผู้เยือน</p>
-    
+
     <div class="classmate-list-box">
       <ul id="p2-classmate-list" class="classmate-list">
         <li class="lb-loading">กำลังโหลดรายชื่อเพื่อนร่วมชั้น...</li>
       </ul>
     </div>
-    
+
     <div class="or-divider"><span>หรือ เล่นเป็นผู้เยือน (Guest)</span></div>
-    
+
     <div class="guest-input-row">
       <input type="text" id="p2-guest-name" placeholder="ป้อนชื่อเล่น P2 (สูงสุด 10 ตัวอักษร)" maxlength="10">
-      <button class="btn btn-blue" onclick="confirmGuestPlayer()">🎮 เล่นเลย (Guest)</button>
+      <button type="button" class="btn btn-blue" onclick="confirmGuestPlayer()">🎮 เล่นเลย (Guest)</button>
     </div>
-    
-    <button class="btn btn-ghost" onclick="closeP2Selector()">❌ ยกเลิก</button>
+
+    <button type="button" class="btn btn-ghost" onclick="closeP2Selector()">❌ ยกเลิก</button>
   </div>
 </div>
 
@@ -188,42 +183,39 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
   <div class="menu-panel mapping-panel">
     <h1>🎮 ตั้งค่าจอยเกม & ปุ่มควบคุม</h1>
     <p class="subtitle">คลิกปุ่มสีส้มที่ต้องการตั้งค่า แล้วกดปุ่มบนคีย์บอร์ด หรือจอยเพื่อบันทึก</p>
-    
+
     <div class="mapping-tables">
-      <!-- Player 1 -->
       <div class="mapping-col">
-        <h3>🔴 ผู้เล่น 1 (P1 - จอบน)</h3>
+        <h3>🔴 ผู้เล่น 1 (P1)</h3>
         <table class="mapping-table">
-          <tr><td>วิ่งขึ้น / เลนซ้าย</td><td><button class="bind-btn" id="bind-p1-up" onclick="startBinding('p1', 'up')">...</button></td></tr>
-          <tr><td>วิ่งลง / เลนขวา</td><td><button class="bind-btn" id="bind-p1-down" onclick="startBinding('p1', 'down')">...</button></td></tr>
-          <tr><td>เดินหน้า (ขวา)</td><td><button class="bind-btn" id="bind-p1-left" onclick="startBinding('p1', 'left')">...</button></td></tr>
-          <tr><td>ถอยหลัง (ซ้าย)</td><td><button class="bind-btn" id="bind-p1-right" onclick="startBinding('p1', 'right')">...</button></td></tr>
+          <tr><td>วิ่งขึ้น</td><td><button type="button" class="bind-btn" id="bind-p1-up" onclick="startBinding('p1', 'up')">...</button></td></tr>
+          <tr><td>วิ่งลง</td><td><button type="button" class="bind-btn" id="bind-p1-down" onclick="startBinding('p1', 'down')">...</button></td></tr>
+          <tr><td>ถอยหลัง (ซ้าย)</td><td><button type="button" class="bind-btn" id="bind-p1-left" onclick="startBinding('p1', 'left')">...</button></td></tr>
+          <tr><td>เดินหน้า (ขวา)</td><td><button type="button" class="bind-btn" id="bind-p1-right" onclick="startBinding('p1', 'right')">...</button></td></tr>
         </table>
       </div>
-      
-      <!-- Player 2 -->
+
       <div class="mapping-col">
-        <h3>🟢 ผู้เล่น 2 (P2 - จอล่าง)</h3>
+        <h3>🟢 ผู้เล่น 2 (P2)</h3>
         <table class="mapping-table">
-          <tr><td>วิ่งขึ้น / เลนซ้าย</td><td><button class="bind-btn" id="bind-p2-up" onclick="startBinding('p2', 'up')">...</button></td></tr>
-          <tr><td>วิ่งลง / เลนขวา</td><td><button class="bind-btn" id="bind-p2-down" onclick="startBinding('p2', 'down')">...</button></td></tr>
-          <tr><td>เดินหน้า (ขวา)</td><td><button class="bind-btn" id="bind-p2-left" onclick="startBinding('p2', 'left')">...</button></td></tr>
-          <tr><td>ถอยหลัง (ซ้าย)</td><td><button class="bind-btn" id="bind-p2-right" onclick="startBinding('p2', 'right')">...</button></td></tr>
+          <tr><td>วิ่งขึ้น</td><td><button type="button" class="bind-btn" id="bind-p2-up" onclick="startBinding('p2', 'up')">...</button></td></tr>
+          <tr><td>วิ่งลง</td><td><button type="button" class="bind-btn" id="bind-p2-down" onclick="startBinding('p2', 'down')">...</button></td></tr>
+          <tr><td>ถอยหลัง (ซ้าย)</td><td><button type="button" class="bind-btn" id="bind-p2-left" onclick="startBinding('p2', 'left')">...</button></td></tr>
+          <tr><td>เดินหน้า (ขวา)</td><td><button type="button" class="bind-btn" id="bind-p2-right" onclick="startBinding('p2', 'right')">...</button></td></tr>
         </table>
       </div>
     </div>
-    
-    <!-- Binding Overlay -->
+
     <div id="binding-overlay" class="hidden">
       <div class="overlay-content">
         <p class="blink">📢 กำลังรอรับปุ่มอินพุต...</p>
         <p class="desc">กดปุ่มบนคีย์บอร์ด หรือปุ่มใดๆ บนจอยเกมที่เชื่อมต่ออยู่</p>
       </div>
     </div>
-    
+
     <div class="action-row" style="margin-top: 15px;">
-      <button class="btn btn-ghost" onclick="resetToDefaultControls()">🔄 รีเซ็ตปุ่มเริ่มต้น</button>
-      <button class="btn btn-primary" onclick="closeMappingModal()">✅ บันทึก & ปิด</button>
+      <button type="button" class="btn btn-ghost" onclick="resetToDefaultControls()">🔄 รีเซ็ตปุ่มเริ่มต้น</button>
+      <button type="button" class="btn btn-primary" onclick="closeMappingModal()">✅ บันทึก & ปิด</button>
     </div>
   </div>
 </div>
@@ -231,22 +223,68 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
 <!-- Test Action Hook for Automated Verification -->
 <button type="button" data-kampai-action="finish-test" onclick="endGame()" hidden aria-hidden="true">จบเกมสำหรับทดสอบ</button>
 
-<!-- ═══ KAMPAI SDK + KampaiVersus Framework ═══ -->
+<!-- ═══ Core v2 + Net (kampai-net BEFORE kampai-match & kampai-versus) ═══ -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
-/* Fallback stub */
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };
+window.KAMPAI = window.KAMPAI || {
+  isEmbed: false, isTouch: false, ready: true, student: null, stats: null,
+  leaderboard: [], classmates: [], character: null, gameData: null,
+  input: { up: false, down: false, left: false, right: false, a: false, b: false },
+  onReady: function (cb) { if (typeof cb === 'function') cb(this); },
+  setSlug: function () { return this; },
+  beginRound: function () { return this; },
+  submitScore: function () { return false; },
+  loadCharacterSheets: function () { return Promise.resolve({ primary: null, secondary: null }); },
+  pickCharacterFrame: function () { return 0; },
+  characterFrameRect: function () { return { sx: 0, sy: 0, fw: 128, fh: 128 }; },
+  goHome: function () {},
+  exit: function () {},
+  controls: { mount: function () { return this; } },
+  sound: {
+    correct: function () {}, wrong: function () {}, timeUp: function () {}, gameOver: function () {},
+    victory: function () {}, jump: function () {}, land: function () {}, coin: function () {},
+    hit: function () {}, streak: function () {}, powerup: function () {}, click: function () {},
+    speak: function () {}, speakBilingual: function () {}, stopSpeak: function () {}, fxFlash: function () {},
+    mountToggles: function () { return this; }, defaultBgm: function () { return this; },
+    setBgm: function () { return this; }, setBgmIntensity: function () { return this; },
+    bgmStart: function () {}, bgmStop: function () {}, unlock: function () { return this; },
+  },
+  online: { available: false },
+};
 </script>
+<script src="/games/kampai-juice.js"></script>
+<script>
+window.KampaiJuice = window.KampaiJuice || {
+  version: 'stub',
+  feedback: function () {}, addTrauma: function () { return 0; },
+  sampleCamera: function () { return { offsetX: 0, offsetY: 0, roll: 0, trauma: 0 }; },
+  hitStop: function () {}, getTimeScale: function () { return 1; },
+  popElement: function () {}, shakeElement: function () {},
+  createSpringScale: function () { return { trigger: function () {}, update: function () { return { sx: 1, sy: 1 }; }, reset: function () {} }; },
+  createParticlePool: function () { return { spawn: function () {}, update: function () {}, draw: function () {}, clear: function () {}, activeCount: function () { return 0; } }; },
+  spawnFloatingText: function () {}, flash: function () { return false; },
+  settings: { get: function () { return { reduceShake: false, reduceFlash: false }; }, set: function () { return {}; } },
+  reset: function () {},
+};
+</script>
+<script src="/games/kampai-net.js"></script>
 <script src="/games/kampai-match.js"></script>
 <script>
-/* Fallback match */
-window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };
+window.KampaiMatch = window.KampaiMatch || {
+  create: function () {
+    return { available: false, openMenu: function () {}, report: function () {}, finish: function () {}, leave: function () {}, opponents: function () { return []; } };
+  },
+};
 </script>
 <script src="/games/kampai-versus.js"></script>
 <script>
-/* Fallback versus */
-window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };
+window.KampaiVersus = window.KampaiVersus || {
+  create: function () {
+    return { available: false, mode: null, openMenu: function () {}, report: function () {}, finish: function () { return false; }, leave: function () {}, opponents: function () { return []; } };
+  },
+};
 </script>
+<script src="/games/engine/mastery-loop.js"></script>
 
 <!-- Game scripts -->
 <script src="config.js"></script>

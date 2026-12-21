@@ -163,16 +163,36 @@ const RunnerArt = (() => {
   function react(slot, good) {
     reactions[slot-1] = (performance.now()+450)*(good?1:-1);
   }
-  function hero(c,x,y,frame,slot,giant,invincible,slow,confused,shield,ghost,streak,jumping) {
+  function hero(c,x,y,frame,slot,giant,invincible,slow,confused,shield,ghost,streak,jumping,squash,sheet,animTime) {
     const accent = slot===1?tint(8,58,95):tint(163,48,92);
     const beat = reduced.matches ? 0 : Math.sin(frame * (slow ? .09 : .17));
     const reaction = reactions[slot-1];
     const mood = ghost || Math.abs(reaction)<performance.now()?0:Math.sign(reaction);
     const size = Math.max(.5,Math.min(1.9,c.canvas.height/700))*(giant?1.28:1);
+    const sx = (squash && squash.sx) ? squash.sx : 1;
+    const sy = (squash && squash.sy) ? squash.sy : 1;
     c.save();
     c.translate(x,y);
     c.scale(size,size);
     oval(c,0,-1,29,4,'rgb(20 32 58 / 28%)');
+    if (sheet && window.KAMPAI && typeof window.KAMPAI.pickCharacterFrame === 'function' && typeof window.KAMPAI.characterFrameRect === 'function') {
+      const stateName = mood < 0 ? 'hurt' : (mood > 0 ? 'happy' : (jumping ? 'jump' : 'run'));
+      const fIdx = window.KAMPAI.pickCharacterFrame({ state: stateName, onGround: !jumping, animTime: animTime || frame * 0.16 });
+      const rect = window.KAMPAI.characterFrameRect(fIdx);
+      const drawW = 86, drawH = 86;
+      c.save();
+      c.scale(sx, sy);
+      if (ghost) c.globalAlpha = 0.55;
+      if (shield || invincible) {
+        oval(c,0,-drawH*0.5,46,48,'rgb(188 250 255 / 32%)');
+        c.lineWidth=4; c.strokeStyle=shield?paper:gold; c.stroke();
+      }
+      c.drawImage(sheet, rect.sx, rect.sy, rect.fw, rect.fh, -drawW*0.5, -drawH + 6, drawW, drawH);
+      c.restore();
+      c.restore();
+      return;
+    }
+    c.scale(sx, sy);
     c.translate(0,-39-Math.abs(beat)*4);
     if (!reduced.matches && mood) {
       const pulse = Math.sin(Math.PI * (Math.abs(reaction) - performance.now()) / 450);
@@ -243,3 +263,4 @@ const RunnerArt = (() => {
   }
   return { scene, hero, block, react, themes };
 })();
+window.RunnerArt = RunnerArt;

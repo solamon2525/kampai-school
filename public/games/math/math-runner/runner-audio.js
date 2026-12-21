@@ -65,3 +65,4 @@ const RunnerAudio = (() => {
   }
   return { music:{bpm:112,tick}, play, unlock, silence };
 })();
+window.RunnerAudio = RunnerAudio;

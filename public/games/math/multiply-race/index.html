@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>แข่งสูตรคูณ — Multiply Race</title>
+<style>
+button:focus-visible,[role="button"]:focus-visible,a:focus-visible{outline:3px solid #facc15;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+</style>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="gameStage" class="game-stage" aria-label="สนามแข่งสูตรคูณ 4 เลน">
+  <div id="phaserMount" class="phaser-mount"></div>
+  <div id="headlessBoard" class="headless-board" hidden aria-hidden="true"></div>
+</div>
+
+<!-- Gameplay HUD -->
+<div id="hud" class="hud" hidden>
+  <div class="hud-top-row">
+    <div class="hud-group">
+      <div class="hud-pill hud-score" id="scorePill">⭐ <span id="scoreVal">0</span></div>
+      <div class="hud-pill hud-speed">⚡ <span id="speedVal">129</span> กม./ชม.</div>
+      <div class="hud-pill hud-combo" id="comboBadge" hidden>🔥 x1</div>
+    </div>
+    <div class="hud-group">
+      <div class="hud-pill hud-act">Act <span id="actVal">1</span></div>
+      <div class="hud-pill hud-time" id="timePill">⏱ <span id="timeVal">60</span></div>
+      <div class="hud-pill hud-life" id="lifePill">❤️❤️❤️❤️</div>
+    </div>
+  </div>
+
+  <div id="qTimerWrap" class="q-timer-wrap" hidden><div id="qTimerBar" class="q-timer-bar"></div></div>
+
+  <div class="question-strip">
+    <div id="questionPrompt" class="prompt-banner" role="status" aria-live="polite">7 × 8 = ?</div>
+    <div id="feedbackLine" class="feedback-line" aria-live="polite"></div>
+  </div>
+
+  <div id="rivalStrip" class="rival-strip" hidden aria-live="polite"></div>
+
+  <div id="powerups" class="powerups" hidden>
+    <button type="button" class="pwr-btn" id="pwrFifty" title="ตัดตัวเลือกผิด 2 ข้อ">🎯 50/50</button>
+    <button type="button" class="pwr-btn" id="pwrFreeze" title="เพิ่มเวลา 3 วินาที">⏱ +3s</button>
+    <button type="button" class="pwr-btn" id="pwrSkip" title="ข้ามข้อนี้">⏭ ข้าม</button>
+    <button type="button" class="pwr-btn pwr-stop" id="pwrStop" hidden title="จบเกมและบันทึกคะแนน">🏁 จบ</button>
+  </div>
+</div>
+
+<div id="bossBanner" class="boss-banner" hidden>🔥 BOSS ×3!</div>
+<div id="explainBanner" class="explain-banner" role="status" aria-live="polite"></div>
+
+<!-- 4-Lane Answer Pads (clears #kampai-snd bottom-right >= 66px) -->
+<div id="answers" class="answers-dock" hidden aria-label="เลือกคำตอบ 4 เลน"></div>
+
+<!-- Start Screen -->
+<section id="startModal" class="screen on" aria-label="หน้าเริ่มเกมแข่งสูตรคูณ">
+  <div class="card">
+    <div class="badge">PHASER 3 • HIGHWAY RACE</div>
+    <h1>✖️ แข่งสูตรคูณ</h1>
+    <div id="player-chip" class="player-chip" hidden></div>
+    <p class="subtitle">พุ่งผ่านเลนคำตอบแม่ 2–12 ให้ไวเพื่อเปิดไนโตร!<br>แตะตัวเลือก · กดเลข 1–4 · หรือใช้ ←/→ A/D เปลี่ยนเลน</p>
+
+    <div class="band-row" role="group" aria-label="เลือกช่วงแม่สูตรคูณ">
+      <button type="button" class="band-btn sel" data-band="all">รวม 2–12</button>
+      <button type="button" class="band-btn" data-band="easy">แม่ 2–5</button>
+      <button type="button" class="band-btn" data-band="mid">แม่ 6–9</button>
+      <button type="button" class="band-btn" data-band="hard">แม่ 10–12</button>
+    </div>
+
+    <div class="btn-grid">
+      <button type="button" class="btn btn-primary" id="btnStart" data-kampai-action="start">⚡ แข่งเร็ว</button>
+      <button type="button" class="btn btn-versus" id="btnVersus">🏁 แข่ง 2 คน</button>
+      <button type="button" class="btn btn-blue" id="btnEndless">♾️ ไม่จำกัด</button>
+      <button type="button" class="btn btn-ghost" id="btnPractice">📚 ฝึกแม่</button>
+    </div>
+
+    <div id="tablePicker" class="table-picker" hidden aria-label="เลือกแม่สูตรคูณ"></div>
+
+    <div class="tool-row">
+      <button type="button" class="btn-tool" id="btnDaily">📅 ชาเลนจ์วันนี้</button>
+      <button type="button" class="btn-tool" id="btnProjector">📽️ โปรเจกเตอร์</button>
+      <button type="button" class="btn-tool" id="btnWorksheet">🖨️ ใบงาน A4</button>
+      <button type="button" class="btn-tool" id="btnResearchPre" hidden>🧪 ก่อนเรียน</button>
+      <button type="button" class="btn-tool" id="btnResearchPost" hidden>📈 หลังเรียน</button>
+    </div>
+
+    <div class="panel-box" id="masteryBox" hidden>
+      <h2 class="panel-title">🎖️ ตราเก่งแม่สูตรคูณ</h2>
+      <div id="masteryGrid" class="mastery-grid"></div>
+    </div>
+
+    <div class="panel-box" id="dailyBox" hidden>
+      <h2 class="panel-title">📅 ชาเลนจ์วันนี้ <span id="dailyDate" class="panel-meta"></span></h2>
+      <ul id="dailyList" class="lb-list"></ul>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">🏆 อันดับนักเรียน</h2>
+      <ul id="scoreList" class="lb-list"><li class="lb-empty">กำลังโหลด...</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- Game Over Screen -->
+<section id="endModal" class="screen" aria-label="สรุปผลการแข่งขัน">
+  <div class="card">
+    <div class="badge badge-done">เข้าเส้นชัยแล้ว</div>
+    <h1>จบเกม!</h1>
+    <div id="finalScore" class="final-score">0</div>
+    <div id="finalDetail" class="final-detail"></div>
+    <div id="kampai-result" class="result-slot"></div>
+
+    <div class="panel-box" id="reviewWrap" hidden>
+      <h2 class="panel-title">📝 ข้อที่ควรฝึกซ้ำ</h2>
+      <ul id="reviewList" class="review-list"></ul>
+      <button type="button" class="btn btn-ghost btn-sm" id="btnPracticeWrong">🔁 ฝึกข้อที่พลาด</button>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">🏆 อันดับนักเรียน</h2>
+      <ul id="scoreListGameover" class="lb-list"><li class="lb-empty">—</li></ul>
+    </div>
+
+    <div class="btn-grid">
+      <button type="button" class="btn btn-primary" id="btnRestart" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+      <button type="button" class="btn btn-ghost" id="btnMenu">🏠 เมนูหลัก</button>
+      <button type="button" class="btn btn-blue" id="btnHome">🎮 เลือกเกมใหม่</button>
+    </div>
+  </div>
+</section>
+
+<div id="toastLayer" class="toast-layer" aria-live="polite"></div>
+
+<button type="button" id="btnFinishTest" data-kampai-action="finish-test" hidden aria-hidden="true">จบเกมสำหรับทดสอบ</button>
+
+<!-- Core Runtime & Local Phaser 3 (load order: kampai-net BEFORE kampai-match & kampai-versus) -->
+<script src="/games/vendor/phaser.min.js"></script>
+<script src="/games/kampai-sdk.js"></script>
+<script>
+window.KAMPAI = window.KAMPAI || {
+  isEmbed: false, isTouch: false, ready: true, student: null, stats: null,
+  leaderboard: [], classmates: [], gameData: null,
+  input: { up: false, down: false, left: false, right: false, a: false, b: false },
+  onReady: function (cb) { if (typeof cb === 'function') cb(this); },
+  setSlug: function () { return this; },
+  beginRound: function () { return this; },
+  submitScore: function () { return false; },
+  goHome: function () {},
+  exit: function () {},
+  controls: { mount: function () { return this; } },
+  online: { available: false, makeCode: function () { return '0000'; }, join: function () { return this; }, send: function () { return this; }, leave: function () { return this; } },
+  sound: {
+    unlock: function () { return this; },
+    mountToggles: function () { return this; },
+    defaultBgm: function () { return this; },
+    setBgm: function () { return this; },
+    setBgmIntensity: function () { return this; },
+    bgmStart: function () {}, bgmStop: function () {},
+    correct: function () {}, wrong: function () {}, timeUp: function () {},
+    gameOver: function () {}, victory: function () {}, click: function () {},
+    powerup: function () {}, streak: function () {}, hit: function () {},
+    speak: function () {}, stopSpeak: function () {}, fxFlash: function () {},
+  },
+};
+</script>
+<script src="/games/kampai-juice.js"></script>
+<script>
+window.KampaiJuice = window.KampaiJuice || {
+  version: 'stub',
+  feedback: function () {}, addTrauma: function () { return 0; },
+  sampleCamera: function () { return { offsetX: 0, offsetY: 0, roll: 0, trauma: 0 }; },
+  hitStop: function () {}, getTimeScale: function () { return 1; },
+  popElement: function () {}, shakeElement: function () {},
+  createSpringScale: function () { return { trigger: function () {}, update: function () { return { sx: 1, sy: 1 }; }, reset: function () {} }; },
+  createParticlePool: function () { return { spawn: function () {}, update: function () {}, draw: function () {}, clear: function () {}, activeCount: function () { return 0; } }; },
+  spawnFloatingText: function () {}, flash: function () { return false; },
+  settings: { get: function () { return { reduceShake: false, reduceFlash: false }; }, set: function () { return {}; } },
+  reset: function () {},
+};
+</script>
+<script src="/games/kampai-phaser.js"></script>
+<script src="/games/kampai-net.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script>
+window.KampaiMatch = window.KampaiMatch || {
+  create: function () {
+    return { available: false, openMenu: function () {}, report: function () {}, finish: function () {}, leave: function () {}, opponents: function () { return []; } };
+  },
+};
+</script>
+<script src="/games/kampai-versus.js"></script>
+<script>
+window.KampaiVersus = window.KampaiVersus || {
+  create: function () {
+    return { available: false, mode: null, openMenu: function () {}, report: function () {}, finish: function () { return false; }, leave: function () {}, opponents: function () { return []; } };
+  },
+};
+</script>
+<script src="/games/engine/mastery-loop.js"></script>
+<script src="/games/shared-classroom-tools.js"></script>
+<script src="/games/shared-worksheet-tools.js"></script>
+<script>
+window.KampaiClassroom = window.KampaiClassroom || { toggleProjector: function () {}, isProjectorActive: function () { return false; } };
+window.KampaiWorksheet = window.KampaiWorksheet || { generateA4: function () { return ''; }, openPrintModal: function () {}, closePrintModal: function () {} };
+</script>
+<script src="./config.js"></script>
+<script src="./data.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>

@@ -3,22 +3,38 @@ const CFG = window.GAME_CONFIG;
 const DATA = window.GAME_DATA;
 KAMPAI.setSlug(CFG.SLUG);
 
-/* ── ข้อมูลผู้เล่น + กระดานคะแนน (SDK) ── */
+/* ── ข้อมูลผู้เล่น + กระดานคะแนน (SDK, safe DOM) ── */
+function makeSafeAvatar(photoUrl, name, imgClass, initClass) {
+  if (photoUrl) {
+    const img = document.createElement('img');
+    if (imgClass) img.className = imgClass;
+    img.src = String(photoUrl);
+    img.alt = '';
+    return img;
+  }
+  const init = document.createElement('div');
+  init.className = initClass;
+  init.textContent = String(name || '?').charAt(0);
+  return init;
+}
+
 function renderPlayer() {
   const s = KAMPAI.student, st = KAMPAI.stats;
   if (!s) return;
   const chip = document.getElementById('player-chip');
-  const av = s.photoUrl ? `<img src="${s.photoUrl}" alt="">` : `<div class="pc-init">${(s.displayName||'?')[0]}</div>`;
-  const best = st ? ` · <span class="pc-best">สถิติ ${st.personalBest.toLocaleString()}</span>` : '';
-  chip.innerHTML = av + `<span>${s.displayName}${best}</span>`;
+  if (!chip) return;
+  const av = makeSafeAvatar(s.photoUrl, s.displayName, '', 'pc-init');
+  const label = document.createElement('span');
+  label.textContent = s.displayName + (st ? ' · สถิติ ' + (st.personalBest || 0).toLocaleString() : '');
+  chip.replaceChildren(av, label);
   chip.style.display = 'flex';
 }
 
 function renderMyStats() {
   const st = KAMPAI.stats;
   if (!st) return;
-  document.getElementById('ms-best').innerText = (st.personalBest || 0).toLocaleString();
-  document.getElementById('ms-plays').innerText = (st.playsCount || 0).toLocaleString();
+  document.getElementById('ms-best').textContent = (st.personalBest || 0).toLocaleString();
+  document.getElementById('ms-plays').textContent = (st.playsCount || 0).toLocaleString();
   document.getElementById('my-stats').style.display = 'flex';
 }
 
@@ -26,30 +42,151 @@ function renderLeaderboard(listId) {
   const el = document.getElementById(listId);
   if (!el) return;
   const rows = KAMPAI.leaderboard || [];
+  el.textContent = '';
   if (!rows.length) {
-    el.innerHTML = '<li class="lb-loading">ยังไม่มีอันดับ — เล่นก่อนใครได้เลย!</li>';
+    const empty = document.createElement('li');
+    empty.className = 'lb-loading';
+    empty.textContent = 'ยังไม่มีอันดับ — เล่นก่อนใครได้เลย!';
+    el.appendChild(empty);
     return;
   }
-  const medals = ['🥇','🥈','🥉'];
-  el.innerHTML = rows.slice(0, 5).map((r) => {
-    const av = r.photoUrl ? `<img class="lb-avatar" src="${r.photoUrl}" alt="">` : `<div class="lb-avatar-init">${(r.displayName||'?')[0]}</div>`;
-    return `<li class="${r.isMe ? 'me' : ''}">
-      <div class="lb-entry me">
-        <span class="lb-rank">${medals[r.rank-1] || r.rank}</span>${av}
-        <div class="lb-info">
-          <div class="lb-name">${r.displayName}${r.isMe ? ' (คุณ)' : ''}</div>
-        </div>
-      </div>
-      <span class="lb-score">${(r.personalBest||0).toLocaleString()}</span>
-    </li>`;
-  }).join('');
+  const medals = ['🥇', '🥈', '🥉'];
+  rows.slice(0, 5).forEach((r) => {
+    const li = document.createElement('li');
+    if (r.isMe) li.className = 'me';
+    const entry = document.createElement('div');
+    entry.className = 'lb-entry' + (r.isMe ? ' me' : '');
+    const rank = document.createElement('span');
+    rank.className = 'lb-rank';
+    rank.textContent = medals[r.rank - 1] || String(r.rank);
+    const av = makeSafeAvatar(r.photoUrl, r.displayName, 'lb-avatar', 'lb-avatar-init');
+    const info = document.createElement('div');
+    info.className = 'lb-info';
+    const nm = document.createElement('div');
+    nm.className = 'lb-name';
+    nm.textContent = r.displayName + (r.isMe ? ' (คุณ)' : '');
+    info.appendChild(nm);
+    entry.append(rank, av, info);
+    const sc = document.createElement('span');
+    sc.className = 'lb-score';
+    sc.textContent = (r.personalBest || 0).toLocaleString();
+    li.append(entry, sc);
+    el.appendChild(li);
+  });
+}
+
+// ── Core v2: Character Studio sheets + Juice springs/particles + Mastery Loop + Hop physics ──
+let charSheets = { primary: null, secondary: null };
+let masteryLoop = null;
+let hintTimerId = null;
+let p1Spring = null;
+let p2Spring = null;
+let particlePool = null;
+let rivalList = [];
+let rivalMaxScore = 100;
+let p1HopY = 0, p1HopVy = 0, p1Coyote = 0, p1JumpBuffer = 0, p1Grounded = true;
+let p1AnimTime = 0;
+
+function ensureJuiceObjects() {
+  const J = window.KampaiJuice;
+  if (!J) return;
+  if (!p1Spring && typeof J.createSpringScale === 'function') p1Spring = J.createSpringScale({ stiffness: 260, damping: 15 });
+  if (!p2Spring && typeof J.createSpringScale === 'function') p2Spring = J.createSpringScale({ stiffness: 260, damping: 15 });
+  if (!particlePool && typeof J.createParticlePool === 'function') particlePool = J.createParticlePool(180);
+}
+ensureJuiceObjects();
+
+function sdkSfx(name, arg) {
+  try {
+    if (window.KAMPAI && KAMPAI.sound && typeof KAMPAI.sound[name] === 'function') {
+      KAMPAI.sound[name](arg);
+    }
+  } catch (_) {}
+}
+
+function updateBgmIntensityByState() {
+  const act = (mode === 'time' && gameTimeLeft <= 15) ? 3 : (level >= 4 ? 3 : (level >= 2 ? 2 : 1));
+  const fever = combo >= (CFG.FEVER_THRESHOLD || 4);
+  const intensity = fever ? 1.0 : (act === 3 ? 0.90 : (act === 2 ? 0.68 : 0.45));
+  sdkSfx('setBgmIntensity', intensity);
+}
+
+function showHintBanner(text) {
+  const el = document.getElementById('hint-banner');
+  if (!el) return;
+  if (hintTimerId) { clearTimeout(hintTimerId); hintTimerId = null; }
+  const clean = String(text || '').trim();
+  if (!clean) { el.classList.add('hidden'); el.textContent = ''; return; }
+  el.textContent = '💡 ' + clean;
+  el.classList.remove('hidden');
+  hintTimerId = setTimeout(() => {
+    el.classList.add('hidden');
+    hintTimerId = null;
+  }, Math.max(1900, CFG.EXPLAIN_MS || 2200));
+}
+
+function clearHintBanner() {
+  if (hintTimerId) { clearTimeout(hintTimerId); hintTimerId = null; }
+  const el = document.getElementById('hint-banner');
+  if (el) { el.classList.add('hidden'); el.textContent = ''; }
+}
+
+function loadCharacterSprites() {
+  if (window.KAMPAI && typeof KAMPAI.loadCharacterSheets === 'function') {
+    KAMPAI.loadCharacterSheets().then((res) => {
+      if (res) charSheets = res;
+    }).catch(() => {});
+  }
+}
+
+function syncRivalGhosts() {
+  let raw = [];
+  try {
+    if (vs && typeof vs.opponents === 'function') raw = vs.opponents() || [];
+  } catch (_) { raw = []; }
+  let maxSc = Math.max(100, score);
+  for (let i = 0; i < raw.length; i++) {
+    if (!raw[i] || raw[i].me) continue;
+    const rv = typeof raw[i].v === 'number' ? raw[i].v : Number(raw[i].score || 0);
+    if (rv > maxSc) maxSc = rv;
+  }
+  rivalMaxScore = maxSc;
+  const list = [];
+  for (let i = 0; i < raw.length; i++) {
+    const o = raw[i];
+    if (!o || o.me) continue;
+    const interpV = typeof o.v === 'number' ? o.v : Number(o.score || 0);
+    list.push({
+      id: String(o.id || ('rv-' + i)),
+      name: String(o.name || 'คู่แข่ง'),
+      score: Math.round(Number(o.score || 0)),
+      progress: Math.max(0, Math.min(1, interpV / maxSc)),
+      lane: i % 4,
+    });
+  }
+  rivalList = list;
+  const strip = document.getElementById('rival-strip');
+  if (!strip) return;
+  strip.textContent = '';
+  if (!list.length || !started || isGameOver) {
+    strip.classList.add('hidden');
+    return;
+  }
+  strip.classList.remove('hidden');
+  list.forEach((rv) => {
+    const chip = document.createElement('span');
+    chip.className = 'rival-chip';
+    chip.textContent = '🏃 ' + rv.name + ': ' + rv.score;
+    strip.appendChild(chip);
+  });
 }
 
 KAMPAI.onReady(function () {
   renderPlayer();
   renderMyStats();
   renderLeaderboard('score-list');
-  loadControlBindings();
+  setTimeout(loadControlBindings, 0);
+  loadCharacterSprites();
 });
 
 // ติดตั้งระบบควบคุมปุ่มลัด
@@ -290,6 +427,9 @@ if (CFG.ENABLE_ONLINE && window.KampaiVersus) {
     },
     onEnd: function () {
       endGame(true);
+    },
+    onOpponent: function () {
+      syncRivalGhosts();
     }
   });
 }
@@ -404,7 +544,17 @@ function resetRun() {
     renderPlayer();
   }
   correctAnswersCount = 0;
-  KAMPAI.sound.defaultBgm(RunnerAudio.music);
+  clearHintBanner();
+  ensureJuiceObjects();
+  if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+  if (particlePool) particlePool.clear();
+  if (p1Spring) p1Spring.reset();
+  if (p2Spring) p2Spring.reset();
+  p1HopY = 0; p1HopVy = 0; p1Coyote = CFG.COYOTE_TIME_SEC || 0.1; p1JumpBuffer = 0; p1Grounded = true;
+  p1AnimTime = 0;
+  rivalList = [];
+  KAMPAI.sound.defaultBgm(CFG.BGM_PRESET || 'adventure');
+  updateBgmIntensityByState();
   attempts = bestChain = 0;
   review.clear();
   airborne.length = 0;
@@ -416,7 +566,7 @@ function resetRun() {
   $('combo-badge').classList.add('hidden');
   updateStageDisplay();
   RunnerAudio.unlock();
-  RunnerAudio.play('start');
+  sdkSfx('click');
 }
 function stopRunAudio() {
   RunnerAudio.silence();
@@ -447,6 +597,28 @@ function getTierByScore(val) {
   return 1;
 }
 
+function buildMasteryPoolForRunner() {
+  if (!window.KampaiEngines || typeof window.KampaiEngines.createMasteryLoop !== 'function') {
+    masteryLoop = null;
+    return;
+  }
+  const d = curDiff();
+  const baseTier = d.tierMode === 'fixed1' ? 1 : (d.tierMode === 'boost' ? 3 : 2);
+  const narrow = cw < (CFG.NARROW_VIEWPORT_BREAKPOINT || 520);
+  const rngFn = (onlineRng && typeof onlineRng.next === 'function') ? () => onlineRng.next() : Math.random;
+  const pool = window.GAME_DATA.buildQuestionPool(currentMathMode, baseTier, 24, onlineRng, {
+    equation: Boolean(heartsActive() && eqBox && eqBox.checked),
+    maxChoices: narrow ? (CFG.NARROW_MAX_CHOICES || 2) : 4,
+  });
+  masteryLoop = window.KampaiEngines.createMasteryLoop({
+    items: pool,
+    rng: rngFn,
+    roundSize: pool.length,
+    maxRetries: CFG.MAX_RETRIES || 2,
+    feverThreshold: CFG.FEVER_THRESHOLD || 4,
+  });
+}
+
 function generateNewQuestion(playerIndex = 1) {
   let tierScore = score;
   if (mode === 'local_2p') {
@@ -454,25 +626,36 @@ function generateNewQuestion(playerIndex = 1) {
   }
   const d = curDiff();
   let tier = getTierByScore(tierScore);
-  if (d.tierMode === 'fixed1') tier = 1;                  // ง่ายมาก: เลขน้อยคงที่
-  else if (d.tierMode === 'boost') tier = Math.min(4, tier + 1);  // ยาก: ดันขึ้น 1 ชั้น
-  // ยาก: สุ่มเป็นโจทย์หาตัวแปร (? × B = Ans) ตามโอกาส · ง่าย/ง่ายมาก/online = ปิด (ไม่เรียก random กัน online desync)
+  if (d.tierMode === 'fixed1') tier = 1;
+  else if (d.tierMode === 'boost') tier = Math.min(4, tier + 1);
   isEquationMode = (heartsActive() && eqBox.checked) ||
     (d.equationChance > 0 && Math.random() < d.equationChance);
-  const q = window.GAME_DATA.generateProblem(currentMathMode, tier, isEquationMode, onlineRng);
-  
+  const narrow = cw < (CFG.NARROW_VIEWPORT_BREAKPOINT || 520);
+  const qOpts = { maxChoices: (narrow && mode !== 'local_2p') ? (CFG.NARROW_MAX_CHOICES || 2) : 4 };
+
+  let q = null;
+  if (masteryLoop && !isEquationMode && mode !== 'local_2p') {
+    q = masteryLoop.next();
+    if (q && q.choices && q.choices.length !== qOpts.maxChoices) {
+      q.choices = window.GAME_DATA.generateChoices(q.Target, onlineRng, qOpts);
+    }
+  }
+  if (!q) {
+    q = window.GAME_DATA.generateProblem(currentMathMode, tier, isEquationMode, onlineRng, qOpts);
+  }
+
   activeQuestion = q;
   floatBlocks = spawnBlocksForQuestion(q);
   spawnMonstersAndItemsForQuestion(1, q);
-  
+
   const bar = $('math-problem-bar');
   if (bar) {
-    bar.innerText = q.displayStr;
+    bar.textContent = q.displayStr;
     if (localStorage.getItem('mr_tts') === '1' && !gamePaused) {
       const words = (dict) => q.displayStr.replace(/[×÷+?=−-]/g, op => dict[op] || dict['-']);
       KAMPAI.sound.speakBilingual?.(
-        words({ '×':'times','÷':'divided by','+':'plus','-':'minus','?':'what','=':'equals' }),
-        words({ '×':'คูณ','÷':'หาร','+':'บวก','-':'ลบ','?':'เท่าไร','=':'เท่ากับ' })
+        words({ '×': 'times', '÷': 'divided by', '+': 'plus', '-': 'minus', '?': 'what', '=': 'equals' }),
+        words({ '×': 'คูณ', '÷': 'หาร', '+': 'บวก', '-': 'ลบ', '?': 'เท่าไร', '=': 'เท่ากับ' })
       );
     }
   }
@@ -481,12 +664,15 @@ function generateNewQuestion(playerIndex = 1) {
 function spawnBlocksForQuestion(q) {
   const blocks = [];
   const startX = cw + 80;
-  for (let l = 0; l < 4; l++) {
+  const count = q.choices.length;
+  // On narrow viewports (<= 2 choices), center choices cleanly in lanes [1, 2]
+  const lanes = count === 2 ? [1, 2] : [0, 1, 2, 3];
+  for (let i = 0; i < count; i++) {
     blocks.push({
       x: startX,
-      lane: l,
-      value: q.choices[l],
-      isCorrect: q.choices[l] === q.Target,
+      lane: lanes[i],
+      value: q.choices[i],
+      isCorrect: q.choices[i] === q.Target,
       hitResolved: false,
       isChosen: false
     });
@@ -751,6 +937,12 @@ window.addEventListener('keydown', e => {
   }
 
   if (!started || isGameOver) return;
+
+  if (e.key === ' ' || e.code === 'Space') {
+    e.preventDefault();
+    p1JumpBuffer = CFG.JUMP_BUFFER_SEC || 0.1;
+    return;
+  }
   
   if (mode === 'local_2p') {
     if (isKeyBoundTo(e.key, 'p1', 'up')) {
@@ -891,12 +1083,22 @@ function drawRunner(ctx, x, y, frame, slot, giant, invincible, slow, confused, s
   const local = mode === 'local_2p';
   const lane = local ? (slot === 1 ? targetP1Lane : targetP2Lane) : targetPlayerLane;
   const streak = local ? (slot === 1 ? p1Combo : p2Combo) : combo;
-  const jumping = Math.abs(y - ch * (.4 + lane / 6.5)) > 3;
+  const baseLaneY = ch * (.4 + lane / 6.5);
+  const hopOff = (!ghost && slot === 1 && !local) ? p1HopY : 0;
+  const jumping = (!ghost && slot === 1 && !local) ? !p1Grounded : Math.abs(y - baseLaneY) > 3;
   if (!ghost) {
-    if (airborne[slot] && !jumping) RunnerAudio.play('land');
+    if (airborne[slot] && !jumping) {
+      sdkSfx('land');
+      const sp = slot === 1 ? p1Spring : p2Spring;
+      if (sp) sp.trigger(1.24, 0.78);
+      if (particlePool) particlePool.spawn(x, y - 2, { count: 6, shape: 'dust', color: '#e2e8f0' });
+    }
     airborne[slot] = jumping;
   }
-  RunnerArt.hero(ctx,x,y,frame,slot,giant,invincible,slow,confused,shield,ghost,streak,jumping);
+  const sp = ghost ? null : (slot === 1 ? p1Spring : p2Spring);
+  const squash = sp ? sp.update(0.016) : null;
+  const sheet = slot === 2 ? (charSheets.secondary || charSheets.primary) : charSheets.primary;
+  RunnerArt.hero(ctx, x, y - hopOff, frame, slot, giant, invincible, slow, confused, shield, ghost, streak, jumping, squash, sheet, p1AnimTime);
 }
 
 // อัปเดตแรงลมและอนุภาคสายลม
@@ -1663,25 +1865,61 @@ function loop(timestamp) {
   let dt = (currentTs - lastTimestamp) / 1000;
   lastTimestamp = currentTs;
 
-  if (dt > 0.1) dt = 0.1;
+  if (dt > 0.05) dt = 0.05;
   if (dt < 0.001) dt = 0.0166;
-  const timeScale = dt * 60;
+
+  // Core v2 hit-stop & camera trauma sample
+  const J = window.KampaiJuice;
+  const juiceScale = (J && typeof J.getTimeScale === 'function') ? J.getTimeScale() : 1;
+  const cam = (J && typeof J.sampleCamera === 'function') ? J.sampleCamera(dt) : { offsetX: 0, offsetY: 0, roll: 0 };
+  const effDt = dt * Math.max(0.05, Math.min(1, juiceScale));
+  const timeScale = effDt * 60;
+  p1AnimTime += effDt;
+
+  // Coyote time (0.1s) + Jump buffering (0.1s) vertical hop
+  if (mode !== 'local_2p') {
+    if (p1Grounded) p1Coyote = CFG.COYOTE_TIME_SEC || 0.1;
+    else p1Coyote = Math.max(0, p1Coyote - dt);
+    if (p1JumpBuffer > 0) p1JumpBuffer = Math.max(0, p1JumpBuffer - dt);
+    if (p1JumpBuffer > 0 && p1Coyote > 0) {
+      p1HopVy = CFG.JUMP_VELOCITY || 470;
+      p1Grounded = false;
+      p1Coyote = 0;
+      p1JumpBuffer = 0;
+      if (p1Spring) p1Spring.trigger(0.82, 1.24);
+      sdkSfx('jump');
+    }
+    if (!p1Grounded) {
+      p1HopY += p1HopVy * effDt;
+      p1HopVy -= (CFG.GRAVITY || 1450) * effDt;
+      if (p1HopY <= 0) {
+        p1HopY = 0;
+        p1HopVy = 0;
+        p1Grounded = true;
+      }
+    }
+  }
 
   pollGamepadInputs();
+  if (particlePool) particlePool.update(effDt);
+  if (vs && typeof vs.opponents === 'function') syncRivalGhosts();
 
   // ตรวจสอบการเปลี่ยนเลนเพื่อเล่นเสียง SFX
   if (mode === 'local_2p') {
     if (targetP1Lane !== lastP1Lane) {
-      RunnerAudio.play('jump');
+      sdkSfx('jump');
+      if (p1Spring) p1Spring.trigger(0.86, 1.18);
       lastP1Lane = targetP1Lane;
     }
     if (targetP2Lane !== lastP2Lane) {
-      RunnerAudio.play('jump');
+      sdkSfx('jump');
+      if (p2Spring) p2Spring.trigger(0.86, 1.18);
       lastP2Lane = targetP2Lane;
     }
   } else {
     if (targetPlayerLane !== lastPlayerLane) {
-      RunnerAudio.play('jump');
+      sdkSfx('jump');
+      if (p1Spring) p1Spring.trigger(0.86, 1.18);
       lastPlayerLane = targetPlayerLane;
     }
   }
@@ -1746,6 +1984,12 @@ function loop(timestamp) {
 
   bgOffset += blockSpeed * timeScale;
   ctx.clearRect(0, 0, cw, ch);
+  ctx.save();
+  if (cam.offsetX || cam.offsetY || cam.roll) {
+    ctx.translate(cw * 0.5 + cam.offsetX, ch * 0.5 + cam.offsetY);
+    ctx.rotate(cam.roll);
+    ctx.translate(-cw * 0.5, -ch * 0.5);
+  }
 
   if (mode === 'local_2p') {
     // ══════════════════════════════════════════════════════════
@@ -2028,7 +2272,25 @@ function loop(timestamp) {
       ctx.restore();
     }
 
-    // วาดผู้เล่น (P1) พร้อมบัฟ
+    // วาดผู้เล่น (P1) พร้อมบัฟ + เงาคู่แข่งออนไลน์ (KampaiNet interpolated)
+    if (rivalList.length > 0) {
+      const myProg = Math.max(0, Math.min(1, score / Math.max(100, rivalMaxScore)));
+      rivalList.forEach((rv) => {
+        const rx = Math.max(48, Math.min(cw - 60, playerX + (rv.progress - myProg) * Math.min(340, cw * 0.35)));
+        const ry = getLanesY(rv.lane);
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        drawRunner(ctx, rx, ry, bgOffset, 2, false, 0, 0, 0, false, true);
+        ctx.globalAlpha = 0.9;
+        ctx.font = 'bold 12px Sarabun, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(rx - 36, ry - 86, 72, 18);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillText(rv.name.slice(0, 8), rx, ry - 73);
+        ctx.restore();
+      });
+    }
     drawRunner(ctx, playerX, playerY, bgOffset, 1, p1IsGiant, p1InvincibleTime, p1SlowTime, p1ConfusedTime, p1HasShield);
 
 
@@ -2188,6 +2450,10 @@ function loop(timestamp) {
     if (f.alpha <= 0) floatingTexts.splice(i, 1);
   }
 
+  // Pooled Juice particles & restore camera trauma transform
+  if (particlePool) particlePool.draw(ctx);
+  ctx.restore();
+
   if (!isGameOver) animationFrameId = requestAnimationFrame(loop);
 }
 
@@ -2203,9 +2469,21 @@ function resolveHit(playerIndex, isCorrect, x, y) {
     const chain = mode === 'local_2p' ? (playerIndex === 1 ? p1Combo : p2Combo) : combo;
     attempts++;
     bestChain = Math.max(bestChain, chain + 1);
+    const mInfo = (masteryLoop && activeQuestion && mode !== 'local_2p')
+      ? masteryLoop.record(activeQuestion.id, true)
+      : null;
     RunnerArt.react(playerIndex, true);
-    RunnerAudio.play('correct', chain + 1);
+    sdkSfx('coin');
+    if (chain + 1 >= 2) sdkSfx('streak', chain + 1);
     spawnCoins(x, y);
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+      const isFever = (chain + 1) >= (CFG.FEVER_THRESHOLD || 4);
+      KampaiJuice.feedback(isFever ? 'large' : 'medium', {
+        pool: particlePool, x, y, color: isFever ? '#facc15' : '#4ade80',
+        shape: isFever ? 'confetti' : 'star', targetEl: $('score-container'),
+      });
+    }
+    updateBgmIntensityByState();
 
     let base = CFG.CORRECT_POINTS;
     if (isInvincible) {
@@ -2308,13 +2586,24 @@ function resolveHit(playerIndex, isCorrect, x, y) {
     }
 
     attempts++;
+    const mInfo = (masteryLoop && activeQuestion && mode !== 'local_2p')
+      ? masteryLoop.record(activeQuestion.id, false)
+      : null;
     RunnerArt.react(playerIndex, false);
-    RunnerAudio.play('wrong');
+    sdkSfx('wrong');
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+      KampaiJuice.feedback('small', { pool: particlePool, x, y, color: '#fb7185' });
+    }
+    if (activeQuestion && mode !== 'local_2p') {
+      const explainMsg = (mInfo && mInfo.explanation) || activeQuestion.explain || activeQuestion.displayStr.replace('?', activeQuestion.Target);
+      showHintBanner(explainMsg);
+    }
     if (heartsActive()) {
       const solution = activeQuestion.displayStr.replace('?', activeQuestion.Target);
       review.add(solution);
       $('math-problem-bar').textContent = solution;
     }
+    updateBgmIntensityByState();
     
     if (mode === 'local_2p') {
       if (playerIndex === 1) {
@@ -2378,9 +2667,6 @@ function startSinglePlayer(m) {
   notifyParentGameStart();
   if (!requireLandscape()) return;
   KAMPAI.beginRound();
-  if (window.KAMPAI) {
-    window.KAMPAI._submitted = false;
-  }
 
   mode = m;
   started = true;
@@ -2443,6 +2729,7 @@ function startSinglePlayer(m) {
   KAMPAI.sound.bgmStart();
   
   onlineRng = null;
+  buildMasteryPoolForRunner();
   generateNewQuestion(1);
   
   if (animationFrameId) {
@@ -2495,33 +2782,40 @@ function openP2Selector() {
     return true;
   });
 
+  listEl.textContent = '';
   if (classmates.length === 0) {
-    listEl.innerHTML = '<li class="lb-loading">ไม่พบเพื่อนร่วมชั้นในระบบ (ป้อนชื่อเป็นผู้เยือนด้านล่างได้เลย)</li>';
+    const empty = document.createElement('li');
+    empty.className = 'lb-loading';
+    empty.textContent = 'ไม่พบเพื่อนร่วมชั้นในระบบ (ป้อนชื่อเป็นผู้เยือนด้านล่างได้เลย)';
+    listEl.appendChild(empty);
   } else {
-    listEl.innerHTML = classmates.map((c) => {
-      const av = c.photoUrl 
-        ? `<img class="classmate-avatar" src="${c.photoUrl}" alt="">` 
-        : `<div class="classmate-avatar-init">${(c.displayName || '?')[0]}</div>`;
-      
-      const subText = c.classNumber 
-        ? `<span class="classmate-pb">เลขที่: ${c.classNumber}</span>`
-        : (c.personalBest ? `<span class="classmate-pb">PB: ${c.personalBest}</span>` : '');
-
-      const escapedName = (c.displayName || '').replace(/'/g, "\\'");
-      const escapedCode = (c.studentCode || '').replace(/'/g, "\\'");
-      const cId = c.id || c.studentId || '';
-
-      return `<li class="classmate-item" onclick="selectClassmateP2('${escapedName}', '${c.photoUrl || ''}', '${escapedCode}', '${cId}')">
-        <div class="classmate-avatar-row">
-          ${av}
-          <div>
-            <div class="classmate-name">${c.displayName}</div>
-            <div class="classmate-class">${c.studentCode || c.classLabel || ''}</div>
-          </div>
-        </div>
-        ${subText}
-      </li>`;
-    }).join('');
+    classmates.forEach((c) => {
+      const li = document.createElement('li');
+      li.className = 'classmate-item';
+      const row = document.createElement('div');
+      row.className = 'classmate-avatar-row';
+      const av = makeSafeAvatar(c.photoUrl, c.displayName, 'classmate-avatar', 'classmate-avatar-init');
+      const info = document.createElement('div');
+      const nm = document.createElement('div');
+      nm.className = 'classmate-name';
+      nm.textContent = c.displayName || '';
+      const cls = document.createElement('div');
+      cls.className = 'classmate-class';
+      cls.textContent = c.studentCode || c.classLabel || '';
+      info.append(nm, cls);
+      row.append(av, info);
+      li.appendChild(row);
+      if (c.classNumber || c.personalBest) {
+        const pb = document.createElement('span');
+        pb.className = 'classmate-pb';
+        pb.textContent = c.classNumber ? ('เลขที่: ' + c.classNumber) : ('PB: ' + c.personalBest);
+        li.appendChild(pb);
+      }
+      li.addEventListener('click', () => {
+        selectClassmateP2(c.displayName || '', c.photoUrl || '', c.studentCode || '', c.id || c.studentId || '');
+      });
+      listEl.appendChild(li);
+    });
   }
 }
 
@@ -2561,9 +2855,6 @@ function launchLocalTwoPlayer() {
   notifyParentGameStart();
   if (!requireLandscape()) return;
   KAMPAI.beginRound();
-  if (window.KAMPAI) {
-    window.KAMPAI._submitted = false;
-  }
 
   mode = 'local_2p';
   started = true;
@@ -2619,6 +2910,7 @@ function launchLocalTwoPlayer() {
   KAMPAI.sound.bgmStart();
 
   onlineRng = null;
+  buildMasteryPoolForRunner();
   generateNewQuestion(1);
   
   if (animationFrameId) {
@@ -2656,9 +2948,6 @@ function startVersusRound(info) {
   notifyParentGameStart();
   if (!requireLandscape()) return;
   KAMPAI.beginRound();
-  if (window.KAMPAI) {
-    window.KAMPAI._submitted = false;
-  }
 
   mode = (info && info.mode === 'online') ? 'online' : 'versus';
   started = true;
@@ -2724,6 +3013,7 @@ function startVersusRound(info) {
     onlineRng = null;
   }
 
+  buildMasteryPoolForRunner();
   generateNewQuestion(1);
 
   if (animationFrameId) {
@@ -2740,9 +3030,6 @@ function startGame(onlineMode, opts) {
   notifyParentGameStart();
   if (!requireLandscape()) return;
   KAMPAI.beginRound();
-  if (window.KAMPAI) {
-    window.KAMPAI._submitted = false;
-  }
 
   mode = onlineMode;
   started = true;
@@ -2842,7 +3129,10 @@ function endGame(versusEnded = false) {
   animationFrameId = null;
 
   // If playing in KampaiVersus mode (hot-seat or online), let KampaiVersus handle handoff/results
-  if (versusEnded || (vs && vs.finish(score, { correct: correctAnswersCount }))) return;
+  clearHintBanner();
+  const rivalStrip = document.getElementById('rival-strip');
+  if (rivalStrip) rivalStrip.classList.add('hidden');
+  if (versusEnded || (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: correctAnswersCount }))) return;
 
   KAMPAI.sound.gameOver();
 
@@ -2894,8 +3184,7 @@ function endGame(versusEnded = false) {
       mode: mode,
       correct: correctAnswersCount,
       stars: starCount,
-      level: level,
-      allowResubmit: true
+      level: level
     };
     if (mode === 'local_2p') {
       submitOpts.opponent = p2Student.displayName;
@@ -2920,9 +3209,6 @@ function endGame(versusEnded = false) {
 
 function restartGame() {
   $('gameover-screen').classList.add('hidden');
-  if (window.KAMPAI) {
-    window.KAMPAI._submitted = false;
-  }
   if (mode === 'local_2p') {
     startLocalTwoPlayer();
   } else if (mode === 'versus' || mode === 'online') {
@@ -2938,9 +3224,8 @@ function restartGame() {
 function resetGame() {
   document.body.classList.remove('running','dual-run');
   stopRunAudio();
-  if (window.KAMPAI) {
-    window.KAMPAI._submitted = false;
-  }
+  clearHintBanner();
+  if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
   if (window.parent && typeof window.parent.postMessage === 'function') {
     window.parent.postMessage({ type: 'gameStart' }, '*');
   }
