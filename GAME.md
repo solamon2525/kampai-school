@@ -712,7 +712,7 @@ solo ส่งคะแนนครั้งเดียวเมื่อจบ
 | `pnpm create:game -- --subject <subject> --slug <slug> --type <type>` | สร้าง scaffold โดยไม่เขียนทับ path เดิม (`--type`: `standard`, `versus`, `orient`, `ar-*`, `phaser`, `godot-flagship`) พร้อม migration draft + `game_docs` |
 | `pnpm verify:game <file>` | ตรวจ static contract (รวม `audio-v2`, `game-feel`, `shared-runtime-hygiene`), migration/`game_docs`, jsdom render, global-shadow, cover, AR/versus และ quality contract พร้อม JSON report |
 | `pnpm verify:game:browser -- <file>` | เปิดผ่าน HTTP/iframe จริงด้วย Playwright ที่ 360×800, 768×1024, 1280×720, ทดสอบส่งคะแนน 2 รอบ และ Browser Perf Gate (`--godot-live` สำหรับบูต Godot จริง) |
-| `pnpm verify:godot:live -- <dir>` | รัน Playwright SwiftShader WebGL2 บูต shared `godot44.wasm` + `.pck` และยืนยัน `window.KAMPAI_GODOT_READY === true` (Phase 3 verifier alias) |
+| `pnpm verify:godot:live -- <dir>` | รัน Playwright SwiftShader WebGL2 บูต shared `godot44.wasm` + `.pck` และยืนยัน `window.KAMPAI_GODOT_READY === true` |
 | `pnpm verify:game:all -- <file>` | release gate: static `--strict` แล้วต่อด้วย browser verifier |
 | `pnpm test:game-tooling` | regression ของ generator, templates และ bug classes ที่เคยเกิด |
 | `/integrate-game <file>` | Claude slash command — auto-integrate ตาม checklist |
@@ -725,7 +725,10 @@ solo ส่งคะแนนครั้งเดียวเมื่อจบ
 - `public/games/_template-full.html` — kampai + leaderboard + score HUD + lives HUD (canvas-based ตัวอย่าง)
 - `public/games/_template-online.html` — เกมออนไลน์หลายคน (kampai-match: lobby+แข่งสด+อันดับ — เขียนแค่ gameplay)
 - `public/games/_template.html` — basic kampai integration (ไม่มี leaderboard)
+- `public/games/_template-phaser/` — เกม Phaser 3.80 (`KampaiPhaser` + shared `/games/vendor/phaser.min.js` + `KampaiJuice` + Audio v2)
+- `public/games/_template-godot/` — เกม Godot 4.4.1 Flagship (`KampaiGodot` + shared `/games/godot-runtime/godot44.{wasm,js}` + `KampaiJuice` + Audio v2)
 - `public/games/_template-react.html` — React 18 + Babel + lucide shim ที่ถูกต้อง (สำหรับเกม React component)
+- เฉพาะทางเพิ่มเติม: `public/games/_template-versus.html` (แข่ง 2 คน / `KampaiVersus`), `public/games/_template-orient/` (กล้อง/ทิศทาง), `public/games/_template-ar/` (AR กล้อง), `public/games/_template-ar-hands/` (AR มือ)
 
 **Reference เกมจริง (copy pattern ได้):**
 - `public/games/tech/word-shield.html` — Vanilla JS + leaderboard ครบ

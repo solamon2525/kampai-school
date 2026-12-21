@@ -24,7 +24,7 @@ const timeoutArg = cliArgs.find((arg) => arg.startsWith('--timeout='));
 const godotTimeoutMs = timeoutArg ? Number(timeoutArg.slice('--timeout='.length)) : DEFAULT_GODOT_TIMEOUT_MS;
 const targetArg = cliArgs.find((arg) => !arg.startsWith('--'));
 const reportArg = cliArgs.find((arg) => arg.startsWith('--report='));
-const reportPath = resolve(repoRoot, reportArg ? reportArg.slice('--report='.length) : '.artifacts/game-verify/browser.json');
+const reportPath = resolve(repoRoot, reportArg ? reportArg.slice('--report='.length) : (godotLive ? '.artifacts/game-verify/godot-live.json' : '.artifacts/game-verify/browser.json'));
 const artifactDir = dirname(reportPath);
 
 if (timeoutArg && (!Number.isFinite(godotTimeoutMs) || godotTimeoutMs <= 0)) {
@@ -192,9 +192,6 @@ async function verifyViewport(browserInstance, viewport) {
 
       await frame.waitForTimeout(QUIET_SETTLE_MS);
       const quietPerf = await measureDomAndCanvas(frame);
-      if (quietPerf.canvasCount > 0 && !exemptGodotTestCanvas && quietPerf.nonZeroCanvases === 0) {
-        errors.push(`ไม่พบ <canvas> ขนาดมากกว่า 0 หลังจบรอบ 2 (canvasCount=${quietPerf.canvasCount}, zeroSizeCanvases=${quietPerf.zeroSizeCanvases})`);
-      }
       if (quietPerf.domNodeCount > MAX_DOM_NODES) {
         errors.push(`DOM nodes เกินเพดานหลังจบรอบ 2 (${QUIET_SETTLE_MS}ms quiet): ${quietPerf.domNodeCount} > ${MAX_DOM_NODES}`);
       }

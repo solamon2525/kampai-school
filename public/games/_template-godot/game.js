@@ -187,6 +187,7 @@
         if (onReady) onReady(engine);
       },
       onError: function (err) {
+        if ($('kampai-godot-recovery')) return;
         var msg = err && err.message ? err.message : String(err);
         showPckNotice('ยังไม่ได้ส่งออกไฟล์แพ็กเกม (' + CFG.PCK_PATH + ') หรือเปิด WebGL2 ไม่ได้ — Export ด้วย scripts/export-godot-pck.mjs (' + msg + ')');
       },

@@ -11,7 +11,7 @@
     /games/kampai-juice.js + /games/kampai-versus.js
   วิธีสร้างเกมใหม่:
     pnpm create:game -- --subject math --slug my-godot-game --type godot-flagship --title "ชื่อเกม"
-    node scripts/export-godot-pck.mjs <godot-project-dir> public/games/math/my-godot-game/godot/my-godot-game.pck
+    node scripts/export-godot-pck.mjs --project <godot-project-dir> --out public/games/math/my-godot-game/godot/my-godot-game.pck --preset Web
     pnpm verify:game:all -- public/games/math/my-godot-game
 -->
 <link rel="stylesheet" href="./style.css">
