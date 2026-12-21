@@ -325,7 +325,7 @@ if (!cover) {
 if (cover && /\.png$/i.test(cover.name)) {
     try {
         const { analyzeTopTitleBand } = await import('./lib/cover-safe-zone.mjs');
-        const band = await analyzeTopTitleBand(join(gameDir, cover.name));
+        const band = await analyzeTopTitleBand(cover.path || join(gameDir, cover.name));
         if (band.risky) {
             warnings.push({
                 check: 'cover-safe-top',
@@ -634,7 +634,7 @@ function coverFromMigration(slug) {
     const p = join(REPO_ROOT, 'public', url);
     if (!existsSync(p)) return null;
     const size = readImageSize(p);
-    return { name: basename(p), w: size?.w, h: size?.h };
+    return { name: basename(p), path: p, w: size?.w, h: size?.h };
 }
 
 /** อ่าน width/height จาก PNG/JPEG/SVG (ตรวจ magic bytes ก่อน — ไฟล์ .png ที่จริงเป็น JPEG ก็อ่านถูก) */
