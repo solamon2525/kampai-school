@@ -331,7 +331,7 @@ if (cover && /\.png$/i.test(cover.name)) {
                 check: 'cover-safe-top',
                 msg: `ปก ${cover.name} มีหัวข้อขาวฝังชิดขอบบน (bright=${band.brightPct}% row@${band.topBrightPct}%) → สระไทยอาจล้นกรอบการ์ด. ใช้ปุ่ม "ปก AI" (overlay Sarabun) หรือ pnpm fix:covers-safe-top`,
             });
-            console.log(`${WARN} Check 9b — cover safe-top: หัวข้อชิดขอบบน (pnpm fix:covers-safe-top ${join(gameDir, cover.name)})`);
+            console.log(`${WARN} Check 9b — cover safe-top: หัวข้อชิดขอบบน (pnpm fix:covers-safe-top ${cover.path || join(gameDir, cover.name)})`);
         } else {
             console.log(`${PASS} Check 9b — cover safe-top: หัวข้อไม่ชิดขอบบน`);
         }

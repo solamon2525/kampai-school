@@ -64,6 +64,7 @@
     masteryPct: 0,
     fever: false,
     isBoss: false,
+    lastBossMilestone: 0,
     turboTimer: 0,
     stumbleTimer: 0,
     currentSpeed: CFG.BASE_SPEED || 235,
@@ -284,9 +285,10 @@
     }, Math.max(1900, CFG.EXPLAIN_MS || 2200));
   }
 
-  function computeAct() {
-    if (state.mode === 'race' && state.timeLeft <= (CFG.FINAL_CLIMAX_SEC || 15)) return 3;
-    if (state.correctCount >= 14 || (state.mode === 'race' && state.timeLeft <= 40)) return 2;
+  function computeAct(mInfoAct) {
+    if (mInfoAct === 3 || state.correctCount >= 20) return 3;
+    if ((state.mode === 'race' || state.mode === 'online' || state.mode === 'versus') && state.timeLeft <= (CFG.FINAL_CLIMAX_SEC || 15)) return 3;
+    if (mInfoAct === 2 || state.correctCount >= 10 || (state.mode === 'race' && state.timeLeft <= 40)) return 2;
     return 1;
   }
 
@@ -456,9 +458,10 @@
 
   // ── Question & Mastery Loop ──
   function buildMasteryDeck() {
+    var isCompetitive = state.mode === 'online' || state.mode === 'versus' || state.mode === 'daily';
     var pool = state.selectedTable ? [state.selectedTable] : DATA.getPoolForBand(state.band);
     var items = DATA.generateQuestionSet(pool, 36, state.rng, {
-      weights: (state.mode === 'online' || state.mode === 'daily') ? null : state.tableWeights,
+      weights: isCompetitive ? null : state.tableWeights,
       includeBoss: state.mode === 'race' || state.mode === 'endless',
     });
     if (window.KampaiEngines && typeof window.KampaiEngines.createMasteryLoop === 'function') {
@@ -466,7 +469,7 @@
         items: items,
         rng: state.rng,
         roundSize: items.length,
-        maxRetries: CFG.MAX_RETRIES || 2,
+        maxRetries: isCompetitive ? 0 : (CFG.MAX_RETRIES || 2),
         feverThreshold: CFG.FEVER_THRESHOLD || 4,
       });
     } else {
@@ -497,7 +500,9 @@
     state.locked = false;
 
     var bossDue = (state.mode === 'race' || state.mode === 'endless')
-      && state.correctCount > 0 && state.correctCount % (CFG.BOSS_INTERVAL || 10) === 0;
+      && state.correctCount > 0
+      && state.correctCount % (CFG.BOSS_INTERVAL || 10) === 0
+      && state.lastBossMilestone !== state.correctCount;
     var q = null;
 
     if (state.practicePool && state.practicePool.length) {
@@ -505,6 +510,7 @@
       if (!state.practicePool.length) state.practicePool = state.practicePoolOrig.slice();
       q = DATA.generateQuestion([p.a], state.rng, { fixedA: p.a, fixedB: p.b });
     } else if (bossDue) {
+      state.lastBossMilestone = state.correctCount;
       q = DATA.generateQuestion(DATA.BOSS_TABLES, state.rng, { isBoss: true, index: state.answered });
     } else if (state.masteryLoop) {
       q = state.masteryLoop.next();
@@ -521,7 +527,7 @@
     state.currentItem = q;
     state.options = q.options.slice();
     state.isBoss = Boolean(q.isBoss || bossDue);
-    state.act = computeAct();
+    state.act = computeAct(q && q.act);
     state.gateY = GATE_START_Y;
     state.qStartMs = performance.now();
 
@@ -568,8 +574,8 @@
       state.qRafId = requestAnimationFrame(tickQuestionTimer);
       return;
     }
-    var elapsed = performance.now() - state.qStartMs;
-    var frac = Math.max(0, 1 - elapsed / state.qLimitMs);
+    var elapsed = Math.max(0, performance.now() - state.qStartMs);
+    var frac = Math.min(1, Math.max(0, 1 - elapsed / Math.max(1, state.qLimitMs)));
     var bar = $('qTimerBar');
     if (bar) {
       bar.style.width = (frac * 100) + '%';
@@ -639,7 +645,7 @@
     var q = state.currentItem;
     var ans = Number(q.answerNum);
     var isCorrect = Number(val) === ans;
-    var ms = Math.round(performance.now() - state.qStartMs);
+    var ms = Math.max(0, Math.round(performance.now() - state.qStartMs));
     state.answered++;
 
     var mInfo = state.masteryLoop
@@ -650,7 +656,7 @@
     if (state.streak > state.maxStreak) state.maxStreak = state.streak;
     state.fever = Boolean(mInfo.fever);
     state.masteryPct = mInfo.masteryPct || state.masteryPct;
-    state.act = computeAct();
+    state.act = computeAct(mInfo && mInfo.act);
 
     var fxX = LANE_CENTERS[state.lane];
     var fxY = PLAYER_Y - 26;
@@ -666,7 +672,7 @@
       var mult = Math.min(5, 1 + Math.floor(state.streak / 5));
       var gained = CFG.POINTS_BASE || 10;
       if (state.mode === 'race' || state.mode === 'endless') {
-        var frac = Math.max(0, 1 - ms / Math.max(1, state.qLimitMs));
+        var frac = Math.min(1, Math.max(0, 1 - ms / Math.max(1, state.qLimitMs)));
         gained += Math.round(frac * (CFG.SPEED_BONUS_MAX || 10));
       }
       gained *= mult;
@@ -737,7 +743,7 @@
     if (state.powerups.freeze <= 0 || state.locked || !state.started) return;
     if (state.mode !== 'race' && state.mode !== 'endless') return;
     state.powerups.freeze--;
-    state.qStartMs += 3000;
+    state.qLimitMs += 3000;
     state.timeLeft = Math.min(CFG.DURATION_SEC || 60, state.timeLeft + 3);
     soundCall('powerup');
     setFeedback('⏱ +3 วิ!', true);
@@ -782,6 +788,7 @@
     state.masteryPct = 0;
     state.fever = false;
     state.isBoss = false;
+    state.lastBossMilestone = 0;
     state.turboTimer = 0;
     state.stumbleTimer = 0;
     state.currentSpeed = CFG.BASE_SPEED || 235;

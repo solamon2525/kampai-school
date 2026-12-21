@@ -387,4 +387,83 @@ for (const g of GAMES) {
   }
 }
 
+// 5. Fix Round 1 regression assertions (fairness, jump dodge, narrow monster lanes, boss loop, freeze, rival DOM cache)
+{
+  const mrGame = read('public/games/math/multiply-race/game.js');
+  const runGame = read('public/games/math/math-runner/game.js');
+
+  // Competitive maxRetries: 0 & no personal tableWeights in versus/online/daily
+  assert.match(mrGame, /maxRetries:\s*isCompetitive\s*\?\s*0\s*:/, 'multiply-race must use maxRetries: 0 in competitive modes');
+  assert.match(mrGame, /state\.mode\s*===\s*'online'\s*\|\|\s*state\.mode\s*===\s*'versus'\s*\|\|\s*state\.mode\s*===\s*'daily'/, 'multiply-race must classify online/versus/daily as competitive');
+  assert.match(mrGame, /weights:\s*isCompetitive\s*\?\s*null\s*:\s*state\.tableWeights/, 'multiply-race must disable personal tableWeights in versus/online/daily');
+  assert.match(runGame, /maxRetries:\s*isCompetitive\s*\?\s*0\s*:/, 'math-runner must use maxRetries: 0 in competitive modes');
+  assert.match(runGame, /mode\s*===\s*'online'\s*\|\|\s*mode\s*===\s*'versus'\s*\|\|\s*mode\s*===\s*'daily'/, 'math-runner must classify online/versus/daily as competitive');
+
+  // Boss milestone guard prevents repeat on miss/timeout
+  assert.match(mrGame, /lastBossMilestone/, 'multiply-race must track lastBossMilestone to prevent infinite Boss loop');
+  assert.match(mrGame, /state\.lastBossMilestone\s*!==\s*state\.correctCount/, 'multiply-race must skip already-spawned Boss milestone');
+
+  // useFreeze keeps qStartMs monotonic (adds to qLimitMs) & clamps elapsed/frac
+  assert.match(mrGame, /state\.qLimitMs\s*\+=\s*3000/, 'multiply-race useFreeze() must add 3000ms to qLimitMs');
+  assert.doesNotMatch(mrGame, /state\.qStartMs\s*\+=\s*3000/, 'multiply-race useFreeze() must not push qStartMs into the future');
+  assert.match(mrGame, /Math\.max\(0,\s*Math\.round\(performance\.now\(\)\s*-\s*state\.qStartMs\)\)/, 'multiply-race must clamp answer elapsed ms >= 0');
+
+  // math-runner jump dodge & narrow monster lanes & rival DOM cache & READ_WINDOW_FRAMES & effDt spring
+  assert.match(runGame, /if\s*\(\s*p1HopY\s*>\s*18\s*\)/, 'math-runner must skip monster hit when p1HopY > 18');
+  assert.match(runGame, /DODGE!/, 'math-runner must display DODGE! feedback when jumping over a monster');
+  assert.match(runGame, /floatBlocks\.filter\(/, 'math-runner must derive monster wrongLanes from floatBlocks');
+  assert.match(runGame, /lastRivalStripKey/, 'math-runner must cache rival strip DOM key to avoid 60fps DOM thrash');
+  assert.match(runGame, /CFG\.READ_WINDOW_FRAMES/, 'math-runner must read CFG.READ_WINDOW_FRAMES');
+  assert.match(runGame, /sp\.update\(currentEffDt\)/, 'math-runner must pass effDt to spring update');
+
+  // Runtime JSDOM check: multiply-race competitive online/versus passes maxRetries: 0 & solo passes 2
+  const envMr = createGameDom('public/games/math/multiply-race', { withMocks: true });
+  const loopOpts = [];
+  const origCreate = envMr.win.KampaiEngines.createMasteryLoop;
+  envMr.win.KampaiEngines.createMasteryLoop = (opts) => { loopOpts.push(opts); return origCreate(opts); };
+  envMr.win.document.querySelector('[data-kampai-action="start"]').click();
+  assert.equal(loopOpts.at(-1).maxRetries, 2, 'multiply-race solo must use maxRetries: 2');
+  envMr.win.document.getElementById('pwrFreeze').click();
+  const qBarW = parseFloat(envMr.win.document.getElementById('qTimerBar').style.width || '100');
+  assert.ok(qBarW <= 100 && qBarW >= 0, `qTimerBar width after useFreeze must be within [0,100], got ${qBarW}`);
+  envMr.win.document.querySelector('[data-kampai-action="finish-test"]').click();
+  envMr.vsState.mode = 'online';
+  envMr.vsState.inRound = true;
+  envMr.vsState.hooks.onPlay({ rng: mulberry32(333), mode: 'online' });
+  assert.equal(loopOpts.at(-1).maxRetries, 0, 'multiply-race online must use maxRetries: 0');
+  envMr.dom.window.close();
+
+  // Runtime JSDOM check: math-runner narrow 360x800 monster spawns only in actual wrong floatBlocks lanes
+  {
+    const html = read('public/games/math/math-runner/index.html');
+    const dom = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously', pretendToBeVisual: true });
+    const win = dom.window;
+    const noop = () => {};
+    win.matchMedia = () => ({ matches: false, addEventListener: noop, removeEventListener: noop });
+    win.HTMLCanvasElement.prototype.getContext = () => ({
+      clearRect: noop, fillRect: noop, strokeRect: noop, beginPath: noop, closePath: noop,
+      moveTo: noop, lineTo: noop, arc: noop, ellipse: noop, quadraticCurveTo: noop,
+      bezierCurveTo: noop, roundRect: noop, fill: noop, stroke: noop, save: noop, restore: noop,
+      translate: noop, rotate: noop, scale: noop, fillText: noop, strokeText: noop,
+      createLinearGradient: () => ({ addColorStop: noop }),
+      canvas: { width: 360, height: 800 },
+    });
+    win.requestAnimationFrame = () => 1;
+    win.cancelAnimationFrame = noop;
+    Object.defineProperty(win, 'innerWidth', { value: 360, configurable: true });
+    Object.defineProperty(win, 'innerHeight', { value: 800, configurable: true });
+    const appendScript = (code) => { const s = win.document.createElement('script'); s.textContent = code; win.document.body.appendChild(s); };
+    for (const s of [...win.document.querySelectorAll('script:not([src])')]) appendScript(s.textContent);
+    appendScript(read('public/games/math/math-runner/config.js'));
+    appendScript(read('public/games/math/math-runner/data.js'));
+    appendScript(read('public/games/math/math-runner/runner-art.js'));
+    appendScript(read('public/games/math/math-runner/runner-audio.js'));
+    appendScript(read('public/games/math/math-runner/game.js'));
+    win.eval('floatBlocks = [{ lane: 1, isCorrect: true }, { lane: 2, isCorrect: false }]; activeMonsters = []; activeItems = []; onlineRng = { next: () => 0.01 }; spawnMonstersAndItemsForQuestion(1, { choices: [12, 10], Target: 12 });');
+    const spawnedLanes = Array.from(win.eval('activeMonsters.map(m => m.lane)'));
+    assert.deepEqual(spawnedLanes, [2], `narrow viewport monster must only spawn in wrong floatBlocks lane [2], got ${JSON.stringify(spawnedLanes)}`);
+    win.close();
+  }
+}
+
 console.log('✅ phase4-math-racers.test.mjs passed!');

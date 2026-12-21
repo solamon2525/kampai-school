@@ -176,7 +176,10 @@ window.GAME_DATA = (function () {
     var pool = getPoolForBand(band || 'all');
     var items = [];
     var used = {};
-    while (items.length < total) {
+    var attempts = 0;
+    var maxAttempts = total * 20;
+    while (items.length < total && attempts < maxAttempts) {
+      attempts++;
       var a = pool[Math.floor(safeRand(rng) * pool.length)];
       var b = ALL_FACTORS[Math.floor(safeRand(rng) * ALL_FACTORS.length)];
       var key = a + 'x' + b;

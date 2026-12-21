@@ -84,6 +84,8 @@ let p2Spring = null;
 let particlePool = null;
 let rivalList = [];
 let rivalMaxScore = 100;
+let lastRivalStripKey = '';
+let currentEffDt = 0.016;
 let p1HopY = 0, p1HopVy = 0, p1Coyote = 0, p1JumpBuffer = 0, p1Grounded = true;
 let p1AnimTime = 0;
 
@@ -167,8 +169,13 @@ function syncRivalGhosts() {
   rivalList = list;
   const strip = document.getElementById('rival-strip');
   if (!strip) return;
+  const stripKey = (!list.length || !started || isGameOver)
+    ? ''
+    : list.map((rv) => rv.id + ':' + rv.score).join('|');
+  if (stripKey === lastRivalStripKey) return;
+  lastRivalStripKey = stripKey;
   strip.textContent = '';
-  if (!list.length || !started || isGameOver) {
+  if (!stripKey) {
     strip.classList.add('hidden');
     return;
   }
@@ -553,6 +560,7 @@ function resetRun() {
   p1HopY = 0; p1HopVy = 0; p1Coyote = CFG.COYOTE_TIME_SEC || 0.1; p1JumpBuffer = 0; p1Grounded = true;
   p1AnimTime = 0;
   rivalList = [];
+  lastRivalStripKey = '';
   KAMPAI.sound.defaultBgm(CFG.BGM_PRESET || 'adventure');
   updateBgmIntensityByState();
   attempts = bestChain = 0;
@@ -602,6 +610,7 @@ function buildMasteryPoolForRunner() {
     masteryLoop = null;
     return;
   }
+  const isCompetitive = mode === 'online' || mode === 'versus' || mode === 'daily';
   const d = curDiff();
   const baseTier = d.tierMode === 'fixed1' ? 1 : (d.tierMode === 'boost' ? 3 : 2);
   const narrow = cw < (CFG.NARROW_VIEWPORT_BREAKPOINT || 520);
@@ -614,7 +623,7 @@ function buildMasteryPoolForRunner() {
     items: pool,
     rng: rngFn,
     roundSize: pool.length,
-    maxRetries: CFG.MAX_RETRIES || 2,
+    maxRetries: isCompetitive ? 0 : (CFG.MAX_RETRIES || 2),
     feverThreshold: CFG.FEVER_THRESHOLD || 4,
   });
 }
@@ -1096,7 +1105,7 @@ function drawRunner(ctx, x, y, frame, slot, giant, invincible, slow, confused, s
     airborne[slot] = jumping;
   }
   const sp = ghost ? null : (slot === 1 ? p1Spring : p2Spring);
-  const squash = sp ? sp.update(0.016) : null;
+  const squash = sp ? sp.update(currentEffDt) : null;
   const sheet = slot === 2 ? (charSheets.secondary || charSheets.primary) : charSheets.primary;
   RunnerArt.hero(ctx, x, y - hopOff, frame, slot, giant, invincible, slow, confused, shield, ghost, streak, jumping, squash, sheet, p1AnimTime);
 }
@@ -1775,14 +1784,9 @@ function spawnMonstersAndItemsForQuestion(playerIndex, q) {
   // Rule G: Max 1 active decision point on screen at once
   if (activeMonsters.length > 0 || activeItems.length > 0) return;
 
-  // 1. สุ่มเกิดมอนสเตอร์ (ง่ายมาก = 0)
+  // 1. สุ่มเกิดมอนสเตอร์ (ง่ายมาก = 0) — อิงเลนจริงจาก floatBlocks กันเกิดทับเลนคำตอบถูกบนจอแคบ
   if (random() < CFG.MONSTER_SPAWN_CHANCE * curDiff().monsterMul) {
-    const wrongLanes = [];
-    for (let l = 0; l < 4; l++) {
-      if (q.choices[l] !== q.Target) {
-        wrongLanes.push(l);
-      }
-    }
+    const wrongLanes = floatBlocks.filter(b => !b.isCorrect).map(b => b.lane);
     if (wrongLanes.length > 0) {
       const chosenLane = wrongLanes[Math.floor(random() * wrongLanes.length)];
       const mType = window.GAME_DATA.generateMonsterType(onlineRng);
@@ -1873,6 +1877,7 @@ function loop(timestamp) {
   const juiceScale = (J && typeof J.getTimeScale === 'function') ? J.getTimeScale() : 1;
   const cam = (J && typeof J.sampleCamera === 'function') ? J.sampleCamera(dt) : { offsetX: 0, offsetY: 0, roll: 0 };
   const effDt = dt * Math.max(0.05, Math.min(1, juiceScale));
+  currentEffDt = effDt;
   const timeScale = effDt * 60;
   p1AnimTime += effDt;
 
@@ -1937,9 +1942,9 @@ function loop(timestamp) {
 
   updateWind(timeScale);
 
-  // Child Cognitive Pacing: Ensure traversal time from spawn to player >= 6.2s
+  // Child Cognitive Pacing: Ensure traversal time from spawn to player >= 5.5s (6.2s default)
   const distanceToPlayer = Math.max(300, (cw + 80) - playerX);
-  const pacingSpeedLimit = distanceToPlayer / 372; // >= 6.2s
+  const pacingSpeedLimit = distanceToPlayer / (CFG.READ_WINDOW_FRAMES || 372);
 
   let blockSpeed = p1BlockSpeed;
   if (mode === 'local_2p') {
@@ -2345,7 +2350,15 @@ function loop(timestamp) {
         if (!m.hitResolved && m.x <= playerX + 28 && m.x >= playerX - 28) {
           if (playerLane === m.lane) {
             m.hitResolved = true;
-            hitMonster(1, m.type, m.x, my);
+            if (p1HopY > 18) {
+              sdkSfx('coin');
+              addFloatingText(m.x, my - 36, 'DODGE!', '#38bdf8');
+              if (window.KampaiJuice && typeof KampaiJuice.spawnFloatingText === 'function') {
+                KampaiJuice.spawnFloatingText(m.x, my - 42, 'DODGE!', { color: '#38bdf8' });
+              }
+            } else {
+              hitMonster(1, m.type, m.x, my);
+            }
           }
         }
       }
