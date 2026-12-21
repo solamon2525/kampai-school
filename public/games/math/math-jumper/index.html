@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Math Jumper: ตะลุยฟ้าคว้าคำตอบ</title>
+<style>
+button:focus-visible,[role="button"]:focus-visible,a:focus-visible{outline:3px solid #facc15;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+</style>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="gameStage" class="game-stage" aria-label="เวทีกระโดดคณิตศาสตร์ Math Jumper">
+  <div id="phaserMount" class="phaser-mount"></div>
+  <div id="headlessBoard" class="headless-board" hidden aria-hidden="true"></div>
+</div>
+
+<!-- Gameplay HUD -->
+<div id="hud" class="hud" hidden>
+  <div class="hud-row">
+    <div class="hud-group">
+      <div class="hud-pill hud-score">⭐ <span id="score-display">0</span></div>
+      <div class="hud-pill">📏 <span id="height-display">0</span>m</div>
+      <div class="hud-pill hud-combo" id="combo-badge" hidden>🔥 x1</div>
+    </div>
+    <div class="hud-group">
+      <div class="hud-pill hud-act">Act <span id="act-display">1</span></div>
+      <div class="hud-pill hud-shield" id="shield-badge" hidden>🛡️ โล่</div>
+      <div class="hud-pill" id="time-pill" hidden>⏱ <span id="time-display">90</span></div>
+    </div>
+  </div>
+  <div id="math-problem" class="problem-pill" role="status" aria-live="polite">พร้อมไหม?</div>
+</div>
+
+<div id="explainBanner" class="explain-banner" role="status" aria-live="polite"></div>
+
+<!-- Touch Controls (clears bottom-right #kampai-snd >= 68px) -->
+<div id="touchControls" class="touch-controls" hidden aria-label="ปุ่มควบคุมการกระโดด">
+  <div class="touch-pair">
+    <button type="button" class="tc-btn" id="btnLeft" aria-label="ไปซ้าย">◀</button>
+    <button type="button" class="tc-btn" id="btnRight" aria-label="ไปขวา">▶</button>
+  </div>
+  <button type="button" class="tc-btn tc-jump" id="btnJump" aria-label="กระโดดหรือร่อน">▲ กระโดด</button>
+</div>
+
+<!-- Start Screen -->
+<section id="start-screen" class="screen on" aria-label="หน้าเริ่มเกม Math Jumper">
+  <div class="card">
+    <div class="badge">PHASER 3 • SKY PLATFORMER</div>
+    <h1>🚀 Math Jumper</h1>
+    <p class="subtitle">ช่วยน้องจัมป์กระโดดขึ้นฟ้าด้วยก้อนเมฆคำตอบที่ถูกต้อง<br>ใช้ ← / → หรือปุ่มซ้าย-ขวา · กด Space ค้างกลางอากาศเพื่อร่อน</p>
+
+    <div class="setting-block">
+      <div class="setting-label">ระดับชั้นเรียน</div>
+      <div class="chip-row" role="group" aria-label="ระดับชั้นเรียน">
+        <button type="button" class="chip grade-btn" data-grade="p12">ป.1-2</button>
+        <button type="button" class="chip grade-btn active" data-grade="p34">ป.3-4</button>
+        <button type="button" class="chip grade-btn" data-grade="p56">ป.5-6</button>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-label">โหมดคณิตศาสตร์</div>
+      <div class="chip-row" role="group" aria-label="โหมดคณิตศาสตร์">
+        <button type="button" class="chip mode-chip" data-mode="add">+</button>
+        <button type="button" class="chip mode-chip" data-mode="sub">−</button>
+        <button type="button" class="chip mode-chip active" data-mode="mul">×</button>
+        <button type="button" class="chip mode-chip" data-mode="div">÷</button>
+        <button type="button" class="chip mode-chip" data-mode="mix">Mix</button>
+      </div>
+      <label class="eq-toggle">
+        <input type="checkbox" id="equation-mode">
+        <span>โหมดสมการ (? + 5 = 12)</span>
+      </label>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-label">ความเร็ว &amp; ความยาก</div>
+      <div class="chip-row" role="group" aria-label="ระดับความยาก">
+        <button type="button" class="chip diff-chip" data-level="very_easy">ง่ายมาก</button>
+        <button type="button" class="chip diff-chip active" data-level="easy">ง่าย</button>
+        <button type="button" class="chip diff-chip" data-level="hard">ยาก</button>
+      </div>
+    </div>
+
+    <button type="button" class="btn-primary" id="btnStart" data-kampai-action="start">▶ เริ่มกระโดดขึ้นฟ้า</button>
+    <button type="button" class="btn-versus" id="btnVersus">🏁 แข่ง 2 คน (Local &amp; Online)</button>
+
+    <div class="tool-grid">
+      <button type="button" class="btn-secondary" id="btnProjector">📽️ โปรเจกเตอร์</button>
+      <button type="button" class="btn-secondary" id="btnWorksheet">🖨️ ใบงาน A4</button>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">🏆 อันดับนักเรียน</h2>
+      <ul id="scoreList" class="lb-list"><li class="lb-empty">พร้อมแล้ว กดเริ่มเกมได้เลย!</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- Game Over Screen -->
+<section id="game-over-screen" class="screen" aria-label="สรุปผล Math Jumper">
+  <div class="card">
+    <div class="badge">จบการผจญภัย</div>
+    <h1>🏁 Game Over!</h1>
+    <div class="final-score" id="final-score">0</div>
+    <div class="final-detail">ความสูง <span id="final-height">0</span>m · ตอบถูก <span id="final-correct">0</span> ข้อ</div>
+    <div id="kampai-result"></div>
+
+    <div class="panel-box" id="reviewWrap" hidden>
+      <h2 class="panel-title">📝 ข้อที่ควรทบทวน</h2>
+      <ul id="reviewList" class="review-list"></ul>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">🏆 อันดับนักเรียน</h2>
+      <ul id="scoreListGameover" class="lb-list"><li class="lb-empty">—</li></ul>
+    </div>
+
+    <button type="button" class="btn-primary" id="btnRestart" data-kampai-action="restart">🔄 เล่นใหม่อีกครั้ง</button>
+    <button type="button" class="btn-secondary" id="btnMenu">🏠 กลับเมนูหลัก</button>
+  </div>
+</section>
+
+<div id="toastLayer" class="toast-layer" aria-live="polite"></div>
+<button type="button" id="btnFinishTest" data-kampai-action="finish-test" hidden aria-hidden="true">จบเกมสำหรับทดสอบ</button>
+
+<!-- Core Runtime & Local Phaser 3 (strict order: kampai-net BEFORE kampai-match & kampai-versus) -->
+<script src="/games/vendor/phaser.min.js"></script>
+<script src="/games/kampai-sdk.js"></script>
+<script>
+window.KAMPAI = window.KAMPAI || {
+  isEmbed: false, isTouch: false, ready: true, student: null, stats: null,
+  leaderboard: [], classmates: [], gameData: null,
+  input: { up: false, down: false, left: false, right: false, a: false, b: false },
+  onReady: function (cb) { if (typeof cb === 'function') cb(this); },
+  setSlug: function () { return this; },
+  beginRound: function () { return this; },
+  submitScore: function () { return false; },
+  loadCharacterSheets: function () { return Promise.resolve({ primary: null, secondary: null }); },
+  goHome: function () {},
+  exit: function () {},
+  controls: { mount: function () { return this; } },
+  online: { available: false, makeCode: function () { return '0000'; }, join: function () { return this; }, send: function () { return this; }, leave: function () { return this; } },
+  sound: {
+    unlock: function () { return this; },
+    mountToggles: function () { return this; },
+    defaultBgm: function () { return this; },
+    setBgm: function () { return this; },
+    setBgmIntensity: function () { return this; },
+    bgmStart: function () {}, bgmStop: function () {},
+    correct: function () {}, wrong: function () {}, timeUp: function () {},
+    gameOver: function () {}, victory: function () {}, click: function () {},
+    jump: function () {}, land: function () {}, coin: function () {},
+    powerup: function () {}, streak: function () {}, hit: function () {},
+    speak: function () {}, stopSpeak: function () {},
+  },
+};
+</script>
+<script src="/games/kampai-juice.js"></script>
+<script>
+window.KampaiJuice = window.KampaiJuice || {
+  version: 'stub',
+  feedback: function () {}, addTrauma: function () { return 0; },
+  sampleCamera: function () { return { offsetX: 0, offsetY: 0, roll: 0, trauma: 0 }; },
+  hitStop: function () {}, getTimeScale: function () { return 1; },
+  popElement: function () {}, shakeElement: function () {},
+  createSpringScale: function () { return { trigger: function () {}, update: function () { return { sx: 1, sy: 1 }; }, reset: function () {} }; },
+  createParticlePool: function () { return { spawn: function () {}, update: function () {}, draw: function () {}, clear: function () {}, activeCount: function () { return 0; } }; },
+  spawnFloatingText: function () {}, flash: function () { return false; },
+  settings: { get: function () { return { reduceShake: false, reduceFlash: false }; }, set: function () { return {}; } },
+  reset: function () {},
+};
+</script>
+<script src="/games/kampai-phaser.js"></script>
+<script src="/games/kampai-net.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script>
+window.KampaiMatch = window.KampaiMatch || {
+  create: function () {
+    return { available: false, openMenu: function () {}, report: function () {}, finish: function () {}, leave: function () {}, opponents: function () { return []; } };
+  },
+};
+</script>
+<script src="/games/kampai-versus.js"></script>
+<script>
+window.KampaiVersus = window.KampaiVersus || {
+  create: function () {
+    return { available: false, mode: null, openMenu: function () {}, report: function () {}, finish: function () { return false; }, leave: function () {}, opponents: function () { return []; } };
+  },
+};
+</script>
+<script src="/games/engine/mastery-loop.js"></script>
+<script src="/games/shared-classroom-tools.js"></script>
+<script src="/games/shared-worksheet-tools.js"></script>
+<script>
+window.KampaiClassroom = window.KampaiClassroom || { toggleProjector: function () {}, isProjectorActive: function () { return false; } };
+window.KampaiWorksheet = window.KampaiWorksheet || { generateA4: function () { return ''; }, openPrintModal: function () {}, closePrintModal: function () {} };
+</script>
+<script src="./config.js"></script>
+<script src="./data.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>

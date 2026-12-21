@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>คณิตคิดเร็ว 24 — Kampai School</title>
+<style>
+button:focus-visible,[role="button"]:focus-visible,a:focus-visible{outline:3px solid #facc15;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+</style>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+<header class="nav-header">
+  <a href="/h/nattapong" target="_top" class="btn-back" aria-label="กลับพอร์ทัล">← <span class="back-label">กลับ</span></a>
+  <span class="game-title">🎯 เกม 24 แต้ม</span>
+  <div class="header-actions">
+    <button type="button" class="btn-tool" id="btnProjectorHdr" title="โหมดโปรเจกเตอร์ห้องเรียน">📽️</button>
+    <button type="button" class="btn-tool" id="btnWorksheetHdr" title="พิมพ์ใบงาน 24 A4 พร้อมเฉลย">🖨️</button>
+  </div>
+</header>
+
+<main class="table-stage">
+  <div class="hud-row">
+    <div class="hud-card"><span class="hud-val gold" id="score-val">0</span><span class="hud-lbl">คะแนน</span></div>
+    <div class="hud-card"><span class="hud-val sky" id="timer-val">90</span><span class="hud-lbl">เวลา (วิ)</span></div>
+    <div class="hud-card"><span class="hud-val green" id="level-val">0</span><span class="hud-lbl">ผ่านแล้ว</span></div>
+    <div class="hud-card"><span class="hud-val sky" id="act-val">1</span><span class="hud-lbl">ด่าน Act</span></div>
+  </div>
+
+  <div class="status-strip">
+    <span class="target-badge">🎯 เป้าหมาย: รวมให้ได้ 24</span>
+    <span class="combo-badge" id="combo-badge" hidden>🔥 x1</span>
+  </div>
+
+  <div class="instruction-box" id="instruct" role="status" aria-live="polite">แตะเลือกการ์ดใบแรกที่ต้องการคำนวณ</div>
+  <div class="hint-banner" id="hint-banner" hidden aria-live="polite"></div>
+
+  <div class="cards-area" id="cards-box" aria-label="กระดานการ์ดตัวเลข 4 ใบ"></div>
+
+  <div class="operators-row" role="group" aria-label="เลือกเครื่องหมายคำนวณ">
+    <button type="button" class="op-btn" data-op="+" aria-label="บวก">+</button>
+    <button type="button" class="op-btn" data-op="-" aria-label="ลบ">−</button>
+    <button type="button" class="op-btn" data-op="*" aria-label="คูณ">×</button>
+    <button type="button" class="op-btn" data-op="/" aria-label="หาร">÷</button>
+  </div>
+
+  <div class="actions-panel">
+    <button type="button" class="btn-act" id="btnUndo" title="ย้อนกลับ 1 ขั้น">↩️ ย้อนกลับ</button>
+    <button type="button" class="btn-act" id="btnReset" title="ล้างกระดานข้อนี้">🔄 ล้างกระดาน</button>
+    <button type="button" class="btn-act btn-act-hint" id="btnHint" title="ขอคำใบ้ทีละขั้น">💡 คำใบ้</button>
+    <button type="button" class="btn-act btn-act-skip" id="btnSkip" title="ข้ามข้อนี้ (หัก 20 คะแนนและแสดงวิธีทำ)">⏭️ ข้ามข้อ</button>
+  </div>
+</main>
+
+<!-- Start Screen -->
+<section class="screen on" id="start-screen" aria-label="หน้าเริ่มเกมคณิตคิดเร็ว 24">
+  <div class="modal-card">
+    <div class="badge">VERIFIED SOLVER • 582 SETS</div>
+    <h1 class="modal-title">🧠 คณิตคิดเร็ว 24</h1>
+    <p class="modal-sub">รวมตัวเลข 4 ตัวด้วยเครื่องหมาย +, −, ×, ÷ ให้ได้ 24 พอดี<br>คลังโจทย์ 582 ชุด พิสูจน์แล้วว่าคิดออก 100% ทุกข้อ</p>
+
+    <div class="diff-row" role="group" aria-label="เลือกระดับความยาก">
+      <button type="button" class="diff-chip active" data-diff="all">🔀 ทั้งหมด</button>
+      <button type="button" class="diff-chip" data-diff="easy">🟢 ง่าย</button>
+      <button type="button" class="diff-chip" data-diff="medium">🟡 กลาง</button>
+      <button type="button" class="diff-chip" data-diff="master">🔴 เซียน</button>
+    </div>
+
+    <button type="button" class="btn-primary" id="btnStart" data-kampai-action="start">▶ เริ่มเล่นเกม (เดี่ยว)</button>
+    <button type="button" class="btn-versus" id="btnVersus">🏁 แข่ง 2 คน (Local &amp; Online)</button>
+
+    <div class="tool-grid">
+      <button type="button" class="btn-secondary" id="btnProjector">📽️ โหมดห้องเรียน</button>
+      <button type="button" class="btn-secondary" id="btnWorksheet">🖨️ ใบงาน A4</button>
+    </div>
+
+    <a href="/h/nattapong" target="_top" class="btn-secondary">🚪 ออกจากเกม</a>
+
+    <div class="panel-box">
+      <h2 class="panel-title">🏆 อันดับนักเรียน</h2>
+      <ul id="scoreList" class="lb-list"><li class="lb-empty">พร้อมเล่นแล้ว กดเริ่มได้เลย!</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- Game Over Screen -->
+<section class="screen" id="gameover-screen" aria-label="สรุปผลเกม 24">
+  <div class="modal-card">
+    <div class="badge">จบการแข่งขัน</div>
+    <h1 class="modal-title">🏆 หมดเวลา!</h1>
+    <div class="final-score" id="final-score">0</div>
+    <div class="final-detail" id="final-detail">ผ่าน 0 ข้อ</div>
+    <div id="kampai-result"></div>
+
+    <div class="panel-box" id="reviewWrap" hidden>
+      <h2 class="panel-title">📝 วิธีทำข้อที่ข้าม / หมดเวลา</h2>
+      <ul id="reviewList" class="review-list"></ul>
+    </div>
+
+    <button type="button" class="btn-primary" id="btnRestart" data-kampai-action="restart">🔄 เล่นใหม่อีกครั้ง</button>
+    <button type="button" class="btn-versus" id="btnVersusOver">🏁 แข่ง 2 คน</button>
+    <button type="button" class="btn-secondary" id="btnMenu">🏠 เมนูหลัก</button>
+    <a href="/h/nattapong" target="_top" class="btn-secondary">🎮 เลือกเกมอื่น</a>
+  </div>
+</section>
+
+<div id="toastLayer" class="toast-layer" aria-live="polite"></div>
+<button type="button" id="btnFinishTest" data-kampai-action="finish-test" hidden aria-hidden="true">จบเกมสำหรับทดสอบ</button>
+
+<!-- Core Runtime (strict order: kampai-net BEFORE kampai-match & kampai-versus) -->
+<script src="/games/kampai-sdk.js"></script>
+<script>
+window.KAMPAI = window.KAMPAI || {
+  isEmbed: false, isTouch: false, ready: true, student: null, stats: null,
+  leaderboard: [], classmates: [], gameData: null,
+  onReady: function (cb) { if (typeof cb === 'function') cb(this); },
+  setSlug: function () { return this; },
+  beginRound: function () { return this; },
+  submitScore: function () { return false; },
+  goHome: function () {},
+  exit: function () {},
+  controls: { mount: function () { return this; } },
+  online: { available: false, makeCode: function () { return '0000'; }, join: function () { return this; }, send: function () { return this; }, leave: function () { return this; } },
+  sound: {
+    unlock: function () { return this; },
+    mountToggles: function () { return this; },
+    defaultBgm: function () { return this; },
+    setBgm: function () { return this; },
+    setBgmIntensity: function () { return this; },
+    bgmStart: function () {}, bgmStop: function () {},
+    correct: function () {}, wrong: function () {}, timeUp: function () {},
+    gameOver: function () {}, victory: function () {}, click: function () {},
+    powerup: function () {}, streak: function () {}, hit: function () {},
+    speak: function () {}, stopSpeak: function () {},
+  },
+};
+</script>
+<script src="/games/kampai-juice.js"></script>
+<script>
+window.KampaiJuice = window.KampaiJuice || {
+  version: 'stub',
+  feedback: function () {}, addTrauma: function () { return 0; },
+  sampleCamera: function () { return { offsetX: 0, offsetY: 0, roll: 0, trauma: 0 }; },
+  hitStop: function () {}, getTimeScale: function () { return 1; },
+  popElement: function () {}, shakeElement: function () {},
+  createSpringScale: function () { return { trigger: function () {}, update: function () { return { sx: 1, sy: 1 }; }, reset: function () {} }; },
+  createParticlePool: function () { return { spawn: function () {}, update: function () {}, draw: function () {}, clear: function () {}, activeCount: function () { return 0; } }; },
+  spawnFloatingText: function () {}, flash: function () { return false; },
+  settings: { get: function () { return { reduceShake: false, reduceFlash: false }; }, set: function () { return {}; } },
+  reset: function () {},
+};
+</script>
+<script src="/games/kampai-net.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script>
+window.KampaiMatch = window.KampaiMatch || {
+  create: function () {
+    return { available: false, openMenu: function () {}, report: function () {}, finish: function () {}, leave: function () {}, opponents: function () { return []; } };
+  },
+};
+</script>
+<script src="/games/kampai-versus.js"></script>
+<script>
+window.KampaiVersus = window.KampaiVersus || {
+  create: function () {
+    return { available: false, mode: null, openMenu: function () {}, report: function () {}, finish: function () { return false; }, leave: function () {}, opponents: function () { return []; } };
+  },
+};
+</script>
+<script src="/games/engine/mastery-loop.js"></script>
+<script src="/games/shared-classroom-tools.js"></script>
+<script src="/games/shared-worksheet-tools.js"></script>
+<script>
+window.KampaiClassroom = window.KampaiClassroom || { toggleProjector: function () {}, isProjectorActive: function () { return false; } };
+window.KampaiWorksheet = window.KampaiWorksheet || { generateA4: function () { return ''; }, openPrintModal: function () {}, closePrintModal: function () {} };
+</script>
+<script src="./config.js"></script>
+<script src="./data.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>
