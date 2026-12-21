@@ -583,6 +583,56 @@ try {
     const bgmStopsBeforeDestroy = ctx.soundCalls.filter((c) => c[0] === 'bgmStop').length;
     apiVs.destroy();
     assert.equal(ctx.soundCalls.filter((c) => c[0] === 'bgmStop').length, bgmStopsBeforeDestroy + 1, 'puzzle-board must call bgmStop on destroy');
+    // 3f. Fix Round 1: Enter on focused button must NOT prematurely submit; tileBank updates in place preserving DOM identity & matchCascade
+    {
+      const apiFix = win.KampaiEngines.PuzzleBoard.mount({ SLUG: 'puzzle-board', seed: 12, LIVES: 3 }, createPuzzleData());
+      apiFix.start();
+      const firstItem = apiFix.getState().currentItem;
+      if (firstItem.puzzleType === 'match-combine') {
+        apiFix.setPuzzleTypeFilter('sequence-order');
+        apiFix.start();
+      }
+      const bankBtnsBefore = Array.from(win.document.querySelectorAll('#tileBank button.tile-btn'));
+      assert.ok(bankBtnsBefore.length >= 2);
+      const firstBtnNode = bankBtnsBefore[0];
+      firstBtnNode.click();
+      const bankBtnsAfter = Array.from(win.document.querySelectorAll('#tileBank button.tile-btn'));
+      assert.equal(bankBtnsAfter[0], firstBtnNode, 'clicking .tile-btn must update DOM node in place without recreating #tileBank');
+      assert.equal(firstBtnNode.classList.contains('placed'), true, 'in-place update must mark clicked tile as placed');
+      assert.equal(firstBtnNode.classList.contains('fresh-in'), false, 'intra-puzzle update must clear fresh-in so tilePopIn does not replay');
+
+      // Pressing Enter while focused on a .tile-btn must NOT trigger global submitPuzzle
+      const livesBeforeEnter = apiFix.getState().lives;
+      const itemIdBeforeEnter = apiFix.getState().currentItem.id;
+      const enterOnBtn = new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      firstBtnNode.dispatchEvent(enterOnBtn);
+      assert.equal(apiFix.getState().lives, livesBeforeEnter, 'Enter on focused .tile-btn must NOT submit incomplete puzzle');
+      assert.equal(apiFix.getState().currentItem.id, itemIdBeforeEnter, 'Enter on focused .tile-btn must stay on current puzzle');
+      assert.equal(apiFix.getState().placedIds.length, 1, 'Enter on focused .tile-btn must preserve placed tray');
+
+      // Match-combine just-matched class applies only to newly matched pair, not previously matched pair
+      apiFix.setPuzzleTypeFilter('match-combine');
+      apiFix.start(mulberry32(3));
+      const mItem = apiFix.getState().currentItem;
+      assert.ok(mItem.pairs.length >= 2);
+      const pairA = mItem.pairs[0];
+      const pairB = mItem.pairs[1];
+      const findBtn = (lbl) => Array.from(win.document.querySelectorAll('#tileBank button.tile-btn')).find((b) => b.textContent === lbl);
+      const aL = findBtn(pairA.left);
+      const aR = findBtn(pairA.right);
+      const bL = findBtn(pairB.left);
+      const bR = findBtn(pairB.right);
+      aL.click();
+      aR.click();
+      assert.equal(aL.classList.contains('matched'), true);
+      assert.equal(aL.classList.contains('just-matched'), true, 'newly matched pair A must receive just-matched');
+      // Next interaction updates DOM in place and removes just-matched from pair A
+      bL.click();
+      assert.equal(findBtn(pairA.left), aL, 'match-combine must keep same DOM node in place');
+      assert.equal(aL.classList.contains('just-matched'), false, 'previously matched pair A must not replay matchCascade');
+      bR.click();
+      apiFix.destroy();
+    }
   }
 
   // 4. ArMotion runtime tests — hands mode (no camera, clean stop + null), zone mode, mastery drain, versus guard
@@ -711,6 +761,104 @@ try {
       'ar-motion final wrong-answer loss must preserve Thai explanation in #kampai-result',
     );
     apiDeny.destroy();
+  }
+
+  // 4c. Fix Round 1: pending enableCamera() race guard (hands & zone) + accurate 'no-hands-lib' badge + zone count change recreation
+  {
+    const ctxRace = createEngineDom('ar-motion', {
+      withMediaDevices: true,
+      mockHandsLib: true,
+      mockArTracker: true,
+    });
+    openDoms.push(ctxRace.dom);
+    const { win } = ctxRace;
+
+    let resolveHandsStart;
+    let resolveZoneStart;
+    const origHandsCreate = win.KampaiHands.create;
+    win.KampaiHands.create = (opts) => {
+      const inst = origHandsCreate(opts);
+      inst.start = () => {
+        ctxRace.handsLog.starts += 1;
+        return new Promise((res) => {
+          resolveHandsStart = () => {
+            inst.mode = 'camera';
+            res(true);
+          };
+        });
+      };
+      return inst;
+    };
+    const origArCreate = win.KampaiAR.create;
+    win.KampaiAR.create = (opts) => {
+      const inst = origArCreate(opts);
+      inst.start = () => {
+        ctxRace.arLog.starts += 1;
+        return new Promise((res) => {
+          resolveZoneStart = () => {
+            inst.mode = 'camera';
+            res(true);
+          };
+        });
+      };
+      return inst;
+    };
+
+    // Pending hands.start() cancelled by finish()
+    const apiRace = win.KampaiEngines.ArMotion.mount({ SLUG: 'ar-motion', AR_MODE: 'hands', seed: 11 }, createArData());
+    apiRace.start();
+    const handsCamPromise = apiRace.enableCamera();
+    const reqHandsInst = apiRace.getDebugRefs().hands;
+    assert.ok(reqHandsInst, 'expected live hands instance while start() pending');
+    apiRace.finish();
+    const stopsAfterFinish = ctxRace.handsLog.stops;
+    resolveHandsStart();
+    const handsResult = await handsCamPromise;
+    assert.equal(handsResult, false, 'stale hands.start() resolution must return false');
+    assert.ok(ctxRace.handsLog.stops > stopsAfterFinish, 'stale hands.start() resolution must call reqHands.stop()');
+    assert.equal(apiRace.getDebugRefs().hands, null, 'stale hands.start() must leave hands null');
+    assert.equal(win.document.getElementById('cameraStatus').classList.contains('cam-on'), false, 'stale hands.start() must NOT mark badge cam-on');
+
+    // Pending arZone.start() cancelled by destroy() + mixed 3/4 option zone recreation
+    const mixedData = {
+      title: 'Mixed Zones',
+      items: [
+        { id: 'm1', prompt: 'Q3', options: ['a', 'b', 'c'], answer: 'a', difficulty: 1, explain: 'e1' },
+        { id: 'm2', prompt: 'Q4', options: ['a', 'b', 'c', 'd'], answer: 'b', difficulty: 2, explain: 'e2' },
+      ],
+    };
+    const apiZ = win.KampaiEngines.ArMotion.mount({ SLUG: 'ar-motion', AR_MODE: 'zone', seed: 12 }, mixedData);
+    apiZ.start();
+    assert.equal(ctxRace.arLog.creates, 1);
+    apiZ.selectTarget(apiZ.getState().currentItem.answer);
+    assert.equal(ctxRace.arLog.creates, 2, 'zone mode must recreate KampaiAR when item option count changes from 3 to 4');
+    const zoneCamPromise = apiZ.enableCamera();
+    const stopsBeforeDestroy = ctxRace.arLog.stops;
+    apiZ.destroy();
+    const stopsAfterDestroy = ctxRace.arLog.stops;
+    resolveZoneStart();
+    const zoneResult = await zoneCamPromise;
+    assert.equal(zoneResult, false, 'stale arZone.start() resolution must return false');
+    assert.ok(stopsAfterDestroy >= stopsBeforeDestroy + 1, 'destroy must stop arZone');
+    assert.ok(ctxRace.arLog.stops > stopsAfterDestroy, 'stale arZone.start() resolution must call reqZone.stop()');
+    assert.equal(win.document.getElementById('cameraStatus').classList.contains('cam-on'), false, 'stale arZone.start() must NOT mark badge cam-on');
+
+    // Real KampaiHands without MediaPipe globals preserves accurate 'no-hands-lib' message (not 'ไม่พบกล้อง')
+    const ctxNoLib = createEngineDom('ar-motion', {
+      withMediaDevices: true,
+      mockHandsLib: false,
+      mockArTracker: false,
+    });
+    openDoms.push(ctxNoLib.dom);
+    const apiNoLib = ctxNoLib.win.KampaiEngines.ArMotion.mount({ SLUG: 'ar-motion', AR_MODE: 'hands', seed: 13 }, createArData());
+    apiNoLib.start();
+    const okNoLib = await apiNoLib.enableCamera();
+    const badgeText = ctxNoLib.win.document.getElementById('cameraStatus').textContent;
+    assert.equal(okNoLib, false);
+    assert.ok(badgeText.includes('ไม่พบไลบรารีมือ AR'), `expected 'ไม่พบไลบรารีมือ AR' badge, got '${badgeText}'`);
+    assert.ok(!badgeText.includes('ไม่พบกล้อง'), `no-hands-lib badge must NOT claim 'ไม่พบกล้อง', got '${badgeText}'`);
+    assert.equal(apiNoLib.getDebugRefs().hands, null, 'failed hands.start() must clean up hands = null');
+    apiNoLib.destroy();
   }
 } finally {
   openDoms.forEach((d) => { try { d.window.close(); } catch {} });

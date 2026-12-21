@@ -231,6 +231,8 @@ html,body{
   word-break:break-word;
   box-shadow:0 5px 0 rgba(15,23,42,.95);
   transition:transform .14s ease,border-color .14s ease,background .14s ease,opacity .2s ease;
+}
+.tile-btn.fresh-in{
   animation:tilePopIn .22s ease backwards;
 }
 .tile-btn:hover:not(:disabled){
@@ -272,6 +274,8 @@ html,body{
   color:#dcfce7;
   opacity:.24;
   box-shadow:none;
+}
+.tile-btn.matched.just-matched{
   animation:matchCascade .32s ease forwards;
 }
 .tile-btn.wrong-flash{

@@ -287,6 +287,11 @@
     var fxLastTs = 0;
     var vs = null;
     var cleanupFns = [];
+    var puzzleVersion = 0;
+    var renderedPuzzleKey = null;
+    var tileBtnMap = {};
+    var slotBtns = [];
+    var lastMatchedPairIds = [];
 
     function on(target, ev, fn, opts) {
       if (!target || typeof target.addEventListener !== 'function') return;
@@ -484,8 +489,16 @@
       if (!item) {
         clearChildren(answerTray);
         clearChildren(tileBank);
+        renderedPuzzleKey = null;
+        tileBtnMap = {};
+        slotBtns = [];
+        lastMatchedPairIds = [];
         return;
       }
+
+      var currentKey = puzzleVersion + ':' + item.id;
+      var isFreshBoard = renderedPuzzleKey !== currentKey;
+      var isMatch = item.puzzleType === 'match-combine';
 
       if (modeTag) {
         modeTag.textContent = (state.fever ? '🔥 FEVER ×2 • ' : '') + (MODE_LABELS[item.puzzleType] || MODE_LABELS['sequence-order']);
@@ -503,7 +516,7 @@
           var liveStr = isFinite(liveVal) ? (' • ค่าปัจจุบัน: ' + (Math.round(liveVal * 100) / 100)) : '';
           targetBadge.textContent = 'เป้าหมาย = ' + item.target + liveStr;
           targetBadge.hidden = false;
-        } else if (item.puzzleType === 'match-combine') {
+        } else if (isMatch) {
           targetBadge.textContent = 'จับคู่แล้ว ' + state.matchedPairIds.length + '/' + item.pairs.length + ' คู่';
           targetBadge.hidden = false;
         } else {
@@ -512,8 +525,7 @@
         }
       }
 
-      // Tray (hidden in match-combine)
-      var isMatch = item.puzzleType === 'match-combine';
+      // Tray (hidden in match-combine) — build slots once per puzzle, update in place on interactions
       if (traySection) traySection.hidden = isMatch;
       if (!isMatch && answerTray) {
         if (trayLabel) {
@@ -521,27 +533,33 @@
             ? 'เรียงตัวเลขและเครื่องหมาย (แตะเพื่อนำออก)'
             : 'ช่องคำตอบตามลำดับ (แตะเพื่อนำออก)';
         }
-        clearChildren(answerTray);
         var slotCount = getMaxSlots(item);
-        for (var s = 0; s < slotCount; s++) {
+        if (isFreshBoard || slotBtns.length !== slotCount) {
+          clearChildren(answerTray);
+          slotBtns = [];
+          for (var sb = 0; sb < slotCount; sb++) {
+            var newSlot = doc.createElement('button');
+            newSlot.type = 'button';
+            newSlot.dataset.slotIndex = String(sb);
+            (function (slotIndex) {
+              newSlot.addEventListener('click', function () { removeSlot(slotIndex); });
+            })(sb);
+            answerTray.appendChild(newSlot);
+            slotBtns.push(newSlot);
+          }
+        }
+        for (var s = 0; s < slotBtns.length; s++) {
           var placedId = state.placedIds[s] || null;
           var placedTile = placedId ? findTile(placedId) : null;
-          var slotBtn = doc.createElement('button');
-          slotBtn.type = 'button';
+          var slotBtn = slotBtns[s];
           slotBtn.className = 'slot-btn' + (placedTile ? ' filled' : '');
           slotBtn.textContent = placedTile ? placedTile.label : String(s + 1);
           slotBtn.disabled = !placedTile || !state.playing || state.ended;
           slotBtn.setAttribute('aria-label', placedTile ? ('นำ ' + placedTile.label + ' ออกจากช่องที่ ' + (s + 1)) : ('ช่องที่ ' + (s + 1) + ' ว่าง'));
-          if (placedTile) {
-            (function (slotIndex) {
-              slotBtn.addEventListener('click', function () { removeSlot(slotIndex); });
-            })(s);
-          }
-          answerTray.appendChild(slotBtn);
         }
       }
 
-      // Tile Bank
+      // Tile Bank — build nodes once per puzzle to preserve DOM identity, keyboard focus, and animations
       if (bankLabel) {
         bankLabel.textContent = isMatch
           ? 'แตะ 2 แผ่นที่คู่กันเพื่อรวมและเคลียร์กระดาน'
@@ -549,34 +567,49 @@
       }
       if (tileBank) {
         tileBank.className = 'tile-bank' + (isMatch ? ' match-grid' : '');
-        clearChildren(tileBank);
+        if (isFreshBoard) {
+          clearChildren(tileBank);
+          tileBtnMap = {};
+          lastMatchedPairIds = [];
+          for (var b = 0; b < state.tiles.length; b++) {
+            var newTile = state.tiles[b];
+            var newBtn = doc.createElement('button');
+            newBtn.type = 'button';
+            newBtn.className = 'tile-btn';
+            newBtn.textContent = newTile.label;
+            newBtn.dataset.tileId = newTile.id;
+            newBtn.setAttribute('aria-label', 'แผ่น ' + newTile.label);
+            (function (tid, elBtn) {
+              elBtn.addEventListener('click', function () { selectTile(tid, elBtn); });
+            })(newTile.id, newBtn);
+            tileBank.appendChild(newBtn);
+            tileBtnMap[newTile.id] = newBtn;
+          }
+          renderedPuzzleKey = currentKey;
+        }
         for (var i = 0; i < state.tiles.length; i++) {
           var tile = state.tiles[i];
+          var btn = tileBtnMap[tile.id];
+          if (!btn) continue;
           var isPlaced = state.placedIds.indexOf(tile.id) !== -1;
           var isMatched = Boolean(tile.pairId && state.matchedPairIds.indexOf(tile.pairId) !== -1);
+          var isJustMatched = isMatched && lastMatchedPairIds.indexOf(tile.pairId) === -1;
           var isSelected = state.selectedTileId === tile.id;
           var isWrongFlash = state.wrongFlashIds.indexOf(tile.id) !== -1;
 
-          var btn = doc.createElement('button');
-          btn.type = 'button';
-          var cls = 'tile-btn';
-          if (tile.isOp) cls += ' is-op';
-          if (tile.side) cls += ' side-' + tile.side;
-          if (isPlaced) cls += ' placed';
-          if (isMatched) cls += ' matched';
-          if (isSelected) cls += ' selected';
-          if (isWrongFlash) cls += ' wrong-flash';
-          btn.className = cls;
-          btn.textContent = tile.label;
-          btn.dataset.tileId = tile.id;
+          btn.classList.toggle('is-op', Boolean(tile.isOp));
+          btn.classList.toggle('side-left', tile.side === 'left');
+          btn.classList.toggle('side-right', tile.side === 'right');
+          btn.classList.toggle('fresh-in', isFreshBoard);
+          btn.classList.toggle('placed', isPlaced);
+          btn.classList.toggle('matched', isMatched);
+          btn.classList.toggle('just-matched', isJustMatched);
+          btn.classList.toggle('selected', isSelected);
+          btn.classList.toggle('wrong-flash', isWrongFlash);
           btn.disabled = isPlaced || isMatched || !state.playing || state.ended;
           btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-          btn.setAttribute('aria-label', 'แผ่น ' + tile.label);
-          (function (tid, elBtn) {
-            elBtn.addEventListener('click', function () { selectTile(tid, elBtn); });
-          })(tile.id, btn);
-          tileBank.appendChild(btn);
         }
+        lastMatchedPairIds = state.matchedPairIds.slice();
       }
 
       updateHud();
@@ -820,6 +853,7 @@
       }
       state.act = state.currentItem.act || state.act || 1;
       state.step = Math.max(1, state.correct + 1);
+      puzzleVersion += 1;
       state.tiles = buildBoardTiles(state.currentItem, state.rng);
       updateBgmByState();
       renderBoard();
@@ -987,15 +1021,19 @@
       });
       on(doc, 'keydown', function (ev) {
         if (!state.playing || state.ended) return;
-        var tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : '';
+        var target = ev.target;
+        var tag = target && target.tagName ? target.tagName.toLowerCase() : '';
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        var isInteractive = tag === 'button' || tag === 'a'
+          || (target && typeof target.getAttribute === 'function' && target.getAttribute('role') === 'button')
+          || (target && typeof target.closest === 'function' && Boolean(target.closest('button, a, [role="button"], input, textarea, select')));
         var key = ev.key || '';
         if (((ev.ctrlKey || ev.metaKey) && key.toLowerCase() === 'z') || key === 'Backspace') {
           if (state.undoStack.length > 0) {
             ev.preventDefault();
             undo();
           }
-        } else if (key === 'Enter' && state.currentItem && state.currentItem.puzzleType !== 'match-combine') {
+        } else if (key === 'Enter' && !isInteractive && state.currentItem && state.currentItem.puzzleType !== 'match-combine') {
           if (state.placedIds.length > 0) {
             ev.preventDefault();
             submitPuzzle();

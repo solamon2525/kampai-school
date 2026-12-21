@@ -196,6 +196,9 @@
 
     var hands = null;
     var arZone = null;
+    var arZoneCount = 0;
+    var camRequestId = 0;
+    var lastHandsStatus = null;
     var vs = null;
     var timerId = null;
     var explainTimer = null;
@@ -229,13 +232,15 @@
     }
 
     function handleArStatus(status) {
+      if (state.arMode === 'hands') lastHandsStatus = status;
       if (status === 'camera-on') {
+        if (!state.playing || state.ended || state.destroyed) return;
         setCameraBadge('กล้อง AR พร้อมใช้งาน', true);
       } else if (status === 'no-camera' || status === 'error') {
         setCameraBadge('โหมดแตะหน้าจอ (ไม่พบกล้อง)', false);
-      } else if (status === 'no-hands-lib' || status === 'no-video') {
-        setCameraBadge('โหมดแตะหน้าจอ (ไม่ใช้กล้อง)', false);
-      } else if (status === 'stopped') {
+      } else if (status === 'no-hands-lib') {
+        setCameraBadge('โหมดแตะหน้าจอ (ไม่พบไลบรารีมือ AR)', false);
+      } else if (status === 'no-video' || status === 'stopped') {
         setCameraBadge('โหมดแตะหน้าจอ (ไม่ใช้กล้อง)', false);
       }
     }
@@ -278,12 +283,15 @@
         try { arZone.stop(); } catch (e) { /* ignore */ }
         arZone = null;
       }
+      arZoneCount = 0;
       clearArCanvas();
     }
 
     function stopAllTrackers() {
+      camRequestId += 1;
       stopHands();
       stopArZone();
+      lastHandsStatus = null;
       setCameraBadge('โหมดแตะหน้าจอ (ไม่ใช้กล้อง)', false);
     }
 
@@ -329,6 +337,7 @@
       stopArZone();
       if (!root.KampaiAR || typeof root.KampaiAR.create !== 'function') return null;
       var zones = zoneIdsForCount(count);
+      arZoneCount = zones.length;
       arZone = root.KampaiAR.create({
         video: videoEl,
         canvas: arCanvas,
@@ -399,6 +408,7 @@
 
     function enableCamera() {
       if (state.cameraOn) {
+        camRequestId += 1;
         stopHandsLoop();
         if (state.arMode === 'hands' && hands) {
           stopHands();
@@ -420,36 +430,85 @@
       }
 
       resizeCanvases();
+      var reqId = ++camRequestId;
       if (state.arMode === 'hands') {
+        lastHandsStatus = null;
         if (!hands) createHandsController();
-        if (!hands || typeof hands.start !== 'function') {
+        var reqHands = hands;
+        if (!reqHands || typeof reqHands.start !== 'function') {
           setCameraBadge('โหมดแตะหน้าจอ (ไม่ใช้กล้อง)', false);
           return Promise.resolve(false);
         }
-        return Promise.resolve(hands.start()).then(function () {
+        return Promise.resolve(reqHands.start()).then(function () {
+          if (reqId !== camRequestId || state.ended || state.destroyed || !state.playing || hands !== reqHands) {
+            if (reqHands && typeof reqHands.stop === 'function') {
+              try { reqHands.stop(); } catch (e) { /* ignore */ }
+            }
+            if (hands === reqHands) hands = null;
+            return false;
+          }
+          if (reqHands.mode !== 'camera') {
+            var nonCamMsg = lastHandsStatus === 'no-hands-lib'
+              ? 'โหมดแตะหน้าจอ (ไม่พบไลบรารีมือ AR)'
+              : (lastHandsStatus === 'no-camera' ? 'โหมดแตะหน้าจอ (ไม่พบกล้อง)' : 'โหมดแตะหน้าจอ (ไม่ใช้กล้อง)');
+            setCameraBadge(nonCamMsg, false);
+            return false;
+          }
           setCameraBadge('กล้อง AR พร้อมใช้งาน', true);
           startHandsLoop();
           return true;
         }).catch(function () {
-          setCameraBadge('โหมดแตะหน้าจอ (ไม่พบกล้อง)', false);
+          if (reqId !== camRequestId || state.ended || state.destroyed || !state.playing || hands !== reqHands) {
+            if (reqHands && typeof reqHands.stop === 'function') {
+              try { reqHands.stop(); } catch (e) { /* ignore */ }
+            }
+            if (hands === reqHands) hands = null;
+            return false;
+          }
+          var keepNoLib = lastHandsStatus === 'no-hands-lib';
+          if (hands) {
+            try { hands.stop(); } catch (e) { /* ignore */ }
+            hands = null;
+          }
+          stopHandsLoop();
+          clearArCanvas();
+          setCameraBadge(keepNoLib ? 'โหมดแตะหน้าจอ (ไม่พบไลบรารีมือ AR)' : 'โหมดแตะหน้าจอ (ไม่พบกล้อง)', false);
           return false;
         });
       }
 
-      if (!arZone && state.options.length > 0) createZoneController(state.options.length);
-      if (!arZone || typeof arZone.start !== 'function') {
+      if (!arZone || arZoneCount !== state.options.length) {
+        if (state.options.length > 0) createZoneController(state.options.length);
+      }
+      var reqZone = arZone;
+      if (!reqZone || typeof reqZone.start !== 'function') {
         setCameraBadge('โหมดแตะหน้าจอ (ไม่ใช้กล้อง)', false);
         return Promise.resolve(false);
       }
-      if (typeof arZone.setActive === 'function' && state.playing && !state.ended) arZone.setActive(true);
-      return Promise.resolve(arZone.start()).then(function (ok) {
-        if (ok) {
+      if (typeof reqZone.setActive === 'function' && state.playing && !state.ended) reqZone.setActive(true);
+      return Promise.resolve(reqZone.start()).then(function (ok) {
+        if (reqId !== camRequestId || state.ended || state.destroyed || !state.playing || arZone !== reqZone) {
+          if (reqZone && typeof reqZone.stop === 'function') {
+            try { reqZone.stop(); } catch (e) { /* ignore */ }
+          }
+          if (arZone === reqZone) arZone = null;
+          return false;
+        }
+        if (ok && reqZone.mode !== 'tap') {
           setCameraBadge('กล้อง AR พร้อมใช้งาน', true);
           return true;
         }
         setCameraBadge('โหมดแตะหน้าจอ (ไม่พบกล้อง)', false);
         return false;
       }).catch(function () {
+        if (reqId !== camRequestId || state.ended || state.destroyed || !state.playing || arZone !== reqZone) {
+          if (reqZone && typeof reqZone.stop === 'function') {
+            try { reqZone.stop(); } catch (e) { /* ignore */ }
+          }
+          if (arZone === reqZone) arZone = null;
+          return false;
+        }
+        stopArZone();
         setCameraBadge('โหมดแตะหน้าจอ (ไม่พบกล้อง)', false);
         return false;
       });
@@ -731,7 +790,10 @@
       renderTargets();
 
       if (state.arMode === 'zone') {
-        if (!arZone) createZoneController(state.options.length);
+        if (!arZone || arZoneCount !== state.options.length) {
+          if (state.cameraOn) setCameraBadge('โหมดแตะหน้าจอ (ไม่ใช้กล้อง)', false);
+          createZoneController(state.options.length);
+        }
         if (arZone && typeof arZone.setActive === 'function') arZone.setActive(true);
       }
       updateBgmByState();
