@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AR Motion — Kampai Genre Engine</title>
+<style>
+button:focus-visible,[role="button"]:focus-visible{outline:3px solid #facc15;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+</style>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="camera-stage" aria-hidden="true">
+  <video id="arVideo" class="ar-video" autoplay playsinline muted hidden></video>
+  <canvas id="arCanvas" class="ar-canvas"></canvas>
+  <canvas id="fxCanvas" class="fx-canvas"></canvas>
+</div>
+
+<main id="arShell" class="ar-shell" aria-label="สนามเกมเคลื่อนไหว AR">
+  <header id="hud" class="hud" hidden>
+    <div class="hud-group">
+      <div class="hud-pill">⭐ <span id="scoreVal">0</span></div>
+      <div class="hud-pill hud-step">ข้อ <span id="stepVal">1</span>/<span id="totalVal">1</span></div>
+      <div class="hud-pill hud-streak" id="streakPill" hidden>🔥 <span id="streakVal">0</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="hud-pill">⏱ <span id="timeVal">60</span></div>
+      <div class="hud-pill">❤️ <span id="lifeVal">4</span></div>
+    </div>
+  </header>
+
+  <section id="playArea" class="play-area" hidden>
+    <div class="status-bar">
+      <span id="cameraStatus" class="camera-badge" role="status" aria-live="polite">โหมดแตะหน้าจอ (ไม่ใช้กล้อง)</span>
+      <button type="button" id="btnCamera" class="cam-btn" aria-label="เปิดหรือปิดกล้อง AR">📷 เปิดกล้อง AR</button>
+    </div>
+
+    <div id="promptCard" class="prompt-card">
+      <div id="arModeTag" class="mode-tag">✋ โหมดนิ้วจิ้ม (Hands)</div>
+      <h2 id="qPrompt" class="prompt-text" role="status" aria-live="polite">เตรียมพร้อม...</h2>
+      <div class="energy-track" id="energyTrack" hidden aria-hidden="true">
+        <div class="energy-fill" id="energyFill"></div>
+      </div>
+    </div>
+
+    <div id="explainBanner" class="explain-banner" role="status" aria-live="polite"></div>
+
+    <div id="targetsGrid" class="targets-grid mode-hands" role="group" aria-label="ตัวเลือกคำตอบ"></div>
+  </section>
+</main>
+
+<div id="startModal" class="modal">
+  <div class="modal-card">
+    <div class="badge">AR MOTION • CORE v2</div>
+    <h1 id="gameTitle">ขยับกายพิชิตคำตอบ</h1>
+    <p id="gameSubtitle">ใช้นิ้วจิ้ม ขยับตัวเข้าโซน หรือแตะหน้าจอเลือกคำตอบที่ถูกต้องได้ทันที แม้ไม่มีกล้อง!</p>
+    <div class="mode-switch" role="group" aria-label="เลือกโหมดการตรวจจับ">
+      <button type="button" class="mode-btn active" data-ar-mode="hands" aria-pressed="true">✋ โหมดนิ้วจิ้ม (Hands)</button>
+      <button type="button" class="mode-btn" data-ar-mode="zone" aria-pressed="false">🧍 โหมดขยับโซน (Zone)</button>
+    </div>
+    <div class="tips-row">
+      <span>📱 เล่นได้โดยไม่ต้องใช้กล้อง</span>
+      <span>🔥 ตอบติด 4 ข้อเข้า Fever</span>
+      <span>⚔️ ผลัดกันแข่ง 2 คนได้</span>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="btnStart" data-kampai-action="start">▶ เริ่มเล่น (เดี่ยว)</button>
+      <button type="button" class="btn btn-versus" id="btnVersus">🏁 แข่ง 2 คน</button>
+    </div>
+  </div>
+</div>
+
+<div id="endModal" class="modal off">
+  <div class="modal-card">
+    <div class="badge badge-done">จบภารกิจ</div>
+    <h1>สรุปผล AR Motion</h1>
+    <p class="score-label">คะแนนรวม</p>
+    <div id="finalScore" class="final-score">0</div>
+    <div id="kampai-result" class="result-slot"></div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="btnRetry" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+      <button type="button" class="btn btn-home" id="btnHome">🏠 หน้าหลัก</button>
+    </div>
+  </div>
+</div>
+
+<button type="button" id="btnFinishTest" data-kampai-action="finish-test" hidden>จบเกมสำหรับทดสอบ</button>
+
+<script src="/games/kampai-sdk.js"></script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-hands.js"></script>
+<script src="/games/kampai-ar.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script src="/games/kampai-versus.js"></script>
+<script src="/games/engine/mastery-loop.js"></script>
+<script src="./config.js"></script>
+<script src="./data.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Puzzle Board — Kampai Genre Engine</title>
+<style>
+button:focus-visible,[role="button"]:focus-visible{outline:3px solid #facc15;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+</style>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="fxCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+<main id="gameShell" class="game-shell" aria-label="กระดานพัซเซิลการเรียนรู้">
+  <header id="hud" class="hud" hidden>
+    <div class="hud-group">
+      <div class="hud-pill">⭐ <span id="scoreVal">0</span></div>
+      <div class="hud-pill hud-progress">ข้อ <span id="stepVal">1</span>/<span id="totalVal">1</span></div>
+      <div class="hud-pill hud-streak" id="streakPill" hidden>🔥 <span id="streakVal">0</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="hud-pill">⏱ <span id="timeVal">90</span></div>
+      <div class="hud-pill">❤️ <span id="lifeVal">4</span></div>
+    </div>
+  </header>
+
+  <section id="boardArea" class="board-area" hidden>
+    <div id="promptCard" class="prompt-card">
+      <div id="modeTag" class="mode-tag">เรียงลำดับ</div>
+      <h2 id="qPrompt" class="prompt-text" role="status" aria-live="polite">เตรียมพร้อม...</h2>
+      <div id="targetBadge" class="target-badge" hidden></div>
+    </div>
+
+    <div id="explainBanner" class="explain-banner" role="status" aria-live="polite"></div>
+
+    <div id="traySection" class="tray-section">
+      <div class="section-label" id="trayLabel">ช่องคำตอบ</div>
+      <div id="answerTray" class="answer-tray" aria-label="ช่องวางคำตอบ"></div>
+    </div>
+
+    <div id="bankSection" class="bank-section">
+      <div class="section-label" id="bankLabel">แตะแผ่นคำเพื่อเลือก</div>
+      <div id="tileBank" class="tile-bank" aria-label="แผ่นตัวเลือก"></div>
+    </div>
+
+    <div id="actionBar" class="action-bar">
+      <button type="button" class="act-btn act-undo" id="btnUndo" disabled aria-label="ย้อนกลับ 1 ขั้นตอน">↩ ย้อนกลับ</button>
+      <button type="button" class="act-btn act-clear" id="btnClear" aria-label="ล้างช่องคำตอบ">🧹 ล้าง</button>
+      <button type="button" class="act-btn act-check" id="btnCheck" aria-label="ตรวจคำตอบ">✔ ตรวจคำตอบ</button>
+    </div>
+  </section>
+</main>
+
+<div id="startModal" class="modal">
+  <div class="modal-card">
+    <div class="badge">PUZZLE BOARD • CORE v2</div>
+    <h1 id="gameTitle">กระดานพัซเซิลพิชิตโจทย์</h1>
+    <p id="gameSubtitle">เรียงลำดับ สร้างสมการ และจับคู่แผ่นคำให้ถูกต้อง พร้อมปุ่มย้อนกลับ 1 ขั้น!</p>
+    <div class="filter-row" role="group" aria-label="เลือกรูปแบบพัซเซิล">
+      <button type="button" class="mode-chip active" data-puzzle-filter="all" aria-pressed="true">🧩 ทั้งหมด</button>
+      <button type="button" class="mode-chip" data-puzzle-filter="sequence-order" aria-pressed="false">🔢 เรียงลำดับ</button>
+      <button type="button" class="mode-chip" data-puzzle-filter="equation-tile" aria-pressed="false">➕ สมการ</button>
+      <button type="button" class="mode-chip" data-puzzle-filter="match-combine" aria-pressed="false">🔗 จับคู่</button>
+    </div>
+    <div class="tips-row">
+      <span>↩ กด Ctrl+Z ย้อนได้</span>
+      <span>🔥 ตอบติด 4 ข้อเข้า Fever</span>
+      <span>⚔️ แข่ง 2 คนกระดานเดียวกัน</span>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="btnStart" data-kampai-action="start">▶ เริ่มเล่น (เดี่ยว)</button>
+      <button type="button" class="btn btn-versus" id="btnVersus">🏁 แข่ง 2 คน</button>
+    </div>
+  </div>
+</div>
+
+<div id="endModal" class="modal off">
+  <div class="modal-card">
+    <div class="badge badge-done">จบกระดาน</div>
+    <h1>สรุปผลพัซเซิล</h1>
+    <p class="score-label">คะแนนรวม</p>
+    <div id="finalScore" class="final-score">0</div>
+    <div id="kampai-result" class="result-slot"></div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="btnRetry" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+      <button type="button" class="btn btn-home" id="btnHome">🏠 หน้าหลัก</button>
+    </div>
+  </div>
+</div>
+
+<button type="button" id="btnFinishTest" data-kampai-action="finish-test" hidden>จบเกมสำหรับทดสอบ</button>
+
+<script src="/games/kampai-sdk.js"></script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script src="/games/kampai-versus.js"></script>
+<script src="/games/engine/mastery-loop.js"></script>
+<script src="./config.js"></script>
+<script src="./data.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>

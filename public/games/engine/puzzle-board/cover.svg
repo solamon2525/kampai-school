@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <radialGradient id="pbBg" cx="50%" cy="46%" r="70%">
+      <stop offset="0%" stop-color="#233876"/>
+      <stop offset="55%" stop-color="#132042"/>
+      <stop offset="100%" stop-color="#090e1c"/>
+    </radialGradient>
+    <linearGradient id="tileBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="tileAmber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="tilePurple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="tileGreen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#15803d"/>
+    </linearGradient>
+    <linearGradient id="tileRose" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#be123c"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#pbBg)"/>
+
+  <!-- Decorative board grid -->
+  <g stroke="#38bdf8" stroke-opacity="0.14" stroke-width="2">
+    <line x1="160" y1="0" x2="160" y2="720"/><line x1="320" y1="0" x2="320" y2="720"/>
+    <line x1="480" y1="0" x2="480" y2="720"/><line x1="640" y1="0" x2="640" y2="720"/>
+    <line x1="800" y1="0" x2="800" y2="720"/><line x1="960" y1="0" x2="960" y2="720"/>
+    <line x1="1120" y1="0" x2="1120" y2="720"/>
+    <line x1="0" y1="120" x2="1280" y2="120"/><line x1="0" y1="240" x2="1280" y2="240"/>
+    <line x1="0" y1="360" x2="1280" y2="360"/><line x1="0" y1="480" x2="1280" y2="480"/>
+    <line x1="0" y1="600" x2="1280" y2="600"/>
+  </g>
+
+  <!-- Tray frame -->
+  <rect x="210" y="302" width="860" height="170" rx="34" fill="#0f172a" fill-opacity="0.78" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="4"/>
+
+  <!-- Equation & Sequence tiles -->
+  <g transform="translate(260,334)">
+    <rect width="128" height="106" rx="22" fill="url(#tileBlue)" stroke="#e0f2fe" stroke-width="5"/>
+    <text x="64" y="68" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="52" font-weight="800" fill="#fff">2</text>
+  </g>
+  <g transform="translate(416,334)">
+    <rect width="128" height="106" rx="22" fill="url(#tileAmber)" stroke="#fef3c7" stroke-width="5"/>
+    <text x="64" y="68" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="56" font-weight="800" fill="#0f172a">+</text>
+  </g>
+  <g transform="translate(572,334)">
+    <rect width="128" height="106" rx="22" fill="url(#tileBlue)" stroke="#e0f2fe" stroke-width="5"/>
+    <text x="64" y="68" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="52" font-weight="800" fill="#fff">3</text>
+  </g>
+  <g transform="translate(728,334)">
+    <rect width="128" height="106" rx="22" fill="url(#tileAmber)" stroke="#fef3c7" stroke-width="5"/>
+    <text x="64" y="68" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="54" font-weight="800" fill="#0f172a">×</text>
+  </g>
+  <g transform="translate(884,334)">
+    <rect width="136" height="106" rx="22" fill="url(#tileGreen)" stroke="#dcfce7" stroke-width="5"/>
+    <text x="68" y="68" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="52" font-weight="800" fill="#fff">4</text>
+  </g>
+
+  <!-- Match-combine floating pair tiles -->
+  <g transform="translate(240,518) rotate(-4)">
+    <rect width="200" height="92" rx="24" fill="url(#tilePurple)" stroke="#f3e8ff" stroke-width="5"/>
+    <text x="100" y="60" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="40" font-weight="800" fill="#fff">1/2</text>
+  </g>
+  <path d="M448 560 C 510 530, 560 590, 622 560" fill="none" stroke="#facc15" stroke-width="8" stroke-linecap="round" stroke-dasharray="14 10"/>
+  <g transform="translate(632,512) rotate(3)">
+    <rect width="200" height="92" rx="24" fill="url(#tileRose)" stroke="#ffe4e6" stroke-width="5"/>
+    <text x="100" y="60" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="40" font-weight="800" fill="#fff">0.5</text>
+  </g>
+  <g transform="translate(888,520) rotate(-3)">
+    <rect width="166" height="84" rx="42" fill="#4f46e5" stroke="#c7d2fe" stroke-width="4"/>
+    <text x="83" y="54" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="30" font-weight="800" fill="#fff">↩ Undo</text>
+  </g>
+
+  <!-- Spark stars -->
+  <g fill="#facc15">
+    <circle cx="176" cy="280" r="9"/><circle cx="1104" cy="288" r="10"/>
+    <circle cx="192" cy="482" r="6"/><circle cx="1096" cy="468" r="7"/>
+    <circle cx="525" cy="512" r="7"/><circle cx="852" cy="500" r="6"/>
+  </g>
+
+  <!-- Safe-zone Title Badge -->
+  <g transform="translate(640,148)">
+    <rect x="-320" y="-48" width="640" height="96" rx="48" fill="#090e1c" fill-opacity="0.86" stroke="#38bdf8" stroke-width="4"/>
+    <text y="16" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="48" font-weight="800" fill="#ffffff">Puzzle Board</text>
+  </g>
+  <g transform="translate(640,228)">
+    <rect x="-185" y="-22" width="370" height="44" rx="22" fill="#facc15"/>
+    <text y="8" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="22" font-weight="800" fill="#0f172a">SEQUENCE • EQUATION • MATCH</text>
+  </g>
+</svg>

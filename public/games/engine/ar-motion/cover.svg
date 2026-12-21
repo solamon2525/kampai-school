@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <radialGradient id="arBg" cx="50%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="52%" stop-color="#0f2933"/>
+      <stop offset="100%" stop-color="#050b16"/>
+    </radialGradient>
+    <linearGradient id="zoneLeft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0369a1" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="zoneMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#047857" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="zoneRight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#b45309" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#arBg)"/>
+
+  <!-- Camera reticle corners -->
+  <g stroke="#2dd4bf" stroke-opacity="0.55" stroke-width="6" fill="none" stroke-linecap="round">
+    <path d="M56 124 V56 H124"/>
+    <path d="M1224 124 V56 H1156"/>
+    <path d="M56 596 V664 H124"/>
+    <path d="M1224 596 V664 H1156"/>
+  </g>
+
+  <!-- 3 Interactive AR Zone cards -->
+  <g transform="translate(150,308)">
+    <rect width="290" height="296" rx="34" fill="url(#zoneLeft)" stroke="#e0f2fe" stroke-width="5"/>
+    <text x="145" y="138" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="68" font-weight="800" fill="#fff">A</text>
+    <text x="145" y="206" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="28" font-weight="700" fill="#e0f2fe">โซนซ้าย</text>
+    <rect x="28" y="246" width="234" height="16" rx="8" fill="#0f172a" fill-opacity="0.35"/>
+    <rect x="28" y="246" width="90" height="16" rx="8" fill="#facc15"/>
+  </g>
+  <g transform="translate(495,292)">
+    <rect width="290" height="316" rx="34" fill="url(#zoneMid)" stroke="#facc15" stroke-width="8"/>
+    <text x="145" y="144" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="72" font-weight="800" fill="#fff">B</text>
+    <text x="145" y="214" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="28" font-weight="700" fill="#dcfce7">โซนกลาง ★</text>
+    <rect x="28" y="258" width="234" height="16" rx="8" fill="#0f172a" fill-opacity="0.35"/>
+    <rect x="28" y="258" width="208" height="16" rx="8" fill="#facc15"/>
+  </g>
+  <g transform="translate(840,308)">
+    <rect width="290" height="296" rx="34" fill="url(#zoneRight)" stroke="#fef3c7" stroke-width="5"/>
+    <text x="145" y="138" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="68" font-weight="800" fill="#fff">C</text>
+    <text x="145" y="206" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="28" font-weight="700" fill="#fef3c7">โซนขวา</text>
+    <rect x="28" y="246" width="234" height="16" rx="8" fill="#0f172a" fill-opacity="0.35"/>
+    <rect x="28" y="246" width="60" height="16" rx="8" fill="#fff"/>
+  </g>
+
+  <!-- Stylized finger-tracking skeleton indicator -->
+  <g stroke="#facc15" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.92">
+    <line x1="640" y1="642" x2="640" y2="546"/>
+    <line x1="640" y1="642" x2="600" y2="588"/>
+    <line x1="640" y1="642" x2="682" y2="588"/>
+  </g>
+  <circle cx="640" cy="542" r="22" fill="#facc15" fill-opacity="0.35" stroke="#fef08a" stroke-width="5"/>
+  <circle cx="640" cy="542" r="9" fill="#ffffff"/>
+
+  <!-- Spark bursts -->
+  <g fill="#fef08a">
+    <circle cx="520" cy="274" r="7"/><circle cx="764" cy="272" r="8"/>
+    <circle cx="468" cy="368" r="6"/><circle cx="814" cy="356" r="7"/>
+  </g>
+
+  <!-- Safe-zone Title Badge -->
+  <g transform="translate(640,148)">
+    <rect x="-320" y="-48" width="640" height="96" rx="48" fill="#050b16" fill-opacity="0.86" stroke="#2dd4bf" stroke-width="4"/>
+    <text y="16" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="48" font-weight="800" fill="#ffffff">AR Motion</text>
+  </g>
+  <g transform="translate(640,228)">
+    <rect x="-195" y="-22" width="390" height="44" rx="22" fill="#2dd4bf"/>
+    <text y="8" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="22" font-weight="800" fill="#042f2e">HANDS • ZONE • TAP FALLBACK</text>
+  </g>
+</svg>
