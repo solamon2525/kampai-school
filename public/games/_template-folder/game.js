@@ -52,7 +52,7 @@ if (CFG.ENABLE_ONLINE && window.KampaiVersus) {
         duration: CFG.ONLINE_DURATION,
         title: 'แข่งเก็บดาว',
         onPlay: function () { startGame('online'); },          // GO! (ใช้ rng ถ้าโจทย์ต้องตรงทุกเครื่อง)
-        onEnd:  function () { isGameOver = true; },             // หมดเวลา → หยุดรับ input (เฟรมเวิร์กคิดอันดับ)
+        onEnd:  function () { endGame(true); },                 // หมดเวลา → หยุดรับ input (เฟรมเวิร์กคิดอันดับ)
     });
     document.getElementById('online-btn').style.display = '';
 }
@@ -122,9 +122,10 @@ function spawnItem() {
 function onCatch(it) {
     const x = it.x, y = ch - 70;
     if (it.kind === 'bad') {
-        combo = 0; renderCombo(); shake();
+        combo = 0; renderCombo();
+        KampaiJuice.feedback('small', { x, y, text: '💥', color: '#f87171', targetEl: $('score-container') });
+        KampaiJuice.shakeElement(canvas, 0.28);
         KAMPAI.sound.wrong(); KAMPAI.sound.fxFlash(false);
-        scorePop(x, y, '💥', '#f87171');
         if (mode === 'adventure') setLives(lives - 1);
         else setScore(score - CFG.GOOD_POINTS);   // time/online: ไม่มีชีวิต → หักคะแนนแทน
         return;
@@ -134,7 +135,11 @@ function onCatch(it) {
     const gain = base * comboMult();
     combo++; caught++; setScore(score + gain); renderCombo();
     burst(x, y, it.kind === 'bonus' ? '#22d3ee' : '#FFD700');
-    scorePop(x, y, '+' + gain, it.kind === 'bonus' ? '#22d3ee' : '#FFD700');
+    KampaiJuice.feedback(it.kind === 'bonus' ? 'large' : 'medium', {
+        x, y, text: '+' + gain,
+        color: it.kind === 'bonus' ? '#22d3ee' : '#FFD700',
+        targetEl: $('score-container')
+    });
     KAMPAI.sound.correct(); KAMPAI.sound.fxFlash(true);
     basketPop = 1.25;
     if (mode === 'online' && vs) vs.report(score, { correct: caught });
@@ -145,6 +150,7 @@ function startGame(m) {
     if (started && m !== 'online' && mode !== 'online') return;
     mode = m || 'adventure';
     KAMPAI.beginRound();
+    KampaiJuice.reset();
     started = true; isGameOver = false;
     score = 0; lives = CFG.LIVES; level = 1; combo = 0; caught = 0; items = []; basketX = cw / 2; dragX = null;
     spawnTs = 0; levelTs = performance.now(); timeLeft = CFG.TIME_SECONDS;
@@ -173,6 +179,7 @@ function cleanupRound() {
     if (timerId) { clearInterval(timerId); timerId = null; }
     isGameOver = true;
     dragX = null;
+    KampaiJuice.reset();
     KAMPAI.sound.bgmStop();
 }
 
@@ -221,12 +228,15 @@ function loop(ts) {
 }
 
 // ⚠️ เดี่ยวต้อง submitScore ตอนจบ; KampaiVersus จัดการผลของ local/online ให้เอง
-function endGame() {
-    if (isGameOver) return;
+function endGame(fromVersusEnd) {
+    if (isGameOver && !fromVersusEnd) return;
     isGameOver = true;
     if (timerId) { clearInterval(timerId); timerId = null; }
+    KampaiJuice.reset();
+    KAMPAI.sound.bgmStop();
+    if (fromVersusEnd) return;
     if (vs && vs.finish(score, { correct: caught })) return;
-    KAMPAI.sound.bgmStop(); KAMPAI.sound.gameOver();
+    KAMPAI.sound.gameOver();
     const stars = CFG.STAR_THRESHOLDS.filter((t) => score >= t).length;
     KAMPAI.submitScore(score, { mode: 'normal', stars, caught, level });
     $('go-stars').innerText = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);

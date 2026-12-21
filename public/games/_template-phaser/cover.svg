@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="48%" r="65%">
+      <stop offset="0%" stop-color="#173a6b"/>
+      <stop offset="60%" stop-color="#0d2040"/>
+      <stop offset="100%" stop-color="#071022"/>
+    </radialGradient>
+    <linearGradient id="orbA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="orbB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="orbC" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <g fill="#bae6fd" opacity="0.55">
+    <circle cx="140" cy="180" r="3"/><circle cx="290" cy="120" r="2.5"/><circle cx="480" cy="210" r="2"/>
+    <circle cx="810" cy="130" r="3"/><circle cx="1060" cy="185" r="2.5"/><circle cx="1160" cy="310" r="2"/>
+    <circle cx="190" cy="590" r="3"/><circle cx="410" cy="640" r="2"/><circle cx="920" cy="610" r="3"/><circle cx="1120" cy="540" r="2.5"/>
+  </g>
+  <circle cx="640" cy="410" r="220" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="4" stroke-dasharray="16 14"/>
+  <g transform="translate(300,470)">
+    <circle r="58" fill="url(#orbA)" stroke="#e0f2fe" stroke-width="5"/>
+    <text y="12" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="38" font-weight="800" fill="#fff">8</text>
+  </g>
+  <g transform="translate(640,485)">
+    <circle r="68" fill="none" stroke="#facc15" stroke-opacity="0.55" stroke-width="10"/>
+    <circle r="58" fill="url(#orbB)" stroke="#dcfce7" stroke-width="5"/>
+    <text y="12" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="40" font-weight="800" fill="#fff">9</text>
+  </g>
+  <g transform="translate(980,470)">
+    <circle r="58" fill="url(#orbC)" stroke="#fef3c7" stroke-width="5"/>
+    <text y="12" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="38" font-weight="800" fill="#0f172a">10</text>
+  </g>
+  <g transform="translate(640,360)">
+    <circle r="38" fill="#0284c7" stroke="#bae6fd" stroke-width="6"/>
+    <circle r="11" fill="#facc15"/>
+  </g>
+  <g transform="translate(640,170)">
+    <rect x="-320" y="-48" width="640" height="96" rx="48" fill="#071022" fill-opacity="0.82" stroke="#38bdf8" stroke-width="3"/>
+    <text y="14" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="42" font-weight="800" fill="#ffffff">Phaser Star Collector</text>
+  </g>
+  <g transform="translate(640,248)">
+    <rect x="-158" y="-20" width="316" height="40" rx="20" fill="#facc15"/>
+    <text y="7" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="21" font-weight="800" fill="#0f172a">PHASER 3 • TEMPLATE</text>
+  </g>
+</svg>

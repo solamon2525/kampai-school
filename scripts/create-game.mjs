@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = parseArgs(process.argv.slice(2));
-const allowedTypes = new Set(['standard', 'versus', 'orient', 'ar-zone', 'ar-hands']);
+const allowedTypes = new Set(['standard', 'versus', 'orient', 'ar-zone', 'ar-hands', 'phaser', 'godot-flagship']);
 const allowedSubjects = new Set(['thai', 'math', 'english', 'science', 'social', 'health', 'arts', 'tech', 'career']);
 
 if (args.help) usage(0);
@@ -21,6 +21,8 @@ const typeConfig = {
   orient: { source: 'public/games/_template-orient', folder: true, format: 'เกมปรับตามแนวจอ' },
   'ar-zone': { source: 'public/games/_template-ar', folder: true, format: 'เกม AR เคลื่อนไหวร่างกาย' },
   'ar-hands': { source: 'public/games/_template-ar-hands', folder: true, format: 'เกม AR ติดตามมือ' },
+  phaser: { source: 'public/games/_template-phaser', folder: true, format: 'เกม Phaser 3 (Web Flagship)' },
+  'godot-flagship': { source: 'public/games/_template-godot', folder: true, format: 'เกม Godot 4.4 Flagship (Shared WASM)' },
 }[args.type];
 
 const source = join(repoRoot, typeConfig.source);
@@ -33,7 +35,7 @@ const externalUrl = typeConfig.folder
   ? `/games/${args.subject}/${args.slug}/index.html`
   : `/games/${args.subject}/${args.slug}.html`;
 const coverUrl = typeConfig.folder
-  ? `/games/${args.subject}/${args.slug}/cover.png`
+  ? `/games/${args.subject}/${args.slug}/${existsSync(join(source, 'cover.svg')) ? 'cover.svg' : 'cover.png'}`
   : `/games/${args.subject}/${args.slug}-cover.png`;
 
 if (!existsSync(source)) fail(`ไม่พบ template: ${relative(repoRoot, source)}`);
@@ -88,7 +90,7 @@ function parseArgs(values) {
 
 function usage(code, message) {
   if (message) console.error(message);
-  console.error('Usage: pnpm create:game -- --subject <subject> --slug <slug> --type standard|versus|orient|ar-zone|ar-hands [--title <ชื่อไทย>] [--dry-run]');
+  console.error('Usage: pnpm create:game -- --subject <subject> --slug <slug> --type standard|versus|orient|ar-zone|ar-hands|phaser|godot-flagship [--title <ชื่อไทย>] [--dry-run]');
   process.exit(code);
 }
 
@@ -118,6 +120,8 @@ function replacePlaceholders(path, slug, isFolder) {
       .replaceAll('_template-orient', slug)
       .replaceAll('_template-ar-hands', slug)
       .replaceAll('_template-ar', slug)
+      .replaceAll('_template-phaser', slug)
+      .replaceAll('_template-godot', slug)
       .replaceAll('TODO-CHANGE-ME', slug)
       .replaceAll('CHANGE-ME', slug);
     if (updated !== current) writeFileSync(file, updated, 'utf8');

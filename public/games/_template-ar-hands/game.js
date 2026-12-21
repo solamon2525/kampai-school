@@ -48,9 +48,7 @@
             startGame();
         },
         onEnd: function () {
-            cleanup();
-            KAMPAI.sound.bgmStop();
-            KAMPAI.sound.gameOver();
+            endGame(true);
         }
     }) : null;
 
@@ -161,14 +159,17 @@
         if (item.kind === 'bad') {
             wrongHits++;
             score = Math.max(0, score + CFG.POINTS_WRONG);
+            KampaiJuice.feedback('small', { x: px, y: py, text: String(CFG.POINTS_WRONG), color: '#ff6b6b' });
             KAMPAI.sound.wrong(); KAMPAI.sound.fxFlash(false);
-            scorePop(px, py, CFG.POINTS_WRONG, '#ff6b6b');
         } else {
             var pts = item.kind === 'bonus' ? (CFG.POINTS_CORRECT * 3) : CFG.POINTS_CORRECT;
             correctHits++;
             score += pts;
+            KampaiJuice.feedback(item.kind === 'bonus' ? 'large' : 'medium', {
+                x: px, y: py, text: '+' + pts,
+                color: item.kind === 'bonus' ? '#22d3ee' : '#FFD700'
+            });
             KAMPAI.sound.correct(); KAMPAI.sound.fxFlash(true);
-            scorePop(px, py, '+' + pts, item.kind === 'bonus' ? '#22d3ee' : '#FFD700');
             burstParticles(px, py, item.color);
         }
         updateScoreDisplay();
@@ -237,6 +238,11 @@
 
     async function startGame() {
         KAMPAI.beginRound();
+        KampaiJuice.reset();
+        gameState = 'starting';
+        score = 0; correctHits = 0; wrongHits = 0;
+        timeLeft = CFG.GAME_DURATION;
+        items = [];
         showScreen('gameScreen');
         setupCanvas();
         KAMPAI.sound.unlock();
@@ -248,13 +254,11 @@
         } catch (e) {
             console.warn('Camera failed, tap fallback:', e);
         }
+        if (gameState !== 'starting') { stopHands(); return; }
         setStatus();
 
         KAMPAI.sound.bgmStart();
         gameState = 'playing';
-        score = 0; correctHits = 0; wrongHits = 0;
-        timeLeft = CFG.GAME_DURATION;
-        items = [];
         updateScoreDisplay();
         var el = $('timerPill'); if (el) el.textContent = '⏱ ' + timeLeft;
 
@@ -265,17 +269,20 @@
         countdownTimer = setInterval(function () {
             timeLeft--;
             var el = $('timerPill'); if (el) el.textContent = '⏱ ' + timeLeft;
-            if (timeLeft <= 0) endGame();
+            if (timeLeft <= 0) endGame(false);
         }, 1000);
 
         rafId = requestAnimationFrame(loop);
     }
 
-    function endGame() {
-        if (gameState === 'end') return;
+    function endGame(fromVersusEnd) {
+        if (gameState === 'end' && !fromVersusEnd) return;
         gameState = 'end';
         cleanup();
-        KAMPAI.sound.bgmStop(); KAMPAI.sound.gameOver();
+        KAMPAI.sound.bgmStop();
+        if (fromVersusEnd) return;
+        if (vs && vs.finish(score, { correct: correctHits })) return;
+        KAMPAI.sound.gameOver();
 
         var stars = score >= 300 ? 3 : score >= 150 ? 2 : score >= 50 ? 1 : 0;
         KAMPAI.submitScore(score, { mode: 'normal', stars: stars, correct: correctHits, wrong: wrongHits });
@@ -292,6 +299,8 @@
         if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
         if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
         stopHands();
+        KampaiJuice.reset();
+        KAMPAI.sound.bgmStop();
         seededRng = null;
     }
 
@@ -317,7 +326,7 @@
 
     $('startBtn').addEventListener('click', startGame);
     $('restartBtn').addEventListener('click', function () { cleanup(); startGame(); });
-    document.querySelector('[data-kampai-action="finish-test"]').addEventListener('click', endGame);
+    document.querySelector('[data-kampai-action="finish-test"]').addEventListener('click', function () { endGame(false); });
     $('quitBtn').addEventListener('click', function () { cleanup(); KAMPAI.goHome(); });
     $('homeBtn').addEventListener('click', function () { cleanup(); KAMPAI.goHome(); });
     window.addEventListener('beforeunload', cleanup);

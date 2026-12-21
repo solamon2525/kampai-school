@@ -11,14 +11,14 @@
     KAMPAI.sound.mountToggles();
     KAMPAI.sound.defaultBgm(CFG.BGM || 'cheerful');
 
-    var ST = { score: 0, round: 0, questions: [], timer: null, sec: 0, roundLocked: true, started: false };
+    var ST = { score: 0, correct: 0, round: 0, questions: [], timer: null, nextTimer: null, sec: 0, roundLocked: true, started: false, ended: false };
     var ar = null;
     var vs = window.KampaiVersus ? KampaiVersus.create({
         duration: CFG.ROUNDS * CFG.ROUND_SEC,
         title: 'AR Zone Quiz',
         rankBy: 'score',
         onPlay: function () { startGame(); },
-        onEnd: function () { cleanup(); }
+        onEnd: function () { finishGame(true); }
     }) : null;
 
     // ── จอเริ่ม: player chip + leaderboard ──
@@ -74,16 +74,22 @@
     async function startGame() {
         cleanup();
         ar = null;
+        ST.ended = false;
+        ST.correct = 0;
+        ST.score = 0;
+        ST.round = 0;
+        ST.questions = DATA.questions.slice(0, CFG.ROUNDS);
+        ST.started = true;
         KAMPAI.beginRound();
+        KampaiJuice.reset();
         showScreen('gameScreen');
         $('loading').classList.add('on');
         KAMPAI.sound.unlock();
         if (!ar) ar = buildAR();
         await ar.start();                  // ขอกล้องตอน gesture (ถ้าไม่ได้ → โหมดแตะอัตโนมัติ)
+        if (ST.ended) { if (ar) { ar.stop(); ar = null; } return; }
         $('loading').classList.remove('on');
         KAMPAI.sound.bgmStart();
-        ST.score = 0; ST.round = 0; ST.started = true;
-        ST.questions = DATA.questions.slice(0, CFG.ROUNDS);
         $('scorePill').textContent = '⭐ 0';
         loadRound();
     }
@@ -121,44 +127,59 @@
         var correct = idx === q.answer;
         // เฉลย: ไฮไลต์โซน
         var correctZone = ['left', 'center', 'right'][q.answer];
-        $(ZONE_EL[correctZone]).classList.add('correct');
+        var targetEl = $(ZONE_EL[correctZone]);
+        targetEl.classList.add('correct');
         if (zone && !correct) $(ZONE_EL[zone]).classList.add('wrong');
+        var rect = (correct ? targetEl : (zone ? $(ZONE_EL[zone]) : targetEl)).getBoundingClientRect();
+        var fxX = rect && rect.width ? rect.left + rect.width / 2 : window.innerWidth / 2;
+        var fxY = rect && rect.height ? rect.top + rect.height / 2 : window.innerHeight / 2;
         if (correct) {
-            ST.score += 100 + Math.max(0, ST.sec) * 5;
+            var gained = 100 + Math.max(0, ST.sec) * 5;
+            ST.correct++;
+            ST.score += gained;
             $('scorePill').textContent = '⭐ ' + ST.score;
+            KampaiJuice.feedback('medium', { x: fxX, y: fxY, text: '+' + gained, color: '#34d399', targetEl: targetEl });
             KAMPAI.sound.correct(); KAMPAI.sound.fxFlash(true);
+            if (vs) vs.report(ST.score, { correct: ST.correct });
         } else {
+            KampaiJuice.feedback('small', { x: fxX, y: fxY, color: '#f87171', targetEl: zone ? $(ZONE_EL[zone]) : targetEl });
             KAMPAI.sound.wrong(); KAMPAI.sound.fxFlash(false);
         }
-        setTimeout(function () {
+        ST.nextTimer = setTimeout(function () {
+            ST.nextTimer = null;
+            if (ST.ended) return;
             ST.round++;
-            if (ST.round < ST.questions.length) loadRound(); else finishGame();
+            if (ST.round < ST.questions.length) loadRound(); else finishGame(false);
         }, 1800);
     }
 
-    function finishGame() {
-        if (ST.timer) { clearInterval(ST.timer); ST.timer = null; }
+    function finishGame(fromVersusEnd) {
+        if (ST.ended && !fromVersusEnd) return;
+        ST.ended = true;
+        cleanup();
         ST.started = false;
         if (ar) { ar.stop(); ar = null; }
-        if (vs && vs.finish(ST.score, { correct: ST.round })) return;
-        KAMPAI.sound.bgmStop(); KAMPAI.sound.gameOver();
-        var correctCount = 0; // นับจากคะแนน (อย่างคร่าว) — เก็บแยกถ้าต้องการ
+        if (fromVersusEnd) return;
+        if (vs && vs.finish(ST.score, { correct: ST.correct })) return;
+        KAMPAI.sound.gameOver();
         showScreen('resultScreen');
         $('final-score').textContent = ST.score;
-        $('final-detail').textContent = 'จาก ' + ST.questions.length + ' ข้อ';
-        KAMPAI.submitScore(ST.score, { mode: 'normal' });
+        $('final-detail').textContent = 'ตอบถูก ' + ST.correct + ' จาก ' + ST.questions.length + ' ข้อ';
+        KAMPAI.submitScore(ST.score, { mode: 'normal', correct: ST.correct });
     }
 
     function cleanup() {
         if (ST.timer) { clearInterval(ST.timer); ST.timer = null; }
+        if (ST.nextTimer) { clearTimeout(ST.nextTimer); ST.nextTimer = null; }
         if (ar) ar.stop();
+        KampaiJuice.reset();
         KAMPAI.sound.bgmStop();
     }
 
     // ── ปุ่ม / fallback แตะ / exit ──
     $('startBtn').addEventListener('click', startGame);
     $('restartBtn').addEventListener('click', startGame);
-    document.querySelector('[data-kampai-action="finish-test"]').addEventListener('click', finishGame);
+    document.querySelector('[data-kampai-action="finish-test"]').addEventListener('click', function () { finishGame(false); });
     ['left', 'center', 'right'].forEach(function (z) {
         $(ZONE_EL[z]).addEventListener('click', function () { if (ar && !ST.roundLocked) ar.tap(z); });
     });

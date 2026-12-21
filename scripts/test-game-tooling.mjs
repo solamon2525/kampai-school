@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +9,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const failures = [];
 
 run('generator dry-run', 'scripts/create-game.mjs', ['--subject', 'math', '--slug', 'quality-fixture', '--type', 'standard', '--dry-run'], 0, /quality-fixture/);
+run('generator phaser dry-run', 'scripts/create-game.mjs', ['--subject', 'math', '--slug', 'phaser-fixture', '--type', 'phaser', '--dry-run'], 0, /_template-phaser[\s\S]*cover\.svg/);
+run('generator godot-flagship dry-run', 'scripts/create-game.mjs', ['--subject', 'math', '--slug', 'godot-fixture', '--type', 'godot-flagship', '--dry-run'], 0, /_template-godot[\s\S]*cover\.svg/);
 run('generator rejects traversal', 'scripts/create-game.mjs', ['--subject', 'math', '--slug', '../escape', '--type', 'standard', '--dry-run'], 1, /kebab-case/);
 run('verifier syntax', '--check', ['scripts/verify-game.mjs'], 0);
 run('browser verifier syntax', '--check', ['scripts/verify-game-browser.mjs'], 0);
@@ -20,16 +22,38 @@ const templates = [
   'public/games/_template-orient/index.html',
   'public/games/_template-ar/index.html',
   'public/games/_template-ar-hands/index.html',
+  'public/games/_template-phaser/index.html',
+  'public/games/_template-godot/index.html',
 ];
+const forbiddenEngineCdn = /(?:cdn\.jsdelivr\.net\/npm\/(?:phaser|pixi)|unpkg\.com\/(?:phaser|pixi))/i;
 for (const template of templates) {
   const path = join(root, template);
-  const source = readFileSync(path, 'utf8') + siblingGame(path);
-  requirePattern(template, source, /data-kampai-action=["']start["']/, 'start hook');
-  requirePattern(template, source, /data-kampai-action=["']finish-test["']/, 'finish-test hook');
-  requirePattern(template, source, /data-kampai-action=["']restart["']/, 'restart hook');
+  if (!existsSync(path)) {
+    failures.push(`${template}: missing template file`);
+    continue;
+  }
+  const html = readFileSync(path, 'utf8');
+  const source = html + siblingGame(path);
+  requirePattern(template, html, /data-kampai-action=["']start["']/, 'start hook');
+  requirePattern(template, html, /data-kampai-action=["']finish-test["']/, 'finish-test hook');
+  requirePattern(template, html, /data-kampai-action=["']restart["']/, 'restart hook');
+  const restartCount = (html.match(/data-kampai-action=["']restart["']/g) || []).length;
+  if (restartCount !== 1) failures.push(`${template}: expected exactly 1 restart hook, found ${restartCount}`);
+  requirePattern(template, html, /id=["']kampai-result["']/, '#kampai-result slot');
   requirePattern(template, source, /KAMPAI\s*\.\s*beginRound\s*\(/, 'beginRound lifecycle');
   requirePattern(template, source, /prefers-reduced-motion\s*:\s*reduce/, 'reduced motion');
   requirePattern(template, source, /:focus-visible/, 'focus visibility');
+  requirePattern(template, html, /\/games\/kampai-juice\.js/, 'kampai-juice.js script');
+  requirePattern(template, html, /window\.KampaiJuice\s*=\s*window\.KampaiJuice\s*\|\|/, 'window.KampaiJuice fallback stub');
+  requirePattern(template, source, /KAMPAI\s*\.\s*sound\s*\.\s*mountToggles\s*\(/, 'KAMPAI.sound.mountToggles()');
+  requirePattern(template, source, /KAMPAI\s*\.\s*sound\s*\.\s*defaultBgm\s*\(/, 'KAMPAI.sound.defaultBgm()');
+  requirePattern(template, source, /KAMPAI\s*\.\s*sound\s*\.\s*bgmStart\s*\(/, 'KAMPAI.sound.bgmStart()');
+  requirePattern(template, source, /KAMPAI\s*\.\s*sound\s*\.\s*bgmStop\s*\(/, 'KAMPAI.sound.bgmStop()');
+  if (template.includes('_template-godot')) {
+    requirePattern(template, html, /\/games\/godot-runtime\/kampai-godot-loader\.js/, 'kampai-godot-loader.js script');
+    requirePattern(template, source, /KampaiGodot\s*\.\s*boot\s*\(/, 'KampaiGodot.boot()');
+  }
+  if (forbiddenEngineCdn.test(source)) failures.push(`${template}: external CDN Phaser/Pixi import forbidden`);
   if (/location\s*\.\s*reload/.test(source)) failures.push(`${template}: reload restart regression`);
 }
 

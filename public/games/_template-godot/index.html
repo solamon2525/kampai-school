@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Godot 4.4 Flagship Template — Kampai School</title>
+<!--
+  KAMPAI-SCHOOL · GODOT 4.4.1 FLAGSHIP TEMPLATE (_template-godot)
+  Shared WASM Runtime (zero external CDN):
+    /games/godot-runtime/kampai-godot-loader.js + /games/kampai-sdk.js
+    /games/kampai-juice.js + /games/kampai-versus.js
+  วิธีสร้างเกมใหม่:
+    pnpm create:game -- --subject math --slug my-godot-game --type godot-flagship --title "ชื่อเกม"
+    node scripts/export-godot-pck.mjs <godot-project-dir> public/games/math/my-godot-game/godot/my-godot-game.pck
+    pnpm verify:game:all -- public/games/math/my-godot-game
+-->
+<link rel="stylesheet" href="./style.css">
+<style>
+button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="godot-canvas" tabindex="0" aria-label="สนามเกม Godot 4.4"></canvas>
+  <div id="godot-loading" class="hidden" role="status" aria-live="polite">
+    <div class="loading-box">
+      <div class="loading-title">✨ กำลังโหลดเกม Godot 4.4...</div>
+      <progress id="godot-progress" max="100" value="0"></progress>
+    </div>
+  </div>
+</div>
+
+<!-- Top HUD -->
+<header id="hud-bar" class="hidden">
+  <div class="hud-group">
+    <div class="hud-pill">⭐ <span id="score-value">0</span></div>
+    <div class="hud-pill">⏱ <span id="timer-value">03:00</span></div>
+  </div>
+  <div class="hud-group">
+    <div class="hud-pill" id="streak-pill" hidden>🔥 <span id="streak-value">0</span></div>
+    <button id="pause-btn" type="button" class="hud-icon-btn" aria-label="หยุดเกมและตั้งค่า">⏸️</button>
+  </div>
+</header>
+
+<div id="pck-notice" class="pck-notice hidden" role="alert"></div>
+
+<!-- Start Screen -->
+<div id="blocker" class="modal">
+  <div class="modal-card">
+    <div class="badge">GODOT 4.4 • SHARED WASM</div>
+    <h1 id="game-title">Godot Flagship Template</h1>
+    <p id="game-subtitle">เกม Godot 4.4.1 (Shared WASM Runtime) เชื่อม KAMPAI SDK, Audio v2 และ KampaiJuice ครบชุด</p>
+    <div id="player-chip" class="player-chip" hidden></div>
+    <div id="my-stats" class="stats-row" hidden>
+      <div class="stat-cell"><div class="stat-val" id="ms-best">0</div><div class="stat-label">สถิติสูงสุด</div></div>
+      <div class="stat-cell"><div class="stat-val" id="ms-plays">0</div><div class="stat-label">จำนวนครั้ง</div></div>
+    </div>
+    <ul id="tips-list" class="tips-list"></ul>
+    <div class="leaderboard-box">
+      <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
+      <ul id="score-list" class="leaderboard-list"><li class="lb-loading">กำลังโหลด...</li></ul>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" type="button" id="btn-start" data-kampai-action="start">▶ เริ่มเกม</button>
+      <button class="btn btn-versus" type="button" id="btn-versus">🏁 แข่ง 2 คน</button>
+      <button class="btn btn-home" type="button" id="btn-settings">⚙️ ตั้งค่า</button>
+      <button class="btn btn-home" type="button" id="btn-home-start">🏠 กลับ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pause & Accessibility Settings Modal -->
+<div id="pause-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+  <div class="modal-card">
+    <div class="badge">⏸️ หยุดเกม &amp; ตั้งค่า</div>
+    <h2 id="pause-title">เสียงและการเข้าถึง</h2>
+    <div class="settings-box">
+      <label class="setting-row" for="vol-bgm">
+        <span>🎵 ระดับเสียงเพลง (BGM)</span>
+        <input type="range" id="vol-bgm" min="0" max="100" value="80">
+      </label>
+      <label class="setting-row" for="vol-sfx">
+        <span>🔊 ระดับเสียงเอฟเฟกต์ (SFX)</span>
+        <input type="range" id="vol-sfx" min="0" max="100" value="100">
+      </label>
+      <label class="setting-row" for="chk-reduce-shake">
+        <span>🛡️ ลดการสั่นหน้าจอ (Reduce Shake)</span>
+        <input type="checkbox" id="chk-reduce-shake">
+      </label>
+      <label class="setting-row" for="chk-reduce-flash">
+        <span>✨ ลดแสงแฟลชหน้าจอ (Reduce Flash)</span>
+        <input type="checkbox" id="chk-reduce-flash">
+      </label>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" type="button" id="btn-resume">▶ ปิด / เล่นต่อ</button>
+      <button class="btn btn-home" type="button" id="btn-home-pause">🏠 กลับหน้าหลัก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Game Over Screen -->
+<div id="gameover-screen" class="modal hidden">
+  <div class="modal-card">
+    <div class="badge badge-done" id="go-badge">สรุปผลรอบนี้</div>
+    <h1 id="go-title">จบเกม!</h1>
+    <div id="go-stars" class="go-stars">☆☆☆</div>
+    <div id="final-score" class="final-score">0</div>
+    <p id="go-summary" class="go-summary"></p>
+    <div id="kampai-result" class="result-slot"></div>
+    <div class="leaderboard-box">
+      <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
+      <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" type="button" id="btn-restart" data-kampai-action="restart">🔄 เล่นใหม่</button>
+      <button class="btn btn-home" type="button" id="btn-home-end">🎮 เลือกเกมใหม่</button>
+    </div>
+  </div>
+</div>
+
+<button type="button" id="btn-finish-test" data-kampai-action="finish-test" hidden>จบเกมสำหรับทดสอบ</button>
+
+<!-- ═══ Local Runtime (Zero external CDN) ═══ -->
+<script src="/games/kampai-sdk.js"></script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script src="/games/kampai-versus.js"></script>
+<script src="/games/godot-runtime/kampai-godot-loader.js"></script>
+<script>
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, beginRound:function(){return this;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, online:{available:false}, sound:{available:false,play:function(){return false;},correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},click:function(){},hover:function(){},jump:function(){},land:function(){},coin:function(){},hit:function(){},dash:function(){},powerup:function(){},streak:function(){},countdown:function(){},levelUp:function(){},bossWarn:function(){},victory:function(){},getSfxVolume:function(){return 1;},setSfxVolume:function(){return this;},getBgmVolume:function(){return 0.8;},setBgmVolume:function(){return this;},setBgmIntensity:function(){return this;},isDucked:function(){return false;},speak:function(){},speakBilingual:function(e,t,o){if(o&&o.onDone)o.onDone();},stopSpeak:function(){},getVoiceMode:function(){return 'en';},setVoiceMode:function(){},fxFlash:function(){},mountToggles:function(){return this;},setBgm:function(){return this;},setBgmUrl:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},unlock:function(){return this;}} };
+window.KampaiJuice = window.KampaiJuice || { version:'2.0.0', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {trigger:function(){},update:function(){return {sx:1,sy:1};},reset:function(){}};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };
+window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){return false;},leave:function(){}};} };
+window.KampaiVersus = window.KampaiVersus || { create:function(o){var m=window.KampaiMatch&&window.KampaiMatch.create?window.KampaiMatch.create(o):null;return{available:false,mode:null,openMenu:function(){if(m)m.openMenu();},report:function(s,i){if(m)m.report(s,i);},finish:function(s,i){return Boolean(m&&m.finish(s,i));},leave:function(){if(m)m.leave();}};} };
+window.KampaiGodot = window.KampaiGodot || { RUNTIME_BASE:'/games/godot-runtime/godot44', createBridgeState:function(d){return Object.assign({startSeq:0,paused:false,sfxOn:true,bgmOn:true,sfxVol:1,bgmVol:0.8,reduceShake:false,reduceFlash:false},d||{});}, boot:function(o){var sp=new URLSearchParams(location.search);if(sp.get('kampai_test')==='1'&&sp.get('godot_live')!=='1')return Promise.resolve({skippedForTest:true,engine:null});var e=new Error('KampaiGodot loader unavailable');if(o&&typeof o.onError==='function')o.onError(e);return Promise.reject(e);} };
+</script>
+
+<!-- ═══ Game Files (config → data → game) ═══ -->
+<script src="./config.js"></script>
+<script src="./data.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>

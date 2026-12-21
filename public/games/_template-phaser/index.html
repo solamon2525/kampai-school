@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Phaser 3 Template — Kampai School</title>
+<!--
+  KAMPAI-SCHOOL · PHASER 3 WEB FLAGSHIP TEMPLATE (_template-phaser)
+  Local runtime only (zero external CDN):
+    /games/vendor/phaser.min.js + /games/kampai-phaser.js + /games/kampai-juice.js
+    /games/engine/mastery-loop.js + /games/kampai-versus.js
+  วิธีสร้างเกมใหม่:
+    pnpm create:game -- --subject math --slug my-phaser-game --type phaser --title "ชื่อเกม"
+    pnpm verify:game:all -- public/games/math/my-phaser-game
+-->
+<link rel="stylesheet" href="./style.css">
+<style>
+button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+<div id="gameStage" class="game-stage" aria-label="สนามเกม Phaser 3">
+  <div id="phaserMount" class="phaser-mount"></div>
+  <div id="headlessBoard" class="headless-board" hidden aria-hidden="true"></div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hud" hidden>
+  <div class="hud-top-row">
+    <div class="hud-group">
+      <div class="hud-pill">⭐ <span id="scoreVal">0</span></div>
+      <div class="hud-pill hud-wave">ข้อ <span id="qIndexVal">1</span></div>
+      <div class="hud-pill hud-streak" id="streakPill" hidden>🔥 <span id="streakVal">0</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="hud-pill">⏱ <span id="timeVal">60</span></div>
+      <div class="hud-pill">❤️ <span id="lifeVal">3</span></div>
+    </div>
+  </div>
+  <div id="qPrompt" class="prompt-banner" role="status" aria-live="polite">เตรียมพร้อม...</div>
+</div>
+
+<div id="explainBanner" class="explain-banner" role="status" aria-live="polite"></div>
+
+<!-- Touch Controls (เว้นระยะล่าง >= 66px เพื่อไม่ทับ #kampai-snd) -->
+<div id="touchPad" class="touch-pad" hidden>
+  <div class="dpad-row">
+    <button type="button" class="touch-btn" id="btnLeft" aria-label="เลื่อนซ้าย">◀</button>
+    <button type="button" class="touch-btn" id="btnUp" aria-label="เลื่อนขึ้น">▲</button>
+    <button type="button" class="touch-btn" id="btnDown" aria-label="เลื่อนลง">▼</button>
+    <button type="button" class="touch-btn" id="btnRight" aria-label="เลื่อนขวา">▶</button>
+  </div>
+</div>
+
+<!-- Start Screen -->
+<div id="startModal" class="modal">
+  <div class="modal-card">
+    <div class="badge">PHASER 3 • WEB FLAGSHIP</div>
+    <h1 id="gameTitle">Phaser Star Collector</h1>
+    <p id="gameSubtitle">ขยับด้วย WASD / ลูกศร / ลากนิ้ว เพื่อเก็บดาวคำตอบที่ตรงกับโจทย์!</p>
+    <div id="player-chip" class="player-chip" hidden></div>
+    <div id="my-stats" class="stats-row" hidden>
+      <div class="stat-cell"><div class="stat-val" id="ms-best">0</div><div class="stat-label">สถิติสูงสุด</div></div>
+      <div class="stat-cell"><div class="stat-val" id="ms-plays">0</div><div class="stat-label">จำนวนครั้ง</div></div>
+    </div>
+    <div class="leaderboard-box">
+      <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
+      <ul id="score-list" class="leaderboard-list"><li class="lb-loading">กำลังโหลด...</li></ul>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="btnStart" data-kampai-action="start">▶ เริ่มเกม (เดี่ยว)</button>
+      <button type="button" class="btn btn-versus" id="btnVersus">🏁 แข่ง 2 คน</button>
+      <button type="button" class="btn btn-home" id="btnHomeStart">🏠 หน้าหลัก</button>
+    </div>
+  </div>
+</div>
+
+<!-- End Screen -->
+<div id="endModal" class="modal off">
+  <div class="modal-card">
+    <div class="badge badge-done">จบภารกิจ</div>
+    <h1>สรุปผลรอบนี้</h1>
+    <div id="go-stars" class="go-stars">☆☆☆</div>
+    <div id="finalScore" class="final-score">0</div>
+    <div id="kampai-result" class="result-slot"></div>
+    <div class="leaderboard-box">
+      <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
+      <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="btnRetry" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+      <button type="button" class="btn btn-home" id="btnHomeEnd">🏠 เลือกเกมใหม่</button>
+    </div>
+  </div>
+</div>
+
+<button type="button" id="btnFinishTest" data-kampai-action="finish-test" hidden>จบเกมสำหรับทดสอบ</button>
+
+<!-- ═══ Local Runtime (Zero external CDN) ═══ -->
+<script src="/games/vendor/phaser.min.js"></script>
+<script src="/games/kampai-sdk.js"></script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-phaser.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script src="/games/kampai-versus.js"></script>
+<script src="/games/engine/mastery-loop.js"></script>
+<script>
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, beginRound:function(){return this;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, online:{available:false}, sound:{available:false,play:function(){return false;},correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},click:function(){},hover:function(){},jump:function(){},land:function(){},coin:function(){},hit:function(){},dash:function(){},powerup:function(){},streak:function(){},countdown:function(){},levelUp:function(){},bossWarn:function(){},victory:function(){},getSfxVolume:function(){return 1;},setSfxVolume:function(){return this;},getBgmVolume:function(){return 0.8;},setBgmVolume:function(){return this;},setBgmIntensity:function(){return this;},isDucked:function(){return false;},speak:function(){},speakBilingual:function(e,t,o){if(o&&o.onDone)o.onDone();},stopSpeak:function(){},getVoiceMode:function(){return 'en';},setVoiceMode:function(){},fxFlash:function(){},mountToggles:function(){return this;},setBgm:function(){return this;},setBgmUrl:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},unlock:function(){return this;}} };
+window.KampaiJuice = window.KampaiJuice || { version:'2.0.0', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {trigger:function(){},update:function(){return {sx:1,sy:1};},reset:function(){}};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };
+window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){return false;},leave:function(){}};} };
+window.KampaiVersus = window.KampaiVersus || { create:function(o){var m=window.KampaiMatch&&window.KampaiMatch.create?window.KampaiMatch.create(o):null;return{available:false,mode:null,openMenu:function(){if(m)m.openMenu();},report:function(s,i){if(m)m.report(s,i);},finish:function(s,i){return Boolean(m&&m.finish(s,i));},leave:function(){if(m)m.leave();}};} };
+</script>
+
+<!-- ═══ Game Files (config → data → game) ═══ -->
+<script src="./config.js"></script>
+<script src="./data.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>

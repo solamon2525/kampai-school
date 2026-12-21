@@ -94,7 +94,7 @@ const vs = window.KampaiVersus ? KampaiVersus.create({
   title: DATA.title || 'เกมตัวอย่าง',
   rankBy: 'score',
   onPlay: function () { startGame(); },
-  onEnd: function () { isGameOver = true; },
+  onEnd: function () { endGame(true); },
 }) : null;
 
 function openVersus() { if (vs) vs.openMenu(); }
@@ -123,13 +123,15 @@ function starCount() {
   return 0;
 }
 
-function endGame() {
-  if (isGameOver) return;
+function endGame(fromVersusEnd) {
+  if (isGameOver && !fromVersusEnd) return;
   isGameOver = true;
   KampaiOrient.setPlaying(false);
+  KampaiJuice.reset();
   KAMPAI.sound.bgmStop();
-  KAMPAI.sound.gameOver();
+  if (fromVersusEnd) return;
   if (vs && vs.finish(score, { correct: score > 0 })) return;
+  KAMPAI.sound.gameOver();
   KAMPAI.submitScore(score, { mode: 'normal', stars: starCount() });
   document.getElementById('final-score').innerText = score;
   document.getElementById('go-stars').innerText = '☆☆☆'.split('').map((s, i) => (i < starCount() ? '★' : '☆')).join('');
@@ -142,6 +144,7 @@ function startGame() {
   started = true;
   isGameOver = false;
   KAMPAI.beginRound();
+  KampaiJuice.reset();
   KampaiOrient.notifyGameStart();
   KampaiOrient.setPlaying(true);
   KAMPAI.sound.unlock();
@@ -156,6 +159,8 @@ function restartGame() {
   started = false;
   isGameOver = false;
   stars = [];
+  KampaiJuice.reset();
+  KAMPAI.sound.bgmStop();
   setScore(0);
   setLives(CFG.LIVES);
   document.getElementById('gameover-screen').style.display = 'none';
@@ -185,10 +190,12 @@ function loop(ts) {
     ctx.fillText('⭐', s.x - 16, s.y);
     if (s.y > basketY - 20 && Math.abs(s.x - basketX) < 50) {
       setScore(score + CFG.GOOD_POINTS);
+      KampaiJuice.feedback('medium', { x: s.x, y: s.y, text: '+' + CFG.GOOD_POINTS, color: '#facc15', targetEl: document.getElementById('score-container') });
       KAMPAI.sound.correct();
       stars.splice(i, 1);
     } else if (s.y > ch) {
       stars.splice(i, 1);
+      KampaiJuice.feedback('small', { x: Math.max(40, Math.min(cw - 40, s.x)), y: Math.max(60, ch - 36), color: '#fb7185' });
       setLives(lives - 1);
       KAMPAI.sound.wrong();
     }
