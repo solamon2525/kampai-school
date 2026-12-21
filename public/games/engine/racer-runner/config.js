@@ -20,7 +20,7 @@
     ACT_SPEED_STEP: 45,
     TURBO_BONUS_SPEED: 140,
     EXPLAIN_MS: 2600,
-    BGM_PRESET: 'race',
+    BGM_PRESET: 'adventure',
     BACKGROUND_COLOR: '#161b33',
   };
 })(typeof window !== 'undefined' ? window : globalThis);

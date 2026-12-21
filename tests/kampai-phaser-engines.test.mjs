@@ -77,7 +77,8 @@ function createEngineDom(slug, { withVersusMock = true, mockOpponents = [] } = {
     sound: {
       mountToggles() {},
       defaultBgm(preset) { soundCalls.push(['defaultBgm', preset]); },
-      bgmStart() {},
+      bgmStart(preset) { soundCalls.push(['bgmStart', preset]); },
+      bgmStop() { soundCalls.push(['bgmStop']); },
       click() { soundCalls.push(['click']); },
       correct() { soundCalls.push(['correct']); },
       wrong() { soundCalls.push(['wrong']); },
@@ -204,6 +205,26 @@ for (const eng of ENGINES) {
   assert.match(gameJs, /KAMPAI\s*\.\s*submitScore\s*\(/, `${eng.slug}/game.js must call KAMPAI.submitScore()`);
 }
 
+// 1b. Parse valid BGM_PRESETS straight from kampai-sdk.js and verify both engine configs use valid keys
+{
+  const sdkSrc = read('public/games/kampai-sdk.js');
+  const presetsBlock = sdkSrc.match(/var\s+BGM_PRESETS\s*=\s*\{([\s\S]*?)\n\s*\};/);
+  assert.ok(presetsBlock, 'could not locate BGM_PRESETS in kampai-sdk.js');
+  const validPresets = new Set(
+    [...presetsBlock[1].matchAll(/^\s*([a-zA-Z0-9_]+)\s*:/gm)].map((m) => m[1]),
+  );
+  for (const eng of ENGINES) {
+    const cfgDom = new JSDOM('<!doctype html><html></html>', { runScripts: 'dangerously' });
+    cfgDom.window.eval(read(`public/games/engine/${eng.slug}/config.js`));
+    const preset = cfgDom.window.GAME_CONFIG.BGM_PRESET;
+    assert.ok(
+      validPresets.has(preset),
+      `${eng.slug}/config.js BGM_PRESET='${preset}' must be a valid key in kampai-sdk.js BGM_PRESETS (${[...validPresets].join(', ')})`,
+    );
+    cfgDom.window.close();
+  }
+}
+
 // 2. Migration 623 contract check (unpublished blueprints + game_docs v2.0.0)
 {
   const migPath = resolve(ROOT, 'supabase/migrations/623_seed_top_down_arena_racer_runner.sql');
@@ -230,6 +251,7 @@ try {
           { id: 'me-1', name: 'Me', score: 20, correct: 1, done: false, me: true, v: 20 },
           { id: 'rival-1', name: 'เพื่อน เอ', score: 40, correct: 2, done: false, me: false, v: 36.5 },
           { id: 'rival-2', name: 'เพื่อน บี', score: 80, correct: 4, done: false, me: false, v: 74.2 },
+          { id: 'rival-3', name: 'เพื่อน ซี', score: 120, correct: 6, done: false, me: false, v: 120 },
         ]
       : [];
 
@@ -253,9 +275,28 @@ try {
     // 3a. Solo round start -> wrong answer shows Thai explanation & re-queues -> streak -> Fever -> solo submitScore (integer)
     api.start(mulberry32(123));
     assert.equal(ctx.getBeginRoundCalls(), 1, `${eng.slug} must call KAMPAI.beginRound on start`);
+    assert.ok(ctx.soundCalls.some((c) => c[0] === 'bgmStart'), `${eng.slug} must call KAMPAI.sound.bgmStart on start`);
 
     const st1 = api.getState();
     assert.ok(st1.currentItem && st1.currentItem.prompt, `${eng.slug} must have an active curriculum prompt`);
+    if (eng.slug === 'top-down-arena') {
+      assert.ok(st1.invuln >= 0.4, 'top-down-arena must set brief spawn invuln >= 0.4 on wave spawn');
+      assert.ok(win.document.getElementById('joystickBase'), 'top-down-arena must render #joystickBase analog joystick');
+      assert.ok(win.document.getElementById('joystickKnob'), 'top-down-arena must render #joystickKnob analog joystick');
+    } else {
+      // KampaiPhaser.readInput integration for KAMPAI.input.left / right (while actively playing)
+      api.setLane(1);
+      win.KAMPAI.input.left = true;
+      api.pollInput(null, null);
+      assert.equal(api.getState().lane, 0, 'racer-runner must shift left via KampaiPhaser.readInput(KAMPAI.input.left)');
+      win.KAMPAI.input.left = false;
+      api.pollInput(null, null);
+      win.KAMPAI.input.right = true;
+      api.pollInput(null, null);
+      assert.equal(api.getState().lane, 1, 'racer-runner must shift right via KampaiPhaser.readInput(KAMPAI.input.right)');
+      win.KAMPAI.input.right = false;
+      api.pollInput(null, null);
+    }
     const firstId = st1.currentItem.id;
     const firstExplain = st1.currentItem.explain;
     const wrongOpt = st1.currentItem.options.find((o) => o !== st1.currentItem.answer);
@@ -268,30 +309,49 @@ try {
     assert.ok(explainEl && explainEl.textContent.includes(firstExplain), `${eng.slug} must display Thai explanation toast`);
     assert.ok(explainEl.classList.contains('on'), `${eng.slug} explanation toast must be visible`);
 
-    // Answer 4 items correctly in a row -> verify streak & Fever state & KampaiJuice feedback
+    // Answer correctly until the missed item actually reappears (proving spaced re-queue works) and Fever is reached
     let hitFever = false;
-    for (let i = 0; i < 4; i++) {
+    let firstIdReappeared = false;
+    for (let i = 0; i < 6; i++) {
       const cur = api.getState().currentItem;
       if (!cur) break;
+      if (cur.id === firstId) firstIdReappeared = true;
       const r = api.answerOption(cur.answer);
       assert.equal(r.correct, true);
       if (r.fever) hitFever = true;
     }
+    assert.equal(firstIdReappeared, true, `${eng.slug} missed item '${firstId}' must actually reappear via masteryLoop re-queue`);
     assert.equal(hitFever, true, `${eng.slug} must reach Fever mode at streak >= 4`);
     assert.ok(ctx.juiceCalls.length >= 4, `${eng.slug} must call KampaiJuice.feedback on correct answers`);
     assert.ok(ctx.soundCalls.some((c) => c[0] === 'streak' && c[1] >= 2), `${eng.slug} must call KAMPAI.sound.streak`);
     if (eng.slug === 'racer-runner') {
       assert.ok(ctx.soundCalls.some((c) => c[0] === 'powerup'), 'racer-runner must trigger KAMPAI.sound.powerup on correct gate');
       const rivalState = api.syncOpponents();
-      assert.equal(rivalState.length, 2, 'racer-runner must track non-self interpolated rivals from match.opponents()');
-      assert.ok(rivalState.some((r) => r.id === 'rival-1' && r.progress > 0), 'racer-runner must interpolate rival progress');
+      assert.equal(rivalState.length, 3, 'racer-runner must track all non-self rivals from match.opponents()');
+      assert.deepEqual(
+        Array.from(rivalState, (r) => r.lane),
+        [0, 1, 2],
+        'racer-runner must assign distinct lanes (0, 1, 2) without stacking rivals',
+      );
+      assert.ok(rivalState.some((r) => r.id === 'rival-1' && r.progress > 0), 'racer-runner must expose rival progress');
+
+      // Tied score alignment: player and rival with identical score must yield identical normalized progress (0 skew)
+      const myScore = api.getState().score;
+      ctx.vsState.opponents = [
+        { id: 'rival-tie', name: 'Tie', score: myScore, correct: 4, done: false, me: false, v: myScore },
+      ];
+      const tieRivals = api.syncOpponents();
+      const denom = Math.max(100, api.getState().rivalMaxScore);
+      const myProgress = Math.max(0, Math.min(1, myScore / denom));
+      assert.equal(tieRivals[0].progress, myProgress, 'tied rival and player progress must align with zero skew');
     }
 
-    // Verify wrong item came back via mastery re-queue during the round (not dropped forever)
-    assert.ok(firstId, 'missed item id should be defined');
-
-    // Solo finish submits integer score and renders #kampai-result
+    // Solo finish (may already have auto-finished after mastering all items + re-queue) submits integer score once, stops BGM, and renders #kampai-result
     api.finish();
+    assert.ok(
+      ctx.soundCalls.some((c) => c[0] === 'bgmStop'),
+      `${eng.slug} must call KAMPAI.sound.bgmStop on finish`,
+    );
     assert.equal(ctx.submits.length, 1, `${eng.slug} solo finish must submit score once`);
     assert.ok(Number.isInteger(ctx.submits[0].score), `${eng.slug} submitted score must be an integer`);
     assert.ok(win.document.getElementById('kampai-result').textContent.length > 0, `${eng.slug} must populate #kampai-result`);
@@ -343,7 +403,63 @@ try {
       assert.equal(api.syncOpponents().length, 0);
     }
 
+    const bgmStopsBeforeDestroy = ctx.soundCalls.filter((c) => c[0] === 'bgmStop').length;
     api.destroy();
+    assert.equal(
+      ctx.soundCalls.filter((c) => c[0] === 'bgmStop').length,
+      bgmStopsBeforeDestroy + 1,
+      `${eng.slug} must call KAMPAI.sound.bgmStop on destroy`,
+    );
+  }
+
+  // 4. top-down-arena >4 options preserves answer at index 4+, empty items finish cleanly, joystick drag/cancel & death explanation
+  {
+    const ctx = createEngineDom('top-down-arena');
+    openDoms.push(ctx.dom);
+    const { win } = ctx;
+    const apiMany = win.KampaiEngines.TopDownArena.mount(
+      { SLUG: 'top-down-arena', LIVES: 1 },
+      {
+        title: 'Overflow Check',
+        items: [
+          {
+            id: 'many-1',
+            prompt: 'Which is answer?',
+            options: ['w1', 'w2', 'w3', 'w4', 'w5', 'REAL_ANS'],
+            answer: 'REAL_ANS',
+            difficulty: 1,
+            explain: 'จำไว้ว่า REAL_ANS อยู่ท้ายสุด',
+          },
+        ],
+      },
+    );
+    apiMany.start(mulberry32(7));
+    const stMany = apiMany.getState();
+    assert.equal(stMany.options.length, 4, 'top-down-arena must cap orb count to 4');
+    assert.ok(stMany.options.includes('REAL_ANS'), 'top-down-arena must preserve item.answer when >4 options exist');
+
+    // Verify analog joystick continuous vector on pointer drag + reset on pointercancel
+    const joyBase = win.document.getElementById('joystickBase');
+    joyBase.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 });
+    joyBase.dispatchEvent(new win.MouseEvent('pointerdown', { clientX: 78, clientY: 50 }));
+    const jVec = apiMany.getState().joystick;
+    assert.ok(jVec.x > 0.8 && Math.abs(jVec.y) < 0.05, `expected joystick right vector, got ${JSON.stringify(jVec)}`);
+    joyBase.dispatchEvent(new win.MouseEvent('pointercancel'));
+    assert.deepEqual({ ...apiMany.getState().joystick }, { x: 0, y: 0 }, 'joystick must reset on pointercancel');
+
+    // Wrong answer with LIVES=1 must preserve explanation inside #kampai-result
+    apiMany.answerOption('w1');
+    assert.ok(
+      win.document.getElementById('kampai-result').textContent.includes('จำไว้ว่า REAL_ANS อยู่ท้ายสุด'),
+      'final wrong-answer death must keep explanation visible in #kampai-result',
+    );
+    apiMany.destroy();
+
+    // Empty items list must finish cleanly instead of idling with 0 orbs
+    const apiEmpty = win.KampaiEngines.TopDownArena.mount({ SLUG: 'top-down-arena' }, { title: 'Empty', items: [] });
+    apiEmpty.start(mulberry32(1));
+    assert.equal(apiEmpty.getState().ended, true, 'top-down-arena must finish cleanly on empty items');
+    apiEmpty.destroy();
   }
 } finally {
   openDoms.forEach((d) => { try { d.window.close(); } catch {} });

@@ -19,7 +19,7 @@
     PLAYER_SPEED: 340,
     BOLT_SPEED: 760,
     EXPLAIN_MS: 2600,
-    BGM_PRESET: 'action',
+    BGM_PRESET: 'arcade',
     BACKGROUND_COLOR: '#0b192c',
   };
 })(typeof window !== 'undefined' ? window : globalThis);

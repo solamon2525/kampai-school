@@ -124,7 +124,7 @@ html,body{
 }
 .explain-banner{
   position:fixed;
-  top:124px;
+  bottom:max(132px,calc(env(safe-area-inset-bottom) + 122px));
   left:50%;
   transform:translateX(-50%);
   max-width:min(92vw,560px);
@@ -146,7 +146,7 @@ html,body{
   position:fixed;
   left:12px;
   right:12px;
-  bottom:12px;
+  bottom:max(66px,calc(env(safe-area-inset-bottom) + 56px));
   z-index:16;
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
@@ -301,9 +301,9 @@ button:focus-visible,[role="button"]:focus-visible{
   outline-offset:3px;
 }
 @media (max-width:480px){
-  .lane-controls{left:8px;right:8px;bottom:8px;gap:6px}
+  .lane-controls{left:8px;right:8px;bottom:max(66px,calc(env(safe-area-inset-bottom) + 56px));gap:6px}
   .lane-btn{min-height:48px;padding:8px 4px;font-size:13px}
-  .explain-banner{top:138px;padding:8px 12px}
+  .explain-banner{bottom:max(126px,calc(env(safe-area-inset-bottom) + 116px));padding:8px 12px}
 }
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{

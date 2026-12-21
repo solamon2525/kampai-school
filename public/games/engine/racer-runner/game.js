@@ -32,7 +32,7 @@
       ACT_SPEED_STEP: 45,
       TURBO_BONUS_SPEED: 140,
       EXPLAIN_MS: 2600,
-      BGM_PRESET: 'race',
+      BGM_PRESET: 'adventure',
       BACKGROUND_COLOR: '#161b33',
     };
     var k;
@@ -152,6 +152,7 @@
       fever: false,
       turboTimer: 0,
       stumbleTimer: 0,
+      lastExplain: '',
       currentSpeed: cfg.BASE_SPEED,
       gateY: 165,
       gateResolved: false,
@@ -160,13 +161,9 @@
       masteryLoop: null,
       rng: Math.random,
       rivals: [],
+      rivalMaxScore: 100,
       destroyed: false,
     };
-
-    // Optional KampaiNet peer buffer for smooth online interpolation fallback
-    var netAdapter = (root.KampaiNet && typeof root.KampaiNet.create === 'function')
-      ? root.KampaiNet.create({ interpDelay: 120, fields: ['v'] })
-      : null;
 
     var explainTimer = null;
     var timerId = null;
@@ -176,6 +173,8 @@
     var juiceHandle = null;
     var cleanupFns = [];
     var swipeStartX = null;
+    var leftWasDown = false;
+    var rightWasDown = false;
 
     function on(target, ev, fn, opts) {
       if (!target || typeof target.addEventListener !== 'function') return;
@@ -229,6 +228,7 @@
           finishGame(false);
           return;
         }
+        if (!phaserGame) pollInput(null, null);
         syncOpponents();
         updateHud();
       }, 100);
@@ -293,32 +293,27 @@
         var val = typeof raw[i].v === 'number' ? raw[i].v : Number(raw[i].score || 0);
         if (val > maxScore) maxScore = val;
       }
+      state.rivalMaxScore = maxScore;
 
+      // KampaiMatch.opponents() already interpolates via KampaiNet — no double buffering.
+      var rivalIdx = 0;
       for (i = 0; i < raw.length; i++) {
         var opp = raw[i];
         if (!opp || opp.me) continue;
-        var id = String(opp.id || ('rival-' + i));
-        var rawV = typeof opp.v === 'number' ? opp.v : Number(opp.score || 0);
-        if (netAdapter && typeof netAdapter.receive === 'function') {
-          netAdapter.receive('net', { v: rawV }, id);
-        }
-        var netView = netAdapter && typeof netAdapter.view === 'function' ? netAdapter.view(id) : null;
-        var interpV = (netView && typeof netView.v === 'number') ? netView.v : rawV;
-        var prev = null;
-        for (var p = 0; p < state.rivals.length; p++) {
-          if (state.rivals[p].id === id) { prev = state.rivals[p]; break; }
-        }
+        var id = String(opp.id || ('rival-' + rivalIdx));
+        var interpV = typeof opp.v === 'number' ? opp.v : Number(opp.score || 0);
         var targetProgress = Math.max(0, Math.min(1, interpV / maxScore));
-        var smoothed = prev ? (prev.progress + (targetProgress - prev.progress) * 0.35) : targetProgress;
         rivals.push({
           id: id,
           name: String(opp.name || 'คู่แข่ง'),
           score: Math.round(Number(opp.score || 0)),
           v: interpV,
-          progress: smoothed,
-          lane: i % 3 === 1 ? 2 : (i % 3),
-          color: RIVAL_COLORS[i % RIVAL_COLORS.length],
+          progress: targetProgress,
+          targetProgress: targetProgress,
+          lane: rivalIdx % 3,
+          color: RIVAL_COLORS[rivalIdx % RIVAL_COLORS.length],
         });
+        rivalIdx += 1;
       }
       state.rivals = rivals;
 
@@ -341,6 +336,26 @@
         activeScene.syncRivalSprites(rivals);
       }
       return rivals;
+    }
+
+    function pollInput(scene, cursors) {
+      if (!state.playing || state.paused || state.ended) {
+        leftWasDown = false;
+        rightWasDown = false;
+        return;
+      }
+      var input = (root.KampaiPhaser && typeof root.KampaiPhaser.readInput === 'function')
+        ? root.KampaiPhaser.readInput(scene, cursors)
+        : {
+            left: Boolean(cursors && cursors.left && cursors.left.isDown),
+            right: Boolean(cursors && cursors.right && cursors.right.isDown),
+          };
+      var leftDown = Boolean(input.left || (scene && scene.keyA && scene.keyA.isDown));
+      var rightDown = Boolean(input.right || (scene && scene.keyD && scene.keyD.isDown));
+      if (leftDown && !leftWasDown) shiftLane(-1);
+      if (rightDown && !rightWasDown) shiftLane(1);
+      leftWasDown = leftDown;
+      rightWasDown = rightDown;
     }
 
     function setLane(nextLane) {
@@ -443,11 +458,12 @@
         }
         soundCall('wrong');
         var explainText = mInfo.explanation || item.explain || 'ลองดูคำตอบของข้อนี้อีกครั้งนะ';
+        state.lastExplain = explainText;
         showExplain(explainText);
         if (state.lives <= 0) {
           state.lives = 0;
           updateHud();
-          finishGame(false);
+          finishGame(false, true);
           return {
             correct: false,
             streak: state.streak,
@@ -477,25 +493,32 @@
       if (rivalStrip) rivalStrip.hidden = true;
     }
 
-    function showSoloResult(finalScore, details) {
+    function showSoloResult(finalScore, details, keepExplain) {
       if (finalScoreEl) finalScoreEl.textContent = String(finalScore);
       if (resultSlot) {
-        resultSlot.textContent =
+        var summary =
           'ตอบถูก ' + details.correct + ' ด่าน • พลาด ' + details.wrong +
           ' • คอมโบสูงสุด ' + details.maxStreak + ' • แม่นยำ ' + details.masteryPct + '%';
+        if (keepExplain && state.lastExplain) {
+          summary += ' • 💡 ' + state.lastExplain;
+        }
+        resultSlot.textContent = summary;
       }
       if (endModal) endModal.classList.remove('off');
       if (finalScore > 0) soundCall('victory');
       else soundCall('gameOver');
     }
 
-    function finishGame(fromVersusEnd) {
+    function finishGame(fromVersusEnd, keepExplain) {
       if (state.ended) return;
       state.ended = true;
       state.playing = false;
       stopTimer();
-      clearExplain();
+      soundCall('bgmStop');
+      if (!keepExplain) clearExplain();
       hideGameplayUI();
+      leftWasDown = false;
+      rightWasDown = false;
 
       if (activeScene && typeof activeScene.stopRoundVisuals === 'function') {
         activeScene.stopRoundVisuals();
@@ -513,7 +536,7 @@
       };
       if (vs && ((vs.finish && vs.finish(finalScore, details)) || vs.mode)) return;
 
-      showSoloResult(finalScore, details);
+      showSoloResult(finalScore, details, keepExplain);
       if (root.KAMPAI && typeof root.KAMPAI.submitScore === 'function') {
         if (typeof root.KAMPAI.setSlug === 'function') root.KAMPAI.setSlug(cfg.SLUG);
         root.KAMPAI.submitScore(finalScore, details);
@@ -540,12 +563,15 @@
       state.fever = false;
       state.turboTimer = 0;
       state.stumbleTimer = 0;
+      state.lastExplain = '';
       state.currentSpeed = cfg.BASE_SPEED;
       state.gateY = 165;
       state.gateResolved = false;
       state.rivals = [];
+      state.rivalMaxScore = 100;
+      leftWasDown = false;
+      rightWasDown = false;
       clearExplain();
-      if (netAdapter && typeof netAdapter.stop === 'function') netAdapter.stop();
       if (J && typeof J.reset === 'function') J.reset();
 
       if (root.KampaiEngines && typeof root.KampaiEngines.createMasteryLoop === 'function') {
@@ -568,13 +594,16 @@
       if (K && K.sound) {
         if (typeof K.sound.mountToggles === 'function') K.sound.mountToggles();
         if (typeof K.sound.defaultBgm === 'function') K.sound.defaultBgm(cfg.BGM_PRESET);
-        else if (typeof K.sound.bgmStart === 'function') K.sound.bgmStart();
+        if (typeof K.sound.bgmStart === 'function') K.sound.bgmStart(cfg.BGM_PRESET);
       }
 
       if (activeScene && typeof activeScene.resetRound === 'function') {
         activeScene.resetRound();
       }
-      pullNextItem();
+      if (!pullNextItem()) {
+        finishGame(false);
+        return;
+      }
       syncOpponents();
       startTimer();
     }
@@ -739,17 +768,21 @@
 
           scene.syncRivalSprites = function (rivals) {
             var keep = {};
-            var myProgress = Math.min(1, state.score / Math.max(100, state.score + 40));
+            var denom = Math.max(100, state.rivalMaxScore || 100);
+            var myProgress = Math.max(0, Math.min(1, state.score / denom));
             for (var rIdx = 0; rIdx < rivals.length; rIdx++) {
               var rv = rivals[rIdx];
               keep[rv.id] = true;
+              var targetRelY = PLAYER_Y - (rv.targetProgress - myProgress) * 260;
+              targetRelY = Math.max(200, Math.min(PLAYER_Y + 80, targetRelY));
+              var rx = LANE_CENTERS[rv.lane];
               var entry = scene.rivalSprites[rv.id];
               if (!entry) {
-                var spr = scene.add.sprite(LANE_CENTERS[rv.lane], PLAYER_Y - 120, 'rr-rival');
+                var spr = scene.add.sprite(rx, targetRelY, 'rr-rival');
                 spr.setAlpha(0.72);
                 spr.setTint(rv.color);
                 spr.setDepth(3);
-                var nm = scene.add.text(spr.x, spr.y - 54, rv.name, {
+                var nm = scene.add.text(rx, targetRelY - 54, rv.name, {
                   fontFamily: 'Sarabun, Noto Sans Thai, system-ui, sans-serif',
                   fontSize: '15px',
                   fontStyle: 'bold',
@@ -757,14 +790,12 @@
                   backgroundColor: '#0f172a',
                   padding: { x: 6, y: 2 },
                 }).setOrigin(0.5).setDepth(4);
-                entry = { sprite: spr, label: nm };
+                entry = { sprite: spr, label: nm, targetY: targetRelY, targetX: rx };
                 scene.rivalSprites[rv.id] = entry;
+              } else {
+                entry.targetY = targetRelY;
+                entry.targetX = rx;
               }
-              var relY = PLAYER_Y - (rv.progress - myProgress) * 260;
-              relY = Math.max(200, Math.min(PLAYER_Y + 80, relY));
-              var rx = LANE_CENTERS[rv.lane];
-              entry.sprite.setPosition(rx, relY);
-              entry.label.setPosition(rx, relY - 54);
               entry.sprite.setVisible(state.playing && !state.ended);
               entry.label.setVisible(state.playing && !state.ended);
             }
@@ -809,13 +840,18 @@
 
           if (!state.playing || state.paused || state.ended) return;
 
-          // Edge-triggered keyboard lane shift
-          var leftDown = Boolean(scene.cursors.left.isDown || scene.keyA.isDown);
-          var rightDown = Boolean(scene.cursors.right.isDown || scene.keyD.isDown);
-          if (leftDown && !scene.leftWasDown) shiftLane(-1);
-          if (rightDown && !scene.rightWasDown) shiftLane(1);
-          scene.leftWasDown = leftDown;
-          scene.rightWasDown = rightDown;
+          // Unified edge-triggered input via KampaiPhaser.readInput + A/D keys
+          pollInput(scene, scene.cursors);
+
+          // Smooth 60fps rival ghost interpolation
+          Object.keys(scene.rivalSprites).forEach(function (id) {
+            var entry = scene.rivalSprites[id];
+            if (!entry || !entry.sprite || !entry.sprite.visible) return;
+            var ease = Math.min(1, dt * 8);
+            entry.sprite.y += (entry.targetY - entry.sprite.y) * ease;
+            entry.sprite.x += (entry.targetX - entry.sprite.x) * ease;
+            entry.label.setPosition(entry.sprite.x, entry.sprite.y - 54);
+          });
 
           // Speed pacing: Act 1 -> 2 -> 3 + Turbo / Fever surge + stumble slow
           if (state.turboTimer > 0) state.turboTimer = Math.max(0, state.turboTimer - dt);
@@ -920,6 +956,9 @@
       if (deltaX < -36) shiftLane(-1);
       else if (deltaX > 36) shiftLane(1);
     });
+    on(stageEl, 'pointercancel', function () {
+      swipeStartX = null;
+    });
 
     on(doc.getElementById('btnStart'), 'click', function () { startGame(); });
     on(doc.getElementById('btnVersus'), 'click', function () { if (vs && vs.openMenu) vs.openMenu(); });
@@ -936,10 +975,8 @@
       state.destroyed = true;
       state.playing = false;
       stopTimer();
+      soundCall('bgmStop');
       clearExplain();
-      if (netAdapter && typeof netAdapter.stop === 'function') {
-        try { netAdapter.stop(); } catch (e) { /* */ }
-      }
       for (var i = 0; i < cleanupFns.length; i++) {
         try { cleanupFns[i](); } catch (e) { /* */ }
       }
@@ -965,6 +1002,7 @@
       setLane: setLane,
       shiftLane: shiftLane,
       answerOption: answerOption,
+      pollInput: pollInput,
       syncOpponents: syncOpponents,
       destroy: destroy,
       getState: function () {
@@ -980,6 +1018,7 @@
           streak: state.streak,
           fever: state.fever,
           rivals: state.rivals.slice(),
+          rivalMaxScore: state.rivalMaxScore,
           currentItem: state.currentItem,
           options: state.laneOptions.slice(),
         };

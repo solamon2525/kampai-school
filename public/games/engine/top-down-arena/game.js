@@ -31,7 +31,7 @@
       PLAYER_SPEED: 340,
       BOLT_SPEED: 760,
       EXPLAIN_MS: 2600,
-      BGM_PRESET: 'action',
+      BGM_PRESET: 'arcade',
       BACKGROUND_COLOR: '#0b192c',
     };
     var k;
@@ -49,16 +49,32 @@
   function normalizeItems(rawData) {
     var list = rawData && Array.isArray(rawData.items) ? rawData.items : [];
     return list.map(function (it, idx) {
-      var opts = Array.isArray(it.options) ? it.options.slice(0, 4) : [];
+      var opts = Array.isArray(it.options) ? it.options.map(function (o) { return String(o); }) : [];
       return {
         id: it.id != null ? String(it.id) : 'item-' + idx,
         prompt: it.prompt != null ? String(it.prompt) : '?',
-        options: opts.map(function (o) { return String(o); }),
+        options: opts,
         answer: it.answer != null ? String(it.answer) : (opts[0] != null ? String(opts[0]) : ''),
         difficulty: Number(it.difficulty) || 1,
         explain: it.explain != null ? String(it.explain) : (it.hint != null ? String(it.hint) : ''),
       };
     });
+  }
+
+  function buildFourOrbOptions(item, rng) {
+    if (!item) return [];
+    var rawOpts = Array.isArray(item.options) ? item.options.filter(function (o) { return o !== '' && o != null; }).map(String) : [];
+    var ans = item.answer != null ? String(item.answer) : '';
+    if (!rawOpts.length && !ans) return [];
+    var dedup = [];
+    for (var i = 0; i < rawOpts.length; i++) {
+      if (dedup.indexOf(rawOpts[i]) === -1) dedup.push(rawOpts[i]);
+    }
+    if (ans && dedup.indexOf(ans) === -1) dedup.unshift(ans);
+    var distractors = dedup.filter(function (o) { return o !== ans; });
+    distractors = shuffleWithRng(distractors, rng).slice(0, ans ? 3 : 4);
+    var chosen = ans ? [ans].concat(distractors) : distractors;
+    return shuffleWithRng(chosen, rng);
   }
 
   function shuffleWithRng(arr, rng) {
@@ -136,6 +152,7 @@
       masteryPct: 0,
       fever: false,
       invuln: 0,
+      lastExplain: '',
       fireCooldown: 0,
       aimX: 1,
       aimY: 0,
@@ -146,7 +163,10 @@
       destroyed: false,
     };
 
-    var touchInput = { up: false, down: false, left: false, right: false, fire: false };
+    var touchInput = { fire: false };
+    var joyInput = { x: 0, y: 0, activePointerId: null };
+    var joystickBase = doc.getElementById('joystickBase');
+    var joystickKnob = doc.getElementById('joystickKnob');
     var explainTimer = null;
     var timerId = null;
     var vs = null;
@@ -235,6 +255,35 @@
       else soundCall('setBgmIntensity', 0.4);
     }
 
+    function resetJoystick() {
+      joyInput.x = 0;
+      joyInput.y = 0;
+      joyInput.activePointerId = null;
+      if (joystickKnob && joystickKnob.style) {
+        joystickKnob.style.transform = 'translate(0px, 0px)';
+      }
+    }
+
+    function updateJoystickFromPoint(clientX, clientY) {
+      if (!joystickBase || typeof joystickBase.getBoundingClientRect !== 'function') return;
+      var rect = joystickBase.getBoundingClientRect();
+      var cx = rect.left + rect.width / 2;
+      var cy = rect.top + rect.height / 2;
+      var maxR = Math.max(20, (rect.width / 2) - 22);
+      var dx = clientX - cx;
+      var dy = clientY - cy;
+      var dist = Math.hypot(dx, dy);
+      if (dist > maxR && dist > 0) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyInput.x = Math.max(-1, Math.min(1, dx / maxR));
+      joyInput.y = Math.max(-1, Math.min(1, dy / maxR));
+      if (joystickKnob && joystickKnob.style) {
+        joystickKnob.style.transform = 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
+      }
+    }
+
     function pullNextItem() {
       if (state.masteryLoop) {
         state.currentItem = state.masteryLoop.next();
@@ -247,9 +296,15 @@
         updateHud();
         return false;
       }
+      state.options = buildFourOrbOptions(state.currentItem, state.rng);
+      if (!state.options.length) {
+        state.currentItem = null;
+        updateHud();
+        return false;
+      }
       state.act = state.currentItem.act || state.act || 1;
       state.wave = Math.max(1, state.correct + 1);
-      state.options = shuffleWithRng(state.currentItem.options || [], state.rng);
+      state.invuln = Math.max(state.invuln, 0.4);
       updateHud();
       updateBgmByState();
       if (activeScene && typeof activeScene.spawnOrbs === 'function') {
@@ -316,11 +371,12 @@
         }
         soundCall('wrong');
         var explainText = mInfo.explanation || item.explain || 'ทบทวนโจทย์นี้อีกครั้งนะ';
+        state.lastExplain = explainText;
         showExplain(explainText);
         if (state.lives <= 0) {
           state.lives = 0;
           updateHud();
-          finishGame(false);
+          finishGame(false, true);
           return {
             correct: false,
             streak: state.streak,
@@ -349,26 +405,32 @@
       if (touchControls) touchControls.hidden = true;
     }
 
-    function showSoloResult(finalScore, details) {
+    function showSoloResult(finalScore, details, keepExplain) {
       if (finalScoreEl) finalScoreEl.textContent = String(finalScore);
       if (resultSlot) {
-        resultSlot.textContent =
+        var summary =
           'ตอบถูก ' + details.correct + ' ข้อ • พลาด ' + details.wrong +
           ' • คอมโบสูงสุด ' + details.maxStreak + ' • แม่นยำ ' + details.masteryPct + '%';
+        if (keepExplain && state.lastExplain) {
+          summary += ' • 💡 ' + state.lastExplain;
+        }
+        resultSlot.textContent = summary;
       }
       if (endModal) endModal.classList.remove('off');
       if (finalScore > 0) soundCall('victory');
       else soundCall('gameOver');
     }
 
-    function finishGame(fromVersusEnd) {
+    function finishGame(fromVersusEnd, keepExplain) {
       if (state.ended) return;
       state.ended = true;
       state.playing = false;
       stopTimer();
-      clearExplain();
+      soundCall('bgmStop');
+      if (!keepExplain) clearExplain();
       hideGameplayUI();
-      touchInput.up = touchInput.down = touchInput.left = touchInput.right = touchInput.fire = false;
+      touchInput.fire = false;
+      resetJoystick();
 
       if (activeScene && typeof activeScene.stopRoundVisuals === 'function') {
         activeScene.stopRoundVisuals();
@@ -386,7 +448,7 @@
       };
       if (vs && ((vs.finish && vs.finish(finalScore, details)) || vs.mode)) return;
 
-      showSoloResult(finalScore, details);
+      showSoloResult(finalScore, details, keepExplain);
       if (root.KAMPAI && typeof root.KAMPAI.submitScore === 'function') {
         if (typeof root.KAMPAI.setSlug === 'function') root.KAMPAI.setSlug(cfg.SLUG);
         root.KAMPAI.submitScore(finalScore, details);
@@ -411,10 +473,12 @@
       state.wrong = 0;
       state.masteryPct = 0;
       state.fever = false;
-      state.invuln = 0;
+      state.invuln = 0.4;
+      state.lastExplain = '';
       state.fireCooldown = 0;
       state.aimX = 1;
       state.aimY = 0;
+      resetJoystick();
       clearExplain();
       if (J && typeof J.reset === 'function') J.reset();
 
@@ -438,13 +502,16 @@
       if (K && K.sound) {
         if (typeof K.sound.mountToggles === 'function') K.sound.mountToggles();
         if (typeof K.sound.defaultBgm === 'function') K.sound.defaultBgm(cfg.BGM_PRESET);
-        else if (typeof K.sound.bgmStart === 'function') K.sound.bgmStart();
+        if (typeof K.sound.bgmStart === 'function') K.sound.bgmStart(cfg.BGM_PRESET);
       }
 
       if (activeScene && typeof activeScene.resetRound === 'function') {
         activeScene.resetRound();
       }
-      pullNextItem();
+      if (!pullNextItem()) {
+        finishGame(false);
+        return;
+      }
       startTimer();
     }
 
@@ -620,6 +687,10 @@
           scene.spawnOrbs = function () {
             scene.clearOrbs();
             if (!state.playing || state.ended || !state.options.length) return;
+            state.invuln = Math.max(state.invuln, 0.4);
+            var heroX = scene.hero ? scene.hero.x : ARENA_W / 2;
+            var heroY = scene.hero ? scene.hero.y : 420;
+            var minSafeDist = 140;
             var count = state.options.length;
             var baseRadius = 215;
             var baseSpeed = 48 + state.act * 28;
@@ -627,6 +698,18 @@
               var angle = (Math.PI * 2 * i) / count - Math.PI / 2;
               var ox = ARENA_W / 2 + Math.cos(angle) * baseRadius;
               var oy = 400 + Math.sin(angle) * (baseRadius * 0.72);
+              var dxH = ox - heroX;
+              var dyH = oy - heroY;
+              var distH = Math.hypot(dxH, dyH);
+              if (distH < minSafeDist) {
+                var pushAng = distH > 1 ? Math.atan2(dyH, dxH) : angle;
+                ox = Math.max(PLAY_MIN_X + 20, Math.min(PLAY_MAX_X - 20, heroX + Math.cos(pushAng) * 180));
+                oy = Math.max(PLAY_MIN_Y + 20, Math.min(PLAY_MAX_Y - 20, heroY + Math.sin(pushAng) * 180));
+                if (Math.hypot(ox - heroX, oy - heroY) < minSafeDist) {
+                  ox = heroX > ARENA_W / 2 ? PLAY_MIN_X + 48 : PLAY_MAX_X - 48;
+                  oy = heroY > 400 ? PLAY_MIN_Y + 48 : PLAY_MAX_Y - 48;
+                }
+              }
               var color = ORB_PALETTE[i % ORB_PALETTE.length];
 
               var ring = scene.add.circle(ox, oy, 46, color, 0.22).setStrokeStyle(3, 0xe2e8f0, 0.65);
@@ -714,20 +797,25 @@
           }
 
           var input = KP && typeof KP.readInput === 'function' ? KP.readInput(scene, scene.cursors) : { left: false, right: false, up: false, down: false, a: false };
-          var moveLeft = input.left || scene.wasd.left.isDown || touchInput.left;
-          var moveRight = input.right || scene.wasd.right.isDown || touchInput.right;
-          var moveUp = input.up || scene.wasd.up.isDown || touchInput.up;
-          var moveDown = input.down || scene.wasd.down.isDown || touchInput.down;
+          var moveLeft = input.left || scene.wasd.left.isDown;
+          var moveRight = input.right || scene.wasd.right.isDown;
+          var moveUp = input.up || scene.wasd.up.isDown;
+          var moveDown = input.down || scene.wasd.down.isDown;
           var fireNow = input.a || scene.wasd.space.isDown || touchInput.fire;
 
-          var vx = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
-          var vy = (moveDown ? 1 : 0) - (moveUp ? 1 : 0);
+          var vx = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0) + joyInput.x;
+          var vy = (moveDown ? 1 : 0) - (moveUp ? 1 : 0) + joyInput.y;
+          var mag = Math.hypot(vx, vy);
+          if (mag > 1) {
+            vx /= mag;
+            vy /= mag;
+            mag = 1;
+          }
           var speed = state.fever ? cfg.PLAYER_SPEED * 1.18 : cfg.PLAYER_SPEED;
-          if (vx !== 0 || vy !== 0) {
-            var len = Math.hypot(vx, vy);
-            state.aimX = vx / len;
-            state.aimY = vy / len;
-            scene.hero.setVelocity(state.aimX * speed, state.aimY * speed);
+          if (mag > 0.08) {
+            state.aimX = vx / mag;
+            state.aimY = vy / mag;
+            scene.hero.setVelocity(vx * speed, vy * speed);
             scene.hero.setRotation(Math.atan2(state.aimY, state.aimX));
           } else {
             scene.hero.setVelocity(0, 0);
@@ -792,10 +880,30 @@
       on(el, 'pointerleave', release);
     }
 
-    bindHoldButton('btnUp', 'up');
-    bindHoldButton('btnDown', 'down');
-    bindHoldButton('btnLeft', 'left');
-    bindHoldButton('btnRight', 'right');
+    if (joystickBase) {
+      on(joystickBase, 'pointerdown', function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        joyInput.activePointerId = e.pointerId != null ? e.pointerId : 'mouse';
+        if (typeof joystickBase.setPointerCapture === 'function' && e.pointerId != null) {
+          try { joystickBase.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        }
+        updateJoystickFromPoint(e.clientX, e.clientY);
+      });
+      on(joystickBase, 'pointermove', function (e) {
+        var pid = e.pointerId != null ? e.pointerId : 'mouse';
+        if (joyInput.activePointerId !== pid) return;
+        if (e && e.preventDefault) e.preventDefault();
+        updateJoystickFromPoint(e.clientX, e.clientY);
+      });
+      var endJoy = function (e) {
+        var pid = e && e.pointerId != null ? e.pointerId : 'mouse';
+        if (joyInput.activePointerId !== null && joyInput.activePointerId !== pid) return;
+        resetJoystick();
+      };
+      on(joystickBase, 'pointerup', endJoy);
+      on(joystickBase, 'pointercancel', endJoy);
+    }
+
     bindHoldButton('btnFire', 'fire');
 
     on(doc.getElementById('btnStart'), 'click', function () { startGame(); });
@@ -813,6 +921,8 @@
       state.destroyed = true;
       state.playing = false;
       stopTimer();
+      soundCall('bgmStop');
+      resetJoystick();
       clearExplain();
       for (var i = 0; i < cleanupFns.length; i++) {
         try { cleanupFns[i](); } catch (e) { /* */ }
@@ -844,11 +954,13 @@
           ended: state.ended,
           score: Math.round(state.score),
           lives: state.lives,
+          invuln: state.invuln,
           timeLeft: state.timeLeft,
           wave: state.wave,
           act: state.act,
           streak: state.streak,
           fever: state.fever,
+          joystick: { x: joyInput.x, y: joyInput.y },
           currentItem: state.currentItem,
           options: state.options.slice(),
         };
