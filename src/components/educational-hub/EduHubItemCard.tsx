@@ -28,6 +28,18 @@ import type { ViewMode } from '@/hooks/useViewMode';
 import { isWorksheetItem, type PairedHubLink } from '@/lib/edu-hub-worksheet-pairs';
 import type { LessonPackItem, TeachingMediaUnit } from '@/services/lesson-packs.service';
 
+// Older published rows can have a game_slug before external_url is backfilled.
+// Keep those cards actionable instead of showing a dead external-link icon.
+const LEGACY_PUBLIC_GAME_PATHS: Record<string, string> = {
+    'cross-math-worksheet': '/games/math/cross-math-worksheet.html',
+};
+
+const resolveItemHref = (item: Pick<EduHubItem, 'external_url' | 'game_slug' | 'item_type'>) => {
+    if (item.external_url) return item.external_url;
+    if (item.item_type !== 'link' || !item.game_slug) return null;
+    return LEGACY_PUBLIC_GAME_PATHS[item.game_slug] ?? null;
+};
+
 interface Props {
     item: EduHubItem;
     viewMode?: ViewMode;
@@ -93,8 +105,9 @@ export const EduHubItemCard = ({
     const playHref = item.game_slug === 'english-quest'
         ? '/english-quest'
         : item.tracked_game && item.game_slug ? `/play/${item.game_slug}` : null;
+    const resolvedExternalHref = resolveItemHref(item);
     const mediaHref = playHref || (item.item_type === 'file' ? item.file_url
-        : item.item_type === 'link' ? item.external_url : null);
+        : item.item_type === 'link' ? resolvedExternalHref : null);
     const mediaLabel = <><PlayCircle className="h-3.5 w-3.5 mr-1" />เปิดสื่อ</>;
 
     const handleClick = () => {
@@ -106,11 +119,11 @@ export const EduHubItemCard = ({
         if (item.item_type === 'file' && item.file_url) {
             trackDownload();
             window.open(item.file_url, '_blank', 'noopener,noreferrer');
-        } else if (item.item_type === 'link' && item.external_url) {
+        } else if (item.item_type === 'link' && resolvedExternalHref) {
             trackView();
             // For external links, default click opens in new tab.
             // "เล่นในหน้านี้" button (below) lets users embed without leaving.
-            window.open(item.external_url, '_blank', 'noopener,noreferrer');
+            window.open(resolvedExternalHref, '_blank', 'noopener,noreferrer');
         } else if (item.item_type === 'youtube' || item.item_type === 'text') {
             trackView();
             setOpenDialog(true);
@@ -210,7 +223,7 @@ export const EduHubItemCard = ({
                     />
                 </Card>
                 <DetailDialog item={item} open={openDialog} onOpenChange={setOpenDialog} />
-                <EmbedDialog item={item} open={embedOpen} onOpenChange={setEmbedOpen} />
+                <EmbedDialog item={item} href={resolvedExternalHref} open={embedOpen} onOpenChange={setEmbedOpen} />
             </>
         );
     }
@@ -250,7 +263,7 @@ export const EduHubItemCard = ({
 
                 {/* Embed and library pin actions (top-right) */}
                 <div className="absolute top-2 right-2 z-10 flex gap-1">
-                    {item.item_type === 'link' && item.external_url && (
+                    {item.item_type === 'link' && resolvedExternalHref && (
                         <button
                             type="button"
                             onClick={handleEmbedClick}
@@ -306,7 +319,19 @@ export const EduHubItemCard = ({
                         >
                             {item.title}
                         </h4>
-                        <TypeIcon item={item} />
+                        {resolvedExternalHref ? (
+                            <a
+                                href={resolvedExternalHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`เปิด ${item.title}`}
+                                title="เปิดสื่อในแท็บใหม่"
+                                className="shrink-0 text-muted-foreground hover:text-primary"
+                                onClick={() => trackView()}
+                            >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                        ) : <TypeIcon item={item} />}
                     </div>
                     {item.description && (
                         <p
@@ -403,7 +428,7 @@ export const EduHubItemCard = ({
             </Card>
 
             <DetailDialog item={item} open={openDialog} onOpenChange={setOpenDialog} />
-            <EmbedDialog item={item} open={embedOpen} onOpenChange={setEmbedOpen} />
+            <EmbedDialog item={item} href={resolvedExternalHref} open={embedOpen} onOpenChange={setEmbedOpen} />
         </>
     );
 };
@@ -759,8 +784,8 @@ const DetailDialog = ({
 );
 
 const EmbedDialog = ({
-    item, open, onOpenChange,
-}: { item: EduHubItem; open: boolean; onOpenChange: (v: boolean) => void }) => {
+    item, href, open, onOpenChange,
+}: { item: EduHubItem; href: string | null; open: boolean; onOpenChange: (v: boolean) => void }) => {
     const iframeRef = useRef<HTMLIFrameElement>(null);
     const navigate = useNavigate();
 
@@ -785,7 +810,7 @@ const EmbedDialog = ({
         }, '*');
     }, [item.tracked_game]);
 
-    if (!item.external_url) return null;
+    if (!href) return null;
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-[95vw] w-[95vw] h-[90vh] p-0 flex flex-col gap-0">
@@ -793,7 +818,7 @@ const EmbedDialog = ({
                     <DialogTitle className="text-base flex items-center justify-between gap-3 pr-8">
                         <span className="truncate">{item.title}</span>
                         <a
-                            href={item.external_url}
+                            href={href}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-xs font-normal text-primary hover:underline inline-flex items-center gap-1 shrink-0"
@@ -804,7 +829,7 @@ const EmbedDialog = ({
                 </DialogHeader>
                 <iframe
                     ref={iframeRef}
-                    src={item.external_url}
+                    src={href}
                     title={item.title}
                     className="flex-1 w-full border-0"
                     sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-modals allow-forms"
