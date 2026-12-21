@@ -79,6 +79,7 @@
     items: [],
     crumbling: [],
     nextRowId: 1,
+    nextPlatformId: 1,
     keys: { left: false, right: false, jump: false, jumpJustPressed: false },
     timerId: null,
     explainTimerId: null,
@@ -245,12 +246,13 @@
   // ── Mastery Loop & Questions ──
   function buildMasteryDeck() {
     var isCompetitive = state.mode === 'online' || state.mode === 'versus';
+    // Always build 3-choice decks so RNG consumption & problem sequence match across phone and desktop!
     var items = (typeof DATA.generateQuestionSet === 'function')
       ? DATA.generateQuestionSet(CFG.DECK_SIZE || 36, {
           grade: state.grade,
           mode: state.mathMode,
           isEquationMode: state.isEquationMode,
-          maxChoices: maxChoicesForViewport(),
+          maxChoices: 3,
           rng: state.rng,
         })
       : [];
@@ -282,7 +284,7 @@
         mode: state.mathMode,
         isEquationMode: state.isEquationMode,
         tier: state.act,
-        maxChoices: maxChoicesForViewport(),
+        maxChoices: 3,
         rng: state.rng,
       });
     }
@@ -327,11 +329,23 @@
     });
   }
 
+  function choicesForViewport(problem) {
+    var target = problem.Target;
+    var allChoices = Array.isArray(problem.choices) && problem.choices.length ? problem.choices : [target];
+    var maxCh = maxChoicesForViewport();
+    if (allChoices.length <= maxCh) return allChoices.slice();
+    // Deterministically keep exact Target + first distractor(s) with ZERO extra rng() calls
+    var firstWrong = null;
+    for (var i = 0; i < allChoices.length; i++) {
+      if (allChoices[i] !== target) { firstWrong = allChoices[i]; break; }
+    }
+    return allChoices.filter(function (c) { return c === target || c === firstWrong; }).slice(0, maxCh);
+  }
+
   // ── Platform Spawning ──
   function spawnRow(y) {
     if (!state.currentProblem) return;
-    var maxCh = maxChoicesForViewport();
-    var choices = (state.currentProblem.choices || [state.currentProblem.Target]).slice(0, maxCh);
+    var choices = choicesForViewport(state.currentProblem);
     var count = choices.length;
     var slotW = PLAY_W / count;
     var platW = count === 2 ? 230 : 185;
@@ -353,7 +367,7 @@
       var jitter = (rand() - 0.5) * 44;
       var px = Math.max(PLAY_LEFT + 12, Math.min(PLAY_RIGHT - platW - 12, PLAY_LEFT + slotIdx * slotW + (slotW - platW) / 2 + jitter));
       state.platforms.push({
-        id: Math.random(),
+        id: state.nextPlatformId++,
         rowId: rowId,
         x: px,
         y: y,
@@ -369,7 +383,7 @@
     if (rand() < 0.22) {
       var sx = rand() < 0.5 ? (PLAY_LEFT + 28) : (PLAY_RIGHT - 108);
       state.platforms.push({
-        id: Math.random(),
+        id: state.nextPlatformId++,
         x: sx,
         y: y - 55,
         w: 80,
@@ -396,6 +410,7 @@
     state.platforms = [];
     state.items = [];
     state.crumbling = [];
+    state.nextPlatformId = 1;
     // Wide safe starting cloud under hero
     state.platforms.push({
       id: 0,
@@ -633,12 +648,16 @@
           plat.broken = true;
           springScale.trigger(1.30, 0.72);
           state.correctAnswers++;
-          var mInfo = state.masteryLoop && state.currentProblem
-            ? state.masteryLoop.record(state.currentProblem.id, true)
-            : { streak: state.combo + 1, fever: (state.combo + 1) >= (CFG.FEVER_THRESHOLD || 4) };
-          state.combo = mInfo.streak;
+          if (state.masteryLoop && state.currentProblem) {
+            state.masteryLoop.record(state.currentProblem.id, true);
+          }
+          // state.combo is the single source of truth so shield-saved combos never snap back down!
+          var comboRes = (typeof DATA.computeNextCombo === 'function')
+            ? DATA.computeNextCombo(state.combo, true, false, CFG.FEVER_THRESHOLD || 4)
+            : { combo: state.combo + 1, fever: (state.combo + 1) >= (CFG.FEVER_THRESHOLD || 4) };
+          state.combo = comboRes.combo;
           if (state.combo > state.maxCombo) state.maxCombo = state.combo;
-          state.fever = Boolean(mInfo.fever);
+          state.fever = Boolean(comboRes.fever);
           var pts = 100 + Math.min(200, state.combo * 20) + (state.fever ? 40 : 0);
           state.score += pts;
           state.act = computeAct();
@@ -662,7 +681,9 @@
           state.crumbling.push({ x: plat.x, y: plat.y, w: plat.w, h: plat.h, vy: 120, life: 0.65, rot: 0 });
           if (activeScene) activeScene.burstDust(plat.x + plat.w / 2, plat.y + 16, 0x94a3b8, 14);
 
+          var shieldedSave = false;
           if (state.shield) {
+            shieldedSave = true;
             state.shield = false;
             p.vy = pr.jumpVy * 0.96;
             springScale.trigger(1.22, 0.78);
@@ -670,8 +691,6 @@
             juiceFeedback('small', { color: '#38bdf8' });
             if (activeScene) activeScene.floatText(p.x, p.y - 40, '🛡️ โล่ช่วยไว้!', '#7dd3fc');
           } else {
-            state.combo = 0;
-            state.fever = false;
             state.wrongAnswers++;
             // Forgiving recovery bounce so student can read the Thai explain toast
             if (!p.graceBounceUsed) {
@@ -685,6 +704,11 @@
             juiceFeedback('small', { color: '#fb7185' });
             if (activeScene) activeScene.floatText(p.x, p.y - 40, 'อุ๊ย! ลองใหม่นะ', '#fecdd3');
           }
+          var wrongCombo = (typeof DATA.computeNextCombo === 'function')
+            ? DATA.computeNextCombo(state.combo, false, shieldedSave, CFG.FEVER_THRESHOLD || 4)
+            : { combo: shieldedSave ? state.combo : 0, fever: shieldedSave ? state.fever : false };
+          state.combo = wrongCombo.combo;
+          state.fever = Boolean(wrongCombo.fever);
 
           if (state.currentProblem) {
             state.wrongQuestions.push(state.currentProblem);
@@ -831,7 +855,9 @@
 
         // Procedural Hero Container (with Character Studio optional sprite swap)
         scene.heroContainer = scene.add.container(WORLD_W / 2, WORLD_H - 160).setDepth(8);
+        scene.shieldGfx = scene.add.graphics();
         scene.heroGfx = scene.add.graphics();
+        scene.heroContainer.add(scene.shieldGfx);
         scene.heroContainer.add(scene.heroGfx);
         scene.heroSprite = null;
 
@@ -1000,6 +1026,15 @@
         var flipX = state.player.facingRight ? 1 : -1;
         scene.heroContainer.setScale(flipX * spVal.sx, spVal.sy);
 
+        // Dedicated shield aura layer (visible for both procedural hero AND Character Studio sprites!)
+        scene.shieldGfx.clear();
+        if (state.shield) {
+          scene.shieldGfx.fillStyle(0x38bdf8, 0.25);
+          scene.shieldGfx.lineStyle(3, 0x7dd3fc, 0.9);
+          scene.shieldGfx.fillCircle(0, 0, 38);
+          scene.shieldGfx.strokeCircle(0, 0, 38);
+        }
+
         if (scene.heroSprite && state.charSheetCfg && K && typeof K.characterFrameRect === 'function') {
           var frameIdx = K.pickCharacterFrame({
             vx: state.player.vx / 80,
@@ -1013,12 +1048,6 @@
           // Crisp procedural hero drawing
           var hg = scene.heroGfx;
           hg.clear();
-          if (state.shield) {
-            hg.fillStyle(0x38bdf8, 0.25);
-            hg.lineStyle(3, 0x7dd3fc, 0.9);
-            hg.fillCircle(0, 0, 38);
-            hg.strokeCircle(0, 0, 38);
-          }
           // Fluttering golden cape
           var wingLift = state.player.isGliding ? -16 : Math.sin(performance.now() * 0.015) * 6;
           hg.fillStyle(0xfacc15, 1);

@@ -360,15 +360,41 @@ for (const g of GAMES) {
         assert.ok(typeof q.explain === 'string' && q.explain.trim().length >= 8);
       }
 
-      // Narrow viewport 360x800: <= 2 simultaneous choices
-      const narrowRun = gen(97531, 2, false);
-      for (const q of narrowRun) {
+      // Narrow viewport 360x800: <= 2 simultaneous choices + EXACT cross-viewport seed parity (seed 42)
+      const narrowParity = gen(42, 2, false);
+      const wideParity = gen(42, 3, false);
+      const stripChoices = (arr) => arr.map(({ choices: _c, ...rest }) => rest);
+      assert.deepEqual(
+        JSON.parse(JSON.stringify(stripChoices(narrowParity))),
+        JSON.parse(JSON.stringify(stripChoices(wideParity))),
+        `math-jumper ${grade}/${mode} seed 42 must produce identical problems on 2-choice phone vs 3-choice desktop`
+      );
+      for (const q of narrowParity) {
         assert.ok(q.choices.length <= 2, `narrow 360x800 must produce <= 2 choices, got ${q.choices.length}`);
         assert.equal(new Set(q.choices).size, q.choices.length, 'narrow choices must be distinct');
         assert.ok(q.choices.includes(q.Target), 'narrow choices must preserve exact Target');
       }
     }
   }
+
+  // Shield-protected combo monotonicity (no drop from 5 to 1 after shield save!)
+  assert.ok(typeof DATA.computeNextCombo === 'function', 'math-jumper data.js must export computeNextCombo');
+  const afterShieldMiss = DATA.computeNextCombo(5, false, true, 4);
+  assert.equal(afterShieldMiss.combo, 5, 'shield-protected miss must preserve combo 5');
+  assert.equal(afterShieldMiss.fever, true, 'shield-protected miss must preserve fever state');
+  const afterNextCorrect = DATA.computeNextCombo(afterShieldMiss.combo, true, false, 4);
+  assert.equal(afterNextCorrect.combo, 6, 'correct answer after shield-protected miss must increment 5 -> 6');
+  const afterUnshieldedMiss = DATA.computeNextCombo(6, false, false, 4);
+  assert.equal(afterUnshieldedMiss.combo, 0, 'unshielded miss must reset combo to 0');
+  assert.equal(afterUnshieldedMiss.fever, false, 'unshielded miss must clear fever');
+
+  // Verify game.js wires computeNextCombo, shieldGfx, monotonic platform IDs & fixed 3-choice deck generation
+  const mjGame = read('public/games/math/math-jumper/game.js');
+  assert.match(mjGame, /DATA\.computeNextCombo\(/, 'math-jumper must compute combo via computeNextCombo');
+  assert.doesNotMatch(mjGame, /state\.combo\s*=\s*mInfo\.streak/, 'math-jumper must not clobber shield-saved combo with mInfo.streak');
+  assert.match(mjGame, /scene\.shieldGfx/, 'math-jumper must draw shield aura on dedicated scene.shieldGfx');
+  assert.doesNotMatch(mjGame, /id:\s*Math\.random\(\)/, 'math-jumper must use monotonic nextPlatformId instead of Math.random()');
+  assert.match(mjGame, /maxChoices:\s*3/, 'math-jumper must build fixed 3-choice seeded decks for cross-viewport parity');
 
   // Reading/decision pacing window >= 5s on narrow 360x800 across all difficulties
   for (const diff of ['very_easy', 'easy', 'hard']) {
@@ -407,6 +433,7 @@ function createGameDom(gameDir, { withMocks = true } = {}) {
     mode: null,
     inRound: false,
     finishCalls: 0,
+    reports: [],
     hooks: null,
     opponents: [],
   };
@@ -459,7 +486,7 @@ function createGameDom(gameDir, { withMocks = true } = {}) {
         return {
           get mode() { return vsState.mode; },
           openMenu: noop,
-          report: noop,
+          report(score, info) { vsState.reports.push({ score, info }); },
           opponents() { return vsState.opponents.slice(); },
           finish() {
             vsState.finishCalls += 1;
@@ -598,6 +625,42 @@ for (const g of GAMES) {
   skipBtn.click();
   assert.ok(!hintBanner.hidden && hintBanner.textContent.includes('เฉลย'), '#btnSkip must reveal worked solution');
   assert.equal(readCards().length, 4, '#btnSkip must advance to next 4-card hand');
+
+  // Timer HUD card hidden in versus/online, visible in solo
+  const timerCard = doc.getElementById('timer-card');
+  assert.ok(timerCard, 'math/24 must provide #timer-card');
+  assert.equal(timerCard.hidden, false, '#timer-card must be visible in solo mode');
+  env.vsState.mode = 'online';
+  env.vsState.inRound = true;
+  env.vsState.reports.length = 0;
+  env.vsState.hooks.onPlay({ rng: mulberry32(42), mode: 'online', player: null });
+  assert.equal(timerCard.hidden, true, '#timer-card must be hidden during online/versus matches');
+
+  // Solve the live hand via solve24() steps -> score +100 -> skip next hand -> vs.report(80)
+  const liveNums = readCards().map(Number);
+  const sol = env.win.GAME_DATA.solve24(liveNums);
+  assert.ok(sol && sol.steps.length === 3, 'live versus hand must be solvable by solve24()');
+  const opMap = { '+': '+', '−': '-', '×': '*', '÷': '/' };
+  for (const step of sol.steps) {
+    const m = step.match(/^(-?\d+(?:\/\d+)?)\s*([+−×÷])\s*(-?\d+(?:\/\d+)?)\s*=/);
+    assert.ok(m, `Could not parse step: ${step}`);
+    const [, leftVal, opSym, rightVal] = m;
+    const allCards = [...doc.querySelectorAll('.num-card')];
+    const firstEl = allCards.find((el) => el.dataset.val === leftVal);
+    assert.ok(firstEl, `Missing left card '${leftVal}' for step '${step}'`);
+    firstEl.click();
+    doc.querySelector(`.op-btn[data-op="${opMap[opSym]}"]`).click();
+    const secondEl = [...doc.querySelectorAll('.num-card')].find((el) => el !== firstEl && el.dataset.val === rightVal);
+    assert.ok(secondEl, `Missing right card '${rightVal}' for step '${step}'`);
+    secondEl.click();
+  }
+  assert.equal(Number(doc.getElementById('score-val').textContent), 100, 'solving live hand must award 100 points');
+  assert.equal(env.vsState.reports.at(-1)?.score, 100, 'solving hand must report 100 to KampaiVersus');
+  await new Promise((r) => setTimeout(r, 1250));
+  skipBtn.click();
+  assert.equal(Number(doc.getElementById('score-val').textContent), 80, 'skipping after solve must deduct 20 (100 -> 80)');
+  assert.equal(env.vsState.reports.at(-1)?.score, 80, 'skipQuestion() must report penalized score 80 to KampaiVersus');
+  assert.equal(env.vsState.reports.at(-1)?.info?.correct, 1, 'skipQuestion() must report current solved count');
 
   env.dom.window.close();
 }

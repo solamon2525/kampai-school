@@ -241,10 +241,12 @@
   function updateHud() {
     var sc = $('score-val');
     var tm = $('timer-val');
+    var tc = $('timer-card');
     var lv = $('level-val');
     var ac = $('act-val');
     var cb = $('combo-badge');
     if (sc) sc.textContent = String(state.score);
+    if (tc) tc.hidden = state.mode !== 'solo';
     if (tm) {
       tm.textContent = String(Math.max(0, Math.ceil(state.timeLeft)));
       tm.className = 'hud-val ' + (state.timeLeft <= (CFG.FINAL_CLIMAX_SEC || 15) ? 'warn' : 'sky');
@@ -578,6 +580,7 @@
     state.fever = false;
     updateHud();
     updateBgmIntensity();
+    if (vs && typeof vs.report === 'function') vs.report(state.score, { correct: state.solvedCount });
 
     // Reveal worked solution and space-requeue skipped item in solo (maxRetries: 0 in competitive)
     var revealText = '⏭️ ข้ามข้อ (−' + (CFG.SKIP_PENALTY || 20) + ') · ' + formatWorkedSolution();

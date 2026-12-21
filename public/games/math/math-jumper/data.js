@@ -271,8 +271,16 @@
       }
     }
 
-    var distractors = generateDistractors(Target, maxChoices - 1, rng);
+    // Always draw 2 distractors & shuffle 3 choices so RNG consumption is 100% identical across phone/desktop!
+    var distractors = generateDistractors(Target, 2, rng);
     var choices = shuffle([Target].concat(distractors), rng);
+    if (maxChoices === 2) {
+      var firstWrong = null;
+      for (var di = 0; di < choices.length; di++) {
+        if (choices[di] !== Target) { firstWrong = choices[di]; break; }
+      }
+      choices = choices.filter(function (c) { return c === Target || c === firstWrong; });
+    }
 
     return {
       id: grade + '-' + mode + '-' + (isEquationMode ? 'eq-' : '') + displayStr,
@@ -332,11 +340,19 @@
     });
   }
 
+  function computeNextCombo(prevCombo, isCorrect, shieldProtected, feverThreshold) {
+    var base = Math.max(0, Number(prevCombo) || 0);
+    var threshold = Math.max(1, Number(feverThreshold) || 4);
+    var next = isCorrect ? (base + 1) : (shieldProtected ? base : 0);
+    return { combo: next, fever: next >= threshold };
+  }
+
   window.GAME_DATA = {
     generateProblem: generateProblem,
     generateQuestionSet: generateQuestionSet,
     generateDistractors: generateDistractors,
     generateWorksheetProblems: generateWorksheetProblems,
     getDecisionWindowSec: getDecisionWindowSec,
+    computeNextCombo: computeNextCombo,
   };
 })();

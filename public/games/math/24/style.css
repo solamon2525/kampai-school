@@ -136,12 +136,14 @@ main.table-stage {
 /* Compact HUD */
 .hud-row {
   width: 100%;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  align-items: stretch;
   gap: 6px;
 }
 
 .hud-card {
+  flex: 1;
+  min-width: 0;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   border-radius: 14px;
@@ -149,6 +151,7 @@ main.table-stage {
   text-align: center;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
+.hud-card[hidden] { display: none; }
 
 .hud-val {
   display: block;
@@ -620,4 +623,6 @@ body.kampai-projector-mode .hint-banner { font-size: 20px; }
 @media (max-width: 400px) {
   .btn-back .back-label { display: none; }
   .actions-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards-area { gap: 8px; padding: 14px 8px; }
+  .num-card { width: 66px; height: 90px; min-width: 58px; }
 }
