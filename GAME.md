@@ -503,7 +503,7 @@ document.getElementById('gameover-screen')?.classList.add('hidden');
 
 ### `kampai-juice.js` (`window.KampaiJuice` v2.0.0)
 - **API หลัก:** `feedback(tier, opts)`, `addTrauma(amount)`, `sampleCamera(dtSec, opts)`, `shakeElement(el, traumaAmount)`, `hitStop(durationSec, slowScale)`, `getTimeScale(explicitNow)`, `ease` (`outBack`, `outCubic`, `inCubic`, `outBounce`, `inOutSine`), `popElement(el, opts)`, `createSpringScale(opts)`, `createParticlePool(capacity)` (shapes: `spark`, `star`, `ring`, `confetti`, `dust`; default `120`), `spawnFloatingText(x, y, text, opts)`, `flash(opts)`, `settings` (`get()` / `set({ reduceShake, reduceFlash })`), `reset()`.
-- **Real-time hit-stop:** ใช้ wall-clock `performance.now()` + monotonic `_hitStopId` guard เพื่อไม่ให้ hit ซ้อนกันแล้วปลด slow-mo ก่อนเวลา; ใน game loop ใช้ `simDt = realDt * KampaiJuice.getTimeScale()`.
+- **Real-time hit-stop:** `kampai-juice.js` ใช้ wall-clock `performance.now()` + active `_hitStops` window array (เลือก scale ต่ำสุดจากหน้าต่างที่ยังไม่หมดอายุ เพื่อไม่ให้ hit ซ้อนกันแล้วปลด slow-mo ก่อนเวลา); ใน game loop ใช้ `simDt = realDt * KampaiJuice.getTimeScale()`. (ส่วน Godot `godot-projects/_shared/kampai_juice.gd` ใช้ `_hit_stop_id` guard คู่กับ `ignore_time_scale` timer)
 - **Importance Tiers (`KampaiJuice.feedback(tier, opts)`):**
 
 | Tier | Trauma | Hit-Stop | Particles (Shape) | Flash | Scale / Squash-Stretch | เหตุการณ์ตัวอย่าง |
@@ -529,7 +529,7 @@ document.getElementById('gameover-screen')?.classList.add('hidden');
 
 1. **Intrinsic Integration** — คำตอบหรือความรู้ต้องขับเคลื่อนฟิสิกส์/ความคืบหน้าโดยตรง (เช่น ผสมตัวเลขเปิดประตู, สะกดคำสร้างสะพาน, คัดแยกกลุ่มชาร์จพลังงาน)
 2. **Scaffolded 3-Act Pacing via `createMasteryLoop`** — ใช้ `public/games/engine/mastery-loop.js` (`window.KampaiEngines.createMasteryLoop`): Act 1 Warm-Up (~20% ข้อความง่ายสร้างความมั่นใจ) → Act 2 Flow & Escalation (combo/fever, default `feverThreshold: 4`) → Act 3 Climax/Final Rush (~20% ข้อท้าทาย)
-3. **Diagnostic Feedback + Spaced Re-Queue (No Spoilers)** — ห้ามแสดงตัวช่วย/นับจำนวนที่เฉลยให้ระหว่างคิด; เมื่อตอบผิดให้แสดง `explain` สั้นชัดแล้ว re-queue ข้อมูลที่พลาดกลับเข้าคิว (ค่าเริ่มต้น offset `2`, `maxRetries: 2`) และติดตามผ่าน `stats().missedIds` / `masteryPct`
+3. **Diagnostic Feedback + Spaced Re-Queue (No Spoilers)** — ห้ามแสดงตัวช่วย/นับจำนวนที่เฉลยให้ระหว่างคิด; เมื่อตอบผิดให้แสดง `explain` สั้นชัดแล้ว re-queue ข้อมูลที่พลาดกลับเข้าคิว (ค่าเริ่มต้น offset `2`, `maxRetries: 2`) และติดตามผ่าน `stats().missedIds` / `stats().masteredCount` และ `record().masteryPct`
 4. **Elementary-First Pacing & Metadata** — ปรับความเร็วเหมาะกับเด็กประถม (`>= 5s` traversal ในจังหวะที่ต้องอ่านข้อความ), ตัวอักษรไทยอ่านง่าย contrast `>= 4.5:1`, และระบุ `gradeLevels`/ตัวชี้วัดไว้ใน `config.js`/`data.js` และ `game_docs`
 
 ---
@@ -557,7 +557,7 @@ document.getElementById('gameover-screen')?.classList.add('hidden');
 - **Per-Game Payload:** แต่ละโฟลเดอร์เกม Godot เก็บเฉพาะ `index.html`, `style.css`, `config.js`, `data.js`, `game.js`, `cover.{png,svg}` และ `godot/{slug}.pck` (target `<= 2 MB`, hard cap `<= 5 MB`) — **ห้าม commit `.wasm` ซ้ำ (`> 5 MB`) ต่อเกม**.
 - **Shared GDScript Addons (`godot-projects/_shared/`):**
   - `kampai_bridge.gd` — sync `KAMPAI_BRIDGE_IN` (`sfxOn`, `bgmOn`, `sfxVol`, `bgmVol`, `reduceShake`, `reduceFlash`, `paused`, `seed`, `mode`, `opponents`), ตั้ง `window.KAMPAI_GODOT_READY = true`
-  - `kampai_juice.gd` — `TIERS` (`small`/`medium`/`large`) ตรงกับ `kampai-juice.js`, `reduce_shake`/`reduce_flash`, `ignore_time_scale` hit-stop + monotonic guard, WCAG flash cap
+  - `kampai_juice.gd` — `TIERS` (`small`/`medium`/`large`) ตรงกับ `kampai-juice.js`, `reduce_shake`/`reduce_flash`, `ignore_time_scale` hit-stop + `_hit_stop_id` guard, WCAG flash cap
   - `kampai_audio.gd` — sync bus `Master`/`SFX`/`BGM`, `play_varied`, `set_music_duck`
 - **Export & Scaffold:** สร้างเกมด้วย `pnpm create:game -- --subject <subject> --slug <slug> --type godot-flagship` และ export `.pck` ด้วย `node scripts/export-godot-pck.mjs --project <dir> --out <pck-path> [--preset Web]` (รองรับ `--check-only`, `GODOT_BIN`, และขั้นตอน manual ใน Editor).
 - **Live Verification:** `verify:game:all` ใช้โหมด `?kampai_test=1` เพื่อความเร็วใน CI (loader ข้าม WASM boot เว้นแต่มี `?godot_live=1`); ก่อน ship เกม Godot ต้องผ่านการเปิด WASM/WebGL2 จริงด้วย `pnpm verify:godot:live` (`--godot-live`).

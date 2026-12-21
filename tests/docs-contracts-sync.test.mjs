@@ -150,11 +150,71 @@ assert.equal(typeof stub.ease.outBack, 'function', 'KampaiJuice stub missing eas
 assert.equal(typeof stub.settings.get, 'function', 'KampaiJuice stub missing settings.get');
 assert.equal(typeof stub.settings.set, 'function', 'KampaiJuice stub missing settings.set');
 assert.equal(gameMd.split('### Engine Decision Tree v2').length - 1, 1, 'Engine Decision Tree v2 must appear once in GAME.md');
+assert.ok(gameMd.includes('stats().missedIds'), 'GAME.md must document stats().missedIds');
+assert.ok(gameMd.includes('stats().masteredCount'), 'GAME.md must document stats().masteredCount');
+assert.ok(gameMd.includes('record().masteryPct'), 'GAME.md must document record().masteryPct');
+assert.ok(!gameMd.includes('stats().masteryPct'), 'GAME.md must not imply masteryPct is on stats()');
+assert.ok(!gameMd.includes('stats().missedIds` / `masteryPct`'), 'GAME.md must not conflate stats().missedIds with masteryPct');
+assert.ok(gameMd.includes('_hitStops'), 'GAME.md must document kampai-juice.js active _hitStops window array semantics');
+assert.ok(gameMd.includes('_hit_stop_id'), 'GAME.md must document kampai_juice.gd _hit_stop_id guard');
 assert.deepEqual({ ...stub.sampleCamera(0.016) }, { offsetX: 0, offsetY: 0, roll: 0, trauma: 0 });
 assert.equal(stub.getTimeScale(), 1);
 assert.equal(stub.createSpringScale().update(0.016).sx, 1);
 assert.equal(stub.createParticlePool(10).activeCount(), 0);
 assert.deepEqual({ ...stub.settings.get() }, { reduceShake: false, reduceFlash: false });
 assert.doesNotThrow(() => stub.feedback('medium', { x: 10, y: 20, text: '+10' }));
+
+// 8. Verify public/GAME-PROMPT.md ships a runnable standalone window.KAMPAI fallback stub
+//    with Audio v2 methods matching kampai-sdk.js.
+const kampaiStubMatch = promptMd.match(/<script>\s*(window\.KAMPAI\s*=\s*window\.KAMPAI\s*\|\|[\s\S]*?)<\/script>/);
+assert.ok(kampaiStubMatch, 'public/GAME-PROMPT.md missing runnable standalone window.KAMPAI fallback stub');
+const kSandbox = { window: {}, location: { href: '' } };
+kSandbox.window = kSandbox;
+vm.runInNewContext(kampaiStubMatch[1], kSandbox);
+const kStub = kSandbox.window.KAMPAI;
+assert.ok(kStub && typeof kStub === 'object', 'KAMPAI fallback stub must create an object');
+for (const fnName of ['onReady', 'setSlug', 'submitScore', 'beginRound', 'goHome']) {
+  assert.equal(typeof kStub[fnName], 'function', `KAMPAI stub missing function: ${fnName}`);
+}
+assert.ok(kStub.sound && typeof kStub.sound === 'object', 'KAMPAI stub missing sound object');
+for (const cue of actualSfxKeys) {
+  assert.equal(typeof kStub.sound[cue], 'function', `KAMPAI stub.sound missing SFX cue: ${cue}`);
+}
+for (const fnName of [
+  'play',
+  'countdown',
+  'getSfxVolume',
+  'setSfxVolume',
+  'getBgmVolume',
+  'setBgmVolume',
+  'setBgmIntensity',
+  'isDucked',
+  'speak',
+  'speakBilingual',
+  'stopSpeak',
+  'getVoiceMode',
+  'setVoiceMode',
+  'fxFlash',
+  'mountToggles',
+  'setBgm',
+  'setBgmUrl',
+  'defaultBgm',
+  'bgmStart',
+  'bgmStop',
+  'unlock',
+]) {
+  assert.equal(typeof kStub.sound[fnName], 'function', `KAMPAI stub.sound missing method: ${fnName}`);
+}
+assert.equal(kStub.sound.getSfxVolume(), 1);
+assert.equal(kStub.sound.getBgmVolume(), 0.8);
+assert.equal(kStub.sound.isDucked(), false);
+assert.doesNotThrow(() => {
+  let doneCalled = false;
+  kStub.sound.speakBilingual('cat', 'แมว', { onDone: () => { doneCalled = true; } });
+  assert.equal(doneCalled, true);
+  kStub.sound.streak(5);
+  kStub.sound.countdown(3);
+  kStub.sound.setBgmIntensity(0.8);
+});
 
 console.log('✅ GAME.md and GAME-PROMPT.md contract sync passed');
