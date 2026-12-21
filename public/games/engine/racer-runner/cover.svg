@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="52%" stop-color="#312e81"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0b1120"/>
+    </linearGradient>
+    <linearGradient id="car" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+    <linearGradient id="rival" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#sky)"/>
+
+  <!-- Stars -->
+  <g fill="#e0e7ff" opacity="0.75">
+    <circle cx="140" cy="88" r="3"/><circle cx="290" cy="145" r="2"/>
+    <circle cx="1010" cy="96" r="3"/><circle cx="1140" cy="175" r="2.5"/>
+    <circle cx="88" cy="210" r="2"/><circle cx="1210" cy="112" r="2"/>
+  </g>
+
+  <!-- Retro sunset horizon glow -->
+  <circle cx="640" cy="295" r="130" fill="url(#sun)" opacity="0.85"/>
+  <rect x="0" y="295" width="1280" height="425" fill="#0f172a"/>
+
+  <!-- 3-lane highway -->
+  <polygon points="360,295 920,295 1170,720 110,720" fill="url(#road)"/>
+  <!-- Curbs -->
+  <line x1="360" y1="295" x2="110" y2="720" stroke="#facc15" stroke-width="14"/>
+  <line x1="920" y1="295" x2="1170" y2="720" stroke="#facc15" stroke-width="14"/>
+  <!-- Lane dividers -->
+  <line x1="546" y1="295" x2="463" y2="720" stroke="#94a3b8" stroke-width="7" stroke-dasharray="30 24"/>
+  <line x1="734" y1="295" x2="817" y2="720" stroke="#94a3b8" stroke-width="7" stroke-dasharray="30 24"/>
+
+  <!-- Incoming 3-lane answer gates -->
+  <g>
+    <rect x="315" y="340" width="185" height="68" rx="14" fill="#be123c" stroke="#fda4af" stroke-width="4"/>
+    <text x="407" y="384" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="30" font-weight="800" fill="#fff">ปอด</text>
+
+    <rect x="546" y="340" width="188" height="68" rx="14" fill="#0f766e" stroke="#6ee7b7" stroke-width="5"/>
+    <text x="640" y="384" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="30" font-weight="800" fill="#fff">หัวใจ</text>
+
+    <rect x="780" y="340" width="185" height="68" rx="14" fill="#b45309" stroke="#fde68a" stroke-width="4"/>
+    <text x="872" y="384" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="30" font-weight="800" fill="#fff">กระเพาะ</text>
+  </g>
+
+  <!-- Rival ghost racer (left lane) -->
+  <g transform="translate(345,485)" opacity="0.72">
+    <rect x="-34" y="-44" width="68" height="96" rx="18" fill="url(#rival)" stroke="#ffedd5" stroke-width="4"/>
+    <rect x="-24" y="-22" width="48" height="26" rx="8" fill="#1e293b"/>
+    <text y="-58" text-anchor="middle" font-family="Sarabun, sans-serif" font-size="18" font-weight="700" fill="#fed7aa">คู่แข่ง</text>
+  </g>
+
+  <!-- Turbo speed lines -->
+  <g stroke="#38bdf8" stroke-width="5" stroke-linecap="round" opacity="0.75">
+    <line x1="590" y1="615" x2="565" y2="700"/>
+    <line x1="640" y1="620" x2="640" y2="710"/>
+    <line x1="690" y1="615" x2="715" y2="700"/>
+  </g>
+  <!-- Turbo flame -->
+  <polygon points="618,626 640,682 662,626" fill="#facc15"/>
+  <polygon points="628,626 640,664 652,626" fill="#fef9c3"/>
+
+  <!-- Player turbo racer (center lane) -->
+  <g transform="translate(640,565)">
+    <rect x="-46" y="-60" width="92" height="126" rx="22" fill="url(#car)" stroke="#e0f2fe" stroke-width="5"/>
+    <rect x="-32" y="-30" width="64" height="34" rx="10" fill="#0f172a"/>
+    <rect x="-36" y="42" width="22" height="10" rx="4" fill="#fb7185"/>
+    <rect x="14" y="42" width="22" height="10" rx="4" fill="#fb7185"/>
+    <rect x="-36" y="-50" width="22" height="10" rx="4" fill="#fef08a"/>
+    <rect x="14" y="-50" width="22" height="10" rx="4" fill="#fef08a"/>
+  </g>
+
+  <!-- Safe-zone Title Badge -->
+  <g transform="translate(640,136)">
+    <rect x="-320" y="-46" width="640" height="92" rx="46" fill="#0f172a" fill-opacity="0.86" stroke="#a78bfa" stroke-width="3"/>
+    <text y="14" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="44" font-weight="800" fill="#ffffff">Racer Runner</text>
+  </g>
+  <g transform="translate(640,210)">
+    <rect x="-152" y="-20" width="304" height="40" rx="20" fill="#facc15"/>
+    <text y="7" text-anchor="middle" font-family="Sarabun, Noto Sans Thai, sans-serif" font-size="21" font-weight="800" fill="#0f172a">PHASER 3 • CORE v2</text>
+  </g>
+</svg>

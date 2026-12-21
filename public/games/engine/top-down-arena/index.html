@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Top-Down Arena — Kampai Phaser 3 Engine</title>
+<style>
+button:focus-visible,[role="button"]:focus-visible{outline:3px solid #facc15;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+</style>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="gameStage" class="game-stage" aria-label="สนามอารีน่าคำตอบ">
+  <div id="phaserMount" class="phaser-mount"></div>
+  <div id="headlessBoard" class="headless-board" hidden aria-hidden="true"></div>
+</div>
+
+<div id="hud" class="hud" hidden>
+  <div class="hud-top-row">
+    <div class="hud-group">
+      <div class="hud-pill">⭐ <span id="scoreVal">0</span></div>
+      <div class="hud-pill hud-wave">คลื่น <span id="waveVal">1</span></div>
+      <div class="hud-pill hud-streak" id="streakPill" hidden>🔥 <span id="streakVal">0</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="hud-pill">⏱ <span id="timeVal">60</span></div>
+      <div class="hud-pill">❤️ <span id="lifeVal">4</span></div>
+    </div>
+  </div>
+  <div id="qPrompt" class="prompt-banner" role="status" aria-live="polite">เตรียมพร้อม...</div>
+</div>
+
+<div id="explainBanner" class="explain-banner" role="status" aria-live="polite"></div>
+
+<div id="touchControls" class="touch-controls" hidden>
+  <div class="dpad" aria-label="ปุ่มควบคุมทิศทาง">
+    <span class="dpad-spacer"></span>
+    <button type="button" class="touch-btn" id="btnUp" aria-label="ขึ้น">▲</button>
+    <span class="dpad-spacer"></span>
+    <button type="button" class="touch-btn" id="btnLeft" aria-label="ซ้าย">◄</button>
+    <button type="button" class="touch-btn" id="btnDown" aria-label="ลง">▼</button>
+    <button type="button" class="touch-btn" id="btnRight" aria-label="ขวา">►</button>
+  </div>
+  <button type="button" class="touch-btn touch-fire" id="btnFire" aria-label="ยิงคำตอบ">⚡ ยิง</button>
+</div>
+
+<div id="startModal" class="modal">
+  <div class="modal-card">
+    <div class="badge">PHASER 3 • TOP-DOWN ARENA</div>
+    <h1 id="gameTitle">อารีน่าพิชิตโจทย์</h1>
+    <p id="gameSubtitle">ขยับด้วย WASD / ลูกศร / ปุ่มสัมผัส แล้วชนหรือยิงลูกบอลคำตอบที่ตรงกับโจทย์!</p>
+    <div class="tips-row">
+      <span>🎯 เก็บหรือยิงคำตอบ</span>
+      <span>🔥 ตอบติด 4 ข้อเข้า Fever</span>
+      <span>⚔️ เล่นเดี่ยวหรือแข่ง 2 คน</span>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="btnStart" data-kampai-action="start">▶ เริ่มเกม (เดี่ยว)</button>
+      <button type="button" class="btn btn-versus" id="btnVersus">🏁 แข่ง 2 คน</button>
+    </div>
+  </div>
+</div>
+
+<div id="endModal" class="modal off">
+  <div class="modal-card">
+    <div class="badge badge-done">จบภารกิจ</div>
+    <h1>สรุปผลอารีน่า</h1>
+    <p class="score-label">คะแนนรวม</p>
+    <div id="finalScore" class="final-score">0</div>
+    <div id="kampai-result" class="result-slot"></div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="btnRetry" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+      <button type="button" class="btn btn-home" id="btnHome">🏠 หน้าหลัก</button>
+    </div>
+  </div>
+</div>
+
+<button type="button" id="btnFinishTest" data-kampai-action="finish-test" hidden>จบเกมสำหรับทดสอบ</button>
+
+<script src="/games/vendor/phaser.min.js"></script>
+<script src="/games/kampai-sdk.js"></script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-phaser.js"></script>
+<script src="/games/kampai-net.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script src="/games/kampai-versus.js"></script>
+<script src="/games/engine/mastery-loop.js"></script>
+<script src="./config.js"></script>
+<script src="./data.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>

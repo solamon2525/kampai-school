@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Racer Runner — Kampai Phaser 3 Engine</title>
+<style>
+button:focus-visible,[role="button"]:focus-visible{outline:3px solid #facc15;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+</style>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="gameStage" class="game-stage" aria-label="สนามแข่งรถคำตอบ 3 เลน">
+  <div id="phaserMount" class="phaser-mount"></div>
+  <div id="headlessBoard" class="headless-board" hidden aria-hidden="true"></div>
+</div>
+
+<div id="hud" class="hud" hidden>
+  <div class="hud-top-row">
+    <div class="hud-group">
+      <div class="hud-pill">⭐ <span id="scoreVal">0</span></div>
+      <div class="hud-pill hud-speed">⚡ <span id="speedVal">120</span> กม./ชม.</div>
+      <div class="hud-pill hud-streak" id="streakPill" hidden>🔥 <span id="streakVal">0</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="hud-pill hud-act">Act <span id="actVal">1</span></div>
+      <div class="hud-pill">⏱ <span id="timeVal">60</span></div>
+      <div class="hud-pill">❤️ <span id="lifeVal">4</span></div>
+    </div>
+  </div>
+  <div id="qPrompt" class="prompt-banner" role="status" aria-live="polite">เตรียมออกตัว...</div>
+  <div id="rivalStrip" class="rival-strip" hidden aria-live="polite"></div>
+</div>
+
+<div id="explainBanner" class="explain-banner" role="status" aria-live="polite"></div>
+
+<div id="laneControls" class="lane-controls" hidden aria-label="เลือกเลนคำตอบ">
+  <button type="button" class="lane-btn" id="btnLane0" data-lane="0">◄ เลนซ้าย</button>
+  <button type="button" class="lane-btn lane-center" id="btnLane1" data-lane="1">▲ เลนกลาง</button>
+  <button type="button" class="lane-btn" id="btnLane2" data-lane="2">เลนขวา ►</button>
+</div>
+
+<div id="startModal" class="modal">
+  <div class="modal-card">
+    <div class="badge">PHASER 3 • RACER RUNNER</div>
+    <h1 id="gameTitle">เทอร์โบรันเนอร์</h1>
+    <p id="gameSubtitle">เปลี่ยนเลนด้วย A/D, ลูกศรซ้าย-ขวา, ปัดหน้าจอ หรือปุ่ม 3 เลนเพื่อพุ่งผ่านประตูคำตอบที่ถูกต้อง!</p>
+    <div class="tips-row">
+      <span>🏎️ พุ่งผ่านเลนที่ถูก = เทอร์โบ</span>
+      <span>🔥 ตอบติด 4 ข้อเข้า Fever</span>
+      <span>👥 ออนไลน์เห็นเงาคู่แข่งสด</span>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="btnStart" data-kampai-action="start">▶ เริ่มเกม (เดี่ยว)</button>
+      <button type="button" class="btn btn-versus" id="btnVersus">🏁 แข่ง 2 คน</button>
+    </div>
+  </div>
+</div>
+
+<div id="endModal" class="modal off">
+  <div class="modal-card">
+    <div class="badge badge-done">เข้าเส้นชัยแล้ว</div>
+    <h1>สรุปผลการแข่งขัน</h1>
+    <p class="score-label">คะแนนรวม</p>
+    <div id="finalScore" class="final-score">0</div>
+    <div id="kampai-result" class="result-slot"></div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="btnRetry" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+      <button type="button" class="btn btn-home" id="btnHome">🏠 หน้าหลัก</button>
+    </div>
+  </div>
+</div>
+
+<button type="button" id="btnFinishTest" data-kampai-action="finish-test" hidden>จบเกมสำหรับทดสอบ</button>
+
+<script src="/games/vendor/phaser.min.js"></script>
+<script src="/games/kampai-sdk.js"></script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-phaser.js"></script>
+<script src="/games/kampai-net.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script src="/games/kampai-versus.js"></script>
+<script src="/games/engine/mastery-loop.js"></script>
+<script src="./config.js"></script>
+<script src="./data.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>
