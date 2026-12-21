@@ -62,6 +62,22 @@ BEGIN
         updated_at = now();
 
   -- 2. math-runner (existing folder upgraded)
+  UPDATE public.educational_hub_items
+  SET thumbnail_url = '/games/math/math-runner/cover.png',
+      updated_at = now()
+  WHERE id = (
+    SELECT i.id
+    FROM public.educational_hub_items i
+    WHERE i.game_slug = 'math-runner'
+       OR i.external_url IN ('/games/math/math-runner/index.html', '/games/math/math-runner/')
+    ORDER BY COALESCE(i.tracked_game, false) DESC,
+             COALESCE(i.game_slug = 'math-runner', false) DESC,
+             COALESCE(i.external_url = '/games/math/math-runner/index.html', false) DESC,
+             i.updated_at DESC NULLS LAST
+    LIMIT 1
+  )
+    AND thumbnail_url IS DISTINCT FROM '/games/math/math-runner/cover.png';
+
   INSERT INTO public.game_docs (item_id, owner_staff_id, game_format, features, version, notes)
   SELECT i.id, COALESCE(i.owner_staff_id, v_staff_id),
          'Endless runner math — วิ่งสู้สูตรคูณ 4 เลน',

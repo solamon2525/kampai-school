@@ -504,7 +504,12 @@ export function scanCatalog(rootDir, opts = {}) {
       const usesMatch =
         /kampai-match\.js/i.test(html) || /KampaiMatch\s*\.\s*create\s*\(/.test(scanSource);
       const usesMatchOnly = !usesVersus && usesMatch;
-      const usesSound = /KAMPAI\s*\.\s*sound\b/.test(scanSource);
+      const kampaiAliases = [...scanSource.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:(?:window|root|globalThis)\s*\.\s*)?KAMPAI\b/g)].map((m) => m[1]);
+      const hasAliasedSound = kampaiAliases.some((alias) => {
+        const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`\\b${escaped}\\s*\\.\\s*sound\\b`).test(scanSource);
+      });
+      const usesSound = /KAMPAI\s*\.\s*sound\b/.test(scanSource) || hasAliasedSound;
       const usesJuice = /kampai-juice\.js/i.test(scanSource) || /\bKampaiJuice\b/.test(scanSource);
       const usesPhaser = /\bphaser\b/i.test(scanSource);
       const usesGodot =

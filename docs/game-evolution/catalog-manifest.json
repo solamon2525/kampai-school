@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T12:53:03.828Z",
+  "generatedAt": "2026-12-21T13:01:48.155Z",
   "summary": {
     "totalEntries": 170,
     "eligibleCount": 137,
@@ -30,7 +30,7 @@
     "missingVersusCount": 62,
     "matchOnlyCount": 16,
     "soloOnlyCount": 46,
-    "missingSoundCount": 28,
+    "missingSoundCount": 22,
     "missingJuiceCount": 127,
     "missingCoverCount": 13,
     "badCoverRatioCount": 0,
@@ -44,8 +44,8 @@
     "hasCanvasCount": 74,
     "godotWasmFileCount": 0,
     "godotWasmBytes": 0,
-    "totalPayloadBytes": 209959478,
-    "strictViolationCount": 133
+    "totalPayloadBytes": 209959897,
+    "strictViolationCount": 127
   },
   "entries": [
     {
@@ -319,7 +319,7 @@
       "usesSdk": true,
       "usesVersus": true,
       "usesMatchOnly": false,
-      "usesSound": false,
+      "usesSound": true,
       "usesJuice": true,
       "usesPhaser": false,
       "usesGodot": false,
@@ -870,7 +870,7 @@
       "usesSdk": true,
       "usesVersus": true,
       "usesMatchOnly": false,
-      "usesSound": false,
+      "usesSound": true,
       "usesJuice": true,
       "usesPhaser": true,
       "usesGodot": false,
@@ -1928,7 +1928,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 2377132,
+      "payloadBytes": 2377245,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -2639,7 +2639,7 @@
       "usesSdk": true,
       "usesVersus": true,
       "usesMatchOnly": false,
-      "usesSound": false,
+      "usesSound": true,
       "usesJuice": true,
       "usesPhaser": false,
       "usesGodot": false,
@@ -2653,7 +2653,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 2411747,
+      "payloadBytes": 2411788,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -3509,7 +3509,7 @@
       "usesSdk": true,
       "usesVersus": true,
       "usesMatchOnly": false,
-      "usesSound": false,
+      "usesSound": true,
       "usesJuice": true,
       "usesPhaser": true,
       "usesGodot": false,
@@ -4060,7 +4060,7 @@
       "usesSdk": true,
       "usesVersus": true,
       "usesMatchOnly": false,
-      "usesSound": false,
+      "usesSound": true,
       "usesJuice": true,
       "usesPhaser": false,
       "usesGodot": false,
@@ -4074,7 +4074,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 362979,
+      "payloadBytes": 363107,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -4234,7 +4234,7 @@
       "usesSdk": true,
       "usesVersus": true,
       "usesMatchOnly": false,
-      "usesSound": false,
+      "usesSound": true,
       "usesJuice": true,
       "usesPhaser": false,
       "usesGodot": false,
@@ -4248,7 +4248,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 2303751,
+      "payloadBytes": 2303888,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null

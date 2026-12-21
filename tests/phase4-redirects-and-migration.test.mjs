@@ -202,6 +202,13 @@ for (const game of PROMOTED_GAMES) {
   );
 }
 
+// math-runner existing folder idempotent thumbnail_url repair (avoid stale cover.svg)
+assert.match(
+  sql,
+  /UPDATE\s+public\.educational_hub_items\s+SET\s+thumbnail_url\s*=\s*'\/games\/math\/math-runner\/cover\.png'[\s\S]*?thumbnail_url\s+IS\s+DISTINCT\s+FROM\s+'\/games\/math\/math-runner\/cover\.png'\s*;/i,
+  "migration must idempotently repair math-runner thumbnail_url to '/games/math/math-runner/cover.png'"
+);
+
 // math/24 Ruling 4 slug + URL match
 assert.match(
   sql,

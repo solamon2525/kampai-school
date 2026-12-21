@@ -268,6 +268,26 @@ for (const g of GAMES) {
     assert.ok(rPhone[i].options.includes(rPhone[i].answer), 'energy-rocket phone options must include answer');
     assert.equal(new Set(rDesk[i].options).size, 4, 'energy-rocket desktop options must be distinct');
   }
+
+  // Narrow-viewport 2-choice answer slot balance (50%/50% without extra RNG draws)
+  let slot0Count = 0;
+  let totalQuestions = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const pRng = mulberry32(seed);
+    const dRng = mulberry32(seed);
+    const phoneRound = DATA.generateRound(6, 2, pRng);
+    DATA.generateRound(6, 4, dRng);
+    assert.equal(pRng(), dRng(), `energy-rocket seed ${seed}: RNG must stay strictly synchronized`);
+    for (const q of phoneRound) {
+      if (q.options[0] === q.answer) slot0Count += 1;
+      totalQuestions += 1;
+    }
+  }
+  const slot0Ratio = slot0Count / totalQuestions;
+  assert.ok(
+    slot0Ratio >= 0.35 && slot0Ratio <= 0.65,
+    `energy-rocket cap=2 answer slot0 ratio out of balance: ${slot0Ratio.toFixed(3)} (${slot0Count}/${totalQuestions})`
+  );
   dom.window.close();
 }
 

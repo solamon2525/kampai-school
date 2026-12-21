@@ -380,4 +380,33 @@ function writeFile(root, rel, content) {
   }
 }
 
+// 5. Aliased KAMPAI.sound detection (var K = window.KAMPAI; K.sound.correct()) must NOT flag NO-SND
+{
+  const tmp = mkdtempSync(join(tmpdir(), 'kampai-audit-alias-snd-'));
+  try {
+    writeFile(
+      tmp,
+      'public/games/thai/aliased-sound/index.html',
+      '<script src="/games/kampai-sdk.js"></script><script src="/games/kampai-versus.js"></script><script src="/games/kampai-juice.js"></script><script src="game.js"></script>'
+    );
+    writeFile(
+      tmp,
+      'public/games/thai/aliased-sound/game.js',
+      'var K = window.KAMPAI; K.sound.correct();'
+    );
+    const res = scanCatalog(tmp);
+    const entry = res.entries.find((e) => e.entryId === 'thai/aliased-sound#folder');
+    assert.ok(entry, 'expected thai/aliased-sound#folder entry');
+    assert.equal(entry.usesSound, true, 'aliased var K = window.KAMPAI; K.sound.correct() must set usesSound=true');
+    assert.equal(res.summary.missingSoundCount, 0, 'aliased sound must NOT increment missingSoundCount (NO-SND)');
+
+    const strict = spawnSync(process.execPath, [SCRIPT_PATH, '--dry-run', '--strict-catalog', `--root=${tmp}`], {
+      encoding: 'utf8',
+    });
+    assert.equal(strict.status, 0, `expected --strict-catalog exit 0 for aliased sound, got ${strict.status}: ${strict.stderr}`);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 console.log('✅ audit-games-catalog unit test passed');

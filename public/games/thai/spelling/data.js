@@ -2820,6 +2820,10 @@
     while (pre > 0 && (isCombining(a[pre]) || isCombining(b[pre]))) {
       pre--;
     }
+    while (sa + 1 < a.length && sb + 1 < b.length && (isCombining(a[sa + 1]) || isCombining(b[sb + 1]))) {
+      sa++;
+      sb++;
+    }
     var cDiff = a.slice(pre, Math.max(pre, sa + 1)).join('');
     var wDiff = b.slice(pre, Math.max(pre, sb + 1)).join('');
     // If one side deleted/inserted a trailing combining mark leaving an empty slice, step back one base char

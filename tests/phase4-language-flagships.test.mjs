@@ -289,6 +289,10 @@ for (const g of GAMES) {
       !THAI_COMBINING_START.test(diff.wrongDiff),
       `${w.id}: wrongDiff starts with combining mark: ${JSON.stringify(diff)}`
     );
+    assert.ok(
+      !THAI_COMBINING_START.test(diff.suffix),
+      `${w.id}: suffix starts with combining mark: ${JSON.stringify(diff)}`
+    );
   }
   assert.equal(Object.keys(catCounts).length, 10, 'all 10 spelling categories must have words');
 

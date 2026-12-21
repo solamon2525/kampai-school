@@ -857,6 +857,9 @@
     if (state.ended) return;
     state.ended = true;
     state.started = false;
+    state.paused = false;
+    state.pausedPendingNext = false;
+    if ($('pauseModal')) $('pauseModal').classList.remove('on');
     clearTimers();
     soundCall('stopSpeak');
     try {

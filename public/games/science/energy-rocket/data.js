@@ -144,7 +144,8 @@
       var options = fullOptions;
       if (cap === 2) {
         var keepDist = fullOptions.find(function (o) { return o !== st.answer; });
-        options = fullOptions.filter(function (o) { return o === st.answer || o === keepDist; });
+        var ansIdx = fullOptions.indexOf(st.answer);
+        options = (ansIdx % 2 === 0) ? [st.answer, keepDist] : [keepDist, st.answer];
       }
       return Object.assign({}, st, { options: options });
     });

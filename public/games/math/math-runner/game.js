@@ -637,8 +637,11 @@ function generateNewQuestion(playerIndex = 1) {
   let tier = getTierByScore(tierScore);
   if (d.tierMode === 'fixed1') tier = 1;
   else if (d.tierMode === 'boost') tier = Math.min(4, tier + 1);
+  const eqRng = (onlineRng && typeof onlineRng.next === 'function')
+    ? () => onlineRng.next()
+    : Math.random;
   isEquationMode = (heartsActive() && eqBox.checked) ||
-    (d.equationChance > 0 && Math.random() < d.equationChance);
+    (d.equationChance > 0 && eqRng() < d.equationChance);
   const narrow = cw < (CFG.NARROW_VIEWPORT_BREAKPOINT || 520);
   const qOpts = { maxChoices: (narrow && mode !== 'local_2p') ? (CFG.NARROW_MAX_CHOICES || 2) : 4 };
 
