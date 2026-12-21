@@ -39,6 +39,8 @@ skills/
 !.agents/skills/kampai-game-dev/**
 !.agents/skills/kampai-cover-creator/
 !.agents/skills/kampai-cover-creator/**
+!.agents/skills/kampai-godot-dev/
+!.agents/skills/kampai-godot-dev/**
 skills-lock.json
 
 # Editor directories and files
