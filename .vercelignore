@@ -1,0 +1,11 @@
+# Local workspaces and generated artifacts are not part of the Vercel build.
+.git
+.worktrees
+.claude
+.artifacts
+node_modules
+output
+dist
+exports
+tools
+ชุดนำเสนอครูผู้ช่วย-ครั้งที่4
