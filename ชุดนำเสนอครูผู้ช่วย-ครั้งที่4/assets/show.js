@@ -4,13 +4,46 @@
   const short = 'committee cover profile duties-teach divider-1 d1-1 d1-5 divider-2 d2-1 coaching inno-hero game-grid inno-hub lesson-math-demo bank-virtue bank-waste bank-savings impact-all portfolio-summary thanks';
   const standard = short + ' education d1-2 d1-3 d1-4 d1-6 d2-2 d2-3 ai-certs d2-4 d2-5 inno-dash math-library lesson-math impact-virtue impact-waste';
   const routes = {10:short.split(' '),15:standard.split(' ')};
-  let route = 0;
+  let route = -1;
+  // A pointer stop is a complete page, a shelf pack, or a cover/demo pair.
+  const demos = new Set(['math-library','lesson-social','lesson-arts','lesson-career','lesson-tech','lesson-health','lesson-general']);
+  function stops(slide){
+    return slide.querySelectorAll('.game-shelf [data-pack]').length || (demos.has(slide.dataset.key)?2:1);
+  }
+  function renderStop(slide,part,pointer){
+    root.classList.toggle('pointer-show',pointer);
+    const pack=slide.querySelector('[data-pack="'+part+'"]');
+    if(pack && pack.getAttribute('aria-pressed')!=='true')pack.click();
+    if(pack){
+      const span=slide.querySelector('.game-shelf nav span');
+      if(!span.dataset.range)span.dataset.range=span.textContent;
+      span.textContent=(pointer?'ชุด '+(part+1)+' / '+stops(slide)+'   ·   ':'')+span.dataset.range;
+    }
+    if(demos.has(slide.dataset.key)){
+      const footer=slide.querySelector('.deck-footer');
+      if(pointer)footer.dataset.view=part?'ภาพใช้งานจริง · 2/2':'หน้าปก · 1/2';
+      else delete footer.dataset.view;
+      slide.querySelectorAll('.pf article>button img').forEach(img=>{
+        if(!img.dataset.cover)img.dataset.cover=img.getAttribute('src');
+        const src=part?img.parentElement.dataset.lbSrc:img.dataset.cover;
+        if(src && img.getAttribute('src')!==src)img.src=src;
+      });
+    }
+    if(slide.dataset.key==='inno-hub'){
+      for(const [selector,copy] of [['.h2','ผลงานดิจิทัลตามกลุ่มสาระ'],['.evidence-desc','จากสื่อการสอนและเกมในห้องเรียน สู่ระบบบริหารจัดการของโรงเรียน']]){
+        const el=slide.querySelector(selector);
+        if(!el.dataset.original)el.dataset.original=el.textContent;
+        el.textContent=pointer?copy:el.dataset.original;
+      }
+    }
+  }
   function pages() {
     return routes[route]?.map(key => window.SLIDE_KEY_MAP[key]-1).filter(Number.isInteger).sort((a,b)=>a-b) || [];
   }
   window.Show = {
-    pages,
-    get minutes(){return route || 15},
+    pages, stops, renderStop,
+    get pointer(){return route===-1},
+    get minutes(){return route===-1?30:route || 15},
     next(i,dir){
       const list = pages();
       if (!list.length) return i+dir;
@@ -53,7 +86,7 @@
     dialog.id='show-settings';
     dialog.setAttribute('aria-labelledby','show-title');
     dialog.innerHTML = '<img src="media/brand/school-logo.png" alt=""><small>การประเมินครูผู้ช่วย · ครั้งที่ 4</small><h2 id="show-title">เตรียมนำเสนอ</h2>'+
-      '<label>เส้นทาง<select id="show-route"><option value="0">อิสระ · ทุกหน้า</option><option value="10">10 นาที · 20 หน้า</option><option value="15">15 นาที · 35 หน้า</option><option value="30">ฉบับเต็ม · 30 นาที</option></select></label>'+
+      '<label>เส้นทาง<select id="show-route"><option value="-1">พอยเตอร์ · แสดงครบทุกผลงาน</option><option value="0">อิสระ · ทุกหน้า</option><option value="10">10 นาที · 20 หน้า</option><option value="15">15 นาที · 35 หน้า</option><option value="30">ฉบับเต็ม · 30 นาที</option></select></label>'+
       '<label>การเคลื่อนไหว<select id="show-motion"><option value="cinema">ภาพยนตร์</option><option value="pro">กระชับ</option><option value="still">ลดการเคลื่อนไหว</option></select></label>'+
       '<button id="begin-show">เริ่มจากหน้าแรก</button><button id="keep-show">ใช้กับหน้าปัจจุบัน</button>';
     document.body.append(dialog);
@@ -61,7 +94,7 @@
     const mode = ()=>quiet()?'still':root.dataset.show;
     root.dataset.show='cinema';
     function label(){
-      setup.textContent='ตั้งค่า · '+(route?route+' นาที':'อิสระ')+' · '+({cinema:'ภาพยนตร์',pro:'กระชับ',still:'ภาพนิ่ง'})[mode()]+' (P)';
+      setup.textContent='ตั้งค่า · '+(Show.pointer?'พอยเตอร์':route?route+' นาที':'อิสระ')+' · '+({cinema:'ภาพยนตร์',pro:'กระชับ',still:'ภาพนิ่ง'})[mode()]+' (P)';
     }
     label();
     const routeInput = dialog.querySelector('#show-route');
@@ -76,6 +109,7 @@
       if(e.target.tagName!=='BUTTON')return;
       cancelFlights();
       route=Number(routeInput.value);
+      root.classList.toggle('pointer-show',Show.pointer);
       if(motion.value!=='still') root.dataset.show=motion.value;
       if(quiet()!==(motion.value==='still')) bar.querySelector('[data-tool="motion"]').click();
       label();
@@ -84,7 +118,7 @@
       window.dispatchEvent(new Event('show-route'));
       if(e.target.id==='begin-show'){
         window.StepReveal.restart();
-        if(active()===slides[0]) play(active()); else window.StepReveal.jumpTo('committee');
+        if(active()===slides[0]) {if(!Show.pointer)play(active());} else window.StepReveal.jumpTo('committee');
       }
     };
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -205,7 +239,7 @@
       last?.querySelector('.game-shelf h2 small')?.remove();
       last=s;
       stop();
-      if(s?.dataset.key==='thanks')play(s);
+      if(!Show.pointer && s?.dataset.key==='thanks')play(s);
       const title=s?.querySelector('.game-shelf h2');
       if(title && !quiet() && !reduced.matches && mode()==='cinema'){
         const count=Number(s.querySelector('.game-shelf nav span').textContent.match(/จาก (\d+)/)?.[1]);
@@ -228,6 +262,9 @@
     slides.forEach(s=>observer.observe(s,{attributes:true,attributeFilter:['class']}));
     new MutationObserver(()=>{label();if(quiet()){stop();cancelFlights()}}).observe(root,{attributes:true,attributeFilter:['class']});
     window.addEventListener('keydown',e=>{
+      if(['PageDown','PageUp','ArrowDown','ArrowUp','ArrowRight','ArrowLeft',' ','Enter'].includes(e.key) && e.repeat && !dialog.open && !map.open){
+        e.preventDefault();e.stopImmediatePropagation();return;
+      }
       if(map.open && e.key.toLowerCase()==='d'){map.close();e.stopImmediatePropagation();return}
       if(dialog.open || map.open){
         e.stopImmediatePropagation();
@@ -253,6 +290,6 @@
       }
     },true);
     window.Show.dismiss=()=>{if(map.open || dialog.open)return true;if(film.hidden)return false;stop();return true};
-    if(active()===slides[0])open();
+    root.classList.toggle('pointer-show',Show.pointer);
   });
 })();

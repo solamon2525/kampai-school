@@ -32,6 +32,7 @@
     var slides = Array.prototype.slice.call(deck.querySelectorAll('.slide'));
     var stepState = {}; // slideIdx -> currentStep (0..maxStep)
     var lastSlideIdx = 0;
+    var reverseTarget = -1;
 
     function getActiveIdx() {
       for (var i = 0; i < slides.length; i++) {
@@ -42,6 +43,7 @@
 
     function getMaxStep(slide) {
       if (!slide) return 0;
+      if(Show.pointer)return Show.stops(slide)-1;
       var items = slide.querySelectorAll('[data-step]');
       var max = 0;
       for (var i = 0; i < items.length; i++) {
@@ -55,6 +57,20 @@
       var slide = slides[slideIdx];
       if (!slide) return;
       var max = getMaxStep(slide);
+      if(Show.pointer){
+        const part=Math.min(max,stepState[slideIdx] || 0);
+        stepState[slideIdx]=part;
+        slide.querySelectorAll('[data-step]').forEach(el=>{
+          el.classList.remove('is-step-hidden','is-step-focus','is-step-past');
+          el.classList.add('is-step-revealed');
+        });
+        const fill=slide.querySelector('.timeline-track-fill');
+        if(fill)fill.style.width='100%';
+        Show.renderStop(slide,part,true);
+        updateStepBadge(part,max);
+        return;
+      }
+      Show.renderStop(slide,0,false);
       if (max === 0) {
         updateStepBadge(0, 0);
         return;
@@ -100,6 +116,13 @@
     }
 
     function updateStepBadge(cur, max) {
+      if(Show.pointer){
+        const idx=getActiveIdx();
+        const label=max>1?'ชุด '+(cur+1)+'/'+(max+1):max===1?(cur?'ภาพใช้งานจริง':'หน้าปก'):'หน้า '+(idx+1)+'/'+slides.length;
+        if(channel)channel.postMessage({type:'step',idx,cur,max,label,pointer:true});
+        document.getElementById('step-indicator-pill').style.display='none';
+        return;
+      }
       if(channel) channel.postMessage({type:'step',idx:getActiveIdx(),cur:cur,label:(mode==='step'||staged(slides[getActiveIdx()])) && max ? 'ขั้นที่ '+cur+'/'+max+' · เหลือ '+(max-cur) : 'แสดงครบ'});
       var badge = document.getElementById('step-indicator-pill');
       var dotsEl = document.getElementById('step-dots');
@@ -124,7 +147,10 @@
       var slide = slides[newIdx];
       if (!slide) return;
       var max = getMaxStep(slide);
-      if ((mode === 'auto' && !staged(slide)) || slide.getAttribute('data-reveal-mode') === 'auto') {
+      if(Show.pointer){
+        stepState[newIdx]=reverseTarget===newIdx?max:0;
+        reverseTarget=-1;
+      } else if ((mode === 'auto' && !staged(slide)) || slide.getAttribute('data-reveal-mode') === 'auto') {
         stepState[newIdx] = max;
       } else if (dir < 0 && !(['bank-flow','impact'].includes(slide.dataset.layout) && stepState[newIdx]===0)) {
         stepState[newIdx] = max;
@@ -140,7 +166,7 @@
       var max = getMaxStep(slide);
       var cur = stepState[idx] != null ? stepState[idx] : 0;
 
-      if ((staged(slide) || mode === 'step') && slide.getAttribute('data-reveal-mode') !== 'auto' && cur < max) {
+      if (cur < max && (Show.pointer || ((staged(slide) || mode === 'step') && slide.getAttribute('data-reveal-mode') !== 'auto'))) {
         stepState[idx] = cur + 1;
         applySlideSteps(idx);
         return true;
@@ -157,7 +183,8 @@
       var slide = slides[idx];
       var cur = stepState[idx] != null ? stepState[idx] : 0;
 
-      if ((staged(slide) || mode === 'step') && slide.getAttribute('data-reveal-mode') !== 'auto' && cur > (slide.dataset.layout==='bank-flow' ? 1 : 0)) {
+      const first = !Show.pointer && slide.dataset.layout==='bank-flow' ? 1 : 0;
+      if (cur > first && (Show.pointer || ((staged(slide) || mode === 'step') && slide.getAttribute('data-reveal-mode') !== 'auto'))) {
         stepState[idx] = cur - 1;
         applySlideSteps(idx);
         return true;
@@ -165,6 +192,7 @@
       /* Going back to previous slide: show all steps on that slide */
       if (idx > 0) {
         const target = Show.next(idx,-1);
+        if(Show.pointer)reverseTarget=target;
         stepState[target] = getMaxStep(slides[target]);
       }
       return false;
@@ -206,6 +234,11 @@
       var activeTag = document.activeElement && document.activeElement.tagName;
       if ((e.key === 'Enter' || e.key === ' ') && (activeTag === 'BUTTON' || activeTag === 'A')) return;
 
+      if(Show.pointer && (e.key==='ArrowDown'||e.key==='ArrowUp')){
+        e.preventDefault();e.stopImmediatePropagation();
+        if(e.key==='ArrowDown')window.StepReveal.next();else window.StepReveal.prev();
+        return;
+      }
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown' || e.key === 'Enter') {
         if (stepNext()) {
           e.preventDefault();
@@ -258,6 +291,10 @@
       }
     };
 
+    window.addEventListener('show-route',()=>{
+      stepState={};
+      applySlideSteps(getActiveIdx());
+    });
     /* Initial render */
     lastSlideIdx = getActiveIdx();
     syncSlideEntry(lastSlideIdx, 1);

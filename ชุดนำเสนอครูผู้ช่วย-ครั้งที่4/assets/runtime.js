@@ -181,7 +181,9 @@
           });
         } else if (e.data.type === 'preview-goto') {
           const n = parseInt(e.data.idx, 10);
-          if (n >= 0 && n < slides.length) { showSlide(n); syncLogo(slides[n]); }
+          if (n >= 0 && n < slides.length) { showSlide(n); syncLogo(slides[n]);
+            if(e.data.pointer)slides[n].querySelectorAll('[data-step]').forEach(el=>el.classList.remove('is-step-hidden'));
+            Show.renderStop(slides[n],e.data.part||0,!!e.data.pointer); }
         } else if (e.data.type === 'preview-theme' && e.data.name) {
           let link = document.getElementById('theme-link');
           if (!link) {
@@ -369,7 +371,7 @@
     }
 
     window.addEventListener('show-route',()=>{
-      bc?.postMessage({type:'route', pages:Show.pages(), minutes:Show.minutes, idx});
+      bc?.postMessage({type:'route', pages:Show.pages(), minutes:Show.minutes, pointer:Show.pointer, idx});
     });
 
     /* ===== listen for remote navigation / theme changes ===== */
@@ -434,7 +436,7 @@
         return {
           title: s.getAttribute('data-title') ||
             (s.querySelector('h1,h2,h3')||{}).textContent || ('Slide '+(i+1)),
-          notes: note ? note.innerHTML : ''
+          key:s.dataset.key, notes: note ? note.innerHTML : ''
         };
       });
 
@@ -714,6 +716,7 @@
   var slideMeta = ${metaJSON};
   var total = ${total};
   var idx = ${startIdx};
+  var pointerMode = ${Show.pointer};
   var routePages = ${JSON.stringify(Show.pages())};
   function following(i){return routePages.length ? (routePages.find(function(p){return p>i}) ?? total) : i+1;}
   var deckUrl = ${deckUrlJSON};
@@ -906,6 +909,7 @@
       if(bc)bc.postMessage({type:'sync-step'});
     } else if (e.source === iframeNxt.contentWindow) {
       iframeReady.nxt = true;
+      if(bc)bc.postMessage({type:'sync-step'});
       iframe = iframeNxt;
       postPreviewGoto(iframeNxt, following(idx) < total ? following(idx) : idx);
     }
@@ -916,9 +920,9 @@
     if (iframe) rescaleIframe(iframe);
   });
 
-  function postPreviewGoto(iframe, n) {
+  function postPreviewGoto(iframe, n, part) {
     try {
-      iframe.contentWindow.postMessage({ type: 'preview-goto', idx: n }, '*');
+      iframe.contentWindow.postMessage({ type: 'preview-goto', idx: n, part:part||0, pointer:pointerMode }, '*');
     } catch(e) {}
   }
 
@@ -955,6 +959,13 @@
 
     /* Notes */
     var note = slideMeta[n].notes;
+    if(pointerMode){
+      var key=slideMeta[n].key;
+      if(key==='media-grid'||key==='game-grid')note='กดถัดไปเพื่อแสดงผลงานชุดต่อไป เมื่อครบทุกชุดจะเข้าสู่หน้าถัดไป';
+      if(key==='inno-hub')note='ต่อไปเป็นตัวอย่างการจัดการเรียนรู้ เริ่มจากคณิตศาสตร์และต่อด้วยกลุ่มสาระอื่น ๆ';
+      if(key==='coaching')note=note.split('กด V')[0];
+      note=note.replace('กดเพื่อแสดงยอดทั้งสามพร้อมกัน','ยอดทั้งสามแสดงพร้อมกัน').replace('คลิกภาพเพื่อขยาย','');
+    }
     notesBody.innerHTML = note || '<span class="empty">ไม่มีบทพูดในหน้านี้</span>';
 
     /* Timer count */
@@ -990,11 +1001,24 @@
     bc.onmessage = function(e){
       if (!e.data) return;
       if (e.data.type === 'route') {
+        pointerMode=e.data.pointer;
         routePages=e.data.pages;
         minutes.value=e.data.minutes;
         update(e.data.idx);
       } else if (e.data.type === 'step') {
         document.getElementById('step-status').textContent = e.data.label;
+        if(e.data.pointer){
+          pointerMode=true;
+          if(idx!==e.data.idx)update(e.data.idx);
+          postPreviewGoto(iframeCur,idx,e.data.cur);
+          var more=e.data.cur<e.data.max;
+          var upcoming=more?idx:following(idx);
+          if(upcoming<total){
+            postPreviewGoto(iframeNxt,upcoming,more?e.data.cur+1:0);
+            nxtMeta.textContent=more?(e.data.max===1?'ภาพใช้งานจริง':'ชุด '+(e.data.cur+2)+'/'+(e.data.max+1)):(upcoming+1)+'/'+total;
+          }
+          return;
+        }
         iframeCur.contentWindow.postMessage({type:'preview-step',idx:e.data.idx,cur:e.data.cur},'*');
       } else if (e.data.type === 'go') update(e.data.idx);
       else if (e.data.type === 'theme' && e.data.name) {
@@ -1033,9 +1057,10 @@
   document.addEventListener('keydown', function(e){
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.tagName === 'INPUT') return;
+    if(e.repeat){e.preventDefault();return;}
     switch(e.key) {
-      case 'ArrowRight': case ' ': case 'PageDown': advance(true); e.preventDefault(); break;
-      case 'ArrowLeft':  case 'PageUp':   advance(false); e.preventDefault(); break;
+      case 'ArrowDown': case 'ArrowRight': case 'Enter': case ' ': case 'PageDown': advance(true); e.preventDefault(); break;
+      case 'ArrowUp': case 'ArrowLeft': case 'Backspace': case 'PageUp': advance(false); e.preventDefault(); break;
       case 'Home': go(0); break;
       case 'End':  go(total - 1); break;
       case 'r': case 'R': resetTimer(); break;

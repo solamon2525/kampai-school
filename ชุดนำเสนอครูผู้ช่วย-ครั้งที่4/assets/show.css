@@ -109,3 +109,15 @@ html[data-theme=premium-academic] #deck-root [data-key=thanks] .committee-role{c
 @property --done{syntax:"<percentage>";inherits:false;initial-value:0%}
 @media print{.show-flight{display:none}}
 @media(prefers-reduced-motion:reduce){#deck-root .pf.single article>button{transition:none!important;transform:none!important}}
+
+@media screen{
+  .pointer-show #deck-root :is(.chrome-back-btn,.bank-nav,.im-replay,.pf footer,.game-shelf nav button,.zoom-hint),
+  .pointer-show #deck-controls :is([data-action="reveal-all"],#btn-reveal-mode){display:none!important}
+  .pointer-show #deck-root .game-shelf nav span{font:600 28px Sarabun;color:var(--text-1);font-variant-numeric:tabular-nums}
+  .pointer-show #deck-root .deck-footer[data-view]:after{content:attr(data-view);color:var(--accent-2);font-weight:700}
+  .pointer-show #deck-root .game-covers:has(>button:nth-child(5):last-child),
+  .pointer-show #deck-root .game-covers:has(>button:nth-child(7):last-child){grid-template-rows:repeat(2,minmax(0,1fr))}
+  .pointer-show #deck-root .game-covers:has(>button:nth-child(5):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pointer-show #deck-root .game-covers img{object-fit:contain}
+  .pointer-show #deck-root .pf.menu button{cursor:default;pointer-events:none}
+}
