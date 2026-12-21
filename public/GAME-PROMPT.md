@@ -14,15 +14,19 @@
 
 ## โครงไฟล์
 - เป็นไฟล์ `.html` ไฟล์เดียว รันได้ในเบราว์เซอร์ทันที (เปิดไฟล์ตรง ๆ ก็เล่นได้)
-- ใช้ canvas หรือ DOM ก็ได้ · ใช้ CDN ได้ (เช่น Tailwind) · **ห้ามใช้ Firebase / backend อื่น**
+- ใช้ canvas หรือ DOM ก็ได้ · ใช้ **local runtime ของระบบเท่านั้น** สำหรับ game engine (**ห้ามโหลด Phaser/game engine จาก CDN ภายนอก** เช่น ถ้าใช้ Phaser 3 ให้โหลด `/games/vendor/phaser.min.js` + `/games/kampai-phaser.js`) · Plain sequential `<script src>` เท่านั้น (**ห้าม ES `import/export`**) · **ห้ามใช้ Firebase / backend อื่น**
 - ใส่บรรทัดนี้ใน `<body>` ก่อน script เกม (ระบบจะเสิร์ฟไฟล์นี้ให้เอง):
   ```html
   <script src="/games/kampai-sdk.js"></script>
   <script>
-  window.KAMPAI = window.KAMPAI || { isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, beginRound:function(){}, goHome:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+  window.KAMPAI = window.KAMPAI || { isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, beginRound:function(){}, goHome:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{available:false,play:function(){return false;},correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},click:function(){},hover:function(){},jump:function(){},land:function(){},coin:function(){},hit:function(){},dash:function(){},powerup:function(){},streak:function(){},countdown:function(){},levelUp:function(){},bossWarn:function(){},victory:function(){},getSfxVolume:function(){return 1;},setSfxVolume:function(){return this;},getBgmVolume:function(){return 0.8;},setBgmVolume:function(){return this;},setBgmIntensity:function(){return this;},isDucked:function(){return false;},speak:function(){},speakBilingual:function(e,t,o){if(o&&o.onDone)o.onDone();},stopSpeak:function(){},getVoiceMode:function(){return 'en';},setVoiceMode:function(){},fxFlash:function(){},mountToggles:function(){return this;},setBgm:function(){return this;},setBgmUrl:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},unlock:function(){return this;}} };
+  </script>
+  <script src="/games/kampai-juice.js"></script>
+  <script>
+  window.KampaiJuice = window.KampaiJuice || { version:'2.0.0', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {trigger:function(){},update:function(){return {sx:1,sy:1};},reset:function(){}};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };
   </script>
   ```
-  (บรรทัด `window.KAMPAI = window.KAMPAI || {...}` คือ fallback ให้เปิดไฟล์ทดสอบเดี่ยว ๆ ได้ไม่พัง)
+  (บรรทัด fallback `window.KAMPAI` และ `window.KampaiJuice` ช่วยให้เปิดไฟล์ทดสอบเดี่ยว ๆ ได้ไม่พัง)
 
 ## API ที่ต้องใช้ (window.KAMPAI)
 
@@ -54,12 +58,26 @@
   ใช้ `flex-col`/`grid-cols-1` บนจอเล็ก, ตัวอักษร/ปุ่ม responsive, ปุ่มกด **ใหญ่พอนิ้ว (≥44px)**,
   ปุ่มสำคัญต้องเห็นโดย **ไม่ต้องเลื่อนหา**. อย่าใส่ความกว้างคงที่ (`width:600px`) — ใช้ `max-w-*` + `w-full`
 
-## เสียง (ระบบเสียงรวม — แนะนำให้ใส่ทุกเกม)
+## เสียง (Audio v2 Cheat Sheet — ระบบเสียงรวม)
 ระบบมีเสียงสำเร็จรูป ไม่ต้องหาไฟล์เสียงเอง — เรียกผ่าน `KAMPAI.sound`:
-- ตอนเริ่มเกม: `KAMPAI.sound.defaultBgm('cheerful')` (เพลงพื้นหลัง: cheerful/calm/warm/playful/bright/mellow)
-  + `KAMPAI.sound.mountToggles()` (วางปุ่ม 🔊/🗣️/🎵 ให้ผู้เล่นเปิด/ปิดเอง) + `KAMPAI.sound.bgmStart()`
-- ตามเหตุการณ์: `KAMPAI.sound.correct()` (ตอบถูก) · `wrong()` (ผิด) · `timeUp()` (หมดเวลา) · `gameOver()` (จบเกม)
-- **เกมภาษา (อังกฤษ/คำศัพท์):** `KAMPAI.sound.speak('apple','en-US')` อ่านออกเสียงคำ (TTS) — ช่วยฝึกการฟัง
+- **BGM_PRESETS:** `none`, `cheerful`, `calm`, `warm`, `playful`, `bright`, `mellow`, `arcade`, `adventure`, `boss`
+- **เริ่ม/หยุดเพลง + ปุ่ม:** `KAMPAI.sound.defaultBgm('cheerful')` + `KAMPAI.sound.mountToggles()` (วางปุ่ม `#kampai-snd` มุมล่างขวา `z-index: 40`, ห้ามวาง HUD/ปุ่มเกมทับ) + `KAMPAI.sound.bgmStart()` / `KAMPAI.sound.bgmStop()` · เร่งอารมณ์เพลงด้วย `KAMPAI.sound.setBgmIntensity(0..1)` (เช่น fever หรือ 15 วิสุดท้าย)
+- **17 SFX Cues:** `correct()`, `wrong()`, `timeUp()`, `gameOver()`, `click()`, `hover()`, `jump()`, `land()`, `coin()`, `hit()`, `dash()`, `powerup()`, `streak(n)`, `countdown(n)`, `levelUp()`, `bossWarn()`, `victory()` (หรือเรียก `KAMPAI.sound.play(name, { pitch, jitter, volume })`, ระบบสุ่ม pitch ±6% ให้อัตโนมัติ)
+- **คอมโบ/นับถอยหลัง:** `KAMPAI.sound.streak(comboCount)` (ไต่สเกล pentatonic 1–10) · `KAMPAI.sound.countdown(3|2|1|0)`
+- **ระดับเสียง:** `getSfxVolume()`/`setSfxVolume(0..1)` · `getBgmVolume()`/`setBgmVolume(0..1)`
+- **TTS + Auto-Ducking (เกมภาษา):** `KAMPAI.sound.speak('apple','en-US')` หรือ `speakBilingual('apple','แอปเปิล')` — BGM จะลดเสียงอัตโนมัติเหลือ 25% ระหว่างพูด
+
+## Game Feel (`KampaiJuice` — บังคับใช้อย่างพอดี)
+เรียก `/games/kampai-juice.js` (`window.KampaiJuice.feedback(tier, { x, y, text, color, pool, targetEl, sfx })`):
+- **3 ระดับ:** `small` (trauma `0.15`, 0 hit-stop, 4 spark) · `medium` (trauma `0.40`, `0.045s` hit-stop, 10 star, flash) · `large` (trauma `0.78`, `0.11s` hit-stop, 28 confetti, flash)
+- **เครื่องมือเสริม:** `addTrauma()` + `sampleCamera(dt)` (canvas shake), `shakeElement(el)`, `hitStop()` + `getTimeScale()`, `popElement(el)`, `createSpringScale()`, `createParticlePool(120)`, `spawnFloatingText()`, `flash()`, `reset()`
+- **Accessibility / WCAG 2.3.1:** จำกัดแฟลช `<= 3` ครั้ง/1000ms · เคารพ `prefers-reduced-motion` อัตโนมัติ · รองรับตั้งค่า `KampaiJuice.settings.set({ reduceShake: true, reduceFlash: true })`
+
+## 4-Pillar Learning-Gameplay Checklist (เช็กก่อนส่งทุกเกม)
+1. [ ] **Intrinsic Integration** — ความรู้/คำตอบขับเคลื่อนกลไกหรือฟิสิกส์หลักของเกมโดยตรง ไม่ใช่ popup quiz ลอยทับเกมที่ไม่เกี่ยวกัน
+2. [ ] **Scaffolded 3-Act Pacing** — แบ่งจังหวะรอบเล่น 3 ช่วง (Warm-Up ง่าย 20% → Flow/Combo → Climax/Boss 20%)
+3. [ ] **Diagnostic Feedback + Spaced Re-Queue (No Spoilers)** — ไม่โชว์ตัวช่วย/ตัวนับเฉลยล่วงหน้าระหว่างคิด · เมื่อตอบผิดให้อธิบายสั้น ๆ แล้ววนโจทย์ที่พลาดกลับมาถามซ้ำ
+4. [ ] **Elementary-First Pacing & Clarity** — เผื่อเวลาอ่าน/เคลื่อนที่เหมาะสม (`>= 5s` เมื่อมีข้อความให้อ่าน), ตัวอักษรไทยอ่านชัด, ปุ่ม `>= 44px`, และใช้สีคู่กับไอคอน/ข้อความ/เสียงเสมอ
 
 ## โครงสร้างหน้าจอมาตรฐาน (ต้องมีครบ)
 เกมทุกเกมในระบบนี้มีโครงสร้างเหมือนกัน — สร้างให้ครบทั้ง 4 จอ/ส่วน:

@@ -51,6 +51,19 @@
 └─ แก้เอง              → อ่าน Section "EMBED Block" + "postMessage Protocol"
 ```
 
+### Engine Decision Tree v2
+
+เลือก engine ให้เหมาะกับแนวเกมและโหลดจาก path ภายใน repo เท่านั้น (zero CDN game engines):
+
+| ประเภทเกม | Engine / Track | Scaffold / Entrypoint | หมายเหตุสำคัญ |
+|---|---|---|---|
+| **Quiz / Matching / Classify / Vocab** | **Web Core v2 + Shared Genre Engines** | `public/games/engine/{quiz,matching}/` · `classify-bucket-engine.js` · `connect-match-engine.js` · `vocab-quiz-engine.js` | Data-only + `createMasteryLoop` อัตโนมัติ |
+| **Platformer / Top-Down / Racer / Puzzle / AR** | **Shared Genre Engine v2** | `public/games/engine/{platformer-2d,top-down-arena,racer-runner,puzzle-board,ar-motion}/` | Wire Core v2 + `KampaiVersus` + `KampaiNet` มาให้แล้ว |
+| **2D Action / Physics / Tilemap Custom** | **Phaser 3 (Self-Hosted)** | `pnpm create:game -- --subject <s> --slug <slug> --type phaser` · `/games/vendor/phaser.min.js` + `kampai-phaser.js` | Pinned Phaser `3.88.2` · ห้ามโหลด CDN Phaser |
+| **3D Sandbox / Spatial / Voxel** | **Three.js + `kampai-3d.js`** | `public/games/kampai-3d.js` (`window.Kampai3D`) | ใช้ `addCameraTrauma`, `updateJuice`, `spawnBurst3D` |
+| **Custom Vanilla Canvas / DOM** | **Web Core v2 Retrofit** | `_template-folder/` · `_template-versus.html` · `_template-orient/` | โหลด `kampai-sdk.js` + `kampai-juice.js` |
+| **Flagship Showcase (5–10 เกมเท่านั้น)** | **Godot 4.4 Shared-WASM** | `pnpm create:game -- --subject <s> --slug <slug> --type godot-flagship` · `/games/godot-runtime/godot44` | เก็บเฉพาะ `.pck` (`<= 2 MB` target) ห้าม copy `.wasm` ซ้ำ |
+
 ---
 
 ## ✅ วัฒนธรรมเกมมาตรฐาน (ทุกเกมต้องมีครบ)
@@ -145,7 +158,7 @@
 | `KAMPAI.goHome()` | ปุ่มกลับหน้าหลัก (= navigate เดิม) |
 | `KAMPAI.controls.mount({dpad,buttons,onTap})` | วาด D-pad+ปุ่มบนมือถือ + sync คีย์บอร์ด → อ่าน `KAMPAI.input{up,down,left,right,a,b}` |
 | `KAMPAI.sound.mountToggles()` | วางปุ่ม 🔊/🗣️/🎵 (เปิด/ปิด SFX·TTS·BGM) มุมล่างขวา — เรียกตอนเริ่ม |
-| `KAMPAI.sound.defaultBgm('preset')` | ตั้งเพลงพื้นหลังเริ่มต้น (cheerful/calm/warm/playful/bright/mellow) ถ้าหลังบ้านไม่กำหนด |
+| `KAMPAI.sound.defaultBgm('preset')` | ตั้งเพลงพื้นหลังเริ่มต้น (ดูรายการ `BGM_PRESETS` ใน §"Game Feel & Audio v2 Standard") ถ้าหลังบ้านไม่กำหนด |
 | `KAMPAI.sound.bgmStart()` / `bgmStop()` | เริ่ม/หยุดเพลง (เรียกตอน startGame / endGame) |
 | `KAMPAI.sound.correct()` / `wrong()` / `timeUp()` / `gameOver()` | เสียงเอฟเฟกต์ตามเหตุการณ์ |
 | `KAMPAI.sound.speak(text, lang)` | TTS อ่านออกเสียง (เกมภาษา เช่น `speak('apple','en-US')`) · `stopSpeak()` หยุด |
@@ -484,6 +497,87 @@ document.getElementById('gameover-screen')?.classList.add('hidden');
 
 ---
 
+## ✨ Game Feel & Audio v2 Standard
+
+ทุกเกมที่สร้างใหม่หรืออัปเกรดต้องโหลด `/games/kampai-juice.js` (`window.KampaiJuice`) คู่กับ `/games/kampai-sdk.js` (Audio v2) เพื่อให้ tactile feedback ปลอดภัยและสม่ำเสมอทั้ง Web และ Godot
+
+### `kampai-juice.js` (`window.KampaiJuice` v2.0.0)
+- **API หลัก:** `feedback(tier, opts)`, `addTrauma(amount)`, `sampleCamera(dtSec, opts)`, `shakeElement(el, traumaAmount)`, `hitStop(durationSec, slowScale)`, `getTimeScale(explicitNow)`, `ease` (`outBack`, `outCubic`, `inCubic`, `outBounce`, `inOutSine`), `popElement(el, opts)`, `createSpringScale(opts)`, `createParticlePool(capacity)` (shapes: `spark`, `star`, `ring`, `confetti`, `dust`; default `120`), `spawnFloatingText(x, y, text, opts)`, `flash(opts)`, `settings` (`get()` / `set({ reduceShake, reduceFlash })`), `reset()`.
+- **Real-time hit-stop:** ใช้ wall-clock `performance.now()` + monotonic `_hitStopId` guard เพื่อไม่ให้ hit ซ้อนกันแล้วปลด slow-mo ก่อนเวลา; ใน game loop ใช้ `simDt = realDt * KampaiJuice.getTimeScale()`.
+- **Importance Tiers (`KampaiJuice.feedback(tier, opts)`):**
+
+| Tier | Trauma | Hit-Stop | Particles (Shape) | Flash | Scale / Squash-Stretch | เหตุการณ์ตัวอย่าง |
+|---|---:|---:|---|---|---|---|
+| `small` | `0.15` | `0` | `4` (`spark`) | `false` | `1.0` (`1.08 × 0.94`) | กดปุ่ม, เก็บเหรียญเล็ก |
+| `medium` | `0.40` | `0.045s` | `10` (`star`) | `true` | `1.15` (`1.20 × 0.85`) | ตอบถูก, ลงพื้น, ชนศัตรู |
+| `large` | `0.78` | `0.11s` | `28` (`confetti`) | `true` | `1.40` (`1.32 × 0.75`) | ชนะบอส, Fever, ผ่านด่าน |
+
+- **WCAG 2.3.1 & Accessibility (บังคับ):** จำกัดแฟลชจอใหญ่ไม่เกิน **`<= 3` flashes ต่อ rolling `1000ms`** (เกินแล้วลดเป็น static inset border tint), เคารพ `prefers-reduced-motion: reduce` อัตโนมัติ, และเก็บค่า `reduceShake` (`kampai_reduce_shake`) กับ `reduceFlash` (`kampai_reduce_flash`) ใน `localStorage`.
+
+### Audio Engine v2 (`KAMPAI.sound` ใน `public/games/kampai-sdk.js`)
+- **17 Procedural SFX Cues (`SFX_RECIPES`):** `correct`, `wrong`, `timeUp`, `gameOver`, `click`, `hover`, `jump`, `land`, `coin`, `hit`, `dash`, `powerup`, `streak`, `countdown`, `levelUp`, `bossWarn`, `victory` — เรียกตรงตามชื่อหรือผ่าน `play(name, { pitch, jitter = 0.06, volume })` (±6% pitch jitter อัตโนมัติ).
+- **Dynamic Helpers:** `streak(n)` ไล่สเกล pentatonic 1–10 (เติม harmonic chime ที่ `>= 5`) · `countdown(n)` (3/2/1/`<= 0` GO).
+- **BGM_PRESETS:** `none`, `cheerful`, `calm`, `warm`, `playful`, `bright`, `mellow`, `arcade`, `adventure`, `boss`
+- **Adaptive BGM & MP3 Priority:** `defaultBgm(preset)` (ใช้เมื่อหลังบ้านไม่ได้ตั้งค่า), `setBgm(preset)`, `setBgmUrl(url)` (เล่น MP3 ก่อน synth), `bgmStart()`, `bgmStop()`, `setBgmIntensity(0..1)` (เร่ง tempo/filter/percussion ตอน fever หรือช่วงท้ายรอบ).
+- **Volume, Controls & TTS Auto-Ducking:** `getSfxVolume()` / `setSfxVolume(0..1)` (`mr_sfx_vol`), `getBgmVolume()` / `setBgmVolume(0..1)` (`mr_bgm_vol`), `mountToggles(options)` (`#kampai-snd` มุมล่างขวา `z-index: 40`, ปุ่ม `44×44px`, รองรับ `{ ttsOptIn }`), `speak(text, lang, interrupt)` / `speakBilingual(enText, thText, opts)` / `stopSpeak()` / `getVoiceMode()` / `setVoiceMode(m)` / `isDucked()`. ระหว่าง TTS พูด BGM จะ auto-duck ลงเหลือ `25%` ภายใน `120ms` และคืนค่าใน `300ms`.
+
+---
+
+## 🧠 4-Pillar Pedagogy-in-Mechanics Standard
+
+เกมใหม่, Shared Genre Engines และ Tier A/B Flagships ต้องครบ **4-Pillar Learning-Gameplay Contract** (ไม่แปะ popup quiz ทับเกมที่ไม่เกี่ยวกัน):
+
+1. **Intrinsic Integration** — คำตอบหรือความรู้ต้องขับเคลื่อนฟิสิกส์/ความคืบหน้าโดยตรง (เช่น ผสมตัวเลขเปิดประตู, สะกดคำสร้างสะพาน, คัดแยกกลุ่มชาร์จพลังงาน)
+2. **Scaffolded 3-Act Pacing via `createMasteryLoop`** — ใช้ `public/games/engine/mastery-loop.js` (`window.KampaiEngines.createMasteryLoop`): Act 1 Warm-Up (~20% ข้อความง่ายสร้างความมั่นใจ) → Act 2 Flow & Escalation (combo/fever, default `feverThreshold: 4`) → Act 3 Climax/Final Rush (~20% ข้อท้าทาย)
+3. **Diagnostic Feedback + Spaced Re-Queue (No Spoilers)** — ห้ามแสดงตัวช่วย/นับจำนวนที่เฉลยให้ระหว่างคิด; เมื่อตอบผิดให้แสดง `explain` สั้นชัดแล้ว re-queue ข้อมูลที่พลาดกลับเข้าคิว (ค่าเริ่มต้น offset `2`, `maxRetries: 2`) และติดตามผ่าน `stats().missedIds` / `masteryPct`
+4. **Elementary-First Pacing & Metadata** — ปรับความเร็วเหมาะกับเด็กประถม (`>= 5s` traversal ในจังหวะที่ต้องอ่านข้อความ), ตัวอักษรไทยอ่านง่าย contrast `>= 4.5:1`, และระบุ `gradeLevels`/ตัวชี้วัดไว้ใน `config.js`/`data.js` และ `game_docs`
+
+---
+
+## ⚙️ Phaser 3 & Shared Genre Engine Contract
+
+- **Phaser 3 (Self-Hosted):** โหลดจาก `/games/vendor/phaser.min.js` (Phaser `3.88.2`, MIT, ดู `public/games/vendor/VERSION.json`) **ห้ามโหลด Phaser จาก CDN ภายนอก**. สร้างเกมใหม่ด้วย `pnpm create:game -- --subject <subject> --slug <slug> --type phaser`.
+- **Bridge `public/games/kampai-phaser.js` (`window.KampaiPhaser` v2.0.0):**
+  - `createConfig(opts)` (Scale `FIT` + `CENTER_BOTH`, Arcade `fixedStep: true`, `fps: 60`, auto WebGL/Canvas)
+  - `attachJuice(scene)` → `{ update(dtMs), feedback(tier, opts), bindCamera(x, y, rot), cleanup() }` (แปลง `timeScale` แบบ inverted divisor ของ Arcade Physics และ auto-pause เมื่อ `document.hidden`)
+  - `readInput(scene, cursors)` (รวม `KAMPAI.input` + Phaser `cursors`/Space/Shift)
+  - `isHeadlessStub()` (กัน crash ใน JSDOM/headless)
+- **Shared Genre Engines (`public/games/engine/`):**
+  - Helper: `mastery-loop.js` (`window.KampaiEngines.createMasteryLoop` → `{ next, record, stats }`)
+  - 3 Engine Libraries: `classify-bucket-engine.js` (`KampaiEngines.ClassifyBucket`), `connect-match-engine.js` (`KampaiEngines.ConnectMatch`), `vocab-quiz-engine.js` (`KampaiEngines.Quiz`)
+  - 7 Engine Shells: `platformer-2d/`, `quiz/`, `matching/`, `top-down-arena/` (`KampaiEngines.TopDownArena`), `racer-runner/` (`KampaiEngines.RacerRunner`), `puzzle-board/` (`KampaiEngines.PuzzleBoard`), `ar-motion/` (`KampaiEngines.ArMotion`)
+- **Three.js 3D Track:** ใช้ `public/games/kampai-3d.js` (`window.Kampai3D`: `create`, `clearGroup`, `addCameraTrauma`, `updateJuice`, `spawnBurst3D`, `isMock`).
+- **HUD / Controls / Loop Hygiene:** เว้นพื้นที่ **มุมล่างขวา** ให้ `#kampai-snd` (`z-index: 40`, `44×44px`) และ **มุมล่างซ้าย** ให้ D-pad; clamp `dt = Math.min(rawDt, 0.05)` และหยุด timer/physics เมื่อ `document.hidden`.
+
+---
+
+## 🎮 Godot 4.4 Shared-WASM Standard
+
+- **Single Shared Runtime:** Host Godot 4.4.1 WASM ชุดเดียวที่ `public/games/godot-runtime/godot44.{wasm,js}` (+ audio worklets) และโหลดผ่าน `public/games/godot-runtime/kampai-godot-loader.js` (`window.KampaiGodot`: `RUNTIME_BASE`, `boot(opts)`, `createBridgeState(defaults)`, `ensureScript`, `hasWebGL2`, `showRecoveryUI`, `clearRecoveryUI`).
+- **Per-Game Payload:** แต่ละโฟลเดอร์เกม Godot เก็บเฉพาะ `index.html`, `style.css`, `config.js`, `data.js`, `game.js`, `cover.{png,svg}` และ `godot/{slug}.pck` (target `<= 2 MB`, hard cap `<= 5 MB`) — **ห้าม commit `.wasm` ซ้ำ (`> 5 MB`) ต่อเกม**.
+- **Shared GDScript Addons (`godot-projects/_shared/`):**
+  - `kampai_bridge.gd` — sync `KAMPAI_BRIDGE_IN` (`sfxOn`, `bgmOn`, `sfxVol`, `bgmVol`, `reduceShake`, `reduceFlash`, `paused`, `seed`, `mode`, `opponents`), ตั้ง `window.KAMPAI_GODOT_READY = true`
+  - `kampai_juice.gd` — `TIERS` (`small`/`medium`/`large`) ตรงกับ `kampai-juice.js`, `reduce_shake`/`reduce_flash`, `ignore_time_scale` hit-stop + monotonic guard, WCAG flash cap
+  - `kampai_audio.gd` — sync bus `Master`/`SFX`/`BGM`, `play_varied`, `set_music_duck`
+- **Export & Scaffold:** สร้างเกมด้วย `pnpm create:game -- --subject <subject> --slug <slug> --type godot-flagship` และ export `.pck` ด้วย `node scripts/export-godot-pck.mjs --project <dir> --out <pck-path> [--preset Web]` (รองรับ `--check-only`, `GODOT_BIN`, และขั้นตอน manual ใน Editor).
+- **Live Verification:** `verify:game:all` ใช้โหมด `?kampai_test=1` เพื่อความเร็วใน CI (loader ข้าม WASM boot เว้นแต่มี `?godot_live=1`); ก่อน ship เกม Godot ต้องผ่านการเปิด WASM/WebGL2 จริงด้วย `pnpm verify:godot:live` (`--godot-live`).
+
+---
+
+## 🛡️ Verifier v2 Named Checks
+
+อ้างอิง check ด้วย **ชื่อเสมอ** (ห้าม hardcode จำนวนรวม เช่น `N/N` เพราะ verifier เพิ่มกฎได้):
+
+| Named Check / Gate | ตรวจอะไร |
+|---|---|
+| `audio-v2` | ใช้ `KAMPAI.sound` (Audio v2) และ `mountToggles()` พร้อมเว้นพื้นที่ `#kampai-snd` |
+| `game-feel` | โหลด `kampai-juice.js` / `KampaiJuice` (หรือ Godot `kampai_juice.gd`) และรองรับ `reduceShake`/`reduceFlash` |
+| `shared-runtime-hygiene` | ล้มเหลวถ้าเกม Godot แนบ `.wasm` ซ้ำ (`> 5 MB`) แทน `/games/godot-runtime/godot44` หรือโหลด game engine จาก CDN ภายนอกที่ไม่ได้ pin |
+| `Browser Perf Gate` | Playwright ตรวจ zero console/page errors, canvas/render liveness (ยกเว้น `?kampai_test=1` ของ Godot ซึ่งตรวจด้วย `--godot-live`), และไม่มี timer รันค้างหลังจบรอบ |
+| `--godot-live` (`pnpm verify:godot:live`) | บูต `godot44.wasm` + `.pck` จริงด้วย Chromium SwiftShader WebGL2, ตรวจ `window.KAMPAI_GODOT_READY === true` และ canvas ไม่ว่าง |
+
+---
+
 ## ❌ Anti-Patterns (ห้ามทำ)
 
 | ❌ ผิด | ✅ ถูก |
@@ -615,9 +709,10 @@ solo ส่งคะแนนครั้งเดียวเมื่อจบ
 
 | คำสั่ง | หน้าที่ |
 |---|---|
-| `pnpm create:game -- --subject <subject> --slug <slug> --type <type>` | สร้าง scaffold โดยไม่เขียนทับ path เดิม พร้อม migration draft + `game_docs` |
-| `pnpm verify:game <file>` | ตรวจ static contract, migration/`game_docs`, jsdom render, global-shadow, cover, AR/versus และ quality contract พร้อม JSON report |
-| `pnpm verify:game:browser -- <file>` | เปิดผ่าน HTTP/iframe จริงด้วย Playwright ที่ 360×800, 768×1024, 1280×720 และทดสอบส่งคะแนน 2 รอบ |
+| `pnpm create:game -- --subject <subject> --slug <slug> --type <type>` | สร้าง scaffold โดยไม่เขียนทับ path เดิม (`--type`: `standard`, `versus`, `orient`, `ar-*`, `phaser`, `godot-flagship`) พร้อม migration draft + `game_docs` |
+| `pnpm verify:game <file>` | ตรวจ static contract (รวม `audio-v2`, `game-feel`, `shared-runtime-hygiene`), migration/`game_docs`, jsdom render, global-shadow, cover, AR/versus และ quality contract พร้อม JSON report |
+| `pnpm verify:game:browser -- <file>` | เปิดผ่าน HTTP/iframe จริงด้วย Playwright ที่ 360×800, 768×1024, 1280×720, ทดสอบส่งคะแนน 2 รอบ และ Browser Perf Gate (`--godot-live` สำหรับบูต Godot จริง) |
+| `pnpm verify:godot:live -- <dir>` | รัน Playwright SwiftShader WebGL2 บูต shared `godot44.wasm` + `.pck` และยืนยัน `window.KAMPAI_GODOT_READY === true` (Phase 3 verifier alias) |
 | `pnpm verify:game:all -- <file>` | release gate: static `--strict` แล้วต่อด้วย browser verifier |
 | `pnpm test:game-tooling` | regression ของ generator, templates และ bug classes ที่เคยเกิด |
 | `/integrate-game <file>` | Claude slash command — auto-integrate ตาม checklist |
@@ -718,4 +813,4 @@ PlayGame wrapper ทำสิ่งเหล่านี้ — เกม HTML *
 
 ---
 
-*v1.65.0 — generator + quality contract + static JSON/strict + Playwright 3 viewport/2 rounds + CI artifacts; ใช้ชื่อ check เป็น source of truth ไม่ hardcode จำนวนรวม. v1.64.0 — วัฒนธรรมเกม v2: โครงสร้างโฟลเดอร์ 5 ไฟล์ (`_template-folder` + นำร่อง `english/listen-spell/`) + verify รองรับเกมโฟลเดอร์. v1.63.x — sync SDK/AR/migration และ verifier รุ่นก่อน. อัปเดตล่าสุดดู `src/components/admin/system/SystemOverview.tsx`*
+*v2.0.0 — Hybrid Engine & Game-Feel Standards: Engine Decision Tree v2 (Web Core v2 / Shared Genre Engines / Phaser 3 `3.88.2` self-hosted / Three.js `kampai-3d.js` / Godot 4.4 Shared-WASM `godot-runtime/godot44`), `kampai-juice.js` importance tiers & WCAG 2.3.1 flash limit, Audio Engine v2 (17 SFX cues + `streak`/`countdown` + 10 BGM presets + intensity + TTS ducking), 4-Pillar Pedagogy-in-Mechanics (`createMasteryLoop`), และ Verifier v2 named checks (`audio-v2`, `game-feel`, `shared-runtime-hygiene`, Browser Perf Gate, `--godot-live`); ห้าม hardcode จำนวน check รวม. v1.65.0 — generator + quality contract + static JSON/strict + Playwright 3 viewport/2 rounds + CI artifacts; ใช้ชื่อ check เป็น source of truth ไม่ hardcode จำนวนรวม. v1.64.0 — วัฒนธรรมเกม v2: โครงสร้างโฟลเดอร์ 5 ไฟล์ (`_template-folder` + นำร่อง `english/listen-spell/`) + verify รองรับเกมโฟลเดอร์. v1.63.x — sync SDK/AR/migration และ verifier รุ่นก่อน. อัปเดตล่าสุดดู `src/components/admin/system/SystemOverview.tsx`*
