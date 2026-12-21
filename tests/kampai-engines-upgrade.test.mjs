@@ -509,4 +509,289 @@ for (const shell of ['quiz', 'matching']) {
   assert.match(js, /vs\.finish\s*\(/, `${shell}/game.js must defer submitScore to vs.finish when in versus mode`);
 }
 
+// 7. Fix Round 1 runtime tests
+const openDoms = [];
+function makeShellDom(shell) {
+  const html = read(`public/games/engine/${shell}/index.html`);
+  const dom = new JSDOM(html, {
+    url: 'http://localhost/',
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+  });
+  openDoms.push(dom);
+  // Stub canvas 2D context for JSDOM
+  const noop = () => {};
+  const ctxStub = new Proxy({}, {
+    get: (_t, prop) => {
+      if (prop === 'measureText') return () => ({ width: 20 });
+      return noop;
+    },
+    set: () => true,
+  });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => ctxStub;
+  dom.window.matchMedia = () => ({ matches: false, addEventListener: noop, removeEventListener: noop });
+  return dom;
+}
+
+function installShellStubs(win, opts = {}) {
+  const submits = [];
+  const bgmIntensities = [];
+  const vsState = { inRound: false, mode: null, hooks: null, finishCalls: 0 };
+  const origSetTimeout = win.setTimeout.bind(win);
+  const timeoutDelays = [];
+  win.setTimeout = (fn, ms, ...args) => {
+    timeoutDelays.push(ms);
+    return origSetTimeout(fn, ms, ...args);
+  };
+  win.KAMPAI = {
+    blueprint: opts.blueprint || null,
+    input: { left: false, right: false, jump: false },
+    setSlug() { return this; },
+    beginRound() { return this; },
+    onReady(cb) { cb(this); },
+    goHome() {},
+    submitScore(score, meta) { submits.push({ score, meta }); return true; },
+    sound: {
+      mountToggles() {},
+      defaultBgm() {},
+      bgmStart() {},
+      click() {},
+      correct() {},
+      wrong() {},
+      streak() {},
+      jump() {},
+      land() {},
+      coin() {},
+      hit() {},
+      victory() {},
+      gameOver() {},
+      setBgmIntensity(v) { bgmIntensities.push(v); },
+    },
+  };
+  win.KampaiVersus = {
+    create(cfg) {
+      vsState.hooks = cfg;
+      return {
+        get mode() { return vsState.mode; },
+        openMenu() {},
+        report() {},
+        finish() {
+          vsState.finishCalls += 1;
+          return vsState.inRound && (vsState.mode === 'local' || vsState.mode === 'online');
+        },
+        simulateStartLocal(rng) {
+          vsState.mode = 'local';
+          vsState.inRound = true;
+          cfg.onPlay({ rng: rng || Math.random, player: 1 });
+        },
+        simulateTimerExpire() {
+          // Matches kampai-versus.js endTurn(): sets inRound=false BEFORE calling onEnd()
+          vsState.inRound = false;
+          cfg.onEnd();
+        },
+      };
+    },
+  };
+  return { submits, bgmIntensities, vsState, timeoutDelays };
+}
+
+// 7a. Local KampaiVersus timer expiry MUST NOT call KAMPAI.submitScore() or open solo end modal in all 3 shells
+for (const shell of ['platformer-2d', 'quiz', 'matching']) {
+  const dom = makeShellDom(shell);
+  const { win } = { win: dom.window };
+  const stubs = installShellStubs(win);
+  win.eval(read('public/games/kampai-juice.js'));
+  win.eval(read('public/games/engine/mastery-loop.js'));
+  win.eval(read(`public/games/engine/${shell}/game.js`));
+
+  stubs.vsState.hooks.onPlay({ rng: mulberry32(99), player: 1 });
+  // Simulate kampai-versus.js endTurn(): inRound flips false BEFORE onEnd fires
+  stubs.vsState.inRound = false;
+  stubs.vsState.mode = 'local';
+  stubs.vsState.hooks.onEnd();
+
+  assert.equal(stubs.submits.length, 0, `${shell}: local versus expiry must NOT call KAMPAI.submitScore`);
+  assert.equal(stubs.vsState.finishCalls, 0, `${shell}: local versus onEnd must NOT call vs.finish again`);
+  const endEl = win.document.getElementById(shell === 'platformer-2d' ? 'endModal' : 'endScreen');
+  const hiddenCls = shell === 'platformer-2d' ? 'off' : 'hidden';
+  assert.ok(endEl.classList.contains(hiddenCls), `${shell}: solo end modal must stay hidden on local versus expiry`);
+}
+
+// 7b. vocab-quiz-engine.js with useMasteryLoop: true + legacy id-less items ({ term, meaning })
+{
+  const dom = makeDom();
+  dom.window.eval(read('public/games/engine/mastery-loop.js'));
+  dom.window.eval(read('public/games/engine/vocab-quiz-engine.js'));
+  const idLessPool = Array.from({ length: 6 }, (_, i) => ({
+    term: `word${i}`,
+    meaning: `def${i}`,
+    difficulty: i < 2 ? 1 : i < 4 ? 2 : 3,
+    explain: `Exp ${i}`,
+  }));
+  const session = dom.window.KampaiEngines.Quiz.createSession({
+    items: idLessPool,
+    mode: 'game',
+    roundSize: 6,
+    rng: mulberry32(31),
+    useMasteryLoop: true,
+    feverThreshold: 2,
+    maxRetries: 2,
+  });
+
+  const q1 = session.currentQuestion();
+  assert.ok(q1 && q1.item && typeof q1.item.id === 'string', 'legacy id-less items must be normalized with string id');
+  const rWrong = session.submitAnswer('__WRONG__');
+  assert.equal(rWrong.reQueued, true, 'legacy id-less item wrong answer must re-queue');
+  session.next();
+  const q2 = session.currentQuestion();
+  const rC1 = session.submitAnswer(q2.answer);
+  assert.equal(rC1.streak, 1);
+  assert.equal(rC1.fever, false);
+  session.next();
+  const q3 = session.currentQuestion();
+  const rC2 = session.submitAnswer(q3.answer);
+  assert.equal(rC2.streak, 2);
+  assert.equal(rC2.fever, true, 'streak 2 with feverThreshold=2 must trigger fever for id-less items');
+}
+
+// 7c. quiz/game.js runs cleanly even when window.KampaiEngines.createMasteryLoop is absent + 1800ms wrong delay
+{
+  const dom = makeShellDom('quiz');
+  const win = dom.window;
+  const stubs = installShellStubs(win, {
+    blueprint: {
+      version: 1, engine: 'quiz',
+      meta: { title: 'Fallback Quiz' },
+      rules: { timeLimitSec: 0, pointsPerCorrect: 10, passingScore: 10, shuffleOptions: false },
+      theme: { bgPreset: 'aurora' },
+      questions: [
+        { id: 'q1', prompt: 'Q1?', options: ['A', 'B'], answer: 'A', explain: 'Because A' },
+        { id: 'q2', prompt: 'Q2?', options: ['C', 'D'], answer: 'D', explain: 'Because D' },
+      ],
+    },
+  });
+  win.eval(read('public/games/kampai-juice.js'));
+  // Intentionally do NOT load mastery-loop.js
+  win.eval(read('public/games/engine/quiz/game.js'));
+
+  win.document.getElementById('btnStart').click();
+  assert.equal(win.document.getElementById('qPrompt').textContent, 'Q1?', 'quiz must render Q1 without mastery-loop.js');
+  assert.equal(stubs.submits.length, 0, 'quiz must not immediately finish with score 0');
+
+  // Click wrong option -> 1800ms delay for explanation reading
+  const btns = Array.from(win.document.querySelectorAll('.opt-btn'));
+  btns.find((b) => b.textContent.includes('B')).click();
+  assert.ok(stubs.timeoutDelays.includes(1800), 'wrong quiz answer must delay 1800ms before auto-advance');
+  assert.ok(win.document.getElementById('explainBanner').textContent.includes('Because A'));
+}
+
+// 7d. matching/game.js disables matched tiles & avoids leaking verbatim answer in default mismatch banner
+{
+  const dom = makeShellDom('matching');
+  const win = dom.window;
+  installShellStubs(win, {
+    blueprint: {
+      version: 1, engine: 'matching',
+      meta: { title: 'Match Check' },
+      rules: { timeLimitSec: 0, pointsPerCorrect: 10, mistakesAllowed: 5, shuffleRight: false },
+      theme: { bgPreset: 'ocean' },
+      pairs: [
+        { id: 'm1', left: 'SUN', right: 'DAY' },
+        { id: 'm2', left: 'MOON', right: 'NIGHT' },
+      ],
+    },
+  });
+  win.eval(read('public/games/kampai-juice.js'));
+  win.eval(read('public/games/engine/mastery-loop.js'));
+  win.eval(read('public/games/engine/matching/game.js'));
+  win.document.getElementById('btnStart').click();
+
+  // Mismatch SUN with NIGHT -> must NOT leak "SUN ↔ DAY"
+  win.document.querySelector('.tile[data-side="left"][data-pair-id="m1"]').click();
+  win.document.querySelector('.tile[data-side="right"][data-pair-id="m2"]').click();
+  const bannerText = win.document.getElementById('explainBanner').textContent;
+  assert.ok(!bannerText.includes('DAY'), 'default mismatch banner must not leak the correct answer');
+  assert.ok(bannerText.includes('ยังไม่ตรงคู่'));
+
+  // Match SUN with DAY -> both tiles must be disabled and re-clicking cannot re-score
+  const l1 = win.document.querySelector('.tile[data-side="left"][data-pair-id="m1"]');
+  const r1 = win.document.querySelector('.tile[data-side="right"][data-pair-id="m1"]');
+  l1.click();
+  r1.click();
+  assert.equal(l1.disabled, true, 'matched left tile must be disabled');
+  assert.equal(r1.disabled, true, 'matched right tile must be disabled');
+  l1.click();
+  r1.click();
+  assert.equal(win.document.getElementById('scoreVal').textContent, '10', 'matched tile must not re-score');
+}
+
+// 7e. platformer-2d/game.js: fast-fall landing on 24px platform (dt=0.05) + masteryLoop re-queue on wrong answer
+{
+  const dom = makeShellDom('platformer-2d');
+  const win = dom.window;
+  let fakeNow = 0;
+  let rafQueue = [];
+  win.performance.now = () => fakeNow;
+  win.requestAnimationFrame = (fn) => { rafQueue.push(fn); return rafQueue.length; };
+  const stepFrame = (dtSec = 0.05) => {
+    fakeNow += dtSec * 1000;
+    const cbs = rafQueue.splice(0, rafQueue.length);
+    cbs.forEach((cb) => cb(fakeNow));
+  };
+
+  const stubs = installShellStubs(win, {
+    blueprint: {
+      version: 1, engine: 'platformer-2d',
+      world: { width: 1280, height: 720, groundY: 620 },
+      rules: { lives: 5, timeLimitSec: 90, starPoints: 10 },
+      spawn: { x: 120, y: 100 }, // High drop onto 24px ground at y=620 to exercise fast-fall landing
+      platforms: [{ id: 'ground', x: 0, y: 620, w: 1280, h: 24 }],
+      collectibles: [{ id: 's1', x: 900, y: 580, kind: 'star' }],
+      questions: [
+        { id: 'pq1', platformId: 'ground', prompt: '1+1=?', options: ['1', '2', '3'], answer: '2', difficulty: 1, explain: 'One plus one is two' },
+      ],
+    },
+  });
+  win.eval(read('public/games/kampai-juice.js'));
+  win.eval(read('public/games/engine/mastery-loop.js'));
+  win.eval(read('public/games/engine/platformer-2d/game.js'));
+
+  win.document.getElementById('btnStart').click();
+  // Step 40 clamped dt=0.05 frames: fast fall from y=100 must land on 24px ground (never lose a life by tunneling)
+  for (let i = 0; i < 40; i++) {
+    stepFrame(0.05);
+    if (win.document.getElementById('qPrompt').style.display === 'block') break;
+  }
+  assert.equal(win.document.getElementById('lifeVal').textContent, '5', 'player must land on 24px ground without tunneling');
+  assert.equal(win.document.getElementById('qPrompt').style.display, 'block', 'question gate should spawn after landing on ground');
+
+  // Click wrong bubble (index 0: '1' at x = 640 - 72 = 568, y = 620 - 48 = 572)
+  const canvas = win.document.getElementById('gameCanvas');
+  canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1280, height: 720 });
+  canvas.dispatchEvent(new win.MouseEvent('click', { clientX: 568, clientY: 572 }));
+  assert.equal(win.document.getElementById('lifeVal').textContent, '4', 'wrong bubble answer costs 1 life');
+  assert.equal(stubs.submits.length, 0);
+
+  // Advance past gateCooldown (0.8s) -> masteryLoop must have re-queued pq1 so the gate re-spawns!
+  for (let i = 0; i < 25; i++) stepFrame(0.05);
+  assert.equal(
+    win.document.getElementById('qPrompt').style.display,
+    'block',
+    'platformer-2d masteryLoop must re-queue wrong-answered question instead of locking it out',
+  );
+}
+
+// 7f. Kampai3D isMock instance clearGroup cleans burst pool entries
+{
+  const dom = makeDom();
+  dom.window.eval(read('public/games/kampai-3d.js'));
+  const inst = dom.window.Kampai3D.create({ container: dom.window.document.getElementById('root') });
+  assert.equal(inst.isMock, true);
+  assert.equal(inst.spawnBurst3D(inst.group, { x: 0, y: 0, z: 0 }, 0xffffff, 4), 4);
+  inst.clearGroup();
+  const after = inst.updateJuice(0.016, inst.camera);
+  assert.equal(after.activeParticles, 0, 'mock Kampai3D instance clearGroup must release pooled bursts');
+}
+
+openDoms.forEach((d) => { try { d.window.close(); } catch {} });
 console.log('ALL kampai-engines-upgrade assertions passed');

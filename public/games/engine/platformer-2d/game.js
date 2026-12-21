@@ -49,7 +49,7 @@
   var bp, playing, paused, score, lives, timeLeft, camX, player, stars, animT, ended;
   var streak = 0, correctCount = 0, coyoteTimer = 0, jumpBufferTimer = 0, prevJump = false;
   var qByPlat = {}, answeredQs = {}, bubbles = [], activePlatId = null, activeQuestion = null;
-  var masteryLoop = null, explainTimer = null, activeRng = Math.random;
+  var masteryLoop = null, currentMasteryItem = null, gateCooldown = 0, explainTimer = null, activeRng = Math.random;
   var spring = J && typeof J.createSpringScale === 'function' ? J.createSpringScale({ stiffness: 260, damping: 16 }) : null;
   var particles = J && typeof J.createParticlePool === 'function' ? J.createParticlePool(96) : null;
   var currentScale = { sx: 1, sy: 1 };
@@ -94,13 +94,16 @@
         maxRetries: 2,
         feverThreshold: FEVER_THRESHOLD,
       });
+      currentMasteryItem = masteryLoop.next();
     } else {
       masteryLoop = null;
+      currentMasteryItem = null;
     }
     answeredQs = {};
     bubbles = [];
     activePlatId = null;
     activeQuestion = null;
+    gateCooldown = 0;
   }
 
   function getBlueprint() {
@@ -166,7 +169,8 @@
       if (!rectsOverlap(box, plat)) continue;
       if (vy >= 0 && y + h - vy <= p.y + 8) {
         var d = p.y - (y + h);
-        if (d >= -12 && d < bestD) { bestD = d; best = p; }
+        var snapTol = Math.max(12, Math.abs(vy) + 8);
+        if (d >= -snapTol && d < bestD) { bestD = d; best = p; }
       }
     }
     return best;
@@ -215,6 +219,7 @@
       soundCall('setBgmIntensity', streak >= FEVER_THRESHOLD ? 1 : (mInfo && mInfo.act === 3 ? 0.85 : 0.6));
       showExplain('');
       if (activePlatId) answeredQs[activePlatId] = true;
+      if (masteryLoop) currentMasteryItem = masteryLoop.next();
       if (vs && vs.report) vs.report(score, { correct: correctCount });
     } else {
       lives -= 1;
@@ -222,9 +227,11 @@
       if (particles) particles.spawn(b.x, b.y, { count: 8, shape: 'spark', color: '#ef4444' });
       if (J && typeof J.feedback === 'function') J.feedback('small', { color: '#ef4444' });
       soundCall('wrong');
-      soundCall('setBgmIntensity', 0.4);
+      soundCall('setBgmIntensity', mInfo && mInfo.act === 3 ? 0.85 : 0.4);
       if (q && (q.explain || q.hint)) showExplain(q.explain || q.hint);
       if (activePlatId && !(mInfo && mInfo.reQueued)) answeredQs[activePlatId] = true;
+      if (masteryLoop) currentMasteryItem = masteryLoop.next();
+      gateCooldown = 0.8;
       if (lives <= 0) { clearQuestionUI(); finishGame(); return; }
     }
     clearQuestionUI();
@@ -232,9 +239,15 @@
   }
 
   function checkPlatformQuestion(plat) {
-    if (!plat || bubbles.length || !qByPlat[plat.id] || answeredQs[plat.id]) return;
+    if (!plat || bubbles.length || gateCooldown > 0 || !qByPlat[plat.id] || answeredQs[plat.id]) return;
     if (player.onGround && Math.abs(player.vx) < 0.5) {
-      spawnQuestionBubbles(plat, qByPlat[plat.id]);
+      var qToSpawn = masteryLoop ? (currentMasteryItem || qByPlat[plat.id]) : qByPlat[plat.id];
+      if (qToSpawn) {
+        if (masteryLoop && qToSpawn.act) {
+          soundCall('setBgmIntensity', streak >= FEVER_THRESHOLD ? 1 : (qToSpawn.act === 3 ? 0.85 : (qToSpawn.act === 2 ? 0.6 : 0.4)));
+        }
+        spawnQuestionBubbles(plat, qToSpawn);
+      }
     }
   }
 
@@ -302,7 +315,7 @@
       if (J && typeof J.feedback === 'function') J.feedback('medium', { color: '#ef4444' });
       soundCall('hit');
       soundCall('setBgmIntensity', 0.4);
-      if (lives <= 0) finishGame();
+      if (lives <= 0) { finishGame(); return; }
     }
     if (player.inv > 0) player.inv = Math.max(0, player.inv - step);
 
@@ -326,7 +339,7 @@
     }
   }
 
-  function finishGame() {
+  function finishGame(fromVersusEnd) {
     if (ended) return;
     ended = true;
     playing = false;
@@ -339,7 +352,8 @@
       var collected = stars ? stars.filter(function (s) { return s.got; }).length : 0;
       resultSlot.textContent = 'เก็บดาว ' + collected + '/' + totalStars + ' · ตอบถูก ' + correctCount + ' ครั้ง';
     }
-    if (vs && vs.finish && vs.finish(score, { correct: correctCount })) return;
+    if (fromVersusEnd) return;
+    if (vs && ((vs.finish && vs.finish(score, { correct: correctCount })) || vs.mode)) return;
     endModal.classList.remove('off');
     if (score > 0) soundCall('victory');
     else soundCall('gameOver');
@@ -353,6 +367,7 @@
     if (!playing || paused || ended) return;
     timeLeft -= dt;
     if (timeLeft <= 0) { timeLeft = 0; finishGame(); return; }
+    if (gateCooldown > 0) gateCooldown = Math.max(0, gateCooldown - dt);
     updatePlayer(dt);
     if (spring) currentScale = spring.update(dt);
     if (particles) particles.update(dt);
@@ -507,7 +522,7 @@
       title: 'Platformer Blueprint',
       rankBy: 'score',
       onPlay: function (info) { startGame(info && info.rng); },
-      onEnd: function () { finishGame(); },
+      onEnd: function () { finishGame(true); },
     });
   }
   canvas.addEventListener('click', function (e) {

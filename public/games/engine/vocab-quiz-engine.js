@@ -397,8 +397,13 @@
     function initItems() {
       currentAct = 1;
       if (useMastery) {
+        const masteryItems = cleanPool.map(function (item, idx) {
+          return Object.assign({}, item, {
+            id: item.id != null ? String(item.id) : ('item-' + idx),
+          });
+        });
         masteryLoop = root.KampaiEngines.createMasteryLoop({
-          items: cleanPool,
+          items: masteryItems,
           rng: rng,
           roundSize: roundSize,
           maxRetries: cfg.maxRetries,
@@ -458,7 +463,8 @@
       const isCorrect = String(selectedOption || '') === String(q.answer || '');
       let masteryInfo = null;
       if (masteryLoop && q.item) {
-        masteryInfo = masteryLoop.record(q.item.id != null ? q.item.id : getItemTerm(q.item), isCorrect);
+        const recordId = q.item.id != null ? String(q.item.id) : getItemTerm(q.item);
+        masteryInfo = masteryLoop.record(recordId, isCorrect);
         currentAct = masteryInfo.act || currentAct;
       }
 
@@ -652,9 +658,11 @@
 
       answeredCurrent = false;
       const itemLocale = (q.item && q.item.locale) || st.locale;
+      const displayIdx = Math.min(st.index + 1, Math.max(1, st.total));
+      const retryTag = q.item && q.item._isRetry ? ' (ทบทวน)' : '';
       const headerMeta = st.mode === 'game' && st.lives !== null
-        ? '<span>ข้อ ' + (st.index + 1) + '/' + st.total + '</span> · <span>❤️ ' + st.lives + '</span>'
-        : '<span>ข้อ ' + (st.index + 1) + '/' + st.total + '</span>';
+        ? '<span>ข้อ ' + displayIdx + '/' + st.total + retryTag + '</span> · <span>❤️ ' + st.lives + '</span>'
+        : '<span>ข้อ ' + displayIdx + '/' + st.total + retryTag + '</span>';
 
       const speakText = getItemTerm(q.item);
       const clueHtml = questionType === 'listen' && q.clue

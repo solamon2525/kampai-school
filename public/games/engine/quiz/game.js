@@ -44,7 +44,7 @@
   };
 
   var vs = null;
-  var bp, masteryLoop, currentQ, qIndex, score, correctCount, streak, total, timeLeft, timeLimit;
+  var bp, masteryLoop, prepared = [], currentQ, qIndex, score, correctCount, streak, bestStreak = 0, total, timeLeft, timeLimit;
   var playing, paused, ended, locked, advanceTimer = null, rafId = 0, lastFrame = 0;
   var activeRng = Math.random;
 
@@ -132,7 +132,7 @@
     bp = getBlueprint();
     applyTheme();
     var qs = (bp.questions || []).filter(function (q) { return q && q.prompt; });
-    var prepared = prepareQuestions(qs, activeRng);
+    prepared = prepareQuestions(qs, activeRng);
     total = prepared.length;
     if (window.KampaiEngines && typeof window.KampaiEngines.createMasteryLoop === 'function') {
       masteryLoop = window.KampaiEngines.createMasteryLoop({
@@ -150,6 +150,7 @@
     score = 0;
     correctCount = 0;
     streak = 0;
+    bestStreak = 0;
     timeLimit = (bp.rules && bp.rules.timeLimitSec) || 0;
     timeLeft = timeLimit;
     playing = false;
@@ -216,7 +217,7 @@
   }
 
   function renderQuestion() {
-    var nextItem = masteryLoop ? masteryLoop.next() : null;
+    var nextItem = masteryLoop ? masteryLoop.next() : (prepared[qIndex] || null);
     currentQ = nextItem;
     if (!currentQ) { finishGame(); return; }
     locked = false;
@@ -272,6 +273,7 @@
       score += pts;
       correctCount += 1;
       streak = mInfo ? mInfo.streak : streak + 1;
+      if (streak > bestStreak) bestStreak = streak;
       if (J && typeof J.feedback === 'function') {
         J.feedback(streak >= FEVER_THRESHOLD ? 'medium' : 'small', { targetEl: btn, color: streak >= FEVER_THRESHOLD ? '#facc15' : '#22c55e' });
       }
@@ -288,7 +290,7 @@
     }
     updateHud();
     clearAdvanceTimer();
-    advanceTimer = setTimeout(nextQuestion, 900);
+    advanceTimer = setTimeout(nextQuestion, correct ? 900 : 1800);
   }
 
   function markTimeout() {
@@ -323,7 +325,7 @@
     progressBar.style.width = pct + '%';
   }
 
-  function finishGame() {
+  function finishGame(fromVersusEnd) {
     if (ended) return;
     ended = true;
     playing = false;
@@ -336,14 +338,15 @@
     var passScore = (bp.rules && bp.rules.passingScore) || 0;
     var passed = score >= passScore;
     var pct = total > 0 ? Math.min(100, Math.round((correctCount / total) * 100)) : 0;
-    var st = masteryLoop ? masteryLoop.stats() : { maxStreak: streak, masteredCount: correctCount };
+    var st = masteryLoop ? masteryLoop.stats() : { maxStreak: bestStreak, masteredCount: correctCount };
 
     endVerdict.textContent = passed ? '🎉 ผ่านเกณฑ์!' : '💪 ลองใหม่อีกครั้ง';
     finalScoreEl.textContent = String(score);
     endStats.textContent = 'ถูก ' + correctCount + ' · คิดเป็น ' + pct + '%' + (passScore > 0 ? ' (เกณฑ์ ' + passScore + ')' : '');
     if (resultSlot) resultSlot.textContent = 'คอมโบสูงสุด ' + st.maxStreak + ' · เชี่ยวชาญ ' + st.masteredCount + '/' + total + ' ข้อ';
 
-    if (vs && vs.finish && vs.finish(score, { correct: correctCount })) return;
+    if (fromVersusEnd) return;
+    if (vs && ((vs.finish && vs.finish(score, { correct: correctCount })) || vs.mode)) return;
     show(endScreen);
     if (passed) soundCall('victory');
     else soundCall('gameOver');
@@ -390,7 +393,7 @@
       title: 'Quiz Blueprint',
       rankBy: 'score',
       onPlay: function (info) { startGame(info && info.rng); },
-      onEnd: function () { finishGame(); },
+      onEnd: function () { finishGame(true); },
     });
   }
   if (K && typeof K.onReady === 'function') {

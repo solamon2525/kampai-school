@@ -420,19 +420,20 @@ window.Kampai3D = (function () {
 
     // หากอยู่ในสภาพแวดล้อม JSDOM / Mock ให้ส่งค่า stub กลับไปทันที เพื่อเลี่ยงการแครช WebGL
     if (isMock) {
+      const mockGroup = new window.THREE.Group();
       return {
         scene: new window.THREE.Scene(),
         camera: new window.THREE.PerspectiveCamera(),
         renderer: new window.THREE.WebGLRenderer(),
-        group: new window.THREE.Group(),
-        clearGroup: function () {},
+        group: mockGroup,
+        clearGroup: function () { clearGroup(mockGroup); },
         addCameraTrauma: addCameraTrauma,
         updateJuice: updateJuice,
         spawnBurst3D: spawnBurst3D,
         raycast: function () { return []; },
         createVoxel: function () { return new window.THREE.Mesh(); },
         getScreenPosition: function () { return { x: window.innerWidth / 2, y: window.innerHeight / 2 }; },
-        stop: function () {},
+        stop: function () { clearGroup(mockGroup); },
         isMock: true
       };
     }

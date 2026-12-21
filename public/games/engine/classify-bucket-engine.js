@@ -422,9 +422,11 @@
       }
 
       itemSolved = false;
+      const displayIdx = Math.min(st.index + 1, Math.max(1, st.total));
+      const retryTag = item._isRetry ? ' (ทบทวน)' : '';
       const metaText = st.mode === 'game' && st.lives !== null
-        ? 'ข้อ ' + (st.index + 1) + '/' + st.total + ' · ❤️ ' + st.lives
-        : 'ข้อ ' + (st.index + 1) + '/' + st.total;
+        ? 'ข้อ ' + displayIdx + '/' + st.total + retryTag + ' · ❤️ ' + st.lives
+        : 'ข้อ ' + displayIdx + '/' + st.total + retryTag;
 
       container.innerHTML =
         '<div class="ke-classify-card" data-mode="' + st.mode + '">' +

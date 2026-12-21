@@ -114,7 +114,7 @@
         left: p.left,
         right: p.right,
         difficulty: p.difficulty || 2,
-        explain: p.explain || (p.left + ' ↔ ' + p.right)
+        explain: p.explain ? String(p.explain).trim() : ''
       };
     });
     pairMap = {};
@@ -222,8 +222,10 @@
   }
 
   function onTile(tile) {
-    if (!playing || paused || ended || tile.classList.contains('dead')) return;
+    if (!playing || paused || ended || tile.disabled || tile.classList.contains('dead') || tile.classList.contains('correct')) return;
     var side = tile.dataset.side;
+    var pairKey = tile.dataset.pairId;
+    if (matched.has(pairKey)) return;
 
     if (side === 'left') {
       if (selectedLeft) selectedLeft.classList.remove('selected');
@@ -240,6 +242,7 @@
 
     var leftPair = selectedLeft.dataset.pairId;
     var rightPair = tile.dataset.pairId;
+    if (matched.has(leftPair) || matched.has(rightPair)) return;
     var pairObj = pairMap[leftPair] || null;
     if (leftPair === rightPair) {
       matched.add(leftPair);
@@ -248,7 +251,9 @@
       streak = mInfo ? mInfo.streak : streak + 1;
       selectedLeft.classList.remove('selected');
       selectedLeft.classList.add('correct');
+      selectedLeft.disabled = true;
       tile.classList.add('correct');
+      tile.disabled = true;
       showExplain('');
       if (J && typeof J.feedback === 'function') {
         J.feedback(streak >= FEVER_THRESHOLD ? 'medium' : 'small', { targetEl: tile, color: streak >= FEVER_THRESHOLD ? '#facc15' : '#22c55e' });
@@ -269,7 +274,7 @@
       if (J && typeof J.feedback === 'function') J.feedback('small', { targetEl: tile, color: '#ef4444' });
       soundCall('wrong');
       soundCall('setBgmIntensity', 0.4);
-      if (pairObj && pairObj.explain) showExplain(pairObj.explain);
+      showExplain((pairObj && pairObj.explain) || 'ยังไม่ตรงคู่ ลองเทียบความหมายใหม่อีกครั้ง');
       var allowed = (bp.rules && bp.rules.mistakesAllowed) || Infinity;
       if (mistakes > allowed) {
         finishGame();
@@ -298,7 +303,7 @@
     if (timeLimit > 0) timeEl.textContent = String(Math.max(0, Math.ceil(timeLeft)));
   }
 
-  function finishGame() {
+  function finishGame(fromVersusEnd) {
     if (ended) return;
     ended = true;
     playing = false;
@@ -315,7 +320,8 @@
     endStats.textContent = 'จับคู่ถูก ' + correct + '/' + total + ' · ผิด ' + mistakes + ' ครั้ง · ' + pct + '%';
     if (resultSlot) resultSlot.textContent = 'คอมโบสูงสุด ' + st.maxStreak + ' · แม่นยำ ' + pct + '%';
 
-    if (vs && vs.finish && vs.finish(score, { correct: correct })) return;
+    if (fromVersusEnd) return;
+    if (vs && ((vs.finish && vs.finish(score, { correct: correct })) || vs.mode)) return;
     show(endScreen);
     if (correct === total) soundCall('victory');
     else soundCall('gameOver');
@@ -361,7 +367,7 @@
       title: 'Matching Blueprint',
       rankBy: 'score',
       onPlay: function (info) { startGame(info && info.rng); },
-      onEnd: function () { finishGame(); },
+      onEnd: function () { finishGame(true); },
     });
   }
   if (K && typeof K.onReady === 'function') {
