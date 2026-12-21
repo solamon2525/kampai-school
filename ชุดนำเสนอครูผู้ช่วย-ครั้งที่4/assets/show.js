@@ -4,13 +4,152 @@
   const short = 'committee cover profile duties-teach divider-1 d1-1 d1-5 divider-2 d2-1 coaching inno-hero game-grid inno-hub lesson-math-demo bank-virtue bank-waste bank-savings impact-all portfolio-summary thanks';
   const standard = short + ' education d1-2 d1-3 d1-4 d1-6 d2-2 d2-3 ai-certs d2-4 d2-5 inno-dash math-library lesson-math impact-virtue impact-waste';
   const routes = {10:short.split(' '),15:standard.split(' ')};
-  let route = -1;
+  let route = -2;
   // A pointer stop is a complete page, a shelf pack, or a cover/demo pair.
   const demos = new Set(['math-library','lesson-social','lesson-arts','lesson-career','lesson-tech','lesson-health','lesson-general']);
+  function sequence(s){
+    const key=s.dataset.key;
+    if(key==='committee')return ['พร้อมเริ่ม','เปิดการนำเสนอ','ต้อนรับกรรมการ'];
+    if(key==='thanks')return ['ภาพความทรงจำ','ขอบคุณ'];
+    if(key==='inno-dash')return ['ผลงานทั้งหมด','สื่อและเกม'];
+    const photos=s.querySelectorAll('.evidence-gallery .photo-card');
+    if(photos.length>1)return [...photos].map((_,i)=>'ภาพ '+(i+1)+'/'+photos.length).concat('ภาพรวม');
+    const awards=s.querySelectorAll('.award-item.diploma');
+    if(awards.length)return [...awards].map((_,i)=>'ใบที่ '+(i+1)+'/'+awards.length).concat('รวมเกียรติบัตร');
+    if(s.querySelector('.bank-story'))return ['ขั้นที่ 1','ขั้นที่ 2','ขั้นที่ 3','ขั้นที่ 4','คำถามชวนคิด'];
+    if(s.querySelector('.impact'))return key==='impact-all'?['ยอดรวม','ผลแต่ละด้าน','ข้อสรุป']:['ยอดสะสม','สถิติ','กราฟแรก','กราฟถัดไป','ข้อสรุป'];
+    if(key.endsWith('-demo'))return ['สาธิตคู่กัน','ครูสาธิต','นักเรียนทดลอง'];
+    return null;
+  }
+  function cue(s,i,detailed){
+    const labels=detailed && sequence(s);
+    if(labels)return labels[i];
+    if(demos.has(s.dataset.key))return i?'ภาพใช้งานจริง':'หน้าปก';
+    const count=s.querySelectorAll('[data-pack]').length;
+    return count?'ชุด '+(i+1)+'/'+count:'';
+  }
+  function stageScene(s,part){
+    const layer=document.createElement('div');
+    layer.className='story-scene';
+    const key=s.dataset.key;
+    const title=document.createElement('div');
+    title.className='show-title';
+    title.innerHTML='<img src="media/brand/school-logo.png" alt=""><small>โรงเรียนบ้านคำไผ่</small><i></i>';
+    if(key==='thanks'){
+      const mosaic=document.createElement('div');
+      mosaic.className='show-mosaic';
+      const photos=document.querySelectorAll('#deck-root [data-key^=d1-] .evidence-gallery .img-frame>img,#deck-root [data-key$=photos] .evidence-gallery .img-frame>img');
+      for(let i=0;i<15;i++)mosaic.append(photos[Math.floor(i*photos.length/15)].cloneNode());
+      layer.append(mosaic);
+      title.innerHTML+='<strong>ทุกนวัตกรรมที่สร้างขึ้น มีจุดหมายเดียวกัน</strong><span>เพื่อให้เด็กทุกคนเติบโตได้อย่างมีความสุข</span>';
+    }else if(key==='inno-dash'){
+      const counts=window.SLIDES_DATA.filter(x=>x.layout==='game-grid').map(x=>x.covers.length);
+      title.innerHTML+='<strong>ผลงานดิจิทัล</strong><b>'+counts.reduce((a,b)=>a+b,0)+' รายการ</b><span>สื่อการสอน '+counts[0]+' รายการ · เกมการศึกษา '+counts[1]+' เกม</span>';
+    }else{
+      if(part){
+        const portrait=document.querySelector('#deck-root .cover-portrait-wrap img').cloneNode();
+        portrait.className='story-portrait';
+        layer.append(portrait);
+        title.innerHTML+='<strong>การประเมินครูผู้ช่วย</strong><span>ครั้งที่ 4</span>';
+        const name=document.createElement('em');
+        name.textContent=portrait.alt;
+        title.append(name);
+      }else{
+        title.innerHTML+='<strong>การประเมินครูผู้ช่วย · ครั้งที่ 4</strong><span>รายงานผลการปฏิบัติงาน</span>';
+        layer.classList.add('standby');
+      }
+    }
+    layer.append(title);
+    s.append(layer);
+  }
+  function renderStory(s,part,detailed){
+    const labels=detailed && sequence(s);
+    const key=s.dataset.key;
+    const state=labels?String(part):'';
+    if(s.dataset.story===state && (!labels || s.querySelector('.story-scene')))return;
+    const previous=s.dataset.story;
+    const moving=root.dataset.show==='cinema' && !root.classList.contains('quiet') && !root.dataset.preview && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const photos=[...s.querySelectorAll('.evidence-gallery .photo-card')];
+    const before=moving && s.dataset.story!==state && photos.length ? photos.map(el=>el.getBoundingClientRect()):null;
+    s.querySelector('.story-award')?.remove();
+    s.dataset.story=state;
+    s.querySelector('.story-scene')?.remove();
+    s.querySelectorAll('.story-focus,.story-muted').forEach(el=>el.classList.remove('story-focus','story-muted'));
+    if(!labels){s.querySelector('.award-trail')?.remove();return;}
+    const final=part===labels.length-1;
+    if(['committee','thanks','inno-dash'].includes(key)){
+      if(!final)stageScene(s,part);
+      return;
+    }
+    if(key.endsWith('-demo')){
+      if(part)s.querySelectorAll('.pf article')[part-1].classList.add('story-focus');
+      return;
+    }
+    const cards=s.querySelectorAll('.evidence-gallery .photo-card');
+    if(cards.length){
+      if(!final)cards[part].classList.add('story-focus');
+      if(before){
+        const scale=s.getBoundingClientRect().width/s.offsetWidth;
+        photos.forEach((card,i)=>{
+          const a=before[i], b=card.getBoundingClientRect();
+          if(!scale || !a.width || !b.width)return;
+          const x=(a.x-b.x+(a.width-b.width)/2)/scale;
+          const y=(a.y-b.y+(a.height-b.height)/2)/scale;
+          const ratio=Math.min(a.width/b.width,a.height/b.height);
+          card.getAnimations().filter(anim=>anim.id==='move-photo').forEach(anim=>anim.cancel());
+          card.animate([{translate:x+'px '+y+'px',scale:ratio},{translate:'0 0',scale:1}],
+            {id:'move-photo',duration:460,easing:'cubic-bezier(.22,.8,.2,1)'});
+        });
+      }
+      return;
+    }
+    const awards=!!s.querySelector('.award-wall');
+    const bank=!!s.querySelector('.bank-story');
+    s.querySelectorAll('[data-step]').forEach(el=>{
+      const n=Number(el.dataset.step);
+      const hidden=n>part+(awards?0:1);
+      el.classList.toggle('is-step-hidden',hidden);
+      el.classList.toggle('is-step-revealed',!hidden);
+      if(awards||final||hidden)return;
+      const item=el.closest('li,.im-part');
+      if(item)item.classList.add(n===part+1?'story-focus':'story-muted');
+    });
+    s.querySelector('.award-trail')?.remove();
+    if(awards && !final){
+      const trail=document.createElement('div');
+      trail.className='award-trail';
+      s.querySelectorAll('.diploma img').forEach((img,i)=>{
+        if(i<part)trail.append(img.cloneNode());
+      });
+      const progress=document.createElement('span');
+      progress.textContent=labels[part];
+      trail.append(progress);
+      s.append(trail);
+    }
+    if(awards && moving && previous && part===Number(previous)+1){
+      const target=s.querySelectorAll('.diploma')[part-1];
+      const img=target?.querySelector('img');
+      if(img){
+        const copy=img.cloneNode();
+        copy.className='story-award';
+        s.append(copy);
+        const landing=final?target:s.querySelector('.award-trail img:last-of-type');
+        const box=landing.getBoundingClientRect(), rect=s.getBoundingClientRect();
+        const scale=rect.width/s.offsetWidth;
+        const x=(box.x-rect.x+box.width/2)/scale-640;
+        const y=(box.y-rect.y+box.height/2)/scale-590;
+        const flight=copy.animate([{opacity:1},{translate:x+'px '+y+'px',scale:final ? .32 : .08,opacity:0}],{duration:460,easing:'ease-in-out'});
+        flight.onfinish=flight.oncancel=()=>copy.remove();
+      }
+    }
+    if(bank&&!final)s.querySelector('.bank-close').classList.add('story-muted');
+  }
   function stops(slide){
+    if(route===-2 && sequence(slide))return sequence(slide).length;
     return slide.querySelectorAll('.game-shelf [data-pack]').length || (demos.has(slide.dataset.key)?2:1);
   }
-  function renderStop(slide,part,pointer){
+  function renderStop(slide,part,pointer,detailed=route===-2){
+    renderStory(slide,part,pointer && detailed);
     root.classList.toggle('pointer-show',pointer);
     const pack=slide.querySelector('[data-pack="'+part+'"]');
     if(pack && pack.getAttribute('aria-pressed')!=='true')pack.click();
@@ -41,9 +180,10 @@
     return routes[route]?.map(key => window.SLIDE_KEY_MAP[key]-1).filter(Number.isInteger).sort((a,b)=>a-b) || [];
   }
   window.Show = {
-    pages, stops, renderStop,
-    get pointer(){return route===-1},
-    get minutes(){return route===-1?30:route || 15},
+    pages, stops, renderStop, cue,
+    get detailed(){return route===-2},
+    get pointer(){return route<0},
+    get minutes(){return route<0?30:route || 15},
     next(i,dir){
       const list = pages();
       if (!list.length) return i+dir;
@@ -86,7 +226,7 @@
     dialog.id='show-settings';
     dialog.setAttribute('aria-labelledby','show-title');
     dialog.innerHTML = '<img src="media/brand/school-logo.png" alt=""><small>การประเมินครูผู้ช่วย · ครั้งที่ 4</small><h2 id="show-title">เตรียมนำเสนอ</h2>'+
-      '<label>เส้นทาง<select id="show-route"><option value="-1">พอยเตอร์ · แสดงครบทุกผลงาน</option><option value="0">อิสระ · ทุกหน้า</option><option value="10">10 นาที · 20 หน้า</option><option value="15">15 นาที · 35 หน้า</option><option value="30">ฉบับเต็ม · 30 นาที</option></select></label>'+
+      '<label>เส้นทาง<select id="show-route"><option value="-2">พอยเตอร์ · เล่าทีละจังหวะ</option><option value="-1">พอยเตอร์ · กระชับ 108 จังหวะ</option><option value="0">อิสระ · ทุกหน้า</option><option value="10">10 นาที · 20 หน้า</option><option value="15">15 นาที · 35 หน้า</option><option value="30">ฉบับเต็ม · 30 นาที</option></select></label>'+
       '<label>การเคลื่อนไหว<select id="show-motion"><option value="cinema">ภาพยนตร์</option><option value="pro">กระชับ</option><option value="still">ลดการเคลื่อนไหว</option></select></label>'+
       '<button id="begin-show">เริ่มจากหน้าแรก</button><button id="keep-show">ใช้กับหน้าปัจจุบัน</button>';
     document.body.append(dialog);
@@ -94,7 +234,7 @@
     const mode = ()=>quiet()?'still':root.dataset.show;
     root.dataset.show='cinema';
     function label(){
-      setup.textContent='ตั้งค่า · '+(Show.pointer?'พอยเตอร์':route?route+' นาที':'อิสระ')+' · '+({cinema:'ภาพยนตร์',pro:'กระชับ',still:'ภาพนิ่ง'})[mode()]+' (P)';
+      setup.textContent='ตั้งค่า · '+(Show.detailed?'พอยเตอร์ทีละจังหวะ':Show.pointer?'พอยเตอร์กระชับ':route?route+' นาที':'อิสระ')+' · '+({cinema:'ภาพยนตร์',pro:'กระชับ',still:'ภาพนิ่ง'})[mode()]+' (P)';
     }
     label();
     const routeInput = dialog.querySelector('#show-route');
@@ -237,6 +377,7 @@
       const s=active();
       if(last===s)return;
       last?.querySelector('.game-shelf h2 small')?.remove();
+      last?.querySelector('.story-award')?.remove();
       last=s;
       stop();
       if(!Show.pointer && s?.dataset.key==='thanks')play(s);
@@ -260,7 +401,7 @@
       next?.querySelectorAll('img').forEach(img=>img.loading='eager');
     });
     slides.forEach(s=>observer.observe(s,{attributes:true,attributeFilter:['class']}));
-    new MutationObserver(()=>{label();if(quiet()){stop();cancelFlights()}}).observe(root,{attributes:true,attributeFilter:['class']});
+    new MutationObserver(()=>{label();if(quiet()){stop();cancelFlights();active()?.querySelector('.story-award')?.remove();active()?.getAnimations({subtree:true}).filter(a=>a.id==='move-photo').forEach(a=>a.cancel())}}).observe(root,{attributes:true,attributeFilter:['class']});
     window.addEventListener('keydown',e=>{
       if(['PageDown','PageUp','ArrowDown','ArrowUp','ArrowRight','ArrowLeft',' ','Enter'].includes(e.key) && e.repeat && !dialog.open && !map.open){
         e.preventDefault();e.stopImmediatePropagation();return;
@@ -286,7 +427,7 @@
       else{
         window.StepReveal.replay();
         if(!quiet())active().getAnimations({subtree:true}).forEach(a=>a.currentTime=0);
-        play(active());
+        if(!Show.pointer)play(active());
       }
     },true);
     window.Show.dismiss=()=>{if(map.open || dialog.open)return true;if(film.hidden)return false;stop();return true};

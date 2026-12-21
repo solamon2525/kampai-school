@@ -30,6 +30,14 @@
     if (!deck) return;
 
     var slides = Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+    let stopOffsets;
+    function progress(idx,part){
+      if(!stopOffsets){
+        stopOffsets=[0];
+        slides.forEach((s,i)=>stopOffsets.push(stopOffsets[i]+Show.stops(s)));
+      }
+      return (stopOffsets[idx]+part+1)+'/'+stopOffsets[slides.length];
+    }
     var stepState = {}; // slideIdx -> currentStep (0..maxStep)
     var lastSlideIdx = 0;
     var reverseTarget = -1;
@@ -118,8 +126,9 @@
     function updateStepBadge(cur, max) {
       if(Show.pointer){
         const idx=getActiveIdx();
-        const label=max>1?'ชุด '+(cur+1)+'/'+(max+1):max===1?(cur?'ภาพใช้งานจริง':'หน้าปก'):'หน้า '+(idx+1)+'/'+slides.length;
-        if(channel)channel.postMessage({type:'step',idx,cur,max,label,pointer:true});
+        const label=Show.cue(slides[idx],cur,Show.detailed)||'หน้า '+(idx+1)+'/'+slides.length;
+        const nextLabel=cur<max?Show.cue(slides[idx],cur+1,Show.detailed):'';
+        if(channel)channel.postMessage({type:'step',idx,cur,max,label,nextLabel,pointer:true,detailed:Show.detailed,progress:progress(idx,cur)});
         document.getElementById('step-indicator-pill').style.display='none';
         return;
       }
@@ -292,6 +301,7 @@
     };
 
     window.addEventListener('show-route',()=>{
+      stopOffsets=null;
       stepState={};
       applySlideSteps(getActiveIdx());
     });
@@ -312,13 +322,14 @@ document.addEventListener('click', function(e) {
  for(const el of numbers){
  const active=el.closest('.is-active'), part=el.closest('.im-part'),hidden=part.querySelector('.is-step-hidden');
  const old=frames.get(el);
- if(!active||hidden||motion.matches||document.documentElement.classList.contains('quiet')){
+ const settled=active && active.dataset.story && Number(active.dataset.story)>=Number(part.querySelector('[data-step]').dataset.step);
+ if(settled||!active||hidden||motion.matches||document.documentElement.classList.contains('quiet')){
    if(old)cancelAnimationFrame(old);frames.delete(el);
    if(active&&hidden)el.dataset.live=el.hasAttribute('data-money')?'0.00':'0';else delete el.dataset.live;
    continue;
  }
  if(frames.has(el))continue;
- const start=performance.now(),duration=document.documentElement.dataset.show==='pro'?450:part.classList.contains('im-value')?2350:1050;
+ const start=performance.now(),duration=document.documentElement.dataset.show==='pro'?450:part.classList.contains('im-value')?1100:800;
  const formatter=new Intl.NumberFormat('en-US',{minimumFractionDigits:el.hasAttribute('data-money')?2:0,maximumFractionDigits:2});
  function draw(now){
    const p=Math.max(0,Math.min(1,(now-start)/duration));

@@ -183,7 +183,7 @@
           const n = parseInt(e.data.idx, 10);
           if (n >= 0 && n < slides.length) { showSlide(n); syncLogo(slides[n]);
             if(e.data.pointer)slides[n].querySelectorAll('[data-step]').forEach(el=>el.classList.remove('is-step-hidden'));
-            Show.renderStop(slides[n],e.data.part||0,!!e.data.pointer); }
+            Show.renderStop(slides[n],e.data.part||0,!!e.data.pointer,!!e.data.detailed); }
         } else if (e.data.type === 'preview-theme' && e.data.name) {
           let link = document.getElementById('theme-link');
           if (!link) {
@@ -371,7 +371,7 @@
     }
 
     window.addEventListener('show-route',()=>{
-      bc?.postMessage({type:'route', pages:Show.pages(), minutes:Show.minutes, pointer:Show.pointer, idx});
+      bc?.postMessage({type:'route', pages:Show.pages(), minutes:Show.minutes, pointer:Show.pointer, detailed:Show.detailed, idx});
     });
 
     /* ===== listen for remote navigation / theme changes ===== */
@@ -680,7 +680,7 @@
   <div class="pcard pcard-timer" id="card-timer" style="--dot-color:#3fb950">
     <div class="pcard-head" data-drag>
       <span class="pcard-dot"></span>
-      <span class="pcard-title">เวลานำเสนอ</span>
+      <span class="pcard-title">เวลานำเสนอ</span><span class="pcard-meta" id="stop-progress"></span>
     </div>
     <div class="pcard-body">
       <div class="timer-display" id="timer-display">00:00</div>
@@ -716,6 +716,7 @@
   var slideMeta = ${metaJSON};
   var total = ${total};
   var idx = ${startIdx};
+  var detailedMode = ${Show.detailed};
   var pointerMode = ${Show.pointer};
   var routePages = ${JSON.stringify(Show.pages())};
   function following(i){return routePages.length ? (routePages.find(function(p){return p>i}) ?? total) : i+1;}
@@ -922,7 +923,7 @@
 
   function postPreviewGoto(iframe, n, part) {
     try {
-      iframe.contentWindow.postMessage({ type: 'preview-goto', idx: n, part:part||0, pointer:pointerMode }, '*');
+      iframe.contentWindow.postMessage({ type: 'preview-goto', idx: n, part:part||0, pointer:pointerMode, detailed:detailedMode }, '*');
     } catch(e) {}
   }
 
@@ -1001,21 +1002,31 @@
     bc.onmessage = function(e){
       if (!e.data) return;
       if (e.data.type === 'route') {
+        detailedMode=e.data.detailed;
         pointerMode=e.data.pointer;
         routePages=e.data.pages;
         minutes.value=e.data.minutes;
         update(e.data.idx);
       } else if (e.data.type === 'step') {
         document.getElementById('step-status').textContent = e.data.label;
+        document.getElementById('stop-progress').textContent=e.data.pointer?'จังหวะ '+e.data.progress:'';
         if(e.data.pointer){
+          detailedMode=e.data.detailed;
           pointerMode=true;
           if(idx!==e.data.idx)update(e.data.idx);
+          if(detailedMode){
+            const key=slideMeta[idx].key;
+            if(key==='committee'||key==='thanks'){
+              const prompts=key==='committee'?['กดถัดไปเพื่อเริ่มฉากเปิด','แนะนำตัวและกล่าวถึงการประเมินครั้งที่ 4']:['สรุปความตั้งใจในการพัฒนาผู้เรียน แล้วกดถัดไปเพื่อขอบคุณกรรมการ'];
+              notesBody.innerHTML=prompts[e.data.cur]||slideMeta[idx].notes;
+            }
+          }
           postPreviewGoto(iframeCur,idx,e.data.cur);
           var more=e.data.cur<e.data.max;
           var upcoming=more?idx:following(idx);
           if(upcoming<total){
             postPreviewGoto(iframeNxt,upcoming,more?e.data.cur+1:0);
-            nxtMeta.textContent=more?(e.data.max===1?'ภาพใช้งานจริง':'ชุด '+(e.data.cur+2)+'/'+(e.data.max+1)):(upcoming+1)+'/'+total;
+            nxtMeta.textContent=more?e.data.nextLabel:(upcoming+1)+'/'+total;
           }
           return;
         }
