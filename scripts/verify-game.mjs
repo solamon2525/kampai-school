@@ -420,6 +420,76 @@ if (qualityFailures.length === 0) {
     console.log(`${WARN} Check 12 — quality contract: ขาด ${qualityFailures.length} รายการ${strictMode ? ' (--strict = fail)' : ''}`);
 }
 
+// ─── Check 13: audio-v2 (skip teaching-media; warn in default, fail in --strict) ──
+const isGodotGame = /kampai-godot-loader\.js|KampaiGodot\s*\.\s*boot/.test(scanSource) || /kampai-godot-loader\.js/.test(html);
+if (isTeachingMedia) {
+    console.log(`${PASS} Check 13 — audio-v2: ข้าม (teaching-media)`);
+} else {
+    const kampaiAliases = [...scanSource.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:(?:window|root|globalThis)\s*\.\s*)?KAMPAI\b/g)].map((m) => m[1]);
+    const hasAliasedSound = kampaiAliases.some((alias) => {
+        const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`\\b${escaped}\\s*\\.\\s*sound\\b`).test(scanSource);
+    });
+    const hasAudioV2 = (/KAMPAI\s*\.\s*sound/.test(scanSource) || hasAliasedSound) && /\bmountToggles\b/.test(scanSource);
+    const hasGodotMixer = (/\bvol-bgm\b/.test(scanSource) && /\bvol-sfx\b/.test(scanSource))
+        || (/\bbgmVol\b/.test(scanSource) && /\bsfxVol\b/.test(scanSource));
+    if (hasAudioV2 || (isGodotGame && hasGodotMixer)) {
+        console.log(`${PASS} Check 13 — audio-v2: ${hasAudioV2 ? 'KAMPAI.sound + mountToggles' : 'Godot audio mixer'}`);
+    } else {
+        warnings.push({
+            check: 'audio-v2',
+            msg: isGodotGame
+                ? 'ไม่พบ Audio v2 — ใช้ `KAMPAI.sound` + `mountToggles()` หรือเพิ่มตัวควบคุมเสียง Godot (`vol-bgm`/`vol-sfx` หรือ `bgmVol`/`sfxVol`)'
+                : 'ไม่พบ Audio v2 — ใช้ `KAMPAI.sound` และเรียก `KAMPAI.sound.mountToggles()`',
+        });
+        console.log(`${WARN} Check 13 — audio-v2: ไม่พบ (${isGodotGame ? 'KAMPAI.sound + mountToggles หรือ Godot mixer' : 'KAMPAI.sound + mountToggles'})${strictMode ? ' (--strict = fail)' : ''}`);
+    }
+}
+
+// ─── Check 14: game-feel (skip teaching-media; warn in default, fail in --strict) ──
+if (isTeachingMedia) {
+    console.log(`${PASS} Check 14 — game-feel: ข้าม (teaching-media)`);
+} else {
+    const hasJuiceFeel = /kampai-juice\.js/.test(html) && /\bKampaiJuice\b/.test(scanSource);
+    const hasGodotFeel = /kampai-godot-loader\.js/.test(html) && /\breduceShake\b/.test(scanSource);
+    if (hasJuiceFeel || hasGodotFeel) {
+        console.log(`${PASS} Check 14 — game-feel: ${hasJuiceFeel ? 'kampai-juice.js + KampaiJuice' : 'Godot reduceShake control'}`);
+    } else {
+        warnings.push({
+            check: 'game-feel',
+            msg: isGodotGame
+                ? 'ไม่พบ game-feel — โหลด `kampai-godot-loader.js` พร้อม `reduceShake` หรือเพิ่ม `/games/kampai-juice.js` + `KampaiJuice`'
+                : 'ไม่พบ game-feel — โหลด `/games/kampai-juice.js` และใช้ `KampaiJuice`',
+        });
+        console.log(`${WARN} Check 14 — game-feel: ไม่พบ (${isGodotGame ? 'kampai-godot-loader.js + reduceShake หรือ KampaiJuice' : 'kampai-juice.js + KampaiJuice'})${strictMode ? ' (--strict = fail)' : ''}`);
+    }
+}
+
+// ─── Check 15: shared-runtime-hygiene (always fail — both default and --strict) ──
+const MAX_LOCAL_WASM_BYTES = 5 * 1024 * 1024;
+const SHARED_GODOT_RUNTIME_DIR = resolve(REPO_ROOT, 'public', 'games', 'godot-runtime');
+const hygieneProblems = [];
+if (isFolderGame) {
+    for (const wasm of findOversizedWasmFiles(gameDir, MAX_LOCAL_WASM_BYTES)) {
+        const rel = wasm.path.slice(gameDir.length + 1).replace(/\\/g, '/');
+        const sizeMb = (wasm.size / (1024 * 1024)).toFixed(1);
+        hygieneProblems.push(
+            `พบไฟล์ .wasm ขนาดใหญ่ (${rel}, ${sizeMb} MB > 5 MB) ในโฟลเดอร์เกม — ใช้ shared runtime /games/godot-runtime/godot44.wasm แทนการ duplicate`
+        );
+    }
+}
+const htmlNoComments = html.replace(/<!--[\s\S]*?-->/g, '');
+for (const m of htmlNoComments.matchAll(/<script\b[^>]*\ssrc\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
+    const problem = checkExternalRuntimeUrl(m[1]);
+    if (problem) hygieneProblems.push(problem);
+}
+if (hygieneProblems.length === 0) {
+    console.log(`${PASS} Check 15 — shared-runtime-hygiene: OK`);
+} else {
+    for (const msg of hygieneProblems) issues.push({ check: 'shared-runtime-hygiene', msg });
+    console.log(`${FAIL} Check 15 — shared-runtime-hygiene: พบปัญหา ${hygieneProblems.length} จุด`);
+}
+
 // ─── Summary ─────────────────────────────────────────────────────────────────
 console.log('');
 if (issues.length === 0 && warnings.length === 0) {
@@ -469,6 +539,56 @@ function writeReport({ status, exitCode }) {
 
 function relativePath(path) {
     return path.startsWith(REPO_ROOT) ? path.slice(REPO_ROOT.length + 1) : path;
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// Shared runtime hygiene helpers (hoisted)
+// ────────────────────────────────────────────────────────────────────────────
+
+function normalizeForCompare(p) {
+    const norm = resolve(p).replace(/\\/g, '/').replace(/\/+$/, '');
+    return process.platform === 'win32' ? norm.toLowerCase() : norm;
+}
+
+function isInsideDir(candidate, dir) {
+    const c = normalizeForCompare(candidate);
+    const d = normalizeForCompare(dir);
+    return c === d || c.startsWith(d + '/');
+}
+
+function findOversizedWasmFiles(dir, maxBytes) {
+    const found = [];
+    if (isInsideDir(dir, SHARED_GODOT_RUNTIME_DIR)) return found;
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return found; }
+    for (const entry of entries) {
+        const full = join(dir, entry.name);
+        if (isInsideDir(full, SHARED_GODOT_RUNTIME_DIR)) continue;
+        if (entry.isDirectory()) {
+            found.push(...findOversizedWasmFiles(full, maxBytes));
+        } else if (entry.isFile() && /\.wasm$/i.test(entry.name)) {
+            try {
+                const size = statSync(full).size;
+                if (size > maxBytes) found.push({ path: full, size });
+            } catch { /* ignore unreadable file */ }
+        }
+    }
+    return found;
+}
+
+function checkExternalRuntimeUrl(src) {
+    if (!/^(?:https?:)?\/\//i.test(src)) return null;
+    const cleanSrc = src.split(/[?#]/)[0];
+    const phaserRe = /(?:cdn\.jsdelivr\.net\/npm\/phaser|unpkg\.com\/phaser|cdnjs\.cloudflare\.com\/ajax\/libs\/phaser|\/phaser(?:@|\.min\.js|\.js|\/|$))/i;
+    if (phaserRe.test(cleanSrc)) {
+        return `ห้ามโหลด Phaser จาก CDN ภายนอก (${src}) — เปลี่ยนเป็น /games/vendor/phaser.min.js`;
+    }
+    const pinnedPkgRe = /\/(?:(?:pixi(?:\.js)?|three(?:\.js)?)(?:@|\/)v?\d+\.\d+\.\d+|three(?:\.js)?(?:@|\/)r\d+)(?:\/|$)/i;
+    const pkgMatch = cleanSrc.match(/\/(pixi(?:\.js)?|three(?:\.js)?)(?:\.min\.js|\.js|@[^/]*)?(?:\/|$)/i);
+    if (pkgMatch && !pinnedPkgRe.test(cleanSrc)) {
+        return `ห้ามโหลด ${pkgMatch[1]} จาก CDN แบบไม่ pin เวอร์ชัน (${src}) — ระบุ semver เต็ม (เช่น @x.y.z) หรือ bundle local`;
+    }
+    return null;
 }
 
 // ────────────────────────────────────────────────────────────────────────────

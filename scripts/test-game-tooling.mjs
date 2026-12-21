@@ -58,20 +58,24 @@ for (const template of templates) {
 }
 
 const verifier = readFileSync(join(root, 'scripts/verify-game.mjs'), 'utf8');
-for (const [label, pattern] of [
+const bugChecks = [
   ['runtime crash', /renderSmokeTest/],
   ['global shadow', /global-shadow/],
   ['round lifecycle', /begin-round/],
   ['AR restart', /hands=null/],
   ['cover ratio', /16\s*\/\s*9/],
   ['duplicate controls', /duplicate-hooks/],
-]) requirePattern('verify-game.mjs', verifier, pattern, label);
+  ['audio v2', /audio-v2/],
+  ['game feel', /game-feel/],
+  ['shared runtime hygiene', /shared-runtime-hygiene/],
+];
+for (const [label, pattern] of bugChecks) requirePattern('verify-game.mjs', verifier, pattern, label);
 
 if (failures.length) {
   console.error(failures.map((failure) => `❌ ${failure}`).join('\n'));
   process.exit(1);
 }
-console.log(`✅ game tooling regression checks passed (${templates.length} templates + 6 bug classes)`);
+console.log(`✅ game tooling regression checks passed (${templates.length} templates + ${bugChecks.length} bug classes)`);
 
 function run(label, script, args, expectedStatus, outputPattern) {
   const result = spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: 'utf8' });
