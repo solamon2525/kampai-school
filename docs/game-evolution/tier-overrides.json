@@ -42,16 +42,16 @@
     "thai/thai-mario-vocab#folder"
   ],
   "tierBWebFlagship": [
-    "career/waste-sort#single",
-    "english/vocab-race#single",
-    "math/24#single",
-    "math/math-jumper#single",
+    "career/waste-sort#folder",
+    "english/vocab-race#folder",
+    "math/24#folder",
+    "math/math-jumper#folder",
     "math/math-runner#folder",
-    "math/multiply-race#single",
+    "math/multiply-race#folder",
     "science/energy-rocket#folder",
-    "tech/tank-commander#single",
-    "thai/pizza-master-chef#single",
-    "thai/spelling#single"
+    "tech/tank-commander#folder",
+    "thai/pizza-master-chef#folder",
+    "thai/spelling#folder"
   ],
   "engineCandidates": {
     "career/community-jobs-match#single": "connect-match",

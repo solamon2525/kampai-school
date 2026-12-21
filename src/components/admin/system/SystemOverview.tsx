@@ -290,6 +290,16 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.9.16',
+        date: '21 ธ.ค. 2569',
+        title: 'Phase 4 Top 10 Web Flagships — ยกระดับ 10 เกมเรือธงสู่ Core v2 พร้อม Redirect ถาวร และ Migration 625',
+        items: [
+            'ย้ายเกม Top 10 ที่เคยเป็นไฟล์เดี่ยว 8 เกมขึ้นโฟลเดอร์มาตรฐาน (`/games/<subject>/<slug>/index.html`) พร้อมปก `cover.png` ครบทั้ง 10 เกม: `multiply-race`, `24`, `math-jumper`, `pizza-master-chef`, `vocab-race`, `spelling`, `tank-commander`, `waste-sort` (รวมกับ `math-runner` และ `energy-rocket`)',
+            'เพิ่ม permanent redirect (`301/308`) 8 รายการใน `vercel.json` ชี้จาก URL `.html` เดิมไปโฟลเดอร์ใหม่ ลบไฟล์ `.html` เก่าที่ถูกแทนที่ออกเพื่อไม่ให้เกิด dual entries และคงไฟล์ปก `*-cover.png` ระดับวิชาไว้ชั่วคราวจนกว่าจะ apply migration `625` บน production',
+            'เตรียม `supabase/migrations/625_phase4_top10_web_flagships_v2.sql` (local only รอผู้ใช้อนุมัติ) อัปเดต `external_url`/`thumbnail_url` ทั้ง 8 เกมและ upsert `game_docs` เป็น `v3.0.0` ครบทั้ง 10 เกม (รองรับทั้ง slug `24` และ `math-24`)',
+        ],
+    },
+    {
         version: 'v2.9.15',
         date: '20 ธ.ค. 2569',
         title: 'เปิดสื่อในแท็บใหม่',

@@ -8,6 +8,46 @@
             "source": "/games/math/multiply-rally/:path*",
             "destination": "/games/math/math-rally/:path*",
             "permanent": false
+        },
+        {
+            "source": "/games/math/multiply-race.html",
+            "destination": "/games/math/multiply-race/index.html",
+            "permanent": true
+        },
+        {
+            "source": "/games/math/24.html",
+            "destination": "/games/math/24/index.html",
+            "permanent": true
+        },
+        {
+            "source": "/games/math/math-jumper.html",
+            "destination": "/games/math/math-jumper/index.html",
+            "permanent": true
+        },
+        {
+            "source": "/games/thai/pizza-master-chef.html",
+            "destination": "/games/thai/pizza-master-chef/index.html",
+            "permanent": true
+        },
+        {
+            "source": "/games/english/vocab-race.html",
+            "destination": "/games/english/vocab-race/index.html",
+            "permanent": true
+        },
+        {
+            "source": "/games/thai/spelling.html",
+            "destination": "/games/thai/spelling/index.html",
+            "permanent": true
+        },
+        {
+            "source": "/games/tech/tank-commander.html",
+            "destination": "/games/tech/tank-commander/index.html",
+            "permanent": true
+        },
+        {
+            "source": "/games/career/waste-sort.html",
+            "destination": "/games/career/waste-sort/index.html",
+            "permanent": true
         }
     ],
     "rewrites": [
