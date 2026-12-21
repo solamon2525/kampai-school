@@ -138,8 +138,14 @@
     var cap = maxChoices === 2 ? 2 : 4;
     var ordered = shuffle(STAGES, rng).slice(0, limit);
     return ordered.map(function (st) {
-      var dists = shuffle(st.distractors, rng).slice(0, cap - 1);
-      var options = shuffle([st.answer].concat(dists), rng);
+      // Always consume identical RNG calls (shuffle all 3 distractors, then all 4 options)
+      var dists = shuffle(st.distractors, rng);
+      var fullOptions = shuffle([st.answer].concat(dists), rng);
+      var options = fullOptions;
+      if (cap === 2) {
+        var keepDist = fullOptions.find(function (o) { return o !== st.answer; });
+        options = fullOptions.filter(function (o) { return o === st.answer || o === keepDist; });
+      }
       return Object.assign({}, st, { options: options });
     });
   }

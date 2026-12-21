@@ -64,8 +64,15 @@
   };
 
   var hands = null;
+  var prevLeftHand = null;
+  var prevRightHand = null;
   var camRequestId = 0;
   var vs = null;
+  var arCanvas = $('arCanvas');
+  var arCtx = null;
+  try {
+    arCtx = arCanvas && typeof arCanvas.getContext === 'function' ? arCanvas.getContext('2d') : null;
+  } catch (_) { arCtx = null; }
   var orbitalCanvas = $('orbitalCanvas');
   var orbitalCtx = null;
   try {
@@ -105,6 +112,11 @@
     if (hands) {
       try { hands.stop(); } catch (_) { /* ignore */ }
       hands = null;
+    }
+    prevLeftHand = null;
+    prevRightHand = null;
+    if (arCtx && arCanvas) {
+      arCtx.clearRect(0, 0, arCanvas.width, arCanvas.height);
     }
     state.cameraOn = false;
     var vid = $('arVideo');
@@ -156,12 +168,6 @@
       onStatus: function (st) {
         if (reqId !== camRequestId) return;
         handleHandsStatus(st);
-      },
-      onHands: function (res) {
-        if (reqId !== camRequestId || !state.charging) return;
-        if (res && res.hands && res.hands.length > 0) {
-          addCharge(CFG.HAND_ENERGY_K || 0.08);
-        }
       },
     });
     hands = inst;
@@ -296,10 +302,50 @@
     } catch (_) { /* ignore */ }
   }
 
+  function pollHandsFrame() {
+    if (!hands || !state.cameraOn || hands.mode !== 'camera') return;
+    if (arCtx && arCanvas) {
+      var aw = window.innerWidth || 1280;
+      var ah = window.innerHeight || 720;
+      if (arCanvas.width !== aw || arCanvas.height !== ah) {
+        arCanvas.width = aw;
+        arCanvas.height = ah;
+      }
+      arCtx.clearRect(0, 0, arCanvas.width, arCanvas.height);
+      if (typeof hands.drawSkeleton === 'function') {
+        if (hands.leftLandmarks) hands.drawSkeleton(arCtx, hands.leftLandmarks, '#38bdf8', 'L');
+        if (hands.rightLandmarks) hands.drawSkeleton(arCtx, hands.rightLandmarks, '#f97316', 'R');
+      }
+    }
+    if (!state.charging || state.ended) return;
+    var delta = 0;
+    var lh = hands.leftHand;
+    if (lh && lh.active && typeof lh.x === 'number' && typeof lh.y === 'number') {
+      if (prevLeftHand) delta += Math.hypot(lh.x - prevLeftHand.x, lh.y - prevLeftHand.y);
+      prevLeftHand = { x: lh.x, y: lh.y };
+    } else {
+      prevLeftHand = null;
+    }
+    var rh = hands.rightHand;
+    if (rh && rh.active && typeof rh.x === 'number' && typeof rh.y === 'number') {
+      if (prevRightHand) delta += Math.hypot(rh.x - prevRightHand.x, rh.y - prevRightHand.y);
+      prevRightHand = { x: rh.x, y: rh.y };
+    } else {
+      prevRightHand = null;
+    }
+    if (delta > 0.008) {
+      addCharge(Math.min(0.18, delta * (CFG.HAND_ENERGY_K || 1.2)));
+    }
+  }
+
   function updateHud() {
     if ($('scoreVal')) $('scoreVal').textContent = String(state.score);
     if ($('altVal')) $('altVal').textContent = String(Math.round(state.altitude));
-    if ($('roundPill')) $('roundPill').textContent = 'จรวด ' + (state.stageIndex + 1) + '/' + state.stagesPlanned;
+    if ($('roundPill')) {
+      var shown = Math.min(state.stageIndex + 1, Math.max(1, state.stagesPlanned));
+      var retryTag = (state.currentStage && state.currentStage._isRetry) ? ' (ทบทวน)' : '';
+      $('roundPill').textContent = 'จรวด ' + shown + '/' + state.stagesPlanned + retryTag;
+    }
     if ($('timeVal')) $('timeVal').textContent = String(Math.max(0, state.secLeft));
     var timerPill = $('timerPill');
     if (timerPill) {
@@ -328,6 +374,8 @@
 
     var ctx = orbitalCtx;
     ctx.clearRect(0, 0, w, h);
+
+    pollHandsFrame();
 
     // Camera rumble scaled by reduceShake inside KampaiJuice
     var cam = (J && typeof J.sampleCamera === 'function')
@@ -368,7 +416,15 @@
       ctx.fill();
     }
 
-    // Altitude gauge rail on right side + KampaiNet rival markers
+    // Shared score-based race rail so player and rivals share an identical apples-to-apples axis
+    var opps = (isCompetitiveMode() && vs && typeof vs.opponents === 'function')
+      ? (vs.opponents() || []).filter(function (o) { return o && !o.me; })
+      : [];
+    var rivalValues = opps.map(function (o) {
+      return typeof o.v === 'number' ? o.v : (Number(o.score) || 0);
+    });
+    var railMax = Math.max.apply(null, [600, state.score].concat(rivalValues));
+
     var railX = w - 28;
     var railTop = 100;
     var railBot = h - 190;
@@ -380,22 +436,21 @@
       ctx.lineTo(railX, railTop);
       ctx.stroke();
 
-      // Player marker
-      var py = railBot - Math.min(1, state.altitude / 900) * (railBot - railTop);
+      // Player marker (score / shared railMax)
+      var py = railBot - Math.min(1, state.score / railMax) * (railBot - railTop);
       ctx.fillStyle = '#facc15';
       ctx.beginPath();
       ctx.arc(railX, py, 7, 0, Math.PI * 2);
       ctx.fill();
 
-      // Interpolated rival markers from KampaiNet / KampaiVersus
-      if (isCompetitiveMode() && vs && typeof vs.opponents === 'function') {
-        var opps = (vs.opponents() || []).filter(function (o) { return o && !o.me; });
+      // Interpolated rival markers from KampaiNet / KampaiVersus on the same score axis
+      if (opps.length) {
         var cols = ['#fb923c', '#f472b6', '#22d3ee', '#a78bfa'];
         for (var oi = 0; oi < opps.length; oi++) {
           var o = opps[oi];
           var rid = String(o.id || o.name || oi);
-          var rv = typeof o.v === 'number' ? o.v : (Number(o.score) || 0);
-          var ty = railBot - Math.min(1, rv / 900) * (railBot - railTop);
+          var rv = rivalValues[oi];
+          var ty = railBot - Math.min(1, rv / railMax) * (railBot - railTop);
           var curY = state.rivalsSmoothed[rid] !== undefined ? state.rivalsSmoothed[rid] : ty;
           curY += (ty - curY) * Math.min(1, dt * 6);
           state.rivalsSmoothed[rid] = curY;
@@ -404,9 +459,9 @@
           ctx.arc(railX, curY, 6, 0, Math.PI * 2);
           ctx.fill();
         }
-        updateRivalStrip();
       }
     }
+    if (isCompetitiveMode()) updateRivalStrip();
 
     // Rocket sprite positioned cleanly in middle band
     var rx = w / 2;
@@ -518,7 +573,6 @@
 
     if ($('chainBadge')) $('chainBadge').textContent = st.chain || st.name;
     if ($('promptText')) $('promptText').textContent = st.prompt;
-    if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') KAMPAI.beginRound();
     renderChoices(st);
     updateHud();
 
@@ -605,6 +659,7 @@
     });
 
     showScreen('gameScreen');
+    if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') KAMPAI.beginRound();
     soundCall('unlock');
     try {
       if (K && K.sound && typeof K.sound.bgmStart === 'function') K.sound.bgmStart();
@@ -649,10 +704,19 @@
     }
   }
 
+  function leaveVersusIfActive() {
+    if (state.vsInRound && vs && typeof vs.leave === 'function') {
+      try { vs.leave(false); } catch (_) { /* ignore */ }
+    }
+    state.vsInRound = false;
+    state.vsMode = null;
+  }
+
   function destroy() {
     state.destroyed = true;
     clearTimers();
     stopHands();
+    leaveVersusIfActive();
     try {
       if (K && K.sound && typeof K.sound.bgmStop === 'function') K.sound.bgmStop();
     } catch (_) { /* ignore */ }
@@ -680,8 +744,16 @@
   }
 
   // Event bindings
-  if ($('startBtn')) $('startBtn').addEventListener('click', function () { beginRound('solo', Math.random); });
-  if ($('restartBtn')) $('restartBtn').addEventListener('click', function () { beginRound('solo', Math.random); });
+  if ($('startBtn')) $('startBtn').addEventListener('click', function () {
+    state.vsInRound = false;
+    state.vsMode = null;
+    beginRound('solo', Math.random);
+  });
+  if ($('restartBtn')) $('restartBtn').addEventListener('click', function () {
+    state.vsInRound = false;
+    state.vsMode = null;
+    beginRound('solo', Math.random);
+  });
   if ($('pushBtn')) $('pushBtn').addEventListener('click', function () {
     soundCall('click');
     addCharge(CFG.TAP_BOOST || 0.18);
@@ -718,9 +790,12 @@
   }
 
   window.KAMPAI_GAME = {
-    start: function () { beginRound('solo', Math.random); },
-    restart: function () { beginRound('solo', Math.random); },
+    start: function () { state.vsInRound = false; state.vsMode = null; beginRound('solo', Math.random); },
+    restart: function () { state.vsInRound = false; state.vsMode = null; beginRound('solo', Math.random); },
     refreshRivals: updateRivalStrip,
+    pollHandsFrame: pollHandsFrame,
+    getCharge: function () { return state.charge; },
+    getScore: function () { return state.score; },
     destroy: destroy,
   };
 })();

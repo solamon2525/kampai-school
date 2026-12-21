@@ -517,10 +517,30 @@
     return vs;
   }
 
+  function leaveVersusIfActive() {
+    if (state.vsInRound && vs && typeof vs.leave === 'function') {
+      try { vs.leave(false); } catch (_) { /* ignore */ }
+    }
+    state.vsInRound = false;
+    state.vsMode = null;
+  }
+
   // Event bindings
-  if ($('btnStart')) $('btnStart').addEventListener('click', function () { beginRound('race', Math.random); });
-  if ($('btnPractice')) $('btnPractice').addEventListener('click', function () { beginRound('practice', Math.random); });
-  if ($('btnRestart')) $('btnRestart').addEventListener('click', function () { beginRound('race', Math.random); });
+  if ($('btnStart')) $('btnStart').addEventListener('click', function () {
+    state.vsInRound = false;
+    state.vsMode = null;
+    beginRound('race', Math.random);
+  });
+  if ($('btnPractice')) $('btnPractice').addEventListener('click', function () {
+    state.vsInRound = false;
+    state.vsMode = null;
+    beginRound('practice', Math.random);
+  });
+  if ($('btnRestart')) $('btnRestart').addEventListener('click', function () {
+    state.vsInRound = false;
+    state.vsMode = null;
+    beginRound('race', Math.random);
+  });
   if ($('btnVersus')) $('btnVersus').addEventListener('click', function () {
     soundCall('unlock');
     var inst = ensureVersus();
@@ -548,7 +568,10 @@
 
   window.addEventListener('beforeunload', function () {
     clearTimers();
-    soundCall('bgmStop');
+    leaveVersusIfActive();
+    try {
+      if (K && K.sound && typeof K.sound.bgmStop === 'function') K.sound.bgmStop();
+    } catch (_) { /* ignore */ }
   });
 
   renderBins();
@@ -569,8 +592,8 @@
   }
 
   window.KAMPAI_GAME = {
-    start: function () { beginRound('race', Math.random); },
-    restart: function () { beginRound('race', Math.random); },
+    start: function () { state.vsInRound = false; state.vsMode = null; beginRound('race', Math.random); },
+    restart: function () { state.vsInRound = false; state.vsMode = null; beginRound('race', Math.random); },
     getCurrentItem: function () { return state.cur; },
     debugSort: function (binKey) { return resolveSort(binKey, false); },
   };

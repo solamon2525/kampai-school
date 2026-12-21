@@ -25,7 +25,7 @@ window.GAME_CONFIG = {
   QUESTION_MIN_MS: 5000,
   QUIZ_BOOST: 0.42,     // Correct energy answer adds 42% rocket charge!
   TAP_BOOST: 0.18,      // Zero-camera tap fallback boost per tap
-  HAND_ENERGY_K: 0.08,  // AR hand wave velocity multiplier
+  HAND_ENERGY_K: 1.2,   // Pull-based AR hand movement delta multiplier (normalized 0..1)
   MAX_RETRIES: 2,
   FEVER_THRESHOLD: 3,
   EXPLAIN_MS: 2000,

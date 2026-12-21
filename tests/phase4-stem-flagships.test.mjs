@@ -254,10 +254,13 @@ for (const g of GAMES) {
     assert.ok(Array.isArray(st.distractors) && st.distractors.length >= 3, `need >= 3 distractors on ${st.id}`);
   }
 
-  const rDesk = DATA.generateRound(6, 4, mulberry32(9911));
+  const rngPhone = mulberry32(9911);
+  const rngDesk = mulberry32(9911);
+  const rDesk = DATA.generateRound(6, 4, rngDesk);
   const rDesk2 = DATA.generateRound(6, 4, mulberry32(9911));
-  const rPhone = DATA.generateRound(6, 2, mulberry32(9911));
+  const rPhone = DATA.generateRound(6, 2, rngPhone);
   assert.deepEqual(rDesk, rDesk2, 'energy-rocket generator must be deterministic for equal seeds');
+  assert.equal(rngPhone(), rngDesk(), 'energy-rocket RNG state must remain strictly synchronized across cap=2 and cap=4 viewports');
   for (let i = 0; i < rDesk.length; i++) {
     assert.equal(rPhone[i].id, rDesk[i].id, `energy-rocket stage ${i} must match across viewports`);
     assert.equal(rPhone[i].options.length, 2, 'narrow viewport energy-rocket must show <= 2 choices');
@@ -337,6 +340,15 @@ function createGameDom(gameDir, { withMocks = true, innerWidth = 1280, innerHeig
   let beginRoundCalls = 0;
   let handsStopCalls = 0;
   let handsStartResolve = null;
+  let drawSkeletonCalls = 0;
+  const mockHandsState = {
+    mode: 'tap',
+    leftHand: { x: 0.2, y: 0.5, active: false },
+    rightHand: { x: 0.8, y: 0.5, active: false },
+    leftLandmarks: null,
+    rightLandmarks: null,
+    receivedOnHands: false,
+  };
   const vsState = {
     mode: null,
     inRound: false,
@@ -384,17 +396,28 @@ function createGameDom(gameDir, { withMocks = true, innerWidth = 1280, innerHeig
       win.eval(read('public/games/kampai-net.js'));
       win.KampaiHands = {
         create(opts) {
+          if (opts && typeof opts.onHands === 'function') mockHandsState.receivedOnHands = true;
           return {
             start() {
               return new Promise((res) => {
                 handsStartResolve = () => {
+                  mockHandsState.mode = 'camera';
                   if (opts && opts.onStatus) opts.onStatus('camera-on');
                   res(true);
                 };
               });
             },
-            stop() { handsStopCalls += 1; },
+            stop() {
+              mockHandsState.mode = 'stopped';
+              handsStopCalls += 1;
+            },
             collectHitProbes() { return []; },
+            drawSkeleton() { drawSkeletonCalls += 1; },
+            get mode() { return mockHandsState.mode; },
+            get leftHand() { return mockHandsState.leftHand; },
+            get rightHand() { return mockHandsState.rightHand; },
+            get leftLandmarks() { return mockHandsState.leftLandmarks; },
+            get rightLandmarks() { return mockHandsState.rightLandmarks; },
           };
         },
       };
@@ -434,8 +457,10 @@ function createGameDom(gameDir, { withMocks = true, innerWidth = 1280, innerHeig
     submits,
     reports,
     vsState,
+    mockHandsState,
     getBeginRoundCalls: () => beginRoundCalls,
     getHandsStopCalls: () => handsStopCalls,
+    getDrawSkeletonCalls: () => drawSkeletonCalls,
     resolveHandsStart: () => { if (handsStartResolve) handsStartResolve(); },
   };
 }
@@ -513,11 +538,39 @@ for (const g of GAMES) {
   assert.equal(okRes.cleared, true, 'tank-commander valid solution must clear level');
   assert.ok(okRes.stars >= 1 && okRes.stars <= 3, 'stars must be 1-3');
   assert.ok(ctx.reports.length >= 1, 'tank-commander must call vs.report on level clear');
+
+  // Fix Round 1: levelClearing blocks re-running / double-scoring during transition
+  const scoreAfterClear = api.getScore();
+  ctx.win.document.getElementById('btnCmdRun')?.click();
+  const reRunRes = api.executeQueueSync();
+  assert.equal(reRunRes.cleared, false, 're-run during levelClearing must be blocked');
+  assert.equal(api.getScore(), scoreAfterClear, 're-run during levelClearing must NOT double-score');
+
+  // Fix Round 1: #btnQuiz hidden & disabled in competitive mode
+  const btnQuiz = ctx.win.document.getElementById('btnQuiz');
+  assert.ok(btnQuiz && btnQuiz.hidden && btnQuiz.disabled, 'tank-commander #btnQuiz must be hidden & disabled in competitive mode');
   ctx.dom.window.close();
+
+  // Fix Round 1: solo quiz awards bonus at most ONCE per question ID
+  const soloCtx = createGameDom('public/games/tech/tank-commander', { withMocks: true });
+  soloCtx.win.document.querySelector('[data-kampai-action="start"]')?.click();
+  const qBank = soloCtx.win.GAME_DATA.QUIZ_BANK;
+  soloCtx.win.KAMPAI_GAME.openQuiz(true);
+  soloCtx.win.document.querySelectorAll('#quizChoices .quiz-choice')[qBank[0].ans]?.click();
+  const scoreOnce = soloCtx.win.KAMPAI_GAME.getScore();
+  assert.ok(scoreOnce > 0, 'solo quiz correct answer should award bonus once');
+  soloCtx.win.KAMPAI_GAME.openQuiz(true);
+  soloCtx.win.document.querySelectorAll('#quizChoices .quiz-choice')[qBank[0].ans]?.click();
+  assert.equal(soloCtx.win.KAMPAI_GAME.getScore(), scoreOnce, 'answering same quiz question twice must NOT farm bonus');
+  soloCtx.dom.window.close();
 }
 
-// 7. energy-rocket specific: zero-camera tap fallback, !o.me + o.v rival strip, hands.stop() + camRequestId race guard
+// 7. energy-rocket specific: zero-camera tap fallback, !o.me + o.v rival strip, shared score axis, pull-based KampaiHands, vs.leave() on destroy, beginRound once
 {
+  const erJs = read('public/games/science/energy-rocket/game.js');
+  assert.doesNotMatch(erJs, /onHands\s*:/, 'energy-rocket must not pass dead onHands callback to KampaiHands');
+  assert.match(erJs, /state\.score\s*\/\s*railMax/, 'energy-rocket orbital rail must use shared score axis');
+
   const ctx = createGameDom('public/games/science/energy-rocket', { withMocks: true });
   ctx.vsState.mode = 'online';
   ctx.vsState.inRound = true;
@@ -527,21 +580,46 @@ for (const g of GAMES) {
     { id: 'r2', name: 'บี', v: 310, me: false },
   ];
   ctx.vsState.hooks.onPlay({ mode: 'online', rng: mulberry32(4321), player: null });
+  assert.equal(ctx.getBeginRoundCalls(), 1, 'energy-rocket must call KAMPAI.beginRound() once per round');
   const pushBtn = ctx.win.document.getElementById('pushBtn');
   assert.ok(pushBtn, 'energy-rocket must have zero-camera #pushBtn');
-  for (let i = 0; i < 6; i++) pushBtn.click();
+  for (let i = 0; i < 3; i++) pushBtn.click();
   ctx.win.KAMPAI_GAME.refreshRivals();
   const stripText = ctx.win.document.getElementById('rivalStrip')?.textContent || '';
   assert.ok(stripText.includes('เอ') && stripText.includes('420'), `rival strip should show opponent o.v, got: ${stripText}`);
   assert.ok(!stripText.includes('ตัวเอง'), 'rival strip must filter out !o.me');
 
-  // Trigger camera start then finish before promise resolves (async camRequestId race guard)
+  // Pull-based KampaiHands test: camera on -> wave hand -> charge rises & drawSkeleton called
   ctx.win.document.getElementById('btnCamera')?.click();
-  ctx.win.document.querySelector('[data-kampai-action="finish-test"]')?.click();
   ctx.resolveHandsStart();
   await new Promise((r) => setTimeout(r, 10));
-  assert.ok(ctx.getHandsStopCalls() >= 1, 'energy-rocket must stop stale camera on race finish');
+  assert.equal(ctx.mockHandsState.receivedOnHands, false, 'KampaiHands must not receive dead onHands option');
+  const chargeBefore = ctx.win.KAMPAI_GAME.getCharge();
+  ctx.mockHandsState.leftHand = { x: 0.25, y: 0.5, active: true };
+  ctx.mockHandsState.leftLandmarks = [{ x: 0.25, y: 0.5 }];
+  ctx.win.KAMPAI_GAME.pollHandsFrame(); // baseline sample
+  ctx.mockHandsState.leftHand = { x: 0.45, y: 0.5, active: true };
+  ctx.win.KAMPAI_GAME.pollHandsFrame(); // delta 0.20 -> adds charge
+  assert.ok(ctx.win.KAMPAI_GAME.getCharge() > chargeBefore, 'pull-based hand movement must increase rocket charge');
+  assert.ok(ctx.getDrawSkeletonCalls() >= 1, 'pull-based KampaiHands must invoke drawSkeleton');
+
+  // destroy() calls vs.leave(false) AND stops camera
+  ctx.win.KAMPAI_GAME.destroy();
+  assert.ok(ctx.getHandsStopCalls() >= 1, 'energy-rocket destroy() must stop camera');
+  assert.ok(ctx.vsState.leaveCalls >= 1, 'energy-rocket destroy() mid-match must call vs.leave(false)');
   ctx.dom.window.close();
+
+  // Async camRequestId race guard: finish before camera start resolves
+  const raceCtx = createGameDom('public/games/science/energy-rocket', { withMocks: true });
+  raceCtx.vsState.mode = 'online';
+  raceCtx.vsState.inRound = true;
+  raceCtx.vsState.hooks.onPlay({ mode: 'online', rng: mulberry32(4321), player: null });
+  raceCtx.win.document.getElementById('btnCamera')?.click();
+  raceCtx.win.document.querySelector('[data-kampai-action="finish-test"]')?.click();
+  raceCtx.resolveHandsStart();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.ok(raceCtx.getHandsStopCalls() >= 1, 'energy-rocket must stop stale camera on race finish');
+  raceCtx.dom.window.close();
 }
 
 // 8. waste-sort specific: wrong bin shows explain & re-queues in solo, maxRetries: 0 in competitive

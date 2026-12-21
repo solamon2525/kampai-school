@@ -52,12 +52,14 @@
     bugIndex: -1,
     isRunning: false,
     isPaused: false,
+    levelClearing: false,
     tank: { x: 0, y: 0, dir: 0, recoil: 0, alive: {} },
     prevCmd: null,
     laserBeam: null,
     quizIndex: 0,
     quizLocked: false,
     quizFromGame: false,
+    answeredQuizIds: {},
     timerId: null,
     stepTimerId: null,
     bannerTimerId: null,
@@ -245,6 +247,10 @@
     if ($('levelPill') && state.currentLevel) {
       $('levelPill').textContent = 'ผ่าน ' + state.levelsCleared + ' ด่าน';
     }
+    if ($('btnQuiz')) {
+      $('btnQuiz').hidden = isCompetitiveMode();
+      $('btnQuiz').disabled = isCompetitiveMode();
+    }
     if ($('missionStrip') && state.currentLevel) {
       $('missionStrip').textContent = state.currentLevel.title + ' — ' + state.currentLevel.hint;
     }
@@ -353,6 +359,7 @@
     state.bugIndex = -1;
     state.isRunning = false;
     state.isPaused = false;
+    state.levelClearing = false;
     setRunControls(false);
     if (lvl && lvl.act) state.act = lvl.act;
     resetTankToLevel();
@@ -377,7 +384,7 @@
 
   // ── Command Queue Actions ──
   function addCommand(cmd) {
-    if (!state.started || state.ended) return;
+    if (!state.started || state.ended || state.levelClearing) return;
     if (state.isRunning && !state.isPaused) return;
     if (state.queue.length >= MAX_QUEUE) {
       showBanner('คิวเต็มแล้ว', 'สามารถใส่คำสั่งได้สูงสุด ' + MAX_QUEUE + ' บล็อก', false, 1600);
@@ -390,6 +397,7 @@
   }
 
   function undoCommand() {
+    if (state.levelClearing) return;
     if (state.isRunning && !state.isPaused) return;
     if (!state.queue.length) return;
     state.queue.pop();
@@ -399,6 +407,7 @@
   }
 
   function clearQueue() {
+    if (state.levelClearing) return;
     if (state.stepTimerId) { clearTimeout(state.stepTimerId); state.stepTimerId = null; }
     state.isRunning = false;
     state.isPaused = false;
@@ -412,6 +421,7 @@
   }
 
   function handleLevelCleared() {
+    state.levelClearing = true;
     var lvl = state.currentLevel;
     var stars = DATA.calcStars(state.queue.length, lvl.optimalSteps || 4);
     var rec = state.masteryLoop ? state.masteryLoop.record(lvl.id, true) : { streak: ++state.streak, fever: false };
@@ -440,6 +450,7 @@
     state.execIndex = -1;
     state.isRunning = false;
     state.isPaused = false;
+    state.levelClearing = false;
     setRunControls(false);
     state.streak = 0;
     state.levelsAttempted += 1;
@@ -518,7 +529,7 @@
   }
 
   function cmdRun() {
-    if (!state.started || state.ended) return;
+    if (!state.started || state.ended || state.levelClearing) return;
     if (!state.queue.length) {
       showBanner('ยังไม่มีคำสั่ง', 'แตะปุ่ม เดิน · เลี้ยว · ยิง เพื่อสร้างคิวคำสั่งก่อนกดรัน!', false, 1800);
       return;
@@ -546,7 +557,7 @@
   }
 
   function cmdStepTrace() {
-    if (!state.started || state.ended) return;
+    if (!state.started || state.ended || state.levelClearing) return;
     if (!state.queue.length) {
       showBanner('ยังไม่มีคำสั่ง', 'เพิ่มคำสั่งเข้าคิวก่อนกดก้าวทีละขั้น', false, 1600);
       return;
@@ -584,6 +595,7 @@
   // Deterministic synchronous executor (used for instant preview & automated tests)
   function executeQueueSync() {
     if (!state.currentLevel) return { cleared: false, failIndex: 0, reason: 'ไม่มีด่าน' };
+    if (state.levelClearing) return { cleared: false, failIndex: -1, reason: 'กำลังเปลี่ยนด่าน' };
     resetTankToLevel();
     var sim = DATA.simulatePlan(state.currentLevel, state.queue, SHOOT_RANGE);
     state.tank.x = sim.state.x;
@@ -749,6 +761,8 @@
     state.timeLeft = CFG.DURATION_SEC || 120;
     state.streak = 0;
     state.maxStreak = 0;
+    state.levelClearing = false;
+    state.answeredQuizIds = {};
 
     var pool = (DATA.LEVELS || []).slice();
     if (state.chapterFilter !== 'all') {
@@ -862,9 +876,9 @@
         if (!ok && box.children[q.ans]) box.children[q.ans].classList.add('correct');
         if (ok) {
           soundCall('correct');
-          if (state.started) {
+          if (state.started && !isCompetitiveMode() && !state.answeredQuizIds[q.id]) {
+            state.answeredQuizIds[q.id] = true;
             state.score += CFG.QUIZ_BONUS || 40;
-            if (isCompetitiveMode() && vs && typeof vs.report === 'function') vs.report(state.score, { correct: state.levelsCleared });
             updateHud();
           }
         } else {
@@ -881,9 +895,18 @@
   }
 
   function openQuiz(fromGame) {
+    if (fromGame && isCompetitiveMode()) return;
     state.quizFromGame = Boolean(fromGame);
     if ($('quizModal')) $('quizModal').classList.add('on');
     renderQuizQuestion();
+  }
+
+  function leaveVersusIfActive() {
+    if (state.vsInRound && vs && typeof vs.leave === 'function') {
+      try { vs.leave(false); } catch (_) { /* ignore */ }
+    }
+    state.vsInRound = false;
+    state.vsMode = null;
   }
 
   function openA4Worksheet() {
@@ -948,8 +971,16 @@
   if ($('btnCmdUndo')) $('btnCmdUndo').addEventListener('click', undoCommand);
   if ($('btnCmdClear')) $('btnCmdClear').addEventListener('click', clearQueue);
 
-  if ($('btnStart')) $('btnStart').addEventListener('click', function () { beginRound('solo', Math.random); });
-  if ($('btnRestart')) $('btnRestart').addEventListener('click', function () { beginRound('solo', Math.random); });
+  if ($('btnStart')) $('btnStart').addEventListener('click', function () {
+    state.vsInRound = false;
+    state.vsMode = null;
+    beginRound('solo', Math.random);
+  });
+  if ($('btnRestart')) $('btnRestart').addEventListener('click', function () {
+    state.vsInRound = false;
+    state.vsMode = null;
+    beginRound('solo', Math.random);
+  });
   if ($('btnVersus')) $('btnVersus').addEventListener('click', function () {
     soundCall('unlock');
     var inst = ensureVersus();
@@ -998,7 +1029,10 @@
 
   window.addEventListener('beforeunload', function () {
     clearTimers();
-    soundCall('bgmStop');
+    leaveVersusIfActive();
+    try {
+      if (K && K.sound && typeof K.sound.bgmStop === 'function') K.sound.bgmStop();
+    } catch (_) { /* ignore */ }
   });
 
   // Boot Audio v2 & SDK
@@ -1019,9 +1053,10 @@
   }
 
   window.KAMPAI_GAME = {
-    start: function () { beginRound('solo', Math.random); },
-    restart: function () { beginRound('solo', Math.random); },
+    start: function () { state.vsInRound = false; state.vsMode = null; beginRound('solo', Math.random); },
+    restart: function () { state.vsInRound = false; state.vsMode = null; beginRound('solo', Math.random); },
     getCurrentLevel: function () { return state.currentLevel; },
+    getScore: function () { return state.score; },
     loadQueue: function (cmds) {
       state.queue = Array.isArray(cmds) ? cmds.slice(0, MAX_QUEUE) : [];
       state.bugIndex = -1;
@@ -1029,5 +1064,6 @@
       renderQueueUI();
     },
     executeQueueSync: executeQueueSync,
+    openQuiz: openQuiz,
   };
 })();
