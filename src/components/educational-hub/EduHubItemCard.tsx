@@ -32,12 +32,21 @@ import type { LessonPackItem, TeachingMediaUnit } from '@/services/lesson-packs.
 // Keep those cards actionable instead of showing a dead external-link icon.
 const LEGACY_PUBLIC_GAME_PATHS: Record<string, string> = {
     'cross-math-worksheet': '/games/math/cross-math-worksheet.html',
+    'thai-story-writing-worksheet': '/games/thai/thai-story-writing-worksheet.html',
 };
 
-const resolveItemHref = (item: Pick<EduHubItem, 'external_url' | 'game_slug' | 'item_type'>) => {
+const LEGACY_PUBLIC_TITLE_PATHS: Array<[string, string]> = [
+    ['ตารางคณิตศาสตร์ไขว้', '/games/math/cross-math-worksheet.html'],
+    ['แต่งเรื่องจากคำบังคับและคัดลายมือ', '/games/thai/thai-story-writing-worksheet.html'],
+];
+
+const resolveItemHref = (item: Pick<EduHubItem, 'external_url' | 'game_slug' | 'item_type' | 'title'>) => {
     if (item.external_url) return item.external_url;
-    if (item.item_type !== 'link' || !item.game_slug) return null;
-    return LEGACY_PUBLIC_GAME_PATHS[item.game_slug] ?? null;
+    if (item.item_type !== 'link') return null;
+    if (item.game_slug && LEGACY_PUBLIC_GAME_PATHS[item.game_slug]) {
+        return LEGACY_PUBLIC_GAME_PATHS[item.game_slug];
+    }
+    return LEGACY_PUBLIC_TITLE_PATHS.find(([needle]) => item.title.includes(needle))?.[1] ?? null;
 };
 
 interface Props {
