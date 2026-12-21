@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>มือปราบคำผิด — โรงหลอมอักษร</title>
+<style>
+button:focus-visible,[role="button"]:focus-visible,a:focus-visible{outline:3px solid #facc15;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+</style>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="gameStage" class="game-stage" aria-label="โรงหลอมอักษรภาษาไทย">
+  <canvas id="forgeCanvas" class="forge-canvas" aria-hidden="true"></canvas>
+</div>
+
+<!-- Gameplay HUD -->
+<header id="hud" class="hud" hidden>
+  <div class="hud-top">
+    <div class="hud-group">
+      <div class="hud-pill hud-score">⭐ <span id="scoreVal">0</span></div>
+      <div class="hud-pill hud-act">Act <span id="actVal">1</span></div>
+      <div class="hud-pill hud-combo" id="comboBadge" hidden>🔥 x1</div>
+    </div>
+    <div class="hud-group">
+      <button type="button" id="btn-speak-word" class="hud-btn" title="ฟังคำนี้ซ้ำ">🔊 ฟังคำ</button>
+      <button type="button" id="btn-tts-toggle" class="hud-btn hud-btn-tts on" aria-pressed="true" title="เปิดหรือปิดเสียงอ่าน">🗣️ เสียงอ่าน: เปิด</button>
+      <div class="hud-pill hud-time" id="timerPill">⏱ <span id="timeVal">60</span></div>
+      <div class="hud-pill hud-life" id="lifePill">❤️❤️❤️❤️</div>
+    </div>
+  </div>
+  <div id="rivalStrip" class="rival-strip" hidden aria-live="polite"></div>
+</header>
+
+<!-- Center Forge Workbench -->
+<main id="forgePlay" class="forge-play" hidden>
+  <div class="forge-card">
+    <div id="catBadge" class="cat-badge">🔤 กะ/ตะ/สะ/ปะ ไม่มี ร</div>
+    <div id="anvilIcon" class="anvil-icon" aria-hidden="true">⚒️</div>
+    <h2 class="forge-prompt">ฟาดค้อนเลือกคำที่สะกดถูกต้อง!</h2>
+    <div id="progressText" class="progress-text">ข้อ 1 / 20</div>
+    <div id="ingotGrid" class="ingot-grid" role="group" aria-label="เลือกแท่งคำที่สะกดถูก"></div>
+    <div id="feedbackLine" class="feedback-line" aria-live="polite"></div>
+  </div>
+</main>
+
+<!-- Side-by-Side Orthographic Explanation Banner -->
+<div id="explainBanner" class="explain-banner" role="status" aria-live="polite" hidden>
+  <div id="explainTitle" class="explain-title">เปรียบเทียบการสะกด</div>
+  <div class="diff-row">
+    <div class="diff-box diff-wrong">
+      <span class="diff-label">❌ คำผิด</span>
+      <span id="diffWrongWord" class="diff-word"></span>
+    </div>
+    <div class="diff-arrow" aria-hidden="true">→</div>
+    <div class="diff-box diff-correct">
+      <span class="diff-label">✅ คำถูก</span>
+      <span id="diffCorrectWord" class="diff-word"></span>
+    </div>
+  </div>
+  <div id="explainText" class="explain-text"></div>
+</div>
+
+<!-- Start Screen -->
+<section id="startModal" class="screen on" aria-label="หน้าเริ่มเกมมือปราบคำผิด">
+  <div class="card">
+    <div class="badge">THAI SPELLING FORGE • 342 OBEC PAIRS</div>
+    <div class="logo-anvil" aria-hidden="true">⚒️</div>
+    <h1>มือปราบคำผิด</h1>
+    <div id="player-chip" class="player-chip" hidden></div>
+    <p class="subtitle">ฟาดค้อนหลอมแท่งคำที่สะกดถูกจากคลังคำผิด สพฐ. 342 คู่ 10 หมวด<br>พร้อมเสียงอ่านภาษาไทยและเปรียบเทียบตัวอักษรที่ผิดทีละจุด</p>
+
+    <div class="cat-select-row">
+      <label for="catSelect" class="cat-label">เลือกหมวด:</label>
+      <select id="catSelect" class="cat-select">
+        <option value="all">🌈 รวมทั้งหมด 10 หมวด (342 คู่)</option>
+      </select>
+    </div>
+
+    <div class="btn-grid">
+      <button type="button" class="btn btn-primary" id="btnStart" data-kampai-action="start">🔥 เริ่มตีดาบอักษร</button>
+      <button type="button" class="btn btn-versus" id="btnVersus">🏁 แข่ง 2 คน</button>
+      <button type="button" class="btn btn-learn" id="btnLearn">📚 คลังคำ 342 คู่</button>
+    </div>
+
+    <div class="tool-row">
+      <button type="button" class="btn-tool" id="btnProjector">📽️ โปรเจกเตอร์</button>
+      <button type="button" class="btn-tool" id="btnWorksheet">🖨️ ใบงาน A4 เขียนตามคำบอก</button>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">🏆 อันดับช่างตีอักษร</h2>
+      <ul id="scoreList" class="lb-list"><li class="lb-empty">กำลังโหลด...</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- Pre-game Dictionary Study Modal (all 342 pairs) -->
+<section id="learningModal" class="screen" aria-label="คลังคำศัพท์ 342 คู่">
+  <div class="card card-wide">
+    <div class="badge">OBEC DICTIONARY • 342 PAIRS</div>
+    <h2>📚 คลังคำศัพท์ก่อนลงสนาม</h2>
+    <div id="dictFilterRow" class="dict-filter-row"></div>
+    <div id="dictList" class="dict-list"></div>
+    <div class="btn-grid">
+      <button type="button" id="btnCloseLearn" class="btn btn-ghost">↩ กลับหน้าแรก</button>
+    </div>
+  </div>
+</section>
+
+<!-- Game Over Screen -->
+<section id="endModal" class="screen" aria-label="สรุปผลคะแนน">
+  <div class="card">
+    <div class="badge badge-done">ตีเหล็กครบชุดแล้ว!</div>
+    <h1>จบเกม!</h1>
+    <div id="finalStars" class="final-stars">☆☆☆</div>
+    <div id="finalScore" class="final-score">0</div>
+    <div id="finalDetail" class="final-detail"></div>
+    <div id="kampai-result" class="result-slot"></div>
+
+    <div class="panel-box" id="reviewBox" hidden>
+      <h2 class="panel-title">🛠️ คำที่ควรทบทวน</h2>
+      <ul id="reviewList" class="review-list"></ul>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">🏆 อันดับช่างตีอักษร</h2>
+      <ul id="scoreListGameover" class="lb-list"><li class="lb-empty">—</li></ul>
+    </div>
+
+    <div class="btn-grid">
+      <button type="button" class="btn btn-primary" id="btnRestart" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+      <button type="button" class="btn btn-ghost" id="btnMenu">🏠 เมนูหลัก</button>
+      <button type="button" class="btn btn-blue" id="btnWorksheetEnd">🖨️ ใบงาน A4</button>
+    </div>
+  </div>
+</section>
+
+<button type="button" id="btnFinishTest" data-kampai-action="finish-test" hidden aria-hidden="true">จบเกมสำหรับทดสอบ</button>
+
+<script src="/games/kampai-sdk.js"></script>
+<script>
+window.KAMPAI = window.KAMPAI || {
+  isEmbed: false, isTouch: false, ready: true, student: null, stats: null,
+  leaderboard: [], classmates: [], gameData: null,
+  input: { up: false, down: false, left: false, right: false, a: false, b: false },
+  onReady: function (cb) { if (typeof cb === 'function') cb(this); },
+  setSlug: function () { return this; },
+  beginRound: function () { return this; },
+  submitScore: function () { return false; },
+  goHome: function () {},
+  exit: function () {},
+  controls: { mount: function () { return this; } },
+  online: { available: false, makeCode: function () { return '0000'; }, join: function () { return this; }, send: function () { return this; }, leave: function () { return this; } },
+  sound: {
+    unlock: function () { return this; },
+    mountToggles: function () { return this; },
+    defaultBgm: function () { return this; },
+    setBgm: function () { return this; },
+    setBgmIntensity: function () { return this; },
+    bgmStart: function () {}, bgmStop: function () {},
+    correct: function () {}, wrong: function () {}, timeUp: function () {},
+    gameOver: function () {}, victory: function () {}, click: function () {},
+    powerup: function () {}, streak: function () {}, hit: function () {},
+    speak: function () {}, speakBilingual: function () {}, stopSpeak: function () {}, fxFlash: function () {}
+  }
+};
+</script>
+<script src="/games/kampai-juice.js"></script>
+<script>
+window.KampaiJuice = window.KampaiJuice || {
+  version: 'stub',
+  feedback: function () {}, addTrauma: function () { return 0; },
+  sampleCamera: function () { return { offsetX: 0, offsetY: 0, roll: 0, trauma: 0 }; },
+  hitStop: function () {}, getTimeScale: function () { return 1; },
+  popElement: function () {}, shakeElement: function () {},
+  createSpringScale: function () { return { trigger: function () {}, update: function () { return { sx: 1, sy: 1 }; }, reset: function () {} }; },
+  createParticlePool: function () { return { spawn: function () {}, update: function () {}, draw: function () {}, clear: function () {}, activeCount: function () { return 0; } }; },
+  spawnFloatingText: function () {}, flash: function () { return false; },
+  settings: { get: function () { return { reduceShake: false, reduceFlash: false }; }, set: function () { return {}; } },
+  reset: function () {}
+};
+</script>
+<script src="/games/kampai-match.js"></script>
+<script>
+window.KampaiMatch = window.KampaiMatch || {
+  create: function () {
+    return { available: false, openMenu: function () {}, report: function () {}, finish: function () {}, leave: function () {}, opponents: function () { return []; } };
+  }
+};
+</script>
+<script src="/games/kampai-versus.js"></script>
+<script>
+window.KampaiVersus = window.KampaiVersus || {
+  create: function () {
+    return { available: false, mode: null, openMenu: function () {}, report: function () {}, finish: function () { return false; }, leave: function () {}, opponents: function () { return []; } };
+  }
+};
+</script>
+<script src="/games/engine/mastery-loop.js"></script>
+<script src="/games/shared-classroom-tools.js"></script>
+<script src="/games/shared-worksheet-tools.js"></script>
+<script>
+window.KampaiClassroom = window.KampaiClassroom || { toggleProjector: function () {}, isProjectorActive: function () { return false; } };
+window.KampaiWorksheet = window.KampaiWorksheet || { generateA4: function () { return ''; }, openPrintModal: function () {}, closePrintModal: function () {} };
+</script>
+<script src="./config.js"></script>
+<script src="./data.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>
