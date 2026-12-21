@@ -1,0 +1,83 @@
+#show-settings,#show-film{
+  --night:var(--tool-bg);--sun:var(--tool-focus);--silk:var(--tool-ink);
+  --mist:color-mix(in srgb,var(--silk) 14%,transparent);
+  color:var(--silk);font-family:Sarabun,sans-serif;
+  background:radial-gradient(ellipse at top right,var(--mist),transparent 65%),var(--night);
+}
+#show-settings{margin:auto;width:min(430px,92vw);max-height:94dvh;box-sizing:border-box;padding:clamp(18px,4vh,36px);border:1px solid var(--sun);border-radius:24px;text-align:center;box-shadow:0 24px 85px var(--shade)}
+#show-settings::backdrop{background:var(--shade);backdrop-filter:blur(12px)}
+#show-settings img{height:74px;margin:0 auto 12px;display:block}
+#show-settings small,.show-title small{color:var(--sun);font-weight:600;letter-spacing:.05em}
+#show-settings h2{font:700 32px/1.5 Sarabun;margin:4px 0 20px}
+#show-settings label{display:block;text-align:left;margin:14px 0;font-size:16px}
+#show-settings :is(button,select),#show-film button{display:block;width:100%;border-radius:12px;border:1px solid var(--mist);padding:11px 14px;font:600 17px/1.5 Sarabun;color:inherit;background:var(--mist);cursor:pointer;margin-top:6px}
+#show-settings option{color:var(--night);background:var(--silk)}
+#show-settings #begin-show{background:var(--sun);color:var(--night);margin-top:24px}
+#show-settings :is(select,button):focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+#show-film:not([hidden]){position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:hidden;text-align:center}
+#show-film button{position:absolute;bottom:4%;right:4%;width:auto}
+.show-mosaic{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,1fr);gap:4px;animation:memory 2s both}
+.show-mosaic img{width:100%;height:100%;object-fit:cover;min-height:0}
+.show-mosaic:empty{background:radial-gradient(circle,var(--sun) 1px,transparent 2px) 0 0/83px 107px,radial-gradient(circle,var(--silk) 1px,transparent 2px) 0 0/149px 179px;animation:stars 5s linear both}
+.show-title{position:relative;display:grid;justify-items:center;gap:1.7vmin;padding:4vw;font-size:min(3.6vw,5.6vh);line-height:1.5;text-shadow:0 3px 18px var(--shade)}
+.show-title img{height:17vmin}
+.show-title i{height:2px;width:80%;background:linear-gradient(90deg,transparent,var(--sun),transparent);animation:draw-line 1s .4s both}
+.show-title span{color:var(--sun);font-size:.88em}
+.show-title small{font-size:.54em}
+.show-title>*:not(i){animation:rise .85s both}
+.show-title strong{animation-delay:.7s}
+.show-title span{animation-delay:1.1s}
+@keyframes draw-line{from{transform:scaleX(0)}}
+@keyframes memory{from{opacity:.8;transform:scale(1.08)}to{opacity:.14}}
+@keyframes stars{from{opacity:.22;transform:scale(1.18)}to{opacity:.4;transform:translateY(-4%)}}
+@keyframes rise{from{opacity:0;translate:0 22px}}
+@keyframes shelf{from{opacity:0;scale:.95;translate:0 20px}}
+@keyframes sweep{from{background-position:120% 0}to{background-position:-20% 0}}
+@keyframes panorama{from{scale:1.045}to{scale:1}}
+@keyframes curtain{from{clip-path:inset(0 100% 0 0)}}
+@keyframes soften{from{opacity:.25}}
+@media screen and (prefers-reduced-motion:no-preference){
+  html[data-show] #deck-root>.is-active{animation:soften .32s ease-out}
+  html[data-show=cinema] #deck-root>.is-active:is([data-layout=divider],[data-key=inno-hero]){animation:curtain .58s cubic-bezier(.22,.8,.2,1)}
+  html[data-show=cinema] #deck-root>.is-active :is(.committee-card,.pf article,.pf.menu button,.cover-portrait-wrap){animation:shelf .58s ease-out calc(var(--show-index,0)*55ms) backwards}
+  html[data-show=cinema] #deck-root>.is-active :is(.cover-info,.award-wall header,.game-shelf h2){animation:rise .55s both}
+  html[data-show=cinema] #deck-root>.is-active .photo-card:not(.is-step-hidden) .img-frame img{animation:panorama 7s ease-out both}
+  html[data-show=cinema] #deck-root>.is-active .award-item button{position:relative;overflow:hidden}
+  html[data-show=cinema] #deck-root>.is-active .diploma:has(.is-step-hidden):not(.diploma:has(.is-step-hidden) ~ .diploma) button:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 42%,var(--tool-focus) 50%,transparent 58%) 0 0/360% 100%;opacity:.42;animation:sweep 1.3s .2s both}
+
+  html[data-show=cinema] #deck-root .game-covers button:hover{transform:perspective(900px) rotateX(5deg) translateY(-8px)}
+  html[data-show=pro] #deck-root>.is-active *,html[data-show=pro] #deck-root>.is-active{animation-duration:.2s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.18s!important}
+}
+@media print{#show-settings,#show-film{display:none!important}}
+
+#show-map{position:fixed;margin:auto;width:min(1000px,94vw);max-height:92dvh;overflow:auto;padding:clamp(26px,7vh,78px) 4vw;border:1px solid var(--tool-focus);border-radius:28px;background:var(--tool-bg);color:var(--tool-ink);font:600 clamp(17px,2vw,28px) Sarabun}
+#show-map::backdrop{background:var(--shade);backdrop-filter:blur(14px)}
+#show-map[open]{display:grid;grid-template-columns:1fr .86fr 1fr;gap:24px 5%;align-items:center}
+#show-map div{grid-area:1/2/4/3;text-align:center;color:var(--tool-focus)}
+#show-map img{width:58%;display:block;margin:0 auto 18px}
+#show-map button{position:relative;display:grid;gap:6px;padding:18px 6px;font:inherit;cursor:pointer;border:1px solid var(--tool-focus);border-radius:18px;background:var(--tool-bg);color:inherit}
+#show-map small{font-size:.63em;letter-spacing:.18em;color:var(--tool-focus)}
+#show-map button:is(:hover,:focus-visible){background:var(--tool-focus);color:var(--tool-bg)}
+#show-map button:is(:hover,:focus-visible) small{color:inherit}
+#show-map button:last-child{position:absolute;right:16px;top:4px;padding:4px 10px;font-size:16px;border:0}
+#show-map button:not(:last-child):before{content:"";position:absolute;height:1px;background:var(--tool-focus);width:16%;top:50%;right:100%;transform-origin:left}
+#show-map button:nth-child(even):before{left:100%}
+#show-map button:nth-child(2):before,#show-map button:nth-child(7):before{transform:skewY(35deg)}
+#show-map button:nth-child(3):before,#show-map button:nth-child(6):before{transform:skewY(-35deg)}
+@media screen and (prefers-reduced-motion:no-preference){
+  html[data-show=cinema] #show-map[open] button{animation:rise .4s calc(var(--i)*70ms) backwards}
+}
+@media(max-width:680px){
+  #show-map[open]{grid-template-columns:1fr 1fr;gap:10px;padding-top:36px}
+  #show-map div{grid-area:1/1/2/3}
+  #show-map img{width:70px}
+  #show-map button:before{display:none}
+  #show-map button{font-size:15px}
+}
+@media screen{
+  #deck-root .game-shelf h2 small{color:var(--accent-2);font-variant-numeric:tabular-nums}
+
+  #deck-root [data-key^=inno-s] .pf article>button{border:10px solid var(--tool-bg);border-radius:18px;box-sizing:border-box}
+}
+html[data-theme=premium-academic] #deck-root [data-key=thanks] .committee-role{color:var(--cream)}
+@media print{#show-map,.game-shelf h2 small{display:none!important}}
