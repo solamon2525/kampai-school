@@ -139,11 +139,11 @@
             ST.score += gained;
             $('scorePill').textContent = '⭐ ' + ST.score;
             KampaiJuice.feedback('medium', { x: fxX, y: fxY, text: '+' + gained, color: '#34d399', targetEl: targetEl });
-            KAMPAI.sound.correct(); KAMPAI.sound.fxFlash(true);
+            KAMPAI.sound.correct();
             if (vs) vs.report(ST.score, { correct: ST.correct });
         } else {
             KampaiJuice.feedback('small', { x: fxX, y: fxY, color: '#f87171', targetEl: zone ? $(ZONE_EL[zone]) : targetEl });
-            KAMPAI.sound.wrong(); KAMPAI.sound.fxFlash(false);
+            KAMPAI.sound.wrong();
         }
         ST.nextTimer = setTimeout(function () {
             ST.nextTimer = null;

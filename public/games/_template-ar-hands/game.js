@@ -160,7 +160,7 @@
             wrongHits++;
             score = Math.max(0, score + CFG.POINTS_WRONG);
             KampaiJuice.feedback('small', { x: px, y: py, text: String(CFG.POINTS_WRONG), color: '#ff6b6b' });
-            KAMPAI.sound.wrong(); KAMPAI.sound.fxFlash(false);
+            KAMPAI.sound.wrong();
         } else {
             var pts = item.kind === 'bonus' ? (CFG.POINTS_CORRECT * 3) : CFG.POINTS_CORRECT;
             correctHits++;
@@ -169,7 +169,7 @@
                 x: px, y: py, text: '+' + pts,
                 color: item.kind === 'bonus' ? '#22d3ee' : '#FFD700'
             });
-            KAMPAI.sound.correct(); KAMPAI.sound.fxFlash(true);
+            KAMPAI.sound.correct();
             burstParticles(px, py, item.color);
         }
         updateScoreDisplay();

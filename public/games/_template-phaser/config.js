@@ -11,6 +11,7 @@ window.GAME_CONFIG = {
   FEVER_THRESHOLD: 3,
   MAX_RETRIES: 2,
   PLAYER_SPEED: 380,
+  STAR_THRESHOLDS: [20, 60, 120],
   BGM: 'arcade',                // none|cheerful|calm|warm|playful|bright|mellow|arcade|adventure|boss
   BACKGROUND_COLOR: '#091529',
   ENABLE_ONLINE: true,

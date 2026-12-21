@@ -202,7 +202,8 @@ html, body {
 .lb-loading { color: #64748b; text-align: center; padding: 6px; }
 .go-stars { font-size: 36px; letter-spacing: 6px; margin: 4px 0; }
 .final-score { font-size: 46px; font-weight: 800; color: #facc15; line-height: 1.1; margin-bottom: 6px; }
-.result-slot { font-size: 13px; color: #cbd5e1; min-height: 20px; margin-bottom: 10px; }
+.go-summary { font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
+.result-slot { font-size: 13px; color: #bae6fd; min-height: 20px; margin-bottom: 10px; }
 .btn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .btn {
   display: inline-flex;

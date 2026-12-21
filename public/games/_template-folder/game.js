@@ -125,7 +125,7 @@ function onCatch(it) {
         combo = 0; renderCombo();
         KampaiJuice.feedback('small', { x, y, text: '💥', color: '#f87171', targetEl: $('score-container') });
         KampaiJuice.shakeElement(canvas, 0.28);
-        KAMPAI.sound.wrong(); KAMPAI.sound.fxFlash(false);
+        KAMPAI.sound.wrong();
         if (mode === 'adventure') setLives(lives - 1);
         else setScore(score - CFG.GOOD_POINTS);   // time/online: ไม่มีชีวิต → หักคะแนนแทน
         return;
@@ -140,7 +140,7 @@ function onCatch(it) {
         color: it.kind === 'bonus' ? '#22d3ee' : '#FFD700',
         targetEl: $('score-container')
     });
-    KAMPAI.sound.correct(); KAMPAI.sound.fxFlash(true);
+    KAMPAI.sound.correct();
     basketPop = 1.25;
     if (mode === 'online' && vs) vs.report(score, { correct: caught });
 }

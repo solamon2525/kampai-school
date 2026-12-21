@@ -31,14 +31,31 @@
   function renderLeaderboard(listId) {
     var el = $(listId);
     if (!el) return;
+    el.textContent = '';
     var rows = KAMPAI.leaderboard || [];
-    if (!rows.length) { el.innerHTML = '<li class="lb-loading">ยังไม่มีผู้เล่น — เป็นคนแรกสิ!</li>'; return; }
+    if (!rows.length) {
+      var empty = document.createElement('li');
+      empty.className = 'lb-loading';
+      empty.textContent = 'ยังไม่มีผู้เล่น — เป็นคนแรกสิ!';
+      el.appendChild(empty);
+      return;
+    }
     var medals = ['🥇', '🥈', '🥉'];
-    el.innerHTML = rows.slice(0, 5).map(function (r) {
-      return '<li class="' + (r.isMe ? 'is-me' : '') + '"><span>' + (medals[r.rank - 1] || r.rank) + '</span>' +
-        '<span style="flex:1">' + r.displayName + (r.isMe ? ' (คุณ)' : '') + '</span>' +
-        '<b>' + (r.personalBest || 0).toLocaleString() + '</b></li>';
-    }).join('');
+    rows.slice(0, 5).forEach(function (r) {
+      var li = document.createElement('li');
+      if (r.isMe) li.className = 'is-me';
+      var rank = document.createElement('span');
+      rank.textContent = String(medals[r.rank - 1] || r.rank);
+      var name = document.createElement('span');
+      name.style.flex = '1';
+      name.textContent = String(r.displayName || '') + (r.isMe ? ' (คุณ)' : '');
+      var best = document.createElement('b');
+      best.textContent = (r.personalBest || 0).toLocaleString();
+      li.appendChild(rank);
+      li.appendChild(name);
+      li.appendChild(best);
+      el.appendChild(li);
+    });
   }
   KAMPAI.onReady(function () {
     renderPlayer();
@@ -267,16 +284,18 @@
 
     var finalScore = Math.round(state.score);
     var details = { mode: 'normal', correct: state.correct, wrong: state.wrong, maxStreak: state.maxStreak, masteryPct: state.masteryPct };
-    if (vs && ((vs.finish && vs.finish(finalScore, details)) || vs.mode)) return;
+    if (vs && vs.finish && vs.finish(finalScore, details)) return;
 
     if (finalScore > 0) KAMPAI.sound.victory();
     else KAMPAI.sound.gameOver();
     KAMPAI.submitScore(finalScore, details);
 
-    var stars = finalScore >= 120 ? 3 : finalScore >= 60 ? 2 : finalScore >= 20 ? 1 : 0;
+    var thresholds = CFG.STAR_THRESHOLDS || [20, 60, 120];
+    var stars = finalScore >= thresholds[2] ? 3 : finalScore >= thresholds[1] ? 2 : finalScore >= thresholds[0] ? 1 : 0;
     $('go-stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     $('finalScore').textContent = String(finalScore);
-    $('kampai-result').textContent = 'ถูก ' + state.correct + ' ข้อ · พลาด ' + state.wrong + ' · แม่นยำ ' + state.masteryPct + '%';
+    if ($('go-summary')) $('go-summary').textContent = 'ถูก ' + state.correct + ' ข้อ · พลาด ' + state.wrong + ' · แม่นยำ ' + state.masteryPct + '%';
+    $('kampai-result').textContent = 'บันทึกคะแนนรอบนี้เรียบร้อยแล้ว';
     $('endModal').classList.remove('off');
     renderLeaderboard('score-list-gameover');
   }

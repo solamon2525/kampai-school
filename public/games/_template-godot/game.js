@@ -72,14 +72,31 @@
   function renderLeaderboard(listId) {
     var el = $(listId);
     if (!el) return;
+    el.textContent = '';
     var rows = KAMPAI.leaderboard || [];
-    if (!rows.length) { el.innerHTML = '<li class="lb-loading">ยังไม่มีผู้เล่น — เป็นคนแรกสิ!</li>'; return; }
+    if (!rows.length) {
+      var empty = document.createElement('li');
+      empty.className = 'lb-loading';
+      empty.textContent = 'ยังไม่มีผู้เล่น — เป็นคนแรกสิ!';
+      el.appendChild(empty);
+      return;
+    }
     var medals = ['🥇', '🥈', '🥉'];
-    el.innerHTML = rows.slice(0, 5).map(function (r) {
-      return '<li class="' + (r.isMe ? 'is-me' : '') + '"><span>' + (medals[r.rank - 1] || r.rank) + '</span>' +
-        '<span style="flex:1">' + r.displayName + (r.isMe ? ' (คุณ)' : '') + '</span>' +
-        '<b>' + (r.personalBest || 0).toLocaleString() + '</b></li>';
-    }).join('');
+    rows.slice(0, 5).forEach(function (r) {
+      var li = document.createElement('li');
+      if (r.isMe) li.className = 'is-me';
+      var rank = document.createElement('span');
+      rank.textContent = String(medals[r.rank - 1] || r.rank);
+      var name = document.createElement('span');
+      name.style.flex = '1';
+      name.textContent = String(r.displayName || '') + (r.isMe ? ' (คุณ)' : '');
+      var best = document.createElement('b');
+      best.textContent = (r.personalBest || 0).toLocaleString();
+      li.appendChild(rank);
+      li.appendChild(name);
+      li.appendChild(best);
+      el.appendChild(li);
+    });
   }
   function renderTips() {
     var list = $('tips-list');
@@ -209,7 +226,7 @@
       syncSettingsUI();
       bridgeIn.seed = seed;
       bridgeIn.mode = roundMode;
-      bridgeIn.paused = false;
+      bridgeIn.paused = pauseOpen || !gameActive;
       bridgeIn.startSeq += 1;
       if ($('godot-canvas')) $('godot-canvas').focus();
     }).catch(function () { /* Friendly notice already shown via onError */ });
@@ -230,7 +247,7 @@
 
     var finalScore = Math.round(lastOut.score || 0);
     var details = { mode: roundMode, correct: lastOut.correct || 0, wrong: lastOut.wrong || 0, won: Boolean(won) };
-    if (vs && ((vs.finish && vs.finish(finalScore, details)) || vs.mode)) return;
+    if (vs && vs.finish && vs.finish(finalScore, details)) return;
 
     if (finalScore > 0 || won) KAMPAI.sound.victory();
     else KAMPAI.sound.gameOver();
