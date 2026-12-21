@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ผู้บังคับการรถถัง โค้ดดิ้ง — Tank Commander</title>
+<style>
+button:focus-visible,[role="button"]:focus-visible,a:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+</style>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="arena-stage" aria-label="สนามกริดรถถังคิดเชิงคำนวณ">
+  <div id="phaserMount" class="phaser-mount"></div>
+  <canvas id="fxCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+  <div id="headlessBoard" class="headless-board" hidden></div>
+</div>
+
+<!-- Gameplay HUD -->
+<div id="hud" class="hud" hidden>
+  <div class="hud-row">
+    <div class="hud-group">
+      <div class="hud-pill hud-score">⭐ <span id="scoreVal">0</span></div>
+      <div class="hud-pill">🌟 <span id="starsVal">0</span></div>
+      <div class="hud-pill hud-act">Act <span id="actVal">1</span></div>
+      <div class="hud-pill hud-time" id="timerPill">⏱ <span id="timeVal">120</span>s</div>
+    </div>
+    <div class="hud-group">
+      <div class="hud-pill" id="levelPill">ด่าน 1/12</div>
+      <button type="button" class="hud-btn" id="btnQuiz" title="ควิซไอทีรับโบนัส">🧠 ควิซ</button>
+      <button type="button" class="hud-btn" id="btnProjHud" title="จอโปรเจกเตอร์">📽️</button>
+      <button type="button" class="hud-btn" id="btnStopHud" title="จบภารกิจ">🏁</button>
+    </div>
+  </div>
+  <div id="missionStrip" class="mission-strip" role="status" aria-live="polite">ภารกิจ 1: ก้าวแรกสู่เป้าหมาย</div>
+</div>
+
+<div id="bugBanner" class="bug-banner" hidden role="status" aria-live="polite">
+  <div id="bugTitle" class="bug-title">ตรวจสอบโค้ด</div>
+  <div id="bugText" class="bug-text"></div>
+</div>
+
+<!-- Bottom Visual Command Queue Stepper Drawer (clears #kampai-snd bottom-right) -->
+<div id="algoPanel" class="algo-drawer" hidden aria-label="แผงวางคำสั่งอัลกอริทึม">
+  <div class="algo-head">
+    <span class="algo-title">🤖 คิวคำสั่ง (FIFO)</span>
+    <span class="algo-badge" id="algoEfficiencyBadge">⭐⭐⭐ 0/2 คำสั่ง</span>
+    <span class="algo-status" id="algoStepperStatus">พร้อมรับคำสั่ง</span>
+  </div>
+  <div id="cmd-queue-list" class="algo-queue">
+    <span class="cmd-empty">แตะปุ่มด้านล่างเพื่อต่อบล็อกคำสั่ง...</span>
+  </div>
+  <div class="algo-ctrl-row">
+    <div class="cmd-group" role="group" aria-label="เพิ่มคำสั่ง">
+      <button type="button" class="cmd-btn" data-cmd="forward" title="เดินหน้า 1 ช่อง">⬆️ เดิน</button>
+      <button type="button" class="cmd-btn" data-cmd="left" title="หันซ้าย 90°">↩️ ซ้าย</button>
+      <button type="button" class="cmd-btn" data-cmd="right" title="หันขวา 90°">↪️ ขวา</button>
+      <button type="button" class="cmd-btn cmd-btn-shoot" data-cmd="shoot" title="ยิงเลเซอร์ระยะ 2 ช่อง">💥 ยิง</button>
+      <button type="button" class="cmd-btn cmd-btn-loop" data-cmd="repeat2" title="ทำซ้ำคำสั่งก่อนหน้า">🔁 ซ้ำ</button>
+      <button type="button" class="cmd-btn cmd-btn-cond" data-cmd="if_wall" title="ถ้าหน้าเป็นกำแพงเลี้ยวขวา มิฉะนั้นเดิน">🧭 เลี่ยง</button>
+    </div>
+    <div class="cmd-group" role="group" aria-label="ควบคุมการทำงาน">
+      <button type="button" class="cmd-btn cmd-btn-run" id="btnCmdRun" title="รันคำสั่งทั้งหมด">▶️ รัน</button>
+      <button type="button" class="cmd-btn cmd-btn-pause" id="btnCmdPause" hidden title="พักขั้นตอน">⏸️ พัก</button>
+      <button type="button" class="cmd-btn cmd-btn-step" id="btnCmdStep" title="ก้าวทีละขั้น (Step Tracing)">⏭️ ทีละขั้น</button>
+      <button type="button" class="cmd-btn cmd-btn-util" id="btnCmdUndo" title="ลบคำสั่งล่าสุด">↶ ลบ</button>
+      <button type="button" class="cmd-btn cmd-btn-util" id="btnCmdClear" title="ล้างคิวทั้งหมด">🗑️ ล้าง</button>
+    </div>
+  </div>
+</div>
+
+<!-- Start Screen -->
+<section id="startModal" class="screen on" aria-label="หน้าเริ่มเกมผู้บังคับการรถถัง">
+  <div class="card">
+    <div class="badge">PHASER 3 • COMPUTATIONAL THINKING</div>
+    <h1>🛡️ ผู้บังคับการรถถัง โค้ดดิ้ง</h1>
+    <div id="player-chip" class="player-chip" hidden></div>
+    <p class="subtitle">วางบล็อกคำสั่ง <b>เดิน · เลี้ยว · ยิง · ทำซ้ำ · เงื่อนไข</b> แล้วสั่งรันเพื่อทำลายเป้าหมาย!<br>ระยะยิงเลเซอร์ 2 ช่อง · ก้าวทีละขั้นดีบักได้ · ยิ่งใช้คำสั่งน้อยยิ่งได้ 3 ดาว</p>
+
+    <div class="chapter-row" role="group" aria-label="เลือกฐานปฏิบัติการ">
+      <button type="button" class="chip-btn sel" data-chap="all">รวม 4 ฐาน</button>
+      <button type="button" class="chip-btn" data-chap="1">ฐาน 1 HW</button>
+      <button type="button" class="chip-btn" data-chap="2">ฐาน 2 Data</button>
+      <button type="button" class="chip-btn" data-chap="3">ฐาน 3 Algo</button>
+      <button type="button" class="chip-btn" data-chap="4">ฐาน 4 Cyber</button>
+    </div>
+
+    <div class="btn-grid">
+      <button type="button" class="btn btn-primary" id="btnStart" data-kampai-action="start">▶️ เริ่มภารกิจ</button>
+      <button type="button" class="btn btn-versus" id="btnVersus">⚔️ แข่ง 2 คน</button>
+    </div>
+
+    <div class="tool-row">
+      <button type="button" class="btn-tool" id="btnQuizMenu">🧠 ควิซวิทยาการคำนวณ (19 ข้อ)</button>
+      <button type="button" class="btn-tool" id="btnProjector">📽️ โปรเจกเตอร์</button>
+      <button type="button" class="btn-tool" id="btnWorksheet">📄 ใบงาน A4</button>
+    </div>
+
+    <div class="panel-box">
+      <h2 class="panel-title">🏆 อันดับนักเรียน</h2>
+      <ul id="scoreList" class="lb-list"><li class="lb-empty">กำลังโหลด...</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- Quiz Bonus Modal -->
+<section id="quizModal" class="screen" aria-label="ควิซวิทยาการคำนวณ">
+  <div class="card">
+    <div class="badge" id="quizCatBadge">HARDWARE</div>
+    <h1 style="font-size:20px" id="quizQuestion">คำถาม</h1>
+    <div id="quizChoices" class="quiz-choices"></div>
+    <div id="quizExp" class="quiz-exp" hidden></div>
+    <div class="btn-grid">
+      <button type="button" class="btn btn-primary" id="btnQuizNext" hidden>ข้อถัดไป</button>
+      <button type="button" class="btn btn-ghost" id="btnQuizClose">กลับสู่สนาม</button>
+    </div>
+  </div>
+</section>
+
+<!-- Game Over Screen -->
+<section id="endModal" class="screen" aria-label="สรุปผลภารกิจ">
+  <div class="card">
+    <div class="badge">MISSION DEBRIEF</div>
+    <h1>จบภารกิจ!</h1>
+    <div id="finalScore" class="final-score">0</div>
+    <div id="finalStars" class="final-stars">⭐⭐⭐</div>
+    <div id="finalDetail" class="final-detail"></div>
+    <div id="kampai-result"></div>
+    <div class="panel-box">
+      <h2 class="panel-title">🏆 อันดับนักเรียน</h2>
+      <ul id="scoreListGameover" class="lb-list"><li class="lb-empty">—</li></ul>
+    </div>
+    <div class="btn-grid">
+      <button type="button" class="btn btn-primary" id="btnRestart" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+      <button type="button" class="btn btn-ghost" id="btnMenu">🏠 เมนูหลัก</button>
+      <button type="button" class="btn btn-ghost" id="btnWorksheetEnd">📄 ใบงาน A4</button>
+      <button type="button" class="btn btn-primary" id="btnHome">🎮 เลือกเกมใหม่</button>
+    </div>
+  </div>
+</section>
+
+<button type="button" id="btnFinishTest" data-kampai-action="finish-test" hidden aria-hidden="true">จบเกมสำหรับทดสอบ</button>
+
+<script src="/games/kampai-sdk.js"></script>
+<script>
+window.KAMPAI = window.KAMPAI || {
+  isEmbed: false, isTouch: false, ready: true, student: null, stats: null, leaderboard: [],
+  onReady: function (cb) { if (typeof cb === 'function') cb(this); },
+  setSlug: function () { return this; }, beginRound: function () { return this; },
+  submitScore: function () { return false; },
+  goHome: function () { window.location.assign('/h/nattapong'); },
+  exit: function () { window.location.assign('/h/nattapong'); },
+  controls: { mount: function () { return this; } },
+  sound: {
+    unlock: function () { return this; }, mountToggles: function () { return this; },
+    defaultBgm: function () { return this; }, bgmStart: function () {}, bgmStop: function () {},
+    setBgmIntensity: function () { return this; },
+    correct: function () {}, wrong: function () {}, timeUp: function () {}, gameOver: function () {},
+    victory: function () {}, click: function () {}, hit: function () {}, streak: function () {},
+    powerup: function () {}, speak: function () {}, stopSpeak: function () {}
+  }
+};
+</script>
+<script src="/games/kampai-juice.js"></script>
+<script>
+window.KampaiJuice = window.KampaiJuice || {
+  feedback: function () {}, hitStop: function () {}, addTrauma: function () {},
+  sampleCamera: function () { return { offsetX: 0, offsetY: 0, roll: 0, trauma: 0 }; },
+  getTimeScale: function () { return 1; },
+  popElement: function () {}, shakeElement: function () {},
+  createParticlePool: function () { return { spawn: function () {}, update: function () {}, draw: function () {}, clear: function () {} }; }
+};
+</script>
+<script src="/games/vendor/phaser.min.js"></script>
+<script src="/games/kampai-phaser.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script>
+window.KampaiMatch = window.KampaiMatch || {
+  create: function () { return { available: false, openMenu: function () {}, report: function () {}, finish: function () { return false; }, leave: function () {}, opponents: function () { return []; } }; }
+};
+</script>
+<script src="/games/kampai-versus.js"></script>
+<script>
+window.KampaiVersus = window.KampaiVersus || {
+  create: function () { return { available: false, mode: null, openMenu: function () {}, report: function () {}, finish: function () { return false; }, leave: function () {}, opponents: function () { return []; } }; }
+};
+</script>
+<script src="/games/engine/mastery-loop.js"></script>
+<script>
+window.KampaiEngines = window.KampaiEngines || {};
+window.KampaiEngines.createMasteryLoop = window.KampaiEngines.createMasteryLoop || function (opts) {
+  var list = (opts && opts.items ? opts.items.slice() : []);
+  var maxR = (opts && typeof opts.maxRetries === 'number') ? opts.maxRetries : 2;
+  var retries = {};
+  var streak = 0;
+  return {
+    next: function () { return list.length ? list.shift() : null; },
+    record: function (id, ok) {
+      if (ok) { streak += 1; return { streak: streak, fever: streak >= 3, reQueued: false }; }
+      streak = 0;
+      var used = retries[id] || 0;
+      var rq = used < maxR;
+      if (rq) retries[id] = used + 1;
+      return { streak: 0, fever: false, reQueued: rq };
+    },
+    stats: function () { return {}; }
+  };
+};
+</script>
+<script src="/games/shared-classroom-tools.js"></script>
+<script src="/games/shared-worksheet-tools.js"></script>
+<script src="./config.js"></script>
+<script src="./data.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>
