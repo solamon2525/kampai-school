@@ -77,7 +77,35 @@
 @media screen{
   #deck-root .game-shelf h2 small{color:var(--accent-2);font-variant-numeric:tabular-nums}
 
-  #deck-root [data-key^=inno-s] .pf article>button{border:10px solid var(--tool-bg);border-radius:18px;box-sizing:border-box}
+  .show-flight{position:fixed;z-index:30;pointer-events:none;transform-origin:0 0;max-width:none;max-height:none}
+  #deck-root :is([data-key^=inno-s],[data-key=inno-fs3]) .pf.single article{
+    --alloy:color-mix(in srgb,var(--tool-ink) 72%,var(--tool-bg));
+    --rim:color-mix(in srgb,var(--tool-ink) 22%,var(--tool-bg));
+    align-items:center;
+    background:radial-gradient(ellipse at 28% 90%,var(--bg-soft),var(--surface) 65%);
+  }
+  #deck-root :is([data-key^=inno-s],[data-key=inno-fs3]) .pf.single article>button{
+    position:relative;flex:none;width:auto;height:76%;aspect-ratio:16/9;margin:0 4% 1% 6%;
+    box-sizing:content-box;border:15px solid var(--tool-bg);border-width:24px 15px 28px;
+    border-radius:24px 24px 8px 8px;background:var(--tool-bg);
+    box-shadow:0 0 0 3px var(--rim),0 0 0 5px var(--alloy),0 40px 38px -22px var(--shade);
+    transform:perspective(1800px) rotateY(4deg) rotateX(2deg);
+    transition:transform .38s ease;
+  }
+  #deck-root :is([data-key^=inno-s],[data-key=inno-fs3]) .pf.single article>button:is(:hover,:focus-visible){transform:perspective(1800px) rotateY(0) scale(1.025)}
+  #deck-root :is([data-key=inno-s6-7],[data-key=inno-s8]) .pf.single article>button{aspect-ratio:8/5}
+  html.quiet #deck-root .pf.single article>button{transform:none}
+  #deck-root .pf.single article>button img{transform:none;object-fit:contain}
+  #deck-root :is([data-key^=inno-s],[data-key=inno-fs3]) .pf.single article>button:before{
+    content:"";position:absolute;top:-16px;left:50%;width:8px;height:8px;border-radius:50%;background:var(--alloy);box-shadow:0 0 0 3px var(--rim)
+  }
+  #deck-root :is([data-key^=inno-s],[data-key=inno-fs3]) .pf.single article>button:after{
+    content:"";position:absolute;inset:auto -6% -49px;height:22px;border-radius:3px 3px 38px 38px;
+    background:linear-gradient(90deg,transparent 43%,var(--rim) 43% 57%,transparent 57%) top/100% 6px no-repeat,linear-gradient(var(--tool-ink),var(--alloy) 45%,var(--rim));
+  }
 }
 html[data-theme=premium-academic] #deck-root [data-key=thanks] .committee-role{color:var(--cream)}
 @media print{#show-map,.game-shelf h2 small{display:none!important}}
+@property --done{syntax:"<percentage>";inherits:false;initial-value:0%}
+@media print{.show-flight{display:none}}
+@media(prefers-reduced-motion:reduce){#deck-root .pf.single article>button{transition:none!important;transform:none!important}}

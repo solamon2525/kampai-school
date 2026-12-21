@@ -74,6 +74,7 @@
     setup.onclick=open;
     dialog.onclick=e=>{
       if(e.target.tagName!=='BUTTON')return;
+      cancelFlights();
       route=Number(routeInput.value);
       if(motion.value!=='still') root.dataset.show=motion.value;
       if(quiet()!==(motion.value==='still')) bar.querySelector('[data-tool="motion"]').click();
@@ -87,6 +88,61 @@
       }
     };
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    // Capture screen coordinates before the old slide is hidden. Keep go() synchronous.
+    const flights = new Set();
+    function cancelFlights(){
+      for(const flight of flights) flight.cancel();
+      flights.clear();
+    }
+    function animate(el,frames,duration){
+      const flight=el.animate(frames,{duration,easing:'cubic-bezier(.2,.78,.22,1)'});
+      flights.add(flight);
+      const clean=()=>{flights.delete(flight);if(el.classList.contains('show-flight'))el.remove()};
+      flight.onfinish=flight.oncancel=clean;
+    }
+    reduced.addEventListener('change',cancelFlights);
+    window.Show.prepareMorph=(from,to)=>{
+      if(from===to)return;
+      cancelFlights();
+      if(mode()!=='cinema'||reduced.matches||!from.classList.contains('is-active'))return;
+      const pictures=s=>[...s.querySelectorAll('.pf img,.game-covers img,.committee-photo img,.photo-card img')];
+      const targets=pictures(to);
+      const pairs=[];
+      for(const img of pictures(from)){
+        const dest=targets.find(t=>t.src===img.src && !t.closest('.photo-card[data-step]'));
+        if(!dest || !img.naturalWidth || img.closest('.is-step-hidden'))continue;
+        const rect=img.getBoundingClientRect();
+        if(rect.width && rect.height)pairs.push({img,dest,rect});
+      }
+      const lesson=from.dataset.key.replace(/-demo$/,'');
+      const flip=lesson.startsWith('lesson-') && lesson===to.dataset.key.replace(/-demo$/,'');
+      const start=from.querySelector('.folio-line')?.style.getPropertyValue('--done');
+      return ()=>{
+        const line=to.querySelector('.folio-line');
+        if(start && line)animate(line,[{'--done':start},{'--done':line.style.getPropertyValue('--done')}],450);
+        if(flip)to.querySelectorAll('.pf article>button').forEach((el,i)=>{
+          animate(el,[{transform:'perspective(1300px) rotateY(-64deg)',opacity:0},{transform:'none',opacity:1}],480+i*100);
+        });
+        for(const {img,dest,rect} of pairs){
+          const card=dest.closest('.pf article,.pf.menu button,.committee-card');
+          if(card)card.getAnimations().filter(a=>a.animationName==='shelf').forEach(a=>a.finish());
+          const end=dest.getBoundingClientRect();
+          if(!end.width || !end.height)continue;
+          const copy=new Image();
+          copy.className='show-flight';
+          copy.alt='';
+          copy.src=img.src;
+          Object.assign(copy.style,{left:end.x+'px',top:end.y+'px',width:end.width+'px',height:end.height+'px',objectFit:getComputedStyle(dest).objectFit});
+          document.body.append(copy);
+          const scale=Math.min(rect.width/end.width,rect.height/end.height);
+          const x=rect.x-end.x+(rect.width-scale*end.width)/2;
+          const y=rect.y-end.y+(rect.height-scale*end.height)/2;
+          const transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+          animate(copy,[{transform},{transform:'none'}],550);
+          animate(dest,[{opacity:0},{offset:.92,opacity:0},{opacity:1}],550);
+        }
+      };
+    };
     // Animate the lightbox from the actual thumbnail, including on a scaled stage.
     document.addEventListener('click',e=>{
       const thumb=e.target.closest('#deck-root .zoomable');
@@ -170,7 +226,7 @@
       next?.querySelectorAll('img').forEach(img=>img.loading='eager');
     });
     slides.forEach(s=>observer.observe(s,{attributes:true,attributeFilter:['class']}));
-    new MutationObserver(()=>{label();if(quiet())stop()}).observe(root,{attributes:true,attributeFilter:['class']});
+    new MutationObserver(()=>{label();if(quiet()){stop();cancelFlights()}}).observe(root,{attributes:true,attributeFilter:['class']});
     window.addEventListener('keydown',e=>{
       if(map.open && e.key.toLowerCase()==='d'){map.close();e.stopImmediatePropagation();return}
       if(dialog.open || map.open){
