@@ -209,11 +209,10 @@
     if (timeLimit > 0) rafId = requestAnimationFrame(loop);
     if (K && K.sound) {
       if (typeof K.sound.mountToggles === 'function') K.sound.mountToggles();
-      if (K.sound.defaultBgm) K.sound.defaultBgm('focus');
-      else if (K.sound.bgmStart) K.sound.bgmStart();
+      if (K.sound.defaultBgm) K.sound.defaultBgm('calm');
+      if (K.sound.bgmStart) K.sound.bgmStart();
       soundCall('setBgmIntensity', 0.4);
     }
-    if (K && K.controls && K.controls.mount) K.controls.mount({});
   }
 
   function renderQuestion() {
@@ -329,6 +328,7 @@
     if (ended) return;
     ended = true;
     playing = false;
+    soundCall('bgmStop');
     clearAdvanceTimer();
     stopLoop();
     hud.classList.remove('on');

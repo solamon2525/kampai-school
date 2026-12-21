@@ -15,7 +15,7 @@ html,body{height:100%;font-family:'Kanit',sans-serif;overflow:hidden;touch-actio
 .hud-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .hud-pill{background:rgba(255,255,255,.92);color:#0f172a;padding:6px 12px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
 .hud-pill.fever{background:linear-gradient(135deg,#facc15,#f97316);color:#0f172a}
-#explainBanner{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);max-width:min(92vw,520px);background:rgba(15,23,42,.92);color:#fef08a;border:2px solid #facc15;border-radius:14px;padding:10px 16px;font-size:14px;font-weight:600;text-align:center;z-index:20;display:none;pointer-events:none}
+#explainBanner{position:fixed;bottom:max(66px,calc(env(safe-area-inset-bottom) + 56px));left:50%;transform:translateX(-50%);max-width:min(92vw,520px);background:rgba(15,23,42,.92);color:#fef08a;border:2px solid #facc15;border-radius:14px;padding:10px 16px;font-size:14px;font-weight:600;text-align:center;z-index:20;display:none;pointer-events:none}
 #explainBanner.on{display:block}
 .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;z-index:30;background:rgba(15,23,42,.85)}
 .modal.off{display:none}

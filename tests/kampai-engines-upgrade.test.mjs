@@ -536,6 +536,8 @@ function makeShellDom(shell) {
 function installShellStubs(win, opts = {}) {
   const submits = [];
   const bgmIntensities = [];
+  const bgmCalls = [];
+  const controlsMountCalls = [];
   const vsState = { inRound: false, mode: null, hooks: null, finishCalls: 0 };
   const origSetTimeout = win.setTimeout.bind(win);
   const timeoutDelays = [];
@@ -545,16 +547,20 @@ function installShellStubs(win, opts = {}) {
   };
   win.KAMPAI = {
     blueprint: opts.blueprint || null,
-    input: { left: false, right: false, jump: false },
+    input: { left: false, right: false, jump: false, a: false, up: false },
     setSlug() { return this; },
     beginRound() { return this; },
     onReady(cb) { cb(this); },
     goHome() {},
     submitScore(score, meta) { submits.push({ score, meta }); return true; },
+    controls: {
+      mount(cfg) { controlsMountCalls.push(cfg); return this; },
+    },
     sound: {
       mountToggles() {},
-      defaultBgm() {},
-      bgmStart() {},
+      defaultBgm(preset) { bgmCalls.push(['defaultBgm', preset]); },
+      bgmStart() { bgmCalls.push(['bgmStart']); },
+      bgmStop() { bgmCalls.push(['bgmStop']); },
       click() {},
       correct() {},
       wrong() {},
@@ -592,7 +598,7 @@ function installShellStubs(win, opts = {}) {
       };
     },
   };
-  return { submits, bgmIntensities, vsState, timeoutDelays };
+  return { submits, bgmIntensities, bgmCalls, controlsMountCalls, vsState, timeoutDelays };
 }
 
 // 7a. Local KampaiVersus timer expiry MUST NOT call KAMPAI.submitScore() or open solo end modal in all 3 shells
@@ -791,6 +797,225 @@ for (const shell of ['platformer-2d', 'quiz', 'matching']) {
   inst.clearGroup();
   const after = inst.updateJuice(0.016, inst.camera);
   assert.equal(after.activeParticles, 0, 'mock Kampai3D instance clearGroup must release pooled bursts');
+}
+
+// 8. Phase 2 Final Review fixes: BGM presets/lifecycle, controls.mount contract, and platformer-2d answer/gate safety
+{
+  const sdkSrc = read('public/games/kampai-sdk.js');
+  const presetsMatch = sdkSrc.match(/var\s+BGM_PRESETS\s*=\s*\{([\s\S]*?)\n\s*\};/);
+  assert.ok(presetsMatch, 'BGM_PRESETS block must exist in public/games/kampai-sdk.js');
+  const validPresets = new Set(
+    Array.from(presetsMatch[1].matchAll(/^\s*([a-zA-Z0-9_]+)\s*:/gm), (m) => m[1]),
+  );
+  assert.ok(validPresets.size >= 5, 'parsed BGM_PRESETS should include SDK presets');
+
+  // 8a. All 3 shells use valid BGM_PRESETS, call BOTH defaultBgm() and bgmStart() on startGame(), and bgmStop() on solo & versus finishGame()
+  const expectedPreset = {
+    'platformer-2d': 'adventure',
+    quiz: 'calm',
+    matching: 'playful',
+  };
+  for (const shell of ['platformer-2d', 'quiz', 'matching']) {
+    const dom = makeShellDom(shell);
+    const win = dom.window;
+    const stubs = installShellStubs(win);
+    win.eval(read('public/games/kampai-juice.js'));
+    win.eval(read('public/games/engine/mastery-loop.js'));
+    win.eval(read(`public/games/engine/${shell}/game.js`));
+
+    // Solo start -> finish
+    win.document.getElementById('btnStart').click();
+    const defaultCall = stubs.bgmCalls.find((c) => c[0] === 'defaultBgm');
+    assert.ok(defaultCall, `${shell}: startGame must call defaultBgm()`);
+    assert.equal(defaultCall[1], expectedPreset[shell], `${shell}: must use expected BGM preset`);
+    assert.ok(validPresets.has(defaultCall[1]), `${shell}: BGM preset "${defaultCall[1]}" must exist in SDK BGM_PRESETS`);
+    assert.ok(stubs.bgmCalls.some((c) => c[0] === 'bgmStart'), `${shell}: startGame must also call bgmStart()`);
+    const defIdx = stubs.bgmCalls.findIndex((c) => c[0] === 'defaultBgm');
+    const startIdx = stubs.bgmCalls.findIndex((c) => c[0] === 'bgmStart');
+    assert.ok(defIdx < startIdx, `${shell}: defaultBgm() must run before bgmStart()`);
+
+    win.document.getElementById('btnFinishTest').click();
+    assert.equal(stubs.bgmCalls.filter((c) => c[0] === 'bgmStop').length, 1, `${shell}: solo finishGame must call bgmStop()`);
+
+    // Versus start -> end
+    stubs.bgmCalls.length = 0;
+    stubs.vsState.hooks.onPlay({ rng: mulberry32(7), player: 1 });
+    assert.ok(stubs.bgmCalls.some((c) => c[0] === 'bgmStart'), `${shell}: versus startGame must call bgmStart()`);
+    stubs.vsState.inRound = false;
+    stubs.vsState.mode = 'local';
+    stubs.vsState.hooks.onEnd();
+    assert.equal(stubs.bgmCalls.filter((c) => c[0] === 'bgmStop').length, 1, `${shell}: versus finishGame must call bgmStop()`);
+  }
+
+  // 8b. quiz/game.js must NOT call K.controls.mount; platformer-2d/game.js mounts ONCE with { dpad: true, buttons: ['a'] } and jumps on K.input.a
+  {
+    const quizDom = makeShellDom('quiz');
+    const quizStubs = installShellStubs(quizDom.window);
+    quizDom.window.eval(read('public/games/kampai-juice.js'));
+    quizDom.window.eval(read('public/games/engine/mastery-loop.js'));
+    quizDom.window.eval(read('public/games/engine/quiz/game.js'));
+    quizDom.window.document.getElementById('btnStart').click();
+    quizDom.window.document.getElementById('btnRetry').click();
+    assert.equal(quizStubs.controlsMountCalls.length, 0, 'quiz/game.js must not call K.controls.mount');
+  }
+  {
+    const dom = makeShellDom('platformer-2d');
+    const win = dom.window;
+    let fakeNow = 0;
+    let rafQueue = [];
+    const translations = [];
+    const noop = () => {};
+    const ctxStub = new Proxy({}, {
+      get: (_t, prop) => {
+        if (prop === 'measureText') return () => ({ width: 20 });
+        if (prop === 'translate') return (x, y) => { translations.push({ x, y }); };
+        return noop;
+      },
+      set: () => true,
+    });
+    win.HTMLCanvasElement.prototype.getContext = () => ctxStub;
+    win.performance.now = () => fakeNow;
+    win.requestAnimationFrame = (fn) => { rafQueue.push(fn); return rafQueue.length; };
+    const stepFrame = (dtSec = 0.02) => {
+      fakeNow += dtSec * 1000;
+      const cbs = rafQueue.splice(0, rafQueue.length);
+      cbs.forEach((cb) => cb(fakeNow));
+    };
+    const stubs = installShellStubs(win, {
+      blueprint: {
+        version: 1, engine: 'platformer-2d',
+        world: { width: 1280, height: 720, groundY: 620 },
+        rules: { lives: 5, timeLimitSec: 90, starPoints: 10 },
+        spawn: { x: 120, y: 556 },
+        platforms: [{ id: 'ground', x: 0, y: 620, w: 1280, h: 24 }],
+        collectibles: [{ id: 's1', x: 1100, y: 580, kind: 'star' }],
+        questions: [],
+      },
+    });
+    win.eval(read('public/games/kampai-juice.js'));
+    win.eval(read('public/games/engine/mastery-loop.js'));
+    win.eval(read('public/games/engine/platformer-2d/game.js'));
+
+    win.document.getElementById('btnStart').click();
+    win.document.getElementById('btnRetry').click();
+    win.document.getElementById('btnStart').click();
+    assert.equal(stubs.controlsMountCalls.length, 1, 'platformer-2d must call K.controls.mount at most once across restarts');
+    assert.deepEqual(JSON.parse(JSON.stringify(stubs.controlsMountCalls[0])), { dpad: true, buttons: ['a'] }, 'platformer-2d must mount { dpad: true, buttons: ["a"] }');
+
+    // Step once to ground player, then press touch button A (K.input.a) without K.input.jump
+    stepFrame(0.02);
+    translations.length = 0;
+    win.KAMPAI.input.jump = false;
+    win.KAMPAI.input.a = true;
+    for (let i = 0; i < 6; i++) stepFrame(0.02);
+    const minFootY = Math.min(...translations.filter((t) => t.x > 0).map((t) => t.y));
+    assert.ok(minFootY < 600, `platformer-2d must jump when K.input.a is true (minFootY=${minFootY})`);
+  }
+
+  // 8c. platformer-2d preserves answer at index 3 of 4+ options & never strands re-queued item across 2 question platforms
+  {
+    const dom = makeShellDom('platformer-2d');
+    const win = dom.window;
+    let fakeNow = 0;
+    let rafQueue = [];
+    let drawnBubbles = [];
+    const noop = () => {};
+    const ctxStub = new Proxy({}, {
+      get: (_t, prop) => {
+        if (prop === 'measureText') return () => ({ width: 20 });
+        if (prop === 'fillText') {
+          return (text, x, y) => {
+            if (text !== '⭐') drawnBubbles.push({ text: String(text), x, y });
+          };
+        }
+        return noop;
+      },
+      set: () => true,
+    });
+    win.HTMLCanvasElement.prototype.getContext = () => ctxStub;
+    win.performance.now = () => fakeNow;
+    win.requestAnimationFrame = (fn) => { rafQueue.push(fn); return rafQueue.length; };
+    const stepFrame = (dtSec = 0.05) => {
+      drawnBubbles = [];
+      fakeNow += dtSec * 1000;
+      const cbs = rafQueue.splice(0, rafQueue.length);
+      cbs.forEach((cb) => cb(fakeNow));
+    };
+
+    const qList = [
+      { id: 'q1', platformId: 'p1', prompt: 'Q1?', options: ['W1a', 'W1b', 'W1c', 'ANS1'], answer: 'ANS1', difficulty: 1, explain: 'exp1' },
+      { id: 'q2', platformId: 'p2', prompt: 'Q2?', options: ['W2a', 'W2b', 'W2c', 'ANS2'], answer: 'ANS2', difficulty: 1, explain: 'exp2' },
+    ];
+    const qByPrompt = Object.fromEntries(qList.map((q) => [q.prompt, q]));
+
+    installShellStubs(win, {
+      blueprint: {
+        version: 1, engine: 'platformer-2d',
+        world: { width: 1280, height: 720, groundY: 620 },
+        rules: { lives: 5, timeLimitSec: 90, starPoints: 10 },
+        spawn: { x: 120, y: 556 },
+        platforms: [
+          { id: 'p1', x: 0, y: 620, w: 600, h: 24 },
+          { id: 'p2', x: 640, y: 620, w: 640, h: 24 },
+        ],
+        collectibles: [{ id: 's1', x: 1100, y: 580, kind: 'star' }],
+        questions: qList,
+      },
+    });
+    win.eval(read('public/games/kampai-juice.js'));
+    win.eval(read('public/games/engine/mastery-loop.js'));
+    win.eval(read('public/games/engine/platformer-2d/game.js'));
+
+    const canvas = win.document.getElementById('gameCanvas');
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1280, height: 720 });
+    const clickBubble = (b) => {
+      canvas.dispatchEvent(new win.MouseEvent('click', { clientX: b.x, clientY: b.y }));
+    };
+    const waitForPrompt = (label) => {
+      for (let i = 0; i < 30; i++) {
+        stepFrame(0.05);
+        if (win.document.getElementById('qPrompt').style.display === 'block' && drawnBubbles.length > 0) return;
+      }
+      assert.fail(`Timed out waiting for prompt (${label})`);
+    };
+
+    win.document.getElementById('btnStart').click();
+
+    // 1) First prompt spawns on p1; index-3 answer MUST be present in the 3 bubbles
+    waitForPrompt('first');
+    const firstQ = qByPrompt[win.document.getElementById('qPrompt').textContent];
+    assert.ok(firstQ, 'first spawned prompt must match a blueprint question');
+    assert.equal(drawnBubbles.length, 3, 'platformer-2d must display 3 bubbles');
+    assert.ok(
+      drawnBubbles.some((b) => b.text === firstQ.answer),
+      `index-3 answer "${firstQ.answer}" must be preserved among 3 bubbles: ${drawnBubbles.map((b) => b.text).join(', ')}`,
+    );
+
+    // Miss firstQ on p1 -> re-queued
+    clickBubble(drawnBubbles.find((b) => b.text !== firstQ.answer));
+    assert.equal(win.document.getElementById('lifeVal').textContent, '4');
+
+    // 2) Second prompt spawns on p1 -> answer correctly (index-3 answer MUST also be present!)
+    waitForPrompt('second');
+    const secondQ = qByPrompt[win.document.getElementById('qPrompt').textContent];
+    assert.ok(secondQ && secondQ.id !== firstQ.id, 'second prompt should be the other question');
+    const rightSecond = drawnBubbles.find((b) => b.text === secondQ.answer);
+    assert.ok(rightSecond, `index-3 answer "${secondQ.answer}" must be preserved on second prompt`);
+    clickBubble(rightSecond);
+    assert.equal(win.document.getElementById('scoreVal').textContent, '10');
+
+    // 3) Re-queued firstQ MUST still be accessible on p1 (not stranded with all platforms locked!)
+    waitForPrompt('re-queued first');
+    assert.equal(
+      win.document.getElementById('qPrompt').textContent,
+      firstQ.prompt,
+      're-queued question must re-spawn on p1 after answering the second question on p1',
+    );
+    const rightFirst = drawnBubbles.find((b) => b.text === firstQ.answer);
+    assert.ok(rightFirst, 'index-3 answer must still be present on re-queued prompt');
+    clickBubble(rightFirst);
+    assert.equal(win.document.getElementById('scoreVal').textContent, '20');
+  }
 }
 
 openDoms.forEach((d) => { try { d.window.close(); } catch {} });

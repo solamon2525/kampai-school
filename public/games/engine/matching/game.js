@@ -193,8 +193,8 @@
     updateHud();
     if (K && K.sound) {
       if (typeof K.sound.mountToggles === 'function') K.sound.mountToggles();
-      if (K.sound.defaultBgm) K.sound.defaultBgm('focus');
-      else if (K.sound.bgmStart) K.sound.bgmStart();
+      if (K.sound.defaultBgm) K.sound.defaultBgm('playful');
+      if (K.sound.bgmStart) K.sound.bgmStart();
       soundCall('setBgmIntensity', 0.4);
     }
     if (timeLimit > 0) rafId = requestAnimationFrame(loop);
@@ -307,6 +307,7 @@
     if (ended) return;
     ended = true;
     playing = false;
+    soundCall('bgmStop');
     clearFlashTimers();
     stopLoop();
     hud.classList.remove('on');

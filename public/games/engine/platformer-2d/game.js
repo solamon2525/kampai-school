@@ -50,6 +50,7 @@
   var streak = 0, correctCount = 0, coyoteTimer = 0, jumpBufferTimer = 0, prevJump = false;
   var qByPlat = {}, answeredQs = {}, bubbles = [], activePlatId = null, activeQuestion = null;
   var masteryLoop = null, currentMasteryItem = null, gateCooldown = 0, explainTimer = null, activeRng = Math.random;
+  var controlsMounted = false;
   var spring = J && typeof J.createSpringScale === 'function' ? J.createSpringScale({ stiffness: 260, damping: 16 }) : null;
   var particles = J && typeof J.createParticlePool === 'function' ? J.createParticlePool(96) : null;
   var currentScale = { sx: 1, sy: 1 };
@@ -176,17 +177,74 @@
     return best;
   }
 
+  function safeRandom(rng) {
+    var fn = typeof rng === 'function' ? rng : Math.random;
+    var raw = Number(fn());
+    if (!Number.isFinite(raw) || raw < 0) return 0;
+    if (raw >= 1) return 1 - Number.EPSILON;
+    return raw;
+  }
+
+  function shuffleWithRng(arr, rng) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(safeRandom(rng) * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function buildThreeBubbleOptions(q, rng) {
+    if (!q) return [];
+    var rawOpts = Array.isArray(q.options)
+      ? q.options.filter(function (o) { return o !== '' && o != null; }).map(String)
+      : [];
+    var seen = Object.create(null);
+    var dedup = [];
+    for (var i = 0; i < rawOpts.length; i++) {
+      var val = rawOpts[i];
+      if (!seen[val]) { seen[val] = true; dedup.push(val); }
+    }
+    var hasAns = q.answer !== '' && q.answer != null;
+    var ans = hasAns ? String(q.answer) : '';
+    if (!dedup.length) return hasAns ? [ans] : [];
+    if (dedup.length <= 3) {
+      if (!hasAns || seen[ans]) return dedup;
+      var kept = shuffleWithRng(dedup, rng).slice(0, 2);
+      return shuffleWithRng([ans].concat(kept), rng);
+    }
+    if (!hasAns) return shuffleWithRng(dedup, rng).slice(0, 3);
+    var distractors = shuffleWithRng(dedup.filter(function (o) { return o !== ans; }), rng).slice(0, 2);
+    return shuffleWithRng([ans].concat(distractors), rng);
+  }
+
+  function ensureAccessibleGate() {
+    if (!currentMasteryItem) return;
+    var platIds = Object.keys(qByPlat);
+    if (!platIds.length) return;
+    var hasOpen = platIds.some(function (id) { return !answeredQs[id]; });
+    if (!hasOpen) {
+      if (currentMasteryItem.platformId && qByPlat[currentMasteryItem.platformId]) {
+        delete answeredQs[currentMasteryItem.platformId];
+      } else {
+        answeredQs = {};
+      }
+    }
+  }
+
   function spawnQuestionBubbles(plat, q) {
+    var opts = buildThreeBubbleOptions(q, activeRng);
+    if (!opts.length) return;
+    var ans = q.answer != null ? String(q.answer) : '';
     activePlatId = plat.id;
     activeQuestion = q;
     player.vx = 0;
-    var opts = (q.options || []).slice(0, 3);
     bubbles = opts.map(function (opt, i) {
       return {
-        x: plat.x + plat.w / 2 + (i - 1) * 72,
+        x: plat.x + plat.w / 2 + (i - (opts.length - 1) / 2) * 72,
         y: plat.y - 48,
         text: opt,
-        correct: opt === q.answer,
+        correct: ans !== '' && opt === ans,
         r: 26
       };
     });
@@ -218,8 +276,12 @@
       else soundCall('correct');
       soundCall('setBgmIntensity', streak >= FEVER_THRESHOLD ? 1 : (mInfo && mInfo.act === 3 ? 0.85 : 0.6));
       showExplain('');
-      if (activePlatId) answeredQs[activePlatId] = true;
-      if (masteryLoop) currentMasteryItem = masteryLoop.next();
+      var lockPlatId = (q && q.platformId) || activePlatId;
+      if (lockPlatId) answeredQs[lockPlatId] = true;
+      if (masteryLoop) {
+        currentMasteryItem = masteryLoop.next();
+        ensureAccessibleGate();
+      }
       if (vs && vs.report) vs.report(score, { correct: correctCount });
     } else {
       lives -= 1;
@@ -229,8 +291,12 @@
       soundCall('wrong');
       soundCall('setBgmIntensity', mInfo && mInfo.act === 3 ? 0.85 : 0.4);
       if (q && (q.explain || q.hint)) showExplain(q.explain || q.hint);
-      if (activePlatId && !(mInfo && mInfo.reQueued)) answeredQs[activePlatId] = true;
-      if (masteryLoop) currentMasteryItem = masteryLoop.next();
+      var wrongLockPlatId = (q && q.platformId) || activePlatId;
+      if (wrongLockPlatId && !(mInfo && mInfo.reQueued)) answeredQs[wrongLockPlatId] = true;
+      if (masteryLoop) {
+        currentMasteryItem = masteryLoop.next();
+        ensureAccessibleGate();
+      }
       gateCooldown = 0.8;
       if (lives <= 0) { clearQuestionUI(); finishGame(); return; }
     }
@@ -241,7 +307,7 @@
   function checkPlatformQuestion(plat) {
     if (!plat || bubbles.length || gateCooldown > 0 || !qByPlat[plat.id] || answeredQs[plat.id]) return;
     if (player.onGround && Math.abs(player.vx) < 0.5) {
-      var qToSpawn = masteryLoop ? (currentMasteryItem || qByPlat[plat.id]) : qByPlat[plat.id];
+      var qToSpawn = masteryLoop ? currentMasteryItem : qByPlat[plat.id];
       if (qToSpawn) {
         if (masteryLoop && qToSpawn.act) {
           soundCall('setBgmIntensity', streak >= FEVER_THRESHOLD ? 1 : (qToSpawn.act === 3 ? 0.85 : (qToSpawn.act === 2 ? 0.6 : 0.4)));
@@ -257,7 +323,7 @@
     var wasOnGround = player.onGround;
     var left = !!(K && K.input && K.input.left);
     var right = !!(K && K.input && K.input.right);
-    var jump = !!(K && K.input && K.input.jump);
+    var jump = !!(K && K.input && (K.input.jump || K.input.a || K.input.up));
     var jumpPressed = jump && !prevJump;
     prevJump = jump;
 
@@ -343,6 +409,7 @@
     if (ended) return;
     ended = true;
     playing = false;
+    soundCall('bgmStop');
     clearQuestionUI();
     showExplain('');
     hud.classList.remove('on');
@@ -474,11 +541,12 @@
     if (K && K.sound) {
       if (typeof K.sound.mountToggles === 'function') K.sound.mountToggles();
       if (K.sound.defaultBgm) K.sound.defaultBgm('adventure');
-      else if (K.sound.bgmStart) K.sound.bgmStart();
+      if (K.sound.bgmStart) K.sound.bgmStart();
       soundCall('setBgmIntensity', 0.4);
     }
-    if (K && K.controls && K.controls.mount) {
-      K.controls.mount({ dpad: true, jump: true });
+    if (!controlsMounted && K && K.controls && K.controls.mount) {
+      K.controls.mount({ dpad: true, buttons: ['a'] });
+      controlsMounted = true;
     }
     if (K && K.loadCharacterSheets) K.loadCharacterSheets();
   }
