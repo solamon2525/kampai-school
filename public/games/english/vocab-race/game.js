@@ -285,6 +285,7 @@
 
   function clearTimers() {
     if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+    if (state.rivalTimerId) { clearInterval(state.rivalTimerId); state.rivalTimerId = null; }
     if (state.nextTimerId) { clearTimeout(state.nextTimerId); state.nextTimerId = null; }
     if (state.explainTimerId) { clearTimeout(state.explainTimerId); state.explainTimerId = null; }
     if (state.qRafId) { cancelAnimationFrame(state.qRafId); state.qRafId = 0; }
@@ -328,18 +329,23 @@
       state.lastRivalStripKey = '';
       return;
     }
-    var opps = vs.opponents() || [];
+    var opps = (vs.opponents() || []).filter(function (o) { return o && !o.me; });
     if (!opps.length) {
       strip.hidden = true;
+      state.lastRivalStripKey = '';
       return;
     }
-    var key = opps.map(function (o) { return (o.id || o.name) + ':' + (o.score || 0); }).join('|');
+    var key = opps.map(function (o) {
+      var sc = typeof o.v === 'number' ? Math.round(o.v) : (Number(o.score) || 0);
+      return (o.id || o.name || '') + ':' + sc;
+    }).join('|');
     if (key === state.lastRivalStripKey) return;
     state.lastRivalStripKey = key;
     strip.textContent = '';
     opps.slice(0, 4).forEach(function (o) {
+      var sc = typeof o.v === 'number' ? Math.round(o.v) : (Number(o.score) || 0);
       var sp = document.createElement('span');
-      sp.textContent = '🏎️ ' + (o.name || 'คู่แข่ง') + ' ' + (o.score || 0);
+      sp.textContent = '🏎️ ' + (o.name || 'คู่แข่ง') + ' ' + sc;
       strip.appendChild(sp);
     });
     strip.hidden = false;
@@ -696,13 +702,14 @@
 
       // Smooth 60fps interpolated rival racers from KampaiNet / KampaiVersus opponents()
       if (isVersusActive() && vs && typeof vs.opponents === 'function') {
-        var opps = vs.opponents() || [];
+        var opps = (vs.opponents() || []).filter(function (o) { return o && !o.me; });
         var seenIds = {};
         for (var ri = 0; ri < opps.length; ri++) {
           var o = opps[ri];
           var rid = String(o.id || o.name || ri);
           seenIds[rid] = true;
-          var scoreDiff = (Number(o.score) || 0) - state.score;
+          var rScore = typeof o.v === 'number' ? o.v : (Number(o.score) || 0);
+          var scoreDiff = rScore - state.score;
           var targetRy = Math.max(190, Math.min(PLAYER_Y + 90, PLAYER_Y - scoreDiff * 1.4));
           var targetRx = roadLeft + 70 + ((ri + 1) * (roadW - 140)) / (opps.length + 1);
           var sm = state.rivalsSmoothed[rid] || { x: targetRx, y: targetRy };
@@ -715,6 +722,7 @@
         Object.keys(state.rivalsSmoothed).forEach(function (k) {
           if (!seenIds[k]) delete state.rivalsSmoothed[k];
         });
+        updateRivalStrip();
       }
     };
 
@@ -792,6 +800,8 @@
           endGame('time');
         }
       }, 1000);
+    } else {
+      state.rivalTimerId = setInterval(updateRivalStrip, 250);
     }
   }
 
@@ -927,7 +937,7 @@
         duration: CFG.ONLINE_DURATION || 60,
         title: CFG.TITLE || 'แข่งคำศัพท์',
         onPlay: function (opts) {
-          var m = (opts && opts.mode) || (vs && vs.mode) || 'online';
+          var m = (opts && opts.mode) || 'local';
           state.vsInRound = true;
           state.vsMode = m;
           beginRound(m === 'local' ? 'versus' : 'online', (opts && opts.rng) || Math.random);
@@ -961,9 +971,17 @@
   if ($('btnRestart')) $('btnRestart').addEventListener('click', function () { beginRound('race', Math.random); });
   if ($('btnMenu')) $('btnMenu').addEventListener('click', function () {
     clearTimers();
+    if (state.vsInRound && vs && typeof vs.leave === 'function') {
+      try { vs.leave(false); } catch (_) { /* ignore */ }
+    }
+    state.vsInRound = false;
+    state.vsMode = null;
     state.ended = false;
     state.started = false;
-    soundCall('bgmStop');
+    soundCall('stopSpeak');
+    try {
+      if (K && K.sound && typeof K.sound.bgmStop === 'function') K.sound.bgmStop();
+    } catch (_) { /* ignore */ }
     if ($('endModal')) $('endModal').classList.remove('on');
     if ($('hud')) $('hud').hidden = true;
     if ($('answers')) $('answers').hidden = true;

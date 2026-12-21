@@ -2801,7 +2801,14 @@
     return r;
   }
 
+  var THAI_COMBINING_RE = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/;
+
+  function isCombining(ch) {
+    return Boolean(ch && THAI_COMBINING_RE.test(ch));
+  }
+
   // Compute common prefix/suffix to highlight exact differing characters safely
+  // Expands backward past Thai combining marks so diff spans always start on a base character (no dotted circle ◌)
   function diffSegments(correct, wrong) {
     var a = Array.from(String(correct || ''));
     var b = Array.from(String(wrong || ''));
@@ -2810,23 +2817,43 @@
     var sa = a.length - 1;
     var sb = b.length - 1;
     while (sa >= pre && sb >= pre && a[sa] === b[sb]) { sa--; sb--; }
+    while (pre > 0 && (isCombining(a[pre]) || isCombining(b[pre]))) {
+      pre--;
+    }
+    var cDiff = a.slice(pre, Math.max(pre, sa + 1)).join('');
+    var wDiff = b.slice(pre, Math.max(pre, sb + 1)).join('');
+    // If one side deleted/inserted a trailing combining mark leaving an empty slice, step back one base char
+    while (pre > 0 && ((!cDiff && wDiff) || (!wDiff && cDiff) || isCombining(cDiff.charAt(0)) || isCombining(wDiff.charAt(0)))) {
+      pre--;
+      cDiff = a.slice(pre, Math.max(pre, sa + 1)).join('');
+      wDiff = b.slice(pre, Math.max(pre, sb + 1)).join('');
+    }
     return {
       prefix: a.slice(0, pre).join(''),
-      correctDiff: a.slice(pre, sa + 1).join('') || '∅',
-      wrongDiff: b.slice(pre, sb + 1).join('') || '∅',
-      suffix: a.slice(sa + 1).join('')
+      correctDiff: cDiff || '∅',
+      wrongDiff: wDiff || '∅',
+      suffix: a.slice(Math.max(pre, sa + 1)).join('')
     };
   }
 
   function makeExtraDistractor(item) {
-    var c = item.correct;
-    var w = item.wrong;
-    var swaps = [['กะ', 'กระ'], ['ตะ', 'ตระ'], ['สะ', 'สระ'], ['ร', 'ล'], ['ล', 'ร'], ['ณ', 'น'], ['ษ', 'ส'], ['ศ', 'ส'], ['ฎ', 'ด'], ['ฏ', 'ต'], ['ญ', 'ย'], ['์', ''], ['ะ', ''], ['ค', 'ก'], ['ข', 'ค']];
+    var c = String(item.correct || '');
+    var w = String(item.wrong || '');
+    var swaps = [['กะ', 'กระ'], ['ตะ', 'ตระ'], ['สะ', 'สระ'], ['ปะ', 'ประ'], ['ร', 'ล'], ['ล', 'ร'], ['ณ', 'น'], ['น', 'ณ'], ['ษ', 'ส'], ['ศ', 'ส'], ['ส', 'ศ'], ['ฎ', 'ด'], ['ฏ', 'ต'], ['ญ', 'ย'], ['์', ''], ['ะ', ''], ['ค', 'ก'], ['ข', 'ค'], ['ท', 'ธ'], ['พ', 'ภ']];
     for (var i = 0; i < swaps.length; i++) {
       var cand = c.replace(swaps[i][0], swaps[i][1]);
-      if (cand !== c && cand !== w && cand.length >= 2) return cand;
+      if (cand && cand !== c && cand !== w && cand.length >= 2) return cand;
     }
-    return w + (w.endsWith('์') ? 'า' : '์');
+    var suffixes = ['า', 'ะ', 'น', 'ร', 'ต', 'ย', '์', 'ๆ'];
+    for (var s = 0; s < suffixes.length; s++) {
+      var candS = w + suffixes[s];
+      if (candS !== c && candS !== w) return candS;
+    }
+    for (var s2 = 0; s2 < suffixes.length; s2++) {
+      var candC = c + suffixes[s2];
+      if (candC !== c && candC !== w) return candC;
+    }
+    return c + 'ะ';
   }
 
   function buildItemOptions(item, maxChoices, rng) {

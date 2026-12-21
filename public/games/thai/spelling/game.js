@@ -68,7 +68,7 @@
     : { trigger: function () {}, update: function () { return { sx: 1, sy: 1 }; }, reset: function () {} };
 
   var sparks = (J && typeof J.createParticlePool === 'function')
-    ? J.createParticlePool({ max: 110 })
+    ? J.createParticlePool(110)
     : { spawn: function () {}, update: function () {}, draw: function () {}, clear: function () {} };
 
   // Safe DOM helpers (zero innerHTML)
@@ -298,6 +298,8 @@
     sparks.draw(ctx);
     ctx.restore();
 
+    if (isVersusActive()) updateRivalStrip();
+
     if (state.started && !state.ended) {
       state.rafId = requestAnimationFrame(renderForgeFrame);
     }
@@ -341,18 +343,23 @@
       state.lastRivalStripKey = '';
       return;
     }
-    var opps = vs.opponents() || [];
+    var opps = (vs.opponents() || []).filter(function (o) { return o && !o.me; });
     if (!opps.length) {
       strip.hidden = true;
+      state.lastRivalStripKey = '';
       return;
     }
-    var key = opps.map(function (o) { return (o.id || o.name) + ':' + (o.score || 0); }).join('|');
+    var key = opps.map(function (o) {
+      var sc = typeof o.v === 'number' ? Math.round(o.v) : (Number(o.score) || 0);
+      return (o.id || o.name || '') + ':' + sc;
+    }).join('|');
     if (key === state.lastRivalStripKey) return;
     state.lastRivalStripKey = key;
     strip.textContent = '';
     opps.slice(0, 4).forEach(function (o) {
+      var sc = typeof o.v === 'number' ? Math.round(o.v) : (Number(o.score) || 0);
       var sp = document.createElement('span');
-      sp.textContent = '⚒️ ' + (o.name || 'คู่แข่ง') + ' ' + (o.score || 0);
+      sp.textContent = '⚒️ ' + (o.name || 'คู่แข่ง') + ' ' + sc;
       strip.appendChild(sp);
     });
     strip.hidden = false;
@@ -682,7 +689,7 @@
         duration: CFG.ONLINE_DURATION || 60,
         title: CFG.TITLE || 'มือปราบคำผิด',
         onPlay: function (opts) {
-          var m = (opts && opts.mode) || (vs && vs.mode) || 'online';
+          var m = (opts && opts.mode) || 'local';
           state.vsInRound = true;
           state.vsMode = m;
           beginRound(m === 'local' ? 'versus' : 'online', (opts && opts.rng) || Math.random);
@@ -717,9 +724,17 @@
   if ($('btnRestart')) $('btnRestart').addEventListener('click', function () { beginRound('solo', Math.random); });
   if ($('btnMenu')) $('btnMenu').addEventListener('click', function () {
     clearTimers();
+    if (state.vsInRound && vs && typeof vs.leave === 'function') {
+      try { vs.leave(false); } catch (_) { /* ignore */ }
+    }
+    state.vsInRound = false;
+    state.vsMode = null;
     state.ended = false;
     state.started = false;
-    soundCall('bgmStop');
+    soundCall('stopSpeak');
+    try {
+      if (K && K.sound && typeof K.sound.bgmStop === 'function') K.sound.bgmStop();
+    } catch (_) { /* ignore */ }
     if ($('endModal')) $('endModal').classList.remove('on');
     if ($('hud')) $('hud').hidden = true;
     if ($('forgePlay')) $('forgePlay').hidden = true;

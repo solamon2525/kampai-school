@@ -43,6 +43,7 @@
     started: false,
     ended: false,
     paused: false,
+    pausedPendingNext: false,
     locked: false,
     mode: 'classic', // classic | equivalent | compare | mixed | half | speed | daily | online | versus
     selectedMode: 'classic',
@@ -90,7 +91,7 @@
     : { trigger: function () {}, update: function () { return { sx: 1, sy: 1 }; }, reset: function () {} };
 
   var particles = (J && typeof J.createParticlePool === 'function')
-    ? J.createParticlePool({ max: 96 })
+    ? J.createParticlePool(96)
     : { spawn: function () {}, update: function () {}, draw: function () {}, clear: function () {} };
 
   // Safe DOM helpers
@@ -264,18 +265,23 @@
       state.lastRivalStripKey = '';
       return;
     }
-    var opps = vs.opponents() || [];
+    var opps = (vs.opponents() || []).filter(function (o) { return o && !o.me; });
     if (!opps.length) {
       strip.hidden = true;
+      state.lastRivalStripKey = '';
       return;
     }
-    var key = opps.map(function (o) { return (o.id || o.name) + ':' + (o.score || 0); }).join('|');
+    var key = opps.map(function (o) {
+      var sc = typeof o.v === 'number' ? Math.round(o.v) : (Number(o.score) || 0);
+      return (o.id || o.name || '') + ':' + sc;
+    }).join('|');
     if (key === state.lastRivalStripKey) return;
     state.lastRivalStripKey = key;
     strip.textContent = '';
     opps.slice(0, 4).forEach(function (o) {
+      var sc = typeof o.v === 'number' ? Math.round(o.v) : (Number(o.score) || 0);
       var chip = document.createElement('span');
-      chip.textContent = '👨‍🍳 ' + (o.name || 'คู่แข่ง') + ' ' + (o.score || 0);
+      chip.textContent = '👨‍🍳 ' + (o.name || 'คู่แข่ง') + ' ' + sc;
       strip.appendChild(chip);
     });
     strip.hidden = false;
@@ -310,12 +316,7 @@
     }, good ? 1100 : 1600);
   }
 
-  function drawPieDiagram(targetCtx, w, h, n, d, fillCol) {
-    if (!targetCtx) return;
-    targetCtx.clearRect(0, 0, w, h);
-    var cx = w / 2;
-    var cy = h / 2;
-    var r = Math.min(w, h) * 0.42;
+  function drawSinglePie(targetCtx, cx, cy, r, filled, d, fillCol) {
     var step = (Math.PI * 2) / Math.max(1, d);
     for (var i = 0; i < d; i++) {
       var a0 = -Math.PI / 2 + i * step;
@@ -324,12 +325,32 @@
       targetCtx.moveTo(cx, cy);
       targetCtx.arc(cx, cy, r, a0, a1);
       targetCtx.closePath();
-      targetCtx.fillStyle = i < Math.min(n, d) ? fillCol : '#fef3c7';
+      targetCtx.fillStyle = i < filled ? fillCol : '#fef3c7';
       targetCtx.fill();
       targetCtx.lineWidth = 1.5;
       targetCtx.strokeStyle = '#92400e';
       targetCtx.stroke();
     }
+  }
+
+  function drawPieDiagram(targetCtx, w, h, n, d, fillCol) {
+    if (!targetCtx) return;
+    targetCtx.clearRect(0, 0, w, h);
+    var safeD = Math.max(1, Number(d) || 1);
+    var safeN = Math.max(0, Number(n) || 0);
+    if (safeN > safeD) {
+      var wholes = Math.floor(safeN / safeD);
+      var rem = safeN % safeD;
+      var totalPies = wholes + (rem > 0 ? 1 : 0);
+      var cellW = w / totalPies;
+      var rMulti = Math.min(cellW * 0.42, h * 0.36);
+      for (var p = 0; p < totalPies; p++) {
+        var fillCount = p < wholes ? safeD : rem;
+        drawSinglePie(targetCtx, cellW * (p + 0.5), h / 2, rMulti, fillCount, safeD, fillCol);
+      }
+      return;
+    }
+    drawSinglePie(targetCtx, w / 2, h / 2, Math.min(w, h) * 0.42, Math.min(safeN, safeD), safeD, fillCol);
   }
 
   function showExplain(order, isRequeued) {
@@ -362,7 +383,10 @@
       indices[j] = indices[k];
       indices[k] = tmp;
     }
-    var countTarget = Math.min(order.totalSlices, order.n + (order.n < order.totalSlices ? 1 : 0));
+    // Always leave at least 1 decoy slice when n < totalSlices (e.g. d=2, n=1 -> 1 target + 1 decoy)
+    var countTarget = order.n < order.totalSlices
+      ? Math.min(order.totalSlices - 1, order.n + (order.n + 1 < order.totalSlices ? 1 : 0))
+      : order.totalSlices;
     for (var a = 0; a < countTarget; a++) arr[indices[a]] = target;
     for (var b = countTarget; b < order.totalSlices; b++) {
       var other = tList[(indices[b] + 1) % tList.length];
@@ -726,6 +750,8 @@
     particles.draw(ctx);
     ctx.restore();
 
+    if (isVersusActive()) updateRivalStrip();
+
     if (state.started && !state.ended) {
       state.rafId = requestAnimationFrame(renderFrame);
     }
@@ -900,7 +926,7 @@
         duration: CFG.ONLINE_DURATION || 60,
         title: CFG.TITLE || 'เชฟพิซซ่าเศษส่วน',
         onPlay: function (opts) {
-          var m = (opts && opts.mode) || (vs && vs.mode) || 'online';
+          var m = (opts && opts.mode) || 'local';
           state.vsInRound = true;
           state.vsMode = m;
           beginRound(m === 'local' ? 'versus' : 'online', (opts && opts.rng) || Math.random);
@@ -946,38 +972,61 @@
     var inst = ensureVersus();
     if (inst && typeof inst.openMenu === 'function') inst.openMenu();
   });
-  if ($('btnRestart')) $('btnRestart').addEventListener('click', function () { beginRound(state.selectedMode, Math.random); });
-  if ($('btnMenu')) $('btnMenu').addEventListener('click', function () {
+  function leaveVersusIfActive() {
+    if (state.vsInRound && vs && typeof vs.leave === 'function') {
+      try { vs.leave(false); } catch (_) { /* ignore */ }
+    }
+    state.vsInRound = false;
+    state.vsMode = null;
+  }
+
+  function exitToStartMenu() {
     clearTimers();
-    state.ended = false;
+    leaveVersusIfActive();
+    state.paused = false;
+    state.pausedPendingNext = false;
     state.started = false;
-    soundCall('bgmStop');
+    state.ended = false;
+    soundCall('stopSpeak');
+    try {
+      if (K && K.sound && typeof K.sound.bgmStop === 'function') K.sound.bgmStop();
+    } catch (_) { /* ignore */ }
+    if ($('pauseModal')) $('pauseModal').classList.remove('on');
     if ($('endModal')) $('endModal').classList.remove('on');
     if ($('hud')) $('hud').hidden = true;
     if ($('actionDock')) $('actionDock').hidden = true;
+    if ($('explainBanner')) $('explainBanner').hidden = true;
     if ($('startModal')) $('startModal').classList.add('on');
+  }
+
+  if ($('btnRestart')) $('btnRestart').addEventListener('click', function () {
+    leaveVersusIfActive();
+    beginRound(state.selectedMode, Math.random);
   });
+  if ($('btnMenu')) $('btnMenu').addEventListener('click', exitToStartMenu);
   if ($('btnPause')) $('btnPause').addEventListener('click', function () {
     if (!state.started || state.ended) return;
     state.paused = true;
+    state.pausedPendingNext = Boolean(state.nextTimerId || state.locked);
+    if (state.nextTimerId) { clearTimeout(state.nextTimerId); state.nextTimerId = null; }
+    if (state.explainTimerId) { clearTimeout(state.explainTimerId); state.explainTimerId = null; }
     if ($('pauseModal')) $('pauseModal').classList.add('on');
   });
   if ($('btnResume')) $('btnResume').addEventListener('click', function () {
     state.paused = false;
     if ($('pauseModal')) $('pauseModal').classList.remove('on');
+    if (state.pausedPendingNext) {
+      state.pausedPendingNext = false;
+      if (!isVersusActive() && state.lives <= 0) endGame('lives');
+      else loadNextOrder();
+    }
   });
-  if ($('btnPauseRestart')) $('btnPauseRestart').addEventListener('click', function () { beginRound(state.selectedMode, Math.random); });
-  if ($('btnPauseMenu')) $('btnPauseMenu').addEventListener('click', function () {
-    clearTimers();
-    state.paused = false;
-    state.started = false;
-    state.ended = false;
-    soundCall('bgmStop');
-    if ($('pauseModal')) $('pauseModal').classList.remove('on');
-    if ($('hud')) $('hud').hidden = true;
-    if ($('actionDock')) $('actionDock').hidden = true;
-    if ($('startModal')) $('startModal').classList.add('on');
+  if ($('btnPauseRestart')) $('btnPauseRestart').addEventListener('click', function () {
+    leaveVersusIfActive();
+    state.pausedPendingNext = false;
+    beginRound(state.selectedMode, Math.random);
   });
+  if ($('btnPauseMenu')) $('btnPauseMenu').addEventListener('click', exitToStartMenu);
   if ($('btn-tts-toggle')) $('btn-tts-toggle').addEventListener('click', toggleTts);
   if ($('btn-speak-order')) $('btn-speak-order').addEventListener('click', function () {
     if (state.currentOrder) speakThai(state.currentOrder.thaiText);

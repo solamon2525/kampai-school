@@ -251,6 +251,7 @@ for (const g of GAMES) {
   const ids = new Set();
   const pairs = new Set();
   const catCounts = {};
+  const THAI_COMBINING_START = /^[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/;
   for (const w of DATA.WORDS) {
     assert.ok(w.id && !ids.has(w.id), `duplicate/empty spelling id: ${JSON.stringify(w)}`);
     ids.add(w.id);
@@ -261,6 +262,33 @@ for (const g of GAMES) {
     assert.ok(typeof w.explain === 'string' && w.explain.trim().length >= 8, `missing explain on spelling item ${w.id}`);
     assert.ok(DATA.CATS.some((c) => c.key === w.cat), `unknown spelling category ${w.cat} on ${w.id}`);
     catCounts[w.cat] = (catCounts[w.cat] || 0) + 1;
+
+    // Fix Round 1 Critical: sweep ALL 342 pairs for option uniqueness & exactly 1 isCorrect (2 & 3 choices)
+    for (const cap of [2, 3]) {
+      const opts = DATA.buildItemOptions(w, cap, mulberry32(42));
+      assert.equal(opts.length, cap, `${w.id}: expected ${cap} options`);
+      assert.equal(
+        new Set(opts.map((o) => o.text)).size,
+        opts.length,
+        `${w.id} (cap=${cap}): duplicate option text in ${JSON.stringify(opts)}`
+      );
+      assert.equal(
+        opts.filter((o) => o.isCorrect === true).length,
+        1,
+        `${w.id} (cap=${cap}): must have exactly 1 isCorrect option in ${JSON.stringify(opts)}`
+      );
+    }
+
+    // Fix Round 1 Important: diff highlights must never start with a standalone Thai combining mark
+    const diff = DATA.diffSegments(w.correct, w.wrong);
+    assert.ok(
+      !THAI_COMBINING_START.test(diff.correctDiff),
+      `${w.id}: correctDiff starts with combining mark: ${JSON.stringify(diff)}`
+    );
+    assert.ok(
+      !THAI_COMBINING_START.test(diff.wrongDiff),
+      `${w.id}: wrongDiff starts with combining mark: ${JSON.stringify(diff)}`
+    );
   }
   assert.equal(Object.keys(catCounts).length, 10, 'all 10 spelling categories must have words');
 
@@ -311,6 +339,7 @@ function createGameDom(gameDir, { withMocks = true, innerWidth = 1280, innerHeig
     mode: null,
     inRound: false,
     finishCalls: 0,
+    leaveCalls: 0,
     hooks: null,
     opponents: [],
   };
@@ -368,7 +397,7 @@ function createGameDom(gameDir, { withMocks = true, innerWidth = 1280, innerHeig
             if (!vsState.inRound) return false;
             return vsState.mode === 'local' || vsState.mode === 'online';
           },
-          leave: noop,
+          leave() { vsState.leaveCalls += 1; },
         };
       },
     };
@@ -444,13 +473,21 @@ for (const g of GAMES) {
     finishBtn.click();
     assert.equal(env.submits.length, 3, `${g.slug}: stale vs.mode with inRound=false must not suppress solo submit`);
 
-    // Active online versus: maxRetries 0, local timer hidden, early finish -> ZERO solo submit
+    // Active online versus: maxRetries 0, local timer hidden, !o.me rival filter + o.v interpolation, early finish -> ZERO solo submit
     env.vsState.mode = 'online';
     env.vsState.inRound = true;
+    env.vsState.opponents = [
+      { id: 'me', name: 'ฉันเอง', score: 999, v: 999, me: true },
+      { id: 'p2', name: 'มานี', score: 10, v: 42, me: false },
+    ];
     env.vsState.hooks.onPlay({ rng: mulberry32(111), mode: 'online' });
     assert.equal(loopOpts.at(-1).maxRetries, 0, `${g.slug}: online versus must use maxRetries: 0`);
     const timerEl = env.win.document.getElementById(g.timerHideId);
     assert.ok(timerEl && timerEl.hidden, `${g.slug}: local solo timer #${g.timerHideId} must be hidden during online/versus`);
+    const rivalStrip = env.win.document.getElementById('rivalStrip');
+    assert.ok(rivalStrip && !rivalStrip.hidden, `${g.slug}: #rivalStrip must show non-me opponents`);
+    assert.ok(!rivalStrip.textContent.includes('ฉันเอง'), `${g.slug}: #rivalStrip must filter out { me: true }`);
+    assert.ok(rivalStrip.textContent.includes('มานี') && rivalStrip.textContent.includes('42'), `${g.slug}: #rivalStrip must display KampaiNet o.v score`);
     finishBtn.click();
     assert.equal(env.submits.length, 3, `${g.slug}: versus early finish must not call KAMPAI.submitScore`);
 
@@ -461,8 +498,38 @@ for (const g of GAMES) {
     env.vsState.hooks.onEnd();
     assert.equal(env.submits.length, 3, `${g.slug}: versus onEnd() must not call KAMPAI.submitScore`);
 
+    // Pizza pause menu exit calls vs.leave(false) and clears vsInRound so next solo round submits normally
+    if (g.slug === 'pizza-master-chef') {
+      const beforeLeave = env.vsState.leaveCalls;
+      env.vsState.mode = 'online';
+      env.vsState.inRound = true;
+      env.vsState.hooks.onPlay({ rng: mulberry32(333), mode: 'online' });
+      env.win.document.getElementById('btnPause').click();
+      env.win.document.getElementById('btnPauseMenu').click();
+      assert.equal(env.vsState.leaveCalls, beforeLeave + 1, 'pizza-master-chef pause menu must call vs.leave()');
+      env.vsState.inRound = false;
+      env.vsState.mode = null;
+      startBtn.click();
+      finishBtn.click();
+      assert.equal(env.submits.length, 4, 'pizza-master-chef solo round after pause-menu exit must submit normally');
+    }
+
     env.dom.window.close();
   }
+}
+
+// 6. Fix Round 1 static regression checks across all 3 games
+for (const g of GAMES) {
+  const gameJs = read(`${g.dir}/game.js`);
+  assert.doesNotMatch(gameJs, /createParticlePool\s*\(\s*\{/, `${g.slug}: createParticlePool must take numeric capacity, not an object`);
+  assert.doesNotMatch(gameJs, /\|\|\s*\(\s*vs\s*&&\s*vs\.mode\s*\)/, `${g.slug}: onPlay must not fall back to stale vs.mode`);
+  assert.match(gameJs, /!o\.me/, `${g.slug}: must filter out { me: true } from vs.opponents()`);
+  assert.match(gameJs, /typeof o\.v === 'number'/, `${g.slug}: must read KampaiNet interpolated o.v score`);
+}
+{
+  const pmcGame = read('public/games/thai/pizza-master-chef/game.js');
+  assert.match(pmcGame, /drawSinglePie\(/, 'pizza-master-chef must draw multi-pie diagrams for mixed fractions (n > d)');
+  assert.match(pmcGame, /safeN > safeD/, 'pizza-master-chef drawPieDiagram must handle improper/mixed fractions');
 }
 
 console.log('✅ phase4-language-flagships.test.mjs passed!');
