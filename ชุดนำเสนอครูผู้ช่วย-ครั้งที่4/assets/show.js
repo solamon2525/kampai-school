@@ -239,6 +239,7 @@
     }
     label();
     const routeInput = dialog.querySelector('#show-route');
+    routeInput.querySelector('[value="-1"]').textContent='พอยเตอร์ · กระชับ '+slides.reduce((n,s)=>n+(s.querySelectorAll('[data-pack]').length||(demos.has(s.dataset.key)?2:1)),0)+' จังหวะ';
     const motion = dialog.querySelector('#show-motion');
     function open(){
       routeInput.value=String(route);

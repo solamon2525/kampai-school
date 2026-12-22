@@ -107,6 +107,37 @@
 html[data-theme=premium-academic] #deck-root [data-key=thanks] .committee-role{color:var(--cream)}
 @media print{#show-map,.game-shelf h2 small{display:none!important}}
 @property --done{syntax:"<percentage>";inherits:false;initial-value:0%}
+html #deck-root>[data-layout=bank-gallery]{
+  --night:var(--tool-bg);--ice:var(--tool-ink);--edge:rgb(64 97 131);
+  --beam:rgb(255 205 112);--halo:rgb(93 67 59);--panel:rgb(23 50 81);
+  background:radial-gradient(ellipse at 0 0,var(--halo),transparent 55%),var(--night);color:var(--ice)
+}
+html #deck-root>[data-key^=school-waste]{--beam:rgb(89 246 190);--halo:rgb(15 92 85)}
+html #deck-root>[data-key^=school-savings]{--beam:rgb(117 219 255);--halo:rgb(32 76 149)}
+#deck-root [data-layout=bank-gallery] :is(.slide-chrome-top,.deck-footer,.badge-sec,.slide-number){color:var(--ice)}
+.school-bank{position:absolute;inset:132px 105px 94px;text-align:left;font:500 30px/1.3 Sarabun;color:var(--ice)}
+.school-bank header,.school-bank footer,.school-bank footer div{display:flex;align-items:center;justify-content:space-between}
+.school-bank header{padding:0 22px 24px 0;border-bottom:1px solid var(--edge)}
+.school-bank small{font:600 28px Sarabun;display:block}
+.school-bank h2,.school-bank .bank-figure b{font:800 72px/1.3 Sarabun;margin:0;color:var(--beam)}
+.school-bank .bank-figure{border-left:1px solid var(--edge);padding-left:85px}
+.bank-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:22px 0}
+.bank-cards article{display:grid;grid-template-columns:136px 1fr;align-items:center;gap:14px 20px;padding:24px;height:288px;box-sizing:border-box;border-radius:30px;border:1px solid var(--edge);background:linear-gradient(135deg,var(--panel),var(--night));position:relative;overflow:hidden}
+.bank-cards article:before{content:"";position:absolute;top:0;left:35px;width:88px;height:4px;background:var(--beam)}
+.bank-cards .portrait{border-radius:28px;overflow:hidden;border:3px solid var(--beam);height:146px;display:grid;place-items:center;background:var(--halo)}
+.bank-cards img{width:100%;height:146px;object-fit:cover;object-position:center 25%}
+.bank-cards .initial{font:700 82px Sarabun;color:var(--beam)}
+.bank-cards .student strong{display:block;font:700 34px/1.45 Sarabun;margin-top:6px}
+.bank-cards .student small{color:var(--beam)}
+.bank-cards .amount{grid-column:1/-1;border-top:1px solid var(--edge);font-size:27px}
+.bank-cards .amount b{font:800 52px Sarabun;color:var(--beam);margin-right:8px}
+.school-bank footer{position:static;font:500 25px Sarabun;color:var(--ice)}
+.school-bank footer div{gap:10px}
+.school-bank footer i{height:8px;width:38px;border-radius:8px;background:var(--edge)}
+.school-bank footer .current{background:var(--beam)}
+@media screen and (prefers-reduced-motion:no-preference){
+  html[data-show=cinema] #deck-root>.is-active .bank-cards article{animation:shelf .4s calc(var(--order)*45ms) backwards}
+}
 html #deck-root>[data-layout=term2]{
   --ink:var(--tool-ink);--mint:rgb(98 248 202);--blue:rgb(92 162 255);--glass:rgb(23 51 81);--edge:rgb(62 99 132);
   color:var(--ink);background:radial-gradient(ellipse at 90% 0%,var(--glass),transparent 67%),var(--tool-bg);
