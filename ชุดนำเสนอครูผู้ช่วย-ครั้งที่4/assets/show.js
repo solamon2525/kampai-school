@@ -3,7 +3,8 @@
   const root = document.documentElement;
   const short = 'committee cover profile duties-teach divider-1 d1-1 d1-5 divider-2 d2-1 coaching inno-hero game-grid inno-hub lesson-math-demo bank-virtue bank-waste bank-savings impact-all portfolio-summary thanks';
   const standard = short + ' education d1-2 d1-3 d1-4 d1-6 d2-2 d2-3 ai-certs d2-4 d2-5 inno-dash math-library lesson-math impact-virtue impact-waste';
-  const routes = {10:short.split(' '),15:standard.split(' ')};
+  const research = ['study-method','study-results'].filter(key=>window.SLIDES_DATA.some(s=>s.key===key));
+  const routes = {10:short.split(' ').concat(research),15:standard.split(' ').concat(research)};
   let route = -2;
   // A pointer stop is a complete page, a shelf pack, or a cover/demo pair.
   const demos = new Set(['math-library','lesson-social','lesson-arts','lesson-career','lesson-tech','lesson-health','lesson-general']);
@@ -226,7 +227,7 @@
     dialog.id='show-settings';
     dialog.setAttribute('aria-labelledby','show-title');
     dialog.innerHTML = '<img src="media/brand/school-logo.png" alt=""><small>การประเมินครูผู้ช่วย · ครั้งที่ 4</small><h2 id="show-title">เตรียมนำเสนอ</h2>'+
-      '<label>เส้นทาง<select id="show-route"><option value="-2">พอยเตอร์ · เล่าทีละจังหวะ</option><option value="-1">พอยเตอร์ · กระชับ 108 จังหวะ</option><option value="0">อิสระ · ทุกหน้า</option><option value="10">10 นาที · 20 หน้า</option><option value="15">15 นาที · 35 หน้า</option><option value="30">ฉบับเต็ม · 30 นาที</option></select></label>'+
+      '<label>เส้นทาง<select id="show-route"><option value="-2">พอยเตอร์ · เล่าทีละจังหวะ</option><option value="-1">พอยเตอร์ · กระชับ '+(108+research.length)+' จังหวะ</option><option value="0">อิสระ · ทุกหน้า</option><option value="10">10 นาที · '+routes[10].length+' หน้า</option><option value="15">15 นาที · '+routes[15].length+' หน้า</option><option value="30">ฉบับเต็ม · 30 นาที</option></select></label>'+
       '<label>การเคลื่อนไหว<select id="show-motion"><option value="cinema">ภาพยนตร์</option><option value="pro">กระชับ</option><option value="still">ลดการเคลื่อนไหว</option></select></label>'+
       '<button id="begin-show">เริ่มจากหน้าแรก</button><button id="keep-show">ใช้กับหน้าปัจจุบัน</button>';
     document.body.append(dialog);
