@@ -4,6 +4,7 @@
 @media(max-aspect-ratio:4/3){main{width:100%;height:auto;min-height:100dvh;padding:3vw;gap:.5em}section{flex-direction:column;justify-content:center;gap:.5em}article,figure{width:100%}img{max-height:27dvh}h1{font-size:1.5em}p{font-size:1.12em}header,footer{font-size:.85em}progress{display:none}button{padding:.35em .55em}figcaption{font-size:.85em}}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.45em}.grid button{padding:0;overflow:hidden;font-size:.9em}.grid img{height:auto;object-fit:cover;border-radius:0}.grid button[aria-pressed=true]{outline:4px solid var(--gold)}.zoom{aspect-ratio:1.75;object-fit:cover}
 @media(max-aspect-ratio:4/3){.grid img{height:auto}.grid button{font-size:.82em}.grid{gap:.28em}aside{gap:.35em}output{font-size:.93em}}
+:root{--mint:#c7efe7;--blue:#cdeaff}.predict,.result{background:var(--mint);font-size:1.25em;padding:.55em;border-radius:.45em;font-weight:bold}.predict{background:var(--blue)}
 </style>
 <main><header><strong>วิทยาศาสตร์ ป.4　/　การนำไฟฟ้า</strong><button id="screenBtn">เต็มจอ</button></header>
 <section><figure><div id="photo"></div><figcaption id="cap"></figcaption></figure><article aria-live="polite"><b id="tag"></b><h1 id="title1"></h1><p id="body1"></p><aside id="actions"></aside><output id="answer"></output></article></section>
@@ -11,61 +12,54 @@
 <script>
 const MEDIA_SLUG='conductivity-p4',GAME_SLUG='conductivity-p4'
 const pics=['PHOTO_A','PHOTO_B']
-const slides=[
-['อะไรทำให้หลอดสว่าง','เทียบภาพวงจรสองภาพ แล้วชี้ส่วนที่ต่างกัน','ภาพ ก สว่าง ภาพ ข ดับ วัสดุระหว่างปลายสายต่างกัน',2],
-['อะไรนำไฟฟ้าได้บ้าง', 'ดูของจริงทั้ง 8 ชิ้น ชิ้นไหนน่าจะทำให้หลอดสว่าง', 'นี่เป็นคำคาดคะเน เราจะใช้ผลจริงตัดสิน', 3],
-['ตามหาทางเดินไฟฟ้า','ลากนิ้วจากถ่าน ผ่านหลอดและวัสดุ แล้วกลับไปที่ถ่าน','สายทั้งสามเชื่อมชิ้นส่วนเป็นทางครบวงจร',0],
-['เห็นอะไร คิดว่าเพราะอะไร','เขียนสิ่งที่เห็น 1 อย่าง และสาเหตุที่คาดไว้ 1 ข้อ','เห็นหลอดดับ อาจเกิดจากวัสดุหรือจุดสัมผัสหลวม ต้องทดลองตรวจสอบ',1],
-['วงจรเดียวทั้งห้อง', 'หลอดไฟ ถ่าน รางถ่าน และสายไฟอยู่ที่โต๊ะกลาง ทุกคนมีใบงานของตัวเอง', 'ทดสอบผิวนอกซองขนม ไม่แกะซอง ไม่ขูดหรือตัดกระป๋อง', 3],
-['ปลอดภัยก่อนต่อ','ใช้ถ่านเท่านั้น ห้ามต่อไฟบ้าน ห้ามต่อขั้วถ่านถึงกันโดยตรง','ถอดสายจากรางก่อนเปลี่ยนวัสดุ ถ้าร้อนให้หยุดและเรียกครู',1],
-['สองกลุ่ม กลุ่มละ 4 คน', 'รอบที่ 1 ให้คนที่ 1 ของกลุ่มแรกลองก่อน แล้วคนที่ 1 ของอีกกลุ่มลองต่อ', 'รอบต่อไปเปลี่ยนเป็นคนที่ 2, 3 และ 4 ทุกคนดูหลอดและจดผล', 3],
-['ต่อทีละเส้น','ยังไม่ใส่ถ่าน ต่อรางเข้าฐานหลอด จากฐานไปวัสดุ จากวัสดุกลับอีกขั้วของราง','ให้ครูตรวจก่อนใส่ถ่าน ปลายสายต้องอยู่คนละด้านและไม่แตะกัน',0],
-['ก่อนลอง ให้ทาย', 'เขียนผลที่คาดไว้ทั้ง 8 แถว เลือกสว่างหรือไม่สว่าง', 'ครูตรวจวงจรโดยมีหลอดต่ออยู่เสมอ ก่อนเริ่มให้ดูว่าหลอดติดได้', 3],
-['เปลี่ยนทีละอย่าง','ใช้ถ่าน หลอด และสายชุดเดิม เปลี่ยนเฉพาะชิ้นที่แตะ ควรทำอย่างไรก่อนเปลี่ยน','ถอดสายจากรางก่อนทุกครั้ง แล้วตรวจจุดสัมผัสก่อนต่อกลับ',1],
-['ผลัดกันคนละชิ้น', 'กลุ่ม 1 ทำก่อน กลุ่ม 2 ทำต่อ ถอดสายจากรางก่อนเปลี่ยนชิ้น ทุกคนจดผล', 'ทุกคนบันทึกผลทั้ง 8 ชิ้น พร้อมจุดที่แตะ', 3],
-['แตะตรงไหนกันบ้าง', 'เลือกภาพแล้วเทียบจุดสัมผัสกับที่ทดลองจริง', 'ถ้าหลอดดับ ให้ครูตรวจวงจรก่อนลองซ้ำ', 3],
-['หลักฐานอยู่แถวไหน', 'ยกตัวอย่างตัวนำและฉนวน อ้างผลจากใบงาน', 'ถ้ากุญแจทำให้หลอดสว่าง แสดงว่านำไฟฟ้า ถ้าผลไม่ชัดให้ตรวจซ้ำ', 3],
-['ออกแบบสายไฟ','วาดแกนกับปลอกสายไฟ เลือกวัสดุให้แต่ละส่วน เพราะอะไร','แกนทองแดงนำไฟฟ้า ปลอกพลาสติกป้องกันการสัมผัสตัวนำ',0],
-['ทำไมหลอดดับ', 'แตะด้านสีกระป๋องแล้วหลอดดับ จะตรวจอย่างไรว่าปัญหาอยู่ที่วงจรหรือผิวกระป๋อง', 'ให้ครูตรวจวงจรผ่านหลอด ลองแตะฐานอีกครั้ง ชั้นเคลือบอาจกั้นกระแส', 4],
-['ถ้าสลับแกนกับปลอก','ถ้าสลับตำแหน่งแกนโลหะกับปลอกพลาสติกจะเกิดอะไรขึ้น เพราะเหตุใด','แกนพลาสติกขวางกระแส ส่วนโลหะด้านนอกอาจนำไฟฟ้าถึงมือ',0]]
-let i=0,timer
 const objects=OBJECTS
 const names=['กุญแจ','นอต','กระป๋อง','หลอดดูด','โฟม','ซองขนม','เหรียญ','ดินสอ']
 const points=['แตะส่วนโลหะต่างจุด','แตะหัวและเกลียว','แตะด้านสี ห้ามขูดหรือตัด','แตะผิวหลอดแห้ง','แตะผิวโฟมแห้ง','แตะเฉพาะผิวนอกซองที่ปิดอยู่','แตะคนละจุดบนเหรียญ','แตะผิวด้ามแห้งสองจุด หลีกเลี่ยงไส้และปลายแหลม']
+let i=0
+const slides=[
+ ['หลอดไหนสว่าง','ดูหลอดไฟในภาพ ก และ ข แล้วชี้ภาพที่หลอดสว่าง','ภาพ ก สว่าง ส่วนภาพ ข ไม่สว่าง',2],
+ ['ดูหลอดเดียวกัน','ครูต่อวงจรไว้แล้ว ทุกคนนั่งให้เห็นหลอดไฟชัด ๆ','ใช้ถ่านเท่านั้น ครูเป็นคนจับสายและปลดสายก่อนเปลี่ยนวัตถุ',0],
+ ['ดูภาพทั้ง 8 แถว','ชี้ภาพบนใบงาน เริ่มจากกุญแจจนถึงดินสอ','แถวที่ 3 ดูด้านสีกระป๋อง แถวที่ 8 ดูผิวด้ามดินสอ',3],
+ ['คาดคะเนก่อนทดลอง','ติ๊กฝั่งซ้ายสีฟ้า แถวละ 1 ช่อง ให้ครบ 8 แถว','เว้นฝั่งขวาไว้จนกว่าจะเห็นผลจริง',3],
+ ...names.map((name,j)=>[name,'ดูหลอดไฟ แล้วติ๊กฝั่งขวาสีเขียว 1 ช่อง','เก็บคำตอบฝั่งซ้ายไว้เหมือนเดิม',j+5]),
+ ['ชิ้นไหนทำให้หลอดสว่าง','ชี้ภาพในแถวที่ติ๊ก “สว่าง” ฝั่งผลการทดลอง','เมื่อหลอดสว่าง กระแสไฟฟ้าผ่านวัตถุได้เพียงพอ',3],
+ ['ชิ้นไหนต่างจากที่คิด','ดูเครื่องหมายซ้ายกับขวาในแถวเดียวกัน แล้วเล่าให้เพื่อนฟัง','ถ้าหลอดไม่สว่าง ครูควรตรวจจุดสัมผัสและวงจรก่อนสรุป',3],
+ ['เล่าผลของฉัน','บอกชื่อของที่นำมาวาง แล้วบอกว่าหลอดสว่างหรือไม่สว่าง','ลองพูดว่า “เมื่อครูแตะ ... ฉันเห็นหลอดไฟ ...”',3],
+ ['ตรวจใบงานด้วยกัน','ครบ 8 แถวหรือยัง แต่ละแถวมี 2 เครื่องหมาย','ฝั่งซ้ายคือสิ่งที่คิด ฝั่งขวาคือสิ่งที่เห็นจริง สองฝั่งต่างกันได้',3]]
 function objectPhoto(j){
  const x=new Image();x.src='data:image/jpeg;base64,'+objects[j];x.alt=names[j];x.className='zoom';x.style.objectPosition='center '+[55,63,50,60,47,60,50,58][j]+'%';return x
 }
 function gallery(ids){
  const g=document.createElement('div');g.className='grid'
- if(ids.length===2)g.style.gridTemplateColumns='1fr 1fr'
  ids.forEach((j,m)=>{
  const b=document.createElement('button')
- b.append(objectPhoto(j),(ids.length===2?'กลุ่ม '+(m+1)+' • ':'')+names[j])
+ b.append(objectPhoto(j),(m+1)+' '+names[j])
  b.onclick=()=>{photo.replaceChildren(objectPhoto(j));cap.textContent=names[j]+' • '+points[j];let ret=document.createElement('button');ret.textContent='ดูภาพรวม';ret.onclick=()=>gallery(ids);photo.append(ret)}
  g.append(b)})
  photo.replaceChildren(g);cap.textContent='เลือกภาพเพื่อดูจุดสัมผัส'
 }
 function picture(k){
  if(k===3)return gallery([0,1,2,3,4,5,6,7])
- if(k===4){photo.replaceChildren(objectPhoto(2));cap.textContent='กระป๋องใบเดียวกัน ต่างจุดสัมผัส';return}
+ if(k>=5){photo.replaceChildren(objectPhoto(k-5));cap.textContent='ครู'+points[k-5];return}
  photo.innerHTML=k===2?'<div id="pair">'+[0,1].map(img).join('')+'</div>':img(k)
  cap.textContent=k===2?'ภาพ ก และภาพ ข ตามลำดับ':k?'ภาพ ข   หลอดไม่สว่าง':'ภาพ ก   หลอดสว่าง'
 }
 function img(k){return '<img alt="วงจรที่หลอด'+(k?'ไม่':'')+'สว่าง" src="data:image/jpeg;base64,'+pics[k]+'">'}
 function btn(s,f){let a=document.createElement('button');a.textContent=s;a.onclick=f;actions.append(a);return a}
 function show(n){
- clearInterval(timer);i=Math.min(15,Math.max(0,n))
+ i=Math.min(15,Math.max(0,n))
  let [h,b,a,k]=slides[i];picture(k);title1.textContent=h;body1.textContent=b
- tag.textContent=['ชวนคิด','สำรวจ','อภิปราย','ประยุกต์','ประเมิน'][i<4?0:i<11?1:i<13?2:i<14?3:4]+'　ใบงานข้อ '+(i<4?1:i<11?2:i<13?3:i-9)
+ tag.textContent=i<2?'สังเกต':i<4?'ก่อนทดลอง':i<12?'ผลการทดลอง   •   แถวที่ '+(i-3)+' / 8':'สรุปด้วยกัน'
  count.textContent=(i+1)+' / 16';document.querySelector('progress').value=i+1
  back.disabled=!i;next.disabled=i===15;actions.replaceChildren();answer.textContent=''
- if(i===10){
- let round=0
- const update=()=>{title1.textContent='รอบ '+(round+1)+' • คนที่ '+(round+1);gallery([[0,1],[2,3],[4,5],[6,7]][round]);cap.textContent=round===1?'กระป๋องด้านสี • แตะภาพเพื่อขยาย':round===3?'ดินสอ • แตะผิวด้ามเท่านั้น':'แตะภาพเพื่อขยาย'}
- update()
- let s=180,run=false,end;let clock=btn('เริ่ม 3:00',()=>{if(run){clearInterval(timer);run=false;clock.textContent='ต่อ '+fmt();return}if(!s)s=180;run=true;end=Date.now()+s*1000;clock.textContent='พัก '+fmt();timer=setInterval(()=>{s=Math.max(0,Math.ceil((end-Date.now())/1000));clock.textContent=s?'พัก '+fmt():'หมดเวลา';if(!s){clearInterval(timer);run=false}},200)});function fmt(){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}function reset(){clearInterval(timer);run=false;s=180;clock.textContent='เริ่ม 3:00'}
- btn('ตั้งใหม่',reset);let turn=btn('รอบถัดไป',()=>{reset();round=(round+1)%4;update();turn.textContent=round===3?'กลับรอบแรก':'รอบถัดไป'})}
- let r=btn(i>=14?'เปิดเฉลย':'เปิดแนวคิด',()=>{answer.textContent=answer.textContent===a?'':a;r.textContent=answer.textContent?'ซ่อน':'เปิดแนวคิด'});r.id='reveal'
+ if(i>=3 && i<12){
+  let sample=document.createElement('div')
+  sample.className=i===3?'predict':'result'
+  sample.textContent='□ สว่าง　　 □ ไม่สว่าง'
+  actions.append(sample)
+  if(i>3)return
+ }
+ let r=btn('เปิดแนวคิด',()=>{answer.textContent=answer.textContent===a?'':a;r.textContent=answer.textContent?'ซ่อน':'เปิดแนวคิด'});r.id='reveal'
 }
 function navigateBack(){show(0)}
 homeBtn.onclick=navigateBack;back.onclick=()=>show(i-1);next.onclick=()=>show(i+1)
