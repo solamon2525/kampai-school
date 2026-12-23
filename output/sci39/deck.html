@@ -2,8 +2,8 @@
 <style>
 :root{--ink:#102f50;--sky:#e7f5ff;--sea:#036c73;--gold:#ffdb75;--paper:#fff;--muted:#326185}*{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--ink);font:clamp(17px,1.55vw,38px)/1.4 Tahoma,sans-serif;display:grid;place-items:center;min-height:100dvh}main{width:min(100vw,177.78dvh);height:min(100dvh,56.25vw);background:var(--sky);padding:2% 3%;display:grid;grid-template-rows:auto 1fr auto;gap:1em}header,footer,section,aside{display:flex;align-items:center;gap:.6em}header,footer{justify-content:space-between}button{font:inherit;color:var(--paper);background:var(--ink);border:0;border-radius:.65em;padding:.45em .78em;min-height:44px;cursor:pointer}button:hover,button:focus-visible{outline:3px solid var(--gold)}button:disabled{opacity:.45}section{min-height:0;gap:3%}article{width:47%}figure{margin:0;width:50%;position:relative}img{display:block;width:100%;max-height:50dvh;object-fit:contain;border-radius:1em}h1{font-size:2.1em;line-height:1.24;margin:.3em 0}p{font-size:1.26em;margin:.55em 0}b{color:var(--sea)}aside{flex-wrap:wrap}output{display:block;margin-top:.5em;background:var(--paper);padding:.5em .75em;border-left:6px solid var(--sea);border-radius:.4em}output:empty{display:none}#reveal{background:var(--sea)}#next{background:var(--gold);color:var(--ink)}progress{width:24%;accent-color:var(--sea)}figcaption{color:var(--muted);text-align:center;margin-top:.4em}#pair{display:flex;gap:2%}#pair img{width:49%}
 @media(max-aspect-ratio:4/3){main{width:100%;height:auto;min-height:100dvh;padding:3vw;gap:.5em}section{flex-direction:column;justify-content:center;gap:.5em}article,figure{width:100%}img{max-height:27dvh}h1{font-size:1.5em}p{font-size:1.12em}header,footer{font-size:.85em}progress{display:none}button{padding:.35em .55em}figcaption{font-size:.85em}}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.45em}.grid button{padding:0;overflow:hidden;font-size:.9em}.grid img{height:12vh;object-fit:cover;border-radius:0}.grid button:last-child:nth-child(7){grid-column:2}.grid button[aria-pressed=true]{outline:4px solid var(--gold)}.zoom{aspect-ratio:1.75;object-fit:cover}
-@media(max-aspect-ratio:4/3){.grid img{height:6.4dvh}.grid button{font-size:.82em}.grid{gap:.28em}aside{gap:.35em}output{font-size:.93em}}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.45em}.grid button{padding:0;overflow:hidden;font-size:.9em}.grid img{height:auto;object-fit:cover;border-radius:0}.grid button[aria-pressed=true]{outline:4px solid var(--gold)}.zoom{aspect-ratio:1.75;object-fit:cover}
+@media(max-aspect-ratio:4/3){.grid img{height:auto}.grid button{font-size:.82em}.grid{gap:.28em}aside{gap:.35em}output{font-size:.93em}}
 </style>
 <main><header><strong>วิทยาศาสตร์ ป.4　/　การนำไฟฟ้า</strong><button id="screenBtn">เต็มจอ</button></header>
 <section><figure><div id="photo"></div><figcaption id="cap"></figcaption></figure><article aria-live="polite"><b id="tag"></b><h1 id="title1"></h1><p id="body1"></p><aside id="actions"></aside><output id="answer"></output></article></section>
@@ -13,16 +13,16 @@ const MEDIA_SLUG='conductivity-p4',GAME_SLUG='conductivity-p4'
 const pics=['PHOTO_A','PHOTO_B']
 const slides=[
 ['อะไรทำให้หลอดสว่าง','เทียบภาพวงจรสองภาพ แล้วชี้ส่วนที่ต่างกัน','ภาพ ก สว่าง ภาพ ข ดับ วัสดุระหว่างปลายสายต่างกัน',2],
-['อะไรนำไฟฟ้าได้บ้าง', 'ดูของจริงทั้ง 7 ชิ้น ชิ้นไหนน่าจะทำให้หลอดสว่าง', 'นี่เป็นคำคาดคะเน เราจะใช้ผลจริงตัดสิน', 3],
+['อะไรนำไฟฟ้าได้บ้าง', 'ดูของจริงทั้ง 8 ชิ้น ชิ้นไหนน่าจะทำให้หลอดสว่าง', 'นี่เป็นคำคาดคะเน เราจะใช้ผลจริงตัดสิน', 3],
 ['ตามหาทางเดินไฟฟ้า','ลากนิ้วจากถ่าน ผ่านหลอดและวัสดุ แล้วกลับไปที่ถ่าน','สายทั้งสามเชื่อมชิ้นส่วนเป็นทางครบวงจร',0],
 ['เห็นอะไร คิดว่าเพราะอะไร','เขียนสิ่งที่เห็น 1 อย่าง และสาเหตุที่คาดไว้ 1 ข้อ','เห็นหลอดดับ อาจเกิดจากวัสดุหรือจุดสัมผัสหลวม ต้องทดลองตรวจสอบ',1],
 ['วงจรเดียวทั้งห้อง', 'หลอดไฟ ถ่าน รางถ่าน และสายไฟอยู่ที่โต๊ะกลาง ทุกคนมีใบงานของตัวเอง', 'ทดสอบผิวนอกซองขนม ไม่แกะซอง ไม่ขูดหรือตัดกระป๋อง', 3],
 ['ปลอดภัยก่อนต่อ','ใช้ถ่านเท่านั้น ห้ามต่อไฟบ้าน ห้ามต่อขั้วถ่านถึงกันโดยตรง','ถอดสายจากรางก่อนเปลี่ยนวัสดุ ถ้าร้อนให้หยุดและเรียกครู',1],
 ['สองกลุ่ม กลุ่มละ 4 คน', 'รอบที่ 1 ให้คนที่ 1 ของกลุ่มแรกลองก่อน แล้วคนที่ 1 ของอีกกลุ่มลองต่อ', 'รอบต่อไปเปลี่ยนเป็นคนที่ 2, 3 และ 4 ทุกคนดูหลอดและจดผล', 3],
 ['ต่อทีละเส้น','ยังไม่ใส่ถ่าน ต่อรางเข้าฐานหลอด จากฐานไปวัสดุ จากวัสดุกลับอีกขั้วของราง','ให้ครูตรวจก่อนใส่ถ่าน ปลายสายต้องอยู่คนละด้านและไม่แตะกัน',0],
-['ก่อนลอง ให้ทาย', 'เขียนผลที่คาดไว้ทั้ง 7 แถว เลือกสว่างหรือไม่สว่าง', 'ครูตรวจวงจรโดยมีหลอดต่ออยู่เสมอ ก่อนเริ่มให้ดูว่าหลอดติดได้', 3],
+['ก่อนลอง ให้ทาย', 'เขียนผลที่คาดไว้ทั้ง 8 แถว เลือกสว่างหรือไม่สว่าง', 'ครูตรวจวงจรโดยมีหลอดต่ออยู่เสมอ ก่อนเริ่มให้ดูว่าหลอดติดได้', 3],
 ['เปลี่ยนทีละอย่าง','ใช้ถ่าน หลอด และสายชุดเดิม เปลี่ยนเฉพาะชิ้นที่แตะ ควรทำอย่างไรก่อนเปลี่ยน','ถอดสายจากรางก่อนทุกครั้ง แล้วตรวจจุดสัมผัสก่อนต่อกลับ',1],
-['ผลัดกันคนละชิ้น', 'กลุ่ม 1 ทำก่อน กลุ่ม 2 ทำต่อ ถอดสายจากรางก่อนเปลี่ยนชิ้น ทุกคนจดผล', 'ครั้งสุดท้ายให้จดผลที่ฐานกระป๋องในช่องผลทวน', 3],
+['ผลัดกันคนละชิ้น', 'กลุ่ม 1 ทำก่อน กลุ่ม 2 ทำต่อ ถอดสายจากรางก่อนเปลี่ยนชิ้น ทุกคนจดผล', 'ทุกคนบันทึกผลทั้ง 8 ชิ้น พร้อมจุดที่แตะ', 3],
 ['แตะตรงไหนกันบ้าง', 'เลือกภาพแล้วเทียบจุดสัมผัสกับที่ทดลองจริง', 'ถ้าหลอดดับ ให้ครูตรวจวงจรก่อนลองซ้ำ', 3],
 ['หลักฐานอยู่แถวไหน', 'ยกตัวอย่างตัวนำและฉนวน อ้างผลจากใบงาน', 'ถ้ากุญแจทำให้หลอดสว่าง แสดงว่านำไฟฟ้า ถ้าผลไม่ชัดให้ตรวจซ้ำ', 3],
 ['ออกแบบสายไฟ','วาดแกนกับปลอกสายไฟ เลือกวัสดุให้แต่ละส่วน เพราะอะไร','แกนทองแดงนำไฟฟ้า ปลอกพลาสติกป้องกันการสัมผัสตัวนำ',0],
@@ -30,10 +30,10 @@ const slides=[
 ['ถ้าสลับแกนกับปลอก','ถ้าสลับตำแหน่งแกนโลหะกับปลอกพลาสติกจะเกิดอะไรขึ้น เพราะเหตุใด','แกนพลาสติกขวางกระแส ส่วนโลหะด้านนอกอาจนำไฟฟ้าถึงมือ',0]]
 let i=0,timer
 const objects=OBJECTS
-const names=['กุญแจ','นอต','กระป๋อง','หลอดดูด','โฟม','ซองขนม','เหรียญ']
-const points=['แตะส่วนโลหะต่างจุด','แตะหัวและเกลียว','เทียบด้านสีกับฐาน ห้ามขูดหรือตัด','แตะผิวหลอดแห้ง','แตะผิวโฟมแห้ง','แตะเฉพาะผิวนอกซองที่ปิดอยู่','แตะคนละจุดบนเหรียญ']
+const names=['กุญแจ','นอต','กระป๋อง','หลอดดูด','โฟม','ซองขนม','เหรียญ','ดินสอ']
+const points=['แตะส่วนโลหะต่างจุด','แตะหัวและเกลียว','แตะด้านสี ห้ามขูดหรือตัด','แตะผิวหลอดแห้ง','แตะผิวโฟมแห้ง','แตะเฉพาะผิวนอกซองที่ปิดอยู่','แตะคนละจุดบนเหรียญ','แตะผิวด้ามแห้งสองจุด หลีกเลี่ยงไส้และปลายแหลม']
 function objectPhoto(j){
- const x=new Image();x.src='data:image/jpeg;base64,'+objects[j];x.alt=names[j];x.className='zoom';x.style.objectPosition='center '+[55,63,50,60,47,60,50][j]+'%';return x
+ const x=new Image();x.src='data:image/jpeg;base64,'+objects[j];x.alt=names[j];x.className='zoom';x.style.objectPosition='center '+[55,63,50,60,47,60,50,58][j]+'%';return x
 }
 function gallery(ids){
  const g=document.createElement('div');g.className='grid'
@@ -46,7 +46,7 @@ function gallery(ids){
  photo.replaceChildren(g);cap.textContent='เลือกภาพเพื่อดูจุดสัมผัส'
 }
 function picture(k){
- if(k===3)return gallery([0,1,2,3,4,5,6])
+ if(k===3)return gallery([0,1,2,3,4,5,6,7])
  if(k===4){photo.replaceChildren(objectPhoto(2));cap.textContent='กระป๋องใบเดียวกัน ต่างจุดสัมผัส';return}
  photo.innerHTML=k===2?'<div id="pair">'+[0,1].map(img).join('')+'</div>':img(k)
  cap.textContent=k===2?'ภาพ ก และภาพ ข ตามลำดับ':k?'ภาพ ข   หลอดไม่สว่าง':'ภาพ ก   หลอดสว่าง'
@@ -61,7 +61,7 @@ function show(n){
  back.disabled=!i;next.disabled=i===15;actions.replaceChildren();answer.textContent=''
  if(i===10){
  let round=0
- const update=()=>{title1.textContent='รอบ '+(round+1)+' • คนที่ '+(round+1);gallery([[0,1],[2,3],[4,5],[6,2]][round]);cap.textContent=round===1?'กระป๋องด้านสี • แตะภาพเพื่อขยาย':round===3?'ทวนที่ฐานกระป๋อง • จดในช่องผลทวน':'แตะภาพเพื่อขยาย'}
+ const update=()=>{title1.textContent='รอบ '+(round+1)+' • คนที่ '+(round+1);gallery([[0,1],[2,3],[4,5],[6,7]][round]);cap.textContent=round===1?'กระป๋องด้านสี • แตะภาพเพื่อขยาย':round===3?'ดินสอ • แตะผิวด้ามเท่านั้น':'แตะภาพเพื่อขยาย'}
  update()
  let s=180,run=false,end;let clock=btn('เริ่ม 3:00',()=>{if(run){clearInterval(timer);run=false;clock.textContent='ต่อ '+fmt();return}if(!s)s=180;run=true;end=Date.now()+s*1000;clock.textContent='พัก '+fmt();timer=setInterval(()=>{s=Math.max(0,Math.ceil((end-Date.now())/1000));clock.textContent=s?'พัก '+fmt():'หมดเวลา';if(!s){clearInterval(timer);run=false}},200)});function fmt(){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}function reset(){clearInterval(timer);run=false;s=180;clock.textContent='เริ่ม 3:00'}
  btn('ตั้งใหม่',reset);let turn=btn('รอบถัดไป',()=>{reset();round=(round+1)%4;update();turn.textContent=round===3?'กลับรอบแรก':'รอบถัดไป'})}
