@@ -38,6 +38,10 @@ td.actual button[aria-pressed=true]{background:var(--sea);color:var(--paper)}
 #guide.saved{background:var(--mint)}
 #guide+button{font-size:.9em}
 @media(max-width:520px){footer{gap:.2em;font-size:.78em}footer button{padding:.3em .4em}}
+#vote{display:grid;grid-template-columns:1fr 1fr;gap:.65em;text-align:center;font-size:1.16em;font-weight:bold}
+#vote div{background:var(--paper);border-radius:.8em;padding:.35em}
+#vote img{margin-bottom:.4em;border-radius:.55em}
+#vote span{display:inline-block;background:var(--gold);border-radius:50%;width:1.5em;line-height:1.5}
 </style>
 <main><header><strong>วิทยาศาสตร์ ป.4　/　การนำไฟฟ้า</strong><button id="screenBtn">เต็มจอ</button></header>
 <section><figure><div id="photo"></div><figcaption id="cap"></figcaption></figure><article aria-live="polite"><b id="tag"></b><h1 id="title1"></h1><p id="body1"></p><aside id="actions"></aside><output id="answer"></output></article></section>
@@ -55,9 +59,9 @@ const names=['กุญแจ','นอต','กระป๋อง','หลอด
 const points=['แตะส่วนโลหะต่างจุด','แตะหัวและเกลียว','แตะด้านสี ห้ามขูดหรือตัด','แตะผิวหลอดแห้ง','แตะผิวโฟมแห้ง','แตะเฉพาะผิวนอกซองที่ปิดอยู่','แตะคนละจุดบนเหรียญ','แตะผิวด้ามแห้งสองจุด หลีกเลี่ยงไส้และปลายแหลม']
 let i=0,returnSlide=14,phase="view"
 const slides=[
- ['หลอดไหนสว่าง','ดูหลอดไฟในภาพ ก และ ข แล้วชี้ภาพที่หลอดสว่าง','ภาพ ก สว่าง ส่วนภาพ ข ไม่สว่าง',2],
- ['ดูหลอดเดียวกัน','ครูต่อวงจรไว้แล้ว ทุกคนนั่งให้เห็นหลอดไฟชัด ๆ','ใช้ถ่านเท่านั้น ครูเป็นคนจับสายและปลดสายก่อนเปลี่ยนวัตถุ',0],
- ['ดูภาพทั้ง 8 แถว','ชี้ภาพบนใบงาน เริ่มจากกุญแจจนถึงดินสอ','แถวที่ 3 ดูด้านสีกระป๋อง แถวที่ 8 ดูผิวด้ามดินสอ',3],
+ ['กุญแจหรือโฟมดีนะ','ถ้าอยากให้หลอดไฟสว่าง จะเลือกชิ้นไหนมาเชื่อมวงจร','ชู 1 นิ้วถ้าเลือกกุญแจ หรือ 2 นิ้วถ้าเลือกโฟม',4],
+ ['อะไรเปลี่ยนไป','ชี้หลอดที่สว่าง แล้วลองหาว่าสองภาพนี้ต่างกันตรงไหน','ลองมองตรงปลายสายไฟทั้งสองเส้น',2],
+ ['ชิ้นไหนเดายากที่สุด','เลือกของที่ยังไม่แน่ใจ 1 ชิ้น แล้วบอกเพื่อนว่าเราจะตรวจคำตอบได้อย่างไร','เก็บคำทายไว้ แล้วมาลองกับวงจรเดียวกัน',3],
  null,
  ...names.map((name,j)=>[name,'ดูหลอดไฟ แล้วติ๊กผลที่เห็น 1 ช่อง','เก็บคำตอบฝั่งซ้ายไว้เหมือนเดิม',j+5]),
  ['ชิ้นไหนทำให้หลอดสว่าง','ชี้ภาพในแถวที่ติ๊ก “สว่าง” ฝั่งผลการทดลอง','เมื่อหลอดสว่าง กระแสไฟฟ้าผ่านวัตถุได้เพียงพอ',3],
@@ -77,6 +81,14 @@ function gallery(ids){
  photo.replaceChildren(g);cap.textContent='เลือกภาพเพื่อดูจุดสัมผัส'
 }
 function picture(k){
+ if(k===4){
+  const vote=document.createElement('div');vote.id='vote'
+  ;[0,4].forEach((j,m)=>{
+   const card=document.createElement('div'),number=document.createElement('span')
+   number.textContent=m+1;card.append(objectPhoto(j),number,' '+names[j]);vote.append(card)
+  })
+  photo.replaceChildren(vote);cap.textContent='';return
+ }
  if(k===3)return gallery([0,1,2,3,4,5,6,7])
  if(k>=5){photo.replaceChildren(objectPhoto(k-5));cap.textContent='ครู'+points[k-5];return}
  photo.innerHTML=k===2?'<div id="pair">'+[0,1].map(img).join('')+'</div>':img(k)
@@ -112,7 +124,7 @@ function choice(slot,value){
  b.setAttribute('aria-label',names[slot%8]+' '+(slot<8?'คาดคะเน':'ผลการทดลอง')+' '+labels[value])
  b.onclick=()=>{
   results[slot]=results[slot]===value?null:value;save()
-  if(i>=4&&i<12)guidePhase(results[slot]===null?'view':'saved')
+  if(i>=4&&i<12)guidePhase(results[slot]===null?'choose':'saved')
  }
  return b
 }
@@ -137,13 +149,12 @@ function guidePhase(state){
  phase=state
  const guide=document.getElementById('guide')
  const value=results[i+4]
- const selecting=state==='choose', saved=state==='saved'
- guide.className=selecting?'choosing':state
- guide.textContent=selecting?'ถอยหลัง = ไม่สว่าง   •   เดินหน้า = สว่าง':
-  saved?'บันทึกแล้ว · '+labels[value]+'   |   ถอยหลังแก้ไข • เดินหน้าไปต่อ':
-  (value===null?'ดูหลอดพร้อมกัน':'ผลเดิม · '+labels[value])+'   |   เดินหน้าเพื่อเลือกผล'
- back.textContent=selecting?'← ไม่สว่าง':saved?'← แก้ผล':'← ย้อน'
- next.textContent=selecting?'สว่าง →':saved?'ถัดไป →':'เลือกผล →'
+ const saved=state==='saved'
+ guide.className=saved?'saved':'choosing'
+ guide.textContent=saved?'บันทึกแล้ว · '+labels[value]+'   |   ถอยหลังแก้ไข • เดินหน้าไปต่อ':
+  'ถอยหลัง = ไม่สว่าง   •   เดินหน้า = สว่าง'
+ back.textContent=saved?'← แก้ผล':'← ไม่สว่าง'
+ next.textContent=saved?'ถัดไป →':'สว่าง →'
 }
 function move(direction){
  if(i>=4&&i<12){
@@ -151,7 +162,7 @@ function move(direction){
    results[i+4]=direction>0?0:1
    save();guidePhase('saved');return
   }
-  if((phase==='view'&&direction>0)||(phase==='saved'&&direction<0)){
+  if(direction<0){
    guidePhase('choose');return
   }
  }
@@ -163,7 +174,7 @@ function show(n){
  if(i===14&&n===15)returnSlide=14
  i=Math.min(15,Math.max(0,n))
  let [h,b,a,k]=slides[i]||[];title1.textContent=h;body1.textContent=b
- tag.textContent=i<2?'สังเกต':i<4?'ก่อนทดลอง':i<12?'ผลการทดลอง   •   แถวที่ '+(i-3)+' / 8':'สรุปด้วยกัน'
+ tag.textContent=i<3?'ชวนคิดก่อนทดลอง':i<4?'ก่อนทดลอง':i<12?'ผลการทดลอง   •   แถวที่ '+(i-3)+' / 8':'สรุปด้วยกัน'
  count.textContent=(i+1)+' / 16';document.querySelector('progress').value=i+1
  back.disabled=!i;next.disabled=i===15;actions.replaceChildren();answer.textContent=''
  sheet.hidden=i!==3&&i!==15
@@ -173,11 +184,12 @@ function show(n){
  if(i>=4&&i<12){
   [1,0].forEach(v=>{const b=choice(i+4,v);b.className='pick';actions.append(b)})
   const guide=document.createElement('div');guide.id='guide';actions.append(guide)
-  guidePhase('view')
+  guidePhase('choose')
   const jump=btn('ดูตารางสรุป →',()=>{returnSlide=i;show(15)});jump.className='jump'
   sync()
   return
  }
+ if(i<3){answer.textContent=a;return}
  let r=btn('เปิดแนวคิด',()=>{answer.textContent=answer.textContent===a?'':a;r.textContent=answer.textContent?'ซ่อน':'เปิดแนวคิด'});r.id='reveal'
 }
 function navigateBack(){show(0)}
