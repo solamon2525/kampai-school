@@ -42,6 +42,12 @@ td.actual button[aria-pressed=true]{background:var(--sea);color:var(--paper)}
 #vote div{background:var(--paper);border-radius:.8em;padding:.35em}
 #vote img{margin-bottom:.4em;border-radius:.55em}
 #vote span{display:inline-block;background:var(--gold);border-radius:50%;width:1.5em;line-height:1.5}
+:root{--wire:#174367;--copper:#a94816;--glass:#e2edf6;--shine:#ffcd35}
+.room{overflow:hidden;border-radius:1em;position:relative;aspect-ratio:4/3;max-height:54dvh;margin:auto}
+.room img{position:absolute;width:100%;height:200%;max-height:none;object-fit:fill;border-radius:0}
+.room .on{bottom:0}
+.circuit{width:100%;max-height:51dvh;display:block;background:var(--paper);border-radius:1em;color:var(--wire)}
+@media(max-aspect-ratio:4/3){.room,.circuit{max-height:33dvh}}
 </style>
 <main><header><strong>วิทยาศาสตร์ ป.4　/　การนำไฟฟ้า</strong><button id="screenBtn">เต็มจอ</button></header>
 <section><figure><div id="photo"></div><figcaption id="cap"></figcaption></figure><article aria-live="polite"><b id="tag"></b><h1 id="title1"></h1><p id="body1"></p><aside id="actions"></aside><output id="answer"></output></article></section>
@@ -50,18 +56,20 @@ td.actual button[aria-pressed=true]{background:var(--sea);color:var(--paper)}
 <div id="stats" aria-live="polite"></div>
 <table aria-labelledby="sheetTitle"><thead><tr><th rowspan="2" style="width:18%">ภาพ</th><th rowspan="2" style="width:21%">วัตถุ</th><th colspan="2">คาดคะเน</th><th class="actual" colspan="2">ผลการทดลอง</th></tr>
 <tr><th>สว่าง</th><th>ไม่สว่าง</th><th class="actual">สว่าง</th><th class="actual">ไม่สว่าง</th></tr></thead><tbody id="rows"></tbody></table></div>
-<footer><button id="back">← ย้อน</button><span id="count"></span><progress max="16"></progress><button id="homeBtn" data-mode="learn">หน้าแรก</button><button id="next" data-mode="practice">ถัดไป →</button></footer></main>
+<footer><button id="back">← ย้อน</button><span id="count"></span><progress max="18"></progress><button id="homeBtn" data-mode="learn">หน้าแรก</button><button id="next" data-mode="practice">ถัดไป →</button></footer></main>
 <script>
 const MEDIA_SLUG='conductivity-p4',GAME_SLUG='conductivity-p4'
-const pics=['PHOTO_A','PHOTO_B']
+const room='ROOM_DATA'
 const objects=OBJECTS
 const names=['กุญแจ','นอต','กระป๋อง','หลอดดูด','โฟม','ซองขนม','เหรียญ','ดินสอ']
 const points=['แตะส่วนโลหะต่างจุด','แตะหัวและเกลียว','แตะด้านสี ห้ามขูดหรือตัด','แตะผิวหลอดแห้ง','แตะผิวโฟมแห้ง','แตะเฉพาะผิวนอกซองที่ปิดอยู่','แตะคนละจุดบนเหรียญ','แตะผิวด้ามแห้งสองจุด หลีกเลี่ยงไส้และปลายแหลม']
-let i=0,returnSlide=14,phase="view"
+let i=0,returnSlide=16,phase="view"
 const slides=[
- ['กุญแจหรือโฟมดีนะ','ถ้าอยากให้หลอดไฟสว่าง จะเลือกชิ้นไหนมาเชื่อมวงจร','ชู 1 นิ้วถ้าเลือกกุญแจ หรือ 2 นิ้วถ้าเลือกโฟม',4],
- ['อะไรเปลี่ยนไป','ชี้หลอดที่สว่าง แล้วลองหาว่าสองภาพนี้ต่างกันตรงไหน','ลองมองตรงปลายสายไฟทั้งสองเส้น',2],
- ['ชิ้นไหนเดายากที่สุด','เลือกของที่ยังไม่แน่ใจ 1 ชิ้น แล้วบอกเพื่อนว่าเราจะตรวจคำตอบได้อย่างไร','เก็บคำทายไว้ แล้วมาลองกับวงจรเดียวกัน',3],
+ ['ห้องมืดจัง ทำอย่างไรดี','ถ้าเราอยากให้ไฟบนเพดานสว่าง เราต้องทำอะไร','ลองชี้จุดที่ต้องไปกดในภาพ','off'],
+ ['กดตรงนี้ ทำไมไฟติดตรงโน้น','สวิตช์อยู่ข้างประตู หลอดไฟอยู่บนเพดาน สองจุดนี้เชื่อมกันอย่างไร','ลองเดาว่าข้างในผนังมีอะไรซ่อนอยู่','on'],
+ ['กระแสไฟฟ้าผ่านทางไหน','ลองใช้นิ้วลากจากขั้วหนึ่งของถ่าน ผ่านหลอดไฟ แล้วกลับไปอีกขั้ว','เมื่อสวิตช์เชื่อมทางจนครบวงจร กระแสไฟฟ้าจึงไหลได้','closed'],
+ ['ถ้าทางขาดตรงนี้ล่ะ','ดูที่สวิตช์ ถ้ายกแถบโลหะขึ้น หลอดไฟจะเป็นอย่างไร','ชี้ช่องว่างที่ทำให้วงจรไม่ครบ','open'],
+ ['กุญแจหรือโฟมดีนะ','ถ้าใช้ของหนึ่งชิ้นเชื่อมช่องว่างในวงจรถ่านไฟฉาย จะเลือกอะไรให้หลอดสว่าง','ชู 1 นิ้วเลือกกุญแจ หรือ 2 นิ้วเลือกโฟม',4],
  null,
  ...names.map((name,j)=>[name,'ดูหลอดไฟ แล้วติ๊กผลที่เห็น 1 ช่อง','เก็บคำตอบฝั่งซ้ายไว้เหมือนเดิม',j+5]),
  ['ชิ้นไหนทำให้หลอดสว่าง','ชี้ภาพในแถวที่ติ๊ก “สว่าง” ฝั่งผลการทดลอง','เมื่อหลอดสว่าง กระแสไฟฟ้าผ่านวัตถุได้เพียงพอ',3],
@@ -80,7 +88,33 @@ function gallery(ids){
  g.append(b)})
  photo.replaceChildren(g);cap.textContent='เลือกภาพเพื่อดูจุดสัมผัส'
 }
+function circuit(on){
+ const caption=on?'วงจรครบ หลอดไฟสว่าง':'วงจรขาดตรงสวิตช์ หลอดไฟดับ'
+ return `<svg viewBox="0 0 560 365" class="circuit" role="img" aria-label="${caption}">
+ <g fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M208 281 H64 V130 H246 M314 130 H396 M484 130 H505 V281 H352"/>
+ <path d="M396 130 L${on?'484 130':'468 71'}" stroke="var(--copper)"/>
+ <g fill="var(--gold)"><circle cx="396" cy="130" r="9"/><circle cx="484" cy="130" r="9"/></g>
+ ${on?'<path stroke="var(--shine)" d="M280 15v15 M198 49l15 12 M362 49l-15 12 M198 183l15-12 M362 183l-15-12"/>':''}
+ <circle cx="280" cy="112" r="54" fill="${on?'var(--shine)':'var(--glass)'}" stroke-width="5"/>
+ <path d="M228 130 H246 L260 99 L280 125 L300 99 L314 130 H332" stroke-width="5"/>
+ <rect x="202" y="267" width="20" height="28" rx="4" fill="var(--copper)" stroke-width="4"/>
+ <rect x="216" y="250" width="136" height="62" rx="10" fill="var(--sea)" stroke-width="5"/>
+ <path d="M232 281h26m-13 -13v26m68 -13h24" stroke="var(--paper)" stroke-width="5"/>
+ </g>
+ <g fill="currentColor" text-anchor="middle" font-family="Tahoma,sans-serif" font-size="23"><text x="280" y="207">หลอดไฟ</text><text x="280" y="348">ถ่านไฟฉาย</text><text x="441" y="181">สวิตช์</text><text x="119" y="220">สายไฟ</text></g></svg>`
+}
 function picture(k){
+ if(k==='off'||k==='on'){
+  const frame=document.createElement('div'),img=new Image()
+  frame.className='room';img.className=k;img.src=room
+  img.alt=k==='off'?'ห้องเรียนก่อนเปิดไฟ':'ห้องเรียนหลังเปิดไฟ'
+  frame.append(img);photo.replaceChildren(frame);cap.textContent='';return
+ }
+ if(k==='closed'||k==='open'){
+  photo.innerHTML=circuit(k==='closed')
+  cap.textContent='แบบจำลองวงจรถ่านไฟฉาย • ทดลองด้วยถ่านเท่านั้น';return
+ }
  if(k===4){
   const vote=document.createElement('div');vote.id='vote'
   ;[0,4].forEach((j,m)=>{
@@ -91,10 +125,7 @@ function picture(k){
  }
  if(k===3)return gallery([0,1,2,3,4,5,6,7])
  if(k>=5){photo.replaceChildren(objectPhoto(k-5));cap.textContent='ครู'+points[k-5];return}
- photo.innerHTML=k===2?'<div id="pair">'+[0,1].map(img).join('')+'</div>':img(k)
- cap.textContent=k===2?'ภาพ ก และภาพ ข ตามลำดับ':k?'ภาพ ข   หลอดไม่สว่าง':'ภาพ ก   หลอดสว่าง'
 }
-function img(k){return '<img alt="วงจรที่หลอด'+(k?'ไม่':'')+'สว่าง" src="data:image/jpeg;base64,'+pics[k]+'">'}
 function btn(s,f){let a=document.createElement('button');a.textContent=s;a.onclick=f;actions.append(a);return a}
 const labels=['สว่าง','ไม่สว่าง']
 const storageKey='conductivity.p4.class.v1'
@@ -111,7 +142,7 @@ function sync(){
  })
  const actual=results.slice(8)
  const countOf=v=>actual.filter(x=>x===v).length
- stats.textContent=i===3?'เด็กติ๊กฝั่งซ้ายในใบงาน • กดเดินหน้าเพื่อเริ่มทดลอง':
+ stats.textContent=i===5?'เด็กติ๊กฝั่งซ้ายในใบงาน • กดเดินหน้าเพื่อเริ่มทดลอง':
   'สว่าง '+countOf(0)+' ชิ้น  •  ไม่สว่าง '+countOf(1)+' ชิ้น  •  ยังไม่บันทึก '+countOf(null)+' ชิ้น'
 }
 function save(){
@@ -124,13 +155,13 @@ function choice(slot,value){
  b.setAttribute('aria-label',names[slot%8]+' '+(slot<8?'คาดคะเน':'ผลการทดลอง')+' '+labels[value])
  b.onclick=()=>{
   results[slot]=results[slot]===value?null:value;save()
-  if(i>=4&&i<12)guidePhase(results[slot]===null?'choose':'saved')
+  if(i>=6&&i<14)guidePhase(results[slot]===null?'choose':'saved')
  }
  return b
 }
 clearAll.onclick=()=>{if(confirm('ล้างคำคาดคะเนและผลทั้ง 8 ชิ้นเพื่อเริ่มใหม่หรือไม่')){results.fill(null);save();show(0)}}
 function showSheet(){
- sheetTitle.textContent=i===3?'คาดคะเนก่อนทดลอง':'เทียบใบงานแล้วนับผลทั้ง 8 ชิ้น'
+ sheetTitle.textContent=i===5?'คาดคะเนก่อนทดลอง':'เทียบใบงานแล้วนับผลทั้ง 8 ชิ้น'
  rows.replaceChildren()
  names.forEach((name,j)=>{
   const tr=rows.insertRow()
@@ -139,7 +170,7 @@ function showSheet(){
   for(let col=0;col<4;col++){
    const td=tr.insertCell()
    if(col>=2)td.className='actual'
-   if(i===3&&col>=2){td.textContent='–';continue}
+   if(i===5&&col>=2){td.textContent='–';continue}
    td.append(choice(j+(col>=2?8:0),col%2))
   }
  })
@@ -148,7 +179,7 @@ function showSheet(){
 function guidePhase(state){
  phase=state
  const guide=document.getElementById('guide')
- const value=results[i+4]
+ const value=results[i+2]
  const saved=state==='saved'
  guide.className=saved?'saved':'choosing'
  guide.textContent=saved?'บันทึกแล้ว · '+labels[value]+'   |   ถอยหลังแก้ไข • เดินหน้าไปต่อ':
@@ -157,39 +188,39 @@ function guidePhase(state){
  next.textContent=saved?'ถัดไป →':'สว่าง →'
 }
 function move(direction){
- if(i>=4&&i<12){
+ if(i>=6&&i<14){
   if(phase==='choose'){
-   results[i+4]=direction>0?0:1
+   results[i+2]=direction>0?0:1
    save();guidePhase('saved');return
   }
   if(direction<0){
    guidePhase('choose');return
   }
  }
- if(direction>0&&i===15)return
- show(i===15?returnSlide:i+direction)
+ if(direction>0&&i===17)return
+ show(i===17?returnSlide:i+direction)
 }
 function show(n){
  phase='view';back.textContent='← ย้อน';next.textContent='ถัดไป →'
- if(i===14&&n===15)returnSlide=14
- i=Math.min(15,Math.max(0,n))
+ if(i===16&&n===17)returnSlide=16
+ i=Math.min(17,Math.max(0,n))
  let [h,b,a,k]=slides[i]||[];title1.textContent=h;body1.textContent=b
- tag.textContent=i<3?'ชวนคิดก่อนทดลอง':i<4?'ก่อนทดลอง':i<12?'ผลการทดลอง   •   แถวที่ '+(i-3)+' / 8':'สรุปด้วยกัน'
- count.textContent=(i+1)+' / 16';document.querySelector('progress').value=i+1
- back.disabled=!i;next.disabled=i===15;actions.replaceChildren();answer.textContent=''
- sheet.hidden=i!==3&&i!==15
+ tag.textContent=i<5?'ชวนคิดก่อนทดลอง   •   '+(i+1)+' / 5':i<6?'ก่อนทดลอง':i<14?'ผลการทดลอง   •   แถวที่ '+(i-5)+' / 8':'สรุปด้วยกัน'
+ count.textContent=(i+1)+' / 18';document.querySelector('progress').value=i+1
+ back.disabled=!i;next.disabled=i===17;actions.replaceChildren();answer.textContent=''
+ sheet.hidden=i!==5&&i!==17
  document.querySelector('section').hidden=!sheet.hidden
  if(!sheet.hidden){showSheet();return}
  picture(k)
- if(i>=4&&i<12){
-  [1,0].forEach(v=>{const b=choice(i+4,v);b.className='pick';actions.append(b)})
+ if(i>=6&&i<14){
+  [1,0].forEach(v=>{const b=choice(i+2,v);b.className='pick';actions.append(b)})
   const guide=document.createElement('div');guide.id='guide';actions.append(guide)
   guidePhase('choose')
-  const jump=btn('ดูตารางสรุป →',()=>{returnSlide=i;show(15)});jump.className='jump'
+  const jump=btn('ดูตารางสรุป →',()=>{returnSlide=i;show(17)});jump.className='jump'
   sync()
   return
  }
- if(i<3){answer.textContent=a;return}
+ if(i<5){answer.textContent=a;return}
  let r=btn('เปิดแนวคิด',()=>{answer.textContent=answer.textContent===a?'':a;r.textContent=answer.textContent?'ซ่อน':'เปิดแนวคิด'});r.id='reveal'
 }
 function navigateBack(){show(0)}
