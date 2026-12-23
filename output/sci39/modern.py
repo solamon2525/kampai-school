@@ -68,6 +68,47 @@ def page(t):
  p=para('',a=0,h=1);p.paragraph_format.page_break_before=True
  band(t);gap(4)
 def gap(n=6):para('',a=0,h=n)
+def record_page():
+ from docx.enum.text import WD_TAB_LEADER,WD_TAB_ALIGNMENT
+ para('',a=0,h=1).paragraph_format.page_break_before=True
+ tb=w.add_table(rows=4,cols=1)
+ tb.autofit=False
+ tb.columns[0].width=Cm(17)
+ borders=el('tblBorders')
+ for side in ['top','left','bottom','right']:
+  borders.append(el(side,val='single',sz=8,color=navy))
+ tb._tbl.tblPr.append(borders)
+ def line(text='',height=26,bold=False,center=False):
+  p=cell.paragraphs[0] if not cell.paragraphs[0].runs else cell.add_paragraph()
+  para(text,bold,center,0,height,'FFFFFF' if header else '161E28',p=p)
+  p.paragraph_format.left_indent=Cm(.15)
+  p.paragraph_format.right_indent=Cm(.15)
+  return p
+ def dotted(n):
+  for _ in range(n):
+   p=line('\t',21)
+   p.paragraph_format.tab_stops.add_tab_stop(Cm(16.35),WD_TAB_ALIGNMENT.RIGHT,WD_TAB_LEADER.DOTS)
+ for j,cell in enumerate(tb.column_cells(0)):
+  header=j%2==0
+  if header:
+   cell._tc.get_or_add_tcPr().append(el('shd',fill=navy))
+   cell.vertical_alignment=WD_CELL_VERTICAL_ALIGNMENT.CENTER
+   tb.rows[j].height=Pt(32)
+   line('บันทึกผลหลังการจัดการเรียนรู้' if j==0 else 'ความเห็นของผู้บริหารหรือผู้ที่ได้รับมอบหมาย',22,True)
+  elif j==1:
+   line('นักเรียนทั้งหมด ....8.... คน     ผ่านเกณฑ์การประเมิน .......... คน     ควรได้รับการพัฒนาเพิ่มเติม .......... คน',30)
+   for title in ['ผลการจัดการเรียนรู้','ปัญหา อุปสรรค','ข้อเสนอแนะเพื่อการพัฒนา']:
+    line(title,28,True)
+    dotted(4)
+   line('ลงชื่อ ................................................ ผู้สอน',34,center=True)
+   line('(   '+teacher+'   )',28,center=True)
+   line('วันที่ .............. เดือน .................................... พ.ศ. ................',30,center=True)
+  else:
+   dotted(3)
+   line('ลงชื่อ ................................................ ผู้อำนวยการ',43,center=True)
+   line('( ............................................................ )',28,center=True)
+   line('ตำแหน่ง ................................................',28,center=True)
+   line(' ',12)
 data=[l.split('|') for l in (o/'data').read_text('utf8').splitlines()]
 dates=[f'{j} {m}' for m,days in [('พ.ย. 69',[3,6,10,13,17,20,24,27]),('ธ.ค. 69',[1,4,8,11,15,18,22,25,29]),('ม.ค. 70',[5,8,12,15,19,22,26,29]),('ก.พ. 70',[2,5,9,12,16,19,23,26]),('มี.ค. 70',[2,5,9,12,16,19])] for j in days]
 refs=['20','47','75','101','126','151','178','207','234','252','273','299','322','348','367, 389','408','429','450','470','493','517','542','560','581','598','623, 642','664, 680','704','720','737','758','773','792, 803','837','857, 881','664','704','758','773']
@@ -195,24 +236,9 @@ def lesson_plan(i):
  para('ใช้สื่อและใบงานตามรายการเตรียม เปิดจากคำถามต้นคาบ ให้ผู้เรียนชี้ข้อมูลจากภาพ/ตาราง และเก็บใบงานหรือภาพผลงานเป็นหลักฐาน',a=2,h=17)
  sub('6. การวัดและประเมินผล')
  table([['K  ตรวจคำตอบ (ผ่าน 2+)','P  ตรวจผลงาน (ผ่าน 2+)','A  สังเกตพฤติกรรม (ผ่าน 2+)'],['เหตุผลและหลักฐาน',e,a]],[4.4,6.4,6.2],pad=2,h=17)
-def group_record_page(start,end,name):
- page(f'บันทึกผลท้ายกลุ่มบท {str(start) if start==end else str(start)+chr(8211)+str(end)}   •   หน่วยการเรียนรู้ที่ {4+(start>26)}')
- mid(name+'   •   บันทึกผลหลังการจัดการเรียนรู้')
- para('ให้บันทึกผลหลังจบกลุ่มบทนี้ โดยอ้างจากคำตอบรายบุคคล ผลงาน/ตารางกลุ่ม และพฤติกรรมที่สังเกตได้ แล้วเลือกสิ่งที่จะปรับก่อนเริ่มกลุ่มถัดไป',c=True)
- rows=[['คาบ','เรื่อง','ผลการเรียนรู้และหลักฐาน','ปัญหา / แนวทางช่วยเหลือ']]
- for i in range(start,end+1):
-  rows.append([str(i),data[i-1][0][:28],'________________________','________________________'])
- table(rows,[1.1,5.6,5.4,5.3],center=[0],pad=4,h=20)
- gap(8)
- para('สรุปผลกลุ่มบท|................................................................................................................................................',h=21,a=2)
- para('หลักฐานเด่นที่พบ|..............................................................................................................................................',h=21,a=2)
- para('สิ่งที่จะปรับก่อนกลุ่มถัดไป|................................................................................................................................',h=21,a=2)
- para('ลงชื่อ ................................................ ผู้สอน          ลงชื่อ ................................................ ผู้อำนวยการ',h=24,a=0)
- sign=para('          ('+teacher+')                              (................................................)',h=20,a=0)
- edge(sign,'bottom','8FC6E5',6)
 for start,end,name in groups:
  for i in range(start,end+1): lesson_plan(i)
- group_record_page(start,end,name)
+ record_page()
 page('เกณฑ์การประเมินรายบุคคล')
 sub('ประเมินจากหลักฐานสามด้านในแต่ละคาบ')
 para('ใช้จุดประสงค์ในแผนเป็นเกณฑ์เฉพาะเรื่อง ตรวจคำตอบรายคนควบคู่กับผลงานกลุ่มและพฤติกรรมที่สังเกตได้จริง')
