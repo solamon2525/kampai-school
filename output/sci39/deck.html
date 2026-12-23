@@ -33,6 +33,11 @@ td.actual button[aria-pressed=true]{background:var(--sea);color:var(--paper)}
  td button{font-size:1.65em}
  .pick{font-size:1.1em}
 }
+#guide{flex-basis:100%;background:var(--paper);padding:.55em .75em;border-radius:.55em;border-left:6px solid var(--sea);font-weight:bold}
+#guide.choosing{background:var(--gold)}
+#guide.saved{background:var(--mint)}
+#guide+button{font-size:.9em}
+@media(max-width:520px){footer{gap:.2em;font-size:.78em}footer button{padding:.3em .4em}}
 </style>
 <main><header><strong>วิทยาศาสตร์ ป.4　/　การนำไฟฟ้า</strong><button id="screenBtn">เต็มจอ</button></header>
 <section><figure><div id="photo"></div><figcaption id="cap"></figcaption></figure><article aria-live="polite"><b id="tag"></b><h1 id="title1"></h1><p id="body1"></p><aside id="actions"></aside><output id="answer"></output></article></section>
@@ -48,7 +53,7 @@ const pics=['PHOTO_A','PHOTO_B']
 const objects=OBJECTS
 const names=['กุญแจ','นอต','กระป๋อง','หลอดดูด','โฟม','ซองขนม','เหรียญ','ดินสอ']
 const points=['แตะส่วนโลหะต่างจุด','แตะหัวและเกลียว','แตะด้านสี ห้ามขูดหรือตัด','แตะผิวหลอดแห้ง','แตะผิวโฟมแห้ง','แตะเฉพาะผิวนอกซองที่ปิดอยู่','แตะคนละจุดบนเหรียญ','แตะผิวด้ามแห้งสองจุด หลีกเลี่ยงไส้และปลายแหลม']
-let i=0,returnSlide=14
+let i=0,returnSlide=14,phase="view"
 const slides=[
  ['หลอดไหนสว่าง','ดูหลอดไฟในภาพ ก และ ข แล้วชี้ภาพที่หลอดสว่าง','ภาพ ก สว่าง ส่วนภาพ ข ไม่สว่าง',2],
  ['ดูหลอดเดียวกัน','ครูต่อวงจรไว้แล้ว ทุกคนนั่งให้เห็นหลอดไฟชัด ๆ','ใช้ถ่านเท่านั้น ครูเป็นคนจับสายและปลดสายก่อนเปลี่ยนวัตถุ',0],
@@ -94,7 +99,7 @@ function sync(){
  })
  const actual=results.slice(8)
  const countOf=v=>actual.filter(x=>x===v).length
- stats.textContent=i===3?'เลือกคำคาดคะเนของห้อง หรือเว้นไว้ให้เด็กติ๊กเอง':
+ stats.textContent=i===3?'เด็กติ๊กฝั่งซ้ายในใบงาน • กดเดินหน้าเพื่อเริ่มทดลอง':
   'สว่าง '+countOf(0)+' ชิ้น  •  ไม่สว่าง '+countOf(1)+' ชิ้น  •  ยังไม่บันทึก '+countOf(null)+' ชิ้น'
 }
 function save(){
@@ -105,12 +110,15 @@ function choice(slot,value){
  const b=document.createElement('button')
  b.dataset.slot=slot;b.dataset.value=value
  b.setAttribute('aria-label',names[slot%8]+' '+(slot<8?'คาดคะเน':'ผลการทดลอง')+' '+labels[value])
- b.onclick=()=>{results[slot]=results[slot]===value?null:value;save()}
+ b.onclick=()=>{
+  results[slot]=results[slot]===value?null:value;save()
+  if(i>=4&&i<12)guidePhase(results[slot]===null?'view':'saved')
+ }
  return b
 }
 clearAll.onclick=()=>{if(confirm('ล้างคำคาดคะเนและผลทั้ง 8 ชิ้นเพื่อเริ่มใหม่หรือไม่')){results.fill(null);save();show(0)}}
 function showSheet(){
- sheetTitle.textContent=i===3?'คาดคะเนก่อนทดลอง':'สรุปผลการทดลอง 8 ชิ้น'
+ sheetTitle.textContent=i===3?'คาดคะเนก่อนทดลอง':'เทียบใบงานแล้วนับผลทั้ง 8 ชิ้น'
  rows.replaceChildren()
  names.forEach((name,j)=>{
   const tr=rows.insertRow()
@@ -125,7 +133,33 @@ function showSheet(){
  })
  sync()
 }
+function guidePhase(state){
+ phase=state
+ const guide=document.getElementById('guide')
+ const value=results[i+4]
+ const selecting=state==='choose', saved=state==='saved'
+ guide.className=selecting?'choosing':state
+ guide.textContent=selecting?'ถอยหลัง = ไม่สว่าง   •   เดินหน้า = สว่าง':
+  saved?'บันทึกแล้ว · '+labels[value]+'   |   ถอยหลังแก้ไข • เดินหน้าไปต่อ':
+  (value===null?'ดูหลอดพร้อมกัน':'ผลเดิม · '+labels[value])+'   |   เดินหน้าเพื่อเลือกผล'
+ back.textContent=selecting?'← ไม่สว่าง':saved?'← แก้ผล':'← ย้อน'
+ next.textContent=selecting?'สว่าง →':saved?'ถัดไป →':'เลือกผล →'
+}
+function move(direction){
+ if(i>=4&&i<12){
+  if(phase==='choose'){
+   results[i+4]=direction>0?0:1
+   save();guidePhase('saved');return
+  }
+  if((phase==='view'&&direction>0)||(phase==='saved'&&direction<0)){
+   guidePhase('choose');return
+  }
+ }
+ if(direction>0&&i===15)return
+ show(i===15?returnSlide:i+direction)
+}
 function show(n){
+ phase='view';back.textContent='← ย้อน';next.textContent='ถัดไป →'
  if(i===14&&n===15)returnSlide=14
  i=Math.min(15,Math.max(0,n))
  let [h,b,a,k]=slides[i]||[];title1.textContent=h;body1.textContent=b
@@ -137,7 +171,9 @@ function show(n){
  if(!sheet.hidden){showSheet();return}
  picture(k)
  if(i>=4&&i<12){
-  labels.forEach((label,v)=>{const b=choice(i+4,v);b.className='pick';actions.append(b)})
+  [1,0].forEach(v=>{const b=choice(i+4,v);b.className='pick';actions.append(b)})
+  const guide=document.createElement('div');guide.id='guide';actions.append(guide)
+  guidePhase('view')
   const jump=btn('ดูตารางสรุป →',()=>{returnSlide=i;show(15)});jump.className='jump'
   sync()
   return
@@ -145,10 +181,18 @@ function show(n){
  let r=btn('เปิดแนวคิด',()=>{answer.textContent=answer.textContent===a?'':a;r.textContent=answer.textContent?'ซ่อน':'เปิดแนวคิด'});r.id='reveal'
 }
 function navigateBack(){show(0)}
-homeBtn.onclick=navigateBack;back.onclick=()=>show(i===15?returnSlide:i-1);next.onclick=()=>show(i+1)
+homeBtn.onclick=navigateBack;back.onclick=()=>move(-1);next.onclick=()=>move(1)
 homeBtn.dataset.mode='learn';next.dataset.mode='practice'
 screenBtn.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 document.onfullscreenchange=()=>screenBtn.textContent=document.fullscreenElement?'ออกเต็มจอ':'เต็มจอ'
-onkeydown=e=>{if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')back.click()}
+const forwardKeys=['PageDown','ArrowRight','ArrowDown','Enter',' ']
+const backwardKeys=['PageUp','ArrowLeft','ArrowUp','Backspace']
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+ if(!forwardKeys.includes(e.key)&&!backwardKeys.includes(e.key))return
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches('button:focus-visible'))return
+ e.preventDefault()
+ if(!e.repeat)move(forwardKeys.includes(e.key)?1:-1)
+})
 show(0)
 </script></html>
