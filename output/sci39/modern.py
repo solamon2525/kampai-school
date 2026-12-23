@@ -166,9 +166,14 @@ def prep_items(i,leaf,tools):
  }
  return f'{extra.get(i,tools)}; ใบงาน/ใบความรู้ชุดกิจกรรม หน้า {leaf}; สื่อคำถามต้นคาบ; กระดาษบันทึกผลรายบุคคล; อุปกรณ์สำรอง 1 ชุด'
 def lesson_visual(i):
- if i in [1,6,27,31]:
-  p=para('',c=True,a=0,h=1);p.add_run().add_picture(str(o/'orbit.png'),width=Cm(4.8))
-  para('ภาพสื่อ: ใช้ชี้องค์ประกอบ/ลำดับก่อนลงมือทำ',c=True,a=1,h=14,col=navy)
+ if i==6:
+  tb=w.add_table(rows=1,cols=2);tb.autofit=False
+  for c in tb.columns:c.width=Cm(8.1)
+  for c,fn,cap in zip(tb.rows[0].cells,['page2-image1.jpg','page3-image3.jpg'],['หลอดไฟสว่าง: วัสดุนำไฟฟ้า','หลอดไฟไม่สว่าง: วัสดุไม่นำไฟฟ้า']):
+   c.width=Cm(8.1);p=c.paragraphs[0];p.alignment=1;p.paragraph_format.space_after=Pt(0)
+   p.add_run().add_picture(str(o/'conductivity-assets'/fn),width=Cm(3.0))
+   q=c.add_paragraph();q.alignment=1;q.paragraph_format.space_after=Pt(0);style(q.add_run(cap),True,navy)
+  gap(1)
 def lesson_plan(i):
  title,leaf,q,tools,x,y,k,e,a=data[i-1]
  page(f'แผนการจัดการเรียนรู้ที่ {i}     •     หน่วยการเรียนรู้ที่ {4+(i>26)}')
@@ -187,6 +192,7 @@ def lesson_plan(i):
  sub('4. สิ่งที่โรงเรียนต้องเตรียม')
  para(prep_items(i,leaf,tools))
  para('การจัดห้อง|กลุ่ม 4–5 คน แบ่งหน้าที่ผู้ทดลอง ผู้สังเกต ผู้บันทึก และผู้นำเสนอ',a=2,h=17)
+ lesson_visual(i)
  sub('5. สื่อและวิธีใช้')
  para('ใช้สื่อและใบงานตามรายการเตรียม เปิดจากคำถามต้นคาบ ให้ผู้เรียนชี้ข้อมูลจากภาพ/ตาราง และเก็บใบงานหรือภาพผลงานเป็นหลักฐาน',a=2,h=17)
  sub('6. การวัดและประเมินผล')
