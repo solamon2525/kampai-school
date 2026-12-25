@@ -229,6 +229,30 @@ const GRAVITY = 0.2; const MAX_POWER = 22; const POWER_CHARGE_SPEED = 0.3;
 
 const CONFIG = window.GAME_CONFIG;
 KAMPAI.setSlug(CONFIG.SLUG);
+if (KAMPAI.sound && KAMPAI.sound.defaultBgm) KAMPAI.sound.defaultBgm('arcade');
+if (KAMPAI.sound && KAMPAI.sound.mountToggles) KAMPAI.sound.mountToggles();
+let tankMastery = null;
+let versusActive = false;
+let tankPaused = false;
+let lastLoopMs = 0;
+
+function buildTankMissionPool(random) {
+    const commonD = window.GAME_DATA.commonDenominators;
+    const pool = [];
+    for (let i = 0; i < 24; i++) {
+        const d = i < 8 ? commonD[Math.floor(random() * Math.min(3, commonD.length))] : commonD[Math.floor(random() * commonD.length)];
+        const n = Math.max(1, Math.min(d - 1, Math.floor(random() * (d - 1)) + 1));
+        const op = random() > 0.5 ? '>' : '<';
+        const diff = i < 6 ? 1 : (i < 16 ? 2 : 3);
+        pool.push({
+            id: 'ft-' + i + '-' + n + '-' + d + '-' + op,
+            difficulty: diff,
+            n, d, op,
+            explain: `ยิงเครื่องบินที่มีค่า${op === '>' ? 'มากกว่า' : 'น้อยกว่า'} ${n}/${d} (${(n / d).toFixed(2)})`
+        });
+    }
+    return pool;
+}
 
 // Load SDK details
 KAMPAI.onReady((sdk) => {
@@ -288,22 +312,36 @@ function checkFraction(tn, td) {
     return gameState.mission.op === '>' ? targetVal > baseVal : targetVal < baseVal;
 }
 
-function startGame(rngFn) {
+function startGame(rngFn, isVs) {
     if (typeof versusTimer !== 'undefined' && versusTimer) clearTimeout(versusTimer);
+    if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
+    versusActive = Boolean(isVs);
     document.getElementById('blocker').style.display = 'none';
     document.getElementById('msg-box').style.display = 'none';
+    const kr = document.getElementById('kampai-result');
+    if (kr) kr.innerHTML = '';
     gameState.score = 0;
     gameState.level = 1;
     gameState.ammo = 5;
-    gameState.lives = CONFIG.LIVES;
+    gameState.lives = isVs ? 99 : CONFIG.LIVES;
     gameState.mistakes = 0;
     gameState.isGameOver = false;
     gameState.gameOverPending = false;
     gameState.isPlaying = true;
     gameState.tankX = 150;
+    gameState.streak = 0;
     
     // Seeded Random Generator
     gameState.rng = rngFn || Math.random;
+    tankMastery = (window.KampaiEngines && typeof window.KampaiEngines.createMasteryLoop === 'function')
+        ? window.KampaiEngines.createMasteryLoop({
+            items: buildTankMissionPool(gameState.rng),
+            roundSize: 24,
+            rng: gameState.rng,
+            maxRetries: versusActive ? 0 : 1,
+            feverThreshold: 4
+        })
+        : null;
     
     // Reset stats
     gameState.shotsFired = 0;
@@ -330,10 +368,18 @@ function startGame(rngFn) {
     gameState.bullet = null;
     
     document.getElementById('score-val').innerText = 0;
+    if (typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+    if (KAMPAI.sound && KAMPAI.sound.unlock) KAMPAI.sound.unlock();
+    if (KAMPAI.sound && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(versusActive ? 0.5 : 0.25);
+    if (KAMPAI.sound && KAMPAI.sound.bgmStart) KAMPAI.sound.bgmStart();
     
-    tryStartMusic();
     newLevel();
 }
+
+function restartGame() {
+    startGame(Math.random, false);
+}
+window.restartGame = restartGame;
 
 function showTitleScreen() {
     document.getElementById('msg-box').style.display = 'none';
@@ -356,10 +402,23 @@ function newLevel() {
 
     const commonD = window.GAME_DATA.commonDenominators;
 
-    // Pick a mission fraction
-    gameState.mission.d = commonD[Math.floor(random() * commonD.length)];
-    gameState.mission.n = Math.floor(random() * (gameState.mission.d - 1)) + 1;
-    gameState.mission.op = random() > 0.5 ? '>' : '<';
+    // Pick a mission fraction (via Mastery Loop if available)
+    const mItem = tankMastery ? tankMastery.next() : null;
+    if (mItem) {
+        gameState.mission.n = mItem.n;
+        gameState.mission.d = mItem.d;
+        gameState.mission.op = mItem.op;
+        gameState.mission.id = mItem.id;
+        gameState.mission.explain = mItem.explain;
+        const act = mItem.act || 1;
+        if (KAMPAI.sound && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(act === 3 ? 0.9 : (act === 2 ? 0.55 : 0.25));
+    } else {
+        gameState.mission.d = commonD[Math.floor(random() * commonD.length)];
+        gameState.mission.n = Math.floor(random() * (gameState.mission.d - 1)) + 1;
+        gameState.mission.op = random() > 0.5 ? '>' : '<';
+        gameState.mission.id = null;
+        gameState.mission.explain = `ยิงลำที่${gameState.mission.op === '>' ? 'มากกว่า' : 'น้อยกว่า'} ${gameState.mission.n}/${gameState.mission.d}`;
+    }
 
     document.getElementById('target-n').innerText = gameState.mission.n;
     document.getElementById('target-d').innerText = gameState.mission.d;
@@ -1624,21 +1683,31 @@ function updatePMissileUI() {
     }
 }
 
-function triggerGameOver(reason) {
+function triggerGameOver(reason, fromVersusEnd) {
+    if (gameState.isGameOver) return;
     if (typeof versusTimer !== 'undefined' && versusTimer) clearTimeout(versusTimer);
     gameState.isGameOver = true;
     gameState.isPlaying = false;
     sfx.stopBGM();
     sfx.stopMove();
+    if (KAMPAI.sound && KAMPAI.sound.bgmStop) KAMPAI.sound.bgmStop();
+    if (fromVersusEnd) { versusActive = false; return; }
+    if (typeof vs !== 'undefined' && vs && typeof vs.finish === 'function' && vs.finish(gameState.score, { correct: gameState.shotsHit })) {
+        versusActive = false;
+        return;
+    }
     
     // Calculate star rating
     let stars = 0;
     if (gameState.score >= 150) stars = 3;
     else if (gameState.score >= 80) stars = 2;
     else if (gameState.score >= 30) stars = 1;
+    if (stars >= 2 && KAMPAI.sound && KAMPAI.sound.win) KAMPAI.sound.win();
+    else if (KAMPAI.sound && KAMPAI.sound.lose) KAMPAI.sound.lose();
+    if (window.KampaiJuice && stars >= 2) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
     
     // Submit score to SDK
-    KAMPAI.submitScore(gameState.score, { stars: stars });
+    KAMPAI.submitScore(gameState.score, { stars: stars, correct: gameState.shotsHit });
     
     // UI update
     const titleEl = document.getElementById('msg-title');
@@ -1647,8 +1716,10 @@ function triggerGameOver(reason) {
     
     if (titleEl) titleEl.innerText = "จบภารกิจ!";
     if (descEl) {
+        const tip = gameState.mission && gameState.mission.explain ? `<p style="color:#fde047;font-size:14px;">💡 ${gameState.mission.explain}</p>` : '';
         descEl.innerHTML = `
             <p style="color:#f87171; font-weight:bold;">${reason}</p>
+            ${tip}
             <p>คะแนนความถูกต้อง: <strong>${gameState.score}</strong> คะแนน</p>
             <p>ความสำเร็จระดับ: <span style="color:#fbbf24; font-size:24px;">${'⭐'.repeat(stars) + '☆'.repeat(3 - stars)}</span></p>
             <div style="font-size:14px; color:#94a3b8; margin-top:10px;">
@@ -1661,6 +1732,7 @@ function triggerGameOver(reason) {
     
     if (boxEl) boxEl.style.display = 'block';
 }
+window.triggerGameOver = triggerGameOver;
 
 // --- MAIN GRAPHICS DRAW LOOP ---
 function draw() {
@@ -1885,10 +1957,20 @@ function draw() {
 }
 
 function gameLoop(time) {
-    update();
-    draw();
     requestAnimationFrame(gameLoop);
+    if (tankPaused) { lastLoopMs = time || performance.now(); return; }
+    const now = time || performance.now();
+    const dt = lastLoopMs ? Math.min(0.05, Math.max(0, (now - lastLoopMs) / 1000)) : 0.016;
+    lastLoopMs = now;
+    if (dt >= 0) {
+        update();
+        draw();
+    }
 }
+document.addEventListener('visibilitychange', () => {
+    tankPaused = document.hidden;
+    if (!tankPaused) lastLoopMs = performance.now();
+});
 
 // Start everything
 init();
@@ -1903,15 +1985,10 @@ const vs = KampaiVersus.create({
     title: 'Fraction Tank Battle',
     rankBy: 'score',
     onPlay: ({ rng }) => {
-        startGame(rng);
-        if (versusTimer) clearTimeout(versusTimer);
-        versusTimer = setTimeout(() => {
-            triggerGameOver("หมดเวลารอบประลอง!");
-        }, 90 * 1000);
+        startGame(rng, true);
     },
     onEnd: () => {
-        if (versusTimer) clearTimeout(versusTimer);
-        triggerGameOver("หมดเวลารอบประลอง!");
+        triggerGameOver("หมดเวลารอบประลอง!", true);
     }
 });
 window.vs = vs;

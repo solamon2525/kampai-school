@@ -238,9 +238,10 @@
         onEnd: function () {
             if (ST.timerInterval) clearInterval(ST.timerInterval);
             ChiptuneAudio.stopBgm();
+            if (KAMPAI.sound && KAMPAI.sound.bgmStop) KAMPAI.sound.bgmStop();
             ChiptuneAudio.playSfx('gameover');
-            renderAdventureMap();
-            changeScreen('map-screen');
+            if (KAMPAI.sound && KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
+            triggerDefeat(true);
         }
     }) : null;
 
@@ -279,6 +280,8 @@
 
     KAMPAI.onReady(function () {
         syncScoreFromSDK();
+        if (KAMPAI.sound && KAMPAI.sound.mountToggles) KAMPAI.sound.mountToggles();
+        if (KAMPAI.sound && KAMPAI.sound.defaultBgm) KAMPAI.sound.defaultBgm('adventure');
         ChiptuneAudio.init();
         ChiptuneAudio.startBgm('adventure');
     });
@@ -390,6 +393,10 @@
 
     // ── เริ่มต้นระบบการด่านต่อสู้ RPG (Battle Initiation Module) ──
     function initiateBattle(stageId) {
+        if (ST.timerInterval) clearInterval(ST.timerInterval);
+        if (window.KampaiJuice && window.KampaiJuice.reset) window.KampaiJuice.reset();
+        if (KAMPAI && KAMPAI.beginRound) KAMPAI.beginRound();
+        if (!ST.selectedJob) ST.selectedJob = DATA.CHARACTERS[0];
         ST.currentStage = stageId;
         ST.scoreThisStage = 0;
         ST.lives = CFG.LIVES;
@@ -454,6 +461,8 @@
         changeScreen('battle-screen');
 
         // เริ่มเพลงต่อสู้
+        if (KAMPAI.sound && KAMPAI.sound.bgmStart) KAMPAI.sound.bgmStart(isBoss ? 'boss' : 'adventure');
+        if (KAMPAI.sound && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(isBoss ? 3 : 2);
         if (isBoss) {
             ChiptuneAudio.startBgm('boss');
         } else {
@@ -728,9 +737,13 @@
             // เล่นเสียงประกอบการตอบถูกและโจมตี
             if (isCrit) {
                 ChiptuneAudio.playSfx('critical');
+                if (KAMPAI.sound && KAMPAI.sound.streak) KAMPAI.sound.streak(Math.max(3, ST.combo));
+                if (window.KampaiJuice) window.KampaiJuice.feedback('large', { x: window.innerWidth * 0.65, y: window.innerHeight * 0.35, text: 'CRIT -' + finalDmg, color: '#facc15', targetEl: enemyNode });
                 showFloatingText('CRITICAL! ' + finalDmg + ' DMG', 'enemy-sprite-container', 'combo-popup');
             } else {
                 ChiptuneAudio.playSfx('correct');
+                if (KAMPAI.sound && KAMPAI.sound.correct) KAMPAI.sound.correct();
+                if (window.KampaiJuice) window.KampaiJuice.feedback('medium', { x: window.innerWidth * 0.65, y: window.innerHeight * 0.35, text: '-' + finalDmg, color: '#4ade80', targetEl: enemyNode });
                 showFloatingText('-' + finalDmg + ' DMG', 'enemy-sprite-container', 'combo-popup');
             }
 
@@ -752,6 +765,8 @@
             ST.scoreThisStage = Math.max(0, ST.scoreThisStage + CFG.POINTS_WRONG);
 
             ChiptuneAudio.playSfx('wrong');
+            if (KAMPAI.sound && KAMPAI.sound.wrong) KAMPAI.sound.wrong();
+            if (window.KampaiJuice) window.KampaiJuice.feedback('small', { x: window.innerWidth * 0.35, y: window.innerHeight * 0.35, text: 'HP -1', color: '#fb7185', targetEl: playerNode });
             showFloatingText('💔 HP -1', 'player-sprite-container', 'combo-popup');
 
             // ศัตรูพุ่งชน
@@ -819,7 +834,9 @@
         if (ST.timerInterval) clearInterval(ST.timerInterval);
         
         ChiptuneAudio.stopBgm();
+        if (KAMPAI.sound && KAMPAI.sound.bgmStop) KAMPAI.sound.bgmStop();
         ChiptuneAudio.playSfx('victory');
+        if (KAMPAI.sound && KAMPAI.sound.win) KAMPAI.sound.win();
 
         // คำนวณดาว
         var stars = 1;
@@ -830,6 +847,8 @@
         ST.stageStars[ST.currentStage] = stars;
         ST.score += ST.scoreThisStage;
 
+        if (vs && typeof vs.finish === 'function' && vs.finish(ST.score, { correct: ST.correctCount, wrong: ST.wrongCount })) return;
+
         // ปลดล็อกด่านถัดไป
         var nextStg = ST.currentStage + 1;
         if (ST.unlockedStages.indexOf(nextStg) === -1 && nextStg <= 30) {
@@ -839,12 +858,12 @@
         // จัดป้ายรายละเอียดชัยชนะ
         $('victory-stage-name').innerText = 'ด่านที่ ' + ST.currentStage + ' สำเร็จแล้ว!';
         $('victory-stars').innerText = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-        $('victory-gained-score').innerText = '+' + ST.scoreThisStage.toLocaleString();
+        $('victory-gained-score').innerText = '+' + (ST.scoreThisStage || 0).toLocaleString();
         
         var speedBonusPoints = ST.speedBonusCount * CFG.POINTS_SPEED_BONUS;
         $('victory-speed-bonus').innerText = '+' + speedBonusPoints.toLocaleString();
         
-        var totalStageScore = ST.scoreThisStage + speedBonusPoints;
+        var totalStageScore = (ST.scoreThisStage || 0) + speedBonusPoints;
         $('victory-total-score').innerText = totalStageScore.toLocaleString();
 
         // ส่งคะแนนสะสมสูงสุดและสถิติผ่าน KAMPAI SDK
@@ -859,22 +878,37 @@
         // ซิงค์สถิติอันดับคะแนนใหม่
         syncScoreFromSDK();
 
-        if (vs && vs.finish(ST.score, { correct: ST.correctCount, wrong: ST.wrongCount })) return;
-
         changeScreen('victory-screen');
     }
 
     // ── โหมดจบการต่อสู้: พ่ายแพ้ด่าน (Defeat Handler) ──
-    function triggerDefeat() {
+    function triggerDefeat(fromVersusEnd) {
         if (ST.timerInterval) clearInterval(ST.timerInterval);
         
         ChiptuneAudio.stopBgm();
+        if (KAMPAI.sound && KAMPAI.sound.bgmStop) KAMPAI.sound.bgmStop();
         ChiptuneAudio.playSfx('gameover');
-
-        if (vs && vs.finish(ST.score, { correct: ST.correctCount, wrong: ST.wrongCount })) return;
+        if (fromVersusEnd) {
+            renderAdventureMap();
+            changeScreen('map-screen');
+            return;
+        }
+        if (vs && typeof vs.finish === 'function' && vs.finish(ST.score, { correct: ST.correctCount, wrong: ST.wrongCount })) return;
+        if (KAMPAI.sound && KAMPAI.sound.lose) KAMPAI.sound.lose();
+        KAMPAI.submitScore(ST.score, {
+            mode: 'normal',
+            stars: 0,
+            correct: ST.correctCount,
+            wrong: ST.wrongCount
+        });
 
         changeScreen('gameover-screen');
     }
+
+    window.__rpgFinishTest = function () {
+        if (!ST.selectedJob) ST.selectedJob = DATA.CHARACTERS[0];
+        triggerDefeat(false);
+    };
 
     // ── สุ่มเลขแบบรวดเร็ว ──
     function rng() {

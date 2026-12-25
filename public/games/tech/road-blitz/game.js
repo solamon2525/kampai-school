@@ -46,6 +46,43 @@ const GAME_SLUG = 'road-blitz';
 
   // Sound State
   let soundMuted = false;
+  let versusRng = null;
+  let spawnTickAccum = 0;
+  let lastLoopTs = 0;
+  let pausedHidden = false;
+  let streak = 0;
+  let safetyTipTimer = null;
+  let mastery = null;
+
+  const SAFETY_TIPS = [
+    { id: 'fuel', difficulty: 1, explain: 'หมั่นเก็บถังน้ำมันสีแดง (F) ก่อนพลังงานจะหมดกลางทาง!' },
+    { id: 'boost', difficulty: 2, explain: 'การกดเร่งความเร็ว (↑) ทำให้ใช้น้ำมันเร็วขึ้น ควรใช้เมื่อทางโล่ง' },
+    { id: 'oil', difficulty: 2, explain: 'คราบน้ำมันทำให้รถหมุนเสียการควบคุม — เลี่ยงไปเลนข้าง ๆ' },
+    { id: 'truck', difficulty: 3, explain: 'รถบรรทุกวิ่งช้ากว่าและตัวใหญ่ — ควรเว้นระยะและเปลี่ยนเลนล่วงหน้า' },
+    { id: 'night', difficulty: 3, explain: 'ด่านกลางคืนทัศนวิสัยจำกัด — ใช้ไฟหน้าและลดความเร็วเมื่อใกล้รถคันอื่น' },
+  ];
+
+  function createSafetyMastery(isVersus, rng) {
+    if (window.KampaiEngines && window.KampaiEngines.createMasteryLoop) {
+      return window.KampaiEngines.createMasteryLoop({
+        items: SAFETY_TIPS,
+        roundSize: SAFETY_TIPS.length,
+        maxRetries: isVersus ? 0 : 2,
+        feverThreshold: 4,
+        rng: rng || Math.random,
+      });
+    }
+    return null;
+  }
+
+  function showSafetyTip(msg) {
+    const el = document.getElementById('safety-tip');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    if (safetyTipTimer) clearTimeout(safetyTipTimer);
+    safetyTipTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
 
   // Player State
   const player = {
@@ -82,10 +119,14 @@ const GAME_SLUG = 'road-blitz';
   let kampaiSDK = null;
   if (window.KAMPAI) {
     window.KAMPAI.setSlug(GAME_SLUG);
+    if (window.KAMPAI.sound) {
+      window.KAMPAI.sound.defaultBgm(CONFIG.defaultBgmPreset || 'arcade');
+      window.KAMPAI.sound.mountToggles();
+    }
     window.KAMPAI.onReady((k) => {
       kampaiSDK = k;
-      if (k.stats && k.stats.bestScore) {
-        bestScore = Math.max(bestScore, k.stats.bestScore);
+      if (k.stats && k.stats.personalBest) {
+        bestScore = Math.max(bestScore, k.stats.personalBest);
       }
       updateStatsDisplay(k.stats);
     });
@@ -96,11 +137,11 @@ const GAME_SLUG = 'road-blitz';
     duration: 60,
     title: 'Road Blitz — แข่งความเร็ว',
     rankBy: 'score',
-    onPlay: ({ rng, player: p }) => {
-      startGame();
+    onPlay: ({ rng }) => {
+      startGame(rng || Math.random);
     },
     onEnd: () => {
-      triggerGameOver('หมดเวลาการแข่งขัน!');
+      if (gameState !== 'GAME_OVER') triggerGameOver('หมดเวลาการแข่งขัน!', true);
     }
   }) : null;
 
@@ -110,11 +151,14 @@ const GAME_SLUG = 'road-blitz';
   }
 
   // Sound Helper
-  function playSound(type) {
+  function playSound(type, arg) {
     if (soundMuted || !window.KAMPAI || !window.KAMPAI.sound) return;
     try {
       if (type === 'correct') window.KAMPAI.sound.correct();
       else if (type === 'wrong') window.KAMPAI.sound.wrong();
+      else if (type === 'streak' && window.KAMPAI.sound.streak) window.KAMPAI.sound.streak(arg || 2);
+      else if (type === 'levelUp' && window.KAMPAI.sound.levelUp) window.KAMPAI.sound.levelUp();
+      else if (type === 'victory' && window.KAMPAI.sound.victory) window.KAMPAI.sound.victory();
       else if (type === 'gameOver') window.KAMPAI.sound.gameOver();
       else if (type === 'timeUp') window.KAMPAI.sound.timeUp();
     } catch (e) {
@@ -139,15 +183,15 @@ const GAME_SLUG = 'road-blitz';
     ctx.fillRect(width / 2 - 2, height / 2 - 22, 4, 14);
 
     // Main Car Body
-    ctx.fillStyle = colors.main;
+    ctx.fillStyle = colors.main || colors.colorMain || '#29adff';
     ctx.fillRect(-width / 2, -height / 2 + 6, width, height - 12);
 
     // Car Roof / Racing Stripe
-    ctx.fillStyle = colors.roof;
+    ctx.fillStyle = colors.roof || colors.colorRoof || '#fff1e8';
     ctx.fillRect(-width / 4, -height / 4, width / 2, height / 2);
 
     // Windshield (Front & Rear)
-    ctx.fillStyle = colors.glass;
+    ctx.fillStyle = colors.glass || colors.colorGlass || '#1d2b53';
     ctx.fillRect(-width / 2 + 4, -height / 2 + 14, width - 8, 10); // Front
     ctx.fillRect(-width / 2 + 6, height / 2 - 20, width - 12, 6);  // Rear
 
@@ -301,11 +345,21 @@ const GAME_SLUG = 'road-blitz';
     player.invulnerableTimer = 0;
   }
 
-  function startGame() {
+  function startGame(rngArg) {
+    const rng = typeof rngArg === 'function' ? rngArg : null;
+    versusRng = rng;
+    if (window.KampaiJuice) KampaiJuice.reset();
+    if (window.KAMPAI && window.KAMPAI.beginRound) window.KAMPAI.beginRound();
     if (window.KAMPAI && window.KAMPAI.sound) {
       window.KAMPAI.sound.unlock();
+      if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(0.2);
+      if (!soundMuted) window.KAMPAI.sound.bgmStart();
     }
     initGame();
+    mastery = createSafetyMastery(!!rng, rng || Math.random);
+    streak = 0;
+    frameCount = 0;
+    spawnTickAccum = 0;
     gameState = 'PLAYING';
 
     startScreen.classList.add('hidden');
@@ -325,6 +379,7 @@ const GAME_SLUG = 'road-blitz';
 
   // --- SPAWNING LOGIC ---
   function spawnEntities() {
+    const rand = versusRng || Math.random;
     const stage = DATA.stages[currentStageIndex];
     const roadLeft = (CONFIG.canvasWidth - CONFIG.roadWidth) / 2 + CONFIG.shoulderWidth;
     const laneWidth = (CONFIG.roadWidth - CONFIG.shoulderWidth * 2) / CONFIG.laneCount;
@@ -336,9 +391,9 @@ const GAME_SLUG = 'road-blitz';
     );
 
     if (frameCount % currentSpawnInterval === 0) {
-      const lane = Math.floor(Math.random() * CONFIG.laneCount);
+      const lane = Math.floor(rand() * CONFIG.laneCount);
       const laneCenterX = roadLeft + lane * laneWidth + laneWidth / 2;
-      const typeIndex = Math.floor(Math.random() * DATA.rivalTypes.length);
+      const typeIndex = Math.floor(rand() * DATA.rivalTypes.length);
       const rivalType = DATA.rivalTypes[typeIndex];
 
       trafficList.push({
@@ -351,7 +406,7 @@ const GAME_SLUG = 'road-blitz';
 
     // 2. Fuel Can Spawn
     if (frameCount % CONFIG.fuelSpawnInterval === 0 || (fuel < 30 && frameCount % 90 === 0)) {
-      const lane = Math.floor(Math.random() * CONFIG.laneCount);
+      const lane = Math.floor(rand() * CONFIG.laneCount);
       const laneCenterX = roadLeft + lane * laneWidth + laneWidth / 2;
       pickupList.push({
         x: laneCenterX,
@@ -362,7 +417,7 @@ const GAME_SLUG = 'road-blitz';
 
     // 3. Hazard Spawn (Oil Slick)
     if (frameCount % CONFIG.hazardSpawnInterval === 0) {
-      const lane = Math.floor(Math.random() * CONFIG.laneCount);
+      const lane = Math.floor(rand() * CONFIG.laneCount);
       const laneCenterX = roadLeft + lane * laneWidth + laneWidth / 2;
       hazardList.push({
         x: laneCenterX,
@@ -374,10 +429,15 @@ const GAME_SLUG = 'road-blitz';
   }
 
   // --- UPDATE ENGINE LOOP ---
-  function update() {
+  function update(dtScale) {
     if (gameState !== 'PLAYING') return;
-
-    frameCount++;
+    const sc = dtScale || 1;
+    spawnTickAccum += sc;
+    while (spawnTickAccum >= 1) {
+      spawnTickAccum -= 1;
+      frameCount++;
+      spawnEntities();
+    }
     const stage = DATA.stages[currentStageIndex];
 
     // 1. Speed & Physics Update
@@ -392,39 +452,47 @@ const GAME_SLUG = 'road-blitz';
       fuelDrain = CONFIG.normalFuelDrainRate * 0.5;
     }
 
-    speed += (targetSpeed - speed) * CONFIG.acceleration;
+    speed += (targetSpeed - speed) * Math.min(1, CONFIG.acceleration * sc);
 
     // Fuel Decay
-    fuel -= fuelDrain;
+    fuel -= fuelDrain * sc;
     if (fuel <= 0) {
       fuel = 0;
+      if (mastery) mastery.record('fuel', false);
+      showSafetyTip('⛽ น้ำมันหมด! ครั้งหน้าเก็บถังสีแดงและลดการกดเร่งเมื่อไม่จำเป็น');
       triggerGameOver('พลังงานหมดกลางทาง (OUT OF FUEL!)');
       return;
     }
 
     // Distance & Score Increment
-    const distanceDelta = speed * CONFIG.metersPerPixel;
+    const distanceDelta = speed * CONFIG.metersPerPixel * sc;
     distanceMeters += distanceDelta;
     score += Math.floor(distanceDelta * CONFIG.distanceScoreRate);
 
-    if (vs && vs.report) {
+    const progress = distanceMeters / stage.targetDistance;
+    const act = progress < 0.3 ? 1 : progress < 0.7 ? 2 : 3;
+    if (window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.setBgmIntensity) {
+      window.KAMPAI.sound.setBgmIntensity(act === 1 ? 0.15 : act === 2 ? 0.5 : 0.9);
+    }
+
+    if (vs && typeof vs.report === 'function') {
       vs.report(score, { distanceKm: (distanceMeters / 1000).toFixed(1) });
     }
 
     // Road Scroll Offset
-    roadScrollOffset = (roadScrollOffset + speed) % (CONFIG.stripeLength + CONFIG.stripeGap);
+    roadScrollOffset = (roadScrollOffset + speed * sc) % (CONFIG.stripeLength + CONFIG.stripeGap);
 
     // 2. Player Movement
     if (player.isSpinning) {
-      player.spinAngle += 0.25;
-      player.spinTimer--;
+      player.spinAngle += 0.25 * sc;
+      player.spinTimer -= sc;
       if (player.spinTimer <= 0) {
         player.isSpinning = false;
         player.spinAngle = 0;
       }
     } else {
-      if (keys.left) player.x -= CONFIG.steerSpeed;
-      if (keys.right) player.x += CONFIG.steerSpeed;
+      if (keys.left) player.x -= CONFIG.steerSpeed * sc;
+      if (keys.right) player.x += CONFIG.steerSpeed * sc;
 
       // Road Shoulder Bounds Check
       const roadLeft = (CONFIG.canvasWidth - CONFIG.roadWidth) / 2 + CONFIG.shoulderWidth + player.width / 2;
@@ -432,26 +500,26 @@ const GAME_SLUG = 'road-blitz';
 
       if (player.x < roadLeft) {
         player.x = roadLeft;
-        speed = Math.max(CONFIG.minSpeed, speed - 0.4); // Wall drag
+        speed = Math.max(CONFIG.minSpeed, speed - 0.4 * sc); // Wall drag
       }
       if (player.x > roadRight) {
         player.x = roadRight;
-        speed = Math.max(CONFIG.minSpeed, speed - 0.4);
+        speed = Math.max(CONFIG.minSpeed, speed - 0.4 * sc);
       }
     }
-
-    // 3. Spawning
-    spawnEntities();
 
     // 4. Update Traffic
     for (let i = trafficList.length - 1; i >= 0; i--) {
       const t = trafficList[i];
       // Move down relative to player speed
-      t.y += (speed - t.speed);
+      t.y += (speed - t.speed) * sc;
 
       // Check Collision with Player
       if (!player.isSpinning && checkAABBCollision(player, t)) {
         createExplosion(player.x, player.y);
+        if (mastery) mastery.record(t.type.id === 'cargo_truck' ? 'truck' : 'night', false);
+        showSafetyTip(`💥 ชน ${t.type.name}! เว้นระยะและสังเกตเลนล่วงหน้า`);
+        if (window.KampaiJuice) KampaiJuice.feedback('large', { color: '#ff004d', targetEl: canvas, text: 'ชน!', x: player.x, y: player.y });
         triggerGameOver(`ชนเข้ากับ ${t.type.name}!`);
         return;
       }
@@ -465,12 +533,16 @@ const GAME_SLUG = 'road-blitz';
     // 5. Update Pickups (Fuel Cans)
     for (let i = pickupList.length - 1; i >= 0; i--) {
       const p = pickupList[i];
-      p.y += speed;
+      p.y += speed * sc;
 
       if (checkCircleCollision(player, p.x, p.y, p.size / 2)) {
         fuel = Math.min(CONFIG.maxFuel, fuel + CONFIG.fuelCanBonus);
         score += CONFIG.fuelPickupScore;
-        playSound('correct');
+        streak++;
+        if (mastery) mastery.record('fuel', true);
+        if (streak >= 2) playSound('streak', streak);
+        else playSound('correct');
+        if (window.KampaiJuice) KampaiJuice.feedback('medium', { color: '#00e756', targetEl: hudScore, text: `+${CONFIG.fuelPickupScore}`, x: p.x, y: p.y });
         createSparkles(p.x, p.y, '#00e756');
         pickupList.splice(i, 1);
         continue;
@@ -484,12 +556,16 @@ const GAME_SLUG = 'road-blitz';
     // 6. Update Hazards (Oil Slicks)
     for (let i = hazardList.length - 1; i >= 0; i--) {
       const h = hazardList[i];
-      h.y += speed;
+      h.y += speed * sc;
 
       if (!player.isSpinning && checkCircleCollision(player, h.x, h.y, h.width / 3)) {
         player.isSpinning = true;
         player.spinTimer = 40;
+        streak = 0;
+        const mRes = mastery ? mastery.record('oil', false) : null;
+        showSafetyTip((mRes && mRes.explanation) || 'คราบน้ำมันทำให้รถหมุน — หักหลบไปเลนข้าง ๆ');
         playSound('wrong');
+        if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#29adff', targetEl: canvas, text: 'ลื่น!', x: h.x, y: h.y });
         createSparkles(h.x, h.y, '#29adff');
       }
 
@@ -501,9 +577,9 @@ const GAME_SLUG = 'road-blitz';
     // 7. Update Particles
     for (let i = particleList.length - 1; i >= 0; i--) {
       const p = particleList[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.life--;
+      p.x += p.vx * sc;
+      p.y += p.vy * sc;
+      p.life -= sc;
       if (p.life <= 0) particleList.splice(i, 1);
     }
 
@@ -584,20 +660,26 @@ const GAME_SLUG = 'road-blitz';
   // --- STAGE CLEAR & GAME OVER ---
   function triggerStageClear() {
     gameState = 'STAGE_CLEAR';
-    playSound('correct');
+    playSound('levelUp');
+    if (window.KampaiJuice) KampaiJuice.feedback('large', { color: '#00e756', text: 'STAGE CLEAR!', x: CONFIG.canvasWidth / 2, y: 160 });
 
     document.getElementById('clear-dist').innerText = `${(distanceMeters / 1000).toFixed(1)} KM`;
     document.getElementById('clear-score').innerText = score;
     stageClearScreen.classList.remove('hidden');
   }
 
-  function triggerGameOver(reason) {
+  function triggerGameOver(reason, fromVersusEnd) {
+    if (gameState === 'GAME_OVER') return;
     gameState = 'GAME_OVER';
-    playSound('gameOver');
+    if (window.KAMPAI && window.KAMPAI.sound) window.KAMPAI.sound.bgmStop();
+    if (fromVersusEnd === true) return;
 
-    if (vs && vs.finish) {
+    if (vs && typeof vs.finish === 'function') {
       if (vs.finish(score, { distanceKm: (distanceMeters / 1000).toFixed(1) })) return;
     }
+
+    if (score >= 1000) playSound('victory');
+    else playSound('gameOver');
 
     if (score > bestScore) {
       bestScore = score;
@@ -703,9 +785,14 @@ const GAME_SLUG = 'road-blitz';
   }
 
   // --- GAME LOOP ---
-  function loop() {
-    update();
-    render();
+  function loop(ts) {
+    const now = typeof ts === 'number' ? ts : performance.now();
+    const dt = lastLoopTs ? Math.min(0.05, Math.max(0.001, (now - lastLoopTs) / 1000)) : 1 / 60;
+    lastLoopTs = now;
+    if (!pausedHidden) {
+      update(dt * 60);
+      render();
+    }
     requestAnimationFrame(loop);
   }
 
@@ -752,6 +839,19 @@ const GAME_SLUG = 'road-blitz';
     btnSoundToggle.addEventListener('click', () => {
       soundMuted = !soundMuted;
       btnSoundToggle.innerText = soundMuted ? '🔇 MUTED' : '🔊 SOUND';
+      if (window.KAMPAI && window.KAMPAI.sound) {
+        if (soundMuted) window.KAMPAI.sound.bgmStop();
+        else if (gameState === 'PLAYING') window.KAMPAI.sound.bgmStart();
+      }
+    });
+
+    const btnFinishTest = document.getElementById('btn-finish-test');
+    if (btnFinishTest) {
+      btnFinishTest.addEventListener('click', () => triggerGameOver('ทดสอบจบเกม'));
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      pausedHidden = document.hidden;
     });
   }
 

@@ -51,5 +51,5 @@ window.GAME_CONFIG = {
   nearMissScore: 150,
 
   // Audio Settings
-  defaultBgmPreset: 'retro'
+  defaultBgmPreset: 'arcade'
 };

@@ -35,13 +35,26 @@
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 
     <style>
-        body {
+        html, body {
             margin: 0;
             overflow: hidden;
+            overflow-x: hidden;
             background-color: #0a0a1a;
             color: #fff;
             user-select: none;
         }
+        button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
+        #explain-toast {
+            position: fixed; bottom: 168px; left: 50%; transform: translateX(-50%);
+            max-width: min(92vw, 480px); z-index: 45; padding: 10px 16px; border-radius: 12px;
+            background: rgba(15, 23, 42, 0.92); border: 2px solid #fb7185; color: #ffe4e6;
+            font-size: 14px; font-weight: 600; text-align: center; pointer-events: none;
+            opacity: 0; transition: opacity 0.2s;
+        }
+        #explain-toast.show { opacity: 1; }
 
         .glassmorphism {
             background: rgba(10, 10, 26, 0.72);
@@ -110,7 +123,7 @@
         <div id="hud" class="absolute top-0 left-0 w-full p-6 z-20 flex justify-between items-start pointer-events-none hidden">
             <div class="flex flex-col gap-2 pointer-events-auto">
                 <div class="flex items-center gap-3">
-                    <button id="btn-quit" class="bg-red-950/40 border border-red-700/60 hover:bg-red-900/60 text-red-400 px-3 py-1 rounded-full text-xs font-bold transition-all shadow-md">
+                    <button id="btn-quit" class="min-h-[44px] min-w-[44px] bg-red-950/40 border border-red-700/60 hover:bg-red-900/60 text-red-400 px-3 py-2 rounded-full text-xs font-bold transition-all shadow-md">
                         🏠 LEAVE
                     </button>
                     <div class="text-2xl font-bold text-neon-blue">STAGE: <span id="ui-stage">1</span></div>
@@ -132,13 +145,13 @@
         </div>
 
         <!-- Start Screen -->
-        <div id="start-screen" class="absolute inset-0 z-50 flex flex-col items-center justify-center glassmorphism bg-cyber-dark/90">
-            <h1 class="text-7xl font-bold text-neon-blue mb-2 tracking-wider">CYBER<span class="text-neon-purple">DROP</span></h1>
-            <p class="text-xl text-gray-300 mb-6">Tech Vocab Hand Tracking</p>
+        <div id="start-screen" class="absolute inset-0 z-50 flex flex-col items-center justify-start overflow-y-auto px-4 pt-6 pb-24 glassmorphism bg-cyber-dark/90">
+            <h1 class="text-4xl sm:text-7xl font-bold text-neon-blue mb-2 tracking-wider">CYBER<span class="text-neon-purple">DROP</span></h1>
+            <p class="text-base sm:text-xl text-gray-300 mb-4">Tech Vocab Hand Tracking</p>
             
-            <div class="bg-black/60 p-6 rounded-lg border border-neon-blue/50 mb-6 max-w-xl text-center shadow-[0_0_15px_rgba(0,243,255,0.2)]">
-                <h2 class="text-neon-green text-2xl mb-4 font-bold">วิธีเล่น (How to Play)</h2>
-                <ul class="text-left text-gray-300 space-y-3 list-disc list-inside">
+            <div class="bg-black/60 p-4 sm:p-6 rounded-lg border border-neon-blue/50 mb-4 max-w-xl w-full text-center shadow-[0_0_15px_rgba(0,243,255,0.2)]">
+                <h2 class="text-neon-green text-xl sm:text-2xl mb-3 font-bold">วิธีเล่น (How to Play)</h2>
+                <ul class="text-left text-sm sm:text-base text-gray-300 space-y-2 list-disc list-inside">
                     <li>อนุญาตการใช้งาน <strong class="text-white">กล้องเว็บแคม</strong> เพื่อควบคุม</li>
                     <li>ขยับมือเพื่อเลื่อนเป้าตรวจจับ (Crosshair)</li>
                     <li><strong class="text-neon-purple">จีบนิ้วชี้และนิ้วโป้งเข้าหากัน</strong> เพื่อ "คลิก" เลือกคำตอบด้านล่าง</li>
@@ -148,17 +161,20 @@
                 </ul>
             </div>
 
-            <div id="loading-ai" class="flex flex-col items-center">
-                <div class="w-12 h-12 border-4 border-neon-blue border-t-transparent rounded-full animate-spin mb-4" id="spinner"></div>
-                <p class="text-neon-blue animate-pulse" id="loading-text">กำลังโหลด AI Model และเปิดกล้อง...</p>
+            <div id="loading-ai" class="hidden flex-col items-center mb-3">
+                <div class="w-10 h-10 border-4 border-neon-blue border-t-transparent rounded-full animate-spin mb-2" id="spinner"></div>
+                <p class="text-neon-blue text-sm animate-pulse" id="loading-text">กำลังโหลด AI Model และเปิดกล้อง...</p>
             </div>
 
-            <div class="flex flex-col items-center gap-4">
-                <button id="btn-start" class="hidden px-10 py-4 text-2xl font-bold rounded-lg border-2 border-neon-green text-neon-green hover:bg-neon-green hover:text-black transition-all duration-300 shadow-[0_0_20px_rgba(0,255,102,0.5)]">
-                    [ START HACKING ]
+            <div class="flex flex-col items-center gap-3 w-full max-w-md">
+                <button id="btn-start" class="min-h-[48px] w-full px-8 py-3 text-lg sm:text-xl font-bold rounded-lg border-2 border-neon-green text-neon-green hover:bg-neon-green hover:text-black transition-all duration-300 shadow-[0_0_20px_rgba(0,255,102,0.5)]">
+                    📷 [ START WITH CAMERA ]
                 </button>
-                <button id="btn-start-fallback" class="hidden px-6 py-2 text-sm font-semibold rounded-lg border border-gray-500 text-gray-400 hover:text-white hover:border-white transition-all">
-                    เล่นโดยใช้เมาส์/สัมผัส (คลิกตรงนี้หากกล้องไม่ผ่าน)
+                <button id="btn-start-fallback" data-kampai-action="start" class="min-h-[48px] w-full px-6 py-3 text-sm sm:text-base font-semibold rounded-lg border-2 border-neon-blue text-neon-blue hover:bg-neon-blue hover:text-black transition-all">
+                    ▶ เล่นโดยใช้เมาส์/สัมผัส (ไม่ต้องใช้กล้อง)
+                </button>
+                <button id="btn-versus" class="min-h-[48px] w-full px-6 py-3 text-base font-bold rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg transition-all">
+                    🏁 แข่ง 2 คน
                 </button>
             </div>
 
@@ -172,38 +188,42 @@
         </div>
 
         <!-- Game Over Screen -->
-        <div id="game-over-screen" class="absolute inset-0 z-50 hidden flex-col items-center justify-center glassmorphism bg-black/95">
-            <h1 class="text-7xl font-bold text-red-500 mb-2 shadow-[0_0_20px_rgba(255,0,0,0.8)]">SYSTEM FAILURE</h1>
-            <p class="text-2xl text-gray-400 mb-8">CONNECTION LOST</p>
+        <div id="game-over-screen" class="absolute inset-0 z-50 hidden flex-col items-center justify-start overflow-y-auto px-4 pt-8 pb-24 glassmorphism bg-black/95">
+            <h1 class="text-4xl sm:text-7xl font-bold text-red-500 mb-2 shadow-[0_0_20px_rgba(255,0,0,0.8)] text-center">SYSTEM FAILURE</h1>
+            <p class="text-lg sm:text-2xl text-gray-400 mb-4">CONNECTION LOST</p>
             
-            <div class="bg-cyber-dark p-8 rounded-lg border-2 border-neon-purple shadow-[0_0_30px_rgba(188,19,254,0.4)] flex flex-col gap-4 text-center min-w-[400px]">
+            <div class="bg-cyber-dark p-6 sm:p-8 rounded-lg border-2 border-neon-purple shadow-[0_0_30px_rgba(188,19,254,0.4)] flex flex-col gap-3 text-center w-full max-w-[420px]">
                 <div class="text-gray-400 text-lg">FINAL SCORE</div>
-                <div class="text-6xl font-bold text-neon-green" id="go-score">0</div>
+                <div class="text-5xl sm:text-6xl font-bold text-neon-green" id="go-score">0</div>
+                <div id="kampai-result"></div>
                 
-                <div class="grid grid-cols-2 gap-4 mt-4 border-t border-gray-700 pt-4">
+                <div class="grid grid-cols-2 gap-4 mt-2 border-t border-gray-700 pt-4">
                     <div>
                         <div class="text-sm text-gray-400">MAX COMBO</div>
                         <div class="text-2xl text-yellow-400 font-bold" id="go-combo">x0</div>
                     </div>
                     <div>
                         <div class="text-sm text-gray-400">RANK</div>
-                        <div class="text-2xl font-bold text-neon-blue" id="go-rank">BRONZE</div>
+                        <div class="text-xl sm:text-2xl font-bold text-neon-blue" id="go-rank">BRONZE</div>
                     </div>
                 </div>
             </div>
 
-            <div class="flex flex-col gap-4 items-center">
-                <button id="btn-restart" class="mt-8 px-10 py-4 text-2xl font-bold rounded-lg border-2 border-neon-blue text-neon-blue hover:bg-neon-blue hover:text-black transition-all duration-300 shadow-[0_0_20px_rgba(0,243,255,0.5)]">
+            <div class="flex flex-col gap-3 items-center w-full max-w-md mt-6">
+                <button id="btn-restart" data-kampai-action="restart" class="min-h-[48px] w-full px-8 py-3 text-xl font-bold rounded-lg border-2 border-neon-blue text-neon-blue hover:bg-neon-blue hover:text-black transition-all duration-300 shadow-[0_0_20px_rgba(0,243,255,0.5)]">
                     [ REBOOT SYSTEM ]
                 </button>
-                <button id="btn-go-home" class="px-8 py-3 text-lg font-bold rounded-lg border border-red-700/60 text-red-400 hover:bg-red-950/40 transition-all">
+                <button id="btn-go-home" class="min-h-[48px] w-full px-8 py-3 text-lg font-bold rounded-lg border border-red-700/60 text-red-400 hover:bg-red-950/40 transition-all">
                     [ TERMINATE CONSOLE ]
                 </button>
+                <button type="button" id="btn-finish-test" data-kampai-action="finish-test" hidden>จบเกมสำหรับทดสอบ</button>
             </div>
         </div>
 
+        <div id="explain-toast"></div>
+
         <!-- Mini Webcam Feed -->
-        <div class="absolute bottom-6 left-6 z-30 w-64 h-48 rounded-lg overflow-hidden border-2 border-neon-blue shadow-[0_0_15px_rgba(0,243,255,0.5)] bg-black/50 backdrop-blur-md">
+        <div class="hidden sm:block absolute bottom-6 left-6 z-30 w-48 h-36 md:w-64 md:h-48 rounded-lg overflow-hidden border-2 border-neon-blue shadow-[0_0_15px_rgba(0,243,255,0.5)] bg-black/50 backdrop-blur-md">
             <video id="webcam" class="hidden" autoplay playsinline></video>
             <canvas id="skeletonCanvas" class="w-full h-full object-cover webcam-container"></canvas>
             <div class="absolute top-1 left-1 bg-black/70 text-xs px-2 py-1 text-neon-blue rounded">CAM FEED</div>
@@ -216,50 +236,31 @@
     <script>
         /* Fallback stub to prevent errors during standalone testing */
         window.KAMPAI = window.KAMPAI || {
-            isEmbed: false,
-            isTouch: false,
-            ready: true,
-            student: null,
-            stats: null,
-            leaderboard: [],
-            input: {},
-            onReady: function(cb) { cb(this); },
-            setSlug: function() { return this; },
-            submitScore: function() { return false; },
-            goHome: function() { location.href = '/h/nattapong'; },
-            exit: function() { location.href = '/h/nattapong'; },
-            controls: { mount: function() { return this; } },
+            isEmbed: false, isTouch: false, ready: true, student: null, stats: null, leaderboard: [], input: {},
+            onReady: function(cb) { cb(this); }, setSlug: function() { return this; }, beginRound: function() { return this; },
+            submitScore: function() { return false; }, goHome: function() { location.href = '/h/nattapong'; },
+            exit: function() { location.href = '/h/nattapong'; }, controls: { mount: function() { return this; } },
             sound: {
-                correct: function() {},
-                wrong: function() {},
-                timeUp: function() {},
-                gameOver: function() {},
-                speak: function() {},
-                stopSpeak: function() {},
-                fxFlash: function() {},
-                mountToggles: function() {},
-                defaultBgm: function() {},
-                bgmStart: function() {},
-                bgmStop: function() {},
-                unlock: function() {}
+                play: function() { return false; }, correct: function() {}, wrong: function() {}, streak: function() {},
+                levelUp: function() {}, victory: function() {}, timeUp: function() {}, gameOver: function() {},
+                click: function() {}, speak: function() {}, stopSpeak: function() {}, fxFlash: function() {},
+                mountToggles: function() {}, defaultBgm: function() {}, setBgmIntensity: function() {},
+                bgmStart: function() {}, bgmStop: function() {}, unlock: function() {}
             }
         };
 
         const GAME_SLUG = 'cyberdrop';
         KAMPAI.setSlug(GAME_SLUG);
-        KAMPAI.sound.defaultBgm('playful');
+        KAMPAI.sound.defaultBgm('arcade');
         KAMPAI.sound.mountToggles();
-
-        // Reposition sound toggles
-        const soundWrap = document.getElementById('kampai-snd');
-        if (soundWrap) {
-            soundWrap.style.top = 'auto';
-            soundWrap.style.bottom = '24px';
-            soundWrap.style.right = '24px';
-            soundWrap.style.left = 'auto';
-            soundWrap.style.zIndex = '100';
-        }
     </script>
+    <script src="/games/kampai-match.js"></script>
+    <script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){ return false; }, leave:function(){} }; } };</script>
+    <script src="/games/kampai-versus.js"></script>
+    <script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ return m ? !!m.finish(s,i) : false; }, leave:function(){} }; } };</script>
+    <script src="/games/kampai-juice.js"></script>
+    <script>window.KampaiJuice = window.KampaiJuice || { version:'2.0.0', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {set:function(){},step:function(){return 1;}};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };</script>
+    <script src="/games/engine/mastery-loop.js"></script>
 
     <!-- ─── GAME CODE ─── -->
     <script>
@@ -322,27 +323,58 @@
          * 2. AUDIO SYSTEM (Mute-safe SDK sound routing)
          * ==========================================
          */
+        const VOCAB_MEANINGS = {
+            Mouse: 'เมาส์ (อุปกรณ์ชี้ตำแหน่ง)', Keyboard: 'คีย์บอร์ด (แป้นพิมพ์)', Monitor: 'จอภาพ (แสดงผล)',
+            Printer: 'เครื่องพิมพ์ (พิมพ์เอกสาร)', Laptop: 'คอมพิวเตอร์พกพา', Headphones: 'หูฟัง (รับฟังเสียง)',
+            CPU: 'ซีพียู (หน่วยประมวลผลกลาง)', 'Hard Drive': 'ฮาร์ดไดรฟ์ (เก็บข้อมูล)', Battery: 'แบตเตอรี่ (แหล่งพลังงาน)',
+            'Cooling Fan': 'พัดลมระบายความร้อน', Microchip: 'ไมโครชิป (วงจรรวม)', Cables: 'สายไฟ/สายสัญญาณ',
+            Cloud: 'คลาวด์ (เก็บข้อมูลออนไลน์)', Database: 'ฐานข้อมูล (จัดเก็บเป็นระบบ)', Network: 'เครือข่าย (เชื่อมต่อคอมพิวเตอร์)',
+            Security: 'ความปลอดภัย (ป้องกันข้อมูล)', Bug: 'บั๊ก (ข้อผิดพลาดในโปรแกรม)', Smartphone: 'สมาร์ทโฟน', Satellite: 'ดาวเทียมสื่อสาร'
+        };
+
+        const MASTERY_ITEMS = [];
+        Object.keys(STAGE_DATA).forEach((sKey) => {
+            const diff = Number(sKey);
+            STAGE_DATA[sKey].vocab.forEach((v, i) => {
+                MASTERY_ITEMS.push({
+                    id: `cd-${diff}-${i}`,
+                    word: v.word,
+                    icon: v.icon,
+                    stage: diff,
+                    difficulty: diff,
+                    explain: `${v.icon} คือ ${v.word} — ${VOCAB_MEANINGS[v.word] || v.word}`
+                });
+            });
+        });
+
+        let explainTimer = null;
+        function showExplain(msg) {
+            const el = document.getElementById('explain-toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.add('show');
+            if (explainTimer) clearTimeout(explainTimer);
+            explainTimer = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+
+        let mastery = null;
+        let versusRng = null;
+        let pausedHidden = false;
+        let lastLoopTs = 0;
+
         class AudioSynth {
             constructor() {}
-            playHover() {
-                // Ignore or play subtle sound
+            playHover() {}
+            playClick() { if (KAMPAI.sound.click) KAMPAI.sound.click(); }
+            playCorrect(combo) {
+                if (combo >= 3 && KAMPAI.sound.streak) KAMPAI.sound.streak(combo);
+                else KAMPAI.sound.correct();
             }
-            playClick() {
-                // Click blip
-            }
-            playCorrect() {
-                KAMPAI.sound.correct();
-                KAMPAI.sound.fxFlash(true);
-            }
-            playWrong() {
-                KAMPAI.sound.wrong();
-                KAMPAI.sound.fxFlash(false);
-            }
-            playExplosion() {
-                KAMPAI.sound.wrong();
-            }
+            playWrong() { KAMPAI.sound.wrong(); }
+            playExplosion() { KAMPAI.sound.wrong(); }
             playLevelUp() {
-                KAMPAI.sound.correct();
+                if (KAMPAI.sound.levelUp) KAMPAI.sound.levelUp();
+                else KAMPAI.sound.correct();
             }
         }
         const sfx = new AudioSynth();
@@ -499,15 +531,34 @@
             height: 480
         });
 
-        // Add Error Handling for Camera -> Fallback immediately
-        cameraObj.start().catch((err) => {
-            console.warn("Camera connection error, enabling fallback option:", err);
-            aiLoaded = true;
-            document.getElementById('loading-ai').classList.add('hidden');
-            document.getElementById('btn-start-fallback').classList.remove('hidden');
-            document.getElementById('btn-start-fallback').textContent = "[ เริ่มต้นกู้ระบบ (เมาส์ / แตะสัมผัส) ]";
-            isFallbackMode = true;
-        });
+        // Opt-in camera startup (avoids unsolicited prompts and synthetic-stream console errors)
+        let cameraStarted = false;
+        function startCameraMode() {
+            if (cameraStarted && aiLoaded) {
+                isFallbackMode = false;
+                const camFeed = videoElement.parentElement;
+                if (camFeed) camFeed.style.display = '';
+                gameManager.start();
+                return;
+            }
+            const loadingEl = document.getElementById('loading-ai');
+            if (loadingEl) { loadingEl.classList.remove('hidden'); loadingEl.classList.add('flex'); }
+            cameraStarted = true;
+            cameraObj.start().then(() => {
+                if (loadingEl) loadingEl.classList.add('hidden');
+                isFallbackMode = false;
+                gameManager.start();
+            }).catch((err) => {
+                console.warn("Camera connection error, enabling fallback option:", err);
+                aiLoaded = true;
+                if (loadingEl) loadingEl.classList.add('hidden');
+                isFallbackMode = true;
+                const camFeed = videoElement.parentElement;
+                if (camFeed) camFeed.style.display = 'none';
+                showExplain('กล้องไม่พร้อมใช้งาน — สลับเป็นโหมดเมาส์/สัมผัสให้อัตโนมัติ');
+                gameManager.start();
+            });
+        }
 
         /**
          * ==========================================
@@ -599,9 +650,10 @@
                 this.swayAmp = Math.random() * 50 + 20;
                 this.time = 0;
             }
-            update() {
-                this.y += this.speed;
-                this.time += this.swaySpeed;
+            update(dtScale) {
+                const sc = dtScale || 1;
+                this.y += this.speed * sc;
+                this.time += this.swaySpeed * sc;
             }
             draw(ctx) {
                 const drawX = this.x + Math.sin(this.time) * this.swayAmp;
@@ -688,31 +740,56 @@
                 this.lastHovered = null;
             }
 
-            start() {
+            start(rng) {
+                versusRng = rng || null;
                 state.status = 'playing';
                 state.score = 0;
                 state.lives = GAME_CONFIG.lives;
                 state.combo = 0;
+                state.maxCombo = 0;
                 state.stage = 1;
                 state.particles = [];
-                
+                this.correctCount = 0;
+
+                if (window.KampaiJuice) KampaiJuice.reset();
+                if (KAMPAI.beginRound) KAMPAI.beginRound();
+                if (window.KampaiEngines && window.KampaiEngines.createMasteryLoop) {
+                    mastery = window.KampaiEngines.createMasteryLoop({
+                        items: MASTERY_ITEMS,
+                        roundSize: MASTERY_ITEMS.length,
+                        maxRetries: versusRng ? 0 : 2,
+                        feverThreshold: 4,
+                        rng: versusRng || Math.random,
+                    });
+                } else {
+                    mastery = null;
+                }
+
                 this.updateUI();
                 
                 document.getElementById('start-screen').classList.add('hidden');
                 document.getElementById('game-over-screen').classList.add('hidden');
                 document.getElementById('hud').classList.remove('hidden');
                 
-                // Start BGM
+                if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.15);
                 KAMPAI.sound.bgmStart();
 
-                // Initialize first item
                 this.spawnNextItem();
             }
 
-            gameOver() {
+            gameOver(fromVersusEnd) {
+                if (state.status === 'gameover') return;
                 state.status = 'gameover';
-                sfx.playExplosion();
                 KAMPAI.sound.bgmStop();
+                if (fromVersusEnd === true) {
+                    document.getElementById('hud').classList.add('hidden');
+                    return;
+                }
+                if (vs && typeof vs.finish === 'function' && vs.finish(state.score, { correct: this.correctCount || 0 })) return;
+
+                if (state.score >= 100 && KAMPAI.sound.victory) KAMPAI.sound.victory();
+                else sfx.playExplosion();
+                if (window.KampaiJuice) KampaiJuice.feedback(state.score >= 100 ? 'large' : 'small', { color: '#00ff66', text: state.score + ' แต้ม', x: state.canvasW / 2, y: 140 });
                 
                 document.getElementById('hud').classList.add('hidden');
                 document.getElementById('game-over-screen').classList.remove('hidden');
@@ -729,38 +806,51 @@
                 else if(state.score > 50) rank = "SILVER";
                 document.getElementById('go-rank').innerText = rank;
 
-                // Submit score via SDK
                 if (window.KAMPAI) {
                     window.KAMPAI.submitScore(state.score, {
                         mode: 'normal',
                         maxCombo: state.maxCombo,
                         stage: state.stage,
-                        rank: rank
+                        rank: rank,
+                        correct: this.correctCount || 0
                     });
                 }
             }
 
             spawnNextItem() {
+                const rand = versusRng || Math.random;
+                let correctVocab = null;
+                if (mastery) {
+                    correctVocab = mastery.next();
+                    if (!correctVocab) {
+                        mastery = window.KampaiEngines.createMasteryLoop({
+                            items: MASTERY_ITEMS,
+                            roundSize: MASTERY_ITEMS.length,
+                            maxRetries: versusRng ? 0 : 2,
+                            feverThreshold: 4,
+                            rng: rand,
+                        });
+                        correctVocab = mastery.next();
+                    }
+                    if (correctVocab && correctVocab.act && KAMPAI.sound.setBgmIntensity) {
+                        KAMPAI.sound.setBgmIntensity(correctVocab.act === 1 ? 0.15 : correctVocab.act === 2 ? 0.5 : 0.9);
+                    }
+                }
                 const currentData = STAGE_DATA[state.stage];
+                if (!correctVocab) {
+                    correctVocab = currentData.vocab[Math.floor(rand() * currentData.vocab.length)];
+                }
                 
-                // Pick random vocab for current item
-                const correctVocab = currentData.vocab[Math.floor(Math.random() * currentData.vocab.length)];
-                
-                // Determine speed (base + small variance + combo speedup)
-                const finalSpeed = currentData.speed + (Math.random()*0.5) + (state.combo * 0.05);
+                const finalSpeed = currentData.speed + (rand()*0.5) + (state.combo * 0.05);
                 this.currentItem = new FallingIcon(correctVocab, finalSpeed);
 
-                // Generate choices
                 let allPossible = [];
-                // If stage > 1, mix in vocab from previous stages for distraction
-                for(let i=1; i<=state.stage; i++) {
-                    allPossible = allPossible.concat(STAGE_DATA[i].vocab);
-                }
-
-                // Filter out correct answer
+                for(let i=1; i<=3; i++) allPossible = allPossible.concat(STAGE_DATA[i].vocab);
                 const wrongOptions = allPossible.filter(v => v.word !== correctVocab.word);
-                // Shuffle and pick 2
-                wrongOptions.sort(() => 0.5 - Math.random());
+                for (let i = wrongOptions.length - 1; i > 0; i--) {
+                    const j = Math.floor(rand() * (i + 1));
+                    [wrongOptions[i], wrongOptions[j]] = [wrongOptions[j], wrongOptions[i]];
+                }
                 const selectedWrong = wrongOptions.slice(0, 2);
 
                 const finalChoices = [
@@ -768,20 +858,22 @@
                     { text: selectedWrong[0].word, isCorrect: false },
                     { text: selectedWrong[1].word, isCorrect: false }
                 ];
-                // Shuffle final choices
-                finalChoices.sort(() => 0.5 - Math.random());
+                for (let i = finalChoices.length - 1; i > 0; i--) {
+                    const j = Math.floor(rand() * (i + 1));
+                    [finalChoices[i], finalChoices[j]] = [finalChoices[j], finalChoices[i]];
+                }
 
                 this.generateChoiceBoxes(finalChoices);
             }
 
             generateChoiceBoxes(choicesData) {
                 this.choices = [];
-                const boxW = Math.min(250, state.canvasW / 3 - 40);
-                const boxH = 80;
-                const spacing = 20;
+                const boxW = Math.min(250, Math.max(96, state.canvasW / 3 - 20));
+                const boxH = 72;
+                const spacing = 12;
                 const totalW = (boxW * 3) + (spacing * 2);
                 const startX = (state.canvasW - totalW) / 2;
-                const yPos = state.canvasH - boxH - 40;
+                const yPos = state.canvasH - boxH - 76;
 
                 choicesData.forEach((data, index) => {
                     const x = startX + (boxW + spacing) * index;
@@ -809,16 +901,23 @@
             }
 
             handleCorrect() {
-                sfx.playCorrect();
                 const drawX = this.currentItem.x + Math.sin(this.currentItem.time) * this.currentItem.swayAmp;
                 this.createExplosion(drawX, this.currentItem.y);
                 
+                this.correctCount = (this.correctCount || 0) + 1;
                 state.combo++;
                 if(state.combo > state.maxCombo) state.maxCombo = state.combo;
+                sfx.playCorrect(state.combo);
+                const mRes = mastery && this.currentItem.vocab.id ? mastery.record(this.currentItem.vocab.id, true) : null;
+                if (mRes && KAMPAI.sound.setBgmIntensity) {
+                    KAMPAI.sound.setBgmIntensity(mRes.act === 1 ? 0.15 : mRes.act === 2 ? 0.5 : 0.9);
+                }
                 
-                // Calculate multiplier
                 const multiplier = 1 + Math.floor(state.combo / GAME_CONFIG.comboThreshold) * 0.5;
-                state.score += Math.floor(GAME_CONFIG.pointsPerHit * multiplier);
+                const pts = Math.floor(GAME_CONFIG.pointsPerHit * multiplier);
+                state.score += pts;
+                if (vs && typeof vs.report === 'function') vs.report(state.score, { correct: this.correctCount });
+                if (window.KampaiJuice) KampaiJuice.feedback(mRes && mRes.fever ? 'large' : 'medium', { color: '#00ff66', targetEl: document.getElementById('ui-score'), text: '+' + pts, x: drawX, y: Math.max(40, this.currentItem.y) });
                 
                 this.checkLevelUp();
                 this.updateUI();
@@ -831,6 +930,10 @@
                 state.combo = 0;
                 state.score = Math.max(0, state.score + GAME_CONFIG.penaltyMiss);
                 choiceBox.isWrongPulse = 1.0;
+                const mRes = mastery && this.currentItem.vocab.id ? mastery.record(this.currentItem.vocab.id, false) : null;
+                const tip = (mRes && mRes.explanation) || (this.currentItem.vocab.explain) || this.currentItem.vocab.word;
+                showExplain(`❌ ${tip}${mRes && mRes.reQueued ? ' · (ทบทวนอีกครั้ง)' : ''}`);
+                if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#ff0055', text: 'ผิด!', x: choiceBox.x + choiceBox.w / 2, y: choiceBox.y });
                 this.updateUI();
             }
 
@@ -839,6 +942,12 @@
                 this.triggerShake();
                 state.combo = 0;
                 state.lives--;
+                const mRes = mastery && this.currentItem && this.currentItem.vocab.id ? mastery.record(this.currentItem.vocab.id, false) : null;
+                if (this.currentItem) {
+                    const tip = (mRes && mRes.explanation) || this.currentItem.vocab.explain || this.currentItem.vocab.word;
+                    showExplain(`⏱️ หลุดมือ! ${tip}${mRes && mRes.reQueued ? ' · (ทบทวนอีกครั้ง)' : ''}`);
+                }
+                if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#ff0055', text: '-1 ❤️', x: state.canvasW / 2, y: state.canvasH - 120 });
                 this.updateUI();
                 
                 if (state.lives <= 0) {
@@ -877,12 +986,12 @@
                 document.getElementById('ui-lives').innerText = hearts;
             }
 
-            update() {
+            update(dtScale) {
                 if (state.status !== 'playing') return;
 
                 // Update Item
                 if (this.currentItem) {
-                    this.currentItem.update();
+                    this.currentItem.update(dtScale);
                     if (this.currentItem.y > state.canvasH + this.currentItem.size) {
                         this.handleMiss();
                     }
@@ -1007,16 +1116,38 @@
 
         gameManager = new GameManager();
 
+        const vs = KampaiVersus.create({
+            duration: 60,
+            title: 'CyberDrop · ดวลคำศัพท์ IT',
+            rankBy: 'score',
+            onPlay: ({ rng }) => {
+                isFallbackMode = true;
+                gameManager.start(rng || Math.random);
+            },
+            onEnd: () => {
+                if (state.status === 'playing') gameManager.gameOver(true);
+            }
+        });
+
         /**
          * ==========================================
          * 8. RENDER LOOP
          * ==========================================
          */
-        function gameLoop() {
-            gameManager.update();
-            gameManager.draw();
+        function gameLoop(ts) {
+            const now = typeof ts === 'number' ? ts : performance.now();
+            const dt = lastLoopTs ? Math.min(0.05, Math.max(0.001, (now - lastLoopTs) / 1000)) : 1 / 60;
+            lastLoopTs = now;
+            if (!pausedHidden) {
+                gameManager.update(dt * 60);
+                gameManager.draw();
+            }
             requestAnimationFrame(gameLoop);
         }
+
+        document.addEventListener('visibilitychange', () => {
+            pausedHidden = document.hidden;
+        });
 
         // Start Loop
         requestAnimationFrame(gameLoop);
@@ -1064,8 +1195,7 @@
         document.getElementById('btn-start').addEventListener('click', () => {
             sfx.playClick();
             KAMPAI.sound.unlock();
-            isFallbackMode = false;
-            gameManager.start();
+            startCameraMode();
         });
 
         document.getElementById('btn-start-fallback').addEventListener('click', () => {
@@ -1076,6 +1206,16 @@
             const camFeed = videoElement.parentElement;
             if (camFeed) camFeed.style.display = 'none';
             gameManager.start();
+        });
+
+        document.getElementById('btn-versus').addEventListener('click', () => {
+            sfx.playClick();
+            KAMPAI.sound.unlock();
+            vs.openMenu();
+        });
+
+        document.getElementById('btn-finish-test').addEventListener('click', () => {
+            gameManager.gameOver();
         });
 
         // Restart button handler

@@ -14,7 +14,7 @@
   /* ========== KAMPAI SDK ========== */
   if (window.KAMPAI && KAMPAI.setSlug) KAMPAI.setSlug(CFG.SLUG);
   if (window.KAMPAI && KAMPAI.sound) {
-    try { KAMPAI.sound.defaultBgm(CFG.BGM); } catch (e) { /* */ }
+    try { KAMPAI.sound.defaultBgm(CFG.BGM || 'calm'); KAMPAI.sound.mountToggles(); } catch (e) { /* */ }
   }
 
   /* ========== DOM References ========== */
@@ -27,6 +27,7 @@
   var sellBtn      = document.getElementById('sellBtn');
   var versusBtn    = document.getElementById('versus-btn');
   var startBtn     = document.getElementById('start-btn');
+  var finishTestBtn = document.getElementById('finish-test-btn');
   var hintEl       = document.getElementById('hint');
   var toastsEl     = document.getElementById('toasts');
   var timerHudEl   = document.getElementById('timer-hud');
@@ -87,7 +88,7 @@
         startGame(true, o.rng);
       },
       onEnd: function () {
-        endGame();
+        endGame(true);
       }
     });
     if (versusBtn) versusBtn.style.display = '';
@@ -2068,10 +2069,36 @@
   }
 
   /* ========== Three.js Detection ========== */
-  // JSDOM / headless fallback
-  if (!window.THREE || typeof THREE.WebGLRenderer !== 'function') {
-    // Mock mode for verify:game smoke test
-    if (startBtn) startBtn.addEventListener('click', function () { if (blockerEl) blockerEl.style.display = 'none'; });
+  // JSDOM / headless no-WebGL fallback
+  var hasWebGL = false;
+  try {
+    if (window.THREE && typeof THREE.WebGLRenderer === 'function') {
+      var probe = document.createElement('canvas');
+      hasWebGL = !!(probe.getContext('webgl2') || probe.getContext('webgl'));
+    }
+  } catch (e) { hasWebGL = false; }
+  if (!hasWebGL) {
+    function fallbackStart() {
+      if (window.KAMPAI && typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+      if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+      isPlaying = true;
+      totalEarned = 0;
+      if (blockerEl) blockerEl.style.display = 'none';
+      if (gameOverEl) gameOverEl.classList.remove('show');
+      if (hudEl) hudEl.style.display = '';
+      if (window.KAMPAI && KAMPAI.sound) { try { KAMPAI.sound.bgmStart(); } catch (e) {} }
+    }
+    function fallbackEnd() {
+      isPlaying = false;
+      if (window.KAMPAI && KAMPAI.sound) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+      if (finalScoreEl) finalScoreEl.textContent = totalEarned;
+      if (gameOverEl) gameOverEl.classList.add('show');
+      if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') KampaiJuice.feedback('medium', { color: '#facc15' });
+      if (window.KAMPAI && KAMPAI.submitScore) KAMPAI.submitScore(totalEarned, { mode: 'normal', totalEarned: totalEarned, finalMoney: money });
+    }
+    if (startBtn) startBtn.addEventListener('click', fallbackStart);
+    if (finishTestBtn) finishTestBtn.addEventListener('click', fallbackEnd);
+    if (playAgainBtn) playAgainBtn.addEventListener('click', fallbackStart);
     if (loadingEl) loadingEl.classList.add('hide');
     return;
   }
@@ -3024,6 +3051,9 @@
           if (window.KAMPAI && KAMPAI.sound && KAMPAI.sound.correct) {
             try { KAMPAI.sound.correct(); } catch (e) { /* */ }
           }
+          if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+            KampaiJuice.feedback('medium', { color: '#22c55e', flashColor: '#22c55e' });
+          }
           addLedgerEntry(soldDesc, 'revenue', finalPayout);
         } else {
           finalPayout = Math.round(totalValue * 0.7);
@@ -3033,6 +3063,9 @@
           toast(DATA.MSG.quizIncorrect.replace('{n}', finalPayout), 'warn');
           if (window.KAMPAI && KAMPAI.sound && KAMPAI.sound.wrong) {
             try { KAMPAI.sound.wrong(); } catch (e) { /* */ }
+          }
+          if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+            KampaiJuice.feedback('small', { color: '#ef4444' });
           }
           addLedgerEntry(soldDesc + ' (โดนกดราคา 30%)', 'revenue', finalPayout);
         }
@@ -3069,6 +3102,8 @@
 
   /* ========== Start / End Game ========== */
   function startGame(versusMode, rng) {
+    if (window.KAMPAI && typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+    if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
     isPlaying = true;
     isVersus = !!versusMode;
     activeRng = rng;
@@ -3224,7 +3259,7 @@
     }
   }
 
-  function endGame() {
+  function endGame(fromVersusEnd) {
     isPlaying = false;
 
     if (versusTimerId) { clearInterval(versusTimerId); versusTimerId = null; }
@@ -3292,16 +3327,25 @@
     if (finalScoreEl) finalScoreEl.textContent = totalEarned;
     if (gameOverEl) gameOverEl.classList.add('show');
 
-    if (vs && isVersus) {
-      vs.finish(totalEarned, { correct: true });
-    } else {
-      if (window.KAMPAI && KAMPAI.submitScore) {
-        KAMPAI.submitScore(totalEarned, {
-          mode: 'normal',
-          totalEarned: totalEarned,
-          finalMoney: money
-        });
-      }
+    if (fromVersusEnd) {
+      isVersus = false;
+      if (window.KAMPAI && KAMPAI.sound && KAMPAI.sound.bgmStop) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+      return;
+    }
+    if (vs && typeof vs.finish === 'function' && vs.finish(totalEarned, { correct: true })) {
+      if (window.KAMPAI && KAMPAI.sound && KAMPAI.sound.bgmStop) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+      return;
+    }
+    isVersus = false;
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+      KampaiJuice.feedback(totalEarned >= 200 ? 'large' : 'medium', { color: '#facc15' });
+    }
+    if (window.KAMPAI && KAMPAI.submitScore) {
+      KAMPAI.submitScore(totalEarned, {
+        mode: 'normal',
+        totalEarned: totalEarned,
+        finalMoney: money
+      });
     }
 
     if (window.KAMPAI && KAMPAI.sound && KAMPAI.sound.bgmStop) {
@@ -3315,14 +3359,16 @@
       startGame(false);
     });
   }
+  if (finishTestBtn) {
+    finishTestBtn.addEventListener('click', function () {
+      endGame(false);
+    });
+  }
 
   /* ========== Play Again ========== */
   if (playAgainBtn) {
     playAgainBtn.addEventListener('click', function () {
-      if (gameOverEl) gameOverEl.classList.remove('show');
-      // Show blocker again
-      if (blockerEl) blockerEl.style.display = 'flex';
-      if (hudEl) hudEl.style.display = 'none';
+      startGame(false);
     });
   }
 
@@ -3342,6 +3388,7 @@
   function animate() {
     animFrameId = requestAnimationFrame(animate);
     var dt = Math.min(clock.getDelta(), 0.05);
+    if (islandPaused) return;
     var t = clock.elapsedTime;
 
     // Water waves
@@ -3541,6 +3588,8 @@
   }
 
   refreshHud();
+  var islandPaused = false;
+  document.addEventListener('visibilitychange', function () { islandPaused = document.hidden; });
   animate();
 
   // Hide loader

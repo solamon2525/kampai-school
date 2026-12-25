@@ -18,6 +18,9 @@
   var wrong = 0;
   var totalAnswered = 0;
   var locked = false;
+  var ended = false;
+  var nextQTimeout = null;
+  var mastery = null;
   var gameMode = 'race';
   var selectedLevel = CFG.DEFAULT_LEVEL || 'easy';
   var currentQ = null;
@@ -39,10 +42,7 @@
       startRound('versus');
     },
     onEnd: function () {
-      locked = true;
-      stopTimers();
-      KAMPAI.sound.bgmStop();
-      KAMPAI.sound.gameOver();
+      endGame(true);
     }
   }) : null;
 
@@ -63,11 +63,58 @@
     return lo + Math.floor(qrand() * count) * 2;
   }
 
+  function buildMasteryPool() {
+    var lv = levelCfg(selectedLevel);
+    var span = Math.max(2, lv.max - lv.min);
+    var t1 = lv.min + span * 0.35;
+    var t2 = lv.min + span * 0.7;
+    var pool = [];
+    var seen = {};
+    for (var i = 0; i < 36; i++) {
+      var d = randEven(lv.min, lv.max);
+      var key = 'd2-' + d;
+      if (seen[key]) {
+        d = randEven(lv.min, lv.max);
+        key = 'd2-' + d + '-' + i;
+      }
+      seen[key] = true;
+      var ans = d / 2;
+      var diff = d <= t1 ? 1 : (d <= t2 ? 2 : 3);
+      pool.push({
+        id: key,
+        difficulty: diff,
+        dividend: d,
+        answer: ans,
+        text: d + ' ÷ 2 = ?',
+        explain: 'แบ่งครึ่ง ' + d + ' ได้ ' + ans + ' (เพราะ ' + ans + ' × 2 = ' + d + ')'
+      });
+    }
+    return pool;
+  }
+
   function createQuestion() {
+    if (mastery) {
+      var item = mastery.next();
+      if (!item) {
+        mastery = window.KampaiEngines.createMasteryLoop({
+          items: buildMasteryPool(),
+          roundSize: 30,
+          rng: qrand,
+          maxRetries: versusActive ? 0 : 2,
+          feverThreshold: 4
+        });
+        item = mastery.next();
+      }
+      if (item) {
+        var act = item.act || 1;
+        if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(act === 3 ? 0.9 : (act === 2 ? 0.55 : 0.25));
+        return item;
+      }
+    }
     var lv = levelCfg(selectedLevel);
     var dividend = randEven(lv.min, lv.max);
     var answer = dividend / 2;
-    return { dividend: dividend, answer: answer, text: dividend + ' ÷ 2 = ?' };
+    return { id: 'q-' + dividend, dividend: dividend, answer: answer, text: dividend + ' ÷ 2 = ?', explain: 'แบ่งครึ่ง ' + dividend + ' ได้ ' + answer };
   }
 
   function buildWrongAnswers(q) {
@@ -211,6 +258,7 @@
   function stopTimers() {
     if (gameTimerId) { clearInterval(gameTimerId); gameTimerId = null; }
     if (qTimerId) { clearInterval(qTimerId); qTimerId = null; }
+    if (nextQTimeout) { clearTimeout(nextQTimeout); nextQTimeout = null; }
   }
 
   function updateQTimerBar() {
@@ -234,18 +282,20 @@
   }
 
   function onTimeUp() {
-    if (locked) return;
+    if (locked || ended) return;
     locked = true;
     wrong++;
     totalAnswered++;
     combo = 0;
     renderCombo();
+    if (mastery && currentQ) mastery.record(currentQ.id, false);
     KAMPAI.sound.timeUp();
     KAMPAI.sound.wrong();
-    $('feedback').textContent = '⏱ หมดเวลา! คำตอบคือ ' + currentQ.answer;
+    if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#f87171', targetEl: $('play') });
+    $('feedback').textContent = '⏱ หมดเวลา! ' + ((currentQ && currentQ.explain) || ('คำตอบคือ ' + currentQ.answer));
     $('feedback').className = 'bad';
     disableAnswers();
-    setTimeout(nextQuestion, 900);
+    nextQTimeout = setTimeout(nextQuestion, 1000);
   }
 
   function disableAnswers() {
@@ -254,12 +304,13 @@
   }
 
   function nextQuestion() {
+    if (ended) return;
     if (gameMode === 'race' && gameTimeLeft <= 0) {
-      endGame();
+      endGame(false);
       return;
     }
     if (gameMode === 'practice' && totalAnswered >= (CFG.PRACTICE_QUESTIONS || 20)) {
-      endGame();
+      endGame(false);
       return;
     }
     locked = false;
@@ -314,6 +365,7 @@
     totalAnswered++;
 
     if (isCorrect) {
+      var mRes = mastery ? mastery.record(currentQ.id, true) : null;
       correct++;
       combo++;
       var gain = CFG.POINTS_CORRECT * comboMult();
@@ -328,29 +380,28 @@
       setScore(score + gain);
       renderCombo();
       KAMPAI.sound.correct();
-      KAMPAI.sound.fxFlash(true);
+      if (combo >= 2 && KAMPAI.sound.streak) KAMPAI.sound.streak(combo);
+      if (window.KampaiJuice) KampaiJuice.feedback(mRes && mRes.fever ? 'large' : 'medium', { color: '#4ade80', targetEl: btn, text: '+' + gain, x: window.innerWidth * 0.5, y: window.innerHeight * 0.45 });
       KAMPAI.sound.speak(currentQ.dividend + ' หาร สอง เท่ากับ ' + currentQ.answer, 'th-TH');
       if (vs) vs.report(score, { correct: correct });
       disableAnswers();
-      setTimeout(nextQuestion, 450);
+      nextQTimeout = setTimeout(nextQuestion, 450);
     } else {
+      if (mastery) mastery.record(currentQ.id, false);
       wrong++;
       combo = 0;
       renderCombo();
       var loss = CFG.POINTS_WRONG || 0;
       setScore(score + loss);
-      $('feedback').textContent = pickPhrase(DATA.WRONG_PHRASES) + ' (คำตอบ ' + currentQ.answer + ')';
+      $('feedback').textContent = '💡 ' + (currentQ.explain || (pickPhrase(DATA.WRONG_PHRASES) + ' (คำตอบ ' + currentQ.answer + ')'));
       $('feedback').className = 'bad';
       btn.classList.add('wrong');
-      $('play').classList.remove('shake');
-      void $('play').offsetWidth;
-      $('play').classList.add('shake');
+      if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#f87171', targetEl: btn });
       KAMPAI.sound.wrong();
-      KAMPAI.sound.fxFlash(false);
       if (vs) vs.report(score, { correct: correct });
       disableAnswers();
       highlightCorrect();
-      setTimeout(nextQuestion, 750);
+      nextQTimeout = setTimeout(nextQuestion, 900);
     }
   }
 
@@ -361,6 +412,8 @@
   }
 
   function startRound(mode) {
+    stopTimers();
+    if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
     gameMode = mode || 'race';
     score = 0;
     combo = 0;
@@ -368,26 +421,37 @@
     wrong = 0;
     totalAnswered = 0;
     locked = false;
+    ended = false;
     gameTimeLeft = CFG.GAME_DURATION;
+    mastery = (window.KampaiEngines && typeof window.KampaiEngines.createMasteryLoop === 'function')
+      ? window.KampaiEngines.createMasteryLoop({
+          items: buildMasteryPool(),
+          roundSize: 30,
+          rng: qrand,
+          maxRetries: (gameMode === 'versus') ? 0 : 2,
+          feverThreshold: 4
+        })
+      : null;
 
     showScreen('');
     $('hud').classList.add('on');
     $('play').classList.add('on');
     $('timer-wrap').classList.toggle('on', gameMode === 'race' || gameMode === 'versus');
+    $('kampai-result').innerHTML = '';
     setScore(0);
     renderCombo();
 
     KAMPAI.beginRound();
     KAMPAI.sound.unlock();
+    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(gameMode === 'versus' ? 0.45 : 0.25);
     KAMPAI.sound.bgmStart();
 
-    stopTimers();
     if (gameMode === 'race' || gameMode === 'versus') {
       gameTimerId = setInterval(function () {
         gameTimeLeft--;
         if (gameTimeLeft <= 0) {
           gameTimeLeft = 0;
-          endGame();
+          endGame(false);
         }
       }, 1000);
     }
@@ -403,21 +467,31 @@
     return 0;
   }
 
-  function endGame() {
+  function endGame(fromVersusEnd) {
+    if (ended) return;
+    ended = true;
     locked = true;
     stopTimers();
     $('hud').classList.remove('on');
     $('play').classList.remove('on');
     KAMPAI.sound.bgmStop();
-    KAMPAI.sound.gameOver();
 
-    if (versusActive && vs && vs.finish(score, { correct: correct })) {
+    if (fromVersusEnd) {
+      versusActive = false;
+      return;
+    }
+
+    if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: correct })) {
       versusActive = false;
       return;
     }
 
     var accuracy = totalAnswered > 0 ? Math.round((correct / totalAnswered) * 100) : 0;
     var stars = starCount(score);
+    if (stars >= 2 && KAMPAI.sound.win) KAMPAI.sound.win();
+    else if (KAMPAI.sound.lose) KAMPAI.sound.lose();
+    else KAMPAI.sound.gameOver();
+    if (window.KampaiJuice && stars >= 2) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
     var starStr = '☆☆☆'.split('').map(function (c, i) { return i < stars ? '★' : '☆'; }).join('');
 
     $('go-stars').textContent = starStr;
@@ -460,18 +534,23 @@
 
   $('btn-replay').addEventListener('click', function () {
     versusActive = false;
-    if (vs) vs.leave();
-    showScreen('start');
+    qrand = Math.random;
+    startRound('race');
+  });
+
+  $('btn-finish-test').addEventListener('click', function () {
+    endGame(false);
   });
 
   $('btn-home').addEventListener('click', function () {
     stopTimers();
+    KAMPAI.sound.bgmStop();
     if (vs) vs.leave();
     KAMPAI.goHome();
   });
 
   $('btn-quit').addEventListener('click', function () {
-    endGame();
+    endGame(false);
   });
 
   window.addEventListener('beforeunload', stopTimers);

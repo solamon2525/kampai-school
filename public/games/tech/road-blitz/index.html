@@ -5,6 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Road Blitz — Arcade Highway Racer</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    button:focus-visible, [role="button"]:focus-visible { outline: 3px solid #ffec27; outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
+    #safety-tip {
+      position: absolute; bottom: 82px; left: 50%; transform: translateX(-50%);
+      max-width: min(92vw, 480px); z-index: 26; padding: 8px 14px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.92); border: 2px solid #ffec27; color: #fff1e8;
+      font-size: 13px; font-weight: 700; text-align: center; pointer-events: none;
+      opacity: 0; transition: opacity 0.2s;
+    }
+    #safety-tip.show { opacity: 1; }
+  </style>
 </head>
 <body>
   <div id="app-container">
@@ -67,7 +81,7 @@
       </div>
 
       <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-        <button id="btn-start-game" class="btn-arcade">▶ START RACE</button>
+        <button id="btn-start-game" data-kampai-action="start" class="btn-arcade">▶ START RACE</button>
         <button id="btn-versus" class="btn-arcade" style="background: linear-gradient(45deg, #f59e0b, #f97316);">🏁 แข่ง 2 คน</button>
       </div>
     </div>
@@ -100,12 +114,16 @@
         <p>คะแนนสุดท้าย: <span id="final-score" style="color: var(--accent-yellow);">0</span></p>
         <p>สถิติสูงสุด (Best): <span id="best-score" style="color: var(--accent-green);">0</span></p>
       </div>
+      <div id="kampai-result"></div>
 
       <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-        <button id="btn-retry-game" class="btn-arcade">🔄 TRY AGAIN</button>
+        <button id="btn-retry-game" data-kampai-action="restart" class="btn-arcade">🔄 TRY AGAIN</button>
         <button id="btn-back-home" class="btn-arcade" style="background: #29adff;" onclick="KAMPAI.goHome()">🎮 CHOOSE GAME</button>
+        <button type="button" id="btn-finish-test" data-kampai-action="finish-test" hidden>จบเกมสำหรับทดสอบ</button>
       </div>
     </div>
+
+    <div id="safety-tip"></div>
 
     <!-- Mobile Touch Controls -->
     <div id="touch-controls" class="hidden">
@@ -122,8 +140,14 @@
 
   <!-- Scripts Sequence per Rule 3.A -->
   <script src="/games/kampai-sdk.js"></script>
+  <script>window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, sound:{unlock:function(){return this;},play:function(){return false;},correct:function(){},wrong:function(){},streak:function(){},levelUp:function(){},victory:function(){},timeUp:function(){},gameOver:function(){},click:function(){},coin:function(){},hit:function(){},fxFlash:function(){},setBgm:function(){return this;},setBgmIntensity:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}} };</script>
   <script src="/games/kampai-match.js"></script>
+  <script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){ return false; }, leave:function(){} }; } };</script>
   <script src="/games/kampai-versus.js"></script>
+  <script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ return m ? !!m.finish(s,i) : false; }, leave:function(){} }; } };</script>
+  <script src="/games/kampai-juice.js"></script>
+  <script>window.KampaiJuice = window.KampaiJuice || { version:'2.0.0', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {set:function(){},step:function(){return 1;}};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };</script>
+  <script src="/games/engine/mastery-loop.js"></script>
   <script src="config.js"></script>
   <script src="data.js"></script>
   <script src="game.js"></script>

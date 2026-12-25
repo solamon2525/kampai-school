@@ -5,6 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Super Math-Blaster: Galactic Duel — kampai</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+      button, [role="button"], a { min-height: 44px; min-width: 44px; box-sizing: border-box; }
+      button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focus-visible {
+        outline: 3px solid #facc15;
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+      .ui-screen { padding-bottom: 72px; }
+      #kampai-snd { top: auto !important; bottom: 14px !important; right: 14px !important; left: auto !important; z-index: 90 !important; }
+    </style>
 </head>
 <body>
 
@@ -59,7 +76,11 @@
             </div>
         </div>
 
-        <button class="btn blink" onclick="goToStageSelect()" style="font-size:16px; border-color:#00FF00; color:#00FF00;">>>> NEXT: เลือกด่าน <<<</button>
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:8px;">
+            <button class="btn" data-kampai-action="start" onclick="startGame(1)" style="font-size:14px; border-color:#00FF00; color:#00FF00; margin:0;">🚀 เริ่มทันที</button>
+            <button class="btn blink" onclick="goToStageSelect()" style="font-size:14px; border-color:#00FFFF; color:#00FFFF; margin:0;">>>> เลือกด่าน <<<</button>
+        </div>
+        <button type="button" data-kampai-action="finish-test" onclick="endGame(false)" hidden>จบเกมสำหรับทดสอบ</button>
         <div style="display:flex; justify-content:center; gap:10px; margin-top:10px;">
             <button class="btn" onclick="if(window.vs)vs.openMenu()" style="border-color: #f59e0b; color: #f97316; font-size:10px; margin:0;">🏁 แข่ง 2 คน</button>
             <button class="btn" onclick="showLeaderboard()" style="border-color: #FFD700; color: #FFD700; font-size:10px; margin:0;">LEADERBOARD</button>
@@ -111,8 +132,11 @@
                 <td id="res-acc-p2" class="p2-color" style="display:none;">0%</td>
             </tr>
         </table>
-        <p class="blink" style="cursor:pointer; margin-top:20px; font-size:12px;" onclick="location.reload()">คลิกเพื่อเล่นอีกครั้ง (PLAY AGAIN)</p>
-        <button class="btn" onclick="if(window.KAMPAI)window.KAMPAI.goHome()" style="border-color: #7f8c8d; color: #bdc3c7; font-size:10px; margin-top:10px;">EXIT TO MENU (ออก)</button>
+        <div id="kampai-result"></div>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+            <button class="btn" data-kampai-action="restart" onclick="restartGame()" style="border-color:#00FF00; color:#00FF00; font-size:12px;">🔄 เล่นอีกครั้ง (PLAY AGAIN)</button>
+            <button class="btn" onclick="if(window.KAMPAI)window.KAMPAI.goHome()" style="border-color: #7f8c8d; color: #bdc3c7; font-size:12px;">EXIT TO MENU (ออก)</button>
+        </div>
     </div>
 
     <!-- 5. หน้าจอกระดานคะแนน -->
@@ -135,12 +159,25 @@
 </div>
 
 <!-- ═══ KAMPAI SDK + FRAMEWORK ═══ -->
+<script src="/games/kampai-juice.js"></script>
+<script>
+window.KampaiJuice = window.KampaiJuice || {
+  version: 'stub', addTrauma: function(){return 0;}, sampleCamera: function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};},
+  shakeElement: function(){}, hitStop: function(){return 0;}, getTimeScale: function(){return 1;}, popElement: function(){},
+  createSpringScale: function(){return {trigger:function(){},update:function(){return {sx:1,sy:1};},reset:function(){}};},
+  createParticlePool: function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};},
+  spawnFloatingText: function(){}, flash: function(){return false;}, feedback: function(){},
+  settings: { get: function(){return {reduceShake:false,reduceFlash:false};}, set: function(){return {reduceShake:false,reduceFlash:false};} },
+  reset: function(){}
+};
+</script>
+<script src="/games/engine/mastery-loop.js"></script>
 <script src="/games/kampai-sdk.js"></script>
 <script>
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){}, submitScore:function(){return false;}, goHome:function(){window.history.back();}, exit:function(){window.history.back();}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},play:function(){},streak:function(){},setBgmIntensity:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };
 </script>
 <script src="/games/kampai-match.js"></script>
-<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ console.warn('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
 <script src="/games/kampai-versus.js"></script>
 <script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
 <script src="config.js"></script>

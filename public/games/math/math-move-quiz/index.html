@@ -9,6 +9,24 @@
   ใช้ KAMPAI SDK + KampaiAR engine (single source). โครงร่าง/วิธีทำ: AR-GAME.md
 -->
 <link rel="stylesheet" href="style.css">
+<style>
+  button, [role="button"], a { min-height: 44px; min-width: 44px; box-sizing: border-box; }
+  button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focus-visible {
+    outline: 3px solid #facc15;
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  .card { padding-bottom: 72px; }
+  #kampai-snd { top: auto !important; bottom: 14px !important; right: 14px !important; left: auto !important; z-index: 90 !important; }
+  #explain-tag { position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.88); color: #fde68a; padding: 6px 14px; border-radius: 999px; font-size: 13px; max-width: 90vw; text-align: center; z-index: 25; display: none; }
+</style>
 </head>
 <body>
 
@@ -23,7 +41,11 @@
             🎥 เห็นตัวเองบนจอ — <b>เอียงตัว</b>ไปทางคำตอบ (ซ้าย = A · ขวา = B) แล้ว <b>ค้าง ~4 วิ</b> จนแถบเต็ม<br>
             📱 ไม่มีกล้อง? <b>แตะแผง</b>คำตอบซ้ายหรือขวาได้เลย
         </div>
-        <button class="btn" id="startBtn">▶️ เริ่มเล่น</button>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
+            <button class="btn" id="startBtn" data-kampai-action="start">▶️ เริ่มเล่น</button>
+            <button class="btn ghost" id="versusBtn" type="button">🏁 แข่ง 2 คน</button>
+        </div>
+        <button type="button" data-kampai-action="finish-test" id="finishTestBtn" hidden>จบเกมสำหรับทดสอบ</button>
         <div class="lb-box" id="lbBox" style="display:none">
             <h3>🏆 อันดับ</h3>
             <ul class="lb-list" id="lbList"></ul>
@@ -65,6 +87,7 @@
     </div>
     <div id="question">—</div>
     <div id="status-tag"></div>
+    <div id="explain-tag"></div>
 
     <div id="loading">กำลังเปิดกล้อง…</div>
 </div>
@@ -76,8 +99,9 @@
         <h1 class="title">จบเกม!</h1>
         <div id="final-score">0</div>
         <div id="final-detail"></div>
+        <div id="kampai-result"></div>
         <div class="row">
-            <button class="btn" id="restartBtn">🔄 เล่นอีกครั้ง</button>
+            <button class="btn" id="restartBtn" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
             <button class="btn ghost" id="homeBtn">🏠 หน้าหลัก</button>
         </div>
     </div>
@@ -85,8 +109,25 @@
 
 <script src="config.js"></script>
 <script src="data.js"></script>
+<script src="/games/kampai-juice.js"></script>
+<script>
+window.KampaiJuice = window.KampaiJuice || {
+  version: 'stub', addTrauma: function(){return 0;}, sampleCamera: function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};},
+  shakeElement: function(){}, hitStop: function(){return 0;}, getTimeScale: function(){return 1;}, popElement: function(){},
+  createSpringScale: function(){return {trigger:function(){},update:function(){return {sx:1,sy:1};},reset:function(){}};},
+  createParticlePool: function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};},
+  spawnFloatingText: function(){}, flash: function(){return false;}, feedback: function(){},
+  settings: { get: function(){return {reduceShake:false,reduceFlash:false};}, set: function(){return {reduceShake:false,reduceFlash:false};} },
+  reset: function(){}
+};
+</script>
+<script src="/games/engine/mastery-loop.js"></script>
 <script src="/games/kampai-sdk.js"></script>
-<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, sound:{ unlock:function(){}, correct:function(){}, wrong:function(){}, timeUp:function(){}, gameOver:function(){}, speak:function(){}, stopSpeak:function(){}, fxFlash:function(){}, mountToggles:function(){}, defaultBgm:function(){}, bgmStart:function(){}, bgmStop:function(){} } };</script>
+<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){}, submitScore:function(){return false;}, goHome:function(){window.history.back();}, online:{available:false}, sound:{ unlock:function(){}, correct:function(){}, wrong:function(){}, play:function(){}, streak:function(){}, setBgmIntensity:function(){}, timeUp:function(){}, gameOver:function(){}, speak:function(){}, stopSpeak:function(){}, fxFlash:function(){}, mountToggles:function(){}, defaultBgm:function(){}, bgmStart:function(){}, bgmStop:function(){} } };</script>
+<script src="/games/kampai-match.js"></script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ console.warn('โหมดออนไลน์เล่นผ่านระบบเท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
+<script src="/games/kampai-versus.js"></script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
 <script src="/games/kampai-ar.js"></script>
 <script>window.KampaiAR = window.KampaiAR || { VERSION:'stub', create:function(){ return { start:function(){return Promise.resolve(false);}, stop:function(){}, setActive:function(){}, tap:function(){}, mode:'tap', zone:null }; } };</script>
 <script src="game.js"></script>

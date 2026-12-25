@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="50%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#312e81"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="45%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="islandTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <rect width="1280" height="720" fill="url(#glow)"/>
+
+  <!-- Background stars -->
+  <g fill="#e0f2fe" opacity="0.75">
+    <circle cx="140" cy="140" r="3"/><circle cx="260" cy="90" r="2.5"/><circle cx="420" cy="150" r="2"/>
+    <circle cx="860" cy="130" r="3"/><circle cx="1020" cy="100" r="2.5"/><circle cx="1140" cy="190" r="3"/>
+    <circle cx="180" cy="310" r="2"/><circle cx="1100" cy="340" r="2.5"/><circle cx="330" cy="240" r="2"/>
+    <circle cx="950" cy="230" r="2"/>
+  </g>
+
+  <!-- Floating math cubes -->
+  <g transform="translate(220,240)">
+    <polygon points="0,-38 40,-18 0,2 -40,-18" fill="#60a5fa"/>
+    <polygon points="-40,-18 0,2 0,46 -40,26" fill="#2563eb"/>
+    <polygon points="40,-18 0,2 0,46 40,26" fill="#1d4ed8"/>
+    <text x="0" y="-12" text-anchor="middle" fill="#fff" font-family="Kanit,sans-serif" font-size="22" font-weight="800">+</text>
+  </g>
+  <g transform="translate(1060,260)">
+    <polygon points="0,-38 40,-18 0,2 -40,-18" fill="#f472b6"/>
+    <polygon points="-40,-18 0,2 0,46 -40,26" fill="#db2777"/>
+    <polygon points="40,-18 0,2 0,46 40,26" fill="#9d174d"/>
+    <text x="0" y="-12" text-anchor="middle" fill="#fff" font-family="Kanit,sans-serif" font-size="22" font-weight="800">×</text>
+  </g>
+  <g transform="translate(310,430) scale(0.85)">
+    <polygon points="0,-38 40,-18 0,2 -40,-18" fill="#fbbf24"/>
+    <polygon points="-40,-18 0,2 0,46 -40,26" fill="#d97706"/>
+    <polygon points="40,-18 0,2 0,46 40,26" fill="#92400e"/>
+    <text x="0" y="-12" text-anchor="middle" fill="#1e293b" font-family="Kanit,sans-serif" font-size="22" font-weight="800">÷</text>
+  </g>
+  <g transform="translate(970,440) scale(0.85)">
+    <polygon points="0,-38 40,-18 0,2 -40,-18" fill="#a78bfa"/>
+    <polygon points="-40,-18 0,2 0,46 -40,26" fill="#7c3aed"/>
+    <polygon points="40,-18 0,2 0,46 40,26" fill="#5b21b6"/>
+    <text x="0" y="-12" text-anchor="middle" fill="#fff" font-family="Kanit,sans-serif" font-size="22" font-weight="800">−</text>
+  </g>
+
+  <!-- Central 3D voxel island -->
+  <g transform="translate(640,320)">
+    <polygon points="0,-88 220,-12 0,68 -220,-12" fill="url(#islandTop)" stroke="#86efac" stroke-width="3"/>
+    <polygon points="-220,-12 0,68 0,130 -220,48" fill="#92400e"/>
+    <polygon points="220,-12 0,68 0,130 220,48" fill="#78350f"/>
+
+    <!-- Voxel grid highlights -->
+    <g stroke="#22c55e" stroke-width="2" opacity="0.45">
+      <line x1="-110" y1="-50" x2="110" y2="28"/>
+      <line x1="-110" y1="28" x2="110" y2="-50"/>
+    </g>
+
+    <!-- Blue voxel hero -->
+    <g transform="translate(-40,-20)">
+      <polygon points="0,-58 34,-42 0,-26 -34,-42" fill="#7dd3fc"/>
+      <polygon points="-34,-42 0,-26 0,24 -34,8" fill="#0ea5e9"/>
+      <polygon points="34,-42 0,-26 0,24 34,8" fill="#0369a1"/>
+      <rect x="-12" y="-18" width="8" height="8" rx="2" fill="#fff"/>
+      <rect x="6" y="-14" width="8" height="8" rx="2" fill="#fff"/>
+    </g>
+
+    <!-- Golden floating star crystal -->
+    <g transform="translate(88,-84)">
+      <polygon points="0,-42 12,-14 42,-12 19,8 26,36 0,20 -26,36 -19,8 -42,-12 -12,-14" fill="url(#gold)" stroke="#fff" stroke-width="3"/>
+    </g>
+
+    <!-- Red math bug voxel -->
+    <g transform="translate(-145,-5)">
+      <polygon points="0,-24 22,-14 0,-4 -22,-14" fill="#fb7185"/>
+      <polygon points="-22,-14 0,-4 0,18 -22,8" fill="#e11d48"/>
+      <polygon points="22,-14 0,-4 0,18 22,8" fill="#9f1239"/>
+    </g>
+  </g>
+
+  <!-- Title pill safely lower -->
+  <g transform="translate(640,565)">
+    <rect x="-350" y="-76" width="700" height="128" rx="28" fill="#0f172a" fill-opacity="0.78" stroke="#38bdf8" stroke-width="3"/>
+    <text x="0" y="-10" text-anchor="middle" fill="url(#gold)" font-family="Kanit,Sarabun,sans-serif" font-size="60" font-weight="900">MATH QUEST 3D</text>
+    <text x="0" y="34" text-anchor="middle" fill="#e0f2fe" font-family="Kanit,Sarabun,sans-serif" font-size="26" font-weight="700">ผจญภัยล่าดาวคณิต 3 มิติ · ป.4</text>
+  </g>
+</svg>

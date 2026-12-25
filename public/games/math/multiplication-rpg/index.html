@@ -7,6 +7,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700;800&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <style>
+        button, a, [role="button"] { min-width: 44px; min-height: 44px; }
+        .btn-sm, .hint-trigger { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+        #app { padding-bottom: 68px; }
+        :focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
 </head>
 <body>
 
@@ -43,7 +52,7 @@
                 </div>
 
                 <div class="action-buttons">
-                    <button class="btn btn-primary btn-glow" id="btn-to-select-char">🎮 เริ่มการเดินทาง</button>
+                    <button class="btn btn-primary btn-glow" id="btn-to-select-char" data-kampai-action="start">🎮 เริ่มการเดินทาง</button>
                     <button class="btn btn-ghost" id="online-btn" style="display:none">🌐 แข่ง 2 คน</button>
                 </div>
 
@@ -250,10 +259,11 @@
 
                 <div class="defeat-stats">
                     <p>พยายามอีกครั้งนะ! การคูณไม่ใช่เรื่องยากหากฝึกฝนบ่อยๆ</p>
+                    <div id="kampai-result"></div>
                 </div>
 
                 <div class="action-buttons font-sarabun">
-                    <button class="btn btn-primary" id="btn-retry-stage">🔄 ท้าทายอีกครั้ง</button>
+                    <button class="btn btn-primary" id="btn-retry-stage" data-kampai-action="restart">🔄 ท้าทายอีกครั้ง</button>
                     <button class="btn btn-ghost" id="btn-gameover-to-map">🏳️ กลับไปตั้งหลักที่แผนที่</button>
                 </div>
             </div>
@@ -269,6 +279,7 @@
         </div>
 
     </div>
+    <button type="button" data-kampai-action="finish-test" hidden style="display:none" aria-hidden="true" tabindex="-1" onclick="window.__rpgFinishTest && window.__rpgFinishTest()"></button>
 
     <!-- ── โหลดสคริปต์ตามลำดับแบบ 5-File Architecture (แชร์ global scope) ── -->
     <script src="config.js"></script>
@@ -285,31 +296,40 @@
             leaderboard: [],
             onReady: function (cb) { cb(this); },
             setSlug: function () { return this; },
+            beginRound: function () { return this; },
             submitScore: function () { return false; },
-            goHome: function () { location.reload(); },
+            goHome: function () { location.href = '/h/nattapong'; },
             sound: {
                 unlock: function () {},
+                play: function () {},
                 correct: function () {},
                 wrong: function () {},
+                streak: function () {},
+                win: function () {},
+                lose: function () {},
                 timeUp: function () {},
                 gameOver: function () {},
                 speak: function () {},
                 stopSpeak: function () {},
-                fxFlash: function () {},
                 mountToggles: function () {},
                 defaultBgm: function () {},
+                setBgmIntensity: function () {},
                 bgmStart: function () {},
                 bgmStop: function () {}
             }
         };
     </script>
+    <script src="/games/kampai-juice.js"></script>
+    <script>window.KampaiJuice = window.KampaiJuice || { version:'stub', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {set:function(){},step:function(){return 1;},value:1};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };</script>
+    <script src="/games/kampai-match.js"></script>
+    <script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
     <script src="/games/kampai-versus.js"></script>
     <script>
         window.KampaiVersus = window.KampaiVersus || {
             create: function () {
                 return {
                     available: false,
-                    openMenu: function () { alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น'); },
+                    openMenu: function () {},
                     report: function () {},
                     finish: function () { return false; },
                     leave: function () {}

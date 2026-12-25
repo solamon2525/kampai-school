@@ -106,6 +106,27 @@ let currentPlayerIndex = 0; // 0 for Player 1, 1 for Player 2
 let gameState = 'START_SCREEN';
 let isDiceRolling = false;
 let questionsUsed = [];
+let mastery = null;
+let currentQuizItem = null;
+let streak = 0;
+let vs = null;
+let qrand = Math.random;
+
+function createZooMastery(isCompetitive) {
+    if (!window.KampaiEngines || !window.KampaiEngines.createMasteryLoop || !window.GAME_DATA || !Array.isArray(window.GAME_DATA.questions)) return null;
+    const items = window.GAME_DATA.questions.map((q, idx) => ({
+        id: 'q-' + idx,
+        idx,
+        difficulty: idx < 5 ? 1 : idx < 11 ? 2 : 3,
+        explain: 'สูตรความน่าจะเป็น = จำนวนผลลัพธ์ที่สนใจ ÷ จำนวนผลลัพธ์ทั้งหมด'
+    }));
+    return window.KampaiEngines.createMasteryLoop({
+        items,
+        roundSize: items.length,
+        maxRetries: isCompetitive ? 0 : 2,
+        rng: qrand
+    });
+}
 
 function generateBoardTiles() {
     const boardArea = document.getElementById('board-area');
@@ -224,19 +245,29 @@ function handleTileLanding(playerIndex) {
 
 // 🟦 1. Quiz Question Handler
 function triggerQuizModal() {
-    // Select an unused question
-    let availableQuestions = window.GAME_DATA.questions.filter((_, idx) => !questionsUsed.includes(idx));
-    if (availableQuestions.length === 0) {
-        questionsUsed = []; // Reset pool if exhausted
-        availableQuestions = window.GAME_DATA.questions;
+    if (!mastery) mastery = createZooMastery(false);
+    currentQuizItem = mastery ? mastery.next() : null;
+    if (mastery && !currentQuizItem) {
+        mastery = createZooMastery(false);
+        currentQuizItem = mastery ? mastery.next() : null;
     }
-    
-    const randomIdx = Math.floor(Math.random() * availableQuestions.length);
-    const qObj = availableQuestions[randomIdx];
-    
-    // Track used question index
-    const originalIdx = window.GAME_DATA.questions.indexOf(qObj);
-    questionsUsed.push(originalIdx);
+    let qObj;
+    if (currentQuizItem && window.GAME_DATA.questions[currentQuizItem.idx]) {
+        qObj = window.GAME_DATA.questions[currentQuizItem.idx];
+        if (window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.setBgmIntensity) {
+            window.KAMPAI.sound.setBgmIntensity(currentQuizItem.act || 1);
+        }
+    } else {
+        let availableQuestions = window.GAME_DATA.questions.filter((_, idx) => !questionsUsed.includes(idx));
+        if (availableQuestions.length === 0) {
+            questionsUsed = [];
+            availableQuestions = window.GAME_DATA.questions;
+        }
+        const randomIdx = Math.floor(qrand() * availableQuestions.length);
+        qObj = availableQuestions[randomIdx];
+        const originalIdx = window.GAME_DATA.questions.indexOf(qObj);
+        questionsUsed.push(originalIdx);
+    }
 
     const qTextEl = document.getElementById('question-text');
     if (qTextEl) qTextEl.innerText = qObj.q;
@@ -268,22 +299,43 @@ function triggerQuizModal() {
 function evaluateQuizAnswer(selectedIdx, correctIdx) {
     const isCorrect = (selectedIdx === correctIdx);
     const p = players[currentPlayerIndex];
+    const rec = mastery && currentQuizItem ? mastery.record(currentQuizItem.id, isCorrect) : null;
 
     const feedbackEl = document.getElementById('quiz-feedback');
     if (feedbackEl) {
         feedbackEl.classList.remove('hidden');
         if (isCorrect) {
-            feedbackEl.innerText = "✅ ตอบถูกต้อง! ได้รับ +3 คะแนน";
+            streak++;
+            feedbackEl.innerText = "✅ ตอบถูกต้อง! ได้รับ +3 คะแนน" + (streak >= 3 ? ` 🔥x${streak}` : '');
             feedbackEl.style.color = "#10b981";
             p.score += 3;
-            if (soundManager) soundManager.playCorrect();
+            if (streak >= 3 && window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.streak) window.KAMPAI.sound.streak(streak);
+            else if (soundManager) soundManager.playCorrect();
+            if (rec && window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.setBgmIntensity) {
+                window.KAMPAI.sound.setBgmIntensity(rec.fever ? 3 : (rec.act || 1));
+            }
+            if (window.KampaiJuice) {
+                window.KampaiJuice.feedback(streak >= 3 ? 'large' : 'medium', {
+                    x: window.innerWidth * 0.5, y: window.innerHeight * 0.45,
+                    text: '+3', color: '#4ade80'
+                });
+            }
         } else {
-            feedbackEl.innerText = "❌ ตอบผิด! โดนหัก -1 คะแนน";
+            streak = 0;
+            const explain = rec && rec.explanation ? `\n💡 ${rec.explanation}` : '';
+            feedbackEl.innerText = "❌ ตอบผิด! โดนหัก -1 คะแนน" + explain;
             feedbackEl.style.color = "#ef4444";
             p.score = Math.max(0, p.score - 1);
             if (soundManager) soundManager.playWrong();
+            if (window.KampaiJuice) {
+                window.KampaiJuice.feedback('small', {
+                    x: window.innerWidth * 0.5, y: window.innerHeight * 0.45,
+                    text: '-1', color: '#fb7185'
+                });
+            }
         }
     }
+    if (vs && typeof vs.report === 'function') vs.report(players[0].score, { correct: streak });
 
     // Disable all options buttons to prevent multiple clicks
     const btns = document.querySelectorAll('.option-btn');
@@ -617,11 +669,27 @@ function shiftTurn() {
     updateHUD();
 }
 
-function startGame() {
+function startGame(rngFn) {
     soundManager = new SoundEffects();
+    qrand = typeof rngFn === 'function' ? rngFn : Math.random;
+    mastery = createZooMastery(typeof rngFn === 'function');
+    currentQuizItem = null;
+    streak = 0;
+
+    if (window.KampaiJuice && window.KampaiJuice.reset) window.KampaiJuice.reset();
+    if (window.KAMPAI && window.KAMPAI.beginRound) window.KAMPAI.beginRound();
+    if (window.KAMPAI && window.KAMPAI.sound) {
+        if (window.KAMPAI.sound.unlock) window.KAMPAI.sound.unlock();
+        if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(1);
+        if (window.KAMPAI.sound.bgmStart) window.KAMPAI.sound.bgmStart('adventure');
+    }
     
     const startScreen = document.getElementById('start-screen');
     if (startScreen) startScreen.classList.add('hidden');
+    const goScreen = document.getElementById('game-over-screen');
+    if (goScreen) goScreen.classList.add('hidden');
+    const resEl = document.getElementById('kampai-result');
+    if (resEl) resEl.innerHTML = '';
     
     // Mount SDK mobile controller
     if (window.KAMPAI && window.KAMPAI.controls) {
@@ -652,14 +720,32 @@ function startGame() {
     updateHUD();
 }
 
-function endGame(completed = true) {
+function endGame(completed = true, fromVersusEnd = false) {
+    if (gameState === 'GAME_OVER') return;
     gameState = 'GAME_OVER';
-    
-    const goScreen = document.getElementById('game-over-screen');
-    if (goScreen) goScreen.classList.remove('hidden');
+    if (window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.bgmStop) window.KAMPAI.sound.bgmStop();
 
     const s1 = players[0].score;
     const s2 = players[1].score;
+    const finalMaxScore = Math.max(s1, s2);
+
+    if (fromVersusEnd) {
+        if (window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.gameOver) window.KAMPAI.sound.gameOver();
+        return;
+    }
+
+    if (vs && typeof vs.finish === 'function' && vs.finish(finalMaxScore, { correct: streak })) return;
+
+    if (window.KAMPAI && window.KAMPAI.sound) {
+        if (completed && window.KAMPAI.sound.win) window.KAMPAI.sound.win();
+        else if (window.KAMPAI.sound.gameOver) window.KAMPAI.sound.gameOver();
+    }
+    if (window.KampaiJuice) {
+        window.KampaiJuice.feedback('large', { x: window.innerWidth * 0.5, y: window.innerHeight * 0.35, text: 'จบเกม!', color: '#facc15' });
+    }
+    
+    const goScreen = document.getElementById('game-over-screen');
+    if (goScreen) goScreen.classList.remove('hidden');
 
     const f1 = document.getElementById('final-score-p1');
     if (f1) f1.innerText = s1;
@@ -667,16 +753,12 @@ function endGame(completed = true) {
     if (f2) f2.innerText = s2;
 
     let winnerText = "";
-    let finalMaxScore = s1;
     if (s1 > s2) {
         winnerText = "Player 1 (🔴) ชนะการผจญภัย!";
-        finalMaxScore = s1;
     } else if (s2 > s1) {
         winnerText = "Player 2 (🔵) ชนะการผจญภัย!";
-        finalMaxScore = s2;
     } else {
         winnerText = "เสมอกัน! แบ่งรางวัลสวนสัตว์ร่วมกัน";
-        finalMaxScore = s1;
     }
 
     const wText = document.getElementById('winner-text');
@@ -761,6 +843,15 @@ if (typeof window !== 'undefined') {
         const btnStart = document.getElementById('btn-start');
         if (btnStart) btnStart.onclick = () => startGame();
 
+        // Versus Click
+        const btnVersus = document.getElementById('btn-versus');
+        if (btnVersus) {
+            btnVersus.onclick = () => {
+                if (window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.unlock) window.KAMPAI.sound.unlock();
+                if (vs && typeof vs.openMenu === 'function') vs.openMenu();
+            };
+        }
+
         // Roll Click
         const rollBtn = document.getElementById('roll-btn');
         if (rollBtn) rollBtn.onclick = () => handleDiceRoll();
@@ -786,10 +877,7 @@ if (typeof window !== 'undefined') {
 
         const restartBtn = document.getElementById('restart-btn');
         if (restartBtn) {
-            restartBtn.onclick = () => {
-                document.getElementById('game-over-screen').classList.add('hidden');
-                document.getElementById('start-screen').classList.remove('hidden');
-            };
+            restartBtn.onclick = () => startGame();
         }
 
         // Mute button hook
@@ -815,9 +903,20 @@ if (typeof window !== 'undefined') {
 }
 
 // Connect SDK Ready hooks
+if (window.KampaiVersus && typeof window.KampaiVersus.create === 'function') {
+    vs = window.KampaiVersus.create({
+        duration: 90,
+        title: 'Probability Zoo · ดวล',
+        rankBy: 'score',
+        onPlay: function(opts) { startGame(opts && opts.rng); },
+        onEnd: function() { endGame(false, true); }
+    });
+}
 if (window.KAMPAI) {
     window.KAMPAI.setSlug((window.GAME_CONFIG && window.GAME_CONFIG.SLUG) ? window.GAME_CONFIG.SLUG : 'probability-zoo-board');
+    if (window.KAMPAI.sound && window.KAMPAI.sound.defaultBgm) window.KAMPAI.sound.defaultBgm('adventure');
     window.KAMPAI.onReady((k) => {
+        if (k.sound && k.sound.mountToggles) k.sound.mountToggles();
         if (k.student) {
             const pc = document.getElementById('player-chip');
             if (pc) pc.innerText = `👤 ${k.student.name}`;

@@ -5,6 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Laser Reflect — พิกัดวิถีสะท้อนเลเซอร์</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    button, [role="button"], a { min-height: 44px; min-width: 44px; box-sizing: border-box; }
+    button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid #facc15;
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    .control-sidebar { padding-bottom: 72px; }
+    #kampai-snd { top: auto !important; bottom: 14px !important; right: 14px !important; left: auto !important; z-index: 90 !important; }
+  </style>
 </head>
 <body>
 
@@ -80,10 +97,11 @@
     </div>
 
     <div class="mode-row">
-      <button class="btn btn-primary" onclick="startGame('adventure')">🗺️ โหมดผจญภัย (8 ด่าน)</button>
+      <button class="btn btn-primary" data-kampai-action="start" onclick="startGame('adventure')">🗺️ โหมดผจญภัย (8 ด่าน)</button>
       <button class="btn btn-blue" onclick="startGame('time')">⏱️ โหมดแข่งเวลา (60 วินาที)</button>
       <button class="btn btn-versus" style="background: linear-gradient(45deg,#f59e0b,#f97316); color: white;" onclick="vs.openMenu()">🏁 แข่ง 2 คน</button>
     </div>
+    <button type="button" data-kampai-action="finish-test" onclick="endGame(false)" hidden>จบเกมสำหรับทดสอบ</button>
   </div>
 
   <!-- Game Over Screen -->
@@ -102,12 +120,24 @@
     </div>
 
     <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px;">
-      <button class="btn btn-primary" onclick="location.reload()">🔄 เล่นใหม่</button>
+      <button class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นใหม่</button>
       <button class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 คลังเกมการศึกษา</button>
     </div>
   </div>
 
   <!-- ═══ KAMPAI SDK + Online framework (single source — อย่าแก้) ═══ -->
+  <script src="/games/kampai-juice.js"></script>
+  <script>
+    window.KampaiJuice = window.KampaiJuice || {
+      version: 'stub', addTrauma: function(){return 0;}, sampleCamera: function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};},
+      shakeElement: function(){}, hitStop: function(){return 0;}, getTimeScale: function(){return 1;}, popElement: function(){},
+      createSpringScale: function(){return {trigger:function(){},update:function(){return {sx:1,sy:1};},reset:function(){}};},
+      createParticlePool: function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};},
+      spawnFloatingText: function(){}, flash: function(){return false;}, feedback: function(){},
+      settings: { get: function(){return {reduceShake:false,reduceFlash:false};}, set: function(){return {reduceShake:false,reduceFlash:false};} },
+      reset: function(){}
+    };
+  </script>
   <script src="/games/kampai-sdk.js"></script>
   <script>
     /* fallback stub: กันพังถ้าเปิดแบบเดี่ยว */
@@ -115,10 +145,12 @@
       isEmbed: false, isTouch: false, ready: true, student: null, stats: null, leaderboard: [], classmates: [],
       onReady: function(cb) { cb(this); },
       setSlug: function() { return this; },
+      beginRound: function() {},
       submitScore: function() { return false; },
-      goHome: function() { location.href = '/h/nattapong'; },
+      goHome: function() { window.history.back(); },
       sound: {
         correct: function() {}, wrong: function() {}, timeUp: function() {}, gameOver: function() {},
+        play: function() {}, streak: function() {}, setBgmIntensity: function() {},
         speak: function() {}, stopSpeak: function() {}, fxFlash: function() {}, bgmStart: function() {},
         bgmStop: function() {}, defaultBgm: function() {}, unlock: function() {}, mountToggles: function() {}
       }
@@ -130,7 +162,7 @@
       create: function() {
         return {
           available: false,
-          openMenu: function() { alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น'); },
+          openMenu: function() { console.warn('โหมดออนไลน์เล่นผ่านระบบเท่านั้น'); },
           report: function() {}, finish: function() {}, leave: function() {}
         };
       }

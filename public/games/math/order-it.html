@@ -46,6 +46,13 @@ body { background: linear-gradient(180deg, #0e7490 0%, #0f172a 100%); }
 #check-btn { font-family: 'Fredoka One', cursive; font-size: 24px; padding: 13px 42px; border: none; border-radius: 16px; cursor: pointer; color: #052e16; background: linear-gradient(135deg,#86efac,#22c55e); box-shadow: 0 5px 0 #15803d; }
 #check-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #15803d; }
 #check-btn:disabled { opacity: 0.5; }
+.btn, button, .tchip { min-width: 44px; min-height: 44px; }
+:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+#play { padding-bottom: 84px; }
+#mastery-explain { min-height: 20px; font-size: 14px; color: #fde68a; text-align: center; max-width: 540px; }
 
 .screen { position: absolute; inset: 0; background: rgba(15,23,42,0.94); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); display: none; flex-direction: column; align-items: center; justify-content: flex-start; z-index: 30; text-align: center; padding: 28px 22px; overflow-y: auto; }
 .screen.on { display: flex; }
@@ -94,6 +101,7 @@ body { background: linear-gradient(180deg, #0e7490 0%, #0f172a 100%); }
         <div id="q-hint">แตะการ์ด 2 ใบเพื่อสลับที่</div>
         <div id="cards"></div>
         <div id="feedback"></div>
+        <div id="mastery-explain"></div>
         <button id="check-btn" onclick="checkOrder()">ตรวจ!</button>
     </div>
 </div>
@@ -103,7 +111,7 @@ body { background: linear-gradient(180deg, #0e7490 0%, #0f172a 100%); }
     <div id="player-chip"></div>
     <p>แตะการ์ด 2 ใบเพื่อสลับที่ → เรียงให้ถูกลำดับ แล้วกด "ตรวจ"!<br>เรียงจำนวน · ไทม์ไลน์ประวัติศาสตร์ · ขั้นตอนวิทยาศาสตร์</p>
     <div class="mode-grid">
-        <button class="btn btn-primary" onclick="chooseMode('race')">⚡ แข่งเร็ว</button>
+        <button class="btn btn-primary" data-kampai-action="start" onclick="chooseMode('race')">⚡ แข่งเร็ว</button>
         <button class="btn btn-blue" onclick="openOnline()">🏁 แข่ง 2 คน</button>
         <button class="btn btn-ghost" onclick="chooseMode('practice')">📚 ฝึกหัวข้อ</button>
     </div>
@@ -118,23 +126,28 @@ body { background: linear-gradient(180deg, #0e7490 0%, #0f172a 100%); }
     <h1>จบเกม!</h1>
     <div id="final-score">0</div>
     <div id="final-detail"></div>
+    <div id="kampai-result"></div>
     <div class="leaderboard-box">
         <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
         <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
     </div>
     <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:4px;">
-        <button class="btn btn-primary" onclick="location.reload()">🔄 เล่นอีกครั้ง</button>
+        <button class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นอีกครั้ง</button>
         <button class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
     </div>
 </div>
+<button type="button" data-kampai-action="finish-test" hidden style="display:none" aria-hidden="true" tabindex="-1" onclick="endGame()"></button>
 
 <!-- ═══ KAMPAI SDK + Match (single source — อย่าแก้) ═══ -->
 <script src="/games/kampai-sdk.js"></script>
-<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, online:{available:false,makeCode:function(){return'0000';},join:function(){return this;},send:function(){return this;},leave:function(){return this;}}, sound:{unlock:function(){return this;},correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},setBgm:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}} };</script>
+<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, online:{available:false,makeCode:function(){return'0000';},join:function(){return this;},send:function(){return this;},leave:function(){return this;}}, sound:{unlock:function(){return this;},play:function(){},correct:function(){},wrong:function(){},streak:function(){},win:function(){},lose:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},setBgm:function(){return this;},defaultBgm:function(){return this;},setBgmIntensity:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}} };</script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { version:'stub', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {set:function(){},step:function(){return 1;},value:1};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };</script>
+<script src="/games/engine/mastery-loop.js"></script>
 <script src="/games/kampai-match.js"></script>
 <script src="/games/kampai-versus.js"></script>
-<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
-<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){ return false; }, leave:function(){}, mode:null }; } };</script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
 
 <script>
 /* ═══ SECTION A · ตั้งค่า ═══ */
@@ -193,7 +206,36 @@ function pickN(arr, n) { return shuffle(arr).slice(0, n); }
 let score = 0, lives = 3, streak = 0, maxStreak = 0, hitCount = 0;
 let mode = 'race', selectedTopic = null;
 let arr = [], sortedKeys = [], sel = null;   // arr = ลำดับปัจจุบัน (มี .t,.k), sortedKeys = key เรียงถูก
-let qStart = 0, qLimit = 0, rafId = 0, locked = false, started = false, isGameOver = false;
+let qStart = 0, qLimit = 0, rafId = 0, nextTimer = null, locked = false, started = false, isGameOver = false;
+let mastery = null, currentPromptItem = null;
+
+function clearTimers() {
+    cancelAnimationFrame(rafId);
+    if (nextTimer) { clearTimeout(nextTimer); nextTimer = null; }
+}
+
+function buildMasteryItems(topic) {
+    const base = [
+        { id: 'num-dec-1', topic: 'numbers', difficulty: 1, explain: 'เปรียบเทียบจำนวนหน้าจุดก่อน แล้วจึงเทียบหลังจุดจากน้อยไปมาก' },
+        { id: 'num-frac-1', topic: 'numbers', difficulty: 2, explain: 'แปลงเศษส่วนเป็นทศนิยมหรือทำส่วนให้เท่ากันเพื่อเรียงจากน้อยไปมาก' },
+        { id: 'num-dec-2', topic: 'numbers', difficulty: 3, explain: 'ทศนิยมที่มีค่าน้อยที่สุดต้องวางใบแรก และมากที่สุดไว้ใบสุดท้าย' },
+        { id: 'hist-1', topic: 'history', difficulty: 1, explain: 'เรียงตามปี พ.ศ. จากอดีต (เก่าสุด) ไปปัจจุบัน (ใหม่สุด)' },
+        { id: 'hist-2', topic: 'history', difficulty: 2, explain: 'สุโขทัย (พ.ศ.1781) → อยุธยา (1893) → ธนบุรี (2310) → รัตนโกสินทร์ (2325)' },
+        { id: 'sci-1', topic: 'science', difficulty: 1, explain: 'เรียงลำดับตามกระบวนการจริงในธรรมชาติตั้งแต่จุดเริ่มต้นจนครบรอบ' },
+        { id: 'sci-2', topic: 'science', difficulty: 2, explain: 'สังเกตคำบอกลำดับ เช่น ไข่ → ตัวอ่อน → ดักแด้ → ตัวเต็มวัย' },
+    ];
+    return topic ? base.filter(x => x.topic === topic) : base;
+}
+
+function createMastery(topic, isCompetitive) {
+    if (!window.KampaiEngines || !window.KampaiEngines.createMasteryLoop) return null;
+    return window.KampaiEngines.createMasteryLoop({
+        items: buildMasteryItems(topic),
+        roundSize: 7,
+        maxRetries: isCompetitive ? 0 : 2,
+        rng: qrand
+    });
+}
 
 function chooseMode(m) {
     KAMPAI.sound.unlock();
@@ -207,15 +249,27 @@ function chooseMode(m) {
 }
 
 function startGame(topic) {
-    if (started) return;
-    started = true; selectedTopic = topic;
+    if (started && !isGameOver) return;
+    clearTimers();
+    if (window.KampaiJuice && window.KampaiJuice.reset) window.KampaiJuice.reset();
+    if (KAMPAI.beginRound) KAMPAI.beginRound();
+    started = true; isGameOver = false; locked = false; onlineEnded = false; selectedTopic = topic;
     score = 0; lives = 3; streak = 0; maxStreak = 0; hitCount = 0;
-    $('start').classList.remove('on'); $('hud').classList.add('on'); $('play').classList.add('on');
+    mastery = createMastery(topic, false);
+    $('start').classList.remove('on'); $('gameover').classList.remove('on');
+    $('kampai-result').innerHTML = ''; $('mastery-explain').textContent = '';
+    $('hud').classList.add('on'); $('play').classList.add('on');
     if (mode === 'race') { $('life-container').style.display = ''; $('timer-wrap').classList.add('on'); }
     else { $('life-container').style.display = 'none'; $('timer-wrap').classList.remove('on'); }
     setScore(0); setLives(3); updateCombo();
+    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(1);
     KAMPAI.sound.bgmStart();
     nextRound();
+}
+
+function restartGame() {
+    mode = 'race'; qrand = Math.random;
+    startGame(null);
 }
 
 /* สร้างชุดการ์ด (items มี .t = label, .k = sortKey) */
@@ -236,15 +290,26 @@ function buildItems(topic) {
 function nextRound() {
     locked = false; sel = null;
     $('feedback').textContent = ''; $('feedback').className = '';
+    $('mastery-explain').textContent = '';
     $('check-btn').disabled = false;
-    const topic = (mode === 'practice' && selectedTopic) ? selectedTopic : TOPICS[(qrand() * TOPICS.length) | 0];
+    currentPromptItem = mastery ? mastery.next() : null;
+    if (mastery && !currentPromptItem) {
+        mastery = createMastery(selectedTopic, mode === 'online');
+        currentPromptItem = mastery ? mastery.next() : null;
+    }
+    const topic = (mode === 'practice' && selectedTopic)
+        ? selectedTopic
+        : (currentPromptItem ? currentPromptItem.topic : TOPICS[(qrand() * TOPICS.length) | 0]);
+    if (KAMPAI.sound.setBgmIntensity && currentPromptItem) {
+        KAMPAI.sound.setBgmIntensity(currentPromptItem.act || 1);
+    }
     let items = buildItems(topic);
     sortedKeys = items.map(x => x.k).slice().sort((a, b) => a - b);
     // สับให้ไม่ตรงลำดับตั้งแต่แรก
     let tries = 0;
     do { arr = shuffle(items); tries++; } while (tries < 12 && arr.every((x, i) => x.k === sortedKeys[i]));
     $('q-prompt').textContent = 'เรียง: ' + ORDER_HINT[topic];
-    $('q-hint').textContent = TOPIC_LABEL[topic] + ' · แตะ 2 ใบเพื่อสลับ';
+    $('q-hint').textContent = TOPIC_LABEL[topic] + (currentPromptItem && currentPromptItem._isRetry ? ' · ทบทวนอีกครั้ง!' : '') + ' · แตะ 2 ใบเพื่อสลับ';
     render();
     if (mode === 'race') {
         qLimit = Math.max(6000, 13000 - hitCount * 250);
@@ -275,14 +340,17 @@ function tickTimer() {
     rafId = requestAnimationFrame(tickTimer);
 }
 function timeUp() {
-    if (locked) return; locked = true; cancelAnimationFrame(rafId);
+    if (locked) return; locked = true; clearTimers();
     $('check-btn').disabled = true;
-    KAMPAI.sound.timeUp(); KAMPAI.sound.fxFlash(false);
+    KAMPAI.sound.timeUp();
+    if (window.KampaiJuice) window.KampaiJuice.feedback('small', { x: window.innerWidth * 0.5, y: window.innerHeight * 0.42, text: 'หมดเวลา!', color: '#fb7185' });
+    const rec = mastery && currentPromptItem ? mastery.record(currentPromptItem.id, false) : null;
+    if (rec && rec.explanation) $('mastery-explain').textContent = '💡 ' + rec.explanation;
     streak = 0; updateCombo();
     revealCorrect();
     flash('หมดเวลา! ⏱️', false);
     setLives(lives - 1);
-    if (lives > 0) setTimeout(nextRound, 1300);
+    if (lives > 0 && !isGameOver) nextTimer = setTimeout(nextRound, 1300);
 }
 
 function checkOrder() {
@@ -300,25 +368,37 @@ function checkOrder() {
 
     if (pct >= 50) {
         hitCount++; streak++; maxStreak = Math.max(maxStreak, streak);
+        const rec = mastery && currentPromptItem ? mastery.record(currentPromptItem.id, true) : null;
         const mult = comboMult();
         let pts = pct;
         if (mode === 'race') { const tf = Math.max(0, 1 - (performance.now() - qStart) / qLimit); pts += Math.round(tf * 15); }
         pts = Math.round(pts * (perfect ? mult : 1));
         setScore(score + pts); updateCombo();
-        KAMPAI.sound.correct(); KAMPAI.sound.fxFlash(true);
+        if (streak >= 3 && KAMPAI.sound.streak) KAMPAI.sound.streak(streak);
+        else KAMPAI.sound.correct();
+        if (rec && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(rec.fever ? 3 : (rec.act || 1));
+        if (window.KampaiJuice) {
+            window.KampaiJuice.feedback(perfect ? 'large' : 'medium', {
+                x: window.innerWidth * 0.5, y: window.innerHeight * 0.42,
+                text: (perfect ? 'ครบ! +' : '+') + pts, color: '#4ade80', targetEl: $('check-btn')
+            });
+        }
         flash((perfect ? 'ถูกหมดเลย! ' : 'เกือบครบ! ') + '+' + pts + (perfect && mult > 1 ? ' (x' + mult + ')' : ''), true);
-        if (online) { match.report(score, { correct: hitCount }); scheduleNext(900); }
-        else setTimeout(nextRound, mode === 'practice' ? 1100 : 950);
+        if (online) { if (match) match.report(score, { correct: hitCount }); scheduleNext(900); }
+        else nextTimer = setTimeout(nextRound, mode === 'practice' ? 1100 : 950);
     } else {
         streak = 0; updateCombo();
-        KAMPAI.sound.wrong(); KAMPAI.sound.fxFlash(false);
+        const rec = mastery && currentPromptItem ? mastery.record(currentPromptItem.id, false) : null;
+        KAMPAI.sound.wrong();
+        if (window.KampaiJuice) window.KampaiJuice.feedback('small', { x: window.innerWidth * 0.5, y: window.innerHeight * 0.42, text: 'ลองใหม่!', color: '#fb7185', targetEl: $('check-btn') });
+        if (rec && rec.explanation) $('mastery-explain').textContent = '💡 ' + rec.explanation;
         flash('ยังไม่ถูกลำดับ — ลองใหม่!', false);
-        if (mode === 'race') { setLives(lives - 1); if (lives > 0) setTimeout(nextRound, 1500); }
-        else if (online) { match.report(score, { correct: hitCount }); scheduleNext(1200); }
-        else setTimeout(nextRound, 1500);
+        if (mode === 'race') { setLives(lives - 1); if (lives > 0 && !isGameOver) nextTimer = setTimeout(nextRound, 1500); }
+        else if (online) { if (match) match.report(score, { correct: hitCount }); scheduleNext(1200); }
+        else nextTimer = setTimeout(nextRound, 1500);
     }
 }
-function scheduleNext(ms) { setTimeout(() => { if (!onlineEnded) nextRound(); }, ms); }
+function scheduleNext(ms) { nextTimer = setTimeout(() => { if (!onlineEnded && !isGameOver) nextRound(); }, ms); }
 
 function revealCorrect() {
     // เรียงการ์ดให้ถูกแล้วโชว์เขียว (ช่วยให้เรียนรู้)
@@ -335,10 +415,14 @@ function flash(msg, good) { const f = $('feedback'); f.textContent = msg; f.clas
 function setScore(n) { score = Math.max(0, n); $('score-value').textContent = score; const w = $('score-container'); w.classList.add('pop'); setTimeout(() => w.classList.remove('pop'), 150); }
 function setLives(n) { lives = Math.max(0, n); let s = ''; for (let i = 0; i < 3; i++) s += (i < lives) ? '❤️' : '🖤'; $('life-container').textContent = s; if (lives <= 0) endGame(); }
 
-function endGame() {
-    if (isGameOver) return; isGameOver = true;
-    cancelAnimationFrame(rafId);
-    KAMPAI.sound.gameOver(); KAMPAI.sound.bgmStop();
+function endGame(fromVersusEnd) {
+    if (isGameOver) return; isGameOver = true; started = false;
+    clearTimers();
+    KAMPAI.sound.bgmStop();
+    if (fromVersusEnd) { KAMPAI.sound.gameOver(); return; }
+    if (match && typeof match.finish === 'function' && match.finish(score, { correct: hitCount })) return;
+    if (hitCount >= 5 && KAMPAI.sound.win) KAMPAI.sound.win();
+    else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
     if (mode === 'race') KAMPAI.submitScore(score, { mode: 'normal', hits: hitCount, maxStreak: maxStreak });
     $('hud').classList.remove('on'); $('timer-wrap').classList.remove('on'); $('play').classList.remove('on');
     $('final-score').textContent = score;
@@ -351,12 +435,20 @@ function endGame() {
 let match = null, onlineEnded = false;
 function ensureMatch() {
     if (match) return match;
-    match = KampaiVersus.create({ rankBy: 'correct', duration: 75, title: 'เรียงให้ถูกลำดับ', onPlay: ({ rng }) => startOnline(rng), onEnd: () => { onlineEnded = true; locked = true; $('check-btn').disabled = true; } });
+    match = KampaiVersus.create({
+        rankBy: 'correct', duration: 75, title: 'เรียงให้ถูกลำดับ',
+        onPlay: ({ rng }) => startOnline(rng),
+        onEnd: () => { onlineEnded = true; locked = true; $('check-btn').disabled = true; endGame(true); }
+    });
     return match;
 }
 function openOnline() { KAMPAI.sound.unlock(); ensureMatch().openMenu(); }
 function startOnline(rng) {
-    mode = 'online'; qrand = rng; onlineEnded = false; selectedTopic = null;
+    clearTimers();
+    if (window.KampaiJuice && window.KampaiJuice.reset) window.KampaiJuice.reset();
+    if (KAMPAI.beginRound) KAMPAI.beginRound();
+    mode = 'online'; qrand = rng; onlineEnded = false; isGameOver = false; selectedTopic = null;
+    mastery = createMastery(null, true);
     score = 0; streak = 0; maxStreak = 0; hitCount = 0; started = true; locked = false;
     $('start').classList.remove('on'); $('gameover').classList.remove('on');
     $('hud').classList.add('on'); $('life-container').style.display = 'none';

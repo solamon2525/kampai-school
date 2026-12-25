@@ -63,6 +63,17 @@
     var selectedFarmer = 'boy';
     var unlockedLevels = [true, false, false, false, false]; // first level unlocked
     var highestLevelCleared = -1;
+    var versusActive = false;
+    var nextQTimer = null;
+
+    var vs = window.KampaiVersus ? KampaiVersus.create({
+        duration: 60,
+        title: 'Farm Adventure · ดวลวัดความยาว',
+        rankBy: 'score',
+        onPlay: function () { startVersusRound(); },
+        onEnd: function () { endGame(true); }
+    }) : null;
+    window.vs = vs;
 
     // Load progress from localStorage
     function loadProgress() {
@@ -351,9 +362,10 @@
             updateStreak();
             updateCoins();
             KAMPAI.sound.correct();
-            KAMPAI.sound.fxFlash(true);
+            if (streak >= 2 && KAMPAI.sound.streak) KAMPAI.sound.streak(streak);
+            if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(1, 0.25 + streak * 0.1));
+            if (window.KampaiJuice) KampaiJuice.feedback(streak >= 4 ? 'large' : 'medium', { color: '#4ade80', targetEl: btns[idx], text: '+' + gained, x: popX, y: popY });
             showFeedback('✅ ถูกต้อง!', '#4ade80');
-            showScorePopup(popX, popY, '+' + gained, '#4ade80');
 
             // Streak bonus
             if (streak > 0 && streak % CFG.STREAK_TARGET === 0) {
@@ -366,20 +378,27 @@
             btns[idx].classList.add('wrong');
             btns[correct].classList.add('correct');
             setScore(score - CFG.SCORE_WRONG);
-            setLives(lives - 1);
+            if (!versusActive) setLives(lives - 1);
             totalWrong++;
             streak = 0;
             updateStreak();
             KAMPAI.sound.wrong();
-            KAMPAI.sound.fxFlash(false);
+            if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.25);
+            if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#f87171', targetEl: btns[idx] });
             showFeedback('❌ ผิด!', '#ef4444');
-            showScorePopup(popX, popY, '-' + CFG.SCORE_WRONG, '#ef4444');
         }
+        if (vs && typeof vs.report === 'function') vs.report(score, { correct: totalCorrect });
 
         currentQuestion++;
-        setTimeout(function () {
-            if (!isGameOver && lives > 0) showQuestion();
-        }, 1300);
+        nextQTimer = setTimeout(function () {
+            if (!isGameOver && (versusActive || lives > 0)) {
+                if (versusActive && currentQuestion >= CFG.QUESTIONS_PER_ROUND) {
+                    currentQuestion = 0;
+                    currentLevel = (currentLevel + 1) % DATA.levels.length;
+                }
+                showQuestion();
+            }
+        }, 1200);
     };
 
     function showFeedback(text, color) {
@@ -426,7 +445,7 @@
         $('level-complete').classList.remove('show');
         currentLevel++;
         if (currentLevel >= DATA.levels.length) {
-            endGame();
+            endGame(false);
             return;
         }
         currentQuestion = 0;
@@ -438,11 +457,21 @@
     };
 
     // ─── End Game ───
-    function endGame() {
+    function endGame(fromVersusEnd) {
         if (isGameOver) return;
         isGameOver = true;
+        answering = false;
+        if (nextQTimer) { clearTimeout(nextQTimer); nextQTimer = null; }
         KAMPAI.sound.bgmStop();
-        KAMPAI.sound.gameOver();
+        if (fromVersusEnd) { versusActive = false; return; }
+        if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: totalCorrect })) {
+            versusActive = false;
+            return;
+        }
+        if (totalCorrect >= 5 && KAMPAI.sound.win) KAMPAI.sound.win();
+        else if (KAMPAI.sound.lose) KAMPAI.sound.lose();
+        else KAMPAI.sound.gameOver();
+        if (window.KampaiJuice && totalCorrect >= 5) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
         KAMPAI.submitScore(score, { mode: 'normal', levelsCleared: highestLevelCleared + 1, totalCorrect: totalCorrect, totalWrong: totalWrong, coins: coins });
 
         $('final-score').innerText = score;
@@ -479,6 +508,7 @@
         $('gameover-screen').style.display = 'flex';
         renderLeaderboard('score-list-gameover');
     }
+    window.endGame = endGame;
 
     function spawnConfetti() {
         var container = $('confetti-container');
@@ -553,11 +583,47 @@
         $('level-select').classList.remove('show');
     };
 
+    function startVersusRound() {
+        if (nextQTimer) { clearTimeout(nextQTimer); nextQTimer = null; }
+        if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
+        versusActive = true;
+        started = true;
+        isGameOver = false;
+        score = 0;
+        lives = 99;
+        currentLevel = 0;
+        currentQuestion = 0;
+        levelScore = 0;
+        levelCorrect = 0;
+        totalCorrect = 0;
+        totalWrong = 0;
+        streak = 0;
+        coins = 0;
+        $('blocker').style.display = 'none';
+        $('howto-screen').classList.remove('show');
+        $('level-select').classList.remove('show');
+        $('gameover-screen').style.display = 'none';
+        $('hearts-depleted').classList.remove('show');
+        $('level-complete').classList.remove('show');
+        $('game-area').style.display = 'flex';
+        $('coins-container').style.display = 'block';
+        setScore(0);
+        updateStreak();
+        updateCoins();
+        if (typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+        if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.45);
+        KAMPAI.sound.bgmStart();
+        showQuestion();
+    }
+
     // ─── Start Game ───
     window.startGame = function () {
         if (started) return;
+        if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
         started = true;
+        versusActive = false;
         KAMPAI.sound.unlock();
+        if (typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
 
         // Show how-to-play first
         $('blocker').style.display = 'none';
@@ -581,6 +647,20 @@
         updateCoins();
 
         $('coins-container').style.display = 'block';
+    };
+
+    window.restartGame = function () {
+        if (nextQTimer) { clearTimeout(nextQTimer); nextQTimer = null; }
+        if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
+        $('confetti-container').innerHTML = '';
+        $('gameover-screen').style.display = 'none';
+        $('hearts-depleted').classList.remove('show');
+        $('level-complete').classList.remove('show');
+        $('kampai-result').innerHTML = '';
+        started = false;
+        isGameOver = false;
+        versusActive = false;
+        window.startGame();
     };
 
     // ─── High scores ───

@@ -56,6 +56,30 @@
 
   var currentQuestion = null;
   var questionCounter = 0;
+  var streak = 0;
+  var masteryLoop = null;
+  var retryQueue = [];
+  var gamePaused = false;
+  var lastFrameTs = 0;
+  var explainBanner = document.getElementById('explain-banner');
+  document.addEventListener('visibilitychange', function () {
+    gamePaused = document.hidden;
+    if (!document.hidden) lastFrameTs = performance.now();
+  });
+
+  function buildExplain(q) {
+    if (!q) return '';
+    var expr = q.text.replace(/\s*=\s*\?/, '');
+    if (q.opSymbol === '+') return expr + ' = ' + q.answer + ' (รวมค่าทั้งสอง)';
+    if (q.opSymbol === '-') return expr + ' = ' + q.answer + ' (หักออกตามจำนวน)';
+    if (q.opSymbol === '×') return expr + ' = ' + q.answer + ' (บวกซ้ำตามสูตรคูณ)';
+    return expr + ' = ' + q.answer + ' (แบ่งเท่าๆ กัน)';
+  }
+
+  function showExplain(msg) {
+    if (!explainBanner) return;
+    explainBanner.textContent = msg || '';
+  }
 
   // Key tracking
   var keys = {};
@@ -315,16 +339,40 @@
       endGame(true);
     }
   });
+  window.vs = vs;
 
   window.startGame = function (mode) {
-    gameMode = mode;
-    startRound(Math.random, mode);
+    gameMode = mode || 'solo';
+    startRound(Math.random, gameMode);
+  };
+
+  window.restartGame = function () {
+    startRound(Math.random, gameMode === 'same-screen' ? 'same-screen' : 'solo');
   };
 
   function startRound(rng, mode) {
     qRand = rng || Math.random;
+    gameMode = mode || 'solo';
     currentScore = 0;
     currentCorrect = 0;
+    streak = 0;
+    retryQueue = [];
+    if (window.KampaiEngines && window.KampaiEngines.createMasteryLoop) {
+      var seedItems = [];
+      for (var si = 0; si < 12; si++) {
+        var sq = window.GAME_DATA.generateQuestion(currentOp, qRand);
+        seedItems.push({ id: 'q-' + si, difficulty: si < 3 ? 1 : si < 9 ? 2 : 3, q: sq, explain: buildExplain(sq) });
+      }
+      masteryLoop = window.KampaiEngines.createMasteryLoop({
+        items: seedItems,
+        roundSize: 12,
+        maxRetries: gameMode === 'versus' ? 0 : 2,
+        rng: qRand
+      });
+    } else {
+      masteryLoop = null;
+    }
+    showExplain('');
     lives = window.GAME_CONFIG.INITIAL_LIVES || 5;
     timer = window.GAME_CONFIG.DURATION || 60;
     gameState = 'playing';
@@ -339,6 +387,9 @@
 
     if (window.KAMPAI && window.KAMPAI.beginRound) {
       window.KAMPAI.beginRound();
+    }
+    if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') {
+      window.KampaiJuice.reset();
     }
 
     if (blocker) blocker.style.display = 'none';
@@ -356,7 +407,7 @@
       left: 'KeyA', right: 'KeyD', jump: 'KeyW'
     });
 
-    if (mode === 'same-screen') {
+    if (gameMode === 'same-screen') {
       player2 = new Player(2, 'P2 ลุยจิ', '#3b82f6', 200, {
         left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp'
       });
@@ -371,7 +422,7 @@
     // Timer loop
     clearInterval(timerInterval);
     timerInterval = setInterval(function () {
-      if (gameState === 'playing') {
+      if (gameState === 'playing' && !gamePaused) {
         timer--;
         if (timerVal) timerVal.textContent = timer;
         if (timer <= 0) {
@@ -381,6 +432,7 @@
     }, 1000);
 
     if (window.KAMPAI && window.KAMPAI.sound) {
+      if (typeof window.KAMPAI.sound.setBgmIntensity === 'function') window.KAMPAI.sound.setBgmIntensity(0);
       window.KAMPAI.sound.bgmStart();
     }
 
@@ -443,7 +495,19 @@
 
   function spawnQuestion() {
     questionCounter++;
-    currentQuestion = window.GAME_DATA.generateQuestion(currentOp, qRand);
+    var item = masteryLoop ? masteryLoop.next() : null;
+    if (item && item.q) {
+      currentQuestion = item.q;
+      currentQuestion._id = item.id;
+      currentQuestion._explain = item.explain;
+      if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
+        window.KAMPAI.sound.setBgmIntensity(Math.max(0, (item.act || 1) - 1));
+      }
+    } else {
+      currentQuestion = window.GAME_DATA.generateQuestion(currentOp, qRand);
+      currentQuestion._id = 'dyn-' + questionCounter;
+      currentQuestion._explain = buildExplain(currentQuestion);
+    }
     if (qTextDisplay) {
       qTextDisplay.textContent = currentQuestion.text;
     }
@@ -497,10 +561,22 @@
       player.correct += 1;
       currentScore += 10;
       currentCorrect += 1;
+      streak += 1;
+      if (masteryLoop && currentQuestion && currentQuestion._id) {
+        var mRes = masteryLoop.record(currentQuestion._id, true);
+        if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
+          window.KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+        }
+      }
+      showExplain('✓ ถูกต้อง! ' + (currentQuestion ? currentQuestion._explain : ''));
 
       spawnParticles(screenBlockX + 27, block.y + 27, '#FFD700');
+      if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+        window.KampaiJuice.feedback('medium', { color: '#facc15', targetEl: scoreVal, x: Math.min(window.innerWidth - 60, Math.max(60, screenBlockX)), y: block.y, text: '+10' });
+      }
       if (window.KAMPAI && window.KAMPAI.sound) {
         window.KAMPAI.sound.correct();
+        if (streak >= 3 && typeof window.KAMPAI.sound.streak === 'function') window.KAMPAI.sound.streak(streak);
       }
 
       vs.report(currentScore, { correct: currentCorrect });
@@ -510,8 +586,16 @@
       }, 500);
     } else {
       // Wrong Headbutt!
+      streak = 0;
       player.hitTimer = 30;
+      if (masteryLoop && currentQuestion && currentQuestion._id) {
+        masteryLoop.record(currentQuestion._id, false);
+      }
+      showExplain('✗ คำตอบที่ถูก: ' + (currentQuestion ? currentQuestion._explain : ''));
       spawnParticles(screenBlockX + 27, block.y + 27, '#ef4444');
+      if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+        window.KampaiJuice.feedback('small', { color: '#ef4444', targetEl: canvas });
+      }
 
       if (window.KAMPAI && window.KAMPAI.sound) {
         window.KAMPAI.sound.wrong();
@@ -542,14 +626,23 @@
     if (gameState === 'gameover') return;
     gameState = 'gameover';
     clearInterval(timerInterval);
+    timerInterval = null;
 
     if (window.KAMPAI && window.KAMPAI.sound) {
       window.KAMPAI.sound.bgmStop();
-      window.KAMPAI.sound.gameOver();
     }
 
-    if (!isVsFinished && vs.finish(currentScore, { correct: currentCorrect })) {
+    if (isVsFinished) return;
+    if (vs && typeof vs.finish === 'function' && vs.finish(currentScore, { correct: currentCorrect })) {
       return;
+    }
+
+    if (window.KAMPAI && window.KAMPAI.sound) {
+      if (currentCorrect >= 5 && typeof window.KAMPAI.sound.play === 'function') window.KAMPAI.sound.play('win');
+      else window.KAMPAI.sound.gameOver();
+    }
+    if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+      window.KampaiJuice.feedback(currentCorrect >= 5 ? 'large' : 'medium', { color: '#facc15', x: window.innerWidth / 2, y: window.innerHeight * 0.35 });
     }
 
     if (window.KAMPAI && window.KAMPAI.submitScore) {
@@ -583,12 +676,24 @@
     if (blocker) blocker.style.display = 'flex';
   };
 
+  window.endGame = endGame;
+
   // Main Render & Update Loop
-  function gameLoop() {
+  function gameLoop(ts) {
     requestAnimationFrame(gameLoop);
     if (!ctx || !canvas) return;
+    if (!lastFrameTs) lastFrameTs = ts || performance.now();
+    var dt = Math.min(0.05, Math.max(0, ((ts || performance.now()) - lastFrameTs) / 1000));
+    lastFrameTs = ts || performance.now();
+    if (gamePaused) return;
+    var step = dt * 60;
 
     // Clear Screen (Sky Blue)
+    ctx.save();
+    if (window.KampaiJuice && typeof window.KampaiJuice.sampleCamera === 'function') {
+      var cam = window.KampaiJuice.sampleCamera(dt, { maxOffsetX: 6, maxOffsetY: 5, maxRoll: 0.01 });
+      ctx.translate(cam.offsetX, cam.offsetY);
+    }
     ctx.fillStyle = '#5c94fc';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -803,6 +908,7 @@
 
       updateHUD();
     }
+    ctx.restore();
   }
 
   function checkEnemyPlayerCollision(player, enemy) {

@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Code Craft — วิศวกรโค้ดดิ้งหุ่นยนต์</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    button:focus-visible, [role="button"]:focus-visible, select:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
 </head>
 <body>
 
@@ -111,7 +117,7 @@
     </div>
 
     <div class="mode-row">
-      <button class="btn btn-primary" onclick="startGame('adventure')">🗺️ โหมดผจญภัย (8 ด่าน)</button>
+      <button class="btn btn-primary" data-kampai-action="start" onclick="startGame('adventure')">🗺️ โหมดผจญภัย (8 ด่าน)</button>
       <button class="btn btn-blue" onclick="startGame('time')">⏱️ โหมดแข่งเวลา (90 วินาที)</button>
       <button class="btn btn-versus" style="background: linear-gradient(45deg,#f59e0b,#f97316); color: white;" onclick="vs.openMenu()">🏁 แข่ง 2 คน</button>
     </div>
@@ -133,8 +139,9 @@
     </div>
 
     <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px;">
-      <button class="btn btn-primary" onclick="location.reload()">🔄 เล่นใหม่</button>
+      <button class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นใหม่</button>
       <button class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 คลังเกมการศึกษา</button>
+      <button type="button" data-kampai-action="finish-test" onclick="endGame(false)" hidden>จบเกมสำหรับทดสอบ</button>
     </div>
   </div>
 
@@ -145,12 +152,14 @@
       isEmbed: false, isTouch: false, ready: true, student: null, stats: null, leaderboard: [], classmates: [],
       onReady: function(cb) { cb(this); },
       setSlug: function() { return this; },
+      beginRound: function() { return this; },
       submitScore: function() { return false; },
       goHome: function() { location.href = '/h/nattapong'; },
       sound: {
-        correct: function() {}, wrong: function() {}, timeUp: function() {}, gameOver: function() {},
+        play: function() { return false; }, correct: function() {}, wrong: function() {}, streak: function() {},
+        victory: function() {}, timeUp: function() {}, gameOver: function() {}, click: function() {},
         speak: function() {}, stopSpeak: function() {}, fxFlash: function() {}, bgmStart: function() {},
-        bgmStop: function() {}, defaultBgm: function() {}, unlock: function() {}, mountToggles: function() {}
+        bgmStop: function() {}, defaultBgm: function() {}, setBgmIntensity: function() {}, unlock: function() {}, mountToggles: function() {}
       }
     };
   </script>
@@ -175,10 +184,24 @@
           available: false,
           openMenu: function() { if (m) m.openMenu(); },
           report: function(s, i) { if (m) m.report(s, i); },
-          finish: function(s, i) { if (m) { m.finish(s, i); return true; } return false; },
-          leave: function() {}, mode: null
+          finish: function(s, i) { return m ? !!m.finish(s, i) : false; },
+          leave: function() {}
         };
       }
+    };
+  </script>
+  <script src="/games/kampai-juice.js"></script>
+  <script>
+    window.KampaiJuice = window.KampaiJuice || {
+      version: '2.0.0',
+      ease: { outBack: function(k){return k;}, outCubic: function(k){return k;}, inCubic: function(k){return k;}, outBounce: function(k){return k;}, inOutSine: function(k){return k;} },
+      addTrauma: function(){return 0;}, sampleCamera: function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};},
+      shakeElement: function(){}, hitStop: function(){return 0;}, getTimeScale: function(){return 1;},
+      popElement: function(){}, createSpringScale: function(){return {set:function(){},step:function(){return 1;}};},
+      createParticlePool: function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){}};},
+      spawnFloatingText: function(){}, flash: function(){return false;}, feedback: function(){},
+      settings: { get: function(){return {reduceShake:false,reduceFlash:false};}, set: function(){return {reduceShake:false,reduceFlash:false};} },
+      reset: function(){}
     };
   </script>
 

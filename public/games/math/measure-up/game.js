@@ -5,6 +5,10 @@ let currentLives = 3;
 let currentLevelIndex = 0;
 let activeLevels = [];
 let isAnswered = false;
+let correctCount = 0;
+let streak = 0;
+let dragEventsBound = false;
+let qrand = Math.random;
 
 // พารามิเตอร์การลากไม้บรรทัด
 let rulerX = 20; // x offset ของไม้บรรทัดเริ่มต้น
@@ -14,6 +18,20 @@ let startDragX = 0;
 const CONFIG = window.GAME_CONFIG;
 KAMPAI.setSlug(CONFIG.SLUG);
 const ALL_LEVELS = window.GAME_DATA.levels;
+
+const vs = window.KampaiVersus ? KampaiVersus.create({
+  duration: 90,
+  title: 'Measure Up!',
+  rankBy: 'score',
+  onPlay: (info) => {
+    qrand = (info && info.rng) ? info.rng : Math.random;
+    startGame(true);
+  },
+  onEnd: () => {
+    endGame(true);
+  }
+}) : null;
+window.vs = vs;
 
 let canvas, ctx;
 
@@ -41,12 +59,21 @@ KAMPAI.onReady((sdk) => {
     }
   }
 
-  sdk.sound.bgmStart(CONFIG.BGM);
+  if (sdk.sound) {
+    sdk.sound.defaultBgm(CONFIG.BGM || 'cheerful');
+    sdk.sound.mountToggles();
+  }
 });
 
 // เริ่มเล่นเกม
-function startGame() {
+function startGame(fromVersus) {
+  if (!fromVersus) qrand = Math.random;
+  if (window.KAMPAI && typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+  if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+  confettiActive = false;
+  if (canvasConfetti) canvasConfetti.style.display = 'none';
   document.getElementById('blocker').style.display = 'none';
+  document.getElementById('gameover-screen').style.display = 'none';
   document.getElementById('hud').style.display = 'flex';
   document.getElementById('play').style.display = 'flex';
 
@@ -58,8 +85,16 @@ function startGame() {
   currentScore = 0;
   currentLives = CONFIG.LIVES;
   currentLevelIndex = 0;
+  correctCount = 0;
+  streak = 0;
 
-  setupDragEvents();
+  if (KAMPAI.sound) {
+    KAMPAI.sound.unlock();
+    if (typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(0);
+    KAMPAI.sound.bgmStart();
+  }
+
+  if (!dragEventsBound) { setupDragEvents(); dragEventsBound = true; }
   loadQuestion(0);
 }
 
@@ -138,16 +173,28 @@ function selectAnswer(selectedIdx, clickedBtn) {
   if (selectedIdx === correctIdx) {
     clickedBtn.classList.add('correct');
     currentScore += CONFIG.BASE_SCORE;
+    correctCount++;
+    streak++;
     fbTitle.textContent = 'ถูกต้องเก่งมาก! 🎉';
     fbTitle.className = 'correct';
     KAMPAI.sound.correct();
+    if (streak >= 3 && typeof KAMPAI.sound.streak === 'function') KAMPAI.sound.streak(streak);
+    if (typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(currentLevelIndex >= 7 ? 2 : currentLevelIndex >= 3 ? 1 : 0);
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+      KampaiJuice.feedback('medium', { color: '#22c55e', flashColor: '#22c55e', targetEl: clickedBtn });
+    }
+    if (vs) vs.report(currentScore, { correct: correctCount });
   } else {
     clickedBtn.classList.add('wrong');
     btns[correctIdx].classList.add('correct');
     currentLives--;
+    streak = 0;
     fbTitle.textContent = 'ยังไม่ถูกนะ 😢';
     fbTitle.className = 'wrong';
     KAMPAI.sound.wrong();
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+      KampaiJuice.feedback('small', { color: '#ef4444', targetEl: clickedBtn });
+    }
   }
 
   fbDesc.textContent = level.explanation;
@@ -170,13 +217,26 @@ function nextQuestion() {
 }
 
 // จบการแข่งขันเกม
-function endGame() {
+function endGame(fromVersusEnd) {
+  if (KAMPAI.sound) KAMPAI.sound.bgmStop();
+  if (fromVersusEnd) {
+    isAnswered = true;
+    return;
+  }
+  if (vs && typeof vs.finish === 'function' && vs.finish(currentScore, { correct: correctCount })) return;
+
   let stars = 0;
   if (currentScore >= CONFIG.STAR_THRESHOLDS[2]) stars = 3;
   else if (currentScore >= CONFIG.STAR_THRESHOLDS[1]) stars = 2;
   else if (currentScore >= CONFIG.STAR_THRESHOLDS[0]) stars = 1;
 
-  KAMPAI.submitScore(currentScore, { stars: stars });
+  if (stars >= 2 && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+  else KAMPAI.sound.gameOver();
+  if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+    KampaiJuice.feedback(stars >= 2 ? 'large' : 'medium', { color: '#facc15' });
+  }
+
+  KAMPAI.submitScore(currentScore, { stars: stars, correct: correctCount });
 
   const starDisplay = document.getElementById('star-display');
   let starStr = '';
@@ -561,7 +621,7 @@ function setupDragEvents() {
 // ═══ HELPER FUNCTIONS ═══
 function shuffle(array) {
   for (let i = array.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(qrand() * (i + 1));
     [array[i], array[j]] = [array[j], array[i]];
   }
   return array;

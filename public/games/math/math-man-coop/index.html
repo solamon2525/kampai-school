@@ -6,6 +6,23 @@
     <title>Math-Man Co-op: ศึกวงกตคณิตศาสตร์คู่หูกู้โลก</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="style.css">
+    <style>
+      button, [role="button"], a { min-height: 44px; min-width: 44px; box-sizing: border-box; }
+      button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focus-visible {
+        outline: 3px solid #facc15;
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+      #blocker, #msg-box { padding-bottom: 72px; }
+      #kampai-snd { top: auto !important; bottom: 14px !important; right: 14px !important; left: auto !important; z-index: 90 !important; }
+    </style>
 </head>
 <body class="h-screen w-screen flex flex-col items-center justify-start p-1 sm:p-2 bg-[#0f172a] text-white overflow-hidden select-none touch-action-none">
 
@@ -55,7 +72,7 @@
     </div>
 
     <!-- BGM Control Button -->
-    <button id="music-btn" class="fixed top-20 left-2 sm:left-4 bg-slate-800/80 border border-slate-700 hover:bg-slate-700 text-white rounded-full w-10 h-10 flex items-center justify-center text-sm z-30 shadow-md" onclick="toggleMusic()">
+    <button id="music-btn" class="fixed top-20 left-2 sm:left-4 bg-slate-800/80 border border-slate-700 hover:bg-slate-700 text-white rounded-full w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-sm z-30 shadow-md" onclick="toggleMusic()">
         🔊
     </button>
 
@@ -94,23 +111,25 @@
             </div>
 
             <!-- Menu buttons -->
-            <div class="flex flex-col sm:flex-row gap-3 w-full max-w-xs">
-                <button onclick="startGame('single')" class="px-5 py-3 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-white font-bold text-sm sm:text-base rounded-xl shadow-lg shadow-yellow-500/20 transform active:scale-95 transition-all">
+            <div class="flex flex-col sm:flex-row gap-3 w-full max-w-md justify-center">
+                <button data-kampai-action="start" onclick="startGame('single')" class="px-5 py-3 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-white font-bold text-sm sm:text-base rounded-xl shadow-lg shadow-yellow-500/20 transform active:scale-95 transition-all">
                     👤 เล่นคนเดียว
                 </button>
                 <button onclick="startGame('coop')" class="px-5 py-3 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold text-sm sm:text-base rounded-xl shadow-lg shadow-sky-500/20 transform active:scale-95 transition-all">
                     👥 ดวล 2 คน (เครื่องเดียว)
                 </button>
                 <button onclick="vs.openMenu()" class="px-5 py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-400 hover:to-red-500 text-white font-bold text-sm sm:text-base rounded-xl shadow-lg shadow-orange-500/20 transform active:scale-95 transition-all">
-                    ⚔️ แข่งออนไลน์
+                    ⚔️ แข่ง 2 คน / ออนไลน์
                 </button>
             </div>
+            <button type="button" data-kampai-action="finish-test" onclick="triggerGameOver('จบรอบทดสอบ')" hidden>จบเกมสำหรับทดสอบ</button>
         </div>
 
         <!-- Dialog Box for Game Over / Finish -->
         <div id="msg-box" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-slate-900/95 border-2 border-sky-500/80 p-6 sm:p-8 rounded-2xl text-center shadow-2xl shadow-sky-500/20 max-w-sm w-11/12 hidden z-40 backdrop-blur-md">
             <h2 id="msg-title" class="text-3xl font-black mb-2 text-sky-400">จบเกม!</h2>
-            <div id="msg-desc" class="text-sm sm:text-base text-slate-300 space-y-2 mb-6"></div>
+            <div id="msg-desc" class="text-sm sm:text-base text-slate-300 space-y-2 mb-4"></div>
+            <div id="kampai-result" class="mb-4"></div>
 
             <div class="w-full bg-slate-950/50 border border-slate-800 rounded-xl p-3 mb-6">
                 <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">🏆 ตารางคะแนนการประลอง</h3>
@@ -119,8 +138,8 @@
                 </ul>
             </div>
 
-            <div class="flex gap-3 justify-center">
-                <button onclick="location.reload()" class="px-6 py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-xl text-sm transition-all shadow-md shadow-sky-600/20 active:translate-y-1">
+            <div class="flex gap-3 justify-center flex-wrap">
+                <button data-kampai-action="restart" onclick="restartGame()" class="px-6 py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-xl text-sm transition-all shadow-md shadow-sky-600/20 active:translate-y-1">
                     🔄 เล่นอีกครั้ง
                 </button>
                 <button onclick="KAMPAI.goHome()" class="px-6 py-2.5 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl text-sm transition-all shadow-md active:translate-y-1">
@@ -131,16 +150,30 @@
     </div>
 
     <!-- ═══ KAMPAI SDK ═══ -->
+    <script src="/games/kampai-juice.js"></script>
+    <script>
+    window.KampaiJuice = window.KampaiJuice || {
+      version: 'stub', addTrauma: function(){return 0;}, sampleCamera: function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};},
+      shakeElement: function(){}, hitStop: function(){return 0;}, getTimeScale: function(){return 1;}, popElement: function(){},
+      createSpringScale: function(){return {trigger:function(){},update:function(){return {sx:1,sy:1};},reset:function(){}};},
+      createParticlePool: function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};},
+      spawnFloatingText: function(){}, flash: function(){return false;}, feedback: function(){},
+      settings: { get: function(){return {reduceShake:false,reduceFlash:false};}, set: function(){return {reduceShake:false,reduceFlash:false};} },
+      reset: function(){}
+    };
+    </script>
+    <script src="/games/engine/mastery-loop.js"></script>
     <script src="/games/kampai-sdk.js"></script>
     <script>
     window.KAMPAI = window.KAMPAI || { 
         isEmbed: false, isTouch: false, ready: true, student: null, stats: null, leaderboard: [], 
-        onReady: function(cb) { cb(this); }, setSlug: function() { return this; }, 
-        submitScore: function() { return false; }, goHome: function() { location.href = '/'; }, 
+        onReady: function(cb) { cb(this); }, setSlug: function() { return this; }, beginRound: function() {},
+        submitScore: function() { return false; }, goHome: function() { window.history.back(); }, 
         controls: { mount: function() { return this; } },
         input: { up: false, down: false, left: false, right: false, a: false, b: false },
         sound: { 
             correct: function() {}, wrong: function() {}, timeUp: function() {}, gameOver: function() {}, 
+            play: function() {}, streak: function() {}, setBgmIntensity: function() {}, mountToggles: function() {},
             speak: function() {}, stopSpeak: function() {}, defaultBgm: function() {}, 
             bgmStart: function() {}, bgmStop: function() {}, unlock: function() {} 
         } 
@@ -161,7 +194,7 @@ window.KampaiVersus = window.KampaiVersus || {
         var m = (window.KampaiMatch && window.KampaiMatch.create) ? window.KampaiMatch.create(o) : null; 
         return { 
             available: false, 
-            openMenu: function() { if(m) m.openMenu(); else alert('ระบบประลอง 2 คนเล่นผ่านพอร์ทัลเท่านั้น'); }, 
+            openMenu: function() { if(m) m.openMenu(); else console.warn('ระบบประลอง 2 คนเล่นผ่านพอร์ทัลเท่านั้น'); }, 
             report: function(s, i) { if(m) m.report(s, i); }, 
             finish: function(s, i) { if(m) { m.finish(s, i); return true; } return false; }, 
             leave: function() {}, 

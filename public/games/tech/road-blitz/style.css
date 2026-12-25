@@ -177,6 +177,8 @@ p.subtitle {
 .btn-arcade {
   font-family: var(--font-arcade);
   font-size: 14px;
+  min-height: 48px;
+  min-width: 48px;
   padding: 14px 28px;
   background: var(--accent-red);
   color: #fff;
@@ -220,7 +222,7 @@ p.subtitle {
 /* Touch Overlay for Mobile */
 #touch-controls {
   position: absolute;
-  bottom: 12px;
+  bottom: 72px;
   left: 12px;
   right: 12px;
   display: flex;
@@ -261,10 +263,12 @@ p.subtitle {
   top: 12px;
   right: 12px;
   z-index: 25;
+  min-height: 44px;
+  min-width: 44px;
   background: var(--panel-bg);
   border: 2px solid var(--border-color);
   color: var(--accent-yellow);
-  padding: 6px 12px;
+  padding: 8px 14px;
   border-radius: 4px;
   font-family: var(--font-arcade);
   font-size: 10px;

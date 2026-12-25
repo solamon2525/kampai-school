@@ -6,10 +6,26 @@ let currentLevelIndex = 0;
 let activeTransactions = [];
 let placedMoney = [];
 let isAnswered = false;
+let isGameOver = false;
+let correctCount = 0;
+let streak = 0;
+let qrand = Math.random;
 
 const CONFIG = window.GAME_CONFIG;
 KAMPAI.setSlug(CONFIG.SLUG);
+const VALID_BGM = ['none','cheerful','calm','warm','playful','bright','mellow','arcade','adventure','boss'];
+const bgmPreset = VALID_BGM.includes(CONFIG.BGM) ? CONFIG.BGM : 'cheerful';
+KAMPAI.sound.defaultBgm(bgmPreset);
+KAMPAI.sound.mountToggles();
 const ALL_TRANSACTIONS = window.GAME_DATA.transactions;
+
+const vs = window.KampaiVersus ? KampaiVersus.create({
+  duration: 90,
+  title: 'Coin Exchange · ดวลทอนเงิน',
+  rankBy: 'score',
+  onPlay: ({ rng }) => startRound(rng, true),
+  onEnd: () => endGame(true)
+}) : null;
 
 // โหลดข้อมูล SDK เมื่อหน้าพร้อมใช้งาน
 KAMPAI.onReady((sdk) => {
@@ -34,23 +50,42 @@ KAMPAI.onReady((sdk) => {
       `;
     }
   }
-
-  sdk.sound.bgmStart(CONFIG.BGM);
 });
 
 // เริ่มต้นเล่นเกม
 function startGame() {
+  startRound(Math.random, false);
+}
+
+function startRound(rng, isVersus) {
+  if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
+  confettiActive = false;
+  if (canvasConf && ctxConf) { ctxConf.clearRect(0, 0, canvasConf.width, canvasConf.height); }
+  qrand = rng || Math.random;
+  isGameOver = false;
+  correctCount = 0;
+  streak = 0;
   document.getElementById('blocker').style.display = 'none';
+  document.getElementById('gameover-screen').style.display = 'none';
   document.getElementById('hud').style.display = 'flex';
   document.getElementById('play').style.display = 'flex';
+  document.getElementById('kampai-result').innerHTML = '';
 
-  // สุ่มคำถาม 10 ข้อ
-  activeTransactions = shuffle([...ALL_TRANSACTIONS]).slice(0, 10);
+  activeTransactions = shuffle([...ALL_TRANSACTIONS], qrand).slice(0, 10);
   currentScore = 0;
-  currentLives = CONFIG.LIVES;
+  currentLives = isVersus ? 99 : CONFIG.LIVES;
   currentLevelIndex = 0;
 
+  if (typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+  if (KAMPAI.sound.unlock) KAMPAI.sound.unlock();
+  if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(isVersus ? 0.45 : 0.25);
+  KAMPAI.sound.bgmStart();
+
   loadTransaction(0);
+}
+
+function restartGame() {
+  startRound(Math.random, false);
 }
 
 // โหลดธุรกรรมซื้อขายปัจจุบัน
@@ -100,7 +135,7 @@ function addMoney(value) {
   }
 
   placedMoney.push(value);
-  KAMPAI.sound.fxFlash();
+  if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#34d399', targetEl: document.getElementById('tray-total-val') });
   renderTray();
 }
 
@@ -109,7 +144,7 @@ function removeMoney(index) {
   if (isAnswered) return;
 
   placedMoney.splice(index, 1);
-  KAMPAI.sound.fxFlash();
+  if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#94a3b8' });
   renderTray();
 }
 
@@ -118,7 +153,7 @@ function clearTray() {
   if (isAnswered) return;
 
   placedMoney = [];
-  KAMPAI.sound.fxFlash();
+  if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#f87171' });
   renderTray();
 }
 
@@ -176,44 +211,62 @@ function submitChange() {
 
   if (currentSum === targetChange) {
     currentScore += CONFIG.BASE_SCORE;
+    correctCount++;
+    streak++;
     fbTitle.textContent = 'ทอนเงินถูกต้องแม่นยำ! 🎉';
     fbTitle.className = 'correct';
     fbDesc.textContent = `ยอดเยี่ยม! ทอนเงินจำนวน ${targetChange} บาทครบถ้วนโดยใช้: ${detailTh || 'ไม่ต้องการเงินทอน'}`;
     KAMPAI.sound.correct();
+    if (streak >= 2 && KAMPAI.sound.streak) KAMPAI.sound.streak(streak);
+    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(1, 0.25 + streak * 0.1));
+    if (window.KampaiJuice) KampaiJuice.feedback(streak >= 3 ? 'large' : 'medium', { color: '#4ade80', targetEl: fbOverlay, text: '+' + CONFIG.BASE_SCORE, x: window.innerWidth * 0.5, y: window.innerHeight * 0.4 });
   } else {
-    currentLives--;
+    currentLives = Math.max(0, currentLives - 1);
+    streak = 0;
     fbTitle.textContent = 'ทอนเงินผิดพลาด! 😢';
     fbTitle.className = 'wrong';
     fbDesc.textContent = `ทอนเงินไม่ถูกต้อง! ยอดทอนเป้าหมายคือ ${targetChange} บาท แต่คุณทอนไป ${currentSum} บาท`;
     KAMPAI.sound.wrong();
+    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.25);
+    if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#f87171', targetEl: fbOverlay });
   }
 
+  if (vs && typeof vs.report === 'function') vs.report(currentScore, { correct: correctCount });
   fbOverlay.style.display = 'flex';
   updateHUD();
 }
 
 // ด่านถัดไป
 function nextQuestion() {
+  if (isGameOver) return;
   if (currentLives <= 0) {
-    endGame();
+    endGame(false);
     return;
   }
 
   if (currentLevelIndex + 1 < activeTransactions.length) {
     loadTransaction(currentLevelIndex + 1);
   } else {
-    endGame();
+    endGame(false);
   }
 }
 
 // จบการทอนเงินทั้งหมดสรุปดาว
-function endGame() {
+function endGame(fromVersusEnd) {
+  if (isGameOver) return;
+  isGameOver = true;
+  isAnswered = true;
+  KAMPAI.sound.bgmStop();
+  if (fromVersusEnd) return;
+  if (vs && typeof vs.finish === 'function' && vs.finish(currentScore, { correct: correctCount })) return;
+
   let stars = 0;
   if (currentScore >= CONFIG.STAR_THRESHOLDS[2]) stars = 3;
   else if (currentScore >= CONFIG.STAR_THRESHOLDS[1]) stars = 2;
   else if (currentScore >= CONFIG.STAR_THRESHOLDS[0]) stars = 1;
 
-  KAMPAI.submitScore(currentScore, { stars: stars });
+  if (stars >= 2 && KAMPAI.sound.win) KAMPAI.sound.win(); else if (KAMPAI.sound.lose) KAMPAI.sound.lose(); else KAMPAI.sound.gameOver();
+  KAMPAI.submitScore(currentScore, { stars: stars, correct: correctCount });
 
   const starDisplay = document.getElementById('star-display');
   let starStr = '';
@@ -237,6 +290,7 @@ function endGame() {
   document.getElementById('hud').style.display = 'none';
 
   if (stars >= 2) {
+    if (window.KampaiJuice) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
     initConfetti();
   }
 
@@ -244,9 +298,10 @@ function endGame() {
 }
 
 // ═══ HELPER FUNCTIONS ═══
-function shuffle(array) {
+function shuffle(array, rng) {
+  const rand = rng || Math.random;
   for (let i = array.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     [array[i], array[j]] = [array[j], array[i]];
   }
   return array;
@@ -332,7 +387,7 @@ function drawConfetti() {
   
   if (finished) {
     confettiActive = false;
-    canvasConf.style.display = 'none';
+    ctxConf.clearRect(0, 0, canvasConf.width, canvasConf.height);
   } else {
     requestAnimationFrame(drawConfetti);
   }

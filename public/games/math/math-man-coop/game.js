@@ -33,6 +33,14 @@ let correctCount = 0;
 let correctCountP2 = 0;
 let comboStreak = 0;
 let comboStreakP2 = 0;
+let masteryLoop = null;
+let activeMathItem = null;
+let gamePaused = false;
+let lastFrameTs = 0;
+document.addEventListener('visibilitychange', () => {
+    gamePaused = document.hidden;
+    if (!document.hidden) lastFrameTs = performance.now();
+});
 
 let problemStartTime = 0;
 const problemDuration = DATA.problemDuration || 15000;
@@ -737,28 +745,43 @@ function getEmptyPathTiles() {
 }
 
 // Math Equations Generation
-function generateMathProblem() {
+function makeMathItem() {
     const opType = Math.floor(qrand() * 3);
-    let num1, num2, equationStr;
-
-    if (opType === 0) { 
+    let num1, num2, equationStr, ans;
+    if (opType === 0) {
         num1 = Math.floor(qrand() * 20) + 1;
         num2 = Math.floor(qrand() * 20) + 1;
-        currentCorrectAnswer = num1 + num2;
+        ans = num1 + num2;
         equationStr = `${num1} + ${num2} = ?`;
-    } else if (opType === 1) { 
+    } else if (opType === 1) {
         num1 = Math.floor(qrand() * 20) + 10;
         num2 = Math.floor(qrand() * 10) + 1;
-        currentCorrectAnswer = num1 - num2;
+        ans = num1 - num2;
         equationStr = `${num1} - ${num2} = ?`;
-    } else { 
+    } else {
         num1 = Math.floor(qrand() * 9) + 2;
         num2 = Math.floor(qrand() * 9) + 2;
-        currentCorrectAnswer = num1 * num2;
+        ans = num1 * num2;
         equationStr = `${num1} × ${num2} = ?`;
     }
+    return { equationStr, ans, explain: `${equationStr.replace('?', ans)}` };
+}
 
-    equationDisplay.innerText = equationStr.replace(/([+\-×=])/g, ' $1 ');
+function generateMathProblem() {
+    const mItem = masteryLoop ? masteryLoop.next() : null;
+    if (mItem && mItem.equationStr) {
+        activeMathItem = mItem;
+        currentCorrectAnswer = mItem.ans;
+        equationDisplay.innerText = mItem.equationStr.replace(/([+\-×=])/g, ' $1 ');
+        if (window.KAMPAI && KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') {
+            KAMPAI.sound.setBgmIntensity(Math.max(0, (mItem.act || 1) - 1));
+        }
+    } else {
+        const gen = makeMathItem();
+        activeMathItem = null;
+        currentCorrectAnswer = gen.ans;
+        equationDisplay.innerText = gen.equationStr.replace(/([+\-×=])/g, ' $1 ');
+    }
     
     problemStartTime = Date.now();
     if (equationBox) {
@@ -872,7 +895,10 @@ function updateComboUI() {
 
 // Initialize / Restart Game
 function startGameInternal(mode, rngFn) {
+    if (window.KAMPAI && typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+    if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
     blocker.style.display = 'none';
+    msgBox.classList.add('hidden');
     msgBox.style.display = 'none';
     isPlaying = true;
     gameMode = mode || 'single';
@@ -888,11 +914,30 @@ function startGameInternal(mode, rngFn) {
     freezeGhostsUntil = 0;
     frightenedGhostsUntil = 0;
     roundStartTime = Date.now();
+    lastFrameTs = performance.now();
     respawnDots();
     respawnPowerPellets();
 
     // Seeded Random Generator setup
     qrand = rngFn || Math.random;
+    if (window.KampaiEngines && window.KampaiEngines.createMasteryLoop) {
+        const seedItems = [];
+        for (let i = 0; i < 12; i++) {
+            const g = makeMathItem();
+            seedItems.push({ id: 'mm-' + i, difficulty: i < 3 ? 1 : i < 9 ? 2 : 3, equationStr: g.equationStr, ans: g.ans, explain: g.explain });
+        }
+        masteryLoop = window.KampaiEngines.createMasteryLoop({
+            items: seedItems,
+            roundSize: 12,
+            maxRetries: gameMode === 'versus' ? 0 : 2,
+            rng: qrand
+        });
+    } else {
+        masteryLoop = null;
+    }
+    if (window.KAMPAI && KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') {
+        KAMPAI.sound.setBgmIntensity(0);
+    }
 
     if (versusTimer) clearTimeout(versusTimer);
 
@@ -1037,7 +1082,20 @@ function checkCollisions() {
             const dx = p.x - ans.x, dy = p.y - ans.y;
             if (Math.sqrt(dx*dx + dy*dy) < p.radius + ans.radius) {
                 if (ans.isCorrect) {
-                    try { KAMPAI.sound.correct(); } catch(e) {}
+                    try {
+                        KAMPAI.sound.correct();
+                        const st = p.id === 1 ? comboStreak + 1 : comboStreakP2 + 1;
+                        if (st >= 3 && typeof KAMPAI.sound.streak === 'function') KAMPAI.sound.streak(st);
+                    } catch(e) {}
+                    if (masteryLoop && activeMathItem && activeMathItem.id) {
+                        const mRes = masteryLoop.record(activeMathItem.id, true);
+                        if (window.KAMPAI && KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') {
+                            KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+                        }
+                    }
+                    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+                        KampaiJuice.feedback('medium', { color: '#facc15', flashColor: '#22c55e', targetEl: scoreDisplay });
+                    }
                     
                     if (p.id === 1) {
                         score += 10;
@@ -1084,11 +1142,17 @@ function checkCollisions() {
                     generateMathProblem(); 
                 } else {
                     try { KAMPAI.sound.wrong(); } catch(e) {}
+                    if (masteryLoop && activeMathItem && activeMathItem.id) {
+                        masteryLoop.record(activeMathItem.id, false);
+                    }
+                    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+                        KampaiJuice.feedback('small', { color: '#ef4444', targetEl: canvas });
+                    }
                     p.lives -= 1;
                     if (p.id === 1) comboStreak = 0; else comboStreakP2 = 0;
                     
                     createExplosion(ans.x, ans.y, '#ef4444', 15);
-                    createFloatingText(ans.x, ans.y, `${p.id === 1 ? 'P1' : 'P2'} -1 Life ❌`, '#ef4444');
+                    createFloatingText(ans.x, ans.y, `คำตอบ: ${currentCorrectAnswer} ❌`, '#ef4444');
                     
                     if (p.lives <= 0) {
                         p.isDead = true;
@@ -1156,16 +1220,18 @@ function checkGameOver() {
     }
 }
 
-function triggerGameOver(reason) {
+function triggerGameOver(reason, fromVersusEnd) {
     isPlaying = false;
-    if (versusTimer) clearTimeout(versusTimer);
+    if (versusTimer) { clearTimeout(versusTimer); versusTimer = null; }
+    if (animationId) { cancelAnimationFrame(animationId); animationId = null; }
     
     try {
         KAMPAI.sound.bgmStop();
-        KAMPAI.sound.gameOver();
     } catch(e) {}
+    isMusicPlaying = false;
     
-    // Submit score
+    if (fromVersusEnd) return;
+
     // Submit score (uses highest score for stats submission)
     const finalScore = Math.max(score, scoreP2);
     const finalCorrect = Math.max(correctCount, correctCountP2);
@@ -1176,7 +1242,15 @@ function triggerGameOver(reason) {
     else if (finalScore >= 30) stars = 1;
     
     // Let Versus framework handle versus screens, otherwise show solo overlays
-    if (vs.finish(finalScore, { correct: finalCorrect })) return;
+    if (vs && typeof vs.finish === 'function' && vs.finish(finalScore, { correct: finalCorrect })) return;
+
+    try {
+        if (stars >= 2 && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+        else KAMPAI.sound.gameOver();
+    } catch(e) {}
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+        KampaiJuice.feedback(stars >= 2 ? 'large' : 'medium', { color: '#facc15' });
+    }
 
     KAMPAI.submitScore(finalScore, { stars: stars });
     
@@ -1224,12 +1298,20 @@ function triggerGameOver(reason) {
     
     renderLeaderboard(KAMPAI.leaderboard, 'score-list-gameover');
     msgBox.classList.remove('hidden');
+    msgBox.style.display = 'block';
     equationDisplay.innerText = "จบเกม!";
 }
 
 // Game updates
-function update() {
+function update(ts) {
     if (!isPlaying) return;
+    const nowTs = ts || performance.now();
+    const dt = Math.min(0.05, Math.max(0, (nowTs - (lastFrameTs || nowTs)) / 1000));
+    lastFrameTs = nowTs;
+    if (gamePaused) {
+        animationId = requestAnimationFrame(update);
+        return;
+    }
 
     let elapsedTime = Date.now() - problemStartTime;
     let remaining = Math.max(0, problemDuration - elapsedTime);
@@ -1377,7 +1459,7 @@ const vs = KampaiVersus.create({
     },
     onEnd: () => {
         if (versusTimer) clearTimeout(versusTimer);
-        triggerGameOver("หมดเวลาประลอง!");
+        triggerGameOver("หมดเวลาประลอง!", true);
     }
 });
 
@@ -1385,5 +1467,9 @@ const vs = KampaiVersus.create({
 window.startGame = function(mode) {
     startGameInternal(mode, Math.random);
 };
+window.restartGame = function() {
+    startGameInternal(gameMode === 'coop' ? 'coop' : 'single', Math.random);
+};
+window.triggerGameOver = triggerGameOver;
 window.toggleMusic = toggleMusic;
 window.vs = vs;

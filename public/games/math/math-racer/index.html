@@ -5,6 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>High View Racing - AI Lane Change</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+      button, [role="button"], a, #upload-label { min-height: 44px; min-width: 44px; box-sizing: border-box; }
+      button:focus-visible, [role="button"]:focus-visible, a:focus-visible {
+        outline: 3px solid #facc15;
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+      #blocker, #game-over-screen, #leaderboard-screen { padding-bottom: 72px; }
+      #kampai-snd { top: auto !important; bottom: 14px !important; right: 14px !important; left: auto !important; z-index: 90 !important; }
+      #explain-toast { position: fixed; top: 88px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.9); color: #fde68a; padding: 6px 14px; border-radius: 999px; font-size: 13px; z-index: 30; display: none; max-width: 90vw; text-align: center; }
+    </style>
 </head>
 <body>
 
@@ -29,9 +47,10 @@
 
             <!-- Question Box (Math) -->
             <div id="question-box" class="hidden">5 × 4 = ?</div>
+            <div id="explain-toast"></div>
 
             <!-- Mute Btn -->
-            <button id="mute-btn">🔊</button>
+            <button id="mute-btn" style="min-width:44px;min-height:44px;">🔊</button>
 
             <!-- P2 Score -->
             <div id="p2-score-box" class="score-box">
@@ -60,9 +79,11 @@
             </div>
 
             <div class="mode-selection">
-                <button id="btn-1p" class="action-btn">👤 1 Player</button>
+                <button id="btn-1p" data-kampai-action="start" class="action-btn">👤 1 Player</button>
                 <button id="btn-2p" class="action-btn blue">👥 2 Players</button>
+                <button id="btn-versus" class="action-btn" style="background:linear-gradient(45deg,#f59e0b,#f97316);">🏁 แข่ง 2 คน</button>
             </div>
+            <button type="button" id="btn-finish-test" data-kampai-action="finish-test" hidden>จบเกมสำหรับทดสอบ</button>
 
             <div style="margin-bottom: 15px;">
                 <label class="action-btn" id="upload-label">
@@ -111,13 +132,28 @@
         <h1 style="color: #ff3366;">GAME OVER!</h1>
         <div id="winner-text" style="font-size: 24px; color: gold; margin-bottom: 20px;"></div>
         <p style="margin-bottom: 10px;">P1 Score: <span id="final-score-p1" style="color: #ff4466; font-weight: bold;">0</span></p>
-        <p id="final-p2-line" style="margin-bottom: 20px;">P2 Score: <span id="final-score-p2" style="color: #00f2fe; font-weight: bold;">0</span></p>
-        <button id="restart-btn" class="action-btn">Main Menu</button>
+        <p id="final-p2-line" style="margin-bottom: 12px;">P2 Score: <span id="final-score-p2" style="color: #00f2fe; font-weight: bold;">0</span></p>
+        <div id="kampai-result" style="margin-bottom: 12px;"></div>
+        <button id="restart-btn" data-kampai-action="restart" class="action-btn">🔄 เล่นอีกครั้ง</button>
     </div>
 </div>
 
 <!-- KAMPAI SDK -->
+<script src="/games/kampai-juice.js"></script>
+<script>
+window.KampaiJuice = window.KampaiJuice || {
+  version: 'stub', addTrauma: function(){return 0;}, sampleCamera: function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};},
+  shakeElement: function(){}, hitStop: function(){return 0;}, getTimeScale: function(){return 1;}, popElement: function(){},
+  createSpringScale: function(){return {trigger:function(){},update:function(){return {sx:1,sy:1};},reset:function(){}};},
+  createParticlePool: function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};},
+  spawnFloatingText: function(){}, flash: function(){return false;}, feedback: function(){},
+  settings: { get: function(){return {reduceShake:false,reduceFlash:false};}, set: function(){return {reduceShake:false,reduceFlash:false};} },
+  reset: function(){}
+};
+</script>
+<script src="/games/engine/mastery-loop.js"></script>
 <script src="/games/kampai-sdk.js"></script>
+<script src="/games/kampai-net.js"></script>
 <script>
 window.KAMPAI = window.KAMPAI || {
     isEmbed: false,
@@ -126,16 +162,22 @@ window.KAMPAI = window.KAMPAI || {
     student: null,
     stats: null,
     leaderboard: [],
+    classmates: [],
+    online: { available: false },
     input: { up: false, down: false, left: false, right: false, a: false, b: false },
     onReady: function(cb) { cb(this); },
     setSlug: function() { return this; },
+    beginRound: function() {},
     submitScore: function() { return false; },
-    goHome: function() { location.href = '/'; },
-    exit: function() { location.href = '/'; },
+    goHome: function() { window.history.back(); },
+    exit: function() { window.history.back(); },
     controls: { mount: function() { return this; } },
     sound: {
         correct: function() {},
         wrong: function() {},
+        play: function() {},
+        streak: function() {},
+        setBgmIntensity: function() {},
         timeUp: function() {},
         gameOver: function() {},
         speak: function() {},
@@ -149,6 +191,10 @@ window.KAMPAI = window.KAMPAI || {
     }
 };
 </script>
+<script src="/games/kampai-match.js"></script>
+<script>window.KampaiMatch = window.KampaiMatch || { create: function(){ return { available:false, openMenu:function(){ console.warn('โหมดออนไลน์เล่นผ่านระบบเท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
+<script src="/games/kampai-versus.js"></script>
+<script>window.KampaiVersus = window.KampaiVersus || { create: function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
 
 <script src="config.js"></script>
 <script src="data.js"></script>

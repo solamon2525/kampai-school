@@ -40,14 +40,15 @@ let levelInstructionTextEl, workspaceBlocksEl, blockLimitTextEl;
 let runBtnEl, clearBtnEl;
 
 // ── บูรณาการ KampaiVersus สำหรับ 2 ผู้เล่น ──
+let nextStageTimer = null;
+let pausedHidden = false;
 const vs = KampaiVersus.create({
   duration: 90, // แข่งโปรแกรมภายใน 90 วินาที
   title: 'วิศวกรโค้ดดิ้งหุ่นยนต์',
   rankBy: 'score',
   onPlay: ({ rng, player }) => startVersusRound(rng, player),
   onEnd: () => {
-    gameState = 'gameover';
-    endGame(false);
+    if (gameState !== 'gameover') endGame(false, true);
   }
 });
 
@@ -133,9 +134,14 @@ function renderLeaderboard(leaderboardData, containerId) {
 
 // ── ควบคุมโหมดการเล่นเดี่ยว ──
 function startGame(mode) {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  if (stepInterval) { clearInterval(stepInterval); stepInterval = null; }
+  if (nextStageTimer) { clearTimeout(nextStageTimer); nextStageTimer = null; }
   KAMPAI.sound.unlock();
-  
-  gameMode = mode;
+  if (window.KampaiJuice) KampaiJuice.reset();
+  if (KAMPAI.beginRound) KAMPAI.beginRound();
+
+  gameMode = mode || 'adventure';
   gameState = 'playing';
   score = 0;
   currentStageIndex = 0;
@@ -152,8 +158,6 @@ function startGame(mode) {
     timeLeft = window.GAME_CONFIG.TIME_SECONDS;
     timerValEl.parentElement.style.display = 'block';
     lifeContainerEl.style.display = 'none';
-    
-    if (timerInterval) clearInterval(timerInterval);
     timerInterval = setInterval(updateTime, 1000);
   }
 
@@ -161,15 +165,26 @@ function startGame(mode) {
   document.getElementById('gameover-screen').style.display = 'none';
 
   KAMPAI.sound.defaultBgm(window.GAME_CONFIG.BGM);
+  if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.25);
   KAMPAI.sound.bgmStart();
   bgmPlaying = true;
 
+  resizeCanvas();
   loadStage(currentStageIndex);
+}
+
+function restartGame() {
+  startGame(gameMode || 'adventure');
 }
 
 // ── เริ่มต้นโหมดแข่งขัน 2 คน ──
 function startVersusRound(rng, player) {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  if (stepInterval) { clearInterval(stepInterval); stepInterval = null; }
+  if (nextStageTimer) { clearTimeout(nextStageTimer); nextStageTimer = null; }
   KAMPAI.sound.unlock();
+  if (window.KampaiJuice) KampaiJuice.reset();
+  if (KAMPAI.beginRound) KAMPAI.beginRound();
 
   currentRng = rng || Math.random;
   gameMode = 'time';
@@ -187,9 +202,11 @@ function startVersusRound(rng, player) {
   document.getElementById('gameover-screen').style.display = 'none';
 
   KAMPAI.sound.defaultBgm(window.GAME_CONFIG.BGM);
+  if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.35);
   KAMPAI.sound.bgmStart();
   bgmPlaying = true;
 
+  resizeCanvas();
   currentStage = generateRandomStage(currentStageIndex + 1, currentRng);
   loadStage(currentStageIndex);
 }
@@ -259,7 +276,7 @@ function updateLivesUI() {
 }
 
 function updateTime() {
-  if (gameState !== 'playing' && gameState !== 'running') return;
+  if (pausedHidden || (gameState !== 'playing' && gameState !== 'running')) return;
   timeLeft--;
   timerValEl.innerText = timeLeft;
 
@@ -533,6 +550,7 @@ function executeStep() {
   if (simulationError) {
     clearInterval(stepInterval);
     KAMPAI.sound.wrong();
+    if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#ef4444', targetEl: canvas, text: 'ชน!', x: canvas.clientWidth / 2, y: 120 });
     showToast(`❌ ข้อผิดพลาด: ${simulationError}`);
     
     if (gameMode === 'adventure') {
@@ -635,9 +653,9 @@ function executeAction(actionType) {
 
 // เสียงสังเคราะห์หุ่นยนต์ขยับตัว
 function playRobotSound(type) {
-  // บูรณาการเสียง SDK จังหวะสั้นๆ
   if (type === 'pick' || type === 'drop') {
-    KAMPAI.sound.fxFlash();
+    if (KAMPAI.sound && KAMPAI.sound.click) KAMPAI.sound.click();
+    if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#facc15', targetEl: canvas });
   }
 }
 
@@ -666,15 +684,19 @@ function verifyExecutionResult() {
 
   if (allDelivered) {
     // ชนะผ่านด่าน!
-    KAMPAI.sound.correct();
+    score += window.GAME_CONFIG.POINTS_PER_LEVEL;
+    const clearedNow = currentStageIndex + 1;
+    if (clearedNow >= 2 && KAMPAI.sound.streak) KAMPAI.sound.streak(clearedNow);
+    else KAMPAI.sound.correct();
+    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(0.95, 0.25 + clearedNow * 0.1));
+    if (window.KampaiJuice) KampaiJuice.feedback('large', { color: '#22c55e', targetEl: scoreValEl.parentElement, text: '+' + window.GAME_CONFIG.POINTS_PER_LEVEL, x: window.innerWidth / 2, y: 120 });
     showToast("🎉 ภารกิจจัดส่งพัสดุสำเร็จเรียบร้อย! ทำงานได้ดีมาก");
     
-    score += window.GAME_CONFIG.POINTS_PER_LEVEL;
-    
     // อัปเดต Versus Mode
-    vs.report(score, { correct: currentStageIndex + 1 });
+    if (vs && typeof vs.report === 'function') vs.report(score, { correct: clearedNow });
 
-    setTimeout(() => {
+    nextStageTimer = setTimeout(() => {
+      if (gameState === 'gameover') return;
       currentStageIndex++;
       loadStage(currentStageIndex);
     }, 1500);
@@ -682,6 +704,7 @@ function verifyExecutionResult() {
   } else {
     // คำสั่งรันครบแต่ไม่มีกล่องที่ส่งถูกต้อง
     KAMPAI.sound.wrong();
+    if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#ef4444', targetEl: canvas, text: 'ลองใหม่!', x: window.innerWidth / 2, y: 120 });
     showToast("❌ พัสดุยังส่งไม่ครบ หรือคัดแยกสีไม่ถูกต้อง!");
     
     if (gameMode === 'adventure') {
@@ -923,15 +946,17 @@ function showToast(msg) {
 }
 
 // ── จบเกมและส่งผลคะแนน ──
-function endGame(isWinComplete) {
+function endGame(isWinComplete, fromVersusEnd) {
+  if (gameState === 'gameover') return;
   gameState = 'gameover';
-  if (timerInterval) clearInterval(timerInterval);
-  if (stepInterval) clearInterval(stepInterval);
-  
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  if (stepInterval) { clearInterval(stepInterval); stepInterval = null; }
+  if (nextStageTimer) { clearTimeout(nextStageTimer); nextStageTimer = null; }
+
   KAMPAI.sound.bgmStop();
   bgmPlaying = false;
-  
-  KAMPAI.sound.gameOver();
+
+  if (fromVersusEnd === true) return;
 
   // สรุปคะแนน
   let bonusPoints = 0;
@@ -941,7 +966,11 @@ function endGame(isWinComplete) {
   const finalScore = score + bonusPoints;
 
   // ส่งผลคะแนนให้ระบบ
-  if (vs.finish(score, { correct: currentStageIndex })) return;
+  if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: currentStageIndex })) return;
+
+  if ((isWinComplete || finalScore >= window.GAME_CONFIG.STAR_THRESHOLDS[0]) && KAMPAI.sound.victory) KAMPAI.sound.victory();
+  else KAMPAI.sound.gameOver();
+  if (window.KampaiJuice) KampaiJuice.feedback(finalScore >= window.GAME_CONFIG.STAR_THRESHOLDS[0] ? 'large' : 'small', { color: '#facc15', text: finalScore + ' แต้ม', x: window.innerWidth / 2, y: 150 });
 
   KAMPAI.submitScore(finalScore, { mode: gameMode });
 
@@ -971,6 +1000,10 @@ function endGame(isWinComplete) {
 
   document.getElementById('gameover-screen').style.display = 'flex';
 }
+
+document.addEventListener('visibilitychange', () => {
+  pausedHidden = document.hidden;
+});
 
 KAMPAI.onReady(function () {
   KAMPAI.sound.mountToggles();

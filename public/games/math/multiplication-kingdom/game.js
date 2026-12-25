@@ -3,6 +3,10 @@
 let currentTab = 'grouping';
 let soundEnabled = true;
 let audioCtx = null;
+let missionFinished = false;
+let missionTimer = null;
+let vs = null;
+let qrand = Math.random;
 
 // Dynamic parameters for different modules
 const state = {
@@ -75,6 +79,85 @@ window.onload = function() {
 };
 
 // KAMPAI SDK binding
+if (window.KAMPAI) {
+    if (window.KAMPAI.setSlug) window.KAMPAI.setSlug(CONFIG.SLUG);
+    if (window.KAMPAI.sound && window.KAMPAI.sound.defaultBgm) window.KAMPAI.sound.defaultBgm(CONFIG.BGM || 'playful');
+}
+if (window.KampaiVersus && typeof window.KampaiVersus.create === 'function') {
+    vs = window.KampaiVersus.create({
+        duration: 60,
+        title: 'อาณาจักรการคูณ · ดวล',
+        rankBy: 'score',
+        onPlay: function(opts) {
+            qrand = (opts && typeof opts.rng === 'function') ? opts.rng : Math.random;
+            startGameMission(true);
+        },
+        onEnd: function() {
+            finishGameMission(true);
+        }
+    });
+}
+function openVersusMenu() {
+    if (window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.unlock) window.KAMPAI.sound.unlock();
+    if (vs && typeof vs.openMenu === 'function') vs.openMenu();
+}
+function startGameMission(keepRng) {
+    if (missionTimer) { clearTimeout(missionTimer); missionTimer = null; }
+    if (!keepRng) qrand = Math.random;
+    missionFinished = false;
+    state.game.stars = 0;
+    state.game.level = 1;
+    const starsEl = document.getElementById('game-stars');
+    const levelEl = document.getElementById('game-level');
+    if (starsEl) starsEl.textContent = '0';
+    if (levelEl) levelEl.textContent = 'เลเวล 1';
+    const modal = document.getElementById('game-end-modal');
+    if (modal) modal.classList.remove('on');
+    const res = document.getElementById('kampai-result');
+    if (res) res.innerHTML = '';
+    if (window.KampaiJuice && window.KampaiJuice.reset) window.KampaiJuice.reset();
+    if (window.KAMPAI && window.KAMPAI.beginRound) window.KAMPAI.beginRound();
+    if (window.KAMPAI && window.KAMPAI.sound) {
+        if (window.KAMPAI.sound.unlock) window.KAMPAI.sound.unlock();
+        if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(1);
+        if (window.KAMPAI.sound.bgmStart) window.KAMPAI.sound.bgmStart(CONFIG.BGM || 'playful');
+    }
+    switchTab('game');
+    resizeGameCanvas();
+    generateNewGameTarget();
+}
+function restartGameMission() {
+    startGameMission(false);
+}
+function finishGameMission(fromVersusEnd) {
+    if (missionFinished) return;
+    missionFinished = true;
+    if (missionTimer) { clearTimeout(missionTimer); missionTimer = null; }
+    if (window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.bgmStop) window.KAMPAI.sound.bgmStop();
+    if (fromVersusEnd) {
+        if (window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.gameOver) window.KAMPAI.sound.gameOver();
+        return;
+    }
+    const finalStars = state.game.stars;
+    if (vs && typeof vs.finish === 'function' && vs.finish(finalStars, { correct: finalStars })) return;
+    if (window.KAMPAI && window.KAMPAI.sound) {
+        if (finalStars >= 3 && window.KAMPAI.sound.win) window.KAMPAI.sound.win();
+        else if (window.KAMPAI.sound.gameOver) window.KAMPAI.sound.gameOver();
+    }
+    if (window.KampaiJuice) {
+        window.KampaiJuice.feedback(finalStars >= 3 ? 'large' : 'small', {
+            x: window.innerWidth * 0.5, y: window.innerHeight * 0.35,
+            text: finalStars >= 3 ? 'เก่งมาก!' : 'จบภารกิจ!', color: '#facc15'
+        });
+    }
+    const fsEl = document.getElementById('mk-final-stars');
+    if (fsEl) fsEl.textContent = String(finalStars);
+    const modal = document.getElementById('game-end-modal');
+    if (modal) modal.classList.add('on');
+    if (window.KAMPAI && typeof window.KAMPAI.submitScore === 'function') {
+        window.KAMPAI.submitScore(finalStars, { mode: 'stars' });
+    }
+}
 if (window.KAMPAI && window.KAMPAI.onReady) {
     window.KAMPAI.onReady((sdk) => {
         // Set stats
@@ -98,6 +181,9 @@ if (window.KAMPAI && window.KAMPAI.onReady) {
             }
         }
 
+        if (sdk.sound && typeof sdk.sound.mountToggles === 'function') {
+            sdk.sound.mountToggles();
+        }
         // Start BGM
         if (sdk.sound && typeof sdk.sound.bgmStart === 'function') {
             sdk.sound.bgmStart(CONFIG.BGM);
@@ -759,7 +845,7 @@ function updateGameSelection() {
 }
 
 function generateNewGameTarget() {
-    const targetIdx = Math.floor(Math.random() * DATA.gameTargets.length);
+    const targetIdx = Math.floor(qrand() * DATA.gameTargets.length);
     state.game.targetValue = DATA.gameTargets[targetIdx];
     
     document.getElementById('game-instruction').textContent = `สร้างพื้นที่ขนาด ${state.game.targetValue} ช่อง!`;
@@ -798,18 +884,35 @@ function submitGameGuess() {
         document.getElementById('game-level').textContent = `เลเวล ${state.game.level}`;
         document.getElementById('game-stars').textContent = state.game.stars;
 
-        // Submit Score to SDK
-        if (window.KAMPAI && typeof window.KAMPAI.submitScore === 'function') {
-            window.KAMPAI.submitScore(state.game.stars, { mode: 'stars' });
+        if (window.KAMPAI && window.KAMPAI.sound) {
+            if (state.game.stars >= 3 && window.KAMPAI.sound.streak) window.KAMPAI.sound.streak(state.game.stars);
+            if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(state.game.level >= 4 ? 3 : state.game.level >= 2 ? 2 : 1);
         }
+        if (window.KampaiJuice) {
+            window.KampaiJuice.feedback(state.game.stars >= 3 ? 'large' : 'medium', {
+                x: window.innerWidth * 0.5, y: window.innerHeight * 0.45,
+                text: '+1 ⭐', color: '#4ade80'
+            });
+        }
+        if (vs && typeof vs.report === 'function') vs.report(state.game.stars, { correct: state.game.stars });
 
         showToast("ถูกต้องจ้า! 🎉", `ยอดเยี่ยมมาก! ได้รับพลังงาน ${state.game.currentRows} × ${state.game.currentCols} = ${drawnArea} ช่องพอดีเลย!`, "✨");
         
-        // Next stage
-        setTimeout(generateNewGameTarget, 2000);
+        if (missionTimer) clearTimeout(missionTimer);
+        if (state.game.stars >= (CONFIG.MAX_LEVEL || 10)) {
+            missionTimer = setTimeout(() => finishGameMission(false), 1200);
+        } else {
+            missionTimer = setTimeout(generateNewGameTarget, 2000);
+        }
     } else {
         // Incorrect answer
         playSound('fail');
+        if (window.KampaiJuice) {
+            window.KampaiJuice.feedback('small', {
+                x: window.innerWidth * 0.5, y: window.innerHeight * 0.45,
+                text: 'ลองใหม่!', color: '#fb7185'
+            });
+        }
         showToast("ยังไม่ตรงจ้า! ❌", `พื้นที่ที่วาดได้คือ ${drawnArea} ช่อง แต่โจทย์ต้องการ ${state.game.targetValue} ช่องจ้า ลองวางแผนหาตัวเลขคูณตัวอื่นๆ ดูใหม่นะ!`, "💡");
     }
 }

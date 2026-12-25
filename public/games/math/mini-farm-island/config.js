@@ -5,7 +5,7 @@
 window.GAME_CONFIG = {
   SLUG: 'mini-farm-island',
   TITLE: 'Mini Farm Island 🌴',
-  BGM: 'chill',
+  BGM: 'calm',
 
   /* ---------- Economy ---------- */
   START_MONEY: 100,

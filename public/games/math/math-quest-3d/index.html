@@ -1,47 +1,146 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Math Quest 3D</title>
-  <!-- Tailwind CSS (CDN) -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Math Quest 3D — ผจญภัยล่าดาวคณิต 3 มิติ</title>
   <link rel="stylesheet" href="style.css" />
-  <!-- Kampai SDK (fallback stub) -->
-  <script src="/games/kampai-sdk.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0f172a; color: #fff; font-family: 'Kanit', 'Sarabun', system-ui, sans-serif; }
+    #game-canvas { display: block; width: 100vw; height: 100vh; }
+    button, [role="button"], a { min-height: 44px; min-width: 44px; box-sizing: border-box; cursor: pointer; font-family: inherit; }
+    button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px 16px 76px; background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(8px); z-index: 50; }
+    .overlay.hidden { display: none; }
+    .card { width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; background: linear-gradient(160deg, #1e293b, #0f172a); border: 2px solid rgba(56, 189, 248, 0.45); border-radius: 22px; padding: 24px 20px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
+    .card h1 { margin: 0 0 6px; font-size: 28px; color: #facc15; }
+    .card p { margin: 0 0 14px; font-size: 14px; color: #cbd5e1; line-height: 1.5; }
+    .stats-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 14px; }
+    .stat-pill { flex: 1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 8px; }
+    .stat-pill strong { display: block; font-size: 20px; color: #38bdf8; }
+    .stat-pill span { font-size: 11px; color: #94a3b8; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 999px; padding: 12px 20px; font-size: 15px; font-weight: 700; color: #fff; margin: 4px; }
+    .btn-primary { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .btn-versus { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .btn-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .btn-ghost { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); }
+    #player-chip { position: fixed; top: 12px; left: 12px; z-index: 30; display: none; align-items: center; gap: 8px; background: rgba(15,23,42,0.82); border: 1px solid rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    #hud { position: fixed; top: 12px; right: 12px; z-index: 30; display: none; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .hud-pill { background: rgba(15,23,42,0.82); border: 1px solid rgba(56,189,248,0.4); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 700; }
+    #quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .quiz-btn { background: rgba(56,189,248,0.18); border: 2px solid #38bdf8; border-radius: 14px; color: #fff; font-weight: 700; font-size: 15px; padding: 10px; }
+    #kampai-snd { top: auto !important; bottom: 14px !important; right: 14px !important; left: auto !important; z-index: 90 !important; }
+    #feedback-toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.92); color: #facc15; padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; z-index: 45; display: none; max-width: 90vw; text-align: center; }
+  </style>
 </head>
-<body class="bg-gray-900 text-white overflow-hidden relative">
-  <!-- Start Screen (blocker) -->
-  <div id="blocker" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-80 backdrop-blur-sm z-50">
-    <div class="bg-white text-black p-8 rounded-lg shadow-lg">
-      <h1 class="text-3xl font-bold mb-4 text-center">Math Quest 3D</h1>
-      <input id="player-name" type="text" placeholder="Enter your name" class="border p-2 w-full mb-4" />
-      <button id="start-button" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">Start Game</button>
-      <p class="mt-2 text-sm">Use WASD / Arrow keys or click on the ground to move.</p>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="player-chip"></div>
+
+  <div id="hud">
+    <div class="hud-pill">⭐ <span id="score">0</span> · 🌟 <span id="stars">0/10</span></div>
+    <button type="button" id="home-button" class="btn btn-ghost" style="padding:8px 14px; font-size:13px;">🏠 ออกเกม</button>
+  </div>
+
+  <div id="feedback-toast"></div>
+
+  <!-- Start Screen -->
+  <div id="blocker" class="overlay">
+    <div class="card">
+      <h1>🧭 Math Quest 3D</h1>
+      <p>ผจญภัยบนเกาะ 3 มิติ! ใช้ปุ่ม WASD / ลูกศร หรือแตะบนพื้นเพื่อเก็บดาว ⭐ และตอบคำถามคณิตศาสตร์ให้ครบ 10 ดวง หลบแมลงคณิตสีแดง!</p>
+      <div id="my-stats" class="stats-row">
+        <div class="stat-pill"><strong id="ms-best">0</strong><span>คะแนนสูงสุด</span></div>
+        <div class="stat-pill"><strong id="ms-plays">0</strong><span>เล่นแล้ว (ครั้ง)</span></div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px;">
+        <button type="button" id="start-button" data-kampai-action="start" class="btn btn-primary">🚀 เริ่มเล่น</button>
+        <button type="button" id="versus-button" class="btn btn-versus">🏁 แข่ง 2 คน</button>
+      </div>
+      <button type="button" id="finish-test-btn" data-kampai-action="finish-test" hidden>จบเกมสำหรับทดสอบ</button>
     </div>
   </div>
 
-  <!-- Player profile chip (hidden if not needed) -->
-  <div id="player-chip" class="hidden fixed top-4 left-4 bg-white bg-opacity-20 backdrop-blur-sm rounded-full p-2 flex items-center space-x-2">
-    <span id="player-avatar" class="w-8 h-8 bg-blue-400 rounded-full"></span>
-    <span id="player-name-display" class="font-medium"></span>
+  <!-- Quiz Bonus Modal -->
+  <div id="quiz-modal" class="overlay hidden">
+    <div class="card">
+      <h1 style="font-size:22px;">🧩 ภารกิจดาวคณิต</h1>
+      <p id="quiz-question" style="font-size:17px; color:#fff; font-weight:700;"></p>
+      <div id="quiz-options"></div>
+    </div>
   </div>
 
-  <!-- HUD (glassmorphism) -->
-  <div id="hud" class="fixed top-4 right-4 bg-white bg-opacity-20 backdrop-blur-md rounded-lg p-4 shadow-md flex flex-col items-end space-y-1">
-    <div id="my-stats" class="text-sm">Score: <span id="score">0</span></div>
-    <div id="ms-best" class="text-sm hidden">Best: <span id="best-score">0</span></div>
-    <div id="ms-plays" class="text-sm hidden">Plays: <span id="play-count">0</span></div>
-    <div class="text-sm">Stars: <span id="stars">0</span>/10</div>
+  <!-- Game Over Screen -->
+  <div id="gameover-screen" class="overlay hidden">
+    <div class="card">
+      <h1 id="go-title">จบเกม!</h1>
+      <div style="font-size:44px; font-weight:900; color:#facc15; margin:6px 0;" id="final-score">0</div>
+      <p id="go-summary"></p>
+      <div id="kampai-result"></div>
+      <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:12px;">
+        <button type="button" id="retry-button" data-kampai-action="restart" class="btn btn-primary">🔄 เล่นอีกครั้ง</button>
+        <button type="button" id="go-home-button" class="btn btn-blue">🎮 เลือกเกมอื่น</button>
+      </div>
+    </div>
   </div>
 
-  <!-- Home button -->
-  <button id="home-button" class="fixed top-4 right-4 bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700 transition" style="display:none;">Home</button>
-
-  <!-- Game Canvas -->
-  <canvas id="game-canvas" class="w-full h-full"></canvas>
-
-  <!-- Scripts (order matters) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="/games/kampai-3d.js"></script>
+  <script src="/games/kampai-juice.js"></script>
+  <script>
+    window.KampaiJuice = window.KampaiJuice || {
+      version: 'stub', addTrauma: function(){return 0;}, sampleCamera: function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};},
+      shakeElement: function(){}, hitStop: function(){return 0;}, getTimeScale: function(){return 1;}, popElement: function(){},
+      createSpringScale: function(){return {trigger:function(){},update:function(){return {sx:1,sy:1};},reset:function(){}};},
+      createParticlePool: function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};},
+      spawnFloatingText: function(){}, flash: function(){return false;}, feedback: function(){},
+      settings: { get: function(){return {reduceShake:false,reduceFlash:false};}, set: function(){return {reduceShake:false,reduceFlash:false};} },
+      reset: function(){}
+    };
+  </script>
+  <script src="/games/kampai-sdk.js"></script>
+  <script>
+    window.KAMPAI = window.KAMPAI || {
+      isEmbed: false, isTouch: false, ready: true, student: null, stats: null, leaderboard: [], classmates: [],
+      onReady: function(cb){ cb(this); },
+      setSlug: function(){ return this; },
+      beginRound: function(){},
+      submitScore: function(){ return false; },
+      goHome: function(){ window.history.back(); },
+      online: { available: false },
+      sound: {
+        unlock: function(){}, correct: function(){}, wrong: function(){}, play: function(){},
+        streak: function(){}, setBgmIntensity: function(){}, timeUp: function(){}, gameOver: function(){},
+        speak: function(){}, stopSpeak: function(){}, fxFlash: function(){}, mountToggles: function(){},
+        defaultBgm: function(){}, bgmStart: function(){}, bgmStop: function(){}
+      }
+    };
+  </script>
+  <script src="/games/kampai-match.js"></script>
+  <script>
+    window.KampaiMatch = window.KampaiMatch || {
+      create: function(){ return { available:false, openMenu:function(){ console.warn('โหมดออนไลน์เล่นผ่านระบบเท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; }
+    };
+  </script>
+  <script src="/games/kampai-versus.js"></script>
+  <script>
+    window.KampaiVersus = window.KampaiVersus || {
+      create: function(o){
+        var m = (window.KampaiMatch && window.KampaiMatch.create) ? window.KampaiMatch.create(o) : null;
+        return { available:false, openMenu:function(){ if(m) m.openMenu(); }, report:function(s,i){ if(m) m.report(s,i); }, finish:function(s,i){ if(m){ m.finish(s,i); return true; } return false; }, leave:function(){}, mode:null };
+      }
+    };
+  </script>
   <script src="config.js"></script>
   <script src="data.js"></script>
   <script src="game.js"></script>

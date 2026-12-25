@@ -6,6 +6,18 @@
     <title>อาณาจักรคณิตคิดสนุก: ดินแดนแห่งการคูณมหัศจรรย์</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="style.css">
+    <style>
+        html, body { overflow-x: hidden; }
+        body { padding-bottom: 76px; }
+        button, a, [role="button"] { min-width: 44px; min-height: 44px; }
+        :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        }
+        .mk-modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+        .mk-modal.on { display: flex; }
+        .mk-card { background: #fff; color: #0f172a; border-radius: 24px; padding: 28px 24px; max-width: 400px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+    </style>
 </head>
 <body class="min-h-screen flex flex-col text-slate-800">
 
@@ -23,13 +35,16 @@
             </div>
             
             <!-- Audio Switch and System Notice -->
-            <div class="flex items-center gap-3">
-                <button onclick="toggleSound()" id="soundBtn" class="bouncy-btn px-4 py-2 bg-emerald-700 hover:bg-emerald-800 rounded-full text-xs md:text-sm font-medium flex items-center gap-2 shadow-md">
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button" onclick="startGameMission()" data-kampai-action="start" class="bouncy-btn px-4 py-2 bg-amber-400 hover:bg-amber-500 text-amber-950 rounded-full text-xs md:text-sm font-bold flex items-center gap-2 shadow-md">
+                    🎮 เริ่มภารกิจ
+                </button>
+                <button type="button" onclick="openVersusMenu()" class="bouncy-btn px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-full text-xs md:text-sm font-bold flex items-center gap-2 shadow-md">
+                    🏁 แข่ง 2 คน
+                </button>
+                <button type="button" onclick="toggleSound()" id="soundBtn" class="bouncy-btn px-4 py-2 bg-emerald-700 hover:bg-emerald-800 rounded-full text-xs md:text-sm font-medium flex items-center gap-2 shadow-md">
                     <span id="soundIcon">🔊</span> <span id="soundText">เปิดเสียงเอฟเฟกต์</span>
                 </button>
-                <div class="bg-yellow-400 text-amber-950 text-xs px-3.5 py-1.5 rounded-full font-bold shadow animate-bounce">
-                    ครูพี่คูณสแตนด์บายช่วยสอน! 🤖✨
-                </div>
             </div>
         </div>
     </header>
@@ -344,6 +359,19 @@
 
     <!-- SDK & configuration scripts -->
     <div id="blocker" class="hidden"></div> <!-- Fallback blocker check -->
+    <div id="game-end-modal" class="mk-modal">
+        <div class="mk-card">
+            <div class="text-5xl mb-2">🏆</div>
+            <h2 class="text-2xl font-bold text-emerald-700 mb-1">จบภารกิจสายลับ!</h2>
+            <p class="text-slate-600 text-sm mb-3">สะสมดาวได้ <strong id="mk-final-stars" class="text-amber-500 text-xl">0</strong> ดวง</p>
+            <div id="kampai-result" class="mb-4"></div>
+            <div class="flex flex-wrap gap-2 justify-center">
+                <button type="button" data-kampai-action="restart" onclick="restartGameMission()" class="bouncy-btn px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl shadow">🔄 เล่นใหม่</button>
+                <button type="button" onclick="KAMPAI.goHome()" class="bouncy-btn px-6 py-3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl">🏠 หน้าหลัก</button>
+            </div>
+        </div>
+    </div>
+    <button type="button" data-kampai-action="finish-test" hidden style="display:none" aria-hidden="true" tabindex="-1" onclick="finishGameMission()"></button>
     
     <script src="/games/kampai-sdk.js"></script>
     <script>
@@ -357,26 +385,37 @@
         input: { up: false, down: false, left: false, right: false, a: false, b: false },
         onReady: function(cb) { cb(this); },
         setSlug: function() { return this; },
+        beginRound: function() { return this; },
         submitScore: function() { return false; },
         goHome: function() { location.href = '/'; },
         exit: function() { location.href = '/'; },
         controls: { mount: function() { return this; } },
         sound: {
+            play: function() {},
             correct: function() {},
             wrong: function() {},
+            streak: function() {},
+            win: function() {},
+            lose: function() {},
             timeUp: function() {},
             gameOver: function() {},
             speak: function() {},
             stopSpeak: function() {},
-            fxFlash: function() {},
             mountToggles: function() {},
             defaultBgm: function() {},
+            setBgmIntensity: function() {},
             bgmStart: function() {},
             bgmStop: function() {},
             unlock: function() {}
         }
     };
     </script>
+    <script src="/games/kampai-juice.js"></script>
+    <script>window.KampaiJuice = window.KampaiJuice || { version:'stub', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {set:function(){},step:function(){return 1;},value:1};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };</script>
+    <script src="/games/kampai-match.js"></script>
+    <script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
+    <script src="/games/kampai-versus.js"></script>
+    <script>window.KampaiVersus = window.KampaiVersus || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){ return false; }, leave:function(){}, mode:null }; } };</script>
     <script src="config.js"></script>
     <script src="data.js"></script>
     <script src="game.js"></script>

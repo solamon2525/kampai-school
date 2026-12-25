@@ -59,6 +59,8 @@
       color: var(--muted);
       font-size: 14px;
       font-weight: 500;
+      min-height: 44px;
+      min-width: 44px;
       padding: 6px 14px;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -66,6 +68,7 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
     }
     .back:hover {
@@ -96,7 +99,7 @@
       width: 100%;
       max-width: 1000px;
       margin: 0 auto;
-      padding: 24px 20px 60px;
+      padding: 24px 20px 96px;
     }
 
     /* HERO */
@@ -222,16 +225,54 @@
       background: linear-gradient(135deg, var(--cyan), #00b0ff);
       color: #0b0f17;
       border: none;
-      padding: 12px 28px;
+      min-height: 48px;
+      min-width: 48px;
+      padding: 12px 24px;
       border-radius: 12px;
-      font-size: 16px;
+      font-family: inherit;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
       box-shadow: 0 4px 15px rgba(0, 229, 255, 0.3);
+    }
+    .btn-versus {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.35);
+    }
+    .btn-start-round {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(34, 197, 94, 0.35);
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+    .action-btns { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .result-overlay {
+      position: fixed; inset: 0; z-index: 160; display: none; align-items: center; justify-content: center;
+      padding: 20px; background: rgba(11, 15, 23, 0.92); backdrop-filter: blur(8px);
+    }
+    .result-overlay.show { display: flex; }
+    .result-card {
+      background: var(--surface); border: 1px solid var(--border-active); border-radius: 20px;
+      padding: 28px 24px; max-width: 440px; width: 100%; text-align: center;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    }
+    .result-card h2 { font-size: 26px; margin-bottom: 8px; color: var(--cyan); }
+    .result-xp { font-size: 46px; font-weight: 700; color: var(--yellow); margin: 6px 0; }
+    .result-desc { font-size: 14px; color: var(--muted); margin-bottom: 16px; }
+    button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
     }
     .btn-submit:hover:not(:disabled) {
       transform: translateY(-2px);
@@ -393,13 +434,16 @@
       color: var(--cyan);
       border: 1px solid rgba(0, 229, 255, 0.2);
       text-decoration: none;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
-      padding: 5px 12px;
+      min-height: 44px;
+      min-width: 88px;
+      padding: 8px 14px;
       border-radius: 8px;
       transition: all 0.2s;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 4px;
     }
     .btn-play-link:hover {
@@ -445,8 +489,8 @@
     /* CUSTOM NOTIFICATION TOAST */
     .toast-notif {
       position: fixed;
-      bottom: 24px;
-      right: 24px;
+      bottom: 78px;
+      right: 20px;
       background: linear-gradient(135deg, var(--surface) 30%, #1c273a 100%);
       border: 1px solid var(--border-active);
       box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 15px var(--primary-glow);
@@ -519,9 +563,17 @@
       <div class="action-instruction">
         * ขอแนะนำให้เปิดเล่นเกมในแท็บใหม่จนจบ แล้วกลับมาทำเครื่องหมายติ๊กถูกที่หน้านี้เพื่อเคลมคะแนนความพากเพียร
       </div>
-      <button class="btn-submit" id="btn-submit-el" disabled>
-        💾 บันทึกรายงานเพื่อรับคะแนน
-      </button>
+      <div class="action-btns">
+        <button type="button" class="btn-submit btn-start-round" id="btn-start-el" data-kampai-action="start" onclick="startRound()">
+          ▶ เริ่มบันทึกด่าน
+        </button>
+        <button type="button" class="btn-submit" id="btn-submit-el" disabled>
+          💾 บันทึกรายงานเพื่อรับคะแนน
+        </button>
+        <button type="button" class="btn-submit btn-versus" onclick="vs.openMenu()">
+          🏁 แข่ง 2 คน
+        </button>
+      </div>
     </div>
   </div>
 
@@ -657,6 +709,21 @@
   </div>
 </main>
 
+<!-- RESULT OVERLAY -->
+<div class="result-overlay" id="result-overlay">
+  <div class="result-card">
+    <h2>🏆 สรุปรายงาน Blockly Games</h2>
+    <div class="result-xp" id="result-xp-el">0 XP</div>
+    <div class="result-desc" id="result-desc-el">บันทึกความก้าวหน้าเรียบร้อย</div>
+    <div id="kampai-result"></div>
+    <div class="action-btns" style="justify-content:center; margin-top:16px;">
+      <button type="button" class="btn-submit" data-kampai-action="restart" onclick="restartRound()">🔄 เล่นอีกครั้ง</button>
+      <button type="button" class="btn-submit btn-secondary" onclick="KAMPAI.goHome()">🏠 กลับหน้าหลัก</button>
+      <button type="button" data-kampai-action="finish-test" onclick="submitReport()" hidden>จบเกมสำหรับทดสอบ</button>
+    </div>
+  </div>
+</div>
+
 <!-- NOTIFICATION TOAST -->
 <div class="toast-notif" id="toast-notif-el">
   <div class="toast-icon">🏆</div>
@@ -666,82 +733,46 @@
   </div>
 </div>
 
+<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, sound:{unlock:function(){return this;},play:function(){return false;},correct:function(){},wrong:function(){},streak:function(){},levelUp:function(){},victory:function(){},timeUp:function(){},gameOver:function(){},click:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},setBgm:function(){return this;},setBgmIntensity:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}} };</script>
+<script src="/games/kampai-match.js"></script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){ return false; }, leave:function(){} }; } };</script>
+<script src="/games/kampai-versus.js"></script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ return m ? !!m.finish(s,i) : false; }, leave:function(){} }; } };</script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { version:'2.0.0', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {set:function(){},step:function(){return 1;}};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };</script>
+
 <script>
   const GAME_SLUG = 'blockly';
-  // Setup loading tracking
-  const startTime = Date.now();
-  let studentCode = '';
-  const checkedItems = new Set();
-  
-  // Audio synthesizer for premium SFX
-  let audioCtx = null;
-  function initAudio() {
-    if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (window.KAMPAI) {
+    KAMPAI.setSlug(GAME_SLUG);
+    if (KAMPAI.sound) {
+      KAMPAI.sound.defaultBgm('calm');
+      KAMPAI.sound.mountToggles();
     }
   }
+  // Setup loading tracking
+  let startTime = Date.now();
+  let studentCode = '';
+  let roundEnded = false;
+  let toastTimer = null;
+  let confettiRaf = 0;
+  const checkedItems = new Set();
+
+  const vs = KampaiVersus.create({
+    duration: 60,
+    title: 'Blockly Games · แข่งเคลมด่าน',
+    rankBy: 'score',
+    onPlay: () => startVersusRound(),
+    onEnd: () => { if (!roundEnded) submitReport(true); }
+  });
 
   function playSound(type) {
-    try {
-      initAudio();
-      if (!audioCtx) return;
-      
-      const now = audioCtx.currentTime;
-      if (type === 'click') {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(600, now);
-        osc.frequency.exponentialRampToValueAtTime(1000, now + 0.08);
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(now + 0.08);
-      } else if (type === 'toggle-on') {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(400, now);
-        osc.frequency.setValueAtTime(600, now + 0.06);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(now + 0.15);
-      } else if (type === 'toggle-off') {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(500, now);
-        osc.frequency.setValueAtTime(300, now + 0.06);
-        gain.gain.setValueAtTime(0.1, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(now + 0.15);
-      } else if (type === 'success') {
-        // Chord sequence
-        const freqs = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
-        freqs.forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-          gain.gain.setValueAtTime(0.15, now + idx * 0.06);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.3);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + idx * 0.06);
-          osc.stop(now + idx * 0.06 + 0.3);
-        });
-      }
-    } catch (e) {
-      console.warn("Web Audio not allowed or failed:", e);
-    }
+    if (!window.KAMPAI || !KAMPAI.sound) return;
+    KAMPAI.sound.unlock();
+    if (type === 'click') KAMPAI.sound.click();
+    else if (type === 'toggle-on') KAMPAI.sound.correct();
+    else if (type === 'toggle-off') KAMPAI.sound.click();
+    else if (type === 'success') KAMPAI.sound.victory();
   }
 
   // 1. Listen for standard parent init
@@ -769,18 +800,56 @@
 
   // Card toggle interaction
   function toggleCard(cardEl) {
+    if (roundEnded) return;
     const slug = cardEl.getAttribute('data-slug');
     if (checkedItems.has(slug)) {
       checkedItems.delete(slug);
       cardEl.classList.remove('checked');
       playSound('toggle-off');
+      if (window.KampaiJuice) KampaiJuice.feedback('small', { targetEl: cardEl, color: '#94a3b8' });
     } else {
       checkedItems.add(slug);
       cardEl.classList.add('checked');
       playSound('toggle-on');
+      const scoreNow = Math.min(checkedItems.size * 20, 100);
+      if (vs && typeof vs.report === 'function') vs.report(scoreNow, { correct: checkedItems.size });
+      if (KAMPAI.sound && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(0.95, 0.2 + checkedItems.size * 0.14));
+      if (window.KampaiJuice) KampaiJuice.feedback('medium', { targetEl: cardEl, color: '#00e5ff', text: '+20 XP', x: window.innerWidth / 2, y: 120 });
     }
     
     updateDashboardUI();
+  }
+
+  function startRound() {
+    roundEnded = false;
+    startTime = Date.now();
+    document.getElementById('result-overlay').classList.remove('show');
+    if (window.KampaiJuice) KampaiJuice.reset();
+    if (window.KAMPAI && KAMPAI.beginRound) KAMPAI.beginRound();
+    if (window.KAMPAI && KAMPAI.sound) {
+      KAMPAI.sound.unlock();
+      if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.2);
+      KAMPAI.sound.bgmStart();
+    }
+    updateDashboardUI();
+  }
+
+  function startVersusRound() {
+    checkedItems.clear();
+    document.querySelectorAll('.card').forEach(el => el.classList.remove('checked'));
+    startRound();
+  }
+
+  function restartRound() {
+    if (confettiRaf) { cancelAnimationFrame(confettiRaf); confettiRaf = 0; }
+    particles = [];
+    isConfettiRunning = false;
+    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    document.getElementById('toast-notif-el').classList.remove('show');
+    checkedItems.clear();
+    document.querySelectorAll('.card').forEach(el => el.classList.remove('checked'));
+    startRound();
   }
 
   // Update progress tracking UI
@@ -838,27 +907,37 @@
   }
 
   // Submit report to claim score
-  document.getElementById('btn-submit-el').addEventListener('click', () => {
+  function submitReport(fromVersusEnd) {
+    if (roundEnded) return;
+    roundEnded = true;
     const count = checkedItems.size;
     const score = Math.min(count * 20, 100);
     const duration = Math.round((Date.now() - startTime) / 1000);
-    
+
     saveLocalState();
+    if (window.KAMPAI && KAMPAI.sound) KAMPAI.sound.bgmStop();
+    if (fromVersusEnd === true) return;
+    if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: count })) return;
+
     playSound('success');
+    if (window.KampaiJuice) KampaiJuice.feedback('large', { targetEl: document.getElementById('xp-counter-el'), color: '#ffd600', text: score + ' XP', x: window.innerWidth / 2, y: 180 });
     triggerConfetti();
-    
+
     // Show toast
     const toast = document.getElementById('toast-notif-el');
     document.getElementById('toast-title-el').textContent = `บันทึกคะแนนสำเร็จ!`;
     document.getElementById('toast-desc-el').textContent = `คุณทำผ่าน ${count} ด่าน ได้รับ ${score} XP แล้ว!`;
     toast.classList.add('show');
-    
-    setTimeout(() => {
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
       toast.classList.remove('show');
     }, 4000);
-    
+
+    document.getElementById('result-xp-el').textContent = `${score} XP`;
+    document.getElementById('result-desc-el').textContent = `คุณรายงานผ่าน ${count} ด่าน ใช้เวลา ${duration} วินาที`;
+    document.getElementById('result-overlay').classList.add('show');
+
     // Dispatch gameEnd to parent app or SDK
-    console.log("[Blockly] Dispatching gameEnd score:", score);
     if (window.KAMPAI) {
       window.KAMPAI.submitScore(score, {
         mode: 'self-report',
@@ -867,7 +946,9 @@
         completed_count: count
       });
     }
-  });
+  }
+
+  document.getElementById('btn-submit-el').addEventListener('click', () => submitReport(false));
 
   // Elegant client-side canvas confetti explosion
   const canvas = document.getElementById('confetti-canvas');
@@ -932,19 +1013,24 @@
   function animateConfetti() {
     if (particles.length === 0) {
       isConfettiRunning = false;
+      confettiRaf = 0;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       return;
     }
-    
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     particles = particles.filter(p => {
       const active = p.update();
       if (active) p.draw();
       return active;
     });
-    
-    requestAnimationFrame(animateConfetti);
+
+    confettiRaf = requestAnimationFrame(animateConfetti);
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && confettiRaf) { cancelAnimationFrame(confettiRaf); confettiRaf = 0; isConfettiRunning = false; }
+  });
 </script>
 </body>
 </html>

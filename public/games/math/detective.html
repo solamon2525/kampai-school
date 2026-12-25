@@ -19,16 +19,65 @@
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700&family=Sarabun:wght@400;600&display=swap');
   * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; font-family: 'Kanit', 'Sarabun', sans-serif; background: #fffbeb; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; font-family: 'Kanit', 'Sarabun', sans-serif; background: #fffbeb; -webkit-tap-highlight-color: transparent; overflow-x: hidden; padding-bottom: 72px; }
+  button, a { min-height: 44px; min-width: 44px; }
+  :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+  .kampai-test-hook { position: fixed; left: -9999px; top: 0; width: 44px; height: 44px; opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
 <div id="root"></div>
+<div id="kampai-result" aria-live="polite"></div>
+<button type="button" class="kampai-test-hook" id="kampai-start-hook" data-kampai-action="start" tabindex="-1" aria-hidden="true">เริ่ม</button>
+<button type="button" class="kampai-test-hook" id="kampai-finish-hook" data-kampai-action="finish-test" tabindex="-1" aria-hidden="true">จบ</button>
+<button type="button" class="kampai-test-hook" id="kampai-restart-hook" data-kampai-action="restart" tabindex="-1" aria-hidden="true">เริ่มใหม่</button>
 
 <!-- ═══ KAMPAI SDK (single source — อย่าแก้) ═══ -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){history.back();}, exit:function(){history.back();}, controls:{mount:function(){return this;}}, sound:{unlock:function(){return this;},correct:function(){},wrong:function(){},streak:function(){},timeUp:function(){},win:function(){},lose:function(){},gameOver:function(){},setBgmIntensity:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}} };
+</script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { feedback:function(){}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, popElement:function(){}, spawnFloatingText:function(){}, flash:function(){}, reset:function(){} };</script>
+<script src="/games/kampai-match.js"></script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
+<script src="/games/kampai-versus.js"></script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
+<script>
+KAMPAI.setSlug('detective');
+if (KAMPAI.sound && KAMPAI.sound.defaultBgm) KAMPAI.sound.defaultBgm('playful');
+if (KAMPAI.sound && KAMPAI.sound.mountToggles) KAMPAI.sound.mountToggles();
+window.__kampaiDetective = {
+  startRound: null,
+  finishRound: null,
+  restartRound: null,
+  startVersus: null,
+  endVersus: null,
+  submitted: false
+};
+window.__kampaiVs = KampaiVersus.create({
+  duration: 60,
+  title: 'นักสืบโจทย์ปัญหา · ดวล',
+  rankBy: 'score',
+  onPlay: function (opts) {
+    if (window.__kampaiDetective.startVersus) window.__kampaiDetective.startVersus(opts && opts.rng);
+  },
+  onEnd: function () {
+    if (window.__kampaiDetective.endVersus) window.__kampaiDetective.endVersus();
+  }
+});
+document.getElementById('kampai-start-hook').addEventListener('click', function () {
+  if (window.__kampaiDetective.startRound) window.__kampaiDetective.startRound();
+});
+document.getElementById('kampai-finish-hook').addEventListener('click', function () {
+  if (window.__kampaiDetective.finishRound) window.__kampaiDetective.finishRound(false);
+});
+document.getElementById('kampai-restart-hook').addEventListener('click', function () {
+  if (window.__kampaiDetective.restartRound) window.__kampaiDetective.restartRound();
+});
 </script>
 
 <script type="text/babel">
@@ -103,61 +152,39 @@ function Leaderboard({ rows }) {
 function MathDetectiveApp() {
   const [activeTab, setActiveTab] = useState('wizard'); // 'wizard', 'reference', 'campaign'
 
-  // --- AUDIO SYSTEM STATE ---
+  // --- AUDIO SYSTEM STATE (routed through KAMPAI Audio v2) ---
   const [isMuted, setIsMuted] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
-
-  const audioRefs = useRef({
-    bgm: new Audio('https://assets.mixkit.co/music/preview/mixkit-game-level-music-689.mp3'),
-    correct: new Audio('https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3'),
-    wrong: new Audio('https://assets.mixkit.co/active_storage/sfx/2955/2955-preview.mp3'),
-    click: new Audio('https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3'),
-    success: new Audio('https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3'),
-    rankUp: new Audio('https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3')
-  });
-
-  useEffect(() => {
-    audioRefs.current.bgm.loop = true;
-    audioRefs.current.bgm.volume = 0.3;
-    return () => {
-      Object.values(audioRefs.current).forEach(audio => {
-        audio.pause();
-        audio.currentTime = 0;
-      });
-    };
-  }, []);
-
-  useEffect(() => {
-    Object.values(audioRefs.current).forEach(audio => {
-      audio.muted = isMuted;
-    });
-
-    if (!isMuted && hasInteracted) {
-      const playPromise = audioRefs.current.bgm.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(e => console.log("Auto-play prevented", e));
-      }
-    } else {
-      audioRefs.current.bgm.pause();
-    }
-  }, [isMuted, hasInteracted]);
+  const [versusActive, setVersusActive] = useState(false);
+  const [streak, setStreak] = useState(0);
+  const submittedRef = useRef(false);
+  const scoreRef = useRef(0);
+  const levelRef = useRef('1-1');
+  const livesRef = useRef(3);
+  const versusRef = useRef(false);
 
   const playSound = (soundKey) => {
-    if (!isMuted && audioRefs.current[soundKey]) {
-      const sound = audioRefs.current[soundKey].cloneNode();
-      sound.volume = soundKey === 'bgm' ? 0.3 : 1.0;
-      sound.play().catch(e => console.log("Sound play error", e));
-    }
+    if (isMuted || !window.KAMPAI || !KAMPAI.sound) return;
+    if (soundKey === 'correct') KAMPAI.sound.correct && KAMPAI.sound.correct();
+    else if (soundKey === 'wrong') KAMPAI.sound.wrong && KAMPAI.sound.wrong();
+    else if (soundKey === 'success' || soundKey === 'rankUp') KAMPAI.sound.win && KAMPAI.sound.win();
   };
 
   const handleInteraction = () => {
-    if (!hasInteracted) setHasInteracted(true);
+    if (!hasInteracted) {
+      setHasInteracted(true);
+      if (KAMPAI.sound && KAMPAI.sound.unlock) KAMPAI.sound.unlock();
+    }
   };
 
   const toggleMute = (e) => {
     e.stopPropagation();
     handleInteraction();
-    setIsMuted(!isMuted);
+    setIsMuted((prev) => {
+      const next = !prev;
+      if (next && KAMPAI.sound && KAMPAI.sound.bgmStop) KAMPAI.sound.bgmStop();
+      return next;
+    });
   };
 
   // --- WIZARD STATE ---
@@ -233,6 +260,37 @@ function MathDetectiveApp() {
     }
   }, []);
 
+  useEffect(() => { scoreRef.current = score; }, [score]);
+  useEffect(() => { levelRef.current = currentLevelId; }, [currentLevelId]);
+  useEffect(() => { livesRef.current = lives; }, [lives]);
+  useEffect(() => { versusRef.current = versusActive; }, [versusActive]);
+
+  const finishDetectiveRound = (fromVersusEnd, overrideScore, overrideResult) => {
+    if (submittedRef.current) return;
+    submittedRef.current = true;
+    if (KAMPAI.sound && KAMPAI.sound.bgmStop) KAMPAI.sound.bgmStop();
+    const finalPts = overrideScore !== undefined ? overrideScore : scoreRef.current * 10;
+    if (fromVersusEnd) {
+      setVersusActive(false);
+      setCampaignView('map');
+      return;
+    }
+    const vs = window.__kampaiVs;
+    if (versusRef.current && vs && typeof vs.finish === 'function' && vs.finish(finalPts, { correct: scoreRef.current })) {
+      setVersusActive(false);
+      return;
+    }
+    KAMPAI.submitScore(finalPts, { mode: 'test', level: levelRef.current || '1-1', result: overrideResult || 'finish', stars: livesRef.current });
+    if (overrideResult === 'win' || scoreRef.current >= 3) {
+      if (KAMPAI.sound && KAMPAI.sound.win) KAMPAI.sound.win();
+      if (window.KampaiJuice) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
+      setCampaignView('result');
+    } else {
+      if (KAMPAI.sound && KAMPAI.sound.lose) KAMPAI.sound.lose();
+      setCampaignView('gameOver');
+    }
+  };
+
   // Timer for Boss Mode
   useEffect(() => {
     let timer = null;
@@ -240,8 +298,7 @@ function MathDetectiveApp() {
       timer = setInterval(() => setTimeLeft(prev => prev - 1), 1000);
     } else if (timeLeft <= 0 && campaignView === 'playing' && currentLevelId === 'boss') {
       playSound('wrong');
-      KAMPAI.submitScore(score * 10, { mode: 'test', level: 'boss', result: 'timeout' });
-      setCampaignView('gameOver');
+      finishDetectiveRound(false, score * 10, 'timeout');
     }
     return () => clearInterval(timer);
   }, [campaignView, currentLevelId, timeLeft, selectedAnswer]);
@@ -310,11 +367,20 @@ function MathDetectiveApp() {
   const result = wizardStep === 2 ? getResult() : null;
 
   // --- CAMPAIGN (GAME) METHODS ---
-  const startLevel = (levelId) => {
+  const startLevel = (levelId, rngFn, isVs) => {
     handleInteraction();
     playSound('click');
+    if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
+    submittedRef.current = false;
+    setStreak(0);
+    setVersusActive(Boolean(isVs));
+    versusRef.current = Boolean(isVs);
+    if (typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+    if (KAMPAI.sound && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(levelId === 'boss' || isVs ? 0.6 : 0.3);
+    if (!isMuted && KAMPAI.sound && KAMPAI.sound.bgmStart) KAMPAI.sound.bgmStart();
+
     let pool = [];
-    if (levelId === 'boss') {
+    if (levelId === 'boss' || isVs) {
       pool = [...quizPool];
     } else {
       const caseId = levelId.split('-')[0];
@@ -323,19 +389,30 @@ function MathDetectiveApp() {
       else pool = [...quizPool];
     }
 
-    const shuffled = pool.sort(() => 0.5 - Math.random());
-    setRandomizedQuestions(levelId === 'boss' ? shuffled.slice(0, 30) : shuffled.slice(0, 10)); // Boss gets 30 qs
+    const r = rngFn || Math.random;
+    const shuffled = pool.slice().sort(() => 0.5 - r());
+    setRandomizedQuestions((levelId === 'boss' || isVs) ? shuffled.slice(0, 30) : shuffled.slice(0, 10));
 
+    setActiveTab('campaign');
     setCurrentLevelId(levelId);
     setCurrentQuestionIndex(0);
     setScore(0);
-    setLives(3);
+    scoreRef.current = 0;
+    setLives(isVs ? 99 : 3);
     setTimeLeft(60);
     setBossHp(100);
     setSelectedAnswer(null);
     setIsCorrect(null);
     setCampaignView('playing');
   };
+
+  useEffect(() => {
+    window.__kampaiDetective.startRound = () => startLevel('1-1', Math.random, false);
+    window.__kampaiDetective.restartRound = () => startLevel('1-1', Math.random, false);
+    window.__kampaiDetective.finishRound = (fromVs) => finishDetectiveRound(fromVs);
+    window.__kampaiDetective.startVersus = (rng) => startLevel('1-1', rng, true);
+    window.__kampaiDetective.endVersus = () => finishDetectiveRound(true);
+  });
 
   const handleAnswerClick = (type) => {
     if (selectedAnswer || campaignView !== 'playing') return;
@@ -346,29 +423,36 @@ function MathDetectiveApp() {
     setIsCorrect(correct);
 
     if (correct) {
+      const nextScore = score + 1;
+      const nextStreak = streak + 1;
+      setStreak(nextStreak);
       playSound('correct');
-      setScore(s => s + 1);
+      if (nextStreak >= 2 && KAMPAI.sound && KAMPAI.sound.streak) KAMPAI.sound.streak(nextStreak);
+      if (window.KampaiJuice) KampaiJuice.feedback(nextStreak >= 3 ? 'large' : 'medium', { color: '#4ade80', text: '+10', x: window.innerWidth * 0.5, y: window.innerHeight * 0.4 });
+      setScore(nextScore);
+      scoreRef.current = nextScore;
       setTotalXP(prev => prev + 10);
-      
+      if (versusActive && window.__kampaiVs && window.__kampaiVs.report) {
+        window.__kampaiVs.report(nextScore * 10, { correct: nextScore });
+      }
       if (currentLevelId === 'boss') {
         const newHp = bossHp - 10;
         setBossHp(newHp);
         if (newHp <= 0) {
-          KAMPAI.submitScore((score + 1) * 10 + timeLeft * 2, { mode: 'test', level: 'boss', result: 'win' });
-          setTimeout(() => { playSound('success'); setCampaignView('result'); }, 1000);
+          finishDetectiveRound(false, nextScore * 10 + timeLeft * 2, 'win');
         }
       }
     } else {
+      setStreak(0);
       playSound('wrong');
-      if (currentLevelId !== 'boss') {
+      if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#f87171' });
+      if (currentLevelId !== 'boss' && !versusActive) {
         const newLives = lives - 1;
         setLives(newLives);
         if (newLives <= 0) {
-          KAMPAI.submitScore(score * 10, { mode: 'test', level: currentLevelId, result: 'lose' });
-          setTimeout(() => { playSound('wrong'); setCampaignView('gameOver'); }, 1200);
+          finishDetectiveRound(false, score * 10, 'lose');
         }
       }
-      // Note: In boss mode, wrong answer just wastes time, no lives lost.
     }
   };
 
@@ -380,21 +464,17 @@ function MathDetectiveApp() {
       setSelectedAnswer(null);
       setIsCorrect(null);
     } else if (currentLevelId !== 'boss') {
-      // Standard level finished successfully
-      playSound('success');
-      
-      // Save progress (Lives remaining = Stars earned)
-      const starsEarned = lives;
-      setLevelProgress(prev => {
-        const newProg = { ...prev };
-        if (starsEarned > newProg[currentLevelId]) {
-          newProg[currentLevelId] = starsEarned;
-        }
-        return newProg;
-      });
-
-      KAMPAI.submitScore(score * 10 + lives * 20, { mode: 'test', level: currentLevelId, result: 'win', stars: lives });
-      setCampaignView('result');
+      const starsEarned = Math.min(3, Math.max(1, lives));
+      if (!versusActive) {
+        setLevelProgress(prev => {
+          const newProg = { ...prev };
+          if (starsEarned > (newProg[currentLevelId] || 0)) {
+            newProg[currentLevelId] = starsEarned;
+          }
+          return newProg;
+        });
+      }
+      finishDetectiveRound(false, score * 10 + Math.min(3, lives) * 20, 'win');
     }
   };
   
@@ -440,20 +520,23 @@ function MathDetectiveApp() {
              <div className="absolute bottom-2 right-4 text-5xl">➗</div>
           </div>
 
-          <button onClick={toggleMute} className="absolute top-4 right-4 z-20 bg-white/20 p-2 rounded-full text-white hover:bg-white/30 transition shadow-sm" title={isMuted ? "เปิดเสียง" : "ปิดเสียง"}>
+          <button onClick={toggleMute} className="absolute top-3 right-3 z-20 bg-white/20 p-3 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-white hover:bg-white/30 transition shadow-sm" title={isMuted ? "เปิดเสียง" : "ปิดเสียง"}>
             {isMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
           </button>
 
-          <button onClick={() => window.KAMPAI && KAMPAI.goHome()} className="absolute top-4 right-16 z-20 bg-white/20 p-2 rounded-full text-white hover:bg-white/30 transition shadow-sm" title="กลับหน้าหลัก">
+          <button onClick={() => window.KAMPAI && KAMPAI.goHome()} className="absolute top-3 right-16 z-20 bg-white/20 p-3 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-white hover:bg-white/30 transition shadow-sm" title="กลับหน้าหลัก">
             <Home size={20} />
           </button>
 
-          <div className="flex flex-col md:flex-row justify-between items-center relative z-10 gap-4">
+          <div className="flex flex-col md:flex-row justify-between items-center relative z-10 gap-4 pr-24 md:pr-28">
             <div className="text-center md:text-left">
                <h1 className="text-3xl md:text-4xl font-extrabold text-white drop-shadow-md flex items-center justify-center md:justify-start gap-3">
                   <span className="text-4xl drop-shadow-lg">🕵️‍♂️</span> นักสืบโจทย์ปัญหา
                </h1>
                <p className="text-amber-800 font-bold mt-1 text-base opacity-80">ตอน: แปลงร่างสัญลักษณ์</p>
+               <button onClick={() => window.__kampaiVs && window.__kampaiVs.openMenu()} className="mt-2 bg-gradient-to-r from-orange-500 to-amber-600 text-white font-bold px-4 py-2 min-h-[44px] rounded-full shadow-md hover:scale-105 transition inline-flex items-center gap-2 text-sm">
+                 🏁 แข่ง 2 คน
+               </button>
             </div>
 
             <div className="bg-white/95 rounded-2xl p-3 shadow-lg flex items-center gap-4 min-w-[280px] max-w-sm w-full md:w-auto transform transition hover:scale-105 duration-300">

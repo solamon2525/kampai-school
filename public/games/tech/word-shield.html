@@ -87,7 +87,9 @@
             background-color: var(--white);
             border: 3px solid var(--black);
             border-radius: 8px;
-            padding: 4px 8px;
+            min-width: 44px;
+            min-height: 44px;
+            padding: 4px 10px;
             cursor: pointer;
             box-shadow: 2px 2px 0px var(--black);
             font-size: 1.1rem;
@@ -114,7 +116,7 @@
         #input-area {
             background-color: var(--magenta);
             border-top: var(--border-width) solid var(--black);
-            padding: 15px;
+            padding: 12px 15px 68px;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -208,8 +210,8 @@
         .overlay {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             background-color: rgba(178, 240, 240, 0.98);
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
-            z-index: 100; text-align: center; padding: 15px; overflow-y: auto;
+            display: flex; flex-direction: column; justify-content: flex-start; align-items: center;
+            z-index: 100; text-align: center; padding: 18px 15px 88px; overflow-y: auto;
         }
         .hidden { display: none !important; }
 
@@ -241,6 +243,8 @@
 
         .diff-btn {
             flex: 1;
+            min-height: 44px;
+            min-width: 44px;
             background-color: #f0f0f0; border: 2px solid var(--black);
             padding: 8px 5px; border-radius: 8px; cursor: pointer;
             font-family: 'Mitr', sans-serif; font-weight: 600; transition: all 0.1s; font-size: 0.9rem;
@@ -259,7 +263,8 @@
 
         .btn {
             background-color: var(--lime); color: var(--black);
-            font-family: 'Fredoka One', cursive, sans-serif; font-size: 1.6rem;
+            font-family: 'Fredoka One', cursive, sans-serif; font-size: 1.5rem;
+            min-height: 48px; min-width: 48px;
             padding: 12px 20px; border: var(--border-width) solid var(--black);
             border-radius: 15px; cursor: pointer; box-shadow: 4px 4px 0px var(--black);
             transition: all 0.1s; margin-bottom: 10px; width: 100%; max-width: 420px;
@@ -267,7 +272,12 @@
         }
         .btn:active { transform: translate(4px, 4px); box-shadow: 0px 0px 0px var(--black); }
         .btn-daily { background-color: var(--purple); color: var(--white); font-size: 1.2rem; }
-        .btn-half { flex: 1; font-size: 1.1rem; padding: 10px; margin-bottom: 0; font-family: 'Mitr', sans-serif; font-weight: 600;}
+        .btn-versus { background: linear-gradient(45deg, #f59e0b, #f97316); color: var(--white); font-size: 1.2rem; }
+        .btn-half { flex: 1; font-size: 1.05rem; padding: 10px; margin-bottom: 0; font-family: 'Mitr', sans-serif; font-weight: 600;}
+        button:focus-visible, select:focus-visible, input:focus-visible, [role="button"]:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
 
         /* Vocabulary Screen */
         .vocab-grid {
@@ -300,7 +310,7 @@
         /* Leaderboard */
         .tabs { display: flex; gap: 5px; margin-bottom: 15px; overflow-x: auto; padding-bottom: 5px; }
         .tab-btn {
-            flex: 1; padding: 6px 10px; background: #EEE; border: 2px solid var(--black);
+            flex: 1; min-height: 44px; min-width: 44px; padding: 6px 10px; background: #EEE; border: 2px solid var(--black);
             border-radius: 8px; cursor: pointer; font-size: 0.85rem; white-space: nowrap; transition: all 0.1s; font-weight: 600;
         }
         .tab-btn.active { background: var(--yellow); box-shadow: 2px 2px 0px var(--black); transform: translateY(-2px); }
@@ -378,10 +388,10 @@
             
             <div class="settings-title">หมวดหมู่และรูปแบบ</div>
             <div class="flex-row">
-                <select id="category-select" class="diff-btn" style="text-align: center; height: 38px;">
+                <select id="category-select" class="diff-btn" style="text-align: center; height: 44px;">
                     <option value="all">รวมทุกหมวด</option>
                 </select>
-                <select id="play-mode-select" class="diff-btn" style="text-align: center; height: 38px;">
+                <select id="play-mode-select" class="diff-btn" style="text-align: center; height: 44px;">
                     <option value="en-en">Eng ➜ Eng</option>
                     <option value="th-en">Thai ➜ Eng</option>
                     <option value="en-th">Eng ➜ Thai</option>
@@ -396,7 +406,8 @@
             </ul>
         </div>
 
-        <button class="btn" id="start-btn">▶ เริ่มเล่น!</button>
+        <button class="btn" id="start-btn" data-kampai-action="start">▶ เริ่มเล่น!</button>
+        <button class="btn btn-versus" id="versus-btn">🏁 แข่ง 2 คน</button>
         
         <div class="flex-row" style="max-width: 420px; margin-bottom: 10px;">
             <button class="btn btn-half" id="vocab-btn" style="background-color: #80E0FF;">📖 สมุดคำศัพท์</button>
@@ -450,6 +461,8 @@
             <div>💀 พลาดบ่อยสุด: <strong id="analysis-missed" style="color: var(--magenta);">-</strong></div>
         </div>
         
+        <div id="kampai-result"></div>
+
         <div class="leaderboard-box" style="max-width:420px;width:100%;">
             <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
             <ul id="score-list-gameover" class="leaderboard-list">
@@ -457,29 +470,30 @@
             </ul>
         </div>
 
-        <button class="btn" id="restart-btn">🏠 กลับหน้าหลัก</button>
+        <button class="btn" id="restart-btn" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+        <button class="btn" id="home-btn" style="background-color: #80E0FF;">🏠 กลับหน้าหลัก</button>
+        <button type="button" data-kampai-action="finish-test" id="finish-test-btn" hidden>จบเกมสำหรับทดสอบ</button>
     </div>
 
 </div>
 
-<!-- Firebase & Game Logic Script -->
-<script type="module">
+<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, sound:{unlock:function(){return this;},play:function(){return false;},correct:function(){},wrong:function(){},streak:function(){},powerup:function(){},hit:function(){},levelUp:function(){},victory:function(){},timeUp:function(){},gameOver:function(){},click:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},setBgm:function(){return this;},setBgmIntensity:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}} };</script>
+<script src="/games/kampai-match.js"></script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){ return false; }, leave:function(){} }; } };</script>
+<script src="/games/kampai-versus.js"></script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ return m ? !!m.finish(s,i) : false; }, leave:function(){} }; } };</script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { version:'2.0.0', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {set:function(){},step:function(){return 1;}};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };</script>
+<script>
     // ─── kampai-school integration ────────────────────────────────────────────
-    const IS_EMBED = window.self !== window.top ||
-                     new URLSearchParams(location.search).get('embed') === '1';
-    let STUDENT_CODE = null;
-    let DISPLAY_NAME_INIT = '';
-    let SESSION_START_TS = Date.now();
     const GAME_SLUG = 'word-shield';
-
-    if (IS_EMBED) {
-        window.addEventListener('message', (e) => {
-            if (e?.data?.type === 'init' && typeof e.data.studentCode === 'string') {
-                STUDENT_CODE = e.data.studentCode;
-                if (e.data.displayName) DISPLAY_NAME_INIT = e.data.displayName;
-                SESSION_START_TS = Date.now();
-            }
-        });
+    let SESSION_START_TS = Date.now();
+    if (window.KAMPAI) {
+        KAMPAI.setSlug(GAME_SLUG);
+        if (KAMPAI.sound) {
+            KAMPAI.sound.defaultBgm('arcade');
+            KAMPAI.sound.mountToggles();
+        }
     }
 
     function sendGameEnd(finalScore, mode, extra) {
@@ -489,77 +503,55 @@
                 duration: Math.max(1, Math.floor((Date.now() - SESSION_START_TS) / 1000)),
                 ...extra
             });
-        } else if (IS_EMBED && STUDENT_CODE) {
-            try {
-                window.parent.postMessage({
-                    type: 'gameEnd',
-                    gameSlug: GAME_SLUG,
-                    studentCode: STUDENT_CODE,
-                    score: Math.round(finalScore),
-                    mode: mode,
-                    metadata: {
-                        duration: Math.max(1, Math.floor((Date.now() - SESSION_START_TS) / 1000)),
-                        ...extra,
-                    },
-                }, '*');
-            } catch (_) {}
         }
     }
 
     function navigateBack() {
-        if (window.KAMPAI) {
-            window.KAMPAI.goHome();
-        } else if (IS_EMBED) {
-            try { window.parent.postMessage({ type: 'navigate', to: '/h/nattapong' }, '*'); } catch (_) {}
-        }
-    }
-    // ─────────────────────────────────────────────────────────────────────────
-
-    // ─── Supabase Leaderboard ─────────────────────────────────────────────────
-    const SB_URL = 'https://lkpqssbqxxpasidfqhpb.supabase.co';
-    const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxrcHFzc2JxeHhwYXNpZGZxaHBiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NjUyMjgsImV4cCI6MjA5MTI0MTIyOH0.X7YsSlrgYl9ifLWvgyZI04PtebK572pacadfNlmNO-A';
-
-    async function fetchGameLeaderboard() {
-        try {
-            const res = await fetch(`${SB_URL}/rest/v1/rpc/get_game_leaderboard`, {
-                method: 'POST',
-                headers: { 'apikey': SB_ANON, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ p_game_slug: 'word-shield', p_limit: 5 })
-            });
-            return res.ok ? await res.json() : [];
-        } catch { return []; }
+        if (window.KAMPAI) KAMPAI.goHome();
     }
 
     function renderGameLeaderboard(rows, listId = 'score-list') {
         const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
         const el = document.getElementById(listId);
         if (!el) return;
-        if (!rows.length) {
+        const list = Array.isArray(rows) ? rows : [];
+        if (!list.length) {
             el.innerHTML = '<li class="lb-loading">ยังไม่มีผู้เล่น — เป็นคนแรกสิ!</li>';
             return;
         }
-        el.innerHTML = rows.map((r, i) => {
-            const av = r.photo_url
-                ? `<img class="lb-avatar" src="${r.photo_url}" alt="${r.display_name}">`
-                : `<div class="lb-avatar-init">${(r.display_name || '?')[0].toUpperCase()}</div>`;
+        el.innerHTML = list.slice(0, 5).map((r, i) => {
+            const name = r.displayName || r.display_name || 'ผู้เล่น';
+            const best = r.personalBest != null ? r.personalBest : (r.personal_best || 0);
+            const photo = r.photoUrl || r.photo_url || null;
+            const cls = r.classLabel || r.class_label || '';
+            const av = photo
+                ? `<img class="lb-avatar" src="${photo}" alt="${name}">`
+                : `<div class="lb-avatar-init">${(name || '?')[0].toUpperCase()}</div>`;
             return `<li><div class="lb-entry">
                 <span style="font-family:'Fredoka One',cursive;color:#f39c12;min-width:26px;text-align:center;font-size:1.1rem">${medals[i] || i + 1}</span>
                 ${av}
                 <div class="lb-entry-info">
-                    <div class="lb-entry-name">${r.display_name}</div>
-                    <div class="lb-entry-sub">${(r.personal_best || 0).toLocaleString()} คะแนน · ${r.class_label || ''}</div>
+                    <div class="lb-entry-name">${name}</div>
+                    <div class="lb-entry-sub">${Number(best).toLocaleString()} คะแนน · ${cls}</div>
                 </div>
             </div></li>`;
         }).join('');
     }
 
-    // Fetch leaderboard on page load
-    fetchGameLeaderboard().then(rows => renderGameLeaderboard(rows, 'score-list'));
-    // ─────────────────────────────────────────────────────────────────────────
+    if (window.KAMPAI && KAMPAI.onReady) {
+        KAMPAI.onReady(() => renderGameLeaderboard(KAMPAI.leaderboard || [], 'score-list'));
+    }
 
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    let versusRng = null;
+    let gameLoopRaf = 0;
+    let pausedHidden = false;
+    const vs = KampaiVersus.create({
+        duration: 60,
+        title: 'Word Shield · ดวลคำศัพท์',
+        rankBy: 'score',
+        onPlay: ({ rng }) => startVersusRound(rng),
+        onEnd: () => { if (GameState.isPlaying) endGame('versus', true); }
+    });
 
     // ==========================================
     // 1. Vocabulary Database
@@ -595,90 +587,27 @@
     });
 
     // ==========================================
-    // 2. Audio System (Web Audio API)
+    // 2. Audio System (KAMPAI.sound v2)
     // ==========================================
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     let isMuted = false;
-    let bgmInterval = null;
 
     const Sound = {
-        init: () => { if (audioCtx.state === 'suspended') audioCtx.resume(); },
+        init: () => { if (window.KAMPAI && KAMPAI.sound) KAMPAI.sound.unlock(); },
         toggleMute: () => {
             isMuted = !isMuted;
             document.getElementById('mute-btn').innerText = isMuted ? '🔇' : '🔊';
-            if(isMuted) Sound.stopBGM(); else if(GameState.isPlaying) Sound.startBGM();
+            if (isMuted) Sound.stopBGM(); else if (GameState.isPlaying) Sound.startBGM();
         },
-        playTone: (freq, type, duration, vol=0.1) => {
-            if (isMuted) return;
-            try {
-                const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
-                osc.connect(gain); gain.connect(audioCtx.destination);
-                osc.start(); osc.stop(audioCtx.currentTime + duration);
-            } catch(e){}
-        },
-        type: () => Sound.playTone(800, 'square', 0.05, 0.03),
-        shootLaser: () => {
-            if (isMuted) return;
-            try {
-                const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.15);
-                gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.15);
-                osc.connect(gain); gain.connect(audioCtx.destination);
-                osc.start(); osc.stop(audioCtx.currentTime + 0.15);
-            } catch(e){}
-        },
-        explosion: () => {
-            if (isMuted) return;
-            try {
-                const dur = 0.3; const bufferSize = audioCtx.sampleRate * dur;
-                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-                const data = buffer.getChannelData(0);
-                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-                const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
-                const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 1000;
-                const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
-                noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination); noise.start();
-            } catch(e){}
-        },
-        error: () => Sound.playTone(150, 'sawtooth', 0.3, 0.2),
-        itemGet: () => {
-            if (isMuted) return;
-            try { Sound.playTone(400, 'square', 0.1, 0.05); setTimeout(() => Sound.playTone(600, 'square', 0.1, 0.05), 100); } catch(e){}
-        },
-        useBomb: () => {
-            if (isMuted) return;
-            try {
-                const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(400, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.5);
-                gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
-                osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.5);
-            } catch(e){}
-        },
-        useFreeze: () => {
-            if (isMuted) return;
-            try {
-                const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                osc.type = 'sine'; osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
-                osc.frequency.linearRampToValueAtTime(1500, audioCtx.currentTime + 0.3);
-                gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
-                osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.5);
-            } catch(e){}
-        },
-        useHeal: () => {
-            if (isMuted) return;
-            try { Sound.playTone(523.25, 'triangle', 0.15, 0.1); setTimeout(() => Sound.playTone(659.25, 'triangle', 0.3, 0.1), 150); } catch(e){}
-        },
-        startBGM: () => {
-            if (isMuted || bgmInterval) return;
-            const notes = [261.63, 329.63, 392.00, 523.25]; let noteIdx = 0;
-            bgmInterval = setInterval(() => { Sound.playTone(notes[noteIdx % notes.length] / 2, 'triangle', 0.4, 0.03); noteIdx++; }, 600);
-        },
-        stopBGM: () => { clearInterval(bgmInterval); bgmInterval = null; }
+        type: () => { if (!isMuted && window.KAMPAI && KAMPAI.sound) KAMPAI.sound.click(); },
+        shootLaser: () => { if (!isMuted && window.KAMPAI && KAMPAI.sound) KAMPAI.sound.correct(); },
+        explosion: () => { if (!isMuted && window.KAMPAI && KAMPAI.sound) KAMPAI.sound.hit(); },
+        error: () => { if (!isMuted && window.KAMPAI && KAMPAI.sound) KAMPAI.sound.wrong(); },
+        itemGet: () => { if (!isMuted && window.KAMPAI && KAMPAI.sound) KAMPAI.sound.powerup(); },
+        useBomb: () => { if (!isMuted && window.KAMPAI && KAMPAI.sound) KAMPAI.sound.powerup(); },
+        useFreeze: () => { if (!isMuted && window.KAMPAI && KAMPAI.sound) KAMPAI.sound.powerup(); },
+        useHeal: () => { if (!isMuted && window.KAMPAI && KAMPAI.sound) KAMPAI.sound.victory(); },
+        startBGM: () => { if (!isMuted && window.KAMPAI && KAMPAI.sound) KAMPAI.sound.bgmStart(); },
+        stopBGM: () => { if (window.KAMPAI && KAMPAI.sound) KAMPAI.sound.bgmStop(); }
     };
     document.getElementById('mute-btn').addEventListener('click', Sound.toggleMute);
 
@@ -730,7 +659,8 @@
     }
 
     function spawnEnemy() {
-        const vocabItem = GameState.activeWordList[Math.floor(Math.random() * GameState.activeWordList.length)];
+        const rand = versusRng || Math.random;
+        const vocabItem = GameState.activeWordList[Math.floor(rand() * GameState.activeWordList.length)];
         const word = vocabItem.w; 
         
         const enemyDiv = document.createElement('div'); 
@@ -745,8 +675,8 @@
         let displayWord = ''; 
         let targetWord = '';
         
-        const isBonus = Math.random() < 0.10; // โอกาส 10% ที่จะเป็นตัวดรอปไอเทม
-        let itemDrop = isBonus ? ItemTypes[Math.floor(Math.random() * ItemTypes.length)] : null;
+        const isBonus = rand() < 0.10; // โอกาส 10% ที่จะเป็นตัวดรอปไอเทม
+        let itemDrop = isBonus ? ItemTypes[Math.floor(rand() * ItemTypes.length)] : null;
         
         if (GameState.playMode === 'th-en') { 
             displayWord = vocabItem.m; 
@@ -811,8 +741,12 @@
 
     function updateGameLoop(currentTime) {
         if (!GameState.isPlaying) return;
-        
-        const deltaTime = currentTime - GameState.lastTime; 
+        if (pausedHidden) {
+            GameState.lastTime = currentTime;
+            gameLoopRaf = requestAnimationFrame(updateGameLoop);
+            return;
+        }
+        const deltaTime = Math.min(50, Math.max(0, currentTime - GameState.lastTime));
         GameState.lastTime = currentTime;
 
         // Mode specific logic
@@ -867,7 +801,7 @@
         // Draw Lasers
         drawLasers(deltaTime); 
 
-        requestAnimationFrame(updateGameLoop);
+        gameLoopRaf = requestAnimationFrame(updateGameLoop);
     }
 
     function drawLasers(deltaTime) {
@@ -907,11 +841,8 @@
     function loseLife() {
         GameState.lives--; 
         Sound.error(); 
+        if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#ff0055', targetEl: playArea, text: '-1 ❤️', x: playArea.clientWidth / 2, y: 120 });
         updateDashboardUI(); 
-        
-        playArea.style.backgroundColor = '#FF0055';
-        setTimeout(() => playArea.style.backgroundColor = '', 100); 
-        
         if (GameState.lives <= 0) endGame('died');
     }
 
@@ -954,8 +885,7 @@
         
         if (item.id === 'bomb') {
             Sound.useBomb();
-            playArea.classList.add('bg-flash');
-            setTimeout(() => playArea.classList.remove('bg-flash'), 150);
+            if (window.KampaiJuice) KampaiJuice.feedback('large', { color: '#facc15', targetEl: playArea, text: 'BOOM!', x: playArea.clientWidth / 2, y: playArea.clientHeight / 2 });
             
             for (let i = GameState.enemies.length - 1; i >= 0; i--) {
                 const e = GameState.enemies[i];
@@ -1042,6 +972,11 @@
             wordInput.value = ''; 
             GameState.score += 10; 
             GameState.wordsTyped++;
+            if (vs && typeof vs.report === 'function') vs.report(GameState.score, { correct: GameState.wordsTyped });
+            if (window.KAMPAI && KAMPAI.sound && KAMPAI.sound.setBgmIntensity) {
+                KAMPAI.sound.setBgmIntensity(Math.min(0.95, 0.25 + GameState.level * 0.12));
+            }
+            if (window.KampaiJuice) KampaiJuice.feedback(enemy.item ? 'large' : 'medium', { color: '#32CD32', targetEl: document.getElementById('score-display'), text: '+10', x: enemy.x, y: Math.max(40, enemy.y) });
             
             if(GameState.gameMode === 'normal') checkLevelUp(); 
             updateDashboardUI();
@@ -1079,11 +1014,17 @@
     });
 
     // Start Game
-    function startGame(mode) {
-        Sound.init(); 
+    function startGame(mode, rng) {
+        if (gameLoopRaf) { cancelAnimationFrame(gameLoopRaf); gameLoopRaf = 0; }
+        versusRng = rng || null;
+        SESSION_START_TS = Date.now();
+        if (window.KampaiJuice) KampaiJuice.reset();
+        if (window.KAMPAI && KAMPAI.beginRound) KAMPAI.beginRound();
+        Sound.init();
+        if (window.KAMPAI && KAMPAI.sound && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.25);
         Sound.startBGM();
         
-        GameState.playerName = DISPLAY_NAME_INIT || 'นิรนาม';
+        GameState.playerName = (window.KAMPAI && KAMPAI.student && KAMPAI.student.displayName) || 'นิรนาม';
         
         GameState.gameMode = mode; 
         GameState.isPlaying = true; 
@@ -1122,12 +1063,13 @@
             document.getElementById('timer-display').style.display = 'none'; 
             document.getElementById('level-container').style.display = 'flex';
             const diffLabels = { 'very-easy': 'ง่ายมาก', 'easy': 'ง่าย', 'medium': 'ปานกลาง', 'hard': 'ยาก' };
-            document.getElementById('mode-display').innerText = diffLabels[GameState.difficulty];
+            document.getElementById('mode-display').innerText = mode === 'versus' ? 'VS' : diffLabels[GameState.difficulty];
         }
 
         applySettings(); 
         GameState.spawnTimer = GameState.spawnInterval; 
         updateDashboardUI();
+        resizeCanvas();
         
         showScreen(null); // Hide all overlays
         
@@ -1137,20 +1079,34 @@
         
         GameState.startTime = performance.now(); 
         GameState.lastTime = performance.now();
-        requestAnimationFrame(updateGameLoop);
+        gameLoopRaf = requestAnimationFrame(updateGameLoop);
     }
 
-    function endGame(reason) {
-        GameState.isPlaying = false; 
+    function startVersusRound(rng) {
+        startGame('versus', rng || Math.random);
+    }
+
+    function endGame(reason, fromVersusEnd) {
+        if (!GameState.isPlaying && fromVersusEnd !== true && reason !== 'test') return;
+        GameState.isPlaying = false;
+        if (gameLoopRaf) { cancelAnimationFrame(gameLoopRaf); gameLoopRaf = 0; }
         wordInput.disabled = true; 
         wordInput.value = ''; 
         Sound.stopBGM();
+        if (fromVersusEnd === true) return;
+        if (vs && typeof vs.finish === 'function' && vs.finish(GameState.score, { correct: GameState.wordsTyped })) return;
         
+        if (window.KAMPAI && KAMPAI.sound) {
+            if (GameState.score >= 50 && KAMPAI.sound.victory) KAMPAI.sound.victory();
+            else KAMPAI.sound.gameOver();
+        }
+        if (window.KampaiJuice) KampaiJuice.feedback(GameState.score >= 50 ? 'large' : 'small', { color: '#ffd700', text: GameState.score + ' แต้ม', x: playArea.clientWidth / 2, y: 120 });
+
         document.getElementById('final-player-name').innerText = GameState.playerName;
         document.getElementById('final-score').innerText = GameState.score;
         document.getElementById('final-wpm').innerText = GameState.wpm;
         
-        document.getElementById('end-title').innerText = (reason === 'timeout') ? "หมดเวลา!" : "พลาดซะแล้ว!";
+        document.getElementById('end-title').innerText = (reason === 'timeout') ? "หมดเวลา!" : "จบเกม!";
 
         // Analytics
         let slowestWord = "-";
@@ -1173,26 +1129,27 @@
         
         showScreen('gameover');
 
-        // Send score to kampai (replaces Firebase leaderboard)
         sendGameEnd(GameState.score, GameState.gameMode === 'daily' ? 'daily' : GameState.difficulty, {
             wordsTyped: GameState.wordsTyped,
             wave: GameState.level,
             wpm: GameState.wpm,
         });
-        // saveScore(GameState.playerName, GameState.score, GameState.wpm, GameState.difficulty, GameState.gameMode);
 
-        // Refresh leaderboard on game over screen
-        fetchGameLeaderboard().then(rows => renderGameLeaderboard(rows, 'score-list-gameover'));
+        renderGameLeaderboard(window.KAMPAI ? (KAMPAI.leaderboard || []) : [], 'score-list-gameover');
     }
 
     // Button Binds
     document.getElementById('start-btn').addEventListener('click', () => startGame('normal'));
+    document.getElementById('versus-btn').addEventListener('click', () => vs.openMenu());
     document.getElementById('daily-btn').addEventListener('click', () => startGame('daily'));
+    document.getElementById('finish-test-btn').addEventListener('click', () => endGame('test'));
     
     document.getElementById('restart-btn').addEventListener('click', () => {
+        startGame('normal');
+    });
+    document.getElementById('home-btn').addEventListener('click', () => {
         Sound.stopBGM();
-        if (IS_EMBED) navigateBack();
-        else showScreen('start');
+        navigateBack();
     });
     
     document.getElementById('vocab-btn').addEventListener('click', () => showScreen('vocab'));
@@ -1204,106 +1161,25 @@
     });
     document.getElementById('close-leaderboard-btn').addEventListener('click', () => showScreen('start'));
 
-    // ==========================================
-    // 5. Firebase & Leaderboard Logic
-    // ==========================================
-    let db, auth, currentUser, appId;
-    let allScores = [];
     let currentLeaderboardTab = 'medium';
-
-    const initFirebase = async () => {
-        try {
-            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                const config = JSON.parse(__firebase_config);
-                const app = initializeApp(config);
-                auth = getAuth(app);
-                db = getFirestore(app);
-                appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-
-                // RULE 3: Auth first before any queries
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
-                onAuthStateChanged(auth, (user) => {
-                    currentUser = user;
-                    if (user) setupLeaderboardListener();
-                });
-            } else {
-                console.warn("Firebase config is missing, running in local mode.");
-                document.getElementById('leaderboard-content').innerHTML = '<div style="text-align:center; padding: 20px; color: #888;">ระบบตารางคะแนนทำงานแบบออฟไลน์</div>';
-            }
-        } catch(e) { console.error("Firebase init error", e); }
-    };
-
-    const setupLeaderboardListener = () => {
-        if (!currentUser || !db) return;
-        // RULE 1: Strict Paths
-        const scoresRef = collection(db, 'artifacts', appId, 'public', 'data', 'word_shield_scores');
-        
-        // RULE 2: No Complex Queries (Fetch all, sort in memory)
-        onSnapshot(scoresRef, (snapshot) => {
-            allScores = [];
-            snapshot.forEach(doc => { allScores.push(doc.data()); });
-            renderLeaderboard();
-        }, (error) => { 
-            console.error("Error fetching scores:", error); 
-        });
-    };
-
-    const saveScore = async (name, score, wpm, difficulty, mode) => {
-        if (!currentUser || !db || score <= 0) return;
-        try {
-            const scoresRef = collection(db, 'artifacts', appId, 'public', 'data', 'word_shield_scores');
-            await addDoc(scoresRef, {
-                name: name || 'นิรนาม',
-                score: score,
-                wpm: wpm,
-                difficulty: mode === 'daily' ? 'daily' : difficulty,
-                timestamp: Date.now()
-            });
-        } catch (error) { console.error("Error saving score:", error); }
-    };
-
     function renderLeaderboard() {
         const container = document.getElementById('leaderboard-content');
-        if (!db) return; // If offline
-        container.innerHTML = '';
-        
-        // Filter and Sort in memory (Rule 2)
-        const filtered = allScores.filter(s => s.difficulty === currentLeaderboardTab);
-        filtered.sort((a, b) => {
-            if (b.score !== a.score) return b.score - a.score;
-            return b.wpm - a.wpm; // Tie-breaker
-        });
-
-        if (filtered.length === 0) {
-            container.innerHTML = '<div style="text-align:center; padding: 20px; color: #888;">ยังไม่มีบันทึกคะแนนในโหมดนี้<br>มาเป็นที่ 1 กันเถอะ!</div>';
+        const rows = (window.KAMPAI && KAMPAI.leaderboard) || [];
+        if (!rows.length) {
+            container.innerHTML = '<div style="text-align:center; padding: 20px; color: #888;">ยังไม่มีบันทึกคะแนน<br>มาเป็นที่ 1 กันเถอะ!</div>';
             return;
         }
-
-        filtered.slice(0, 50).forEach((s, index) => {
-            const row = document.createElement('div');
-            row.className = 'score-row';
-            
+        container.innerHTML = rows.slice(0, 20).map((s, index) => {
+            const name = s.displayName || s.display_name || 'ผู้เล่น';
+            const best = s.personalBest != null ? s.personalBest : (s.personal_best || 0);
             let rankHtml = `<span class="rank" style="width: 30px; display:inline-block;">#${index + 1}</span>`;
             if (index === 0) rankHtml = `<span class="rank" style="width: 30px; display:inline-block;">🥇</span>`;
             else if (index === 1) rankHtml = `<span class="rank" style="width: 30px; display:inline-block;">🥈</span>`;
             else if (index === 2) rankHtml = `<span class="rank" style="width: 30px; display:inline-block;">🥉</span>`;
-
-            row.innerHTML = `
-                ${rankHtml}
-                <span style="flex-grow: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 10px; font-family: 'Mitr', sans-serif;">${s.name}</span>
-                <span style="width: 55px; text-align: right; font-size: 0.8rem; color: #888;">${s.wpm}wpm</span>
-                <span class="score-val" style="width: 60px; text-align: right;">${s.score}</span>
-            `;
-            container.appendChild(row);
-        });
+            return `<div class="score-row">${rankHtml}<span style="flex-grow:1;text-align:left;padding:0 10px;font-family:'Mitr',sans-serif;">${name}</span><span class="score-val" style="width:70px;text-align:right;">${best}</span></div>`;
+        }).join('');
     }
 
-    // Leaderboard Tabs Event
     const tabBtns = document.querySelectorAll('.tab-btn');
     tabBtns.forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -1314,8 +1190,9 @@
         });
     });
 
-    // Initialize Firebase on load
-    initFirebase();
+    document.addEventListener('visibilitychange', () => {
+        pausedHidden = document.hidden;
+    });
 
 </script>
 </body>

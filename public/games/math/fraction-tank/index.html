@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Fraction Tank: ศึกรถถังพิชิตน่านฟ้าเศษส่วน</title>
     <link rel="stylesheet" href="style.css">
+<style>
+  :focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+  button, .btn-std { min-height: 44px; min-width: 44px; }
+  #music-btn { width: 44px; height: 44px; }
+  html, body, #game-container { max-width: 100vw; overflow-x: hidden; }
+  #blocker, #msg-box { padding: 16px 16px 72px; overflow-y: auto; overflow-x: hidden; width: 100%; max-width: 100vw; box-sizing: border-box; }
+  .glow-title { font-size: clamp(32px, 9vw, 76px) !important; letter-spacing: clamp(1px, 0.7vw, 4px) !important; line-height: 1.05; word-break: break-word; max-width: 100%; }
+  #blocker h2 { font-size: clamp(16px, 4.5vw, 26px) !important; text-align: center; padding: 0 8px; }
+  .menu-buttons, .modal-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 100%; }
+  .leaderboard-box { max-width: min(420px, 92vw) !important; }
+  #bottom-hud { max-width: 100vw; overflow-x: hidden; flex-wrap: wrap; }
+  .kampai-test-hook { position: fixed; left: -9999px; top: 0; width: 44px; height: 44px; opacity: 0; pointer-events: none; }
+</style>
 </head>
 <body>
 
@@ -40,7 +56,7 @@
         </div>
 
         <div class="menu-buttons">
-            <button id="btn-start" onclick="startGame()">เริ่มปฏิบัติการ 🚀</button>
+            <button id="btn-start" data-kampai-action="start" onclick="startGame()">เริ่มปฏิบัติการ 🚀</button>
             <button id="btn-versus" onclick="vs.openMenu()">⚔️ แข่ง 2 คน</button>
         </div>
     </div>
@@ -99,6 +115,7 @@
     <div id="msg-box">
         <h2 id="msg-title">จบภารกิจ!</h2>
         <div id="msg-desc"></div>
+        <div id="kampai-result"></div>
         
         <!-- Game Over Leaderboard -->
         <div class="leaderboard-box" style="margin-top: 15px;">
@@ -109,26 +126,30 @@
         </div>
 
         <div class="modal-buttons">
-            <button id="msg-btn" class="btn-std" onclick="location.reload()">🔄 เล่นใหม่</button>
-            <button class="btn-std btn-secondary" onclick="KAMPAI.goHome()">🎮 กลับหน้าหลัก</button>
+            <button id="msg-btn" class="btn-std" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นใหม่</button>
+            <button class="btn-std btn-secondary" onclick="KAMPAI.sound.bgmStop(); KAMPAI.goHome()">🎮 กลับหน้าหลัก</button>
         </div>
     </div>
 </div>
+<button type="button" class="kampai-test-hook" data-kampai-action="finish-test" onclick="triggerGameOver('จบภารกิจ', false)" tabindex="-1" aria-hidden="true">จบ</button>
 
 <!-- ═══ KAMPAI SDK ═══ -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
 window.KAMPAI = window.KAMPAI || { 
     isEmbed: false, isTouch: false, ready: true, student: null, stats: null, leaderboard: [], 
-    onReady: function(cb) { cb(this); }, setSlug: function() { return this; }, 
-    submitScore: function() { return false; }, goHome: function() { location.href = '/'; }, 
+    onReady: function(cb) { cb(this); }, setSlug: function() { return this; }, beginRound: function() { return this; },
+    submitScore: function() { return false; }, goHome: function() { history.back(); }, 
     sound: { 
-        correct: function() {}, wrong: function() {}, timeUp: function() {}, gameOver: function() {}, 
-        speak: function() {}, stopSpeak: function() {}, defaultBgm: function() {}, 
+        correct: function() {}, wrong: function() {}, streak: function() {}, timeUp: function() {}, win: function() {}, lose: function() {}, gameOver: function() {}, 
+        speak: function() {}, stopSpeak: function() {}, setBgmIntensity: function() {}, mountToggles: function() {}, defaultBgm: function() {}, 
         bgmStart: function() {}, bgmStop: function() {}, unlock: function() {} 
     } 
 };
 </script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { feedback:function(){}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, popElement:function(){}, spawnFloatingText:function(){}, flash:function(){}, reset:function(){} };</script>
+<script src="/games/engine/mastery-loop.js"></script>
 <script src="/games/kampai-match.js"></script>
 <script>
 window.KampaiMatch = window.KampaiMatch || { 

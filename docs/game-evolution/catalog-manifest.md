@@ -1,12 +1,12 @@
 # Kampai Games Catalog Manifest
 
-- **Generated:** 2026-12-25T17:46:34.825Z
+- **Generated:** 2026-12-25T18:14:40.111Z
 - **Total entries:** 170 (eligible: 137, duplicates: 6, media: 27)
-- **Gaps (eligible only):** NO-SDK=0, NO-SND=22, NO-VERSUS=62, SOLO-ONLY=46, MATCH-ONLY=16, NO-JUICE=126
-- **Covers (eligible only):** MISSING-COVER=13, BAD-COVER-RATIO=0
+- **Gaps (eligible only):** NO-SDK=0, NO-SND=13, NO-VERSUS=41, SOLO-ONLY=27, MATCH-ONLY=14, NO-JUICE=79
+- **Covers (eligible only):** MISSING-COVER=5, BAD-COVER-RATIO=0
 - **Godot .wasm payload:** 0 bytes across 0 file(s)
-- **Total catalog payload:** 209,990,962 bytes
-- **Strict catalog violations:** 126
+- **Total catalog payload:** 210,290,211 bytes
+- **Strict catalog violations:** 79
 
 ## By Tier
 
@@ -29,10 +29,10 @@
 | english | 19 | 13 | 0 | 0 | 4 | 3 | 12 |
 | general | 1 | 1 | 0 | 0 | 0 | 0 | 1 |
 | health | 4 | 4 | 0 | 0 | 0 | 0 | 4 |
-| math | 49 | 40 | 0 | 6 | 11 | 2 | 35 |
+| math | 49 | 40 | 0 | 0 | 0 | 0 | 0 |
 | science | 18 | 14 | 0 | 0 | 3 | 1 | 13 |
 | social | 7 | 4 | 0 | 0 | 0 | 0 | 4 |
-| tech | 13 | 13 | 0 | 3 | 8 | 0 | 12 |
+| tech | 13 | 13 | 0 | 0 | 0 | 0 | 0 |
 | thai | 48 | 37 | 0 | 13 | 19 | 6 | 35 |
 
 ## Tier A (Godot) & Tier B (Web Flagship)
@@ -92,54 +92,54 @@
 | `health/handwash-order#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 30,654 B | - |
 | `health/plate-builder#single` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 27,189 B | - |
 | `math/24#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 1,871,834 B | - |
-| `math/block-3d#single` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 27,969 B | - |
-| `math/catch-numbers#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 1,960,681 B | - |
-| `math/clock-quest#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 13,350 B | - |
-| `math/coin-exchange#folder` | `tier-c-retrofit` | Y | N | Y | Y | N | ok | 0 | 2,162,780 B | - |
-| `math/coord-3d#single` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 27,240 B | - |
-| `math/detective#single` | `tier-c-retrofit` | Y | N | N | N | N | missing | 0 | 69,299 B | - |
-| `math/divide-by-2#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 368,964 B | - |
-| `math/farm-adventure#folder` | `tier-c-retrofit` | Y | N | N | Y | N | ok | 0 | 2,119,204 B | - |
-| `math/fraction-adventure#single` | `tier-c-retrofit` | Y | Y | N | N | N | ok | 0 | 86,112 B | - |
-| `math/fraction-garden-ar#single` | `tier-c-engine-candidate` | Y | N | N | Y | N | missing | 0 | 72,890 B | - |
+| `math/block-3d#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 32,162 B | - |
+| `math/catch-numbers#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 1,966,048 B | - |
+| `math/clock-quest#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 18,474 B | - |
+| `math/coin-exchange#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,167,650 B | - |
+| `math/coord-3d#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 31,665 B | - |
+| `math/detective#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 75,582 B | - |
+| `math/divide-by-2#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 373,565 B | - |
+| `math/farm-adventure#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,125,168 B | - |
+| `math/fraction-adventure#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 91,777 B | - |
+| `math/fraction-garden-ar#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 79,277 B | - |
 | `math/fraction-pieces#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 495 B | - |
-| `math/fraction-tank#folder` | `tier-c-engine-candidate` | Y | Y | N | N | N | ok | 0 | 2,216,518 B | - |
-| `math/jump-even-odd#folder` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 2,110,892 B | - |
-| `math/laser-reflect#folder` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 1,921,567 B | - |
-| `math/mario-math-run#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 1,839,752 B | - |
-| `math/math-blaster#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 2,324,571 B | - |
+| `math/fraction-tank#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,222,683 B | - |
+| `math/jump-even-odd#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,118,478 B | - |
+| `math/laser-reflect#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 1,927,363 B | - |
+| `math/mario-math-run#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 1,846,988 B | - |
+| `math/math-blaster#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,332,230 B | - |
 | `math/math-data-hub#folder` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 1,850,650 B | - |
 | `math/math-decimal-hub#folder` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 2,200,895 B | - |
 | `math/math-fraction-hub#folder` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 4,130,707 B | - |
 | `math/math-geometry-hub#folder` | `reclassify-media` | Y | N | N | N | N | ok | 0 | 1,843,302 B | - |
-| `math/math-hand-raising#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 2,304,882 B | - |
+| `math/math-hand-raising#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,309,803 B | - |
 | `math/math-hand-raising#single` | `archive-duplicate` | Y | N | N | Y | N | ok | 0 | 40,736 B | `math/math-hand-raising#folder` |
 | `math/math-jumper#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 217,020 B | - |
-| `math/math-man-coop#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 2,671,648 B | - |
-| `math/math-move-quiz#folder` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 1,831,767 B | - |
-| `math/math-quest-3d#folder` | `tier-c-retrofit` | Y | N | N | Y | N | missing | 0 | 18,332 B | - |
-| `math/math-racer#folder` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 2,517,030 B | - |
-| `math/math-rally#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 4,217,575 B | - |
+| `math/math-man-coop#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,678,169 B | - |
+| `math/math-move-quiz#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 1,839,934 B | - |
+| `math/math-quest-3d#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 40,123 B | - |
+| `math/math-racer#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,527,603 B | - |
+| `math/math-rally#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 4,222,981 B | - |
 | `math/math-runner#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 2,377,847 B | - |
 | `math/math-survivors#folder` | `tier-a-godot` | Y | Y | N | Y | Y | ok | 0 | 2,817,868 B | - |
-| `math/math-tank-raid#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 29,163 B | - |
+| `math/math-tank-raid#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 34,869 B | - |
 | `math/math-word-problem-hub#folder` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 1,985,663 B | - |
-| `math/measure-up#folder` | `tier-c-retrofit` | Y | N | Y | Y | N | ok | 0 | 2,189,236 B | - |
-| `math/mini-farm-island#folder` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 2,497,143 B | - |
-| `math/mth#single` | `tier-c-retrofit` | Y | N | N | N | N | missing | 0 | 61,869 B | - |
-| `math/multiplication-kingdom#folder` | `tier-c-retrofit` | Y | N | N | Y | N | ok | 0 | 2,555,237 B | - |
-| `math/multiplication-rpg#folder` | `tier-c-retrofit` | Y | Y | N | N | N | ok | 0 | 2,593,991 B | - |
-| `math/multiply-burst#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 4,258,829 B | - |
+| `math/measure-up#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,194,347 B | - |
+| `math/mini-farm-island#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,503,187 B | - |
+| `math/mth#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 74,254 B | - |
+| `math/multiplication-kingdom#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,564,362 B | - |
+| `math/multiplication-rpg#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,598,733 B | - |
+| `math/multiply-burst#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 4,266,200 B | - |
 | `math/multiply-race#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 1,999,006 B | - |
-| `math/net-3d#single` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 27,160 B | - |
-| `math/number-line#single` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 27,603 B | - |
-| `math/order-it#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 27,022 B | - |
-| `math/pizza#single` | `tier-c-retrofit` | Y | N | N | N | N | missing | 0 | 11,444 B | - |
-| `math/probability-zoo-board#folder` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 3,467,451 B | - |
+| `math/net-3d#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 31,228 B | - |
+| `math/number-line#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 31,083 B | - |
+| `math/order-it#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 34,114 B | - |
+| `math/pizza#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 18,565 B | - |
+| `math/probability-zoo-board#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 3,475,526 B | - |
 | `math/rounding#single` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 121,674 B | - |
-| `math/solid-3d#single` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 28,270 B | - |
+| `math/solid-3d#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 32,370 B | - |
 | `math/times-table#single` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 20,868 B | - |
-| `math/weight-adventure#single` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 49,946 B | - |
+| `math/weight-adventure#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 53,311 B | - |
 | `science/animal-feast#folder` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 420,900 B | - |
 | `science/animal-habitat-3d#folder` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 2,002,458 B | - |
 | `science/blocky-safari#folder` | `tier-c-retrofit` | Y | N | Y | Y | N | ok | 0 | 2,460,060 B | - |
@@ -165,19 +165,19 @@
 | `social/sufficiency-sim#single` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 16,951 B | - |
 | `social/sukhothai-timeline#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 517 B | - |
 | `social/thailand-map#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 493 B | - |
-| `tech/binary-bits#single` | `tier-c-retrofit` | Y | N | N | Y | N | ok | 0 | 25,194 B | - |
-| `tech/blockly#single` | `tier-c-retrofit` | Y | N | N | N | N | missing | 0 | 31,570 B | - |
-| `tech/code-craft#folder` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 2,511,834 B | - |
-| `tech/cyberdrop#single` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 47,917 B | - |
-| `tech/debug-it#single` | `tier-c-retrofit` | Y | N | N | Y | N | ok | 0 | 36,105 B | - |
-| `tech/logic-gates#single` | `tier-c-retrofit` | Y | N | N | Y | N | ok | 0 | 28,580 B | - |
-| `tech/neural-bot#folder` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 2,351,375 B | - |
-| `tech/online-safety#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 37,209 B | - |
-| `tech/road-blitz#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 2,116,846 B | - |
-| `tech/robot-path#single` | `tier-c-retrofit` | Y | N | N | Y | N | ok | 0 | 37,124 B | - |
+| `tech/binary-bits#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 30,908 B | - |
+| `tech/blockly#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 38,418 B | - |
+| `tech/code-craft#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,516,309 B | - |
+| `tech/cyberdrop#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 60,055 B | - |
+| `tech/debug-it#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 41,665 B | - |
+| `tech/logic-gates#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 34,284 B | - |
+| `tech/neural-bot#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,355,158 B | - |
+| `tech/online-safety#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 41,377 B | - |
+| `tech/road-blitz#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,126,617 B | - |
+| `tech/robot-path#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 42,592 B | - |
 | `tech/tank-commander#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 1,751,174 B | - |
-| `tech/typing#single` | `tier-c-retrofit` | Y | N | N | N | N | missing | 0 | 11,428 B | - |
-| `tech/word-shield#single` | `tier-c-retrofit` | Y | N | N | N | N | missing | 0 | 64,560 B | - |
+| `tech/typing#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 17,768 B | - |
+| `tech/word-shield#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 61,355 B | - |
 | `thai/ตกปลามาตรา ตัวสะกด2#single` | `archive-duplicate` | Y | N | N | N | N | missing | 0 | 44,461 B | `thai/ppp#single` |
 | `thai/ai-hand-gesture-game#single` | `tier-c-engine-candidate` | Y | N | N | N | N | ok | 0 | 125,660 B | - |
 | `thai/archery-verb#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 1,639,792 B | - |

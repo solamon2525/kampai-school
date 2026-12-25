@@ -2,6 +2,13 @@
 <html lang="th">
 <head>
     <script src="/games/kampai-sdk.js"></script>
+    <script>window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{unlock:function(){return this;},play:function(){},correct:function(){},wrong:function(){},streak:function(){},win:function(){},lose:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},setBgm:function(){return this;},defaultBgm:function(){return this;},setBgmIntensity:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}} };</script>
+    <script src="/games/kampai-juice.js"></script>
+    <script>window.KampaiJuice = window.KampaiJuice || { version:'stub', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {set:function(){},step:function(){return 1;},value:1};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };</script>
+    <script src="/games/kampai-match.js"></script>
+    <script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
+    <script src="/games/kampai-versus.js"></script>
+    <script>window.KampaiVersus = window.KampaiVersus || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){ return false; }, leave:function(){}, mode:null }; } };</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Math Journey: Long Division Masterpiece</title>
@@ -91,10 +98,21 @@
             border-image: repeating-linear-gradient(45deg, #d4af37, #d4af37 10px, #f3e5ab 10px, #f3e5ab 20px) 20;
         }
         @media (min-width: 768px) { .certificate-bg { border-width: 20px; } }
+        button, [role="button"], a { min-width: 44px; min-height: 44px; }
+        body { padding-bottom: 70px; }
+        :focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        }
     </style>
 </head>
 <body>
     <div id="root"></div>
+    <div id="kampai-hook-bridge" style="display:none" aria-hidden="true">
+        <button type="button" data-kampai-action="start" onclick="window.__mthHook && window.__mthHook('start')"></button>
+        <button type="button" data-kampai-action="finish-test" onclick="window.__mthHook && window.__mthHook('finish')"></button>
+        <button type="button" data-kampai-action="restart" onclick="window.__mthHook && window.__mthHook('restart')"></button>
+    </div>
 
     <script type="text/babel">
         // ─── kampai-school integration ────────────────────────────────────────────
@@ -104,6 +122,19 @@
         let INIT_DATA = null;   // payload เต็มจาก wrapper: {student, stats, leaderboard, ...}
         let SESSION_START_TS = Date.now();
         const GAME_SLUG = 'math-han';
+        if (window.KAMPAI && typeof window.KAMPAI.setSlug === 'function') {
+            window.KAMPAI.setSlug(GAME_SLUG);
+        }
+        if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.defaultBgm === 'function') {
+            window.KAMPAI.sound.defaultBgm('mellow');
+        }
+        if (window.KAMPAI && typeof window.KAMPAI.onReady === 'function') {
+            window.KAMPAI.onReady(() => {
+                if (window.KAMPAI.sound && typeof window.KAMPAI.sound.mountToggles === 'function') {
+                    window.KAMPAI.sound.mountToggles();
+                }
+            });
+        }
 
         if (IS_EMBED) {
             window.addEventListener('message', (e) => {
@@ -272,8 +303,21 @@
             // ── kampai integration refs ──────────────────────────────────────────
             const levelIndexRef = useRef(0);
             const hpRef = useRef(5);
+            const submittedRef = useRef(false);
+            const fromVersusEndRef = useRef(false);
+            const vsRef = useRef(null);
+            const versusRngRef = useRef(null);
+            const [versusActive, setVersusActive] = useState(false);
             useEffect(() => { levelIndexRef.current = levelIndex; }, [levelIndex]);
             useEffect(() => { hpRef.current = hp; }, [hp]);
+
+            const makeLevelsFromRng = useCallback((rngFn) => {
+                const pick = () => {
+                    const r = typeof rngFn === 'function' ? rngFn() : Math.random();
+                    return TEST_LEVELS[Math.floor(r * TEST_LEVELS.length)];
+                };
+                return Array.from({ length: TEST_LEVELS.length }, () => pick());
+            }, []);
 
             // รับชื่อจริง/สถิติ/อันดับจาก wrapper — init อาจมาก่อนหรือหลัง mount
             useEffect(() => {
@@ -291,24 +335,85 @@
                 return () => window.removeEventListener('message', onMsg);
             }, []);
 
-            // ส่ง gameEnd เมื่อผ่านสอบ หรือ HP หมด
+            // ส่ง gameEnd เมื่อผ่านสอบ หรือ HP หมด (single-submission + versus guard)
             useEffect(() => {
-                if (mode === 'certificate') {
-                    const score = (levelIndexRef.current + 1) * 10 + hpRef.current * 2;
+                if (mode === 'certificate' || mode === 'gameover') {
+                    if (window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.bgmStop) window.KAMPAI.sound.bgmStop();
+                    if (fromVersusEndRef.current) {
+                        fromVersusEndRef.current = false;
+                        return;
+                    }
+                    if (submittedRef.current) return;
+                    const isWin = mode === 'certificate';
+                    const score = isWin
+                        ? ((levelIndexRef.current + 1) * 10 + hpRef.current * 2)
+                        : (levelIndexRef.current * 10);
+                    if (vsRef.current && typeof vsRef.current.finish === 'function' && vsRef.current.finish(score, { correct: levelIndexRef.current })) {
+                        submittedRef.current = true;
+                        return;
+                    }
+                    submittedRef.current = true;
+                    if (window.KAMPAI && window.KAMPAI.sound) {
+                        if (isWin && window.KAMPAI.sound.win) window.KAMPAI.sound.win();
+                        else if (!isWin && window.KAMPAI.sound.lose) window.KAMPAI.sound.lose();
+                        else if (window.KAMPAI.sound.gameOver) window.KAMPAI.sound.gameOver();
+                    }
+                    if (window.KampaiJuice) {
+                        window.KampaiJuice.feedback(isWin ? 'large' : 'small', {
+                            x: window.innerWidth * 0.5,
+                            y: window.innerHeight * 0.35,
+                            text: isWin ? 'สำเร็จ!' : 'ลองใหม่!',
+                            color: isWin ? '#facc15' : '#fb7185'
+                        });
+                    }
                     sendGameEnd(score, 'test', {
-                        levelReached: levelIndexRef.current + 1,
-                        hpRemaining: hpRef.current,
-                        result: 'pass',
-                    });
-                } else if (mode === 'gameover') {
-                    const score = levelIndexRef.current * 10;
-                    sendGameEnd(score, 'test', {
-                        levelReached: levelIndexRef.current,
-                        hpRemaining: 0,
-                        result: 'fail',
+                        levelReached: isWin ? levelIndexRef.current + 1 : levelIndexRef.current,
+                        hpRemaining: isWin ? hpRef.current : 0,
+                        result: isWin ? 'pass' : 'fail',
                     });
                 }
             }, [mode]);
+
+            useEffect(() => {
+                if (window.KampaiVersus && typeof window.KampaiVersus.create === 'function') {
+                    vsRef.current = window.KampaiVersus.create({
+                        duration: 90,
+                        title: 'Math Journey: หารยาว',
+                        rankBy: 'score',
+                        onPlay: ({ rng }) => {
+                            versusRngRef.current = rng || Math.random;
+                            const seq = makeLevelsFromRng(versusRngRef.current);
+                            fromVersusEndRef.current = false;
+                            submittedRef.current = false;
+                            setVersusActive(true);
+                            setMode('test');
+                            setLevelIndex(0);
+                            setHp(5);
+                            setStreak(0);
+                            setAiFeedback('');
+                            setShowScratchpad(false);
+                            SESSION_START_TS = Date.now();
+                            if (window.KampaiJuice && window.KampaiJuice.reset) window.KampaiJuice.reset();
+                            if (window.KAMPAI && window.KAMPAI.beginRound) window.KAMPAI.beginRound();
+                            if (window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.bgmStart) window.KAMPAI.sound.bgmStart();
+                            const data = generateLevelData(seq[0].div, seq[0].val);
+                            setLevelData(data);
+                            setCells(data.cells);
+                            setStep(0);
+                            setSelectedDigit(null);
+                        },
+                        onEnd: () => {
+                            fromVersusEndRef.current = true;
+                            setVersusActive(false);
+                            if (window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.bgmStop) window.KAMPAI.sound.bgmStop();
+                            setMode('menu');
+                        }
+                    });
+                }
+                return () => {
+                    if (vsRef.current && typeof vsRef.current.leave === 'function') vsRef.current.leave();
+                };
+            }, [makeLevelsFromRng]);
             // ────────────────────────────────────────────────────────────────────
 
             // Responsive Listener
@@ -342,6 +447,12 @@
 
             const playSound = useCallback((type) => {
                 try {
+                    const snd = window.KAMPAI && window.KAMPAI.sound;
+                    if (snd) {
+                        if (type === 'success' && snd.correct) { snd.correct(); return; }
+                        if (type === 'error' && snd.wrong) { snd.wrong(); return; }
+                        if (type === 'pop' && snd.play) { snd.play('click'); return; }
+                    }
                     const ctx = getAudioContext();
                     const osc = ctx.createOscillator();
                     const gainNode = ctx.createGain();
@@ -390,12 +501,27 @@
                     const currentStepCells = newCells.filter(c => c.step === step);
                     if (currentStepCells.length > 0 && currentStepCells.every(c => c.val === c.expected)) {
                         playSound('success');
+                        if (streak >= 2 && window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.streak) window.KAMPAI.sound.streak(streak + 1);
+                        if (window.KampaiJuice) {
+                            window.KampaiJuice.feedback(step + 1 === 7 ? 'large' : 'medium', {
+                                x: window.innerWidth * 0.5, y: window.innerHeight * 0.4,
+                                text: step + 1 === 7 ? 'เยี่ยม!' : 'ถูกต้อง!', color: '#4ade80'
+                            });
+                        }
                         if (streak >= 2 && !isFromBringDown) setStars(s => s + 1);
+                        if (vsRef.current && typeof vsRef.current.report === 'function') {
+                            vsRef.current.report((levelIndexRef.current * 10) + step + 1, { correct: levelIndexRef.current });
+                        }
                         setTimeout(() => {
                             setStep(s => s + 1);
                             if (step + 1 === 7) triggerConfetti();
                         }, 500);
-                    } else { playSound('pop'); }
+                    } else {
+                        playSound('pop');
+                        if (window.KampaiJuice) {
+                            window.KampaiJuice.feedback('small', { x: window.innerWidth * 0.5, y: window.innerHeight * 0.4, color: '#38bdf8' });
+                        }
+                    }
                 } else {
                     triggerError(cellId); setStreak(0);
                     if(step === 1 || step === 5) setAiFeedback("💡 เช็คผลคูณดีๆ นะจ๊ะ เอาผลหารไปคูณตัวหาร");
@@ -407,6 +533,9 @@
 
             const triggerError = (cellId) => {
                 playSound('error'); setErrorCell(cellId);
+                if (window.KampaiJuice) {
+                    window.KampaiJuice.feedback('small', { x: window.innerWidth * 0.5, y: window.innerHeight * 0.4, text: 'ลองใหม่!', color: '#fb7185' });
+                }
                 setTimeout(() => setErrorCell(null), 500);
                 if (mode === 'test' || mode === 'boss') {
                     setHp(prev => {
@@ -428,10 +557,20 @@
                 }
             };
 
-            const startGame = (selectedMode) => {
+            const startGame = useCallback((selectedMode) => {
+                fromVersusEndRef.current = false;
+                submittedRef.current = false;
+                setVersusActive(false);
                 setMode(selectedMode); setLevelIndex(0); setHp(5); setStreak(0); setAiFeedback(""); setShowScratchpad(false);
                 SESSION_START_TS = Date.now();
-                getAudioContext();
+                if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+                if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
+                if (window.KAMPAI && window.KAMPAI.sound) {
+                    if (window.KAMPAI.sound.unlock) window.KAMPAI.sound.unlock();
+                    if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(1);
+                    if (window.KAMPAI.sound.bgmStart) window.KAMPAI.sound.bgmStart();
+                }
+                try { getAudioContext(); } catch (_) {}
 
                 let data;
                 if (selectedMode === 'test') data = generateLevelData(TEST_LEVELS[0].div, TEST_LEVELS[0].val);
@@ -439,7 +578,16 @@
                 else data = generateLevelData(customDiv, customDivd);
 
                 setLevelData(data); setCells(data.cells); setStep(0); setSelectedDigit(null);
-            };
+            }, [customDiv, customDivd]);
+
+            useEffect(() => {
+                window.__mthHook = (action) => {
+                    if (action === 'start') startGame('test');
+                    else if (action === 'finish') setMode('gameover');
+                    else if (action === 'restart') startGame('test');
+                };
+                return () => { delete window.__mthHook; };
+            }, [startGame]);
 
             const nextLevel = () => {
                 if (mode === 'custom') { setMode('menu'); return; }
@@ -532,6 +680,11 @@
                                     <EditIcon /> <span className="text-sm lg:text-base">โหมดครู<br/><small>(ตั้งโจทย์เอง)</small></span>
                                 </button>
                             </div>
+                            <div className="mb-4">
+                                <button onClick={() => vsRef.current && vsRef.current.openMenu()} className="w-full min-h-[48px] py-3 px-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold rounded-xl shadow-[0_4px_0_#b45309] active:translate-y-1 transition-all">
+                                    🏁 แข่ง 2 คน (แข่งกับเพื่อน)
+                                </button>
+                            </div>
 
                             <div className="bg-black/10 p-3 lg:p-4 rounded-xl text-left border-2 border-black/5">
                                 <h3 className="font-bold mb-2 lg:mb-3 flex items-center gap-2 text-sm lg:text-base">🎨 ร้านค้ากระดาน</h3>
@@ -578,6 +731,7 @@
                             <p className="text-sm lg:text-xl text-gray-600 mb-6">ขอมอบเกียรติบัตรฉบับนี้เพื่อแสดงว่า</p>
                             <h2 className="text-3xl lg:text-5xl font-bold text-blue-800 mb-6 border-b-2 border-gray-300 pb-2 inline-block px-4">{displayName || 'นักเรียน'}</h2>
                             <p className="text-base lg:text-xl text-gray-700 mb-8">ได้ผ่านการทดสอบ "การหารยาว (Master Level)"<br/>ด้วยคะแนนยอดเยี่ยม และเหลือพลังชีวิต {hp} ดวง</p>
+                            <div id="kampai-result"></div>
                             <div className="flex justify-between items-end mt-4 border-t-2 border-gray-200 pt-4">
                                 <div>
                                     <div className="w-24 border-b-2 border-black mb-2"></div>
@@ -602,9 +756,15 @@
                             <div className="text-6xl mb-4">💔</div>
                             <h1 className="text-4xl lg:text-5xl font-bold mb-2 text-red-600">Game Over!</h1>
                             <p className="text-lg lg:text-xl text-gray-700 mb-6">พลังชีวิตหมดแล้ว ลองสู้ใหม่อีกครั้งนะ {displayName || 'นักเรียน'}!</p>
-                            <button onClick={() => IS_EMBED ? navigateBack() : setMode('menu')} className="flex items-center justify-center gap-2 mx-auto px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl shadow-[0_4px_0_#1e3a8a] active:translate-y-1">
-                                <HomeIcon /> กลับหน้าแรก
-                            </button>
+                            <div id="kampai-result"></div>
+                            <div className="flex flex-wrap gap-3 justify-center">
+                                <button onClick={() => startGame('test')} className="flex items-center justify-center gap-2 px-6 py-3 min-h-[48px] bg-green-500 hover:bg-green-600 text-white font-bold rounded-xl shadow-[0_4px_0_#166534] active:translate-y-1">
+                                    <RefreshIcon /> เล่นใหม่
+                                </button>
+                                <button onClick={() => IS_EMBED ? navigateBack() : setMode('menu')} className="flex items-center justify-center gap-2 px-6 py-3 min-h-[48px] bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl shadow-[0_4px_0_#1e3a8a] active:translate-y-1">
+                                    <HomeIcon /> กลับหน้าแรก
+                                </button>
+                            </div>
                         </div>
                     </div>
                 );

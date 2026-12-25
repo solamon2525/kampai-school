@@ -13,7 +13,7 @@ body { background: linear-gradient(165deg, #0c4a6e 0%, #1e3a8a 45%, #312e81 100%
 #hud { display: none; align-items: center; justify-content: center; gap: 12px; padding: 12px 16px; flex-wrap: wrap; }
 #hud.on { display: flex; }
 #score, #timer { font-size: 22px; font-weight: 700; color: #FFD700; background: rgba(0,0,0,.35); padding: 6px 16px; border-radius: 999px; min-height: 44px; display: flex; align-items: center; }
-#play { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 12px 16px 20px; overflow: auto; }
+#play { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 12px 16px 72px; overflow: auto; }
 #play.on { display: flex; }
 #prompt { font-size: clamp(18px, 4.5vw, 26px); font-weight: 600; text-align: center; color: #e0f2fe; max-width: 520px; line-height: 1.35; }
 #clock-wrap { width: min(220px, 55vw); aspect-ratio: 1; }
@@ -34,8 +34,16 @@ h1 { font-size: clamp(26px, 7vw, 34px); background: linear-gradient(135deg,#FFD7
 .btn-blue { background: linear-gradient(45deg,#3b82f6,#2563eb); }
 .meta { color: #94a3b8; font-size: 14px; }
 .res-links { font-size: 14px; color: #94a3b8; margin-top: 4px; }
-.res-links a { color: #93c5fd; font-weight: 600; text-decoration: none; }
+#feedback { min-height: 26px; font-size: 16px; font-weight: 600; text-align: center; max-width: 480px; line-height: 1.35; }
+#feedback.good { color: #4ade80; }
+#feedback.bad { color: #fde047; }
+.res-links a { color: #93c5fd; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 8px; }
 .res-links a:hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+.kampai-test-hook { position: fixed; left: -9999px; top: 0; width: 44px; height: 44px; opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -49,14 +57,15 @@ h1 { font-size: clamp(26px, 7vw, 34px); background: linear-gradient(135deg,#FFD7
     <div id="clock-wrap"></div>
     <div id="digital" style="display:none"></div>
     <div id="ans"></div>
+    <div id="feedback"></div>
   </div>
 </div>
 
 <div id="start" class="screen">
   <h1>🕐 นาฬิกาแสนสนุก</h1>
   <p class="sub">อ่านเวลาจากนาฬิกาเข็ม หรือคิดเวลาข้างหน้า — คณิตศาสตร์ ป.2–4</p>
-  <p class="meta">⏱ 50 วินาที · ตอบถูก +10</p>
-  <button class="btn btn-primary" onclick="startSingle()">▶ เริ่มเกม (เดี่ยว)</button>
+  <p class="meta">⏱ 50 วินาที · ตอบถูก +10 · ระบบทบทวนข้อที่พลาด</p>
+  <button class="btn btn-primary" data-kampai-action="start" onclick="startSingle()">▶ เริ่มเกม (เดี่ยว)</button>
   <button class="btn btn-versus" onclick="vs.openMenu()">🏁 แข่ง 2 คน</button>
   <p class="res-links"><a href="/games/math/clock-media.html" target="_blank" rel="noopener">ดูสื่อสอน</a> · <a href="/games/math/clock-worksheet.html" target="_blank" rel="noopener">ใบงาน</a></p>
 </div>
@@ -66,13 +75,17 @@ h1 { font-size: clamp(26px, 7vw, 34px); background: linear-gradient(135deg,#FFD7
   <p class="sub">คะแนนของคุณ</p>
   <div id="final">0</div>
   <div id="kampai-result"></div>
-  <button class="btn btn-primary" onclick="location.reload()">🔄 เล่นใหม่</button>
-  <button class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
+  <button class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นใหม่</button>
+  <button class="btn btn-blue" onclick="stopSoloTimer(); KAMPAI.sound.bgmStop(); KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
   <p class="res-links"><a href="/games/math/clock-media.html" target="_blank" rel="noopener">ดูสื่อสอน</a> · <a href="/games/math/clock-worksheet.html" target="_blank" rel="noopener">ใบงาน</a></p>
 </div>
+<button type="button" class="kampai-test-hook" data-kampai-action="finish-test" onclick="endGame(false)" tabindex="-1" aria-hidden="true">จบ</button>
 
 <script src="/games/kampai-sdk.js"></script>
-<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };</script>
+<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){history.back();}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},streak:function(){},timeUp:function(){},win:function(){},lose:function(){},gameOver:function(){},setBgmIntensity:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };</script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { feedback:function(){}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, popElement:function(){}, spawnFloatingText:function(){}, flash:function(){}, reset:function(){} };</script>
+<script src="/games/engine/mastery-loop.js"></script>
 <script src="/games/kampai-match.js"></script>
 <script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
 <script src="/games/kampai-versus.js"></script>
@@ -89,12 +102,12 @@ const vs = KampaiVersus.create({
   title: 'นาฬิกาแสนสนุก',
   rankBy: 'score',
   onPlay: ({ rng, player }) => startRound(rng, player),
-  onEnd: () => { locked = true; stopSoloTimer(); KAMPAI.sound.bgmStop(); },
+  onEnd: () => endGame(true),
 });
 
-let qrand = Math.random, score = 0, correct = 0, locked = false;
-let singleMode = false, singleTimer = 0, soloTick = 0, soloLeft = DURATION;
-let curAns = '';
+let qrand = Math.random, score = 0, correct = 0, locked = false, ended = false;
+let singleMode = false, singleTimer = 0, soloTick = 0, nextQTimer = 0, soloLeft = DURATION;
+let curAns = '', curItem = null, mastery = null, streak = 0;
 
 function ri(n) { return (qrand() * n) | 0; }
 function shuffle(arr) {
@@ -148,10 +161,54 @@ function clockSvg(h, m) {
   </svg>`;
 }
 
+function buildClockPool() {
+  const pool = [];
+  const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+  for (let i = 0; i < 36; i++) {
+    const h = ri(12) + 1;
+    const m = mins[ri(12)];
+    const mode = i < 8 ? 0 : (i < 24 ? 1 : 2);
+    if (mode === 0) {
+      const ans = fmt(h, m);
+      pool.push({
+        id: 'dig-' + i + '-' + h + '-' + m,
+        difficulty: 1,
+        useDigital: true,
+        showH: h, showM: m, ansH: h, ansM: m,
+        ans, prompt: 'หน้าจอนี้แสดงกี่โมง?',
+        explain: `เลขหน้าคือชั่วโมง (${pad(h)}) เลขหลังคือนาที (${pad(m)}) อ่านว่า ${ans} น.`
+      });
+    } else if (mode === 1) {
+      const ans = fmt(h, m);
+      pool.push({
+        id: 'ana-' + i + '-' + h + '-' + m,
+        difficulty: 2,
+        useDigital: false,
+        showH: h, showM: m, ansH: h, ansM: m,
+        ans, prompt: 'นาฬิกาเข็มชี้กี่โมง?',
+        explain: `เข็มสั้นเลยเลข ${h} เข็มยาวชี้ที่ ${m} นาที จึงเป็น ${ans} น.`
+      });
+    } else {
+      const add = [10, 15, 20, 25, 30, 45, 60][ri(7)];
+      const t = addMin(h, m, add);
+      let dh = t.h % 12; if (dh === 0) dh = 12;
+      const ans = fmt(dh, t.m);
+      pool.push({
+        id: 'add-' + i + '-' + h + '-' + m + '-' + add,
+        difficulty: 3,
+        useDigital: false,
+        showH: h, showM: m, ansH: dh, ansM: t.m,
+        ans, prompt: `อีก ${add} นาที จะเป็นกี่โมง?`,
+        explain: `เริ่ม ${fmt(h, m)} น. บวกเพิ่ม ${add} นาที ได้ ${ans} น.`
+      });
+    }
+  }
+  return pool;
+}
+
 function startSingle() {
   singleMode = true;
   KAMPAI.sound.unlock();
-  KAMPAI.sound.bgmStart();
   startRound(Math.random, null);
   soloLeft = DURATION;
   $('timer-v').textContent = soloLeft;
@@ -160,73 +217,80 @@ function startSingle() {
   soloTick = setInterval(() => {
     soloLeft--;
     $('timer-v').textContent = Math.max(0, soloLeft);
-    if (soloLeft <= 0) { stopSoloTimer(); locked = true; endGame(); }
+    if (soloLeft <= 0) { stopSoloTimer(); locked = true; endGame(false); }
   }, 1000);
 }
 
+function restartGame() {
+  stopSoloTimer();
+  if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
+  $('kampai-result').innerHTML = '';
+  startSingle();
+}
+
 function stopSoloTimer() {
-  clearTimeout(singleTimer);
-  clearInterval(soloTick);
+  clearTimeout(singleTimer); singleTimer = 0;
+  clearInterval(soloTick); soloTick = 0;
+  clearTimeout(nextQTimer); nextQTimer = 0;
 }
 
 function startRound(rng, player) {
+  stopSoloTimer();
+  if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
   qrand = rng || Math.random;
-  score = 0; correct = 0; locked = false;
-  if (player !== null) singleMode = false;
+  score = 0; correct = 0; streak = 0; locked = false; ended = false;
+  const isVersus = player !== null && player !== undefined;
+  if (isVersus) singleMode = false;
+  mastery = (window.KampaiEngines && typeof window.KampaiEngines.createMasteryLoop === 'function')
+    ? window.KampaiEngines.createMasteryLoop({ items: buildClockPool(), roundSize: 36, rng: qrand, maxRetries: isVersus ? 0 : 2, feverThreshold: 4 })
+    : null;
   KAMPAI.beginRound();
   $('start').classList.add('off');
   $('over').classList.add('off');
   $('hud').classList.add('on');
   $('play').classList.add('on');
   $('score-v').textContent = 0;
+  $('feedback').textContent = '';
+  $('feedback').className = '';
   if (!singleMode) $('timer-v').textContent = DURATION;
+  if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.25);
   KAMPAI.sound.bgmStart();
   nextQ();
 }
 
 function nextQ() {
+  if (ended) return;
   locked = false;
-  const h = ri(12) + 1;
-  const m = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55][ri(12)];
-  const mode = ri(2); // 0 = read now, 1 = +minutes
-  let prompt, ansH, ansM, showH, showM, useDigital;
-
-  if (mode === 0) {
-    useDigital = ri(2) === 0;
-    showH = h; showM = m;
-    ansH = h; ansM = m;
-    prompt = useDigital ? 'หน้าจอนี้แสดงกี่โมง?' : 'นาฬิกาเข็มชี้กี่โมง?';
+  $('feedback').textContent = '';
+  $('feedback').className = '';
+  if (mastery) {
+    curItem = mastery.next();
+    if (!curItem) {
+      mastery = window.KampaiEngines.createMasteryLoop({ items: buildClockPool(), roundSize: 36, rng: qrand, maxRetries: singleMode ? 2 : 0, feverThreshold: 4 });
+      curItem = mastery.next();
+    }
   } else {
-    useDigital = false;
-    showH = h; showM = m;
-    const add = [10, 15, 20, 25, 30, 45, 60][ri(7)];
-    const t = addMin(h, m, add);
-    ansH = t.h === 0 ? 12 : (t.h > 12 ? t.h - 12 : t.h);
-    // keep 24h-style display 01–12 for kids: use 1–12
-    const displayAns = addMin(h, m, add);
-    let dh = displayAns.h % 12; if (dh === 0) dh = 12;
-    ansH = dh; ansM = displayAns.m;
-    prompt = `อีก ${add} นาที จะเป็นกี่โมง?`;
+    curItem = buildClockPool()[0];
   }
+  const act = curItem.act || 1;
+  if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(act === 3 ? 0.9 : (act === 2 ? 0.55 : 0.25));
 
-  curAns = fmt(ansH % 12 === 0 ? 12 : ansH % 12, ansM);
-  // normalize shown analog to 1–12
-  let sh = showH % 12; if (sh === 0) sh = 12;
-
-  $('prompt').textContent = prompt;
-  if (useDigital) {
+  curAns = curItem.ans;
+  let sh = curItem.showH % 12; if (sh === 0) sh = 12;
+  $('prompt').textContent = (curItem._isRetry ? '🔁 ทบทวน: ' : '') + curItem.prompt;
+  if (curItem.useDigital) {
     $('clock-wrap').style.display = 'none';
     $('clock-wrap').innerHTML = '';
     $('digital').style.display = 'block';
-    $('digital').textContent = fmt(sh, showM);
+    $('digital').textContent = fmt(sh, curItem.showM);
   } else {
     $('digital').style.display = 'none';
     $('clock-wrap').style.display = 'block';
-    $('clock-wrap').innerHTML = clockSvg(sh, showM);
+    $('clock-wrap').innerHTML = clockSvg(sh, curItem.showM);
   }
 
   const opts = new Set([curAns]);
-  const cands = shuffle(nearTimes(ansH % 12 === 0 ? 12 : ansH % 12, ansM));
+  const cands = shuffle(nearTimes(curItem.ansH % 12 === 0 ? 12 : curItem.ansH % 12, curItem.ansM));
   for (const c of cands) { if (opts.size >= 4) break; opts.add(c); }
   while (opts.size < 4) {
     const th = ri(12) + 1, tm = [0, 15, 30, 45][ri(4)];
@@ -239,31 +303,46 @@ function nextQ() {
 }
 
 function answer(v, btn) {
-  if (locked) return;
+  if (locked || ended) return;
   locked = true;
-  if (v === curAns) {
+  const isRight = v === curAns;
+  const res = mastery ? mastery.record(curItem.id, isRight) : null;
+  if (isRight) {
     btn.classList.add('correct');
     correct++;
+    streak = res ? res.streak : streak + 1;
     score += 10;
     $('score-v').textContent = score;
+    $('feedback').textContent = '✅ ถูกต้อง! +10';
+    $('feedback').className = 'good';
     KAMPAI.sound.correct();
+    if (streak >= 2 && KAMPAI.sound.streak) KAMPAI.sound.streak(streak);
+    if (window.KampaiJuice) KampaiJuice.feedback(res && res.fever ? 'large' : 'medium', { color: '#4ade80', targetEl: btn, text: '+10', x: window.innerWidth * 0.5, y: window.innerHeight * 0.45 });
     vs.report(score, { correct });
-    setTimeout(nextQ, 320);
+    nextQTimer = setTimeout(nextQ, 380);
   } else {
     btn.classList.add('wrong');
+    streak = 0;
     KAMPAI.sound.wrong();
+    if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#f87171', targetEl: btn });
+    $('feedback').textContent = (curItem && curItem.explain) ? '💡 ' + curItem.explain : 'คำตอบที่ถูกคือ ' + curAns + ' น.';
+    $('feedback').className = 'bad';
     [...$('ans').children].forEach((b) => {
       if (b.textContent.startsWith(curAns)) b.classList.add('correct');
     });
-    setTimeout(nextQ, 700);
+    nextQTimer = setTimeout(nextQ, 1100);
   }
 }
 
-function endGame() {
-  if (vs.finish(score, { correct })) return;
+function endGame(fromVersusEnd) {
+  if (ended) return;
+  ended = true; locked = true;
   stopSoloTimer();
-  KAMPAI.sound.gameOver();
   KAMPAI.sound.bgmStop();
+  if (fromVersusEnd) return;
+  if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct })) return;
+  if (correct >= 5 && KAMPAI.sound.win) KAMPAI.sound.win(); else if (KAMPAI.sound.lose) KAMPAI.sound.lose(); else KAMPAI.sound.gameOver();
+  if (window.KampaiJuice && correct >= 5) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.4 });
   KAMPAI.submitScore(score, { mode: 'normal', correct });
   $('hud').classList.remove('on');
   $('play').classList.remove('on');

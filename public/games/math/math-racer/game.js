@@ -927,9 +927,36 @@ class Game {
         this.truckTimer = 0;
         this.truckInterval = 30000; 
         this.spawnTimer = 0;
+        this.isVersus = false;
+        this.rng = Math.random;
+        this.masteryLoop = null;
+        this.activeMathItem = null;
+        this.correctCount = 0;
+        this.streak = 0;
+        this.paused = false;
+        this.rafId = null;
+
+        this.vs = window.KampaiVersus ? window.KampaiVersus.create({
+            duration: 60,
+            title: 'Math Racer',
+            rankBy: 'score',
+            onPlay: (info) => {
+                this.rng = (info && info.rng) ? info.rng : Math.random;
+                this.isVersus = true;
+                this.start(1, true);
+            },
+            onEnd: () => {
+                this.gameOver(true);
+            }
+        }) : null;
+        window.vs = this.vs;
 
         this.resize();
         if (typeof window !== 'undefined') {
+            document.addEventListener('visibilitychange', () => {
+                this.paused = document.hidden;
+                if (!document.hidden) this.lastTime = performance.now();
+            });
             window.addEventListener('resize', () => this.resize());
             
             // Connect HUD controllers
@@ -943,16 +970,21 @@ class Game {
             }
 
             const btn1p = document.getElementById('btn-1p');
-            if (btn1p) btn1p.addEventListener('click', () => this.start(1));
+            if (btn1p) btn1p.addEventListener('click', () => this.start(1, false));
 
             const btn2p = document.getElementById('btn-2p');
-            if (btn2p) btn2p.addEventListener('click', () => this.start(2));
+            if (btn2p) btn2p.addEventListener('click', () => this.start(2, false));
+
+            const btnVersus = document.getElementById('btn-versus');
+            if (btnVersus) btnVersus.addEventListener('click', () => { if (this.vs) this.vs.openMenu(); });
+
+            const btnFinishTest = document.getElementById('btn-finish-test');
+            if (btnFinishTest) btnFinishTest.addEventListener('click', () => this.gameOver(false));
 
             const restartBtn = document.getElementById('restart-btn');
             if (restartBtn) {
                 restartBtn.addEventListener('click', () => {
-                     document.getElementById('game-over-screen').classList.add('hidden');
-                     document.getElementById('start-screen').classList.remove('hidden');
+                    this.start(this.playerMode || 1, false);
                 });
             }
 
@@ -980,17 +1012,21 @@ class Game {
         // Mount SDK listener
         if (window.KAMPAI) {
             window.KAMPAI.setSlug((window.GAME_CONFIG && window.GAME_CONFIG.SLUG) ? window.GAME_CONFIG.SLUG : 'math-racer');
+            if (window.KAMPAI.sound) {
+                window.KAMPAI.sound.defaultBgm('arcade');
+                window.KAMPAI.sound.mountToggles();
+            }
             window.KAMPAI.onReady((k) => {
                 // Populate profile & stats if logged in
                 if (k.student) {
                     const playerChip = document.getElementById('player-chip');
-                    if (playerChip) playerChip.innerText = `👤 ${k.student.name}`;
+                    if (playerChip) playerChip.innerText = `👤 ${k.student.displayName || k.student.name || 'นักเรียน'}`;
                 }
                 if (k.stats) {
                     const msBest = document.getElementById('ms-best');
-                    if (msBest) msBest.innerText = k.stats.bestScore || 0;
+                    if (msBest) msBest.innerText = k.stats.personalBest || k.stats.bestScore || 0;
                     const msPlays = document.getElementById('ms-plays');
-                    if (msPlays) msPlays.innerText = k.stats.plays || 0;
+                    if (msPlays) msPlays.innerText = k.stats.playsCount || k.stats.plays || 0;
                 }
             });
         }
@@ -1017,9 +1053,28 @@ class Game {
         });
     }
 
-    start(mode) {
-        this.playerMode = mode;
+    showExplain(msg) {
+        const el = document.getElementById('explain-toast');
+        if (!el) return;
+        if (!msg) { el.style.display = 'none'; return; }
+        el.textContent = msg;
+        el.style.display = 'block';
+        clearTimeout(this._explainTimer);
+        this._explainTimer = setTimeout(() => { el.style.display = 'none'; }, 1800);
+    }
+
+    start(mode, fromVersus) {
+        if (!fromVersus) { this.isVersus = false; this.rng = Math.random; }
+        if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
+        if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+        this.playerMode = mode || 1;
+        this.correctCount = 0;
+        this.streak = 0;
         this.sound.resume();
+        if (window.KAMPAI && window.KAMPAI.sound) {
+            window.KAMPAI.sound.defaultBgm('arcade');
+            if (typeof window.KAMPAI.sound.setBgmIntensity === 'function') window.KAMPAI.sound.setBgmIntensity(0);
+        }
         this.sound.startBGM();
 
         // Trigger KAMPAI sound unlock on click
@@ -1027,9 +1082,25 @@ class Game {
             window.KAMPAI.sound.unlock();
         }
 
+        if (window.KampaiEngines && window.KampaiEngines.createMasteryLoop) {
+            const seed = [];
+            for (let i = 0; i < 12; i++) {
+                const mq = this.createMathProblem();
+                seed.push({ id: 'mr-' + i, difficulty: i < 3 ? 1 : i < 9 ? 2 : 3, mq, explain: `${mq.question} = ${mq.answer}` });
+            }
+            this.masteryLoop = window.KampaiEngines.createMasteryLoop({
+                items: seed,
+                roundSize: 12,
+                maxRetries: this.isVersus ? 0 : 2,
+                rng: this.rng
+            });
+        } else {
+            this.masteryLoop = null;
+        }
+
         document.getElementById('start-screen').classList.add('hidden');
         document.getElementById('game-over-screen').classList.add('hidden');
-        document.getElementById('p2-score-box').style.display = (mode === 2) ? 'flex' : 'none';
+        document.getElementById('p2-score-box').style.display = (this.playerMode === 2) ? 'flex' : 'none';
         document.getElementById('question-box').classList.remove('hidden');
 
         // Mount SDK Mobile D-pad controls
@@ -1046,7 +1117,7 @@ class Game {
         this.players.push(p1);
         this.updateHeartsUI(p1);
 
-        if (mode === 2) {
+        if (this.playerMode === 2) {
             const p2 = new PlayerCar('p2', this.canvas.width / 2, this.canvas.height - 80, 'blue');
             this.players.push(p2);
             this.updateHeartsUI(p2);
@@ -1055,9 +1126,10 @@ class Game {
         this.resetGameData();
         this.generateMathProblem();
 
+        if (this.rafId) cancelAnimationFrame(this.rafId);
         this.isRunning = true;
         this.lastTime = performance.now();
-        requestAnimationFrame((ts) => this.animate(ts));
+        this.rafId = requestAnimationFrame((ts) => this.animate(ts));
     }
 
     updateHeartsUI(player) {
@@ -1076,32 +1148,45 @@ class Game {
         }
     }
 
-    generateMathProblem() {
-        const isMultiplication = Math.random() > 0.5;
+    createMathProblem() {
+        const isMultiplication = this.rng() > 0.5;
         let num1, num2, answer, questionStr, ttsPhrase;
         
         if (isMultiplication) {
-            num1 = Math.floor(Math.random() * 11) + 2; 
-            num2 = Math.floor(Math.random() * 11) + 2; 
+            num1 = Math.floor(this.rng() * 11) + 2; 
+            num2 = Math.floor(this.rng() * 11) + 2; 
             answer = num1 * num2;
             questionStr = `${num1} × ${num2}`;
             ttsPhrase = `${numberToThaiWords(num1)} คูณ ${numberToThaiWords(num2)}`;
         } else {
-            num2 = Math.floor(Math.random() * 11) + 2; 
-            answer = Math.floor(Math.random() * 11) + 2; 
+            num2 = Math.floor(this.rng() * 11) + 2; 
+            answer = Math.floor(this.rng() * 11) + 2; 
             num1 = answer * num2;
             questionStr = `${num1} ÷ ${num2}`;
             ttsPhrase = `${numberToThaiWords(num1)} หารด้วย ${numberToThaiWords(num2)}`;
         }
-        
-        this.currentMathProblem = { question: questionStr, answer: answer };
+        return { question: questionStr, answer: answer, ttsPhrase: ttsPhrase };
+    }
+
+    generateMathProblem() {
+        const mItem = this.masteryLoop ? this.masteryLoop.next() : null;
+        if (mItem && mItem.mq) {
+            this.activeMathItem = mItem;
+            this.currentMathProblem = mItem.mq;
+            if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
+                window.KAMPAI.sound.setBgmIntensity(Math.max(0, (mItem.act || 1) - 1));
+            }
+        } else {
+            this.activeMathItem = null;
+            this.currentMathProblem = this.createMathProblem();
+        }
         
         const qBox = document.getElementById('question-box');
-        if (qBox) qBox.innerText = `${questionStr} = ?`;
+        if (qBox) qBox.innerText = `${this.currentMathProblem.question} = ?`;
 
         // TTS Read Aloud
-        if (window.GAME_CONFIG && window.GAME_CONFIG.TTS_ENABLED) {
-            this.speakText(ttsPhrase);
+        if (window.GAME_CONFIG && window.GAME_CONFIG.TTS_ENABLED && this.currentMathProblem.ttsPhrase) {
+            this.speakText(this.currentMathProblem.ttsPhrase);
         }
     }
 
@@ -1182,22 +1267,34 @@ class Game {
         if (s2) s2.innerText = "0";
     }
 
-    gameOver() {
+    gameOver(fromVersusEnd) {
         this.isRunning = false;
+        if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
         this.sound.stopBGM();
+        if (fromVersusEnd) { this.isVersus = false; return; }
+        
+        const s1 = this.players[0] ? this.players[0].score : 0;
+        const s2 = (this.playerMode === 2 && this.players[1]) ? this.players[1].score : 0;
+        let finalScore = Math.max(s1, s2);
+        if (this.vs && typeof this.vs.finish === 'function' && this.vs.finish(Math.floor(finalScore), { correct: this.correctCount })) {
+            return;
+        }
+        this.isVersus = false;
+
         this.sound.playCrash();
+        if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+            window.KampaiJuice.feedback(this.correctCount >= 5 ? 'large' : 'medium', { color: '#facc15', x: window.innerWidth / 2, y: window.innerHeight * 0.35 });
+        }
         
         document.getElementById('game-over-screen').classList.remove('hidden');
         document.getElementById('question-box').classList.add('hidden');
         
-        const s1 = this.players[0].score;
         document.getElementById('final-score-p1').innerText = Math.floor(s1);
 
         let winnerText = "";
-        let finalScore = s1;
+        finalScore = s1;
         
         if (this.playerMode === 2 && this.players[1]) {
-            const s2 = this.players[1].score;
             document.getElementById('final-p2-line').style.display = 'block';
             document.getElementById('final-score-p2').innerText = Math.floor(s2);
 
@@ -1221,7 +1318,8 @@ class Game {
         // Submit Score to KAMPAI SDK
         if (window.KAMPAI) {
             window.KAMPAI.submitScore(Math.floor(finalScore), {
-                mode: 'normal'
+                mode: 'normal',
+                correct: this.correctCount
             });
         }
 
@@ -1294,8 +1392,12 @@ class Game {
     animate(timeStamp) {
         if (!this.isRunning) return;
 
-        const deltaTime = timeStamp - this.lastTime;
+        const deltaTime = Math.min(50, Math.max(0, timeStamp - this.lastTime));
         this.lastTime = timeStamp;
+        if (this.paused) {
+            this.rafId = requestAnimationFrame((ts) => this.animate(ts));
+            return;
+        }
 
         if (this.ctx) {
             this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -1370,12 +1472,36 @@ class Game {
                 if (!p.isDead && !item.markedForDeletion && this.checkCollision(p, item)) {
                     if (item.isCorrect) {
                         p.score += 50;
+                        this.correctCount++;
+                        this.streak++;
+                        if (this.masteryLoop && this.activeMathItem && this.activeMathItem.id) {
+                            const mRes = this.masteryLoop.record(this.activeMathItem.id, true);
+                            if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
+                                window.KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+                            }
+                        }
+                        if (this.streak >= 3 && window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.streak === 'function') {
+                            window.KAMPAI.sound.streak(this.streak);
+                        }
+                        if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+                            window.KampaiJuice.feedback('medium', { color: '#22c55e', flashColor: '#22c55e', targetEl: document.getElementById('score-board-' + p.id) });
+                        }
+                        if (this.vs && p.id === 'p1') this.vs.report(Math.floor(p.score), { correct: this.correctCount });
                         this.sound.playCoin();
+                        this.showExplain('✓ ถูกต้อง! ' + (this.currentMathProblem ? this.currentMathProblem.question + ' = ' + this.currentMathProblem.answer : ''));
                         this.generateMathProblem(); 
                         // Clear current answer wave so players don't hit leftovers
                         this.items.forEach(i => i.markedForDeletion = true); 
                     } else {
                         // Wrong answer acts as obstacle collision
+                        this.streak = 0;
+                        if (this.masteryLoop && this.activeMathItem && this.activeMathItem.id) {
+                            this.masteryLoop.record(this.activeMathItem.id, false);
+                        }
+                        if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+                            window.KampaiJuice.feedback('small', { color: '#ef4444', targetEl: this.canvas });
+                        }
+                        this.showExplain('✗ คำตอบที่ถูกคือ ' + (this.currentMathProblem ? this.currentMathProblem.answer : '?'));
                         item.markedForDeletion = true;
                         this.handlePlayerDamage(p);
                     }
@@ -1422,7 +1548,7 @@ class Game {
         });
         this.obstacles = this.obstacles.filter(o => !o.markedForDeletion);
 
-        requestAnimationFrame((ts) => this.animate(ts));
+        this.rafId = requestAnimationFrame((ts) => this.animate(ts));
     }
 
     handlePlayerDamage(player) {

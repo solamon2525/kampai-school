@@ -7,6 +7,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+  button, a, [role="button"] { min-width: 44px; min-height: 44px; }
+  #ui-start, #ui-end { padding-bottom: 76px; overflow-y: auto; }
+  #mastery-explain { min-height: 20px; text-align: center; font-size: 14px; color: #fde68a; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,0.8); padding: 2px 12px; }
+  :focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+</style>
 </head>
 <body>
 <div id="app">
@@ -32,6 +41,7 @@
   <div id="question-bar" class="hidden">
     <div class="question-label"><span id="question-op-tag">ผสม</span> · โจทย์</div>
     <div class="question-text" id="question-text">2 × 9 = ?</div>
+    <div id="mastery-explain"></div>
   </div>
 
   <div id="hint-bar" class="hidden">
@@ -85,7 +95,7 @@
       ยกนิ้ว <span class="right">4 ใน 5 นิ้ว</span> ทับลูกโป่งในโzoนล่าง &nbsp;<b>+10</b> · ตัวเลขผิด <span class="wrong">-5</span>
     </div>
     <div id="player-chip"></div>
-    <button class="btn" id="btn-start">📷 เริ่มต้นเล่นเกม</button>
+    <button class="btn" id="btn-start" data-kampai-action="start">📷 เริ่มต้นเล่นเกม</button>
     <button class="btn secondary" id="btn-split" style="margin-top: 16px;">👥 แข่งแบ่งจอ (2 คน)</button>
     <button class="btn secondary" id="btn-vs" style="margin-top: 8px;">🏁 แข่งผลัดกัน / ออนไลน์</button>
     <div id="cam-error"></div>
@@ -119,11 +129,13 @@
       <div class="lb-title">🏆 ตารางคะแนนสูงสุด</div>
       <div id="lb-rows"></div>
     </div>
+    <div id="kampai-result"></div>
     <div class="btn-row">
-      <button class="btn" id="btn-restart">🔁 เล่นอีกครั้ง</button>
+      <button class="btn" id="btn-restart" data-kampai-action="restart">🔁 เล่นอีกครั้ง</button>
       <button class="btn ghost" id="btn-home" style="margin-top:26px;">🏠 หน้าหลัก</button>
     </div>
   </div>
+  <button type="button" data-kampai-action="finish-test" hidden style="display:none" aria-hidden="true" tabindex="-1" onclick="window.__mbFinishTest && window.__mbFinishTest()"></button>
 
   <div id="loading">กำลังเปิดกล้อง…</div>
 </div>
@@ -131,7 +143,10 @@
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="/games/kampai-sdk.js"></script>
-<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/';}, sound:{ unlock:function(){}, correct:function(){}, wrong:function(){}, timeUp:function(){}, gameOver:function(){}, speak:function(){}, stopSpeak:function(){}, fxFlash:function(){}, mountToggles:function(){}, defaultBgm:function(){}, bgmStart:function(){}, bgmStop:function(){} } };</script>
+<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/';}, sound:{ unlock:function(){}, play:function(){}, correct:function(){}, wrong:function(){}, streak:function(){}, win:function(){}, lose:function(){}, timeUp:function(){}, gameOver:function(){}, speak:function(){}, stopSpeak:function(){}, mountToggles:function(){}, defaultBgm:function(){}, setBgmIntensity:function(){}, bgmStart:function(){}, bgmStop:function(){} } };</script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { version:'stub', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {set:function(){},step:function(){return 1;},value:1};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };</script>
+<script src="/games/engine/mastery-loop.js"></script>
 <script src="/games/kampai-versus.js"></script>
 <script>window.KampaiVersus = window.KampaiVersus || { VERSION:'stub', create:function(){ return { openMenu:function(){}, report:function(){}, finish:function(){return false;}, leave:function(){} }; } };</script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>

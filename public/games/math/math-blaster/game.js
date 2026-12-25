@@ -178,6 +178,7 @@
         rankBy: 'score',
         onPlay: ({ rng, player }) => {
             playerCount = 1;
+            isVersusRound = true;
             qrand = rng || Math.random;
             
             // Randomize stage ID using qrand
@@ -197,13 +198,48 @@
             startGame(stageId);
         },
         onEnd: () => {
-            isLooping = false;
-            gameState = 'ENDED';
-            BGM.stop();
-            document.getElementById('report-screen').style.display = 'flex';
+            endGame(false, true);
         }
     }) : null;
     window.vs = vs;
+    let isVersusRound = false;
+    let masteryLoop = null;
+    let gamePaused = false;
+    let lastFrameTs = performance.now();
+    let stageClearTimer = null;
+    let bossDefeatTimer = null;
+    document.addEventListener('visibilitychange', () => {
+        gamePaused = document.hidden;
+        if (!document.hidden) lastFrameTs = performance.now();
+    });
+
+    function buildExplain(data) {
+        if (!data) return '';
+        return `${data.question} = ${data.answer}`;
+    }
+
+    function initMasteryLoop() {
+        if (window.KampaiEngines && window.KampaiEngines.createMasteryLoop) {
+            const seedItems = [];
+            for (let i = 0; i < 12; i++) {
+                const mq = MathEngine.generateQuestion();
+                seedItems.push({
+                    id: 'mb-' + i,
+                    difficulty: i < 3 ? 1 : i < 9 ? 2 : 3,
+                    math: mq,
+                    explain: buildExplain(mq)
+                });
+            }
+            masteryLoop = window.KampaiEngines.createMasteryLoop({
+                items: seedItems,
+                roundSize: 12,
+                maxRetries: isVersusRound ? 0 : 2,
+                rng: qrand
+            });
+        } else {
+            masteryLoop = null;
+        }
+    }
 
     window.setDifficulty = function(level) {
         currentDifficulty = level;
@@ -921,7 +957,17 @@
     }
 
     function spawnWave() {
-        currentMathData = MathEngine.generateQuestion();
+        const mItem = masteryLoop ? masteryLoop.next() : null;
+        if (mItem && mItem.math) {
+            currentMathData = Object.assign({}, mItem.math, { _id: mItem.id, _explain: mItem.explain });
+            if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
+                window.KAMPAI.sound.setBgmIntensity(Math.max(0, (mItem.act || 1) - 1));
+            }
+        } else {
+            currentMathData = MathEngine.generateQuestion();
+            currentMathData._id = null;
+            currentMathData._explain = buildExplain(currentMathData);
+        }
         speakQuestion(currentMathData.question); // สังเคราะห์เสียงโจทย์เลขภาษาไทย
         
         asteroids = []; 
@@ -1004,15 +1050,23 @@
 
     window.startGame = function(stageId) {
         uiLoopActive = false; // สต็อปเมนูแอนิเมชันดาวตก
-        audioCtx.resume();
-        unplayedStages = [1, 2, 3].filter(id => id !== stageId);
+        if (stageClearTimer) { clearTimeout(stageClearTimer); stageClearTimer = null; }
+        if (bossDefeatTimer) { clearTimeout(bossDefeatTimer); bossDefeatTimer = null; }
+        if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
+        if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+        try { audioCtx.resume(); } catch (e) {}
+        const sid = stageId || 1;
+        unplayedStages = [1, 2, 3].filter(id => id !== sid);
         currentStageIndex = 1;
+        initMasteryLoop();
         initPlayers();
-        setupStage(stageId);
+        setupStage(sid);
         
         // ผูก Mobile Control SDK
         if (window.KAMPAI && window.KAMPAI.controls) {
             window.KAMPAI.sound.unlock();
+            window.KAMPAI.sound.defaultBgm(CFG.BGM_PRESET || 'arcade');
+            if (typeof window.KAMPAI.sound.setBgmIntensity === 'function') window.KAMPAI.sound.setBgmIntensity(0);
             window.KAMPAI.sound.mountToggles();
             window.KAMPAI.controls.mount({
                 dpad: true,
@@ -1023,6 +1077,13 @@
         }
         
         startStageLoop();
+    };
+
+    window.restartGame = function() {
+        isVersusRound = false;
+        qrand = Math.random;
+        document.getElementById('report-screen').style.display = 'none';
+        window.startGame(1);
     };
 
     function startStageLoop() {
@@ -1072,7 +1133,9 @@
             document.getElementById('transition-desc').innerText = `กำลังเตรียมเข้าสู่ด่านที่ ${currentStageIndex + 1}/3...`;
             document.getElementById('transition-random-info').innerText = "(ระบบกำลังสุ่มความยาก และ หมวดคณิตศาสตร์!)";
 
-            setTimeout(() => {
+            if (stageClearTimer) clearTimeout(stageClearTimer);
+            stageClearTimer = setTimeout(() => {
+                if (gameState !== 'TRANSITION') return;
                 let nextId = unplayedStages.splice(Math.floor(qrand() * unplayedStages.length), 1)[0];
                 currentStageIndex++;
                 setupStage(nextId);
@@ -1127,6 +1190,12 @@
 
     function update(time) {
         if (!isLooping) return;
+        const frameDt = Math.min(0.05, Math.max(0, (time - lastFrameTs) / 1000));
+        lastFrameTs = time;
+        if (gamePaused) {
+            requestAnimationFrame(update);
+            return;
+        }
 
         if (gameState === 'TRANSITION') {
             draw();
@@ -1298,6 +1367,19 @@
                             SoundFX.playCorrect(b.owner.combo);
                         }
                         
+                        if (b.owner.combo >= 3 && window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.streak === 'function') {
+                            window.KAMPAI.sound.streak(b.owner.combo);
+                        }
+                        if (masteryLoop && currentMathData && currentMathData._id) {
+                            const mRes = masteryLoop.record(currentMathData._id, true);
+                            if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
+                                window.KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+                            }
+                        }
+                        if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+                            window.KampaiJuice.feedback('medium', { color: '#22c55e', flashColor: '#22c55e' });
+                        }
+                        
                         // สุ่มปล่อยไอเทม
                         if (qrand() < 0.35) {
                             const types = ['SPEED', 'RAPID', 'HEAL', 'SHIELD', 'SPREAD', 'HOMING', 'DOUBLE', 'FREEZE', 'BOMB', 'SABOTAGE'];
@@ -1307,8 +1389,14 @@
                     } else {
                         // ตอบผิด
                         b.owner.combo = 0;
+                        if (masteryLoop && currentMathData && currentMathData._id) {
+                            masteryLoop.record(currentMathData._id, false);
+                        }
                         playerTakeDamage(b.owner, a.x, a.y);
-                        floatingTexts.push(new FloatingText(a.x, a.y, "WRONG!", '#FF0000'));
+                        if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+                            window.KampaiJuice.feedback('small', { color: '#ef4444' });
+                        }
+                        floatingTexts.push(new FloatingText(a.x, a.y, `คำตอบ: ${currentMathData ? currentMathData.answer : '?'}`, '#FF6666'));
                         
                         if (boss && boss.active && boss.hasShield) {
                             // สู้บอส: ตอบผิดโดนสาดกระสุนโจมตีกลับ
@@ -1565,19 +1653,30 @@
     /**
      * GAME OVER & RESULTS SYSTEM
      */
-    function endGame(win) {
+    function endGame(win, fromVersusEnd) {
         isLooping = false;
         gameState = 'ENDED';
+        if (stageClearTimer) { clearTimeout(stageClearTimer); stageClearTimer = null; }
+        if (bossDefeatTimer) { clearTimeout(bossDefeatTimer); bossDefeatTimer = null; }
         BGM.stop();
 
-        if (vs) {
+        if (fromVersusEnd) return;
+
+        if (vs && typeof vs.finish === 'function') {
             let finalScore = player1 ? player1.score : 0;
             let finalCorrect = player1 ? player1.hits : 0;
             if (vs.finish(finalScore, { correct: finalCorrect })) {
                 return;
             }
         }
+        isVersusRound = false;
 
+        if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+            window.KampaiJuice.feedback(win ? 'large' : 'medium', { color: win ? '#00ff00' : '#ff3333' });
+        }
+        if (win && window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.play === 'function') {
+            window.KAMPAI.sound.play('win');
+        }
         if (win) {
             SoundFX.playPowerup();
             document.getElementById('report-title').innerText = "MISSION COMPLETE";
@@ -1714,6 +1813,8 @@
         uiLoopActive = true;
         runUiStarsLoop();
     };
+
+    window.endGame = endGame;
 
     // ── เริ่มต้นระบบดาวเคลื่อนไหวหน้าเมนูแรกสุด ──
     initUiStars();

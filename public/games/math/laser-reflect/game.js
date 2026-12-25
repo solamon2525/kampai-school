@@ -40,9 +40,17 @@ const vs = KampaiVersus.create({
   rankBy: 'score',
   onPlay: ({ rng, player }) => startVersusRound(rng, player),
   onEnd: () => {
-    gameState = 'gameover';
-    endGame(false);
+    endGame(false, true);
   }
+});
+
+let gamePaused = false;
+let lastFrameTs = 0;
+let streak = 0;
+let laserResultTimer = null;
+document.addEventListener('visibilitychange', () => {
+  gamePaused = document.hidden;
+  if (!document.hidden) lastFrameTs = performance.now();
 });
 
 // ── การเริ่มต้นระบบและ SDK Integration ──
@@ -126,7 +134,7 @@ function renderLeaderboard(leaderboardData, containerId) {
       <div class="lb-left">
         <span class="lb-rank lb-rank-${rank}">${rank}</span>
         <div class="person-avatar-wrapper">
-          <img class="person-avatar-img" src="${photoUrl}" alt="${studentName}" onerror="this.src='/placeholder.svg';">
+          <img class="person-avatar-img" src="${photoUrl}" alt="${studentName}" onerror="this.onerror=null;this.src='/placeholder.svg';">
           <span class="lb-name">${studentName}</span>
         </div>
       </div>
@@ -139,27 +147,35 @@ function renderLeaderboard(leaderboardData, containerId) {
 // ── เริ่มต้นโหมดการเล่นเดี่ยว (Adventure หรือ Time Attack) ──
 function startGame(mode) {
   // สั่งปลดล็อกเสียงบนเบราว์เซอร์
+  if (window.KAMPAI && typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+  if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+  if (laserResultTimer) { clearTimeout(laserResultTimer); laserResultTimer = null; }
   KAMPAI.sound.unlock();
   
-  gameMode = mode;
+  gameMode = mode || 'adventure';
   gameState = 'playing';
   score = 0;
+  streak = 0;
   currentStageIndex = 0;
   isLaserFired = false;
   laserPath = [];
   selectedMirrorId = null;
   currentRng = Math.random; // ใช้ตัวสุ่มปกติ
+  if (fireBtnEl) fireBtnEl.disabled = false;
+  if (resetBtnEl) resetBtnEl.disabled = false;
 
   // ตั้งค่าตามโหมดการเล่น
   if (gameMode === 'adventure') {
     lives = window.GAME_CONFIG.LIVES;
     timeLeft = 0;
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
     timerValEl.parentElement.style.display = 'none';
     lifeContainerEl.style.display = 'block';
   } else {
     // โหมดแข่งเวลาเดี่ยว
     lives = 0;
     timeLeft = window.GAME_CONFIG.TIME_SECONDS;
+    timerValEl.innerText = timeLeft;
     timerValEl.parentElement.style.display = 'block';
     lifeContainerEl.style.display = 'none';
     
@@ -174,6 +190,7 @@ function startGame(mode) {
 
   // เล่นเพลงพื้นหลังตามตั้งค่า BGM
   KAMPAI.sound.defaultBgm(window.GAME_CONFIG.BGM);
+  if (typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(0);
   KAMPAI.sound.bgmStart();
   bgmPlaying = true;
 
@@ -181,21 +198,33 @@ function startGame(mode) {
   loadStage(currentStageIndex);
 }
 
+window.restartGame = function () {
+  startGame(gameMode || 'adventure');
+};
+
 // ── เริ่มต้นด่านแข่ง 2 ผู้เล่น (Versus Mode) ──
 function startVersusRound(rng, player) {
   // สลัดปลดล็อกเสียง
+  if (window.KAMPAI && typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+  if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+  if (laserResultTimer) { clearTimeout(laserResultTimer); laserResultTimer = null; }
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
   KAMPAI.sound.unlock();
 
   currentRng = rng || Math.random; // ใช้ rng ที่ส่งมาเพื่อให้โจทย์ตรงกันทุกตา/ทุกเครื่อง
   gameMode = 'time'; // ใช้โหมดการนับเวลาเหมือนกับ Time Attack
   gameState = 'playing';
   score = 0;
+  streak = 0;
   currentStageIndex = 0;
   isLaserFired = false;
   laserPath = [];
   selectedMirrorId = null;
   lives = 0;
   timeLeft = window.GAME_CONFIG.TIME_SECONDS;
+  timerValEl.innerText = timeLeft;
+  if (fireBtnEl) fireBtnEl.disabled = false;
+  if (resetBtnEl) resetBtnEl.disabled = false;
   
   // ซ่อน/แสดง HUD ปริมาณชีวิต/เวลา
   timerValEl.parentElement.style.display = 'block';
@@ -205,6 +234,7 @@ function startVersusRound(rng, player) {
   document.getElementById('gameover-screen').style.display = 'none';
 
   KAMPAI.sound.defaultBgm(window.GAME_CONFIG.BGM);
+  if (typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(1);
   KAMPAI.sound.bgmStart();
   bgmPlaying = true;
 
@@ -286,7 +316,15 @@ function updateTime() {
 }
 
 // ── ฟังก์ชันวาดกราฟิกหลัก (Game Loop) ──
-function gameLoop() {
+function gameLoop(ts) {
+  if (!lastFrameTs) lastFrameTs = ts || performance.now();
+  const dt = Math.min(0.05, Math.max(0, ((ts || performance.now()) - lastFrameTs) / 1000));
+  lastFrameTs = ts || performance.now();
+  if (gamePaused) {
+    requestAnimationFrame(gameLoop);
+    return;
+  }
+
   // เคลียร์จอภาพ Canvas
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -301,6 +339,11 @@ function gameLoop() {
   }
 
   if (stage) {
+    ctx.save();
+    if (window.KampaiJuice && typeof KampaiJuice.sampleCamera === 'function') {
+      const cam = KampaiJuice.sampleCamera(dt, { maxOffsetX: 6, maxOffsetY: 5, maxRoll: 0.01 });
+      ctx.translate(cam.offsetX, cam.offsetY);
+    }
     // วาดองค์ประกอบของตารางพิกัด
     drawCoordinateGrid(stage.gridSize || window.GAME_CONFIG.GRID_SIZE);
 
@@ -322,7 +365,7 @@ function gameLoop() {
       
       // อัปเดต Animation ความยาวการวิ่งของเลเซอร์
       if (gameState === 'firing') {
-        laserAnimProgress += 0.025; // ความเร็วของเลเซอร์วิ่ง
+        laserAnimProgress += dt * 1.5; // ความเร็วของเลเซอร์วิ่ง (clamped dt)
         if (laserAnimProgress >= 1) {
           laserAnimProgress = 1;
           gameState = 'playing';
@@ -330,6 +373,7 @@ function gameLoop() {
         }
       }
     }
+    ctx.restore();
   }
 
   requestAnimationFrame(gameLoop);
@@ -807,8 +851,8 @@ function fireLaser() {
 }
 
 function playFX(type) {
-  if (type === 'fire') {
-    KAMPAI.sound.fxFlash();
+  if (type === 'fire' && window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+    KampaiJuice.feedback('small', { color: '#ef4444' });
   }
 }
 
@@ -818,7 +862,22 @@ function handleLaserResult() {
   resetBtnEl.disabled = false;
 
   if (laserHitsTarget) {
+    streak++;
     KAMPAI.sound.correct();
+    if (streak >= 3 && typeof KAMPAI.sound.streak === 'function') KAMPAI.sound.streak(streak);
+    if (typeof KAMPAI.sound.setBgmIntensity === 'function') {
+      KAMPAI.sound.setBgmIntensity(currentStageIndex >= 5 ? 2 : currentStageIndex >= 2 ? 1 : 0);
+    }
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+      KampaiJuice.feedback('medium', {
+        color: '#22c55e',
+        flashColor: '#22c55e',
+        targetEl: scoreValEl,
+        x: window.innerWidth / 2,
+        y: window.innerHeight * 0.35,
+        text: '+' + window.GAME_CONFIG.POINTS_PER_LEVEL
+      });
+    }
     showToast("🎉 ยิงโดนเป้าหมายสำเร็จ! ยอดเยี่ยมมาก");
     
     score += window.GAME_CONFIG.POINTS_PER_LEVEL;
@@ -826,13 +885,20 @@ function handleLaserResult() {
     // แจ้งเตือนคะแนนไปที่ Versus เพื่อซิงก์แข่งออนไลน์/สองเครื่อง
     vs.report(score, { correct: currentStageIndex + 1 });
     
-    setTimeout(() => {
+    if (laserResultTimer) clearTimeout(laserResultTimer);
+    laserResultTimer = setTimeout(() => {
+      if (gameState !== 'playing') return;
       currentStageIndex++;
       loadStage(currentStageIndex);
     }, 1500);
 
   } else {
+    streak = 0;
     KAMPAI.sound.wrong();
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+      KampaiJuice.feedback('small', { color: '#ef4444', targetEl: canvas });
+      if (typeof KampaiJuice.shakeElement === 'function') KampaiJuice.shakeElement(canvas, 0.35);
+    }
     
     if (laserHitObstacle) {
       showToast("❌ เลเซอร์ชนสิ่งกีดขวาง!");
@@ -1125,20 +1191,31 @@ function showToast(msg) {
 }
 
 // ── การควบคุมการจบเกมและการส่งคะแนน ──
-function endGame(isWinComplete) {
+function endGame(isWinComplete, fromVersusEnd) {
   gameState = 'gameover';
   
-  if (timerInterval) clearInterval(timerInterval);
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  if (laserResultTimer) { clearTimeout(laserResultTimer); laserResultTimer = null; }
   
   // ปิดเพลงพื้นหลัง
   KAMPAI.sound.bgmStop();
   bgmPlaying = false;
   
-  // เล่นเสียงจบเกม
-  KAMPAI.sound.gameOver();
+  if (fromVersusEnd) return;
 
   // ตรวจเช็ค guard versus finish ก่อนเพื่อส่งผลให้เฟรมเวิร์ก 2 ผู้เล่นจัดการต่อ
-  if (vs.finish(score, { correct: currentStageIndex })) return;
+  if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: currentStageIndex })) return;
+
+  // เล่นเสียงจบเกม
+  if (isWinComplete && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+  else KAMPAI.sound.gameOver();
+  if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+    KampaiJuice.feedback(isWinComplete ? 'large' : 'medium', {
+      color: isWinComplete ? '#facc15' : '#60a5fa',
+      x: window.innerWidth / 2,
+      y: window.innerHeight * 0.35
+    });
+  }
 
   // คำนวณสรุปคะแนนโหมดเดี่ยว
   let bonusPoints = 0;

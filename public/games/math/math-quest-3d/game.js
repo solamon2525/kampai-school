@@ -1,281 +1,503 @@
-// game.js – Core game logic for Math Quest 3D (placeholder implementation)
-
+// game.js — Math Quest 3D (Three.js r128 + Kampai3D with safe 2D fallback + KampaiVersus + Core v2 Juice)
 (function () {
-  // Ensure KAMPAI SDK presence (fallback stub already loaded if missing)
-  const KAMPAI = window.KAMPAI || {
-    onReady: (cb) => cb({ student: { name: "Guest" }, stats: {}, leaderboard: [] }),
-    submitScore: (score, meta) => console.log("Score submitted", score, meta),
-    sound: {
-      unlock: () => console.log("Sound unlocked"),
-      correct: () => console.log("Correct sound"),
-      wrong: () => console.log("Wrong sound"),
-      gameOver: () => console.log("Game over sound"),
-      bgmStart: () => console.log("BGM start"),
-      bgmStop: () => console.log("BGM stop")
-    }
-  };
+  'use strict';
 
-  // Game state
+  const GAME_SLUG = 'math-quest-3d';
+  const CFG = window.GAME_CONFIG || {};
+  const DATA = window.GAME_DATA || { questions: [] };
+  const STAR_GOAL = CFG.starGoal || 10;
+  const PTS_STAR = CFG.pointsPerNumber || 10;
+  const PTS_QUIZ = CFG.pointsPerQuiz || 30;
+  const ARENA = 10;
+
+  if (window.KAMPAI && KAMPAI.setSlug) KAMPAI.setSlug(GAME_SLUG);
+  if (window.KAMPAI && KAMPAI.sound) {
+    KAMPAI.sound.defaultBgm(CFG.BGM || 'adventure');
+    KAMPAI.sound.mountToggles();
+  }
+
+  const canvas = document.getElementById('game-canvas');
+  const blocker = document.getElementById('blocker');
+  const hud = document.getElementById('hud');
+  const scoreEl = document.getElementById('score');
+  const starsEl = document.getElementById('stars');
+  const playerChip = document.getElementById('player-chip');
+  const quizModal = document.getElementById('quiz-modal');
+  const quizQuestionEl = document.getElementById('quiz-question');
+  const quizOptionsEl = document.getElementById('quiz-options');
+  const goScreen = document.getElementById('gameover-screen');
+  const goTitle = document.getElementById('go-title');
+  const finalScoreEl = document.getElementById('final-score');
+  const goSummaryEl = document.getElementById('go-summary');
+  const toastEl = document.getElementById('feedback-toast');
+
   const state = {
-    started: false,
+    running: false,
+    paused: false,
+    quizActive: false,
     score: 0,
     stars: 0,
-    playerName: "",
-    questionActive: false,
-    currentQuestion: null
+    correct: 0,
+    streak: 0,
+    isVersus: false,
+    rng: Math.random,
+    playerX: 0,
+    playerZ: 0,
+    targetX: null,
+    targetZ: null,
+    starsList: [],
+    bugsList: [],
+    qIndex: 0
   };
 
-  // UI references
-  const blocker = document.getElementById("blocker");
-  const startBtn = document.getElementById("start-button");
-  const nameInput = document.getElementById("player-name");
-  const hudScore = document.getElementById("score");
-  const hudStars = document.getElementById("stars");
-  const homeBtn = document.getElementById("home-button");
-  const playerChip = document.getElementById("player-chip");
-  const playerNameDisplay = document.getElementById("player-name-display");
-  const canvas = document.getElementById("game-canvas");
-  const ctx = canvas.getContext("2d");
+  let toastTimer = null;
+  let rafId = null;
+  let lastTs = 0;
 
-  // Resize canvas to fill viewport
-  function resizeCanvas() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  }
-  window.addEventListener("resize", resizeCanvas);
-  resizeCanvas();
+  // Detect WebGL safely on a probe canvas so headless Chromium never logs a WebGL error
+  let use3D = false;
+  let scene = null, camera = null, renderer = null, worldGroup = null, playerMesh = null;
+  let ctx2d = null;
 
-  // Simple placeholder objects
-  const player = { x: canvas.width / 2, y: canvas.height / 2, radius: 20, color: "#4facfe" };
-  const numberPoints = [];
-  const mathBugs = [];
-
-  // Helper to draw a circle (placeholder for voxel objects)
-  function drawCircle(obj) {
-    ctx.beginPath();
-    ctx.arc(obj.x, obj.y, obj.radius, 0, Math.PI * 2);
-    ctx.fillStyle = obj.color;
-    ctx.fill();
+  function canUseWebGL() {
+    try {
+      if (!window.THREE || !THREE.WebGLRenderer) return false;
+      const probe = document.createElement('canvas');
+      return !!(probe.getContext('webgl2') || probe.getContext('webgl'));
+    } catch (e) {
+      return false;
+    }
   }
 
-  // Spawn a Number Point at random location
-  function spawnNumberPoint() {
-    const np = {
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      radius: 12,
-      color: "#ffb703",
-      points: window.GAME_CONFIG.pointsPerNumber
-    };
-    numberPoints.push(np);
+  function initRenderer() {
+    if (canUseWebGL()) {
+      try {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color('#0f172a');
+        camera = new THREE.PerspectiveCamera(50, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 100);
+        camera.position.set(0, 14, 14);
+        camera.lookAt(0, 0, 0);
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+        const dir = new THREE.DirectionalLight(0xfff4cc, 0.9);
+        dir.position.set(8, 16, 10);
+        scene.add(dir);
+
+        const ground = new THREE.Mesh(
+          new THREE.BoxGeometry(ARENA * 2 + 1, 0.6, ARENA * 2 + 1),
+          new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.85 })
+        );
+        ground.position.y = -0.35;
+        scene.add(ground);
+
+        worldGroup = new THREE.Group();
+        scene.add(worldGroup);
+
+        playerMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1, 1.2, 1),
+          new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.4 })
+        );
+        playerMesh.position.set(0, 0.6, 0);
+        scene.add(playerMesh);
+
+        use3D = true;
+        return;
+      } catch (e) {
+        use3D = false;
+      }
+    }
+    ctx2d = canvas.getContext('2d');
+    resize();
   }
 
-  // Spawn a Math Bug (enemy) – moves slowly toward player
-  function spawnMathBug() {
-    const mb = {
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      radius: 18,
-      color: "#8b0000",
-      speed: 0.5
-    };
-    mathBugs.push(mb);
+  function resize() {
+    const w = Math.max(320, window.innerWidth);
+    const h = Math.max(240, window.innerHeight);
+    if (use3D && camera && renderer) {
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    } else if (canvas) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+  window.addEventListener('resize', resize);
+
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.style.display = 'block';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 2200);
   }
 
-  // Simple distance check
-  function dist(a, b) {
-    const dx = a.x - b.x;
-    const dy = a.y - b.y;
-    return Math.sqrt(dx * dx + dy * dy);
+  function updateHud() {
+    if (scoreEl) scoreEl.textContent = state.score;
+    if (starsEl) starsEl.textContent = state.stars + '/' + STAR_GOAL;
   }
 
-  // Game loop (placeholder – 60 FPS)
-  let animationFrameId;
-  function gameLoop() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    // Draw player
-    drawCircle(player);
-    // Draw and update Number Points
-    numberPoints.forEach((np, idx) => {
-      drawCircle(np);
-      // Collision with player?
-      if (dist(player, np) < player.radius + np.radius) {
-        state.score += np.points;
-        state.stars += 1;
-        hudScore.textContent = state.score;
-        hudStars.textContent = `${state.stars}/` + window.GAME_CONFIG.starGoal;
-        KAMPAI.sound.correct();
-        // Remove collected point
-        numberPoints.splice(idx, 1);
-        // Spawn a new one
-        spawnNumberPoint();
-        // Check win condition
-        if (state.stars >= window.GAME_CONFIG.starGoal) {
-          winGame();
+  function clearEntities() {
+    if (use3D && worldGroup && window.Kampai3D && typeof Kampai3D.clearGroup === 'function') {
+      Kampai3D.clearGroup(worldGroup);
+    }
+    state.starsList = [];
+    state.bugsList = [];
+  }
+
+  function spawnStar() {
+    const x = (state.rng() - 0.5) * (ARENA * 1.7);
+    const z = (state.rng() - 0.5) * (ARENA * 1.7);
+    let mesh = null;
+    if (use3D && worldGroup) {
+      mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 0.75, 0.75),
+        new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#b45309', emissiveIntensity: 0.4 })
+      );
+      mesh.position.set(x, 0.65, z);
+      worldGroup.add(mesh);
+    }
+    state.starsList.push({ x, z, mesh, phase: state.rng() * 6.28 });
+  }
+
+  function spawnBug() {
+    const side = state.rng() > 0.5 ? 1 : -1;
+    const x = side * (ARENA * 0.8);
+    const z = (state.rng() - 0.5) * (ARENA * 1.6);
+    let mesh = null;
+    if (use3D && worldGroup) {
+      mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 0.7, 0.9),
+        new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.5 })
+      );
+      mesh.position.set(x, 0.4, z);
+      worldGroup.add(mesh);
+    }
+    state.bugsList.push({ x, z, mesh, speed: 1.5 + state.rng() * 0.6 });
+  }
+
+  function openQuiz() {
+    const qs = DATA.questions || [];
+    if (!qs.length || !quizModal) return;
+    const q = qs[state.qIndex % qs.length];
+    state.qIndex++;
+    state.quizActive = true;
+    quizQuestionEl.textContent = q.question;
+    quizOptionsEl.innerHTML = '';
+    q.options.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quiz-btn';
+      btn.textContent = opt;
+      btn.onclick = () => {
+        quizModal.classList.add('hidden');
+        state.quizActive = false;
+        if (idx === q.answerIndex) {
+          state.score += PTS_QUIZ;
+          state.correct++;
+          state.streak++;
+          if (KAMPAI.sound) {
+            KAMPAI.sound.correct();
+            if (state.streak >= 3 && typeof KAMPAI.sound.streak === 'function') KAMPAI.sound.streak(state.streak);
+          }
+          if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+            KampaiJuice.feedback('medium', { color: '#facc15', flashColor: '#22c55e', targetEl: scoreEl, x: window.innerWidth / 2, y: window.innerHeight * 0.35, text: '+' + PTS_QUIZ });
+          }
+          showToast('✓ ถูกต้อง! +' + PTS_QUIZ + ' คะแนน');
+        } else {
+          state.streak = 0;
+          if (KAMPAI.sound) KAMPAI.sound.wrong();
+          if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+            KampaiJuice.feedback('small', { color: '#ef4444' });
+          }
+          showToast('✗ ' + (q.explanation || 'ลองใหม่อีกครั้งนะ'));
+        }
+        updateHud();
+        if (vs) vs.report(state.score, { correct: state.correct });
+        if (state.stars >= STAR_GOAL) endGame(true, false);
+      };
+      quizOptionsEl.appendChild(btn);
+    });
+    quizModal.classList.remove('hidden');
+  }
+
+  function startGame(rng, fromVersus) {
+    if (window.KAMPAI && typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+    if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    clearEntities();
+
+    state.running = true;
+    state.paused = false;
+    state.quizActive = false;
+    state.isVersus = !!fromVersus;
+    state.rng = rng || Math.random;
+    state.score = 0;
+    state.stars = 0;
+    state.correct = 0;
+    state.streak = 0;
+    state.playerX = 0;
+    state.playerZ = 0;
+    state.targetX = null;
+    state.targetZ = null;
+    lastTs = performance.now();
+
+    if (blocker) blocker.classList.add('hidden');
+    if (goScreen) goScreen.classList.add('hidden');
+    if (quizModal) quizModal.classList.add('hidden');
+    if (hud) hud.style.display = 'flex';
+    updateHud();
+
+    for (let i = 0; i < 4; i++) spawnStar();
+    for (let i = 0; i < 2; i++) spawnBug();
+
+    if (window.KAMPAI && KAMPAI.sound) {
+      KAMPAI.sound.unlock();
+      KAMPAI.sound.defaultBgm(CFG.BGM || 'adventure');
+      if (typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(0);
+      KAMPAI.sound.bgmStart();
+    }
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function endGame(won, fromVersusEnd) {
+    state.running = false;
+    state.quizActive = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    if (quizModal) quizModal.classList.add('hidden');
+    if (hud) hud.style.display = 'none';
+    if (window.KAMPAI && KAMPAI.sound) KAMPAI.sound.bgmStop();
+
+    if (fromVersusEnd) {
+      state.isVersus = false;
+      return;
+    }
+    if (vs && typeof vs.finish === 'function' && vs.finish(state.score, { correct: state.correct })) {
+      return;
+    }
+    state.isVersus = false;
+
+    if (window.KAMPAI && KAMPAI.sound) {
+      if (won && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+      else KAMPAI.sound.gameOver();
+    }
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+      KampaiJuice.feedback(won ? 'large' : 'medium', { color: won ? '#facc15' : '#60a5fa', x: window.innerWidth / 2, y: window.innerHeight * 0.35 });
+    }
+    if (window.KAMPAI && KAMPAI.submitScore) {
+      KAMPAI.submitScore(state.score, { mode: 'normal', stars: state.stars, correct: state.correct });
+    }
+    if (goTitle) goTitle.textContent = won ? '🏆 ยินดีด้วย! ชนะแล้ว!' : 'จบการผจญภัย!';
+    if (finalScoreEl) finalScoreEl.textContent = state.score;
+    if (goSummaryEl) goSummaryEl.textContent = 'เก็บดาวได้ ' + state.stars + '/' + STAR_GOAL + ' ดวง · ตอบถูก ' + state.correct + ' ข้อ';
+    if (goScreen) goScreen.classList.remove('hidden');
+  }
+
+  const keys = {};
+  window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  document.addEventListener('visibilitychange', () => {
+    state.paused = document.hidden;
+    if (!document.hidden) lastTs = performance.now();
+  });
+
+  function setTapTarget(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+    const ny = ((clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
+    state.targetX = Math.max(-ARENA + 1, Math.min(ARENA - 1, nx * ARENA));
+    state.targetZ = Math.max(-ARENA + 1, Math.min(ARENA - 1, ny * ARENA));
+  }
+  canvas.addEventListener('click', (e) => { if (state.running && !state.quizActive) setTapTarget(e.clientX, e.clientY); });
+  canvas.addEventListener('touchstart', (e) => {
+    if (!state.running || state.quizActive || !e.touches[0]) return;
+    setTapTarget(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+
+  function stepGame(dt) {
+    if (state.quizActive) return;
+    let dx = 0, dz = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) dz -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) dz += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+    if (dx !== 0 || dz !== 0) {
+      state.targetX = null;
+      state.targetZ = null;
+      const len = Math.hypot(dx, dz) || 1;
+      state.playerX += (dx / len) * 6 * dt;
+      state.playerZ += (dz / len) * 6 * dt;
+    } else if (state.targetX !== null && state.targetZ !== null) {
+      const tx = state.targetX - state.playerX;
+      const tz = state.targetZ - state.playerZ;
+      const d = Math.hypot(tx, tz);
+      if (d > 0.2) {
+        state.playerX += (tx / d) * 6 * dt;
+        state.playerZ += (tz / d) * 6 * dt;
+      } else {
+        state.targetX = null;
+        state.targetZ = null;
+      }
+    }
+    state.playerX = Math.max(-ARENA + 0.8, Math.min(ARENA - 0.8, state.playerX));
+    state.playerZ = Math.max(-ARENA + 0.8, Math.min(ARENA - 0.8, state.playerZ));
+
+    for (let i = state.starsList.length - 1; i >= 0; i--) {
+      const s = state.starsList[i];
+      s.phase += dt * 3;
+      if (Math.hypot(state.playerX - s.x, state.playerZ - s.z) < 1.15) {
+        if (use3D && worldGroup && s.mesh) worldGroup.remove(s.mesh);
+        if (use3D && window.Kampai3D && typeof Kampai3D.spawnBurst3D === 'function') {
+          Kampai3D.spawnBurst3D(worldGroup, { x: s.x, y: 0.7, z: s.z }, { color: '#facc15', count: 8 });
+          if (typeof Kampai3D.addCameraTrauma === 'function') Kampai3D.addCameraTrauma(0.18);
+        }
+        state.starsList.splice(i, 1);
+        state.stars++;
+        state.score += PTS_STAR;
+        state.streak++;
+        if (KAMPAI.sound) {
+          KAMPAI.sound.correct();
+          if (typeof KAMPAI.sound.setBgmIntensity === 'function') {
+            KAMPAI.sound.setBgmIntensity(state.stars >= 7 ? 2 : state.stars >= 3 ? 1 : 0);
+          }
+        }
+        if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+          KampaiJuice.feedback('small', { color: '#facc15', targetEl: starsEl });
+        }
+        updateHud();
+        if (vs) vs.report(state.score, { correct: state.correct });
+        spawnStar();
+        if (state.stars % 3 === 0 && !state.isVersus && state.stars < STAR_GOAL) {
+          openQuiz();
+          return;
+        }
+        if (state.stars >= STAR_GOAL) {
+          endGame(true, false);
+          return;
         }
       }
+    }
+
+    for (let i = 0; i < state.bugsList.length; i++) {
+      const b = state.bugsList[i];
+      const bx = state.playerX - b.x;
+      const bz = state.playerZ - b.z;
+      const bd = Math.hypot(bx, bz) || 1;
+      b.x += (bx / bd) * b.speed * dt;
+      b.z += (bz / bd) * b.speed * dt;
+      if (bd < 0.95) {
+        if (use3D && window.Kampai3D && typeof Kampai3D.addCameraTrauma === 'function') Kampai3D.addCameraTrauma(0.45);
+        if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') KampaiJuice.feedback('medium', { color: '#ef4444' });
+        endGame(false, false);
+        return;
+      }
+    }
+  }
+
+  function render2D() {
+    if (!ctx2d) return;
+    const w = canvas.width, h = canvas.height;
+    ctx2d.fillStyle = '#0f172a';
+    ctx2d.fillRect(0, 0, w, h);
+
+    const size = Math.min(w, h) * 0.78;
+    const ox = (w - size) / 2;
+    const oy = (h - size) / 2;
+    const mapX = (x) => ox + ((x + ARENA) / (ARENA * 2)) * size;
+    const mapY = (z) => oy + ((z + ARENA) / (ARENA * 2)) * size;
+
+    ctx2d.fillStyle = '#15803d';
+    ctx2d.strokeStyle = '#4ade80';
+    ctx2d.lineWidth = 4;
+    ctx2d.fillRect(ox, oy, size, size);
+    ctx2d.strokeRect(ox, oy, size, size);
+
+    ctx2d.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx2d.lineWidth = 1;
+    for (let i = 1; i < 10; i++) {
+      const gx = ox + (size / 10) * i;
+      const gy = oy + (size / 10) * i;
+      ctx2d.beginPath(); ctx2d.moveTo(gx, oy); ctx2d.lineTo(gx, oy + size); ctx2d.stroke();
+      ctx2d.beginPath(); ctx2d.moveTo(ox, gy); ctx2d.lineTo(ox + size, gy); ctx2d.stroke();
+    }
+
+    state.starsList.forEach((s) => {
+      const sx = mapX(s.x), sy = mapY(s.z) + Math.sin(s.phase) * 3;
+      ctx2d.fillStyle = '#facc15';
+      ctx2d.beginPath(); ctx2d.arc(sx, sy, 12, 0, Math.PI * 2); ctx2d.fill();
     });
-    // Draw and update Math Bugs
-    mathBugs.forEach((mb, idx) => {
-      // Move toward player
-      const dx = player.x - mb.x;
-      const dy = player.y - mb.y;
-      const len = Math.sqrt(dx * dx + dy * dy) || 1;
-      mb.x += (dx / len) * mb.speed;
-      mb.y += (dy / len) * mb.speed;
-      drawCircle(mb);
-      // Collision with player → Game Over
-      if (dist(player, mb) < player.radius + mb.radius) {
-        gameOver();
+    state.bugsList.forEach((b) => {
+      ctx2d.fillStyle = '#ef4444';
+      ctx2d.fillRect(mapX(b.x) - 12, mapY(b.z) - 12, 24, 24);
+    });
+    ctx2d.fillStyle = '#38bdf8';
+    ctx2d.fillRect(mapX(state.playerX) - 14, mapY(state.playerZ) - 14, 28, 28);
+  }
+
+  function loop(ts) {
+    if (!state.running) return;
+    rafId = requestAnimationFrame(loop);
+    const now = ts || performance.now();
+    const dt = Math.min(0.05, Math.max(0, (now - (lastTs || now)) / 1000));
+    lastTs = now;
+    if (state.paused) return;
+
+    stepGame(dt);
+
+    if (use3D && renderer && scene && camera) {
+      if (playerMesh) playerMesh.position.set(state.playerX, 0.6, state.playerZ);
+      state.starsList.forEach((s) => {
+        if (s.mesh) {
+          s.mesh.position.set(s.x, 0.65 + Math.sin(s.phase) * 0.2, s.z);
+          s.mesh.rotation.y += dt * 2;
+        }
+      });
+      state.bugsList.forEach((b) => {
+        if (b.mesh) b.mesh.position.set(b.x, 0.4, b.z);
+      });
+      if (window.Kampai3D && typeof Kampai3D.updateJuice === 'function') {
+        Kampai3D.updateJuice(dt, camera);
+      }
+      renderer.render(scene, camera);
+    } else {
+      render2D();
+    }
+  }
+
+  const vs = window.KampaiVersus ? KampaiVersus.create({
+    duration: CFG.VERSUS_DURATION || 60,
+    title: 'Math Quest 3D',
+    rankBy: 'score',
+    onPlay: (info) => startGame((info && info.rng) || Math.random, true),
+    onEnd: () => endGame(false, true)
+  }) : null;
+  window.vs = vs;
+
+  document.getElementById('start-button').addEventListener('click', () => startGame(Math.random, false));
+  document.getElementById('versus-button').addEventListener('click', () => { if (vs) vs.openMenu(); });
+  document.getElementById('retry-button').addEventListener('click', () => startGame(Math.random, false));
+  document.getElementById('finish-test-btn').addEventListener('click', () => endGame(true, false));
+  document.getElementById('home-button').addEventListener('click', () => { endGame(false, true); KAMPAI.goHome(); });
+  document.getElementById('go-home-button').addEventListener('click', () => KAMPAI.goHome());
+
+  if (window.KAMPAI && KAMPAI.onReady) {
+    KAMPAI.onReady((k) => {
+      if (k.student && playerChip) {
+        playerChip.textContent = '👤 ' + (k.student.displayName || 'นักคิดเลข');
+        playerChip.style.display = 'flex';
+      }
+      if (k.stats) {
+        const bestEl = document.getElementById('ms-best');
+        const playsEl = document.getElementById('ms-plays');
+        if (bestEl) bestEl.textContent = k.stats.personalBest || 0;
+        if (playsEl) playsEl.textContent = k.stats.playsCount || 0;
       }
     });
-    // Continue loop if game is still running
-    if (state.started) {
-      animationFrameId = requestAnimationFrame(gameLoop);
-    }
   }
 
-  // Start the game
-  function startGame() {
-    state.started = true;
-    blocker.style.display = "none";
-    playerChip.classList.remove("hidden");
-    playerNameDisplay.textContent = state.playerName || "Player";
-    // Initial spawns
-    for (let i = 0; i < 5; i++) spawnNumberPoint();
-    for (let i = 0; i < 2; i++) spawnMathBug();
-    KAMPAI.sound.unlock();
-    KAMPAI.sound.bgmStart();
-    gameLoop();
-  }
-
-  // Pause / Home button handling
-  function pauseGame() {
-    state.started = false;
-    cancelAnimationFrame(animationFrameId);
-    homeBtn.style.display = "none";
-    blocker.style.display = "flex";
-    // Show a simple pause UI (reuse blocker content)
-    const pauseDiv = blocker.querySelector("div");
-    pauseDiv.innerHTML = `
-      <h2 class="text-2xl font-bold mb-4 text-center">Paused</h2>
-      <button id="resume-button" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition mb-2">Resume</button>
-      <button id="exit-button" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition">Exit to Main</button>
-    `;
-    document.getElementById("resume-button").onclick = () => {
-      // restore original start UI
-      blocker.style.display = "none";
-      state.started = true;
-      homeBtn.style.display = "block";
-      gameLoop();
-    };
-    document.getElementById("exit-button").onclick = () => {
-      location.reload(); // simple reset
-    };
-  }
-
-  // Game Over handling
-  function gameOver() {
-    state.started = false;
-    cancelAnimationFrame(animationFrameId);
-    KAMPAI.sound.gameOver();
-    // Show Game Over UI
-    blocker.style.display = "flex";
-    const goDiv = blocker.querySelector("div");
-    goDiv.innerHTML = `
-      <h2 class="text-2xl font-bold mb-4 text-center text-red-500">Game Over</h2>
-      <p class="mb-2 text-center">Score: ${state.score}</p>
-      <button id="retry-button" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">Play Again</button>
-    `;
-    document.getElementById("retry-button").onclick = () => {
-      location.reload();
-    };
-    // Submit score via SDK
-    KAMPAI.submitScore(state.score, { mode: "standard", stars: state.stars });
-  }
-
-  // Win condition handling
-  function winGame() {
-    state.started = false;
-    cancelAnimationFrame(animationFrameId);
-    KAMPAI.sound.bgmStop();
-    blocker.style.display = "flex";
-    const winDiv = blocker.querySelector("div");
-    winDiv.innerHTML = `
-      <h2 class="text-2xl font-bold mb-4 text-center text-green-400">ยินดีด้วย! คุณคือผู้พิทักษ์คณิตศาสตร์รุ่นเยาว์</h2>
-      <p class="mb-2 text-center">คะแนนรวม: ${state.score}</p>
-      <button id="win-retry" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">เล่นใหม่</button>
-    `;
-    document.getElementById("win-retry").onclick = () => {
-      location.reload();
-    };
-    KAMPAI.submitScore(state.score, { mode: "win", stars: state.stars });
-  }
-
-  // Player movement – simple WASD / Arrow keys
-  const keys = {};
-  window.addEventListener("keydown", (e) => {
-    keys[e.key] = true;
-    // Home button (Esc) – pause
-    if (e.key === "Escape") {
-      if (state.started) pauseGame();
-    }
-  });
-  window.addEventListener("keyup", (e) => {
-    delete keys[e.key];
-  });
-
-  function updatePlayerPosition() {
-    const speed = 2.5;
-    if (keys["w"] || keys["ArrowUp"]) player.y -= speed;
-    if (keys["s"] || keys["ArrowDown"]) player.y += speed;
-    if (keys["a"] || keys["ArrowLeft"]) player.x -= speed;
-    if (keys["d"] || keys["ArrowRight"]) player.x += speed;
-    // Keep inside canvas bounds
-    player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, player.x));
-    player.y = Math.max(player.radius, Math.min(canvas.height - player.radius, player.y));
-  }
-
-  // Hook update into the loop (before drawing)
-  function wrappedLoop() {
-    if (state.started) updatePlayerPosition();
-    gameLoop();
-  }
-
-  // Start button click handler
-  startBtn.addEventListener("click", () => {
-    const name = nameInput.value.trim();
-    state.playerName = name || "นักคิดเลข";
-    // Initialize via KAMPAI SDK
-    KAMPAI.onReady((k) => {
-      // Example: display student name if available
-      if (k.student && k.student.name) state.playerName = k.student.name;
-    });
-    startGame();
-    homeBtn.style.display = "block";
-  });
-
-  // Home button click – pause
-  homeBtn.addEventListener("click", () => {
-    if (state.started) pauseGame();
-  });
-
-  // Click-to-move (desktop) – simple teleport for demo
-  canvas.addEventListener("click", (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    player.x = x;
-    player.y = y;
-  });
-
-  // Touch support – tap to move
-  canvas.addEventListener("touchstart", (e) => {
-    const touch = e.touches[0];
-    const rect = canvas.getBoundingClientRect();
-    const x = touch.clientX - rect.left;
-    const y = touch.clientY - rect.top;
-    player.x = x;
-    player.y = y;
-  });
+  initRenderer();
+  if (!use3D) render2D();
 })();

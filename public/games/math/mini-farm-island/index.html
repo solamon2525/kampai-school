@@ -5,6 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Mini Farm Island 🌴 — kampai</title>
   <link rel="stylesheet" href="style.css" />
+  <style>
+    button, [role="button"], a { min-height: 44px; min-width: 44px; box-sizing: border-box; }
+    button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    .blocker-card, .game-over-card { padding-bottom: 72px; }
+    #kampai-snd { top: auto !important; bottom: 14px !important; right: 14px !important; left: auto !important; z-index: 90 !important; }
+  </style>
 </head>
 <body>
   <!-- 3D Container -->
@@ -46,7 +60,8 @@
         </div>
       </div>
 
-      <button class="start-btn" id="start-btn">🌱 เริ่มเล่น</button>
+      <button class="start-btn" id="start-btn" data-kampai-action="start">🌱 เริ่มเล่น</button>
+      <button type="button" id="finish-test-btn" data-kampai-action="finish-test" hidden>จบเกมสำหรับทดสอบ</button>
     </div>
   </div>
 
@@ -397,9 +412,9 @@
       <div style="margin-top: 18px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(0,0,0,0.06); padding-top: 14px;">
         <span style="font-weight: bold; font-size: 14px; color: #1e293b;">จำนวนชุดแปรรูป (ตวงสูตรคูณ):</span>
         <div style="display: flex; align-items: center; gap: 12px;">
-          <button id="btnBatchDec" style="width: 28px; height: 28px; border-radius: 50%; border: 1px solid #cbd5e1; background: white; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;">-</button>
+          <button id="btnBatchDec" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #cbd5e1; background: white; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;">-</button>
           <span id="batchSizeVal" style="font-weight: bold; font-size: 16px; min-width: 14px; text-align: center;">1</span>
-          <button id="btnBatchInc" style="width: 28px; height: 28px; border-radius: 50%; border: 1px solid #cbd5e1; background: white; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;">+</button>
+          <button id="btnBatchInc" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #cbd5e1; background: white; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;">+</button>
         </div>
       </div>
       
@@ -464,14 +479,41 @@
       <h2>🎉 จบเกม!</h2>
       <div class="final-score" id="final-score">0</div>
       <div class="final-label">เหรียญที่ได้ทั้งหมด</div>
-      <button class="start-btn" id="play-again-btn" style="margin-top:12px">🔄 เล่นอีกครั้ง</button>
+      <div id="kampai-result"></div>
+      <button class="start-btn" id="play-again-btn" data-kampai-action="restart" style="margin-top:12px">🔄 เล่นอีกครั้ง</button>
     </div>
   </div>
 
   <!-- SDK & Frameworks -->
+  <script src="/games/kampai-juice.js"></script>
+  <script>
+    window.KampaiJuice = window.KampaiJuice || {
+      version: 'stub', addTrauma: function(){return 0;}, sampleCamera: function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};},
+      shakeElement: function(){}, hitStop: function(){return 0;}, getTimeScale: function(){return 1;}, popElement: function(){},
+      createSpringScale: function(){return {trigger:function(){},update:function(){return {sx:1,sy:1};},reset:function(){}};},
+      createParticlePool: function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};},
+      spawnFloatingText: function(){}, flash: function(){return false;}, feedback: function(){},
+      settings: { get: function(){return {reduceShake:false,reduceFlash:false};}, set: function(){return {reduceShake:false,reduceFlash:false};} },
+      reset: function(){}
+    };
+  </script>
   <script src="/games/kampai-sdk.js"></script>
+  <script>
+    window.KAMPAI = window.KAMPAI || {
+      isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[],
+      online:{available:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;},
+      beginRound:function(){}, submitScore:function(){return false;}, goHome:function(){window.history.back();},
+      sound:{correct:function(){},wrong:function(){},play:function(){},streak:function(){},setBgmIntensity:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}
+    };
+  </script>
   <script src="/games/kampai-match.js"></script>
+  <script>
+    window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ console.warn('โหมดออนไลน์เล่นผ่านระบบเท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };
+  </script>
   <script src="/games/kampai-versus.js"></script>
+  <script>
+    window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };
+  </script>
 
   <!-- Three.js (global script, not ES module) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

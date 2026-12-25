@@ -15,7 +15,7 @@ window.GAME_DATA = {
       darknessOverlay: 0.0,
       headlights: false,
       spawnMultiplier: 1.0,
-      bgmPreset: 'retro'
+      bgmPreset: 'arcade'
     },
     {
       id: 2,
@@ -31,7 +31,7 @@ window.GAME_DATA = {
       darknessOverlay: 0.55,
       headlights: true,
       spawnMultiplier: 1.45,
-      bgmPreset: 'action'
+      bgmPreset: 'boss'
     }
   ],
 

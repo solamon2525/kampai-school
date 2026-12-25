@@ -48,24 +48,29 @@ KAMPAI.onReady(function () { renderPlayer(); renderMyStats(); renderLeaderboard(
 
 /* ═══ โหมดออนไลน์ (kampai-match) — rankBy score: ใครถึงเส้นชัย/ไกลสุดชนะ ═══ */
 let match = null;
-if (CFG.ENABLE_ONLINE && window.KampaiMatch) {
-    match = KampaiVersus.create({ rankBy: 'correct',
+if (CFG.ENABLE_ONLINE && window.KampaiVersus) {
+    match = KampaiVersus.create({
         duration: CFG.ONLINE_DURATION,
         title: 'รถซิ่งคณิตศาสตร์',
         tournament: true,
         rankBy: 'score',                                   // อันดับตามระยะ/score ไม่ใช่จำนวนข้อถูก
         onPlay: (o) => startRace('online', o),             // GO! — rng โจทย์+ไอเทมตรงกันทุกเครื่อง
         onOpponent: onOpponentUpdate,                      // ระยะคู่แข่งสด → ขยับรถเลนบน
-        onEnd: () => { 
-            onlineEnded = true; 
-            locked = true; 
+        onEnd: () => {
+            onlineEnded = true;
+            locked = true;
             isGameOver = true;
+            clearTimeout(nextQTimer);
+            clearTimeout(starTimeoutId);
+            clearTimeout(turtleTimeoutId);
+            clearTimeout(wrongTimeoutId);
             cancelAnimationFrame(rafId);
             KAMPAI.sound.stopSpeak();
             KAMPAI.sound.bgmStop();
         },
     });
-    $('online-btn').style.display = '';
+    const onlineBtn = $('online-btn');
+    if (onlineBtn) onlineBtn.style.display = '';
 
     // Monkey-patch close button to reset state when leaving online lobby
     const closeBtn = document.querySelector('.km-close');
@@ -99,6 +104,14 @@ let cpuNextAt = 0, raceEndAt = 0, rafId = 0, lastTs = 0;
 let starTimeoutId = null;
 let turtleTimeoutId = null;
 let wrongTimeoutId = null;
+let nextQTimer = null;
+let masteryLoop = null;
+let activeRallyItem = null;
+let gamePaused = false;
+document.addEventListener('visibilitychange', () => {
+    gamePaused = document.hidden;
+    if (!document.hidden) lastTs = 0;
+});
 
 function comboMult() { return Math.min(CFG.COMBO_MAX_MULT, 1 + Math.floor(streak / CFG.COMBO_STEP) * 0.5); }
 
@@ -136,63 +149,52 @@ function flash(msg, good) { const f = $('feedback'); f.textContent = msg; f.clas
 })();
 
 /* ── โจทย์ + ตัวลวง ── */
-function nextQuestion() {
-    locked = false;
+function makeRallyQuestion() {
     let op = selectedMode;
     if (op === 'mix') {
         const ops = ['add', 'sub', 'mul', 'div'];
         op = ops[(qrand() * ops.length) | 0];
     }
-
-    let qText = '';
-    let cands = [];
-
+    let qText = '', cands = [], ans = 0;
     if (op === 'add') {
-        // Addition: 2-digit + 1-digit/2-digit
-        const a = Math.floor(qrand() * 70) + 15; // 15 to 84
-        const b = Math.floor(qrand() * 25) + 5;  // 5 to 29
-        curAns = a + b;
-        qText = `${a} + ${b}`;
-        cands = [curAns + 10, curAns - 10, curAns + 1, curAns - 1, curAns + 2, curAns - 2, curAns + 11, curAns - 9];
+        const a = Math.floor(qrand() * 70) + 15, b = Math.floor(qrand() * 25) + 5;
+        ans = a + b; qText = `${a} + ${b}`;
+        cands = [ans + 10, ans - 10, ans + 1, ans - 1, ans + 2, ans - 2, ans + 11, ans - 9];
     } else if (op === 'sub') {
-        // Subtraction: 2-digit - 1-digit/2-digit (always positive)
-        const a = Math.floor(qrand() * 70) + 25; // 25 to 94
-        const b = Math.floor(qrand() * (a - 10)) + 5; // 5 to a-6
-        curAns = a - b;
-        qText = `${a} − ${b}`;
-        cands = [curAns + 10, curAns - 10, curAns + 1, curAns - 1, curAns + 2, curAns - 2, curAns + 9, curAns - 11];
+        const a = Math.floor(qrand() * 70) + 25, b = Math.floor(qrand() * (a - 10)) + 5;
+        ans = a - b; qText = `${a} − ${b}`;
+        cands = [ans + 10, ans - 10, ans + 1, ans - 1, ans + 2, ans - 2, ans + 9, ans - 11];
     } else if (op === 'mul') {
-        // Multiplication: 2-12 tables
-        const a = Math.floor(qrand() * 11) + 2; // 2 to 12
-        const b = Math.floor(qrand() * 11) + 2; // 2 to 12
-        curAns = a * b;
-        qText = `${a} × ${b}`;
-        cands = [curAns + a, curAns - a, curAns + b, curAns - b, curAns + 1, curAns - 1, a * (b + 1), a * (b - 1)];
+        const a = Math.floor(qrand() * 11) + 2, b = Math.floor(qrand() * 11) + 2;
+        ans = a * b; qText = `${a} × ${b}`;
+        cands = [ans + a, ans - a, ans + b, ans - b, ans + 1, ans - 1, a * (b + 1), a * (b - 1)];
     } else {
-        // Division: quotients 2-12, divisors 2-12
-        const ans = Math.floor(qrand() * 11) + 2; // 2 to 12
-        const b = Math.floor(qrand() * 11) + 2;   // 2 to 12
-        const a = ans * b;
-        curAns = ans;
-        qText = `${a} ÷ ${b}`;
-        cands = [curAns + 1, curAns - 1, curAns + 2, curAns - 2, curAns + 3, curAns - 3, curAns + 4, curAns - 4];
+        ans = Math.floor(qrand() * 11) + 2;
+        const b = Math.floor(qrand() * 11) + 2;
+        const a = ans * b; qText = `${a} ÷ ${b}`;
+        cands = [ans + 1, ans - 1, ans + 2, ans - 2, ans + 3, ans - 3, ans + 4, ans - 4];
     }
-
-    const set = new Set([curAns]);
-    for (const c of cands) {
-        if (c > 0 && c !== curAns) set.add(c);
-        if (set.size >= 4) break;
-    }
-    while (set.size < 4) {
-        const r = curAns + ((qrand() * 9 | 0) - 4);
-        if (r > 0) set.add(r);
-    }
+    const set = new Set([ans]);
+    for (const c of cands) { if (c > 0 && c !== ans) set.add(c); if (set.size >= 4) break; }
+    while (set.size < 4) { const r = ans + ((qrand() * 9 | 0) - 4); if (r > 0) set.add(r); }
     const arr = [...set].slice(0, 4);
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = (qrand() * (i + 1)) | 0;
-        [arr[i], arr[j]] = [arr[j], arr[i]];
+    for (let i = arr.length - 1; i > 0; i--) { const j = (qrand() * (i + 1)) | 0; [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    return { op, qText, ans, opts: arr, explain: `${qText} = ${ans}` };
+}
+
+function nextQuestion() {
+    locked = false;
+    const mItem = masteryLoop ? masteryLoop.next() : null;
+    const qData = (mItem && mItem.qData) ? mItem.qData : makeRallyQuestion();
+    activeRallyItem = mItem || null;
+    if (mItem && mItem.act && typeof KAMPAI.sound.setBgmIntensity === 'function') {
+        KAMPAI.sound.setBgmIntensity(Math.max(0, mItem.act - 1));
     }
-    curOpts = arr;
+    const op = qData.op;
+    const qText = qData.qText;
+    curAns = qData.ans;
+    curOpts = qData.opts;
+    const arr = curOpts;
 
     const q = $('question');
     q.textContent = qText;
@@ -236,8 +238,18 @@ function answer(i) {
 
     if (v === curAns) {
         btn.classList.add('correct');
-        KAMPAI.sound.correct(); KAMPAI.sound.fxFlash(true);
+        KAMPAI.sound.correct();
         correct++; streak++; maxStreak = Math.max(maxStreak, streak);
+        if (streak >= 3 && typeof KAMPAI.sound.streak === 'function') KAMPAI.sound.streak(streak);
+        if (masteryLoop && activeRallyItem && activeRallyItem.id) {
+            const mRes = masteryLoop.record(activeRallyItem.id, true);
+            if (typeof KAMPAI.sound.setBgmIntensity === 'function') {
+                KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+            }
+        }
+        if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+            KampaiJuice.feedback('medium', { color: '#22c55e', flashColor: '#22c55e', targetEl: $('score-container') });
+        }
         const mult = comboMult();
         // รถพุ่ง: ระยะทันที + ความเร็วเพิ่ม
         let gainDist = CFG.BOOST_DIST * mult;
@@ -250,20 +262,26 @@ function answer(i) {
         renderCombo();
         const car = $('player-car'); car.classList.add('boost'); setTimeout(() => car.classList.remove('boost'), 400);
         reportOnline();
-        setTimeout(nextQuestion, 350);
+        clearTimeout(nextQTimer);
+        nextQTimer = setTimeout(nextQuestion, 350);
     } else {
         btn.classList.add('wrong');
         revealAnswer();
+        if (masteryLoop && activeRallyItem && activeRallyItem.id) {
+            masteryLoop.record(activeRallyItem.id, false);
+        }
         if (player.shield) {
             player.shield = false;
             $('player-car').classList.remove('has-shield');
             toast('🛡️ โล่กันไว้!');
             flash(`คำตอบคือ ${curAns} — โล่ช่วยไว้`, false);
-            KAMPAI.sound.fxFlash(false);
-            setTimeout(nextQuestion, 700);
+            if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') KampaiJuice.feedback('small', { color: '#38bdf8' });
+            clearTimeout(nextQTimer);
+            nextQTimer = setTimeout(nextQuestion, 700);
         } else {
             wrongCount++; streak = 0; renderCombo();
-            KAMPAI.sound.wrong(); KAMPAI.sound.fxFlash(false);
+            KAMPAI.sound.wrong();
+            if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') KampaiJuice.feedback('small', { color: '#ef4444', targetEl: $('player-car') });
             flash(`ผิด! คำตอบคือ ${curAns}`, false);
             player.speed *= CFG.WRONG_SPEED_MULT;
             player.lockUntil = now + CFG.WRONG_LOCK_MS;
@@ -271,7 +289,8 @@ function answer(i) {
             car.classList.add('smoke', 'slowed');
             clearTimeout(wrongTimeoutId);
             wrongTimeoutId = setTimeout(() => car.classList.remove('smoke', 'slowed'), CFG.WRONG_LOCK_MS);
-            setTimeout(nextQuestion, CFG.WRONG_LOCK_MS);
+            clearTimeout(nextQTimer);
+            nextQTimer = setTimeout(nextQuestion, CFG.WRONG_LOCK_MS);
         }
     }
 }
@@ -355,18 +374,43 @@ function reportOnline() {
 
 /* ── เริ่มแข่ง ── */
 function startCpu(diff) {
-    if (started) return;
-    difficulty = diff;
+    if (started && !isGameOver) return;
+    difficulty = diff || 'easy';
+    startRace('cpu', {});
+}
+function restartGame() {
+    isGameOver = false;
+    started = false;
+    raceDone = false;
+    $('gameover-screen').style.display = 'none';
     startRace('cpu', {});
 }
 function startRace(m, opts) {
-    if (started && m !== 'online') return;
+    if (started && !isGameOver && m !== 'online') return;
+    if (window.KAMPAI && typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+    if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
     clearTimeout(starTimeoutId);
     clearTimeout(turtleTimeoutId);
     clearTimeout(wrongTimeoutId);
+    clearTimeout(nextQTimer);
     mode = m;
     isSpectator = !!(opts && opts.role === 'spectator');
     qrand = (opts && opts.rng) ? opts.rng : Math.random;
+    if (window.KampaiEngines && window.KampaiEngines.createMasteryLoop) {
+        const seed = [];
+        for (let i = 0; i < 14; i++) {
+            const qData = makeRallyQuestion();
+            seed.push({ id: 'rl-' + i, difficulty: i < 3 ? 1 : i < 10 ? 2 : 3, qData, explain: qData.explain });
+        }
+        masteryLoop = window.KampaiEngines.createMasteryLoop({
+            items: seed,
+            roundSize: 14,
+            maxRetries: mode === 'online' ? 0 : 2,
+            rng: qrand
+        });
+    } else {
+        masteryLoop = null;
+    }
     started = true; isGameOver = false; raceDone = false; onlineEnded = false;
     score = 0; correct = 0; wrongCount = 0; streak = 0; maxStreak = 0; lightning = 0;
     player = { dist: 0, speed: CFG.BASE_SPEED, slowUntil: 0, lockUntil: 0, shield: false, starUntil: 0 };
@@ -378,6 +422,7 @@ function startRace(m, opts) {
     $('rival-car').classList.remove('slowed');
     document.querySelectorAll('.lane').forEach((l) => l.classList.add('racing'));
     $('blocker').style.display = 'none';
+    $('gameover-screen').style.display = 'none';
     setScore(0); renderCombo();
     buildItems();
 
@@ -394,7 +439,9 @@ function startRace(m, opts) {
     } else {
         nextQuestion();
     }
-    KAMPAI.sound.unlock(); KAMPAI.sound.bgmStart();
+    KAMPAI.sound.unlock();
+    if (typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(0);
+    KAMPAI.sound.bgmStart();
     lastTs = 0;
     cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(loop);
@@ -403,6 +450,7 @@ function startRace(m, opts) {
 /* ── main loop ── */
 function loop(ts) {
     if (isGameOver) return;
+    if (gamePaused) { rafId = requestAnimationFrame(loop); return; }
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
@@ -536,11 +584,25 @@ function spawnConfetti() {
 }
 
 /* ⚠️ ต้องเรียก KAMPAI.submitScore() ตอนจบ (vs คอม) — ออนไลน์ kampai-match submit ให้เอง */
-function endGame(won, finalScore) {
-    if (isGameOver) return;
+function endGame(won, finalScore, fromVersusEnd) {
+    if (isGameOver && !fromVersusEnd) return;
     isGameOver = true;
+    clearTimeout(nextQTimer);
+    clearTimeout(starTimeoutId);
+    clearTimeout(turtleTimeoutId);
+    clearTimeout(wrongTimeoutId);
     cancelAnimationFrame(rafId);
-    KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); KAMPAI.sound.gameOver();
+    KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop();
+    if (fromVersusEnd) return;
+    if (match && typeof match.finish === 'function' && mode === 'online') {
+        if (!isSpectator) match.finish(finalScore, { correct });
+        return;
+    }
+    if (won && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+    else KAMPAI.sound.gameOver();
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+        KampaiJuice.feedback(won ? 'large' : 'medium', { color: won ? '#facc15' : '#60a5fa' });
+    }
     setScore(finalScore);
     KAMPAI.submitScore(finalScore, {
         mode: 'normal', correct, maxStreak, won,

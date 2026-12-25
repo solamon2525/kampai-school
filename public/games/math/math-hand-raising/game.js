@@ -30,22 +30,21 @@
       startVersusRound(rng, player);
     },
     onEnd: function() {
-      state.gameState = 'GAMEOVER';
-      clearTimeout(state.cooldownTimeoutId);
-      clearTimeout(state.feedbackTimeoutId);
-      TimerEngine.stop();
-      stopCamera();
-      KAMPAI.sound.bgmStop();
-      KAMPAI.sound.gameOver();
+      endGame(true);
     }
   }) : null;
+  window.vs = vs;
+  var masteryLoop = null;
+  var isVersusMode = false;
+  var streak = 0;
 
   function startVersusRound(rng, player) {
+    isVersusMode = true;
     qrand = rng || Math.random;
     state.selectedCategory = state.selectedCategory || 'mixed';
     state.selectedGrade = state.selectedGrade || 4;
     state.isFallbackMode = true; // Touch controls for versus mode
-    canvasElement.style.display = 'none';
+    if (canvasElement) canvasElement.style.display = 'none';
 
     // Bypass blocker / menus and start gameplay
     showScreen('uiContainer');
@@ -110,7 +109,7 @@
   }
 
   // Camera / animation refs
-  var webcamStream = null;
+  var hands = null;
   var predictRafId = null;
   var gameRafId    = null;
 
@@ -126,9 +125,11 @@
     var chip = $('player-chip');
     if (!chip || !K.student) return;
     var s = K.student;
-    chip.innerHTML =
-      '<img src="' + (s.photoUrl || '/avatar-placeholder.png') + '" class="w-6 h-6 rounded-full border border-yellow-400 object-cover" onerror="this.src=\'/avatar-placeholder.png\'">' +
-      '<span class="text-white font-bold">' + (s.displayName || '') + '</span>';
+    var initial = (s.displayName || 'น').charAt(0);
+    var avHtml = s.photoUrl
+      ? '<img src="' + s.photoUrl + '" class="w-6 h-6 rounded-full border border-yellow-400 object-cover" onerror="this.onerror=null;this.style.display=\'none\'">'
+      : '<span class="w-6 h-6 rounded-full border border-yellow-400 bg-indigo-600 text-white inline-flex items-center justify-center text-xs font-bold">' + initial + '</span>';
+    chip.innerHTML = avHtml + '<span class="text-white font-bold">' + (s.displayName || '') + '</span>';
     chip.classList.remove('hidden');
     chip.classList.add('flex');
   }
@@ -352,13 +353,25 @@
 
   // ── Game Over buttons ──
   $('btn-play-again').addEventListener('click', function () {
-    resetSelections();
-    showScreen('blocker');
-    state.gameState = 'MENU_START';
+    isVersusMode = false;
+    state.selectedCategory = state.selectedCategory || 'mixed';
+    state.selectedGrade = state.selectedGrade || 4;
+    state.isFallbackMode = true;
+    startGameplay();
   });
   $('btn-go-home').addEventListener('click', function () {
+    stopCamera();
     KAMPAI.goHome();
   });
+  var finishTestBtn = $('btn-finish-test');
+  if (finishTestBtn) {
+    finishTestBtn.addEventListener('click', function () {
+      state.selectedCategory = state.selectedCategory || 'mixed';
+      state.selectedGrade = state.selectedGrade || 4;
+      endGame(false);
+    });
+  }
+  window.addEventListener('beforeunload', stopCamera);
 
   function resetSelections() {
     state.selectedCategory = null;
@@ -428,6 +441,7 @@
         text:       num1.toLocaleString() + ' ' + opSymbol + ' ' + num2.toLocaleString() + ' = ' + shownAnswer.toLocaleString(),
         spokenText: num1 + ' ' + opName + ' ' + num2 + ' เท่ากับ ' + shownAnswer,
         isCorrect:  isCorrect,
+        explain:    num1.toLocaleString() + ' ' + opSymbol + ' ' + num2.toLocaleString() + ' = ' + realAnswer.toLocaleString()
       };
     },
 
@@ -522,11 +536,35 @@
   // MODULE 5 — Gameplay Loop
   // ═══════════════════════════════════════════════════
   function startGameplay() {
+    clearTimeout(state.cooldownTimeoutId);
+    clearTimeout(state.feedbackTimeoutId);
+    TimerEngine.stop();
+    if (window.KAMPAI && typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+    if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    state.selectedCategory = state.selectedCategory || 'mixed';
+    state.selectedGrade = state.selectedGrade || 4;
     state.score = 0;
     state.currentQuestionIndex = 0;
+    streak = 0;
     state.results = { correct: 0, wrong: 0, timeUp: 0, bonusCount: 0 };
+    if (window.KampaiEngines && window.KampaiEngines.createMasteryLoop) {
+      var seedItems = [];
+      for (var i = 0; i < CFG.TOTAL_QUESTIONS; i++) {
+        var sq = QuestionEngine.generate(state.selectedCategory, state.selectedGrade);
+        seedItems.push({ id: 'hr-' + i, difficulty: i < 2 ? 1 : i < 8 ? 2 : 3, q: sq, explain: sq.explain });
+      }
+      masteryLoop = window.KampaiEngines.createMasteryLoop({
+        items: seedItems,
+        roundSize: CFG.TOTAL_QUESTIONS,
+        maxRetries: isVersusMode ? 0 : 2,
+        rng: qrand
+      });
+    } else {
+      masteryLoop = null;
+    }
     scoreDisplay.textContent = '0';
     if (vs) vs.report(state.score, { correct: state.results.correct });
+    if (typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(0);
     KAMPAI.sound.bgmStart();
     showScreen('uiContainer');
     nextQuestion();
@@ -534,16 +572,29 @@
 
   function nextQuestion() {
     state.currentQuestionIndex++;
-    if (state.currentQuestionIndex > CFG.TOTAL_QUESTIONS) {
-      endGame();
+    var mItem = masteryLoop ? masteryLoop.next() : null;
+    if (!mItem && state.currentQuestionIndex > CFG.TOTAL_QUESTIONS) {
+      endGame(false);
+      return;
+    }
+    if (state.currentQuestionIndex > CFG.TOTAL_QUESTIONS + 4) {
+      endGame(false);
       return;
     }
 
     // Update round badge
-    roundDisplay.textContent = state.currentQuestionIndex + '/' + CFG.TOTAL_QUESTIONS;
+    roundDisplay.textContent = Math.min(state.currentQuestionIndex, CFG.TOTAL_QUESTIONS) + '/' + CFG.TOTAL_QUESTIONS;
 
     // Generate question
-    state.currentQuestion = QuestionEngine.generate(state.selectedCategory, state.selectedGrade);
+    if (mItem && mItem.q) {
+      state.currentQuestion = Object.assign({}, mItem.q, { _id: mItem.id });
+      if (typeof KAMPAI.sound.setBgmIntensity === 'function') {
+        KAMPAI.sound.setBgmIntensity(Math.max(0, (mItem.act || 1) - 1));
+      }
+    } else {
+      state.currentQuestion = QuestionEngine.generate(state.selectedCategory, state.selectedGrade);
+      state.currentQuestion._id = null;
+    }
 
     // Display question
     questionDisplay.textContent = state.currentQuestion.text;
@@ -579,6 +630,13 @@
     if (isCorrect) {
       var pts = CFG.SCORE_CORRECT;
       state.results.correct++;
+      streak++;
+      if (masteryLoop && state.currentQuestion && state.currentQuestion._id) {
+        var mRes = masteryLoop.record(state.currentQuestion._id, true);
+        if (typeof KAMPAI.sound.setBgmIntensity === 'function') {
+          KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+        }
+      }
 
       // Fast-answer bonus
       var elapsed = TimerEngine.getElapsedPercent();
@@ -594,10 +652,14 @@
       questionDisplay.className = 'question-text text-green-400';
       questionDisplay.style.transform = 'scale(1.1)';
       var phrase = randomPick(DATA.correctPhrases);
-      feedbackDisplay.textContent = phrase + '! 🌟';
+      feedbackDisplay.textContent = phrase + '! ' + (state.currentQuestion.explain || '');
       feedbackDisplay.className = 'feedback-text text-green-400';
       feedbackDisplay.style.opacity = '1';
       SoundFX.playCorrect(phrase);
+      if (streak >= 3 && typeof KAMPAI.sound.streak === 'function') KAMPAI.sound.streak(streak);
+      if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+        KampaiJuice.feedback('medium', { color: '#22c55e', flashColor: '#22c55e', targetEl: scoreDisplay, x: window.innerWidth / 2, y: window.innerHeight * 0.35, text: '+' + pts });
+      }
 
       // Confetti
       if (typeof confetti === 'function') {
@@ -605,13 +667,20 @@
       }
     } else {
       state.results.wrong++;
+      streak = 0;
+      if (masteryLoop && state.currentQuestion && state.currentQuestion._id) {
+        masteryLoop.record(state.currentQuestion._id, false);
+      }
       questionDisplay.className = 'question-text text-red-500';
       questionDisplay.style.transform = 'scale(1)';
       var phrase2 = randomPick(DATA.wrongPhrases);
-      feedbackDisplay.textContent = phrase2 + ' ❌';
+      feedbackDisplay.textContent = phrase2 + ' ❌ คำตอบจริง: ' + (state.currentQuestion.explain || '');
       feedbackDisplay.className = 'feedback-text text-red-400';
       feedbackDisplay.style.opacity = '1';
       SoundFX.playWrong(phrase2);
+      if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+        KampaiJuice.feedback('small', { color: '#ef4444', targetEl: uiContainer });
+      }
       shakeScreen();
     }
 
@@ -647,22 +716,33 @@
     state.feedbackTimeoutId = setTimeout(nextQuestion, CFG.FEEDBACK_MS);
   }
 
-  function endGame() {
+  function endGame(fromVersusEnd) {
     state.gameState = 'GAMEOVER';
     clearTimeout(state.cooldownTimeoutId);
     clearTimeout(state.feedbackTimeoutId);
     TimerEngine.stop();
     stopCamera();
     KAMPAI.sound.bgmStop();
-    KAMPAI.sound.gameOver();
+
+    if (fromVersusEnd) {
+      isVersusMode = false;
+      return;
+    }
 
     // Versus handle finish
-    if (vs && vs.finish(state.score, { correct: state.results.correct })) return;
+    if (vs && typeof vs.finish === 'function' && vs.finish(state.score, { correct: state.results.correct })) return;
+    isVersusMode = false;
+
+    if (state.results.correct >= 5 && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+    else KAMPAI.sound.gameOver();
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+      KampaiJuice.feedback(state.results.correct >= 5 ? 'large' : 'medium', { color: '#facc15', x: window.innerWidth / 2, y: window.innerHeight * 0.35 });
+    }
 
     // Submit score
     KAMPAI.submitScore(state.score, {
-      mode: state.selectedCategory,
-      grade: state.selectedGrade,
+      mode: state.selectedCategory || 'mixed',
+      grade: state.selectedGrade || 4,
       correct: state.results.correct,
       wrong: state.results.wrong,
       timeUp: state.results.timeUp,
@@ -693,8 +773,8 @@
       '<div class="go-summary-item"><span class="go-summary-num text-yellow-400">' + state.results.bonusCount + '</span><span class="go-summary-label">⚡ โบนัสเร็ว</span></div>';
 
     // Mode info
-    var catInfo   = DATA.categories[state.selectedCategory];
-    var gradeInfo = DATA.grades[state.selectedGrade];
+    var catInfo   = DATA.categories[state.selectedCategory || 'mixed'];
+    var gradeInfo = DATA.grades[state.selectedGrade || 4];
     $('go-mode-info').textContent = '🏅 หมวด: ' + catInfo.label + ' · ระดับ: ' + gradeInfo.label;
   }
 
@@ -735,143 +815,86 @@
   }
 
   // ═══════════════════════════════════════════════════
-  // MODULE 6 — HandDetector (MediaPipe)
+  // MODULE 6 — HandDetector (KampaiHands)
   // ═══════════════════════════════════════════════════
-  var isAILoaded  = false;
-  var isPredicting = false;
-
-  // Guard: Shim if CDN failed
-  if (typeof Hands === 'undefined') {
-    window.Hands = function () {
-      return { initialize: function () { return Promise.resolve(); }, setOptions: function () {}, onResults: function () {}, send: function () { return Promise.resolve(); }, close: function () {} };
-    };
-  }
-
-  var hands = new Hands({ locateFile: function (file) { return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + file; } });
-  hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
-
-  hands.initialize().then(function () {
-    isAILoaded = true;
-  });
-
-  hands.onResults(onHandResults);
-
-  function onHandResults(results) {
-    isPredicting = false;
-
+  function processHandLandmarks() {
+    if (!hands || state.isFallbackMode || state.gameState !== 'AWAITING_ANSWER') return;
+    var sets = [hands.leftLandmarks, hands.rightLandmarks].filter(Boolean);
     if (canvasElement.width !== (videoElement.videoWidth || 640)) {
       canvasElement.width = videoElement.videoWidth || 640;
       canvasElement.height = videoElement.videoHeight || 480;
     }
-
-    canvasCtx.save();
     canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
-    canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
-
     var detectedZone = null;
-
-    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0 && state.gameState === 'AWAITING_ANSWER') {
-      for (var h = 0; h < results.multiHandLandmarks.length; h++) {
-        var l = results.multiHandLandmarks[h];
-
-        // Check open hand (all 5 fingers extended)
-        var isIndexOpen  = l[8].y  < l[6].y;
-        var isMiddleOpen = l[12].y < l[10].y;
-        var isRingOpen   = l[16].y < l[14].y;
-        var isPinkyOpen  = l[20].y < l[18].y;
-        var distThumbTip = Math.hypot(l[4].x - l[0].x, l[4].y - l[0].y);
-        var distThumbIP  = Math.hypot(l[3].x - l[0].x, l[3].y - l[0].y);
-        var isThumbOpen  = distThumbTip > distThumbIP;
-        var isOpenHand = isIndexOpen && isMiddleOpen && isRingOpen && isPinkyOpen && isThumbOpen;
-
-        // Draw landmarks
-        for (var i = 0; i < l.length; i++) {
-          var x = l[i].x * canvasElement.width;
-          var y = l[i].y * canvasElement.height;
-          canvasCtx.beginPath();
-          canvasCtx.arc(x, y, 5, 0, 2 * Math.PI);
-          canvasCtx.fillStyle = isOpenHand ? '#22c55e' : '#facc15';
-          canvasCtx.fill();
-        }
-
-        if (isOpenHand) {
-          var palmX = l[9].x;
-          var mirroredX = 1 - palmX;
-          if (mirroredX < 0.25) { detectedZone = 'TRUE'; break; }
-          else if (mirroredX > 0.75) { detectedZone = 'FALSE'; break; }
-        }
+    for (var h = 0; h < sets.length; h++) {
+      var l = sets[h];
+      if (!l || l.length < 21) continue;
+      if (typeof hands.drawSkeleton === 'function') {
+        hands.drawSkeleton(canvasCtx, l, h === 0 ? '#22c55e' : '#ef4444');
+      }
+      var isIndexOpen  = l[8].y  < l[6].y;
+      var isMiddleOpen = l[12].y < l[10].y;
+      var isRingOpen   = l[16].y < l[14].y;
+      var isPinkyOpen  = l[20].y < l[18].y;
+      var distThumbTip = Math.hypot(l[4].x - l[0].x, l[4].y - l[0].y);
+      var distThumbIP  = Math.hypot(l[3].x - l[0].x, l[3].y - l[0].y);
+      var isOpenHand = isIndexOpen && isMiddleOpen && isRingOpen && isPinkyOpen && (distThumbTip > distThumbIP);
+      if (isOpenHand) {
+        var mirroredX = 1 - l[9].x;
+        if (mirroredX < 0.25) { detectedZone = 'TRUE'; break; }
+        if (mirroredX > 0.75) { detectedZone = 'FALSE'; break; }
       }
     }
-
-    // Update hold progress
-    if (detectedZone && state.gameState === 'AWAITING_ANSWER') {
+    if (detectedZone) {
       state.currentZone = detectedZone;
       state.holdProgress++;
     } else {
       state.currentZone = null;
       state.holdProgress = 0;
     }
-
-    if (state.gameState === 'AWAITING_ANSWER' || state.gameState === 'FEEDBACK') {
-      updateProgressBar();
-    }
-
-    if (state.holdProgress >= CFG.FRAMES_TO_CONFIRM && state.gameState === 'AWAITING_ANSWER') {
+    updateProgressBar();
+    if (state.holdProgress >= CFG.FRAMES_TO_CONFIRM) {
       submitAnswer(state.currentZone === 'TRUE');
     }
-
-    canvasCtx.restore();
   }
 
   function predictLoop() {
-    if (state.isFallbackMode) return;
-    if (videoElement.readyState >= 2 && !isPredicting) {
-      isPredicting = true;
-      hands.send({ image: videoElement }).catch(function () { /* silent */ });
-    }
+    if (state.isFallbackMode || !hands) return;
+    processHandLandmarks();
     predictRafId = requestAnimationFrame(predictLoop);
   }
 
   function startCamera() {
-    if (!gameRafId) {
-      gameRafId = requestAnimationFrame(renderLoop);
-    }
-    if (!isAILoaded) {
-      // AI not loaded → fallback to touch
+    stopCamera();
+    if (!window.KampaiHands || typeof window.KampaiHands.create !== 'function') {
       state.isFallbackMode = true;
-      canvasElement.style.display = 'none';
+      if (canvasElement) canvasElement.style.display = 'none';
       startGameplay();
       return;
     }
-
-    var constraints = { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } };
-
-    navigator.mediaDevices.getUserMedia(constraints)
-      .catch(function () {
-        // Try without facingMode
-        return navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } } });
-      })
-      .then(function (stream) {
-        webcamStream = stream;
-        videoElement.srcObject = stream;
-        videoElement.onloadeddata = function () {
-          videoElement.play();
-          startGameplay();
-          predictLoop();
-        };
+    hands = window.KampaiHands.create({
+      video: videoElement,
+      getCanvasSize: function () { return { w: canvasElement.width || 640, h: canvasElement.height || 480 }; },
+      hands: { maxNumHands: 2, modelComplexity: 0, minConfidence: 0.5 },
+      onStatus: function () {}
+    });
+    hands.start()
+      .then(function () {
+        if (canvasElement) canvasElement.style.display = 'block';
+        startGameplay();
+        predictLoop();
       })
       .catch(function () {
-        // Camera failed → fallback
+        stopCamera();
         state.isFallbackMode = true;
-        canvasElement.style.display = 'none';
+        if (canvasElement) canvasElement.style.display = 'none';
         startGameplay();
       });
   }
 
   function stopCamera() {
-    if (webcamStream) {
-      try { webcamStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* */ }
-      webcamStream = null;
+    if (hands) {
+      hands.stop(); hands = null;
     }
     if (predictRafId) { cancelAnimationFrame(predictRafId); predictRafId = null; }
     if (gameRafId) { cancelAnimationFrame(gameRafId); gameRafId = null; }
@@ -894,13 +917,11 @@
     },
     playCorrect: function (text) {
       KAMPAI.sound.correct();
-      KAMPAI.sound.fxFlash(true);
       var self = this;
       setTimeout(function () { self.speak(text); }, 450);
     },
     playWrong: function (text) {
       KAMPAI.sound.wrong();
-      KAMPAI.sound.fxFlash(false);
       var self = this;
       setTimeout(function () { self.speak(text); }, 650);
     }

@@ -8,6 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600;700;800&family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+  :focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+  .btn, .back-btn { min-height: 44px; min-width: 44px; }
+  #startScreen, #resultScreen { padding-bottom: 72px; overflow-y: auto; }
+  .kampai-test-hook { position: fixed; left: -9999px; top: 0; width: 44px; height: 44px; opacity: 0; pointer-events: none; }
+</style>
 </head>
 <body>
 
@@ -26,7 +35,7 @@
       🎥 เปิดกล้องแล้ว <b>ขยับมือซ้าย-ขวา</b> ให้ตะกร้าอยู่ใต้ตัวเลขที่ต้องการ<br>
       📱 ไม่มีกล้อง? <b>เลื่อนนิ้ว</b> บนหน้าจอได้เลย
     </div>
-    <button class="btn btn-lg" id="startBtn">▶️ เริ่มเล่น</button>
+    <button class="btn btn-lg" id="startBtn" data-kampai-action="start">▶️ เริ่มเล่น</button>
     <button class="btn btn-lg btn-online" id="onlineBtn">🏁 แข่ง 2 คน</button>
     <div class="lb-box" id="lbBox" style="display:none">
       <h3>🏆 อันดับ</h3>
@@ -91,11 +100,12 @@
       <div class="stat-item warn"><span class="stat-lbl">หมดเวลา</span><b id="stat-timeup">0</b></div>
     </div>
     <div class="row">
-      <button class="btn btn-lg" id="restartBtn">🔄 เล่นอีกครั้ง</button>
+      <button class="btn btn-lg" id="restartBtn" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
       <button class="btn btn-lg ghost" id="homeBtn">🏠 หน้าหลัก</button>
     </div>
   </div>
 </div>
+<button type="button" class="kampai-test-hook" id="finishTestBtn" data-kampai-action="finish-test" tabindex="-1" aria-hidden="true">จบ</button>
 
 <script src="config.js"></script>
 <script src="data.js"></script>
@@ -103,16 +113,19 @@
 <script>
 window.KAMPAI = window.KAMPAI || {
   isEmbed:false, ready:true, student:null, stats:null, leaderboard:[],
-  onReady:function(cb){cb(this);}, setSlug:function(){return this;},
+  onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;},
   submitScore:function(){return false;}, goHome:function(){history.back();},
   sound:{
-    unlock:function(){}, correct:function(){}, wrong:function(){},
-    timeUp:function(){}, gameOver:function(){}, speak:function(){},
-    stopSpeak:function(){}, fxFlash:function(){}, mountToggles:function(){},
+    unlock:function(){}, correct:function(){}, wrong:function(){}, streak:function(){},
+    timeUp:function(){}, win:function(){}, lose:function(){}, gameOver:function(){}, speak:function(){},
+    stopSpeak:function(){}, setBgmIntensity:function(){}, mountToggles:function(){},
     defaultBgm:function(){}, bgmStart:function(){}, bgmStop:function(){}
   }
 };
 </script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { feedback:function(){}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, popElement:function(){}, spawnFloatingText:function(){}, flash:function(){}, reset:function(){} };</script>
+<script src="/games/engine/mastery-loop.js"></script>
 <script src="/games/kampai-match.js"></script>
 <script src="/games/kampai-versus.js"></script>
 <script>

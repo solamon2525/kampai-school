@@ -74,6 +74,9 @@ let isPlaying = false;
 let missionTimer = null;
 let timeLeft = CFG.MISSION_TIME;
 let animFrameId = null;
+let lastLoopTs = 0;
+let pausedHidden = false;
+let nextMissionTimer = null;
 
 /* ═══ โมเดล AI และน้ำหนัก (Machine Learning Parameters) ═══ */
 let currentWeights = { w1: 1.0, w2: -1.0, bias: 0.0 };
@@ -261,8 +264,8 @@ function autoTrainStep() {
     document.getElementById('val-w2').innerText = currentWeights.w2.toFixed(1);
     document.getElementById('val-bias').innerText = currentWeights.bias.toFixed(1);
 
-    KAMPAI.sound.fxFlash(true);
     KAMPAI.sound.correct();
+    if (window.KampaiJuice) KampaiJuice.feedback('medium', { color: '#38bdf8', targetEl: document.getElementById('lab-acc'), text: '+Epoch', x: window.innerWidth / 2, y: 120 });
     refreshLabUI();
 }
 
@@ -344,9 +347,13 @@ function completeCurrentMission() {
     document.getElementById('timer-container').classList.remove('low');
     if (missionIdx < DATA.MISSIONS.length - 1) {
         showToast(`🎉 ผ่านภารกิจที่ ${missionIdx + 1}!`);
-        KAMPAI.sound.correct();
-        setTimeout(() => {
-            openTrainingLab(missionIdx + 1);
+        if (KAMPAI.sound.levelUp) KAMPAI.sound.levelUp();
+        else KAMPAI.sound.correct();
+        if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(0.95, 0.25 + (missionIdx + 1) * 0.3));
+        if (window.KampaiJuice) KampaiJuice.feedback('large', { color: '#38bdf8', text: 'ด่านต่อไป!', x: window.innerWidth / 2, y: 160 });
+        if (nextMissionTimer) clearTimeout(nextMissionTimer);
+        nextMissionTimer = setTimeout(() => {
+            if (!isGameOver) openTrainingLab(missionIdx + 1);
         }, 1200);
     } else {
         endGame();
@@ -419,14 +426,19 @@ function executeResolution(actionClass, isOverride) {
         const pts = CFG.CORRECT_POINTS + (isOverride ? CFG.OVERRIDE_BONUS : 0);
         setScore(score + pts);
         renderCombo();
-        KAMPAI.sound.correct();
+        if (combo >= 3 && KAMPAI.sound.streak) KAMPAI.sound.streak(combo);
+        else KAMPAI.sound.correct();
+        if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(0.95, 0.25 + combo * 0.14));
+        if (window.KampaiJuice) KampaiJuice.feedback(combo >= 3 ? 'large' : 'medium', { color: '#38bdf8', targetEl: document.getElementById('score-container'), text: `+${pts}`, x: currentTarget.x, y: currentTarget.y });
         showPopScore(currentTarget.x, currentTarget.y, `+${pts}`);
-        if (vs) vs.report(score, { correct: totalCorrect });
+        if (vs && typeof vs.report === 'function') vs.report(score, { correct: totalCorrect });
     } else {
         combo = 0;
         renderCombo();
         setLives(lives - 1);
         KAMPAI.sound.wrong();
+        if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.2);
+        if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#f97316', targetEl: document.getElementById('ai-telemetry'), text: 'พลาด!', x: currentTarget.x, y: currentTarget.y });
         document.body.classList.add('shake');
         setTimeout(() => document.body.classList.remove('shake'), 320);
         showToast(isOverride ? '❌ สั่งการผิดพลาด!' : '⚠️ AI จำแนกผิดพลาด (ลำเอียง)!');
@@ -443,13 +455,21 @@ window.addEventListener('keydown', (e) => {
 });
 
 /* ═══ Main Game Animation Loop ═══ */
-function gameLoop() {
+function gameLoop(ts) {
+    const now = typeof ts === 'number' ? ts : performance.now();
+    const dt = lastLoopTs ? Math.min(0.05, Math.max(0.001, (now - lastLoopTs) / 1000)) : 1 / 60;
+    lastLoopTs = now;
+    const dtScale = dt * 60;
+    if (pausedHidden) {
+        animFrameId = requestAnimationFrame(gameLoop);
+        return;
+    }
     ctx.clearRect(0, 0, cw, ch);
 
     // วาดดวงดาวพื้นหลัง
     ctx.fillStyle = '#ffffff';
     for (const s of stars) {
-        s.x -= s.speed * (isPlaying ? 1.5 : 0.6);
+        s.x -= s.speed * (isPlaying ? 1.5 : 0.6) * dtScale;
         if (s.x < 0) s.x = cw;
         ctx.globalAlpha = s.opacity;
         ctx.fillRect(s.x, s.y, s.size, s.size);
@@ -462,7 +482,7 @@ function gameLoop() {
     drawNeuralShip(ctx, shipX, playerShipY);
 
     if (isPlaying && !isGameOver) {
-        targetScanTimer++;
+        targetScanTimer += dtScale;
         if (targetScanTimer > 90) {
             targetScanTimer = 0;
             if (spaceObjects.length < 2) spawnSpaceObject();
@@ -473,7 +493,7 @@ function gameLoop() {
 
         for (let i = spaceObjects.length - 1; i >= 0; i--) {
             const obj = spaceObjects[i];
-            obj.x -= obj.speed;
+            obj.x -= obj.speed * dtScale;
 
             // วาดวัตถุอวกาศ
             drawSpaceObject(ctx, obj);
@@ -642,8 +662,7 @@ if (CFG.ENABLE_ONLINE && window.KampaiVersus) {
             startRound(rng, (opts && opts.player) || null);
         },
         onEnd: function () {
-            isGameOver = true;
-            isPlaying = false;
+            if (!isGameOver) endGame(true);
         }
     });
     const onlBtn = document.getElementById('online-btn');
@@ -670,8 +689,12 @@ function startRound(rng, player) {
     setLives(CFG.LIVES);
     renderCombo();
 
+    if (missionTimer) { clearInterval(missionTimer); missionTimer = null; }
+    if (nextMissionTimer) { clearTimeout(nextMissionTimer); nextMissionTimer = null; }
+    if (window.KampaiJuice) KampaiJuice.reset();
     // บังคับเรียก KAMPAI.beginRound() ตอนเริ่มรอบ
     KAMPAI.beginRound();
+    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.2);
     KAMPAI.sound.bgmStart();
 
     document.getElementById('blocker').style.display = 'none';
@@ -687,15 +710,25 @@ function restartGame() {
     startRound(Math.random, null);
 }
 
-function endGame() {
+function endGame(fromVersusEnd) {
+    if (isGameOver) return;
     isGameOver = true;
     isPlaying = false;
-    if (missionTimer) clearInterval(missionTimer);
+    if (missionTimer) { clearInterval(missionTimer); missionTimer = null; }
+    if (nextMissionTimer) { clearTimeout(nextMissionTimer); nextMissionTimer = null; }
     KAMPAI.sound.bgmStop();
-    KAMPAI.sound.gameOver();
+    if (fromVersusEnd === true) {
+        document.getElementById('ai-telemetry').style.display = 'none';
+        document.getElementById('training-lab').style.display = 'none';
+        return;
+    }
 
     // ส่งผลลัพธ์ผ่าน Versus หากอยู่ในโหมดแข่งขัน
-    if (vs && vs.finish(score, { correct: totalCorrect })) return;
+    if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: totalCorrect })) return;
+
+    if (score >= CFG.STAR_THRESHOLDS[0] && KAMPAI.sound.victory) KAMPAI.sound.victory();
+    else KAMPAI.sound.gameOver();
+    if (window.KampaiJuice) KampaiJuice.feedback(score >= CFG.STAR_THRESHOLDS[0] ? 'large' : 'small', { color: '#facc15', text: score + ' แต้ม', x: window.innerWidth / 2, y: 150 });
 
     // คำนวณดาว
     let stars = '☆☆☆';
@@ -721,6 +754,10 @@ function endGame() {
     document.getElementById('ai-telemetry').style.display = 'none';
     document.getElementById('training-lab').style.display = 'none';
 }
+
+document.addEventListener('visibilitychange', () => {
+    pausedHidden = document.hidden;
+});
 
 // เริ่ม Game Loop
 animFrameId = requestAnimationFrame(gameLoop);

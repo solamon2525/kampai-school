@@ -17,11 +17,29 @@
     <!-- Font Kanit -->
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet">
     <!-- MediaPipe Hands -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
     <!-- Confetti -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
     <link rel="stylesheet" href="style.css">
+    <style>
+      button, [role="button"], a { min-height: 44px; min-width: 44px; box-sizing: border-box; }
+      button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focus-visible {
+        outline: 3px solid #facc15;
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+      .screen-overlay { padding-bottom: 72px; }
+      #kampai-snd { top: auto !important; bottom: 14px !important; right: 14px !important; left: auto !important; z-index: 90 !important; }
+    </style>
 </head>
 <body>
 
@@ -75,10 +93,11 @@
         </div>
 
         <!-- Start Buttons -->
-        <div class="flex gap-4 mt-6">
-            <button id="btn-play" class="btn-primary">🎮 เริ่มเล่น!</button>
+        <div class="flex gap-4 mt-6 flex-wrap justify-center">
+            <button id="btn-play" data-kampai-action="start" class="btn-primary">🎮 เริ่มเล่น!</button>
             <button id="btn-versus" class="btn-secondary">🏁 แข่ง 2 คน</button>
         </div>
+        <button type="button" data-kampai-action="finish-test" id="btn-finish-test" hidden>จบเกมสำหรับทดสอบ</button>
     </div>
 
     <!-- ═══════════════════════════════════════════════ -->
@@ -196,7 +215,7 @@
         <div id="go-mode-info" class="text-sm text-slate-400 mb-4"></div>
         <div id="kampai-result" class="mb-4"></div>
         <div class="flex flex-col gap-3 items-center w-full max-w-xs">
-            <button id="btn-play-again" class="btn-primary w-full">🎮 เล่นอีกครั้ง</button>
+            <button id="btn-play-again" data-kampai-action="restart" class="btn-primary w-full">🎮 เล่นอีกครั้ง</button>
             <button id="btn-go-home" class="btn-secondary w-full">🏠 กลับหน้าหลัก</button>
         </div>
     </div>
@@ -218,6 +237,26 @@
     <!-- ═══════════════════════════════════════════════ -->
     <!-- SDK + SCRIPTS                                  -->
     <!-- ═══════════════════════════════════════════════ -->
+    <script src="/games/kampai-juice.js"></script>
+    <script>
+        window.KampaiJuice = window.KampaiJuice || {
+            version: 'stub', addTrauma: function(){return 0;}, sampleCamera: function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};},
+            shakeElement: function(){}, hitStop: function(){return 0;}, getTimeScale: function(){return 1;}, popElement: function(){},
+            createSpringScale: function(){return {trigger:function(){},update:function(){return {sx:1,sy:1};},reset:function(){}};},
+            createParticlePool: function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};},
+            spawnFloatingText: function(){}, flash: function(){return false;}, feedback: function(){},
+            settings: { get: function(){return {reduceShake:false,reduceFlash:false};}, set: function(){return {reduceShake:false,reduceFlash:false};} },
+            reset: function(){}
+        };
+    </script>
+    <script src="/games/engine/mastery-loop.js"></script>
+    <script src="/games/kampai-hands.js"></script>
+    <script>
+        window.KampaiHands = window.KampaiHands || {
+            VERSION: 'stub',
+            create: function(){ return { start: function(){ return Promise.reject(new Error('stub')); }, stop: function(){}, mode: 'tap', leftLandmarks: null, rightLandmarks: null, drawSkeleton: function(){} }; }
+        };
+    </script>
     <script src="/games/kampai-sdk.js"></script>
     <script src="/games/kampai-match.js"></script>
     <script src="/games/kampai-versus.js"></script>
@@ -229,12 +268,14 @@
             input: {},
             onReady: function(cb) { cb(this); },
             setSlug: function() { return this; },
+            beginRound: function() {},
             submitScore: function() { return false; },
             goHome: function() { window.history.back(); },
             exit: function() { window.history.back(); },
             controls: { mount: function() { return this; } },
             sound: {
                 unlock: function(){}, correct: function(){}, wrong: function(){},
+                play: function(){}, streak: function(){}, setBgmIntensity: function(){},
                 timeUp: function(){}, gameOver: function(){}, speak: function(){},
                 stopSpeak: function(){}, fxFlash: function(){}, mountToggles: function(){},
                 defaultBgm: function(){}, bgmStart: function(){}, bgmStop: function(){}

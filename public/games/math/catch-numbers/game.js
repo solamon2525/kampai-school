@@ -35,9 +35,7 @@
             startVersusRound(rng, player);
         },
         onEnd: function () {
-            cleanup();
-            KAMPAI.sound.bgmStop();
-            KAMPAI.sound.gameOver();
+            finishGame(true);
         }
     }) : null;
 
@@ -53,13 +51,13 @@
     // ── State ──
     var ST = {
         score: 0, round: 0, lives: CFG.LIVES, sec: 0, correctCount: 0,
-        wrongCount: 0, timeUpCount: 0,
-        started: false, roundActive: false,
+        wrongCount: 0, timeUpCount: 0, streak: 0,
+        started: false, roundActive: false, finished: false,
         basketX: 0.5,         // 0..1 ตำแหน่งตะกร้า
         items: [],            // ตัวเลขที่กำลังตก
         spawnTimer: null, roundTimer: null, nextRoundTimeout: null,
         ruleCardTimeout: null,
-        rafId: 0,
+        rafId: 0, lastFrameMs: 0, pausedByVis: false,
         dragStart: null,
         rule: null,           // DATA.rounds[roundIndex]
         problem: null,        // โจทย์ปัจจุบัน
@@ -67,6 +65,7 @@
     };
     window.__ST = ST;
     var hands = null;
+    var mastery = null;
     var colorDeck = [];
     var colorDeckIdx = 0;
 
@@ -231,8 +230,17 @@
 
     function beginSession() {
         $('loading').classList.remove('on');
+        if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
+        var items = (DATA.rounds || []).map(function (r, idx) {
+            return { id: 'r-' + idx, difficulty: idx < 2 ? 1 : (idx < 4 ? 2 : 3), roundIdx: idx, explain: 'กติกา: ' + (r.label || r.emoji || 'รับตัวเลขให้ตรงเงื่อนไข') };
+        });
+        mastery = (window.KampaiEngines && typeof window.KampaiEngines.createMasteryLoop === 'function')
+            ? window.KampaiEngines.createMasteryLoop({ items: items, roundSize: items.length, rng: qrand, maxRetries: (vs && vs.mode !== null) ? 0 : 1, feverThreshold: 4 })
+            : null;
+        if (typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+        if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.25);
         KAMPAI.sound.bgmStart();
-        ST.score = 0; ST.round = 0; ST.correctCount = 0; ST.wrongCount = 0; ST.timeUpCount = 0;
+        ST.score = 0; ST.round = 0; ST.streak = 0; ST.finished = false; ST.correctCount = 0; ST.wrongCount = 0; ST.timeUpCount = 0;
         startRound();
     }
 
@@ -286,8 +294,25 @@
             return;
         }
 
-        hands.start().catch(function () {}).then(function () {
-            beginSession();
+        // Guard against non-MediaStream mocks (e.g. headless CI cameras) before MediaPipe Camera assigns video.srcObject
+        var canUseRealCamera = false;
+        Promise.resolve().then(function () {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
+            return navigator.mediaDevices.getUserMedia({ video: true, audio: false }).then(function (stream) {
+                var ok = (typeof MediaStream !== 'undefined' && stream instanceof MediaStream);
+                try { (stream.getTracks ? stream.getTracks() : []).forEach(function (t) { if (t && t.stop) t.stop(); }); } catch (e) {}
+                return ok;
+            }).catch(function () { return false; });
+        }).then(function (ok) {
+            canUseRealCamera = Boolean(ok);
+            if (!canUseRealCamera) {
+                if (hands) hands.mode = 'tap';
+                beginSession();
+                return;
+            }
+            return hands.start().catch(function () {}).then(function () {
+                beginSession();
+            });
         });
     }
 
@@ -310,8 +335,13 @@
         ST.lives = CFG.LIVES;
         ST.items = [];
         ST.roundActive = true;
+        ST.lastFrameMs = performance.now();
         ST.basketX = 0.5;
         resetColorDeck();
+        if (KAMPAI.sound.setBgmIntensity) {
+            var actRatio = (ST.round + 1) / Math.max(1, DATA.rounds.length);
+            KAMPAI.sound.setBgmIntensity(actRatio >= 0.8 ? 0.9 : (actRatio >= 0.4 ? 0.55 : 0.25));
+        }
 
         applyProblemHUD();
         updateHUD();
@@ -388,9 +418,14 @@
     }
 
     // ── Game loop (canvas) ──
-    function loop() {
+    function loop(now) {
         if (!ST.roundActive) { ST.rafId = 0; return; }
         ST.rafId = requestAnimationFrame(loop);
+        if (ST.pausedByVis) { ST.lastFrameMs = now || performance.now(); return; }
+        var t = now || performance.now();
+        var dt = ST.lastFrameMs ? Math.min(0.05, Math.max(0, (t - ST.lastFrameMs) / 1000)) : 0.016;
+        ST.lastFrameMs = t;
+        var dtScale = dt / 0.016;
         ctx.clearRect(0, 0, W, H);
         updateBasketFromHands();
 
@@ -408,7 +443,7 @@
             }
             if (it.missed) return;
 
-            it.y += fallSpeedNow();
+            it.y += fallSpeedNow() * dtScale;
 
             var ix = it.x * W;
             var iy = it.y * H;
@@ -420,8 +455,11 @@
                 if (it.correct) {
                     ST.score += CFG.SCORE_CATCH;
                     ST.correctCount++;
+                    ST.streak++;
+                    if (mastery) mastery.record('r-' + ST.round, true);
                     KAMPAI.sound.correct();
-                    KAMPAI.sound.fxFlash(true);
+                    if (ST.streak >= 2 && KAMPAI.sound.streak) KAMPAI.sound.streak(ST.streak);
+                    if (window.KampaiJuice) KampaiJuice.feedback(ST.streak >= 4 ? 'large' : 'medium', { color: '#34d399', text: '+' + CFG.SCORE_CATCH, x: ix, y: iy });
                     it.flash = 14;
                     updateHUD();
                     if (vs) vs.report(ST.score, { correct: ST.correctCount, wrong: ST.wrongCount, timeUp: ST.timeUpCount });
@@ -430,8 +468,10 @@
                 } else {
                     ST.lives = Math.max(0, ST.lives - 1);
                     ST.wrongCount++;
+                    ST.streak = 0;
+                    if (mastery) mastery.record('r-' + ST.round, false);
                     KAMPAI.sound.wrong();
-                    KAMPAI.sound.fxFlash(false);
+                    if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#f87171', targetEl: $('rule-chip') });
                     if (ST.lives <= 0) { endRound(false); return; }
                 }
                 it.flash = 14;
@@ -571,14 +611,24 @@
     }
 
     // ── Finish game ──
-    function finishGame() {
+    function finishGame(fromVersusEnd) {
+        if (ST.finished) return;
+        ST.finished = true;
+        ST.roundActive = false;
         cancelAnimationFrame(ST.rafId); ST.rafId = 0;
+        clearInterval(ST.spawnTimer); ST.spawnTimer = null;
+        clearInterval(ST.roundTimer); ST.roundTimer = null;
+        clearTimeout(ST.nextRoundTimeout); ST.nextRoundTimeout = null;
         stopHands();
         KAMPAI.sound.bgmStop();
-        KAMPAI.sound.gameOver();
+        if (fromVersusEnd) return;
 
         // Versus handle finish
-        if (vs && vs.finish(ST.score, { correct: ST.correctCount, wrong: ST.wrongCount, timeUp: ST.timeUpCount })) return;
+        if (vs && typeof vs.finish === 'function' && vs.finish(ST.score, { correct: ST.correctCount, wrong: ST.wrongCount, timeUp: ST.timeUpCount })) return;
+        if (ST.correctCount >= 3 && KAMPAI.sound.win) KAMPAI.sound.win();
+        else if (KAMPAI.sound.lose) KAMPAI.sound.lose();
+        else KAMPAI.sound.gameOver();
+        if (window.KampaiJuice && ST.correctCount >= 3) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
 
         showScreen('resultScreen');
         $('final-score').textContent = ST.score;
@@ -606,12 +656,17 @@
         ST.nextRoundTimeout = null;
         ST.items = [];
         stopHands();
+        if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
         if (vs) vs.leave();
         KAMPAI.sound.bgmStop();
         ST.roundActive = false;
         ST.started = false;
         ST.round = 0;
     }
+    document.addEventListener('visibilitychange', function () {
+        ST.pausedByVis = document.hidden;
+        if (!ST.pausedByVis) ST.lastFrameMs = performance.now();
+    });
 
     // ── Fallback: drag / touch basket ──
     var gameEl = $('gameScreen');
@@ -642,10 +697,13 @@
     if (onlineBtn) onlineBtn.addEventListener('click', function () { if (vs) vs.openMenu(); });
     $('restartBtn').addEventListener('click', function () {
         cleanup();
+        ST.finished = false;
         roundSeeds = [];
         qrand = Math.random;
-        setTimeout(startGame, 100);
+        startGame(true);
     });
+    var finishTestBtn = $('finishTestBtn');
+    if (finishTestBtn) finishTestBtn.addEventListener('click', function () { finishGame(false); });
     $('quitBtn').addEventListener('click', function () { cleanup(); KAMPAI.goHome(); });
     $('homeBtn').addEventListener('click', function () { cleanup(); KAMPAI.goHome(); });
     window.addEventListener('beforeunload', cleanup);

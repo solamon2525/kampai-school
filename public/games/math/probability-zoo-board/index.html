@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Probability Zoo Board Game</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+        html, body { overflow-x: hidden; }
+        #game-container { width: 100%; max-width: 1050px; height: 100vh; max-height: 750px; box-sizing: border-box; padding-bottom: 64px; }
+        button, a, [role="button"] { min-width: 44px; min-height: 44px; }
+        :focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        }
+        @media (max-width: 640px) {
+            #game-container { border-width: 2px; border-radius: 0; }
+            #game-title { font-size: 14px; }
+            #board-area { gap: 2px; padding: 4px; }
+            .board-tile { padding: 2px; }
+            .tile-label { display: none; }
+        }
+    </style>
 </head>
 <body>
 
@@ -126,7 +142,8 @@
             </div>
 
             <div>
-                <button id="btn-start" class="menu-action-btn">🎮 เริ่มเล่นเกม</button>
+                <button id="btn-start" class="menu-action-btn" data-kampai-action="start">🎮 เริ่มเล่นเกม</button>
+                <button id="btn-versus" class="menu-action-btn" style="background: #f59e0b; border-color: #d97706;">🏁 แข่ง 2 คน</button>
                 <button id="btn-leaderboard" class="menu-action-btn" style="background: #3b82f6; border-color: #1d4ed8;">🏆 อันดับสูงสุด</button>
                 <button id="btn-exit" class="menu-action-btn" style="background: #4b5563; border-color: #374151;">🚪 ออกจากเกม</button>
             </div>
@@ -162,9 +179,11 @@
         <h1 id="victory-title" style="color: #fbbf24;" class="glow-text">ยินดีด้วย!</h1>
         <div id="winner-text" style="font-size: 26px; color: #fbbf24; font-weight: bold; margin-bottom: 20px;"></div>
         <p style="font-size: 16px; margin-bottom: 10px;">คะแนน Player 1: <span id="final-score-p1" style="color: #f87171; font-weight: bold;">0</span></p>
-        <p style="font-size: 16px; margin-bottom: 30px;">คะแนน Player 2: <span id="final-score-p2" style="color: #60a5fa; font-weight: bold;">0</span></p>
-        <button id="restart-btn" class="menu-action-btn">กลับสู่เมนูหลัก</button>
+        <p style="font-size: 16px; margin-bottom: 16px;">คะแนน Player 2: <span id="final-score-p2" style="color: #60a5fa; font-weight: bold;">0</span></p>
+        <div id="kampai-result" style="margin-bottom: 16px;"></div>
+        <button id="restart-btn" class="menu-action-btn" data-kampai-action="restart">🔄 เล่นใหม่</button>
     </div>
+    <button type="button" data-kampai-action="finish-test" hidden style="display:none" aria-hidden="true" tabindex="-1" onclick="endGame(true)"></button>
 </div>
 
 <!-- KAMPAI SDK -->
@@ -180,26 +199,38 @@ window.KAMPAI = window.KAMPAI || {
     input: { up: false, down: false, left: false, right: false, a: false, b: false },
     onReady: function(cb) { cb(this); },
     setSlug: function() { return this; },
+    beginRound: function() { return this; },
     submitScore: function() { return false; },
     goHome: function() { location.href = '/'; },
     exit: function() { location.href = '/'; },
     controls: { mount: function() { return this; } },
     sound: {
+        play: function() {},
         correct: function() {},
         wrong: function() {},
+        streak: function() {},
+        win: function() {},
+        lose: function() {},
         timeUp: function() {},
         gameOver: function() {},
         speak: function() {},
         stopSpeak: function() {},
-        fxFlash: function() {},
         mountToggles: function() {},
         defaultBgm: function() {},
+        setBgmIntensity: function() {},
         bgmStart: function() {},
         bgmStop: function() {},
         unlock: function() {}
     }
 };
 </script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { version:'stub', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {set:function(){},step:function(){return 1;},value:1};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };</script>
+<script src="/games/engine/mastery-loop.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
+<script src="/games/kampai-versus.js"></script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){ return false; }, leave:function(){}, mode:null }; } };</script>
 
 <script src="config.js"></script>
 <script src="data.js"></script>

@@ -12,8 +12,41 @@
     KAMPAI.sound.mountToggles();
     KAMPAI.sound.defaultBgm(CFG.BGM || 'cheerful');
 
-    var ST = { score: 0, round: 0, questions: [], timer: null, sec: 0, roundLocked: true, started: false };
+    var ST = { score: 0, round: 0, totalRounds: CFG.ROUNDS, correctCount: 0, streak: 0, currentQ: null, timer: null, nextTimer: null, sec: 0, roundLocked: true, started: false, finished: false };
     var ar = null;
+    var mastery = null;
+    var versusActive = false;
+    var qrand = Math.random;
+
+    var vs = window.KampaiVersus ? KampaiVersus.create({
+        duration: 60,
+        title: 'กระโดดเลขคู่-คี่ · ดวล',
+        rankBy: 'score',
+        onPlay: function (opts) {
+            qrand = (opts && opts.rng) || Math.random;
+            versusActive = true;
+            startGame(true);
+        },
+        onEnd: function () {
+            finishGame(true);
+        }
+    }) : null;
+
+    function buildPool() {
+        return (DATA.questions || []).map(function (q, idx) {
+            var num = Number(String(q.q).replace(/[^\d]/g, '')) || 0;
+            var last = num % 10;
+            var isEven = q.answer === 'jump';
+            var diff = num < 20 ? 1 : (num < 100 ? 2 : 3);
+            return {
+                id: 'jeo-' + idx + '-' + num,
+                difficulty: diff,
+                q: q.q,
+                answer: q.answer,
+                explain: num + ' ลงท้ายด้วย ' + last + ' → ' + (isEven ? 'หาร 2 ลงตัว เป็นเลขคู่ (กระโดด)' : 'หาร 2 เหลือเศษ 1 เป็นเลขคี่ (ย่อตัว)')
+            };
+        });
+    }
 
     function renderPlayer() {
         var s = KAMPAI.student, stt = KAMPAI.stats, chip = $('player-chip');
@@ -61,27 +94,46 @@
         });
     }
 
-    async function startGame() {
+    async function startGame(skipCamera) {
+        if (ST.timer) { clearInterval(ST.timer); ST.timer = null; }
+        if (ST.nextTimer) { clearTimeout(ST.nextTimer); ST.nextTimer = null; }
+        if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
         showScreen('gameScreen');
         $('loading').classList.add('on');
+        $('explainPill').style.display = 'none';
+        $('kampai-result').innerHTML = '';
         KAMPAI.sound.unlock();
-        if (!ar) ar = buildAR();
-        await ar.start();
+        if (typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+        ST.score = 0; ST.round = 0; ST.correctCount = 0; ST.streak = 0; ST.started = true; ST.finished = false;
+        var pool = buildPool();
+        ST.totalRounds = Math.min(CFG.ROUNDS, pool.length);
+        mastery = (window.KampaiEngines && typeof window.KampaiEngines.createMasteryLoop === 'function')
+            ? window.KampaiEngines.createMasteryLoop({ items: pool, roundSize: ST.totalRounds, rng: qrand, maxRetries: versusActive ? 0 : 2, feverThreshold: 4 })
+            : null;
+        if (!skipCamera) {
+            if (!ar) ar = buildAR();
+            try { await ar.start(); } catch (e) {}
+        }
+        if (ST.finished) return;
         $('loading').classList.remove('on');
+        if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(versusActive ? 0.45 : 0.25);
         KAMPAI.sound.bgmStart();
-        ST.score = 0; ST.round = 0; ST.started = true;
-        ST.questions = DATA.questions.slice(0, CFG.ROUNDS);
         $('scorePill').textContent = '⭐ 0';
-        // ป้าย panel จาก config
         $('panelJump').querySelector('.p-label').textContent = CFG.ACTIONS.jump.label;
         $('panelSquat').querySelector('.p-label').textContent = CFG.ACTIONS.squat.label;
         loadRound();
     }
     function loadRound() {
-        var q = ST.questions[ST.round];
+        if (ST.finished) return;
+        var q = mastery ? mastery.next() : DATA.questions[ST.round];
+        if (!q) { finishGame(false); return; }
+        ST.currentQ = q;
         ST.roundLocked = false;
-        $('question').textContent = q.q;
-        $('roundPill').textContent = 'ข้อ ' + (ST.round + 1) + '/' + ST.questions.length;
+        $('explainPill').style.display = 'none';
+        var act = q.act || 1;
+        if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(act === 3 ? 0.9 : (act === 2 ? 0.55 : 0.25));
+        $('question').textContent = (q._isRetry ? '🔁 ' : '') + q.q;
+        $('roundPill').textContent = 'ข้อ ' + Math.min(ST.round + 1, ST.totalRounds) + '/' + ST.totalRounds;
         ACT.forEach(function (a) { $(ACT_EL[a]).classList.remove('correct', 'wrong'); });
         startTimer();
     }
@@ -95,47 +147,79 @@
     }
 
     function commitAnswer(action) {
-        if (ST.roundLocked) return;
+        if (ST.roundLocked || ST.finished || !ST.currentQ) return;
         ST.roundLocked = true;
         if (ST.timer) { clearInterval(ST.timer); ST.timer = null; }
+        var timeLeft = Math.max(0, ST.sec);
         ST.sec = 0; setStatus();
-        var q = ST.questions[ST.round];
+        var q = ST.currentQ;
         var correct = action === q.answer;
-        $(ACT_EL[q.answer]).classList.add('correct');           // เฉลย
+        var res = mastery ? mastery.record(q.id, correct) : null;
+        $(ACT_EL[q.answer]).classList.add('correct');
         if (action && action !== q.answer) $(ACT_EL[action]).classList.add('wrong');
         if (correct) {
-            ST.score += 100 + Math.max(0, ST.sec) * 5;
+            ST.correctCount++;
+            ST.streak = res ? res.streak : ST.streak + 1;
+            var pts = 100 + timeLeft * 5;
+            ST.score += pts;
             $('scorePill').textContent = '⭐ ' + ST.score;
-            KAMPAI.sound.correct(); KAMPAI.sound.fxFlash(true);
+            KAMPAI.sound.correct();
+            if (ST.streak >= 2 && KAMPAI.sound.streak) KAMPAI.sound.streak(ST.streak);
+            if (window.KampaiJuice) KampaiJuice.feedback(res && res.fever ? 'large' : 'medium', { color: '#34d399', targetEl: $(ACT_EL[q.answer]), text: '+' + pts, x: window.innerWidth * 0.5, y: window.innerHeight * 0.4 });
         } else {
-            KAMPAI.sound.wrong(); KAMPAI.sound.fxFlash(false);
+            ST.streak = 0;
+            KAMPAI.sound.wrong();
+            if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#f87171', targetEl: $('question') });
+            if (q.explain) {
+                $('explainPill').textContent = '💡 ' + q.explain;
+                $('explainPill').style.display = 'block';
+            }
         }
-        setTimeout(function () {
+        if (vs && typeof vs.report === 'function') vs.report(ST.score, { correct: ST.correctCount });
+        ST.nextTimer = setTimeout(function () {
+            if (ST.finished) return;
             ST.round++;
-            if (ST.round < ST.questions.length) loadRound(); else finishGame();
-        }, 1700);
+            if (mastery ? !mastery.isDone() : ST.round < ST.totalRounds) loadRound(); else finishGame(false);
+        }, correct ? 1100 : 1800);
     }
 
-    function finishGame() {
+    function finishGame(fromVersusEnd) {
+        if (ST.finished) return;
+        ST.finished = true;
+        ST.roundLocked = true;
         if (ST.timer) { clearInterval(ST.timer); ST.timer = null; }
+        if (ST.nextTimer) { clearTimeout(ST.nextTimer); ST.nextTimer = null; }
         ST.started = false;
         if (ar) ar.stop();
-        KAMPAI.sound.bgmStop(); KAMPAI.sound.gameOver();
+        KAMPAI.sound.bgmStop();
+        if (fromVersusEnd) { versusActive = false; return; }
+        if (vs && typeof vs.finish === 'function' && vs.finish(ST.score, { correct: ST.correctCount })) {
+            versusActive = false;
+            return;
+        }
+        if (ST.correctCount >= 3 && KAMPAI.sound.win) KAMPAI.sound.win();
+        else if (KAMPAI.sound.lose) KAMPAI.sound.lose();
+        else KAMPAI.sound.gameOver();
+        if (window.KampaiJuice && ST.correctCount >= 3) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
         showScreen('resultScreen');
         $('final-score').textContent = ST.score;
-        $('final-detail').textContent = 'จาก ' + ST.questions.length + ' ข้อ';
-        KAMPAI.submitScore(ST.score, { mode: 'normal' });
+        $('final-detail').textContent = 'ตอบถูก ' + ST.correctCount + ' จาก ' + ST.totalRounds + ' ข้อ';
+        KAMPAI.submitScore(ST.score, { mode: 'normal', correct: ST.correctCount });
     }
 
     function cleanup() {
         if (ST.timer) { clearInterval(ST.timer); ST.timer = null; }
+        if (ST.nextTimer) { clearTimeout(ST.nextTimer); ST.nextTimer = null; }
         if (ar) ar.stop();
+        if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
         KAMPAI.sound.bgmStop();
     }
 
     // ── ปุ่ม / fallback แตะ panel / exit ──
-    $('startBtn').addEventListener('click', startGame);
-    $('restartBtn').addEventListener('click', startGame);
+    $('startBtn').addEventListener('click', function () { versusActive = false; qrand = Math.random; startGame(false); });
+    $('versusBtn').addEventListener('click', function () { if (vs) vs.openMenu(); });
+    $('restartBtn').addEventListener('click', function () { versusActive = false; qrand = Math.random; startGame(true); });
+    $('finishTestBtn').addEventListener('click', function () { finishGame(false); });
     ACT.forEach(function (a) {
         $(ACT_EL[a]).addEventListener('click', function () { if (!ST.roundLocked) { flashPanel(a); commitAnswer(a); } });
     });
