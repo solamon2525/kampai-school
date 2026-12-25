@@ -488,8 +488,8 @@
 
     var accuracy = totalAnswered > 0 ? Math.round((correct / totalAnswered) * 100) : 0;
     var stars = starCount(score);
-    if (stars >= 2 && KAMPAI.sound.win) KAMPAI.sound.win();
-    else if (KAMPAI.sound.lose) KAMPAI.sound.lose();
+    if (stars >= 2 && KAMPAI.sound.victory) KAMPAI.sound.victory();
+    else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
     else KAMPAI.sound.gameOver();
     if (window.KampaiJuice && stars >= 2) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
     var starStr = '☆☆☆'.split('').map(function (c, i) { return i < stars ? '★' : '☆'; }).join('');

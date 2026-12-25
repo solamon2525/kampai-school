@@ -167,7 +167,7 @@ function MathDetectiveApp() {
     if (isMuted || !window.KAMPAI || !KAMPAI.sound) return;
     if (soundKey === 'correct') KAMPAI.sound.correct && KAMPAI.sound.correct();
     else if (soundKey === 'wrong') KAMPAI.sound.wrong && KAMPAI.sound.wrong();
-    else if (soundKey === 'success' || soundKey === 'rankUp') KAMPAI.sound.win && KAMPAI.sound.win();
+    else if (soundKey === 'success' || soundKey === 'rankUp') KAMPAI.sound.victory && KAMPAI.sound.victory();
   };
 
   const handleInteraction = () => {
@@ -282,11 +282,11 @@ function MathDetectiveApp() {
     }
     KAMPAI.submitScore(finalPts, { mode: 'test', level: levelRef.current || '1-1', result: overrideResult || 'finish', stars: livesRef.current });
     if (overrideResult === 'win' || scoreRef.current >= 3) {
-      if (KAMPAI.sound && KAMPAI.sound.win) KAMPAI.sound.win();
+      if (KAMPAI.sound && KAMPAI.sound.victory) KAMPAI.sound.victory();
       if (window.KampaiJuice) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
       setCampaignView('result');
     } else {
-      if (KAMPAI.sound && KAMPAI.sound.lose) KAMPAI.sound.lose();
+      if (KAMPAI.sound && KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
       setCampaignView('gameOver');
     }
   };

@@ -262,7 +262,7 @@ function startGame(topic) {
     if (mode === 'race') { $('life-container').style.display = ''; $('timer-wrap').classList.add('on'); }
     else { $('life-container').style.display = 'none'; $('timer-wrap').classList.remove('on'); }
     setScore(0); setLives(3); updateCombo();
-    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(1);
+    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.25);
     KAMPAI.sound.bgmStart();
     nextRound();
 }
@@ -301,7 +301,7 @@ function nextRound() {
         ? selectedTopic
         : (currentPromptItem ? currentPromptItem.topic : TOPICS[(qrand() * TOPICS.length) | 0]);
     if (KAMPAI.sound.setBgmIntensity && currentPromptItem) {
-        KAMPAI.sound.setBgmIntensity(currentPromptItem.act || 1);
+        KAMPAI.sound.setBgmIntensity((currentPromptItem.act) >= 3 ? 0.9 : (currentPromptItem.act) === 2 ? 0.55 : 0.25);
     }
     let items = buildItems(topic);
     sortedKeys = items.map(x => x.k).slice().sort((a, b) => a - b);
@@ -376,7 +376,7 @@ function checkOrder() {
         setScore(score + pts); updateCombo();
         if (streak >= 3 && KAMPAI.sound.streak) KAMPAI.sound.streak(streak);
         else KAMPAI.sound.correct();
-        if (rec && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(rec.fever ? 3 : (rec.act || 1));
+        if (rec && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(rec.fever ? 0.95 : (rec.act >= 3 ? 0.9 : (rec.act === 2 ? 0.55 : 0.25)));
         if (window.KampaiJuice) {
             window.KampaiJuice.feedback(perfect ? 'large' : 'medium', {
                 x: window.innerWidth * 0.5, y: window.innerHeight * 0.42,
@@ -421,7 +421,7 @@ function endGame(fromVersusEnd) {
     KAMPAI.sound.bgmStop();
     if (fromVersusEnd) { KAMPAI.sound.gameOver(); return; }
     if (match && typeof match.finish === 'function' && match.finish(score, { correct: hitCount })) return;
-    if (hitCount >= 5 && KAMPAI.sound.win) KAMPAI.sound.win();
+    if (hitCount >= 5 && KAMPAI.sound.victory) KAMPAI.sound.victory();
     else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
     if (mode === 'race') KAMPAI.submitScore(score, { mode: 'normal', hits: hitCount, maxStreak: maxStreak });
     $('hud').classList.remove('on'); $('timer-wrap').classList.remove('on'); $('play').classList.remove('on');

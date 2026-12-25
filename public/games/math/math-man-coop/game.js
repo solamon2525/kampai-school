@@ -774,7 +774,7 @@ function generateMathProblem() {
         currentCorrectAnswer = mItem.ans;
         equationDisplay.innerText = mItem.equationStr.replace(/([+\-×=])/g, ' $1 ');
         if (window.KAMPAI && KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') {
-            KAMPAI.sound.setBgmIntensity(Math.max(0, (mItem.act || 1) - 1));
+            KAMPAI.sound.setBgmIntensity((mItem.act) >= 3 ? 0.9 : (mItem.act) === 2 ? 0.55 : 0.25);
         }
     } else {
         const gen = makeMathItem();
@@ -834,7 +834,7 @@ function applyItemEffect(type, player) {
         player.invulnerable = 300; 
         createFloatingText(player.x, player.y - 20, "🛡️ เกราะป้องกัน!", "#f59e0b");
     }
-    try { KAMPAI.sound.healthUp(); } catch(e) {}
+    try { KAMPAI.sound.powerup(); } catch(e) {}
 }
 
 function spawnGhosts(count) {
@@ -1090,7 +1090,7 @@ function checkCollisions() {
                     if (masteryLoop && activeMathItem && activeMathItem.id) {
                         const mRes = masteryLoop.record(activeMathItem.id, true);
                         if (window.KAMPAI && KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') {
-                            KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+                            KAMPAI.sound.setBgmIntensity(mRes.fever ? 0.95 : (mRes.act >= 3 ? 0.9 : (mRes.act === 2 ? 0.55 : 0.25)));
                         }
                     }
                     if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
@@ -1245,7 +1245,7 @@ function triggerGameOver(reason, fromVersusEnd) {
     if (vs && typeof vs.finish === 'function' && vs.finish(finalScore, { correct: finalCorrect })) return;
 
     try {
-        if (stars >= 2 && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+        if (stars >= 2 && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
         else KAMPAI.sound.gameOver();
     } catch(e) {}
     if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {

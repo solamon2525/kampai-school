@@ -961,7 +961,7 @@
         if (mItem && mItem.math) {
             currentMathData = Object.assign({}, mItem.math, { _id: mItem.id, _explain: mItem.explain });
             if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
-                window.KAMPAI.sound.setBgmIntensity(Math.max(0, (mItem.act || 1) - 1));
+                window.KAMPAI.sound.setBgmIntensity((mItem.act) >= 3 ? 0.9 : (mItem.act) === 2 ? 0.55 : 0.25);
             }
         } else {
             currentMathData = MathEngine.generateQuestion();
@@ -1373,7 +1373,7 @@
                         if (masteryLoop && currentMathData && currentMathData._id) {
                             const mRes = masteryLoop.record(currentMathData._id, true);
                             if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
-                                window.KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+                                window.KAMPAI.sound.setBgmIntensity(mRes.fever ? 0.95 : (mRes.act >= 3 ? 0.9 : (mRes.act === 2 ? 0.55 : 0.25)));
                             }
                         }
                         if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
@@ -1675,7 +1675,7 @@
             window.KampaiJuice.feedback(win ? 'large' : 'medium', { color: win ? '#00ff00' : '#ff3333' });
         }
         if (win && window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.play === 'function') {
-            window.KAMPAI.sound.play('win');
+            window.KAMPAI.sound.victory();
         }
         if (win) {
             SoundFX.playPowerup();

@@ -440,6 +440,8 @@
          */
         let aiLoaded = false;
         let cameraObj = null;
+        let hands = null;
+        let cameraStarted = false;
         
         function calculateDistance(p1, p2) {
             return Math.sqrt(Math.pow(p1.x - p2.x, 2) + Math.pow(p1.y - p2.y, 2));
@@ -500,40 +502,67 @@
             skelCtx.restore();
         }
 
-        if (typeof Hands === 'undefined') {
-            window.Hands = function () { return { setOptions() {}, onResults() {}, send() { return Promise.resolve(); }, close() {} }; };
-        }
-        if (typeof Camera === 'undefined') {
-            window.Camera = function () { return { start() { return Promise.reject(new Error("Camera mocked")); }, stop() {} }; };
+        function ensureCameraPipeline() {
+            if (hands && cameraObj) return;
+            if (typeof Hands === 'undefined') {
+                window.Hands = function () { return { setOptions() {}, onResults() {}, send() { return Promise.resolve(); }, close() {} }; };
+            }
+            if (typeof Camera === 'undefined') {
+                window.Camera = function () { return { start() { return Promise.reject(new Error("Camera mocked")); }, stop() {} }; };
+            }
+
+            hands = new Hands({locateFile: (file) => {
+                return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+            }});
+            hands.setOptions({
+                maxNumHands: 1,
+                modelComplexity: 1,
+                minDetectionConfidence: 0.7,
+                minTrackingConfidence: 0.7
+            });
+            hands.onResults(onResults);
+
+            cameraObj = new Camera(videoElement, {
+                onFrame: async () => {
+                    if (!hands || isFallbackMode || state.status !== 'playing') return;
+                    // Match mini canvas to video feed ratio
+                    if (videoElement.videoWidth && skelCanvas.width !== videoElement.videoWidth) {
+                        skelCanvas.width = videoElement.videoWidth;
+                        skelCanvas.height = videoElement.videoHeight;
+                    }
+                    await hands.send({image: videoElement});
+                },
+                width: 640,
+                height: 480
+            });
         }
 
-        const hands = new Hands({locateFile: (file) => {
-            return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
-        }});
-        hands.setOptions({
-            maxNumHands: 1,
-            modelComplexity: 1,
-            minDetectionConfidence: 0.7,
-            minTrackingConfidence: 0.7
-        });
-        hands.onResults(onResults);
-
-        cameraObj = new Camera(videoElement, {
-            onFrame: async () => {
-                // Match mini canvas to video feed ratio
-                if(skelCanvas.width !== videoElement.videoWidth) {
-                    skelCanvas.width = videoElement.videoWidth;
-                    skelCanvas.height = videoElement.videoHeight;
-                }
-                await hands.send({image: videoElement});
-            },
-            width: 640,
-            height: 480
-        });
+        function stopCamera() {
+            cameraStarted = false;
+            if (cameraObj && typeof cameraObj.stop === 'function') {
+                try { cameraObj.stop(); } catch (_) {}
+            }
+            cameraObj = null;
+            if (hands) {
+                try {
+                    if (typeof hands.stop === 'function') hands.stop();
+                    else if (typeof hands.close === 'function') hands.close();
+                } catch (_) {}
+                hands = null;
+            }
+            if (videoElement && videoElement.srcObject) {
+                try {
+                    if (typeof videoElement.srcObject.getTracks === 'function') {
+                        videoElement.srcObject.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+                    }
+                } catch (_) {}
+                videoElement.srcObject = null;
+            }
+        }
 
         // Opt-in camera startup (avoids unsolicited prompts and synthetic-stream console errors)
-        let cameraStarted = false;
         function startCameraMode() {
+            ensureCameraPipeline();
             if (cameraStarted && aiLoaded) {
                 isFallbackMode = false;
                 const camFeed = videoElement.parentElement;
@@ -550,6 +579,7 @@
                 gameManager.start();
             }).catch((err) => {
                 console.warn("Camera connection error, enabling fallback option:", err);
+                stopCamera();
                 aiLoaded = true;
                 if (loadingEl) loadingEl.classList.add('hidden');
                 isFallbackMode = true;
@@ -559,6 +589,8 @@
                 gameManager.start();
             });
         }
+
+        window.addEventListener('beforeunload', stopCamera);
 
         /**
          * ==========================================
@@ -780,6 +812,7 @@
             gameOver(fromVersusEnd) {
                 if (state.status === 'gameover') return;
                 state.status = 'gameover';
+                stopCamera();
                 KAMPAI.sound.bgmStop();
                 if (fromVersusEnd === true) {
                     document.getElementById('hud').classList.add('hidden');
@@ -1121,7 +1154,10 @@
             title: 'CyberDrop · ดวลคำศัพท์ IT',
             rankBy: 'score',
             onPlay: ({ rng }) => {
+                stopCamera();
                 isFallbackMode = true;
+                const camFeed = videoElement.parentElement;
+                if (camFeed) camFeed.style.display = 'none';
                 gameManager.start(rng || Math.random);
             },
             onEnd: () => {
@@ -1201,6 +1237,7 @@
         document.getElementById('btn-start-fallback').addEventListener('click', () => {
             sfx.playClick();
             KAMPAI.sound.unlock();
+            stopCamera();
             isFallbackMode = true;
             // Hide camera feed container
             const camFeed = videoElement.parentElement;
@@ -1211,6 +1248,7 @@
         document.getElementById('btn-versus').addEventListener('click', () => {
             sfx.playClick();
             KAMPAI.sound.unlock();
+            stopCamera();
             vs.openMenu();
         });
 
@@ -1222,16 +1260,19 @@
         document.getElementById('btn-restart').addEventListener('click', () => {
             sfx.playClick();
             KAMPAI.sound.unlock();
-            gameManager.start();
+            if (!isFallbackMode) startCameraMode();
+            else gameManager.start();
         });
 
         // Exit / Back buttons handlers
         document.getElementById('btn-quit').addEventListener('click', () => {
+            stopCamera();
             KAMPAI.sound.bgmStop();
             KAMPAI.goHome();
         });
 
         document.getElementById('btn-go-home').addEventListener('click', () => {
+            stopCamera();
             KAMPAI.sound.bgmStop();
             KAMPAI.goHome();
         });

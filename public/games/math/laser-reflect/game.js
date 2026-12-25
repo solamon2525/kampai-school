@@ -234,7 +234,7 @@ function startVersusRound(rng, player) {
   document.getElementById('gameover-screen').style.display = 'none';
 
   KAMPAI.sound.defaultBgm(window.GAME_CONFIG.BGM);
-  if (typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(1);
+  if (typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(0.25);
   KAMPAI.sound.bgmStart();
   bgmPlaying = true;
 
@@ -866,7 +866,7 @@ function handleLaserResult() {
     KAMPAI.sound.correct();
     if (streak >= 3 && typeof KAMPAI.sound.streak === 'function') KAMPAI.sound.streak(streak);
     if (typeof KAMPAI.sound.setBgmIntensity === 'function') {
-      KAMPAI.sound.setBgmIntensity(currentStageIndex >= 5 ? 2 : currentStageIndex >= 2 ? 1 : 0);
+      KAMPAI.sound.setBgmIntensity(currentStageIndex >= 5 ? 0.9 : currentStageIndex >= 2 ? 0.55 : 0.25);
     }
     if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
       KampaiJuice.feedback('medium', {
@@ -1207,7 +1207,7 @@ function endGame(isWinComplete, fromVersusEnd) {
   if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: currentStageIndex })) return;
 
   // เล่นเสียงจบเกม
-  if (isWinComplete && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+  if (isWinComplete && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
   else KAMPAI.sound.gameOver();
   if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
     KampaiJuice.feedback(isWinComplete ? 'large' : 'medium', {

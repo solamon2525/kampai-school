@@ -1138,11 +1138,12 @@ BEGIN
   -- 39. cyberdrop (tech, ENG)
   INSERT INTO public.game_docs (item_id, owner_staff_id, game_format, features, version, notes)
   SELECT i.id, COALESCE(i.owner_staff_id, v_staff_id),
-         'เทคโนโลยี/วิทยาการคำนวณ [Mastery] — CyberDrop: Tech Vocab Hand Tracking - เกมฝึกพิมพ์และจำศัพท์วิทยาการคำนวณ',
+         'เทคโนโลยี/วิทยาการคำนวณ [AR, Mastery] — CyberDrop: Tech Vocab Hand Tracking - เกมฝึกพิมพ์และจำศัพท์วิทยาการคำนวณ',
          ARRAY[
            'อัปเกรด Core v2 ครบชุด (KampaiJuice feedback, KAMPAI.sound Audio v2 และ BGM preset ตามอารมณ์เกม)',
            'ระบบ KampaiVersus 3 โหมด (เล่นเดี่ยว, Hot-seat แข่ง 2 คนเครื่องเดียว และออนไลน์) พร้อมป้องกันส่งคะแนนซ้ำ',
            '4-Pillar Mastery Loop (createMasteryLoop) วนทบทวนข้อผิดพร้อมคำอธิบายภาษาไทยและ BGM 3 องก์',
+           'รองรับกล้อง AR ตรวจจับมือพร้อมคืนกล้องสะอาด (stopCamera) และโหมดเมาส์/แตะหน้าจอสำหรับเครื่องไม่มีกล้อง',
            'ผ่าน Quality Contract v2 (beginRound, #kampai-result, restart ไม่ reload, focus-visible, reduced-motion, ปุ่ม >= 44px)'
          ],
          'v2.0.0',

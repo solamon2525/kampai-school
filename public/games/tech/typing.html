@@ -254,7 +254,7 @@ document.getElementById("type-input").addEventListener("keydown",e=>{
 });
 
 function updateHUD(){
-  const elapsed=Math.max(1, 60-timeLeft);
+  const elapsed=Math.max(1, versusRng && gameStartedAt > 0 ? Math.round((Date.now()-gameStartedAt)/1000) : (60-timeLeft));
   const wpm=Math.round((totalChars/5)/(elapsed/60));
   const acc=totalChars+totalWrong>0?Math.round(totalChars/(totalChars+totalWrong)*100):100;
   document.getElementById("wpm").textContent=wpm;

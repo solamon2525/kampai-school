@@ -119,7 +119,7 @@ function startGameMission(keepRng) {
     if (window.KAMPAI && window.KAMPAI.beginRound) window.KAMPAI.beginRound();
     if (window.KAMPAI && window.KAMPAI.sound) {
         if (window.KAMPAI.sound.unlock) window.KAMPAI.sound.unlock();
-        if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(1);
+        if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(0.25);
         if (window.KAMPAI.sound.bgmStart) window.KAMPAI.sound.bgmStart(CONFIG.BGM || 'playful');
     }
     switchTab('game');
@@ -141,7 +141,7 @@ function finishGameMission(fromVersusEnd) {
     const finalStars = state.game.stars;
     if (vs && typeof vs.finish === 'function' && vs.finish(finalStars, { correct: finalStars })) return;
     if (window.KAMPAI && window.KAMPAI.sound) {
-        if (finalStars >= 3 && window.KAMPAI.sound.win) window.KAMPAI.sound.win();
+        if (finalStars >= 3 && window.KAMPAI.sound.victory) window.KAMPAI.sound.victory();
         else if (window.KAMPAI.sound.gameOver) window.KAMPAI.sound.gameOver();
     }
     if (window.KampaiJuice) {
@@ -886,7 +886,7 @@ function submitGameGuess() {
 
         if (window.KAMPAI && window.KAMPAI.sound) {
             if (state.game.stars >= 3 && window.KAMPAI.sound.streak) window.KAMPAI.sound.streak(state.game.stars);
-            if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(state.game.level >= 4 ? 3 : state.game.level >= 2 ? 2 : 1);
+            if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(state.game.level >= 4 ? 0.9 : state.game.level >= 2 ? 0.55 : 0.25);
         }
         if (window.KampaiJuice) {
             window.KampaiJuice.feedback(state.game.stars >= 3 ? 'large' : 'medium', {

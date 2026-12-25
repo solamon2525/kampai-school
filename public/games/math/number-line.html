@@ -237,7 +237,7 @@ function startGame(tier) {
     if (mode === 'race') { $('life-container').style.display = ''; $('timer-wrap').classList.add('on'); }
     else { $('life-container').style.display = 'none'; $('timer-wrap').classList.remove('on'); }
     setScore(0); setLives(3); updateCombo();
-    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(1);
+    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.25);
     KAMPAI.sound.bgmStart();
     nextRound();
 }
@@ -343,7 +343,7 @@ function lockAnswer() {
         setScore(score + pts); updateCombo();
         if (streak >= 3 && KAMPAI.sound.streak) KAMPAI.sound.streak(streak);
         else KAMPAI.sound.correct();
-        if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(hitCount >= 8 ? 3 : hitCount >= 4 ? 2 : 1);
+        if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(hitCount >= 8 ? 0.9 : hitCount >= 4 ? 0.55 : 0.25);
         if (window.KampaiJuice) {
             window.KampaiJuice.feedback(perfect ? 'large' : 'medium', {
                 x: window.innerWidth * 0.5, y: window.innerHeight * 0.42,
@@ -386,7 +386,7 @@ function endGame(fromVersusEnd) {
     KAMPAI.sound.bgmStop();
     if (fromVersusEnd) { KAMPAI.sound.gameOver(); return; }
     if (match && typeof match.finish === 'function' && match.finish(score, { correct: hitCount })) return;
-    if (hitCount >= 5 && KAMPAI.sound.win) KAMPAI.sound.win();
+    if (hitCount >= 5 && KAMPAI.sound.victory) KAMPAI.sound.victory();
     else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
     if (mode === 'race') KAMPAI.submitScore(score, { mode: 'normal', hits: hitCount, maxStreak: maxStreak });
     $('hud').classList.remove('on'); $('timer-wrap').classList.remove('on'); $('play').classList.remove('on');

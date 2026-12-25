@@ -163,7 +163,7 @@
         ST.roundLocked = false;
         showExplain('');
         if (q.act && typeof KAMPAI.sound.setBgmIntensity === 'function') {
-            KAMPAI.sound.setBgmIntensity(Math.max(0, q.act - 1));
+            KAMPAI.sound.setBgmIntensity((q.act) >= 3 ? 0.9 : (q.act) === 2 ? 0.55 : 0.25);
         }
         $('question').textContent = q.q;
         $('roundPill').textContent = 'ข้อ ' + Math.min(ST.round + 1, ST.questions.length) + '/' + ST.questions.length;
@@ -220,7 +220,7 @@
             if (masteryLoop && q.id) {
                 var mRes = masteryLoop.record(q.id, true);
                 if (typeof KAMPAI.sound.setBgmIntensity === 'function') {
-                    KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+                    KAMPAI.sound.setBgmIntensity(mRes.fever ? 0.95 : (mRes.act >= 3 ? 0.9 : (mRes.act === 2 ? 0.55 : 0.25)));
                 }
             }
             $('scorePill').textContent = '⭐ ' + ST.score;
@@ -261,7 +261,7 @@
         if (fromVersusEnd) { ST.isVersus = false; return; }
         if (vs && typeof vs.finish === 'function' && vs.finish(ST.score, { correct: ST.correctCount })) return;
         ST.isVersus = false;
-        if (ST.correctCount >= 5 && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+        if (ST.correctCount >= 5 && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
         else KAMPAI.sound.gameOver();
         if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
             KampaiJuice.feedback(ST.correctCount >= 5 ? 'large' : 'medium', { color: '#facc15', x: window.innerWidth / 2, y: window.innerHeight * 0.35 });

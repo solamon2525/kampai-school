@@ -281,7 +281,7 @@
     state.isVersus = false;
 
     if (window.KAMPAI && KAMPAI.sound) {
-      if (won && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+      if (won && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
       else KAMPAI.sound.gameOver();
     }
     if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
@@ -351,7 +351,7 @@
       if (Math.hypot(state.playerX - s.x, state.playerZ - s.z) < 1.15) {
         if (use3D && worldGroup && s.mesh) worldGroup.remove(s.mesh);
         if (use3D && window.Kampai3D && typeof Kampai3D.spawnBurst3D === 'function') {
-          Kampai3D.spawnBurst3D(worldGroup, { x: s.x, y: 0.7, z: s.z }, { color: '#facc15', count: 8 });
+          Kampai3D.spawnBurst3D(worldGroup, { x: s.x, y: 0.7, z: s.z }, '#facc15', 8);
           if (typeof Kampai3D.addCameraTrauma === 'function') Kampai3D.addCameraTrauma(0.18);
         }
         state.starsList.splice(i, 1);
@@ -361,7 +361,7 @@
         if (KAMPAI.sound) {
           KAMPAI.sound.correct();
           if (typeof KAMPAI.sound.setBgmIntensity === 'function') {
-            KAMPAI.sound.setBgmIntensity(state.stars >= 7 ? 2 : state.stars >= 3 ? 1 : 0);
+            KAMPAI.sound.setBgmIntensity(state.stars >= 7 ? 0.9 : state.stars >= 3 ? 0.55 : 0.25);
           }
         }
         if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {

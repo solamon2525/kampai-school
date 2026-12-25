@@ -501,7 +501,7 @@
       currentQuestion._id = item.id;
       currentQuestion._explain = item.explain;
       if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
-        window.KAMPAI.sound.setBgmIntensity(Math.max(0, (item.act || 1) - 1));
+        window.KAMPAI.sound.setBgmIntensity((item.act) >= 3 ? 0.9 : (item.act) === 2 ? 0.55 : 0.25);
       }
     } else {
       currentQuestion = window.GAME_DATA.generateQuestion(currentOp, qRand);
@@ -565,7 +565,7 @@
       if (masteryLoop && currentQuestion && currentQuestion._id) {
         var mRes = masteryLoop.record(currentQuestion._id, true);
         if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
-          window.KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+          window.KAMPAI.sound.setBgmIntensity(mRes.fever ? 0.95 : (mRes.act >= 3 ? 0.9 : (mRes.act === 2 ? 0.55 : 0.25)));
         }
       }
       showExplain('✓ ถูกต้อง! ' + (currentQuestion ? currentQuestion._explain : ''));
@@ -638,7 +638,7 @@
     }
 
     if (window.KAMPAI && window.KAMPAI.sound) {
-      if (currentCorrect >= 5 && typeof window.KAMPAI.sound.play === 'function') window.KAMPAI.sound.play('win');
+      if (currentCorrect >= 5 && typeof window.KAMPAI.sound.victory === 'function') window.KAMPAI.sound.victory();
       else window.KAMPAI.sound.gameOver();
     }
     if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {

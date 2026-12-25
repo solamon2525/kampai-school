@@ -354,8 +354,8 @@
                     }
                     submittedRef.current = true;
                     if (window.KAMPAI && window.KAMPAI.sound) {
-                        if (isWin && window.KAMPAI.sound.win) window.KAMPAI.sound.win();
-                        else if (!isWin && window.KAMPAI.sound.lose) window.KAMPAI.sound.lose();
+                        if (isWin && window.KAMPAI.sound.victory) window.KAMPAI.sound.victory();
+                        else if (!isWin && window.KAMPAI.sound.gameOver) window.KAMPAI.sound.gameOver();
                         else if (window.KAMPAI.sound.gameOver) window.KAMPAI.sound.gameOver();
                     }
                     if (window.KampaiJuice) {
@@ -567,7 +567,7 @@
                 if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
                 if (window.KAMPAI && window.KAMPAI.sound) {
                     if (window.KAMPAI.sound.unlock) window.KAMPAI.sound.unlock();
-                    if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(1);
+                    if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(0.25);
                     if (window.KAMPAI.sound.bgmStart) window.KAMPAI.sound.bgmStart();
                 }
                 try { getAudioContext(); } catch (_) {}

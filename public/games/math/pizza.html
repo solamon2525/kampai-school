@@ -22,8 +22,8 @@
     .nav{background:rgba(13,17,23,.9);backdrop-filter:blur(10px);
       border-bottom:1px solid var(--border);display:flex;align-items:center;
       justify-content:space-between;padding:0 16px;height:56px;z-index:10}
-    .back{text-decoration:none;color:var(--muted);font-size:13px;padding:8px 14px;
-      min-height:44px;min-width:64px;display:inline-flex;align-items:center;justify-content:center;
+    .back{text-decoration:none;background:transparent;color:var(--muted);font-family:inherit;font-size:13px;padding:8px 14px;
+      min-height:44px;min-width:64px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
       border:1px solid var(--border);border-radius:10px;transition:.2s}
     .back:hover{color:var(--text);border-color:var(--red)}
     .nav-title{font-weight:700;font-size:15px}
@@ -71,7 +71,7 @@
 </head>
 <body>
 <nav class="nav">
-  <a class="back" href="/educational-hub/a5f53911-b9cb-465a-b963-7202bcb907b1">← กลับ</a>
+  <button type="button" class="back" onclick="KAMPAI.goHome()">← กลับ</button>
   <span class="nav-title">🍕 Pizza เศษส่วน</span>
   <span style="width:64px"></span>
 </nav>
@@ -203,7 +203,7 @@ function genQuestion() {
   });
   document.getElementById('q-num').textContent = qNum;
   if (KAMPAI.sound && KAMPAI.sound.setBgmIntensity) {
-    KAMPAI.sound.setBgmIntensity(qNum > 10 ? 3 : qNum > 5 ? 2 : 1);
+    KAMPAI.sound.setBgmIntensity(qNum > 10 ? 0.9 : qNum > 5 ? 0.55 : 0.25);
   }
 }
 
@@ -318,8 +318,8 @@ function endGame(win, fromVersusEnd) {
     return;
   }
   if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: correctCount })) return;
-  if (win && KAMPAI.sound.win) KAMPAI.sound.win();
-  else if (!win && KAMPAI.sound.lose) KAMPAI.sound.lose();
+  if (win && KAMPAI.sound.victory) KAMPAI.sound.victory();
+  else if (!win && KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
   else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
   if (window.KampaiJuice) {
     window.KampaiJuice.feedback(win ? 'large' : 'small', {

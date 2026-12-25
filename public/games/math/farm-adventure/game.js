@@ -468,8 +468,8 @@
             versusActive = false;
             return;
         }
-        if (totalCorrect >= 5 && KAMPAI.sound.win) KAMPAI.sound.win();
-        else if (KAMPAI.sound.lose) KAMPAI.sound.lose();
+        if (totalCorrect >= 5 && KAMPAI.sound.victory) KAMPAI.sound.victory();
+        else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
         else KAMPAI.sound.gameOver();
         if (window.KampaiJuice && totalCorrect >= 5) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
         KAMPAI.submitScore(score, { mode: 'normal', levelsCleared: highestLevelCleared + 1, totalCorrect: totalCorrect, totalWrong: totalWrong, coins: coins });

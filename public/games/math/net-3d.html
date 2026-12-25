@@ -320,7 +320,7 @@ function startGame() {
     if (!renderer) initThree(); else resize();
     lastFrameMs = performance.now();
     animate();
-    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(1);
+    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0.25);
     KAMPAI.sound.bgmStart();
     nextRound();
 }
@@ -404,7 +404,7 @@ function answer(btn, correct) {
         popScale = 1.18;
         if (streak >= 3 && KAMPAI.sound.streak) KAMPAI.sound.streak(streak);
         else KAMPAI.sound.correct();
-        if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(solved >= 8 ? 3 : solved >= 4 ? 2 : 1);
+        if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(solved >= 8 ? 0.9 : solved >= 4 ? 0.55 : 0.25);
         if (window.KampaiJuice) {
             window.KampaiJuice.feedback(streak >= 3 ? 'large' : 'medium', {
                 x: window.innerWidth * 0.5, y: window.innerHeight * 0.42,
@@ -447,7 +447,7 @@ function endGame(fromVersusEnd) {
     KAMPAI.sound.bgmStop();
     if (fromVersusEnd) { KAMPAI.sound.gameOver(); return; }
     if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: solved })) return;
-    if (solved >= 5 && KAMPAI.sound.win) KAMPAI.sound.win();
+    if (solved >= 5 && KAMPAI.sound.victory) KAMPAI.sound.victory();
     else KAMPAI.sound.gameOver();
     if (mode === 'race') KAMPAI.submitScore(score, { mode: 'normal', solved: solved, maxStreak: maxStreak });
     $('hud').classList.remove('on'); $('timer-wrap').classList.remove('on'); $('play').classList.remove('on');

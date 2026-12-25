@@ -1174,7 +1174,7 @@ class Game {
             this.activeMathItem = mItem;
             this.currentMathProblem = mItem.mq;
             if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
-                window.KAMPAI.sound.setBgmIntensity(Math.max(0, (mItem.act || 1) - 1));
+                window.KAMPAI.sound.setBgmIntensity((mItem.act) >= 3 ? 0.9 : (mItem.act) === 2 ? 0.55 : 0.25);
             }
         } else {
             this.activeMathItem = null;
@@ -1477,7 +1477,7 @@ class Game {
                         if (this.masteryLoop && this.activeMathItem && this.activeMathItem.id) {
                             const mRes = this.masteryLoop.record(this.activeMathItem.id, true);
                             if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
-                                window.KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+                                window.KAMPAI.sound.setBgmIntensity(mRes.fever ? 0.95 : (mRes.act >= 3 ? 0.9 : (mRes.act === 2 ? 0.55 : 0.25)));
                             }
                         }
                         if (this.streak >= 3 && window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.streak === 'function') {

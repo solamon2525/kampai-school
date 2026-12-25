@@ -179,7 +179,7 @@ function selectAnswer(selectedIdx, clickedBtn) {
     fbTitle.className = 'correct';
     KAMPAI.sound.correct();
     if (streak >= 3 && typeof KAMPAI.sound.streak === 'function') KAMPAI.sound.streak(streak);
-    if (typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(currentLevelIndex >= 7 ? 2 : currentLevelIndex >= 3 ? 1 : 0);
+    if (typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(currentLevelIndex >= 7 ? 0.9 : currentLevelIndex >= 3 ? 0.55 : 0.25);
     if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
       KampaiJuice.feedback('medium', { color: '#22c55e', flashColor: '#22c55e', targetEl: clickedBtn });
     }
@@ -230,7 +230,7 @@ function endGame(fromVersusEnd) {
   else if (currentScore >= CONFIG.STAR_THRESHOLDS[1]) stars = 2;
   else if (currentScore >= CONFIG.STAR_THRESHOLDS[0]) stars = 1;
 
-  if (stars >= 2 && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+  if (stars >= 2 && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
   else KAMPAI.sound.gameOver();
   if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
     KampaiJuice.feedback(stars >= 2 ? 'large' : 'medium', { color: '#facc15' });

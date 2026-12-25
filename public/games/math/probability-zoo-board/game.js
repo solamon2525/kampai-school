@@ -255,7 +255,7 @@ function triggerQuizModal() {
     if (currentQuizItem && window.GAME_DATA.questions[currentQuizItem.idx]) {
         qObj = window.GAME_DATA.questions[currentQuizItem.idx];
         if (window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.setBgmIntensity) {
-            window.KAMPAI.sound.setBgmIntensity(currentQuizItem.act || 1);
+            window.KAMPAI.sound.setBgmIntensity((currentQuizItem.act) >= 3 ? 0.9 : (currentQuizItem.act) === 2 ? 0.55 : 0.25);
         }
     } else {
         let availableQuestions = window.GAME_DATA.questions.filter((_, idx) => !questionsUsed.includes(idx));
@@ -312,7 +312,7 @@ function evaluateQuizAnswer(selectedIdx, correctIdx) {
             if (streak >= 3 && window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.streak) window.KAMPAI.sound.streak(streak);
             else if (soundManager) soundManager.playCorrect();
             if (rec && window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.setBgmIntensity) {
-                window.KAMPAI.sound.setBgmIntensity(rec.fever ? 3 : (rec.act || 1));
+                window.KAMPAI.sound.setBgmIntensity(rec.fever ? 0.95 : (rec.act >= 3 ? 0.9 : (rec.act === 2 ? 0.55 : 0.25)));
             }
             if (window.KampaiJuice) {
                 window.KampaiJuice.feedback(streak >= 3 ? 'large' : 'medium', {
@@ -680,7 +680,7 @@ function startGame(rngFn) {
     if (window.KAMPAI && window.KAMPAI.beginRound) window.KAMPAI.beginRound();
     if (window.KAMPAI && window.KAMPAI.sound) {
         if (window.KAMPAI.sound.unlock) window.KAMPAI.sound.unlock();
-        if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(1);
+        if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(0.25);
         if (window.KAMPAI.sound.bgmStart) window.KAMPAI.sound.bgmStart('adventure');
     }
     
@@ -737,7 +737,7 @@ function endGame(completed = true, fromVersusEnd = false) {
     if (vs && typeof vs.finish === 'function' && vs.finish(finalMaxScore, { correct: streak })) return;
 
     if (window.KAMPAI && window.KAMPAI.sound) {
-        if (completed && window.KAMPAI.sound.win) window.KAMPAI.sound.win();
+        if (completed && window.KAMPAI.sound.victory) window.KAMPAI.sound.victory();
         else if (window.KAMPAI.sound.gameOver) window.KAMPAI.sound.gameOver();
     }
     if (window.KampaiJuice) {

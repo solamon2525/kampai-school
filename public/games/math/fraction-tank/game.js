@@ -1702,8 +1702,8 @@ function triggerGameOver(reason, fromVersusEnd) {
     if (gameState.score >= 150) stars = 3;
     else if (gameState.score >= 80) stars = 2;
     else if (gameState.score >= 30) stars = 1;
-    if (stars >= 2 && KAMPAI.sound && KAMPAI.sound.win) KAMPAI.sound.win();
-    else if (KAMPAI.sound && KAMPAI.sound.lose) KAMPAI.sound.lose();
+    if (stars >= 2 && KAMPAI.sound && KAMPAI.sound.victory) KAMPAI.sound.victory();
+    else if (KAMPAI.sound && KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
     if (window.KampaiJuice && stars >= 2) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
     
     // Submit score to SDK

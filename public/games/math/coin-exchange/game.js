@@ -265,7 +265,7 @@ function endGame(fromVersusEnd) {
   else if (currentScore >= CONFIG.STAR_THRESHOLDS[1]) stars = 2;
   else if (currentScore >= CONFIG.STAR_THRESHOLDS[0]) stars = 1;
 
-  if (stars >= 2 && KAMPAI.sound.win) KAMPAI.sound.win(); else if (KAMPAI.sound.lose) KAMPAI.sound.lose(); else KAMPAI.sound.gameOver();
+  if (stars >= 2 && KAMPAI.sound.victory) KAMPAI.sound.victory(); else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver(); else KAMPAI.sound.gameOver();
   KAMPAI.submitScore(currentScore, { stars: stars, correct: correctCount });
 
   const starDisplay = document.getElementById('star-display');

@@ -589,7 +589,7 @@
     if (mItem && mItem.q) {
       state.currentQuestion = Object.assign({}, mItem.q, { _id: mItem.id });
       if (typeof KAMPAI.sound.setBgmIntensity === 'function') {
-        KAMPAI.sound.setBgmIntensity(Math.max(0, (mItem.act || 1) - 1));
+        KAMPAI.sound.setBgmIntensity((mItem.act) >= 3 ? 0.9 : (mItem.act) === 2 ? 0.55 : 0.25);
       }
     } else {
       state.currentQuestion = QuestionEngine.generate(state.selectedCategory, state.selectedGrade);
@@ -634,7 +634,7 @@
       if (masteryLoop && state.currentQuestion && state.currentQuestion._id) {
         var mRes = masteryLoop.record(state.currentQuestion._id, true);
         if (typeof KAMPAI.sound.setBgmIntensity === 'function') {
-          KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+          KAMPAI.sound.setBgmIntensity(mRes.fever ? 0.95 : (mRes.act >= 3 ? 0.9 : (mRes.act === 2 ? 0.55 : 0.25)));
         }
       }
 
@@ -733,7 +733,7 @@
     if (vs && typeof vs.finish === 'function' && vs.finish(state.score, { correct: state.results.correct })) return;
     isVersusMode = false;
 
-    if (state.results.correct >= 5 && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+    if (state.results.correct >= 5 && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
     else KAMPAI.sound.gameOver();
     if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
       KampaiJuice.feedback(state.results.correct >= 5 ? 'large' : 'medium', { color: '#facc15', x: window.innerWidth / 2, y: window.innerHeight * 0.35 });

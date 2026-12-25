@@ -136,7 +136,7 @@
             }
             if (currentMasteryItem && currentMasteryItem.op) {
                 if (KAMPAI.sound && KAMPAI.sound.setBgmIntensity) {
-                    KAMPAI.sound.setBgmIntensity(currentMasteryItem.act || 1);
+                    KAMPAI.sound.setBgmIntensity((currentMasteryItem.act) >= 3 ? 0.9 : (currentMasteryItem.act) === 2 ? 0.55 : 0.25);
                 }
                 return currentMasteryItem.op;
             }
@@ -729,7 +729,7 @@
             spawnPopup(drawX, b.y, '+' + CFG.POINTS_CORRECT, true);
             if (streak >= 3 && KAMPAI.sound.streak) KAMPAI.sound.streak(streak);
             else KAMPAI.sound.correct();
-            if (recOk && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(recOk.fever ? 3 : (recOk.act || 1));
+            if (recOk && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(recOk.fever ? 0.95 : (recOk.act >= 3 ? 0.9 : (recOk.act === 2 ? 0.55 : 0.25)));
             KAMPAI.sound.speak(pickPhrase(DATA.CORRECT_PHRASES), 'th-TH');
             if (window.KampaiJuice) {
                 window.KampaiJuice.feedback(streak >= 3 ? 'large' : 'medium', { x: drawX, y: b.y, text: '+' + CFG.POINTS_CORRECT, color: '#4ade80' });
@@ -1385,7 +1385,7 @@
             return;
         }
         if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: correctHits, wrong: wrongHits })) return;
-        if (correctHits >= 3 && KAMPAI.sound.win) KAMPAI.sound.win();
+        if (correctHits >= 3 && KAMPAI.sound.victory) KAMPAI.sound.victory();
         else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
 
         var totalHits = correctHits + wrongHits;

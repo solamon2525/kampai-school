@@ -1695,8 +1695,8 @@
             if (submittedRound) return;
             submittedRound = true;
             if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: score })) return;
-            if (score >= 1 && KAMPAI.sound && KAMPAI.sound.win) KAMPAI.sound.win();
-            else if (KAMPAI.sound && KAMPAI.sound.lose) KAMPAI.sound.lose();
+            if (score >= 1 && KAMPAI.sound && KAMPAI.sound.victory) KAMPAI.sound.victory();
+            else if (KAMPAI.sound && KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
             KAMPAI.submitScore(score, { mode: currentMode, effortEarned: effortPoints });
             showGameOverModal();
         }

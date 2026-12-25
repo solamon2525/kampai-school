@@ -188,7 +188,7 @@ function nextQuestion() {
     const qData = (mItem && mItem.qData) ? mItem.qData : makeRallyQuestion();
     activeRallyItem = mItem || null;
     if (mItem && mItem.act && typeof KAMPAI.sound.setBgmIntensity === 'function') {
-        KAMPAI.sound.setBgmIntensity(Math.max(0, mItem.act - 1));
+        KAMPAI.sound.setBgmIntensity((mItem.act) >= 3 ? 0.9 : (mItem.act) === 2 ? 0.55 : 0.25);
     }
     const op = qData.op;
     const qText = qData.qText;
@@ -244,7 +244,7 @@ function answer(i) {
         if (masteryLoop && activeRallyItem && activeRallyItem.id) {
             const mRes = masteryLoop.record(activeRallyItem.id, true);
             if (typeof KAMPAI.sound.setBgmIntensity === 'function') {
-                KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+                KAMPAI.sound.setBgmIntensity(mRes.fever ? 0.95 : (mRes.act >= 3 ? 0.9 : (mRes.act === 2 ? 0.55 : 0.25)));
             }
         }
         if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
@@ -598,7 +598,7 @@ function endGame(won, finalScore, fromVersusEnd) {
         if (!isSpectator) match.finish(finalScore, { correct });
         return;
     }
-    if (won && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+    if (won && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
     else KAMPAI.sound.gameOver();
     if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
         KampaiJuice.feedback(won ? 'large' : 'medium', { color: won ? '#facc15' : '#60a5fa' });

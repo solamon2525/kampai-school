@@ -197,8 +197,8 @@
             versusActive = false;
             return;
         }
-        if (ST.correctCount >= 3 && KAMPAI.sound.win) KAMPAI.sound.win();
-        else if (KAMPAI.sound.lose) KAMPAI.sound.lose();
+        if (ST.correctCount >= 3 && KAMPAI.sound.victory) KAMPAI.sound.victory();
+        else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
         else KAMPAI.sound.gameOver();
         if (window.KampaiJuice && ST.correctCount >= 3) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
         showScreen('resultScreen');

@@ -464,7 +464,7 @@ function endGame(fromVersusEnd) {
     KAMPAI.sound.bgmStop();
     if (fromVersusEnd) { versusActive = false; return; }
     if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: solved })) return;
-    if (solved >= 3 && KAMPAI.sound.win) KAMPAI.sound.win(); else if (KAMPAI.sound.lose) KAMPAI.sound.lose(); else KAMPAI.sound.gameOver();
+    if (solved >= 3 && KAMPAI.sound.victory) KAMPAI.sound.victory(); else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver(); else KAMPAI.sound.gameOver();
     if (window.KampaiJuice && solved >= 3) KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.4 });
     if (mode === 'race') KAMPAI.submitScore(score, { mode: 'normal', solved: solved, maxStreak: maxStreak });
     $('hud').classList.remove('on'); $('timer-wrap').classList.remove('on'); $('play').classList.remove('on');

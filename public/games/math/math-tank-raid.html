@@ -195,7 +195,7 @@ function spawnQuestionOrbs(rng) {
   if (mItem && mItem.q) {
     currentQ = Object.assign({}, mItem.q, { _id: mItem.id, _explain: mItem.explain });
     if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') {
-      KAMPAI.sound.setBgmIntensity(Math.max(0, (mItem.act || 1) - 1));
+      KAMPAI.sound.setBgmIntensity((mItem.act) >= 3 ? 0.9 : (mItem.act) === 2 ? 0.55 : 0.25);
     }
   } else {
     currentQ = genQuestion(rng);
@@ -294,7 +294,7 @@ function hitOrb(orb) {
     if (masteryLoop && currentQ && currentQ._id) {
       const mRes = masteryLoop.record(currentQ._id, true);
       if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') {
-        KAMPAI.sound.setBgmIntensity(mRes.fever ? 2 : Math.max(0, (mRes.act || 1) - 1));
+        KAMPAI.sound.setBgmIntensity(mRes.fever ? 0.95 : (mRes.act >= 3 ? 0.9 : (mRes.act === 2 ? 0.55 : 0.25)));
       }
     }
     KAMPAI.sound.correct();
@@ -722,7 +722,7 @@ function endGame(fromVersusEnd) {
   }
   isVersusMode = false;
   try {
-    if (correctCount >= 5 && typeof KAMPAI.sound.play === 'function') KAMPAI.sound.play('win');
+    if (correctCount >= 5 && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
     else KAMPAI.sound.gameOver();
   } catch (e) {}
   if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {

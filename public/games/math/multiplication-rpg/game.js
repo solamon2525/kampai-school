@@ -462,7 +462,7 @@
 
         // เริ่มเพลงต่อสู้
         if (KAMPAI.sound && KAMPAI.sound.bgmStart) KAMPAI.sound.bgmStart(isBoss ? 'boss' : 'adventure');
-        if (KAMPAI.sound && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(isBoss ? 3 : 2);
+        if (KAMPAI.sound && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(isBoss ? 0.9 : 0.55);
         if (isBoss) {
             ChiptuneAudio.startBgm('boss');
         } else {
@@ -836,7 +836,7 @@
         ChiptuneAudio.stopBgm();
         if (KAMPAI.sound && KAMPAI.sound.bgmStop) KAMPAI.sound.bgmStop();
         ChiptuneAudio.playSfx('victory');
-        if (KAMPAI.sound && KAMPAI.sound.win) KAMPAI.sound.win();
+        if (KAMPAI.sound && KAMPAI.sound.victory) KAMPAI.sound.victory();
 
         // คำนวณดาว
         var stars = 1;
@@ -894,7 +894,7 @@
             return;
         }
         if (vs && typeof vs.finish === 'function' && vs.finish(ST.score, { correct: ST.correctCount, wrong: ST.wrongCount })) return;
-        if (KAMPAI.sound && KAMPAI.sound.lose) KAMPAI.sound.lose();
+        if (KAMPAI.sound && KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
         KAMPAI.submitScore(ST.score, {
             mode: 'normal',
             stars: 0,
