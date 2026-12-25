@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T13:01:48.155Z",
+  "generatedAt": "2026-12-25T17:46:34.825Z",
   "summary": {
     "totalEntries": 170,
     "eligibleCount": 137,
@@ -31,7 +31,7 @@
     "matchOnlyCount": 16,
     "soloOnlyCount": 46,
     "missingSoundCount": 22,
-    "missingJuiceCount": 127,
+    "missingJuiceCount": 126,
     "missingCoverCount": 13,
     "badCoverRatioCount": 0,
     "usesGodotCount": 2,
@@ -44,8 +44,8 @@
     "hasCanvasCount": 74,
     "godotWasmFileCount": 0,
     "godotWasmBytes": 0,
-    "totalPayloadBytes": 209959897,
-    "strictViolationCount": 127
+    "totalPayloadBytes": 209990962,
+    "strictViolationCount": 126
   },
   "entries": [
     {
@@ -333,7 +333,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 569645,
+      "payloadBytes": 571624,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -884,7 +884,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 1985909,
+      "payloadBytes": 1990086,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -1087,7 +1087,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 1862847,
+      "payloadBytes": 1871834,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -1754,7 +1754,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 214716,
+      "payloadBytes": 217020,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -1928,7 +1928,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 2377245,
+      "payloadBytes": 2377847,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -1944,7 +1944,7 @@
       "usesVersus": true,
       "usesMatchOnly": false,
       "usesSound": true,
-      "usesJuice": false,
+      "usesJuice": true,
       "usesPhaser": false,
       "usesGodot": true,
       "godotWasmBytes": 0,
@@ -2218,7 +2218,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 1996425,
+      "payloadBytes": 1999006,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -2653,7 +2653,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 2411788,
+      "payloadBytes": 2413391,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -3523,7 +3523,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 1748928,
+      "payloadBytes": 1751174,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -4074,7 +4074,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 363107,
+      "payloadBytes": 365270,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -4248,7 +4248,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 2303888,
+      "payloadBytes": 2308311,
       "tier": "tier-b-web-flagship",
       "eligibleForUpgrade": true,
       "duplicateOf": null

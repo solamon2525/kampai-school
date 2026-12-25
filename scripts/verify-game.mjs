@@ -35,6 +35,8 @@ const strictMode = cliArgs.includes('--strict');
 const jsonOnly = cliArgs.includes('--json');
 const reportArg = cliArgs.find((arg) => arg.startsWith('--report='));
 const reportPath = resolve(REPO_ROOT, reportArg ? reportArg.slice('--report='.length) : '.artifacts/game-verify/static.json');
+const migrationsDirArg = cliArgs.find((arg) => arg.startsWith('--migrations-dir='));
+const migrationsDirOverride = migrationsDirArg ? resolve(REPO_ROOT, migrationsDirArg.slice('--migrations-dir='.length)) : null;
 if (!targetArg) {
     console.error(`${FAIL} ${BOLD}Usage:${RESET} pnpm verify:game <path-to-game.html>`);
     console.error(`        เช่น: pnpm verify:game public/games/tech/word-shield.html`);
@@ -165,9 +167,11 @@ if (isTeachingMedia && (sdkSubmitCalls > 0 || sendCalls > 1)) {
 }
 
 // ─── Check 6: migration file exists for this slug ───────────────────────────
-const migrationsDir = join(REPO_ROOT, 'supabase', 'migrations');
+const migrationsDir = migrationsDirOverride || join(REPO_ROOT, 'supabase', 'migrations');
 let migrationFound = false;
 let migrationPath = null;
+const hasGameDocsVersion = (content) =>
+    /INSERT\s+INTO\s+public\.game_docs/i.test(content) && /version\s*[,)]/i.test(content);
 if (detectedSlug && detectedSlug !== 'placeholder-slug' && existsSync(migrationsDir)) {
     const files = readdirSync(migrationsDir);
     const slugNoDash = detectedSlug.replace(/-/g, '_');
@@ -175,25 +179,43 @@ if (detectedSlug && detectedSlug !== 'placeholder-slug' && existsSync(migrations
         const lower = f.toLowerCase();
         return lower.includes(detectedSlug.toLowerCase()) || lower.includes(slugNoDash.toLowerCase());
     });
-    if (matchingFiles.length > 0) {
+    const withDocs = matchingFiles.slice().reverse().find((f) => {
+        try {
+            return hasGameDocsVersion(readFileSync(join(migrationsDir, f), 'utf8'));
+        } catch { return false; }
+    });
+    if (withDocs) {
         migrationFound = true;
-        const withDocs = matchingFiles.slice().reverse().find((f) => {
+        migrationPath = join(migrationsDir, withDocs);
+    } else {
+        const escapedSlug = detectedSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const slugRefRe = new RegExp(`'${escapedSlug}'|/${escapedSlug}(?=[/'".?#\\s]|$)`, 'i');
+        const batchFiles = files
+            .filter((f) => /\.sql$/i.test(f) && /(?:phase\d|game_docs|top10)/i.test(f))
+            .sort((a, b) => b.localeCompare(a));
+        const batchMatch = batchFiles.find((f) => {
             try {
                 const content = readFileSync(join(migrationsDir, f), 'utf8');
-                return /INSERT\s+INTO\s+public\.game_docs/i.test(content) && /version\s*[,)]/i.test(content);
+                return hasGameDocsVersion(content) && slugRefRe.test(content);
             } catch { return false; }
         });
-        migrationPath = join(migrationsDir, withDocs || matchingFiles[matchingFiles.length - 1]);
-    } else {
-        const legacy = files.find((f) => f.endsWith('075_track_all_legacy_games.sql'));
-        if (legacy) {
-            try {
-                const content = readFileSync(join(migrationsDir, legacy), 'utf8');
-                if (content.includes(detectedSlug)) {
-                    migrationFound = true;
-                    migrationPath = join(migrationsDir, legacy);
-                }
-            } catch {}
+        if (batchMatch) {
+            migrationFound = true;
+            migrationPath = join(migrationsDir, batchMatch);
+        } else if (matchingFiles.length > 0) {
+            migrationFound = true;
+            migrationPath = join(migrationsDir, matchingFiles[matchingFiles.length - 1]);
+        } else {
+            const legacy = files.find((f) => f.endsWith('075_track_all_legacy_games.sql'));
+            if (legacy) {
+                try {
+                    const content = readFileSync(join(migrationsDir, legacy), 'utf8');
+                    if (content.includes(detectedSlug)) {
+                        migrationFound = true;
+                        migrationPath = join(migrationsDir, legacy);
+                    }
+                } catch {}
+            }
         }
     }
 }

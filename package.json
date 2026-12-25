@@ -25,6 +25,7 @@
     "verify:game:browser": "node scripts/verify-game-browser.mjs",
     "verify:godot:live": "node scripts/verify-game-browser.mjs --godot-live",
     "verify:game:all": "node scripts/verify-game-all.mjs",
+    "verify:wave": "node scripts/verify-wave.mjs",
     "test:game-tooling": "node scripts/test-game-tooling.mjs",
     "verify:worksheet": "node scripts/verify-worksheet.mjs",
     "verify:worksheet:math24": "node scripts/verify-math24-worksheet.mjs",

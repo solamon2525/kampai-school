@@ -509,8 +509,16 @@ export function scanCatalog(rootDir, opts = {}) {
         const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         return new RegExp(`\\b${escaped}\\s*\\.\\s*sound\\b`).test(scanSource);
       });
-      const usesSound = /KAMPAI\s*\.\s*sound\b/.test(scanSource) || hasAliasedSound;
-      const usesJuice = /kampai-juice\.js/i.test(scanSource) || /\bKampaiJuice\b/.test(scanSource);
+      const isGodotWrapper = /kampai-godot-loader\.js|KampaiGodot\s*\.\s*boot/.test(scanSource);
+      const hasGodotAudioMixer =
+        isGodotWrapper &&
+        ((/\bvol-bgm\b/.test(scanSource) && /\bvol-sfx\b/.test(scanSource)) ||
+          (/\bbgmVol\b/.test(scanSource) && /\bsfxVol\b/.test(scanSource)));
+      const usesSound = /KAMPAI\s*\.\s*sound\b/.test(scanSource) || hasAliasedSound || hasGodotAudioMixer;
+      const usesJuice =
+        /kampai-juice\.js/i.test(scanSource) ||
+        /\bKampaiJuice\b/.test(scanSource) ||
+        (isGodotWrapper && /\breduceShake\b/.test(scanSource));
       const usesPhaser = /\bphaser\b/i.test(scanSource);
       const usesGodot =
         godotWasmBytes > 0 || /godot(?:-canvas|-engine|\.js|\.wasm|\.pck|\s+4)/i.test(html);
