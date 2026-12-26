@@ -64,6 +64,33 @@ assert.match(gameJs, /vs\.opponents\s*\(/, 'game.js must read vs.opponents()');
 assert.match(gameJs, /rival-strip/, 'game.js must update #rival-strip');
 assert.match(gameJs, /vs\.leave\s*\(/, 'game.js must clean up online rooms with vs.leave()');
 
+// Regression: visibilitychange must not desync KAMPAI_BRIDGE_IN.paused during levelUpOpen/chestOpen
+const visBlock = gameJs.slice(gameJs.indexOf("addEventListener('visibilitychange'"), gameJs.indexOf("addEventListener('beforeunload'"));
+assert.ok(
+  !visBlock.includes('KAMPAI_BRIDGE_IN.paused = true'),
+  'visibilitychange must only delegate to togglePause(true) outside levelUpOpen/chestOpen'
+);
+assert.match(
+  visBlock,
+  /gameActive\s*&&\s*document\.hidden\s*&&\s*!pauseOpen\s*&&\s*!levelUpOpen\s*&&\s*!chestOpen/,
+  'visibilitychange must guard !pauseOpen && !levelUpOpen && !chestOpen'
+);
+const pickDraftStart = gameJs.indexOf('window.__pickDraft = function');
+const answerChestStart = gameJs.indexOf('window.__answerChest = function');
+const pickDraftBlock = gameJs.slice(pickDraftStart, answerChestStart);
+assert.ok(pickDraftStart > -1 && answerChestStart > pickDraftStart, 'must locate __pickDraft and __answerChest definitions');
+assert.match(
+  pickDraftBlock,
+  /KAMPAI_BRIDGE_IN\.paused\s*=\s*!!pauseOpen/,
+  '__pickDraft must re-sync KAMPAI_BRIDGE_IN.paused = !!pauseOpen when draft finishes'
+);
+const answerChestBlock = gameJs.slice(answerChestStart, gameJs.indexOf("addEventListener('keydown'", answerChestStart));
+assert.match(
+  answerChestBlock,
+  /KAMPAI_BRIDGE_IN\.paused\s*=\s*!!pauseOpen/,
+  '__answerChest must re-sync KAMPAI_BRIDGE_IN.paused = !!pauseOpen when chest closes'
+);
+
 // 3. Godot math-survivors project autoloads & v2 _shared patterns
 const projectGodot = readFileSync('godot-projects/math-survivors/project.godot', 'utf8');
 assert.match(

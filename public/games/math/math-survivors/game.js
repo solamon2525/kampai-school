@@ -684,6 +684,7 @@
     }
     if (draftPicked[0] && draftPicked[1]) {
       levelUpOpen = false;
+      window.KAMPAI_BRIDGE_IN.paused = !!pauseOpen;
       $('levelup-modal').classList.add('hidden');
       if (godotCanvas) godotCanvas.focus();
     }
@@ -692,6 +693,7 @@
   window.__answerChest = function (idx) {
     if (!chestOpen) return;
     chestOpen = false;
+    window.KAMPAI_BRIDGE_IN.paused = !!pauseOpen;
     $('chest-modal').classList.add('hidden');
     window.KAMPAI_BRIDGE_IN.chestAnswer = Number(chestChoices[idx]) || 0;
     window.KAMPAI_BRIDGE_IN.chestSeq += 1;
@@ -792,9 +794,8 @@
   window.addEventListener('blur', releaseJoy);
 
   document.addEventListener('visibilitychange', function () {
-    if (gameActive && document.hidden) {
-      window.KAMPAI_BRIDGE_IN.paused = true;
-      if (!pauseOpen && !levelUpOpen && !chestOpen) window.togglePause(true);
+    if (gameActive && document.hidden && !pauseOpen && !levelUpOpen && !chestOpen) {
+      window.togglePause(true);
     }
   });
   window.addEventListener('beforeunload', function () {
