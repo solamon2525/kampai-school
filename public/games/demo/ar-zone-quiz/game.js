@@ -349,6 +349,7 @@
         clearTimers();
         teardownAR();
         stopMedia();
+        if (vs && typeof vs.leave === 'function') vs.leave(false);
         if (KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
         resetRivalStrip();
         $('loading').classList.remove('on');
@@ -392,10 +393,11 @@
             if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
             if (nextTimerId) { clearTimeout(nextTimerId); nextTimerId = 0; }
             if (ar && typeof ar.setActive === 'function') ar.setActive(false);
-            if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+            stopMedia();
         } else if (ST.paused) {
             ST.paused = false;
             if (ST.started && !ST.ended) {
+                if (KAMPAI.sound && typeof KAMPAI.sound.bgmStart === 'function') KAMPAI.sound.bgmStart();
                 if (pendingNext) {
                     scheduleNextRound(250);
                 } else if (!ST.roundLocked) {

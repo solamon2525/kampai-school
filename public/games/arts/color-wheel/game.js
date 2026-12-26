@@ -107,6 +107,7 @@ function ensureVersus() {
       KampaiJuice.reset();
       KAMPAI.sound.stopSpeak();
       KAMPAI.sound.bgmStop();
+      setExploreTabEnabled(true);
       document.getElementById('gameover-screen').style.display = 'none';
       document.querySelectorAll('.option-btn').forEach((b) => { b.disabled = true; });
     },
@@ -144,6 +145,14 @@ KAMPAI.onReady((sdk) => {
   sdk.sound.defaultBgm(CONFIG.BGM || 'playful');
 });
 
+function setExploreTabEnabled(enabled) {
+  const exploreBtn = document.getElementById('tab-explore');
+  if (!exploreBtn) return;
+  exploreBtn.disabled = !enabled;
+  exploreBtn.style.display = enabled ? '' : 'none';
+  exploreBtn.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+}
+
 function resetCommonState() {
   stopConfetti();
   KampaiJuice.reset();
@@ -168,6 +177,7 @@ function resetCommonState() {
   document.getElementById('gameover-screen').style.display = 'none';
   document.getElementById('hud').style.display = 'flex';
   document.getElementById('main-area').style.display = 'flex';
+  setExploreTabEnabled(singleMode);
   updateHUD();
 }
 
@@ -198,8 +208,9 @@ function startVersus(rng) {
   initColorWheel();
   selectColor(0);
   setupTheorySelector();
+  setExploreTabEnabled(false);
   document.getElementById('life-container').style.display = 'none';
-  switchTab('quiz');
+  switchTab('quiz', true);
   KAMPAI.sound.setBgmIntensity(0);
   KAMPAI.sound.bgmStart();
 }
@@ -222,7 +233,8 @@ function finishForTest() {
   endGame();
 }
 
-function switchTab(tab) {
+function switchTab(tab, force) {
+  if (!singleMode && !force && (tab !== 'quiz' || currentTab === 'quiz')) return;
   currentTab = tab;
   document.getElementById('tab-explore').classList.toggle('active', tab === 'explore');
   document.getElementById('tab-quiz').classList.toggle('active', tab === 'quiz');

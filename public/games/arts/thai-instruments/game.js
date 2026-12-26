@@ -114,6 +114,7 @@ function ensureVersus() {
       KAMPAI.sound.stopSpeak();
       KAMPAI.sound.bgmStop();
       suspendAudioContext();
+      setExploreTabEnabled(true);
       document.getElementById('gameover-screen').style.display = 'none';
       document.querySelectorAll('.option-btn').forEach((b) => { b.disabled = true; });
     },
@@ -150,6 +151,14 @@ KAMPAI.onReady((sdk) => {
   sdk.sound.defaultBgm(CONFIG.BGM || 'none');
 });
 
+function setExploreTabEnabled(enabled) {
+  const exploreBtn = document.getElementById('tab-explore');
+  if (!exploreBtn) return;
+  exploreBtn.disabled = !enabled;
+  exploreBtn.style.display = enabled ? '' : 'none';
+  exploreBtn.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+}
+
 function resetCommonState() {
   clearMelodyTimers();
   clearKeyTimers();
@@ -169,6 +178,7 @@ function resetCommonState() {
   document.getElementById('gameover-screen').style.display = 'none';
   document.getElementById('hud').style.display = 'flex';
   document.getElementById('main-area').style.display = 'flex';
+  setExploreTabEnabled(singleMode);
   updateHUD();
 }
 
@@ -196,8 +206,9 @@ function startVersus(rng) {
   resetCommonState();
   renderInstruments();
   selectInstrument(0);
+  setExploreTabEnabled(false);
   document.getElementById('life-container').style.display = 'none';
-  switchTab('quiz');
+  switchTab('quiz', true);
   if (CONFIG.BGM && CONFIG.BGM !== 'none') KAMPAI.sound.bgmStart();
 }
 
@@ -222,7 +233,8 @@ function finishForTest() {
   endGame();
 }
 
-function switchTab(tab) {
+function switchTab(tab, force) {
+  if (!singleMode && !force && (tab !== 'quiz' || currentTab === 'quiz')) return;
   clearMelodyTimers();
   currentTab = tab;
   document.getElementById('tab-explore').classList.toggle('active', tab === 'explore');

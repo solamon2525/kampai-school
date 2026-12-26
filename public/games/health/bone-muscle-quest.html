@@ -421,21 +421,25 @@ document.addEventListener('visibilitychange', () => {
         paused = true;
         if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
         if (nextTimerId) { clearTimeout(nextTimerId); nextTimerId = 0; }
-        if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+        stopMedia();
     } else if (paused) {
         paused = false;
         if (active && !isGameOver) {
+            if (KAMPAI.sound && typeof KAMPAI.sound.bgmStart === 'function') KAMPAI.sound.bgmStart();
             if (singleMode) { lastTs = performance.now(); rafId = requestAnimationFrame(tickTimer); }
             if (pendingNext) scheduleNext(200);
         }
     }
 });
 
-window.addEventListener('beforeunload', () => {
+function cleanupOnUnload() {
     clearTimers();
     stopMedia();
+    if (vs && typeof vs.leave === 'function') vs.leave(false);
     if (KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
-});
+}
+window.addEventListener('beforeunload', cleanupOnUnload);
+window.addEventListener('pagehide', cleanupOnUnload);
 
 KAMPAI.onReady(function () {
     KAMPAI.sound.mountToggles();

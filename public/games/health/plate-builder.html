@@ -568,10 +568,11 @@ document.addEventListener('visibilitychange', () => {
         paused = true;
         if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
         if (nextTimerId) { clearTimeout(nextTimerId); nextTimerId = 0; }
-        if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+        stopMedia();
     } else if (paused) {
         paused = false;
         if (started && !isGameOver) {
+            if (KAMPAI.sound && typeof KAMPAI.sound.bgmStart === 'function') KAMPAI.sound.bgmStart();
             if (pendingNext) {
                 nextTimerId = setTimeout(() => { if (!paused && started && !isGameOver) nextRound(); }, 200);
             } else if (mode === 'race' && !locked) {
@@ -582,11 +583,14 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
-window.addEventListener('beforeunload', () => {
+function cleanupOnUnload() {
     clearTimers();
     stopMedia();
+    if (vs && typeof vs.leave === 'function') vs.leave(false);
     if (KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
-});
+}
+window.addEventListener('beforeunload', cleanupOnUnload);
+window.addEventListener('pagehide', cleanupOnUnload);
 
 KAMPAI.onReady(function () {
     renderPlayer();

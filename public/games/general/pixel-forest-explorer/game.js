@@ -759,9 +759,11 @@
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       if (pendingTimerId) { clearTimeout(pendingTimerId); pendingTimerId = 0; }
       if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+      if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
     } else if (paused) {
       paused = false;
       state.last = performance.now();
+      if (state.running && KAMPAI.sound && typeof KAMPAI.sound.bgmStart === 'function') KAMPAI.sound.bgmStart();
       if (!rafId) rafId = requestAnimationFrame(loop);
       if (pendingAction && state.running) {
         const act = pendingAction;
@@ -770,15 +772,18 @@
       }
     }
   });
-  addEventListener('beforeunload', () => {
+  function cleanupOnUnload() {
     clearPending();
     clearInterval(state.autoSaveId); state.autoSaveId = 0;
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
     if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
+    if (vs && typeof vs.leave === 'function') vs.leave(false);
     if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
     particlePool.clear();
-  });
+  }
+  addEventListener('beforeunload', cleanupOnUnload);
+  addEventListener('pagehide', cleanupOnUnload);
 
   KAMPAI.setSlug(CFG.SLUG).onReady((k) => {
     KAMPAI.sound.mountToggles();
