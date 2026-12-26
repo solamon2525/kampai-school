@@ -290,6 +290,17 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.9.19',
+        date: '27 ธ.ค. 2569',
+        badge: 'bg-purple-600',
+        title: 'Phase 5 (Part 2): ขยาย Godot 4.4 Shared-WASM Flagship ครบ 6 วิชา',
+        items: [
+            'เพิ่ม 4 เกมเรือธง Godot 4.4.1 ข้ามกลุ่มสาระบน shared `godot44.wasm` เดียว (ไม่มี `.wasm` ซ้ำ): `english/word-dungeon-quest`, `science/eco-tower-defense`, `tech/cyber-bot-factory`, และ `social/siam-voyage-chronicle` รวมกับ `math/math-survivors` v4.1 และ `thai/thai-mario-vocab` v2 เป็น `6` Tier A Godot Flagships ครบ 6 วิชา',
+            'ทุกโปรเจ็กต์ผ่านสัญญา `_shared` v2 (`KampaiJuice` ก่อน `KampaiBridge`, `PROCESS_MODE_PAUSABLE` + `_maybe_resume_bgm()`, positive 32-bit seed `0x7FFFFFFF`, solo-only `mistake_queue` ปิดในโหมด `online`, `reduce_flash` steady `0.72` + border-only `0.40`, `autoPause: false`, `vs.leave()`, `fromVersusEnd`, และปก `cover.svg` `1280×720`) พร้อมอัปเดต `tier-overrides.json`, `catalog-manifest-integrity.test.mjs` และ `godot-pck-budget.test.mjs`',
+            'ผลตรวจ catalog แบบเข้ม (`pnpm audit:games-catalog -- --strict-catalog`) ผ่านครบ **`141/141` (`6 tier-a-godot`, `0` violations)** — เตรียม local migrations `632`–`633` แบบ `is_published = false` รอ export `.pck` ด้วย Godot 4.4.1 และตรวจ `verify:godot:live` ก่อนเปิดเผยแพร่',
+        ],
+    },
+    {
         version: 'v2.9.18',
         date: '27 ธ.ค. 2569',
         badge: 'bg-indigo-600',

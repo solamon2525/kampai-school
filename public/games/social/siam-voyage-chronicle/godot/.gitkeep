@@ -1,0 +1,3 @@
+# Export Godot 4.4.1 PCK here via:
+# node scripts/export-godot-pck.mjs --project godot-projects/siam-voyage-chronicle --out public/games/social/siam-voyage-chronicle/godot/siam_voyage_chronicle.pck --preset Web
+# Do NOT copy .wasm or godot44.js here — uses shared /games/godot-runtime/godot44.{wasm,js}.

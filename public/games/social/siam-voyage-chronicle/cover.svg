@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="เรือสำเภาท่องสยาม Siam Voyage Chronicle">
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b3a54"/>
+      <stop offset="55%" stop-color="#082d44"/>
+      <stop offset="100%" stop-color="#051c2c"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#sea)"/>
+
+  <!-- Subtle compass rose watermark -->
+  <g transform="translate(1060,520)" opacity="0.22" stroke="#fde68a" fill="none" stroke-width="3">
+    <circle cx="0" cy="0" r="88"/>
+    <circle cx="0" cy="0" r="64"/>
+    <line x1="0" y1="-108" x2="0" y2="108"/>
+    <line x1="-108" y1="0" x2="108" y2="0"/>
+  </g>
+
+  <!-- Stylized map silhouette behind title -->
+  <polygon points="220,380 280,350 340,395 440,390 480,455 410,505 350,510 315,590 345,655 290,665 260,585 270,515 210,480 200,420" fill="#1e5638" fill-opacity="0.72" stroke="#fde68a" stroke-opacity="0.55" stroke-width="4"/>
+
+  <!-- Safe-top headroom (y >= 120): Header badge & Thai title -->
+  <rect x="415" y="128" width="450" height="44" rx="22" fill="#0d374f" stroke="#fbbf24" stroke-width="2.5"/>
+  <text x="640" y="157" text-anchor="middle" font-family="Sarabun, system-ui, sans-serif" font-size="22" font-weight="800" fill="#fde68a">GODOT 4.4 · สังคมศึกษา ป.4–ป.6</text>
+  <text x="640" y="252" text-anchor="middle" font-family="Sarabun, system-ui, sans-serif" font-size="76" font-weight="800" fill="url(#gold)">เรือสำเภาท่องสยาม</text>
+  <text x="640" y="302" text-anchor="middle" font-family="Sarabun, system-ui, sans-serif" font-size="28" font-weight="700" fill="#ccfbf1">6 ภูมิภาค · สุโขทัย → อยุธยา → รัตนโกสินทร์ · เศรษฐกิจพอเพียง</text>
+
+  <!-- Golden ocean waves -->
+  <g fill="none" stroke="#5eead4" stroke-opacity="0.4" stroke-width="5" stroke-linecap="round">
+    <path d="M80,610 Q160,590 240,610 T400,610 T560,610 T720,610 T880,610 T1040,610 T1200,610"/>
+    <path d="M120,655 Q200,635 280,655 T440,655 T600,655 T760,655 T920,655 T1080,655 T1220,655"/>
+  </g>
+
+  <!-- Siamese Merchant Junk Boat -->
+  <g transform="translate(690,515)">
+    <polygon points="-150,24 160,24 120,86 -110,86" fill="#7c3a16" stroke="#fde047" stroke-width="5"/>
+    <rect x="-12" y="-120" width="16" height="148" fill="#5c280e"/>
+    <polygon points="-98,-92 92,-92 106,0 -84,0" fill="#dc2626" stroke="#fde68a" stroke-width="4"/>
+    <line x1="-90" y1="-60" x2="96" y2="-60" stroke="#fde047" stroke-width="4"/>
+    <line x1="-87" y1="-30" x2="101" y2="-30" stroke="#fde047" stroke-width="4"/>
+    <polygon points="-4,-130 56,-116 -4,-100" fill="#fbbf24"/>
+  </g>
+
+  <!-- 3 Sufficiency Economy Rings -->
+  <g transform="translate(990,415)">
+    <circle cx="-38" cy="0" r="32" fill="#0f766e" fill-opacity="0.7" stroke="#5eead4" stroke-width="4"/>
+    <circle cx="38" cy="0" r="32" fill="#0369a1" fill-opacity="0.7" stroke="#7dd3fc" stroke-width="4"/>
+    <circle cx="0" cy="-34" r="32" fill="#b45309" fill-opacity="0.7" stroke="#fde047" stroke-width="4"/>
+  </g>
+
+  <!-- Map port pins -->
+  <circle cx="290" cy="405" r="10" fill="#34d399" stroke="#ffffff" stroke-width="3"/>
+  <circle cx="405" cy="435" r="10" fill="#fbbf24" stroke="#ffffff" stroke-width="3"/>
+  <circle cx="305" cy="595" r="10" fill="#38bdf8" stroke="#ffffff" stroke-width="3"/>
+</svg>

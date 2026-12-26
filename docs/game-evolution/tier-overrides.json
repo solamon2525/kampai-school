@@ -38,7 +38,11 @@
     "thai/thai-word-types#single"
   ],
   "tierAGodot": [
+    "english/word-dungeon-quest#folder",
     "math/math-survivors#folder",
+    "science/eco-tower-defense#folder",
+    "social/siam-voyage-chronicle#folder",
+    "tech/cyber-bot-factory#folder",
     "thai/thai-mario-vocab#folder"
   ],
   "tierBWebFlagship": [

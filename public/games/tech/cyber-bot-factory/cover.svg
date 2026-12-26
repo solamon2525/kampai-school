@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="โรงงานไซเบอร์บอต Cyber Bot Factory">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#071224"/>
+      <stop offset="55%" stop-color="#0e2544"/>
+      <stop offset="100%" stop-color="#1a1842"/>
+    </linearGradient>
+    <linearGradient id="belt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#172a45"/>
+      <stop offset="100%" stop-color="#0b1526"/>
+    </linearGradient>
+    <linearGradient id="glowCyan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#bg)"/>
+
+  <!-- Subtle circuit grid lines -->
+  <g stroke="#22d3ee" stroke-opacity="0.14" stroke-width="2">
+    <line x1="160" y1="0" x2="160" y2="720"/>
+    <line x1="360" y1="0" x2="360" y2="720"/>
+    <line x1="640" y1="0" x2="640" y2="720"/>
+    <line x1="920" y1="0" x2="920" y2="720"/>
+    <line x1="1120" y1="0" x2="1120" y2="720"/>
+    <line x1="0" y1="220" x2="1280" y2="220"/>
+    <line x1="0" y1="420" x2="1280" y2="420"/>
+  </g>
+
+  <!-- Safe-top headroom (y >= 120): Header badge & Thai title -->
+  <rect x="430" y="128" width="420" height="44" rx="22" fill="#0e2f4f" stroke="#22d3ee" stroke-width="2.5"/>
+  <text x="640" y="157" text-anchor="middle" font-family="Sarabun, system-ui, sans-serif" font-size="22" font-weight="800" fill="#67e8f9">GODOT 4.4 · วิทยาการคำนวณ ป.4–ป.6</text>
+  <text x="640" y="252" text-anchor="middle" font-family="Sarabun, system-ui, sans-serif" font-size="76" font-weight="800" fill="#fde047">โรงงานไซเบอร์บอต</text>
+  <text x="640" y="302" text-anchor="middle" font-family="Sarabun, system-ui, sans-serif" font-size="28" font-weight="700" fill="#bae6fd">Loops · if/else Logic · Debugging · Cyber Safety</text>
+
+  <!-- Conveyor belt -->
+  <rect x="90" y="476" width="1100" height="118" rx="24" fill="url(#belt)" stroke="url(#glowCyan)" stroke-width="5"/>
+  <g stroke="#22d3ee" stroke-opacity="0.45" stroke-width="7" fill="none" stroke-linecap="round">
+    <polyline points="200,502 232,535 200,568"/>
+    <polyline points="320,502 352,535 320,568"/>
+    <polyline points="440,502 472,535 440,568"/>
+    <polyline points="560,502 592,535 560,568"/>
+    <polyline points="680,502 712,535 680,568"/>
+    <polyline points="800,502 832,535 800,568"/>
+    <polyline points="920,502 952,535 920,568"/>
+  </g>
+
+  <!-- Cute Cyber Bot rolling on belt -->
+  <g transform="translate(460,442)">
+    <line x1="0" y1="-56" x2="0" y2="-82" stroke="#facc15" stroke-width="6"/>
+    <circle cx="0" cy="-86" r="10" fill="#fde047"/>
+    <rect x="-56" y="-56" width="112" height="84" rx="18" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="5"/>
+    <rect x="-34" y="-32" width="22" height="16" rx="5" fill="#2dd4bf"/>
+    <rect x="12" y="-32" width="22" height="16" rx="5" fill="#2dd4bf"/>
+    <rect x="-24" y="0" width="48" height="10" rx="5" fill="#fde047"/>
+    <circle cx="-30" cy="40" r="14" fill="#0f172a" stroke="#67e8f9" stroke-width="4"/>
+    <circle cx="30" cy="40" r="14" fill="#0f172a" stroke="#67e8f9" stroke-width="4"/>
+  </g>
+
+  <!-- Logic Gate Badges -->
+  <g transform="translate(220,388)">
+    <rect x="-58" y="-30" width="116" height="60" rx="14" fill="#1e293b" stroke="#34d399" stroke-width="4"/>
+    <text x="0" y="9" text-anchor="middle" font-family="monospace" font-size="24" font-weight="800" fill="#6ee7b7">LOOP</text>
+  </g>
+  <g transform="translate(740,388)">
+    <rect x="-66" y="-30" width="132" height="60" rx="14" fill="#1e293b" stroke="#a78bfa" stroke-width="4"/>
+    <text x="0" y="9" text-anchor="middle" font-family="monospace" font-size="24" font-weight="800" fill="#ddd6fe">IF/ELSE</text>
+  </g>
+
+  <!-- Scanner Firewall Gate -->
+  <g transform="translate(1010,432)">
+    <rect x="-80" y="-102" width="160" height="228" rx="22" fill="#0f2340" stroke="#f59e0b" stroke-width="5"/>
+    <circle cx="0" cy="-26" r="46" fill="#06b6d4" fill-opacity="0.22"/>
+    <path d="M0,-62 L32,-46 L26,-6 C20,16 0,28 0,28 C0,28 -20,16 -26,-6 L-32,-46 Z" fill="#22d3ee" stroke="#fef08a" stroke-width="4"/>
+    <text x="0" y="76" text-anchor="middle" font-family="monospace" font-size="22" font-weight="800" fill="#fde047">SHIELD</text>
+  </g>
+</svg>

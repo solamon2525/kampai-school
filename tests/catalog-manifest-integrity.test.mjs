@@ -71,11 +71,25 @@ assert.deepEqual(
   'reclassifyMedia overrides must match manifest reclassify-media rows exactly'
 );
 
-// Tier A Godot must include both existing Godot flagships
-for (const tierAId of ['math/math-survivors#folder', 'thai/thai-mario-vocab#folder']) {
+// Tier A Godot must include all 6 cross-subject Godot 4.4 flagships
+const EXPECTED_TIER_A_GODOT = [
+  'english/word-dungeon-quest#folder',
+  'math/math-survivors#folder',
+  'science/eco-tower-defense#folder',
+  'social/siam-voyage-chronicle#folder',
+  'tech/cyber-bot-factory#folder',
+  'thai/thai-mario-vocab#folder',
+];
+assert.deepEqual(
+  [...overrides.tierAGodot].sort(),
+  [...EXPECTED_TIER_A_GODOT].sort(),
+  'tierAGodot overrides must list all 6 cross-subject Godot flagships'
+);
+for (const tierAId of EXPECTED_TIER_A_GODOT) {
   const row = byId.get(tierAId);
   assert.ok(row, `missing Tier A entry ${tierAId}`);
-  assert.equal(row.tier, 'tier-a-godot');
+  assert.equal(row.tier, 'tier-a-godot', `${tierAId} must be classified as tier-a-godot`);
+  assert.equal(row.eligibleForUpgrade, true, `${tierAId} must be eligibleForUpgrade`);
 }
 
 // Top 10 Tier B must all be present

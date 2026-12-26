@@ -443,4 +443,110 @@ for (const token of ['COYOTE_TICKS', 'BUFFER_TICKS', 'KampaiJuice.pop', 'KampaiJ
 }
 assert.match(tmPlayerGd, /dust|Dust/, 'thai-mario-vocab/scripts/player.gd must trigger landing dust feedback');
 
-console.log(`✅ godot .pck budget, math-survivors v2 & thai-mario-vocab v2 contract passed (${pcks.length} packs checked)`);
+// 8. Phase 5 cross-subject Godot 4.4.1 flagship contracts (awaiting local Godot 4.4.1 .pck export)
+const PHASE5_FLAGSHIPS = [
+  { slug: 'word-dungeon-quest', subject: 'english' },
+  { slug: 'eco-tower-defense', subject: 'science' },
+  { slug: 'cyber-bot-factory', subject: 'tech' },
+  { slug: 'siam-voyage-chronicle', subject: 'social' },
+];
+
+for (const { slug, subject } of PHASE5_FLAGSHIPS) {
+  const godotDir = `godot-projects/${slug}`;
+  const webDir = `public/games/${subject}/${slug}`;
+
+  for (const rel of [
+    `${godotDir}/project.godot`,
+    `${godotDir}/export_presets.cfg`,
+    `${godotDir}/default_bus_layout.tres`,
+    `${godotDir}/scenes/main.tscn`,
+    `${godotDir}/tests/test_runner.gd`,
+    `${godotDir}/autoload/kampai_audio.gd`,
+    `${godotDir}/autoload/kampai_juice.gd`,
+    `${godotDir}/autoload/kampai_bridge.gd`,
+    `${godotDir}/autoload/game_state.gd`,
+    `${webDir}/index.html`,
+    `${webDir}/game.js`,
+    `${webDir}/cover.svg`,
+  ]) {
+    assert.ok(existsSync(rel), `missing required Phase 5 file: ${rel}`);
+  }
+
+  const p5Project = readFileSync(`${godotDir}/project.godot`, 'utf8');
+  assert.match(
+    p5Project,
+    /KampaiJuice="\*res:\/\/autoload\/kampai_juice\.gd"/,
+    `${godotDir}/project.godot must register KampaiJuice autoload`
+  );
+  assert.match(
+    p5Project,
+    /KampaiBridge="\*res:\/\/autoload\/kampai_bridge\.gd"/,
+    `${godotDir}/project.godot must register KampaiBridge autoload`
+  );
+  assert.ok(
+    p5Project.indexOf('KampaiJuice=') < p5Project.indexOf('KampaiBridge='),
+    `${godotDir}/project.godot must register KampaiJuice before KampaiBridge`
+  );
+
+  const p5Audio = readFileSync(`${godotDir}/autoload/kampai_audio.gd`, 'utf8');
+  assert.ok(
+    p5Audio.includes('_bgm_player.process_mode = Node.PROCESS_MODE_PAUSABLE'),
+    `${godotDir}/autoload/kampai_audio.gd must set _bgm_player.process_mode = Node.PROCESS_MODE_PAUSABLE`
+  );
+  assert.ok(
+    p5Audio.includes('func _maybe_resume_bgm()') &&
+      p5Audio.includes('_maybe_resume_bgm()'),
+    `${godotDir}/autoload/kampai_audio.gd must implement and call _maybe_resume_bgm()`
+  );
+
+  const p5Gs = readFileSync(`${godotDir}/autoload/game_state.gd`, 'utf8');
+  assert.ok(
+    p5Gs.includes('0x7FFFFFFF'),
+    `${godotDir}/autoload/game_state.gd must mask RNG seed to positive 32-bit (0x7FFFFFFF)`
+  );
+  assert.ok(
+    p5Gs.includes('mistake_queue') &&
+      (p5Gs.includes('"online"') || p5Gs.includes("'online'")),
+    `${godotDir}/autoload/game_state.gd must maintain mistake_queue and disable re-queue in online mode`
+  );
+
+  const p5Html = readFileSync(`${webDir}/index.html`, 'utf8');
+  assert.ok(
+    p5Html.includes('/games/godot-runtime/kampai-godot-loader.js'),
+    `${webDir}/index.html must load /games/godot-runtime/kampai-godot-loader.js`
+  );
+  for (const id of ['vol-bgm', 'vol-sfx', 'chk-reduce-shake', 'chk-reduce-flash']) {
+    assert.ok(
+      p5Html.includes(`id="${id}"`),
+      `${webDir}/index.html must expose #${id}`
+    );
+  }
+
+  const p5Js = readFileSync(`${webDir}/game.js`, 'utf8');
+  assert.match(p5Js, /KampaiGodot\.boot\s*\(/, `${webDir}/game.js must call KampaiGodot.boot(...)`);
+  const bootStart = p5Js.indexOf('KampaiGodot.boot(');
+  const bootBlock = p5Js.slice(bootStart, p5Js.indexOf('});', bootStart));
+  assert.ok(
+    bootStart > -1 && /autoPause\s*:\s*false/.test(bootBlock),
+    `${webDir}/game.js must pass autoPause: false to KampaiGodot.boot`
+  );
+  assert.match(p5Js, /vs\.leave\s*\(/, `${webDir}/game.js must call vs.leave() for online room cleanup`);
+
+  const p5Cover = readFileSync(`${webDir}/cover.svg`, 'utf8');
+  assert.match(
+    p5Cover,
+    /viewBox=["']0 0 1280 720["']/,
+    `${webDir}/cover.svg must use 1280x720 viewBox`
+  );
+
+  const walkNoWasm = (dir) => {
+    for (const ent of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, ent.name);
+      if (ent.isDirectory()) walkNoWasm(full);
+      else assert.ok(!ent.name.endsWith('.wasm'), `duplicate .wasm binary disallowed: ${full}`);
+    }
+  };
+  walkNoWasm(webDir);
+}
+
+console.log(`✅ godot .pck budget, math-survivors v2, thai-mario-vocab v2 & 4 Phase 5 cross-subject contracts passed (${pcks.length} packs checked)`);
