@@ -123,6 +123,9 @@ var run_duration: float = RUN_DURATION_SOLO
 var elapsed: float = 0.0
 var act_index: int = 0
 var reduce_shake: bool = false
+var reduce_flash: bool = false
+var mistake_queue: Array[Dictionary] = []
+var _questions_since_requeue: int = 0
 
 var players: Array[Dictionary] = []
 var team_xp: int = 0
@@ -268,6 +271,8 @@ func start_new_round(p_seed: int, p_mode: String = "normal", p_map: String = "ar
 	active_chest_q = {}
 	boss_info = {}
 	minimap_info = {}
+	mistake_queue.clear()
+	_questions_since_requeue = 0
 
 	wave_rng.seed = hash_seed(run_seed, "wave")
 	math_rng.seed = hash_seed(run_seed, "math")
@@ -590,6 +595,62 @@ func finish_round(won: bool, cause: String) -> void:
 	hud_updated.emit()
 	round_ended.emit(won, cause)
 
+func is_competitive_mode() -> bool:
+	return mode == "online" or mode == "coop_rival"
+
+func build_math_hint(q_data: Dictionary) -> String:
+	var op: String = str(q_data.get("op", "add"))
+	match op:
+		"add":
+			return "แยกบวกหลักร้อย หลักสิบ และหลักหน่วยทีละขั้น"
+		"sub":
+			return "ลองตรวจคำตอบด้วยการนำคำตอบไปบวกกับตัวลบ"
+		"mul":
+			return "แยกตัวคูณเป็นหลักสิบกับหลักหน่วยแล้วค่อยนำมารวมกัน"
+		"div":
+			return "คิดว่าตัวหารคูณอะไรได้เท่ากับตัวตั้ง"
+		"mix":
+			return "ทำในวงเล็บก่อน จากนั้นคูณหรือหารก่อนบวกและลบ"
+		"eq":
+			return "ย้ายข้างตัวเลขไปทำเครื่องหมายตรงข้าม (คูณเปลี่ยนเป็นหาร)"
+		"pct":
+			return "หา 10% หรือ 25% ของจำนวนนั้นก่อนแล้วค่อยปรับสัดส่วน"
+		_:
+			return "ตรวจสอบลำดับการคำนวณทีละขั้นอีกครั้ง"
+
+func queue_mistake(q_data: Dictionary) -> void:
+	if is_competitive_mode() or q_data.is_empty():
+		return
+	var p_txt: String = str(q_data.get("prompt", ""))
+	if p_txt.is_empty():
+		return
+	for existing: Dictionary in mistake_queue:
+		if str(existing.get("prompt", "")) == p_txt:
+			return
+	if mistake_queue.size() >= 8:
+		mistake_queue.pop_front()
+	var item: Dictionary = q_data.duplicate(true)
+	item["isRequeue"] = true
+	if not item.has("hint") or str(item["hint"]).is_empty():
+		item["hint"] = build_math_hint(item)
+	mistake_queue.append(item)
+
+func pop_next_question(act: int, rng: RandomNumberGenerator = null) -> Dictionary:
+	var r := rng if rng != null else math_rng
+	if not is_competitive_mode() and not mistake_queue.is_empty() and _questions_since_requeue >= 1:
+		_questions_since_requeue = 0
+		var rq: Dictionary = mistake_queue.pop_front()
+		var ch: Array = (rq.get("choices", []) as Array).duplicate()
+		_shuffle_with(r, ch)
+		var typed_ch: Array[int] = []
+		for v: Variant in ch:
+			typed_ch.append(int(v))
+		rq["choices"] = typed_ch
+		rq["isRequeue"] = true
+		return rq
+	_questions_since_requeue += 1
+	return generate_question(act, r)
+
 func generate_question(act: int, rng: RandomNumberGenerator = null) -> Dictionary:
 	var r := rng if rng != null else math_rng
 	var pick: float = r.randf()
@@ -757,6 +818,7 @@ func build_hud_payload() -> Dictionary:
 		"boss": boss_info,
 		"minimap": minimap_info,
 		"seed": run_seed,
+		"mistakeQueueSize": mistake_queue.size(),
 		"weapons": _serialize_weapons(p1),
 		"players": p_arr,
 	}

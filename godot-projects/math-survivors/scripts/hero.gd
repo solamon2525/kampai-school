@@ -21,7 +21,6 @@ var controls_locked: bool = false
 
 var _flash_val: float = 0.0
 var _mat: ShaderMaterial
-var _squash_tw: Tween
 var _dash_timer: float = 0.0
 var _dash_cd: float = 0.0
 var _dash_dir: Vector2 = Vector2.RIGHT
@@ -238,11 +237,7 @@ func play_attack_lunge(dir: Vector2) -> void:
 func _play_squash(target_scale: Vector2) -> void:
 	if anim == null:
 		return
-	if _squash_tw and _squash_tw.is_valid():
-		_squash_tw.kill()
-	anim.scale = target_scale
-	_squash_tw = anim.create_tween()
-	_squash_tw.tween_property(anim, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	KampaiJuice.pop(anim, target_scale, 0.16)
 
 func _spawn_afterimage() -> void:
 	if anim == null or get_parent() == null:
@@ -342,7 +337,7 @@ func _physics_process(delta: float) -> void:
 	if _flash_val > 0.0:
 		_flash_val = maxf(0.0, _flash_val - delta * 5.0)
 		if _mat:
-			_mat.set_shader_parameter("flash_amount", _flash_val)
+			_mat.set_shader_parameter("flash_amount", 0.0 if KampaiJuice.reduce_flash else _flash_val)
 
 	if is_downed or is_respawning:
 		velocity = Vector2.ZERO
@@ -354,7 +349,7 @@ func _physics_process(delta: float) -> void:
 	if invuln_timer > 0.0:
 		invuln_timer = maxf(0.0, invuln_timer - delta)
 		if anim:
-			anim.modulate = Color(1.0, 1.0, 1.0, 0.48 if int(invuln_timer * 18.0) % 2 == 0 else 1.0)
+			anim.modulate = Color(1.0, 1.0, 1.0, 0.72 if KampaiJuice.reduce_flash else (0.48 if int(invuln_timer * 18.0) % 2 == 0 else 1.0))
 	elif anim:
 		anim.modulate = Color("#67e8f9") if float(p["slow_debuff_timer"]) > 0.0 else Color.WHITE
 

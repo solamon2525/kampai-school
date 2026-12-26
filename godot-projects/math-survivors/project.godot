@@ -16,6 +16,7 @@ buses/default_bus_layout="res://default_bus_layout.tres"
 
 GameState="*res://autoload/game_state.gd"
 AudioSynth="*res://autoload/audio_synth.gd"
+KampaiJuice="*res://autoload/kampai_juice.gd"
 KampaiBridge="*res://autoload/kampai_bridge.gd"
 
 [display]

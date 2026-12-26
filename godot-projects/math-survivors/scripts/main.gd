@@ -37,9 +37,9 @@ var _lightning_casts: Array[int] = []
 var _cds: Array = []
 var _bosses_spawned: Dictionary = {}
 
-var _trauma: float = 0.0
-var _trauma_t: float = 0.0
-var _hit_stop_id: int = 0
+var _flash_rect: ColorRect = null
+var _flash_border: Panel = null
+var _flash_tw: Tween = null
 var _hud_acc: float = 0.0
 
 func _ready() -> void:
@@ -56,6 +56,8 @@ func _ready() -> void:
 	KampaiBridge.external_chest_answered.connect(_on_external_chest_answered)
 	KampaiBridge.external_dash_requested.connect(_on_external_dash)
 	KampaiBridge.external_pause_changed.connect(_on_external_pause)
+	KampaiJuice.flash_requested.connect(_on_juice_flash)
+	_setup_juice_flash_overlay()
 
 	_build_arena_map("arcane_temple")
 
@@ -338,7 +340,15 @@ func _on_external_pause(paused: bool) -> void:
 func _start_round(seed_val: int, mode_name: String, map_id: String, p1_hero: String, p2_hero: String) -> void:
 	get_tree().paused = false
 	AudioSynth.set_music_duck(false)
-	Engine.time_scale = 1.0
+	KampaiJuice.reset()
+	KampaiJuice.reduce_shake = GameState.reduce_shake
+	KampaiJuice.reduce_flash = GameState.reduce_flash
+	if _flash_tw and _flash_tw.is_valid():
+		_flash_tw.kill()
+	if is_instance_valid(_flash_rect):
+		_flash_rect.visible = false
+	if is_instance_valid(_flash_border):
+		_flash_border.visible = false
 	_clear_dynamic_world()
 	GameState.start_new_round(seed_val, mode_name, map_id, p1_hero, p2_hero)
 	_build_arena_map(GameState.map_id)
@@ -436,14 +446,7 @@ func _update_shared_camera(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	var real_dt: float = delta / maxf(Engine.time_scale, 0.0001)
-	if _trauma > 0.0 and not GameState.reduce_shake:
-		_trauma = maxf(0.0, _trauma - 1.8 * real_dt)
-		_trauma_t += real_dt * 34.0
-		var s: float = _trauma * _trauma
-		cam.offset = Vector2(sin(_trauma_t * 1.7) * 8.0 * s, cos(_trauma_t * 2.3) * 6.0 * s)
-	else:
-		_trauma = maxf(0.0, _trauma - 2.5 * real_dt)
-		cam.offset = Vector2.ZERO
+	cam.offset = KampaiJuice.sample_camera_offset(delta)
 
 	_update_shared_camera(real_dt)
 
@@ -765,8 +768,9 @@ func _on_enemy_defeated(en: ArenaEnemy, killer_idx: int) -> void:
 
 	if en.is_boss:
 		GameState.boss_kills += 1
-		_trauma = minf(1.0, _trauma + 0.55)
-		_hit_stop(0.08, 0.08)
+		KampaiJuice.add_trauma(0.55)
+		KampaiJuice.hit_stop(0.08, 0.08)
+		KampaiJuice.request_flash(Color("#facc15"), 0.14)
 		AudioSynth.start_bgm(str(GameState.get_map_cfg()["bgm"]))
 		var chest := BossChest.new()
 		chest.position = en.global_position
@@ -811,7 +815,8 @@ func _on_hero_hurt(player_idx: int, source_name: String, raw_dmg: float) -> void
 	if actual <= 0.0:
 		return
 
-	_trauma = minf(1.0, _trauma + 0.36)
+	KampaiJuice.add_trauma(0.36)
+	KampaiJuice.request_flash(Color("#ef4444"), 0.12)
 	AudioSynth.play_sfx("hurt")
 	if is_instance_valid(h):
 		_spawn_popup(h.global_position + Vector2(0, -22), "-%d HP" % int(actual), Color("#f87171"))
@@ -864,7 +869,10 @@ func _find_walkable_pos(desired: Vector2, fallback: Vector2) -> Vector2:
 	return fallback
 
 func _spawn_math_challenge() -> void:
-	_active_q = GameState.generate_question(GameState.act_index + 1)
+	_active_q = GameState.pop_next_question(GameState.act_index + 1)
+	if bool(_active_q.get("isRequeue", false)):
+		var rq_hint: String = str(_active_q.get("hint", GameState.build_math_hint(_active_q)))
+		GameState.toast_requested.emit("🔁 ทบทวนโจทย์เดิม! คำใบ้: " + rq_hint, "info", "")
 	_orbs.clear()
 	var center: Vector2 = _get_focus_center()
 	var base_ang: float = GameState.math_rng.randf() * TAU
@@ -932,8 +940,9 @@ func _on_math_orb_picked(orb: MathOrb, picker_idx: int) -> void:
 			if rival_idx < _heroes.size() and is_instance_valid(_heroes[rival_idx]):
 				_spawn_popup(_heroes[rival_idx].global_position + Vector2(0, -24), "❄️ โดนหน่วง 2 วิ!", Color("#38bdf8"))
 
-		_trauma = minf(1.0, _trauma + 0.45)
-		_hit_stop(0.06, 0.08)
+		KampaiJuice.add_trauma(0.45)
+		KampaiJuice.hit_stop(0.06, 0.08)
+		KampaiJuice.request_flash(Color("#38bdf8"), 0.14)
 		AudioSynth.duck_pulse(-6.5, 0.45)
 		AudioSynth.play_sfx("fever" if GameState.team_streak == 3 else "math_ok", 0.02)
 		var fever_tag: String = " 🔥 FEVER!" if float(p["fever_timer"]) > 0.0 else ""
@@ -989,8 +998,12 @@ func _on_math_orb_picked(orb: MathOrb, picker_idx: int) -> void:
 		p["hp"] = maxf(0.0, float(p["hp"]) - 12.0)
 		if GameState.mode == "coop_rival":
 			p["score"] = maxi(0, int(p["score"]) - 40)
-		_trauma = minf(1.0, _trauma + 0.35)
-		GameState.toast_requested.emit("❌ %sชน %d (ที่ถูก: %s · %s)" % [tag, orb.value, str(q["answer"]), str(q["explain"])], "bad", "")
+		GameState.queue_mistake(q)
+		var hint_txt: String = str(q.get("hint", GameState.build_math_hint(q)))
+		var requeue_note: String = "" if GameState.is_competitive_mode() else " · จะวนกลับมาให้ทบทวน"
+		KampaiJuice.add_trauma(0.35)
+		KampaiJuice.request_flash(Color("#fb7185"), 0.12)
+		GameState.toast_requested.emit("❌ %sชน %d (ที่ถูก: %s · %s) 💡 คำใบ้: %s%s" % [tag, orb.value, str(q["answer"]), str(q["explain"]), hint_txt, requeue_note], "bad", "")
 		_spawn_popup(h.global_position + Vector2(0, -22), "-12 HP", Color("#f87171"))
 		_handle_player_hp_check(p_idx, "ชนลูกแก้วคำตอบผิด (%d)" % orb.value)
 		_math_cd = 2.4
@@ -1428,7 +1441,9 @@ func _on_field_item_picked(item: FieldItem, picker_idx: int) -> void:
 		"math_bomb":
 			AudioSynth.duck_pulse(-6.0, 0.4)
 			AudioSynth.play_sfx("bomb_blast")
-			_trauma = minf(1.0, _trauma + 0.5)
+			KampaiJuice.add_trauma(0.50)
+			KampaiJuice.hit_stop(0.06, 0.08)
+			KampaiJuice.request_flash(Color("#facc15"), 0.14)
 			_spawn_ring(h.global_position, 290.0, Color("#facc15"))
 			for e: ArenaEnemy in _enemies.duplicate():
 				if is_instance_valid(e) and e.alive and e.global_position.distance_to(h.global_position) <= 300.0:
@@ -1802,10 +1817,60 @@ func _spawn_popup(at: Vector2, text: String, col: Color) -> void:
 	tw.parallel().tween_property(lbl, "modulate:a", 0.0, 0.3).set_delay(0.2)
 	tw.chain().tween_callback(lbl.queue_free)
 
-func _hit_stop(dur: float, slow: float) -> void:
-	_hit_stop_id += 1
-	var my_id: int = _hit_stop_id
-	Engine.time_scale = slow
-	await get_tree().create_timer(dur, true, false, true).timeout
-	if my_id == _hit_stop_id:
-		Engine.time_scale = 1.0
+func _setup_juice_flash_overlay() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "FlashLayer"
+	layer.layer = 90
+	add_child(layer)
+
+	_flash_rect = ColorRect.new()
+	_flash_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash_rect.color = Color(1.0, 1.0, 1.0, 0.0)
+	_flash_rect.visible = false
+	layer.add_child(_flash_rect)
+
+	_flash_border = Panel.new()
+	_flash_border.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_flash_border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash_border.visible = false
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	sb.border_width_left = 6
+	sb.border_width_top = 6
+	sb.border_width_right = 6
+	sb.border_width_bottom = 6
+	sb.border_color = Color.WHITE
+	_flash_border.add_theme_stylebox_override("panel", sb)
+	layer.add_child(_flash_border)
+
+func _on_juice_flash(color: Color, duration: float, degraded: bool) -> void:
+	if not is_instance_valid(_flash_rect) or not is_instance_valid(_flash_border):
+		return
+	if _flash_tw and _flash_tw.is_valid():
+		_flash_tw.kill()
+	var safe_dur: float = clampf(duration, 0.04, 0.4)
+	if degraded:
+		# WCAG 2.3.1 / reduce_flash: static gentle border tint, no full-screen strobe
+		_flash_rect.visible = false
+		var sb: StyleBoxFlat = _flash_border.get_theme_stylebox("panel") as StyleBoxFlat
+		if sb != null:
+			sb.border_color = Color(color.r, color.g, color.b, 0.40)
+		_flash_border.modulate.a = 1.0
+		_flash_border.visible = true
+		_flash_tw = create_tween()
+		_flash_tw.tween_property(_flash_border, "modulate:a", 0.0, safe_dur)
+		_flash_tw.tween_callback(func() -> void:
+			if is_instance_valid(_flash_border):
+				_flash_border.visible = false
+		)
+	else:
+		_flash_border.visible = false
+		_flash_rect.color = Color(color.r, color.g, color.b, 0.26)
+		_flash_rect.visible = true
+		_flash_tw = create_tween()
+		_flash_tw.tween_property(_flash_rect, "color:a", 0.0, safe_dur)
+		_flash_tw.tween_callback(func() -> void:
+			if is_instance_valid(_flash_rect):
+				_flash_rect.visible = false
+		)

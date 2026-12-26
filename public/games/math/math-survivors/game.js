@@ -1,4 +1,4 @@
-/* game.js — Math Survivors v3.0 (Godot 4.4.1 WASM + 7 Balanced Classes + 2P Co-op Team & Rival + Dual Draft/Joystick) */
+/* game.js — Math Survivors v4.1 (Godot 4.4.1 WASM + _shared v2 bridge, reduceFlash, KampaiVersus live onScoreReport & #rival-strip) */
 (function () {
   'use strict';
 
@@ -18,14 +18,40 @@
 
   function readSfxFlag() { try { return localStorage.getItem('mr_sfx') !== '0'; } catch (_) { return true; } }
   function readBgmFlag() { try { return localStorage.getItem('mr_bgm') !== '0'; } catch (_) { return true; } }
+  function prefersReducedMotion() {
+    try {
+      return typeof window.matchMedia === 'function' &&
+        Boolean(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (_) {
+      return false;
+    }
+  }
+  function readStoredBool(key) {
+    try {
+      const v = localStorage.getItem(key);
+      if (v === '1') return true;
+      if (v === '0') return false;
+    } catch (_) {}
+    return null;
+  }
+  function writeStoredBool(key, val) {
+    try { localStorage.setItem(key, val ? '1' : '0'); } catch (_) {}
+  }
 
   // ── Persistent Profile State ──
   const PROFILE_KEY = 'math_survivors_profile_v1';
   function loadProfile() {
-    const def = { bestScore: 0, bestWave: 1, runs: 0, wins: 0, totalSolved: 0, totalBossKills: 0, alchemistUnlocked: false, unlocks: [], reduceShake: false, bgmVol: 80, sfxVol: 100 };
+    const rm = prefersReducedMotion();
+    const def = { bestScore: 0, bestWave: 1, runs: 0, wins: 0, totalSolved: 0, totalBossKills: 0, alchemistUnlocked: false, unlocks: [], reduceShake: rm, reduceFlash: rm, bgmVol: 80, sfxVol: 100 };
+    const storedShake = readStoredBool('kampai_reduce_shake');
+    const storedFlash = readStoredBool('kampai_reduce_flash');
     try {
       const raw = localStorage.getItem(PROFILE_KEY);
-      if (!raw) return def;
+      if (!raw) {
+        if (storedShake !== null) def.reduceShake = storedShake;
+        if (storedFlash !== null) def.reduceFlash = storedFlash;
+        return def;
+      }
       const p = JSON.parse(raw);
       return {
         bestScore: Number(p.bestScore) || 0,
@@ -36,7 +62,8 @@
         totalBossKills: Number(p.totalBossKills) || 0,
         alchemistUnlocked: !!p.alchemistUnlocked,
         unlocks: Array.isArray(p.unlocks) ? p.unlocks : [],
-        reduceShake: !!p.reduceShake,
+        reduceShake: storedShake !== null ? storedShake : (typeof p.reduceShake === 'boolean' ? p.reduceShake : rm),
+        reduceFlash: storedFlash !== null ? storedFlash : (typeof p.reduceFlash === 'boolean' ? p.reduceFlash : rm),
         bgmVol: typeof p.bgmVol === 'number' ? p.bgmVol : 80,
         sfxVol: typeof p.sfxVol === 'number' ? p.sfxVol : 100
       };
@@ -64,11 +91,14 @@
   let pauseOpen = false;
   let chestChoices = [];
   let toastTimer = null;
+  let rivalSyncTimer = null;
+  let lastReportedScore = -1;
+  let lastReportedCorrect = -1;
   let lastSnapshot = { score: 0, p1Score: 0, p2Score: 0, twoPlayer: false, correct: 0, wrong: 0, level: 1, kills: 0, actIndex: 0, bestStreak: 0, bossKills: 0, evolutions: 0, alchemistUnlockEligible: false, seed: 1337, weapons: [], players: [] };
 
-  // ── KAMPAI Bridge Input State ──
+  // ── KAMPAI Bridge Input State (synced with KampaiGodot.createBridgeState v2) ──
   window.KAMPAI_GODOT_READY = false;
-  window.KAMPAI_BRIDGE_IN = {
+  const bridgeDefaults = {
     startSeq: 0,
     draftSeq: 0, draftPlayerIdx: 0, draftIdx: 0,
     p1DraftSeq: 0, p1DraftIdx: 0,
@@ -86,14 +116,28 @@
     bgmOn: readBgmFlag(),
     sfxVol: profile.sfxVol / 100,
     bgmVol: profile.bgmVol / 100,
-    reduceShake: profile.reduceShake,
+    reduceShake: !!profile.reduceShake,
+    reduceFlash: !!profile.reduceFlash,
+    opponents: [],
     joyDx: 0, joyDy: 0,
     joy2Dx: 0, joy2Dy: 0
   };
+  window.KAMPAI_BRIDGE_IN = (window.KampaiGodot && typeof window.KampaiGodot.createBridgeState === 'function')
+    ? window.KampaiGodot.createBridgeState(bridgeDefaults)
+    : bridgeDefaults;
+  window.KAMPAI_BRIDGE_IN.reduceShake = !!profile.reduceShake;
+  window.KAMPAI_BRIDGE_IN.reduceFlash = !!profile.reduceFlash;
+  window.KAMPAI_BRIDGE_IN.sfxVol = profile.sfxVol / 100;
+  window.KAMPAI_BRIDGE_IN.bgmVol = profile.bgmVol / 100;
+  window.KAMPAI_BRIDGE_IN.opponents = [];
 
+  if (window.KampaiJuice && KampaiJuice.settings && typeof KampaiJuice.settings.set === 'function') {
+    KampaiJuice.settings.set({ reduceShake: !!profile.reduceShake, reduceFlash: !!profile.reduceFlash });
+  }
   if ($('vol-bgm')) $('vol-bgm').value = String(profile.bgmVol);
   if ($('vol-sfx')) $('vol-sfx').value = String(profile.sfxVol);
   if ($('chk-reduce-shake')) $('chk-reduce-shake').checked = !!profile.reduceShake;
+  if ($('chk-reduce-flash')) $('chk-reduce-flash').checked = !!profile.reduceFlash;
 
   document.addEventListener('click', function (e) {
     if (e.target && (e.target.id === 'kbtn-sfx' || e.target.id === 'kbtn-bgm')) {
@@ -233,23 +277,47 @@
     if ($('btn-seed-daily')) $('btn-seed-daily').classList.toggle('active', seedMode === 'daily');
   };
 
+  function syncSettingsUI() {
+    if ($('vol-bgm')) $('vol-bgm').value = String(profile.bgmVol);
+    if ($('vol-sfx')) $('vol-sfx').value = String(profile.sfxVol);
+    if ($('chk-reduce-shake')) $('chk-reduce-shake').checked = !!profile.reduceShake;
+    if ($('chk-reduce-flash')) $('chk-reduce-flash').checked = !!profile.reduceFlash;
+    window.KAMPAI_BRIDGE_IN.bgmVol = Math.max(0, Math.min(1, profile.bgmVol / 100));
+    window.KAMPAI_BRIDGE_IN.sfxVol = Math.max(0, Math.min(1, profile.sfxVol / 100));
+    window.KAMPAI_BRIDGE_IN.reduceShake = !!profile.reduceShake;
+    window.KAMPAI_BRIDGE_IN.reduceFlash = !!profile.reduceFlash;
+  }
+
   window.onVolumeChange = function () {
-    const bv = $('vol-bgm') ? Number($('vol-bgm').value) : 80;
-    const sv = $('vol-sfx') ? Number($('vol-sfx').value) : 100;
+    const bv = $('vol-bgm') ? Math.max(0, Math.min(100, Number($('vol-bgm').value) || 0)) : 80;
+    const sv = $('vol-sfx') ? Math.max(0, Math.min(100, Number($('vol-sfx').value) || 0)) : 100;
     profile.bgmVol = bv; profile.sfxVol = sv;
     window.KAMPAI_BRIDGE_IN.bgmVol = bv / 100; window.KAMPAI_BRIDGE_IN.sfxVol = sv / 100;
+    try { localStorage.setItem('mr_bgm_vol', String(bv / 100)); localStorage.setItem('mr_sfx_vol', String(sv / 100)); } catch (_) {}
+    if (KAMPAI.sound && typeof KAMPAI.sound.setBgmVolume === 'function') KAMPAI.sound.setBgmVolume(bv / 100);
+    if (KAMPAI.sound && typeof KAMPAI.sound.setSfxVolume === 'function') KAMPAI.sound.setSfxVolume(sv / 100);
     saveProfile(profile);
   };
 
   window.onSettingsChange = function () {
     const rs = $('chk-reduce-shake') ? !!$('chk-reduce-shake').checked : false;
-    profile.reduceShake = rs; window.KAMPAI_BRIDGE_IN.reduceShake = rs;
+    const rf = $('chk-reduce-flash') ? !!$('chk-reduce-flash').checked : false;
+    profile.reduceShake = rs;
+    profile.reduceFlash = rf;
+    window.KAMPAI_BRIDGE_IN.reduceShake = rs;
+    window.KAMPAI_BRIDGE_IN.reduceFlash = rf;
+    writeStoredBool('kampai_reduce_shake', rs);
+    writeStoredBool('kampai_reduce_flash', rf);
+    if (window.KampaiJuice && KampaiJuice.settings && typeof KampaiJuice.settings.set === 'function') {
+      KampaiJuice.settings.set({ reduceShake: rs, reduceFlash: rf });
+    }
     saveProfile(profile);
   };
 
   window.togglePause = function (forceState) {
     if (!gameActive || levelUpOpen || chestOpen) return;
     pauseOpen = typeof forceState === 'boolean' ? forceState : !pauseOpen;
+    if (pauseOpen) syncSettingsUI();
     window.KAMPAI_BRIDGE_IN.paused = pauseOpen;
     const modal = $('pause-modal');
     if (modal) modal.classList.toggle('hidden', !pauseOpen);
@@ -271,10 +339,54 @@
     else window.KAMPAI_BRIDGE_IN.dashSeq += 1;
   };
 
+  function stopRivalSync() {
+    if (rivalSyncTimer) {
+      clearInterval(rivalSyncTimer);
+      rivalSyncTimer = null;
+    }
+  }
+
+  function syncVersusOpponents() {
+    const strip = $('rival-strip');
+    const isOnline = gameActive && roundMode === 'online';
+    const list = (isOnline && vs && typeof vs.opponents === 'function') ? (vs.opponents() || []) : [];
+    const safeList = Array.isArray(list) ? list : [];
+    window.KAMPAI_BRIDGE_IN.opponents = safeList;
+    if (!strip) return;
+    if (!isOnline || !safeList.length) {
+      strip.classList.add('hidden');
+      strip.textContent = '';
+      return;
+    }
+    strip.textContent = '';
+    safeList.slice(0, 6).forEach(function (opp) {
+      const chip = document.createElement('span');
+      chip.className = 'rival-chip' + (opp && opp.me ? ' is-me' : '');
+      const label = (opp && opp.name ? String(opp.name) : 'ผู้เล่น') + ': ' + Math.round(Number(opp && opp.score) || 0).toLocaleString();
+      chip.textContent = label;
+      strip.appendChild(chip);
+    });
+    strip.classList.remove('hidden');
+  }
+
+  function reportScoreToVersus(score, correct) {
+    if (!vs || !gameActive) return;
+    if (roundMode !== 'online' && roundMode !== 'versus_local') return;
+    const s = Math.round(Number(score) || 0);
+    const c = Math.max(0, Math.round(Number(correct) || 0));
+    if (s === lastReportedScore && c === lastReportedCorrect) return;
+    lastReportedScore = s;
+    lastReportedCorrect = c;
+    vs.report(s, { correct: c });
+  }
+
   window.backToMenu = function () {
     gameActive = false; pauseOpen = false; levelUpOpen = false; chestOpen = false;
+    stopRivalSync();
     window.KAMPAI_BRIDGE_IN.paused = true;
-    ['gameover-screen', 'pause-modal', 'levelup-modal', 'chest-modal', 'boss-bar', 'math-banner', 'fever-badge', 'buff-bar', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud'].forEach(function (id) {
+    window.KAMPAI_BRIDGE_IN.opponents = [];
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    ['gameover-screen', 'pause-modal', 'levelup-modal', 'chest-modal', 'boss-bar', 'math-banner', 'fever-badge', 'buff-bar', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud', 'rival-strip'].forEach(function (id) {
       if ($(id)) $(id).classList.add('hidden');
     });
     $('blocker').classList.remove('hidden');
@@ -489,7 +601,20 @@
   window.KAMPAI_BRIDGE_OUT = {
     onHud: function (d) {
       updateHudDom(d);
-      if (vs && gameActive && roundMode === 'online') vs.report(lastSnapshot.score, { correct: lastSnapshot.correct });
+      // Keep onHud fallback reporting so live scores report on pre-export .pck builds too
+      reportScoreToVersus(lastSnapshot.score, lastSnapshot.correct);
+      syncVersusOpponents();
+    },
+    onScoreReport: function (d) {
+      if (d && typeof d === 'object') {
+        const s = d.score != null ? (Number(d.score) || 0) : lastSnapshot.score;
+        const c = d.correct != null ? (Number(d.correct) || 0) : lastSnapshot.correct;
+        lastSnapshot.score = s;
+        lastSnapshot.correct = c;
+        if (d.wrong != null) lastSnapshot.wrong = Number(d.wrong) || 0;
+        reportScoreToVersus(s, c);
+      }
+      syncVersusOpponents();
     },
     onQuestion: function (q) {
       const banner = $('math-banner');
@@ -667,7 +792,16 @@
   window.addEventListener('blur', releaseJoy);
 
   document.addEventListener('visibilitychange', function () {
-    if (gameActive && document.hidden && !pauseOpen && !levelUpOpen && !chestOpen) window.togglePause(true);
+    if (gameActive && document.hidden) {
+      window.KAMPAI_BRIDGE_IN.paused = true;
+      if (!pauseOpen && !levelUpOpen && !chestOpen) window.togglePause(true);
+    }
+  });
+  window.addEventListener('beforeunload', function () {
+    stopRivalSync();
+    if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
+    if (vs && typeof vs.leave === 'function') vs.leave();
   });
 
   // ── Lazy Boot Shared Godot 4.4.1 Engine ──
@@ -689,8 +823,12 @@
     duration: CFG.ONLINE_DURATION,
     title: CFG.TITLE_TH,
     rankBy: 'score',
-    onPlay: function (opts) { window.startGame('online', opts && opts.rng ? opts.rng : null); },
-    onEnd: function () { finishGame(false, true, 'หมดเวลาแข่งขัน!'); }
+    onPlay: function (opts) {
+      const m = (opts && opts.mode === 'local') ? 'versus_local' : 'online';
+      window.startGame(m, opts && opts.rng ? opts.rng : null);
+    },
+    onEnd: function () { finishGame(false, true, 'หมดเวลาแข่งขัน!'); },
+    onOpponent: function () { syncVersusOpponents(); }
   }) : null;
   window.openVersus = function () { if (vs) vs.openMenu(); };
 
@@ -721,7 +859,7 @@
   window.startSelectedMode = function () { window.startGame(selectedPlayMode); };
 
   window.startGame = function (modeOpt, rngOpt) {
-    roundMode = (modeOpt === 'practice' || modeOpt === 'online' || modeOpt === 'coop_team' || modeOpt === 'coop_rival') ? modeOpt : 'normal';
+    roundMode = (modeOpt === 'practice' || modeOpt === 'online' || modeOpt === 'versus_local' || modeOpt === 'coop_team' || modeOpt === 'coop_rival') ? modeOpt : 'normal';
     const is2P = roundMode === 'coop_team' || roundMode === 'coop_rival';
     const effP1 = (roundMode === 'practice' || isHeroUnlocked(p1Hero)) ? p1Hero : 'mage';
     const effP2 = (roundMode === 'practice' || isHeroUnlocked(p2Hero)) ? p2Hero : 'knight';
@@ -731,6 +869,11 @@
     chestOpen = false;
     pauseOpen = false;
     gameActive = true;
+    lastReportedScore = -1;
+    lastReportedCorrect = -1;
+    stopRivalSync();
+    window.KAMPAI_BRIDGE_IN.opponents = [];
+    if ($('rival-strip')) $('rival-strip').classList.add('hidden');
 
     let seedVal = 1337;
     if (typeof rngOpt === 'function') seedVal = Math.max(1, Math.floor(rngOpt() * 2147483647));
@@ -738,6 +881,11 @@
     else seedVal = Math.max(1, Math.floor(Math.random() * 2147483647));
 
     KAMPAI.beginRound();
+    if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    if (roundMode === 'online') {
+      syncVersusOpponents();
+      rivalSyncTimer = setInterval(syncVersusOpponents, 500);
+    }
     ['blocker', 'gameover-screen', 'pause-modal', 'levelup-modal', 'chest-modal', 'boss-bar', 'math-banner', 'fever-badge'].forEach(function (id) {
       if ($(id)) $(id).classList.add('hidden');
     });
@@ -761,8 +909,9 @@
 
     bootGodotEngine(function () {
       if (!gameActive) return;
+      syncSettingsUI();
       window.KAMPAI_BRIDGE_IN.seed = seedVal;
-      window.KAMPAI_BRIDGE_IN.mode = roundMode;
+      window.KAMPAI_BRIDGE_IN.mode = roundMode === 'versus_local' ? 'online' : roundMode;
       window.KAMPAI_BRIDGE_IN.mapId = selectedMap;
       window.KAMPAI_BRIDGE_IN.heroId = effP1;
       window.KAMPAI_BRIDGE_IN.p1Hero = effP1;
@@ -778,13 +927,17 @@
   function finishGame(won, fromVersus, causeText) {
     if (!gameActive && !fromVersus) return;
     gameActive = false; levelUpOpen = false; chestOpen = false; pauseOpen = false;
+    stopRivalSync();
     window.KAMPAI_BRIDGE_IN.paused = true;
-    ['levelup-modal', 'chest-modal', 'pause-modal', 'boss-bar', 'math-banner', 'fever-badge', 'buff-bar', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud'].forEach(function (id) {
+    window.KAMPAI_BRIDGE_IN.opponents = [];
+    if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    ['levelup-modal', 'chest-modal', 'pause-modal', 'boss-bar', 'math-banner', 'fever-badge', 'buff-bar', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud', 'rival-strip'].forEach(function (id) {
       if ($(id)) $(id).classList.add('hidden');
     });
     resetJoysticks();
 
-    if (!fromVersus && vs && roundMode === 'online' && vs.finish(lastSnapshot.score, { correct: lastSnapshot.correct })) return;
+    if (fromVersus) return;
+    if (vs && (roundMode === 'online' || roundMode === 'versus_local') && vs.finish(lastSnapshot.score, { correct: lastSnapshot.correct })) return;
 
     const prevUnlocked = countUnlockedHeroes();
     profile.runs += 1;
