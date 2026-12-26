@@ -15,6 +15,17 @@
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet">
     
     <link rel="stylesheet" href="style.css">
+    <style>
+    button { min-height: 44px; min-width: 44px; }
+    #blocker, #gameover-screen, #win-screen, #level-clear-modal, #bio-cards-modal { padding-bottom: 84px; }
+    #rival-strip { display: none; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 13px; font-weight: 700; color: #fde047; background: rgba(15,23,42,.85); border: 1px solid rgba(250,204,21,.45); padding: 4px 12px; border-radius: 999px; position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 25; pointer-events: none; }
+    #rival-strip.on { display: inline-flex; }
+    .rival-chip { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,.12); padding: 2px 8px; border-radius: 999px; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
+    </style>
 </head>
 <body>
 
@@ -73,11 +84,11 @@
                     </ul>
                 </div>
 
-                <button id="start-btn" class="bg-green-500 hover:bg-green-600 active:scale-95 text-white font-bold py-3 px-8 rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all w-full text-xl border-b-4 border-green-700">
+                <button type="button" id="start-btn" data-kampai-action="start" class="bg-green-500 hover:bg-green-600 active:scale-95 text-white font-bold py-3 px-8 rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all w-full text-xl border-b-4 border-green-700">
                     เริ่มออกสำรวจ!
                 </button>
-                <button id="online-btn" class="mt-3 bg-blue-500 hover:bg-blue-600 active:scale-95 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-all w-full text-lg border-b-4 border-blue-700">
-                    🌐 แข่งออนไลน์ — ตอบถูกป่วนคู่แข่ง!
+                <button type="button" id="online-btn" class="mt-3 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-all w-full text-lg border-b-4 border-amber-700">
+                    🏁 แข่ง 2 คน (เครื่องนี้ / ออนไลน์)
                 </button>
             </div>
 
@@ -99,13 +110,15 @@
                     </div>
                 </div>
 
+                <div id="kampai-result" class="mb-4"></div>
                 <div class="flex flex-col gap-2">
-                    <button id="restart-btn-gameover" class="bg-red-500 hover:bg-red-600 active:scale-95 text-white font-bold py-3 px-8 rounded-xl shadow-[0_0_15px_rgba(239,68,68,0.4)] transition-all w-full text-xl border-b-4 border-red-700">
+                    <button type="button" id="restart-btn-gameover" data-kampai-action="restart" class="bg-red-500 hover:bg-red-600 active:scale-95 text-white font-bold py-3 px-8 rounded-xl shadow-[0_0_15px_rgba(239,68,68,0.4)] transition-all w-full text-xl border-b-4 border-red-700">
                         ลองใหม่อีกครั้ง
                     </button>
-                    <button onclick="KAMPAI.goHome()" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 font-bold py-2.5 px-8 rounded-xl border border-slate-700 transition-all w-full text-sm">
+                    <button type="button" id="home-btn-gameover" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 font-bold py-2.5 px-8 rounded-xl border border-slate-700 transition-all w-full text-sm">
                         เลือกเกมใหม่
                     </button>
+                    <button type="button" id="finish-test-btn" data-kampai-action="finish-test" tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;width:44px;height:44px;opacity:0;">finish</button>
                 </div>
             </div>
 
@@ -125,11 +138,12 @@
                 <div class="text-6xl mb-4">🏆</div>
                 <h1 class="text-3xl font-extrabold text-yellow-500 mb-2">ยอดเยี่ยมมาก!</h1>
                 <p class="text-lg text-gray-700 mb-6">คุณช่วยสัตว์ทุกตัวกลับเข้าระบบนิเวศได้สำเร็จครบ 3 ด่าน!</p>
+                <div id="kampai-result-win" class="mb-4"></div>
                 <div class="flex flex-col gap-2">
-                    <button id="restart-btn" class="bg-yellow-400 hover:bg-yellow-500 text-white font-bold py-3 px-8 rounded-xl shadow-lg hover:shadow-xl transition-all w-full text-xl">
+                    <button type="button" id="restart-btn" class="bg-yellow-400 hover:bg-yellow-500 text-white font-bold py-3 px-8 rounded-xl shadow-lg hover:shadow-xl transition-all w-full text-xl">
                         เล่นอีกครั้ง
                     </button>
-                    <button onclick="KAMPAI.goHome()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2.5 px-8 rounded-xl transition-all w-full text-sm">
+                    <button type="button" id="home-btn-win" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2.5 px-8 rounded-xl transition-all w-full text-sm">
                         เลือกเกมใหม่
                     </button>
                 </div>
@@ -204,14 +218,17 @@
                 <div class="flex flex-col gap-1 mt-2 pointer-events-auto items-end">
                     <div class="text-[9px] text-gray-500 font-bold bg-white/60 px-2 py-0.5 rounded text-center">ควบคุมกล้อง</div>
                     <div class="flex gap-1 mt-1 justify-end">
-                        <button id="cam-rot-l" class="bg-white/90 hover:bg-white active:scale-90 border border-blue-300 w-8 h-8 rounded-lg shadow font-bold text-sm flex items-center justify-center">🔄</button>
-                        <button id="cam-zoom-in" class="bg-white/90 hover:bg-white active:scale-90 border border-blue-300 w-8 h-8 rounded-lg shadow font-bold text-xs flex items-center justify-center">🔍+</button>
-                        <button id="cam-zoom-out" class="bg-white/90 hover:bg-white active:scale-90 border border-blue-300 w-8 h-8 rounded-lg shadow font-bold text-xs flex items-center justify-center">🔍-</button>
-                        <button id="cam-rot-r" class="bg-white/90 hover:bg-white active:scale-90 border border-blue-300 w-8 h-8 rounded-lg shadow font-bold text-sm flex items-center justify-center">🔄</button>
+                        <button type="button" id="cam-rot-l" aria-label="หมุนซ้าย" class="bg-white/90 hover:bg-white active:scale-90 border border-blue-300 w-11 h-11 rounded-lg shadow font-bold text-sm flex items-center justify-center">🔄</button>
+                        <button type="button" id="cam-zoom-in" aria-label="ซูมเข้า" class="bg-white/90 hover:bg-white active:scale-90 border border-blue-300 w-11 h-11 rounded-lg shadow font-bold text-xs flex items-center justify-center">🔍+</button>
+                        <button type="button" id="cam-zoom-out" aria-label="ซูมออก" class="bg-white/90 hover:bg-white active:scale-90 border border-blue-300 w-11 h-11 rounded-lg shadow font-bold text-xs flex items-center justify-center">🔍-</button>
+                        <button type="button" id="cam-rot-r" aria-label="หมุนขวา" class="bg-white/90 hover:bg-white active:scale-90 border border-blue-300 w-11 h-11 rounded-lg shadow font-bold text-sm flex items-center justify-center">🔄</button>
                     </div>
                 </div>
             </div>
         </div>
+
+        <!-- Rival Strip -->
+        <div id="rival-strip" aria-live="polite"></div>
 
         <!-- Radar Minimap -->
         <div id="radar-container" class="absolute bottom-4 right-4 bg-white/80 backdrop-blur-sm p-1.5 rounded-full border-2 border-blue-300 shadow-lg pointer-events-auto hidden z-10">
@@ -221,13 +238,16 @@
 
     <!-- ═══ KAMPAI SDK ═══ -->
     <script src="/games/kampai-sdk.js"></script>
+    <script>
+    window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){window.location.assign('/educational-hub');}, exit:function(){window.location.assign('/educational-hub');}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},victory:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},setBgmIntensity:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };
+    </script>
+    <script src="/games/kampai-juice.js"></script>
+    <script>window.KampaiJuice = window.KampaiJuice || { version:'stub', feedback:function(){}, popElement:function(){}, shakeElement:function(){}, spawnFloatingText:function(){}, createParticlePool:function(){return{spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, reset:function(){} };</script>
     <script src="/games/kampai-match.js"></script>
     <script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดแข่งออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
+    <script src="/games/kampai-versus.js"></script>
+    <script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
     <script src="/games/kampai-3d.js"></script>
-    <script>
-    /* fallback stub: กันพังถ้าเปิด standalone แล้ว SDK โหลดไม่ได้ */
-    window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
-    </script>
 
 
     <!-- ═══ เกม (config → data → game) ═══ -->

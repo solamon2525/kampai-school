@@ -10,8 +10,13 @@
 
     // ─── SDK init ───
     KAMPAI.setSlug(CFG.SLUG);
-    KAMPAI.sound.defaultBgm(CFG.BGM_PRESET);
-    KAMPAI.sound.mountToggles();
+    KAMPAI.onReady(function () {
+        KAMPAI.sound.defaultBgm(CFG.BGM_PRESET || 'playful');
+        KAMPAI.sound.mountToggles();
+        renderPlayer();
+        renderMyStats();
+        renderLeaderboard('score-list');
+    });
 
     // ปุ่มเสียง SDK — มุมล่างขวา (default)
 
@@ -28,10 +33,81 @@
     };
 
     var score = 0;
+    var isGameStarted = false;
+    var isGameOver = false;
+    var startTime = 0;
+    var paused = false;
+    var pausedAt = 0;
+    var pausedTotalMs = 0;
+    var currentRng = Math.random;
+    var fromVersusEnd = false;
+    var lastRivalKey = '';
     var activeChest = null;
     var quizTimerInterval = null;
     var quizTimeLeft = 15;
     var isSaving = false;
+
+    function setBgmLevel(v) {
+        var c = Math.max(0, Math.min(1, Number(v) || 0));
+        if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(c);
+    }
+    function stopSpeakSafe() {
+        if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    }
+    function escHtml(v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function updateRivalStrip(list) {
+        var el = document.getElementById('rival-strip');
+        if (!el) return;
+        var rivals = (list || []).filter(function (o) { return o && !o.me; });
+        if (!rivals.length) {
+            if (lastRivalKey !== '') {
+                lastRivalKey = '';
+                el.innerHTML = '';
+                el.classList.remove('on');
+            }
+            return;
+        }
+        var key = rivals.map(function (o) {
+            return (o.id || o.name || '') + ':' + (o.v != null ? o.v : (o.score || 0));
+        }).join('|');
+        if (key === lastRivalKey) return;
+        lastRivalKey = key;
+        el.innerHTML = rivals.map(function (o) {
+            var val = o.v != null ? o.v : (o.score || 0);
+            return '<span class="rival-chip">🏁 ' + escHtml(o.name || 'คู่แข่ง') + ': ' + val + '</span>';
+        }).join('');
+        el.classList.add('on');
+    }
+
+    var vs = window.KampaiVersus ? KampaiVersus.create({
+        duration: 90,
+        title: 'ล่าสมบัติพันธุศาสตร์ · ดวล',
+        rankBy: 'score',
+        onPlay: function (info) {
+            fromVersusEnd = false;
+            lastRivalKey = '';
+            updateRivalStrip([]);
+            startRound((info && info.rng) || Math.random, true);
+        },
+        onEnd: function () {
+            fromVersusEnd = true;
+            isGameOver = true;
+            isGameStarted = false;
+            if (quizTimerInterval) { clearInterval(quizTimerInterval); quizTimerInterval = null; }
+            var qm = document.getElementById('quiz-modal');
+            if (qm) qm.style.display = 'none';
+            if (window.game && window.game.scene && typeof window.game.scene.pause === 'function') {
+                window.game.scene.pause('GameScene');
+            }
+            stopSpeakSafe();
+            KAMPAI.sound.bgmStop();
+        },
+        onOpponent: updateRivalStrip
+    }) : null;
 
     // Load progress from localStorage
     function loadLocalProgress() {
@@ -224,9 +300,13 @@
     /** ==========================================
      * QUIZ MODAL SYSTEM
      * ========================================== */
+    function calcScore() {
+        return (playerData.level * 100) + (playerData.completedChests.length * 20);
+    }
+
     function openQuiz(chest) {
-        if (!window.game) return;
-        window.game.scene.pause('GameScene');
+        if (!window.game || isGameOver) return;
+        if (window.game.scene && typeof window.game.scene.pause === 'function') window.game.scene.pause('GameScene');
 
         activeChest = chest;
         var modal = document.getElementById('quiz-modal');
@@ -234,14 +314,14 @@
         var optionsBox = document.getElementById('quiz-options');
         var timerDisplay = document.getElementById('quiz-timer');
 
-        // Pick random question from data.js
-        var qObj = DATA.qDB[Math.floor(Math.random() * DATA.qDB.length)];
+        var qObj = DATA.qDB[Math.floor(currentRng() * DATA.qDB.length)];
 
         questionText.innerText = qObj.q;
         optionsBox.innerHTML = '';
-        
+
         qObj.a.forEach(function (opt, i) {
             var btn = document.createElement('button');
+            btn.type = 'button';
             btn.className = 'w-full text-left bg-gray-100 hover:bg-blue-50 border border-gray-300 hover:border-blue-300 rounded-xl p-3 text-sm md:text-base font-semibold text-gray-700 hover:text-blue-600 transition-all active:scale-[0.99]';
             btn.innerText = (i + 1) + '. ' + opt;
             btn.onclick = function () { handleQuizAnswer(i, qObj.c); };
@@ -253,13 +333,13 @@
         modal.style.display = 'flex';
         modal.children[0].classList.add('animate-pop');
 
-        // Start countdown timer
         if (quizTimerInterval) clearInterval(quizTimerInterval);
         quizTimerInterval = setInterval(function () {
+            if (paused || isGameOver) return;
             quizTimeLeft--;
-            timerDisplay.innerText = quizTimeLeft;
+            timerDisplay.innerText = Math.max(0, quizTimeLeft);
             if (quizTimeLeft <= 0) {
-                handleQuizAnswer(-1, qObj.c); // Time out counts as wrong
+                handleQuizAnswer(-1, qObj.c);
             }
         }, 1000);
     }
@@ -273,48 +353,49 @@
         var modal = document.getElementById('quiz-modal');
         modal.style.display = 'none';
 
-        var mainScene = window.game.scene.getScene('GameScene');
+        var mainScene = window.game && window.game.scene ? window.game.scene.getScene('GameScene') : null;
 
         if (choiceIdx === correctIdx) {
-            // Correct Answer
             KAMPAI.sound.correct();
-            showMessage("✅ ถูกต้อง! ได้รับ EXP +35 และชิ้นส่วน DNA", "success");
-            
-            // Collect chest
-            if (activeChest && activeChest.chestId) {
+            showMessage('✅ ถูกต้อง! ได้รับ EXP +35 และชิ้นส่วน DNA', 'success');
+            if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+                KampaiJuice.feedback('medium', { x: window.innerWidth / 2, y: window.innerHeight * 0.35, color: '#4ade80', text: '+35 EXP' });
+            }
+
+            if (activeChest && activeChest.chestId && !playerData.completedChests.includes(activeChest.chestId)) {
                 playerData.completedChests.push(activeChest.chestId);
-                // change chest visual in game to opened
-                if (mainScene) {
+                if (mainScene && typeof mainScene.openChestSprite === 'function') {
                     mainScene.openChestSprite(activeChest);
                 }
             }
 
-            // Gain EXP
             playerData.exp += 35;
             checkLevelUp();
 
-            // Gain random DNA item
-            var randomItem = DATA.dnaItems[Math.floor(Math.random() * DATA.dnaItems.length)];
+            var randomItem = DATA.dnaItems[Math.floor(currentRng() * DATA.dnaItems.length)];
             playerData.inventory.push(randomItem);
 
-            // Heal player slightly
             playerData.hp = Math.min(playerData.maxHp, playerData.hp + 20);
 
-            // Update achievements
+            score = calcScore();
+            setBgmLevel(Math.min(0.95, 0.35 + playerData.completedChests.length * 0.05));
+            if (vs && typeof vs.report === 'function') vs.report(score, { correct: playerData.completedChests.length });
+
             checkAchievements();
             saveGameData(false);
             updateHUD();
 
-            // Check absolute victory condition
             if (playerData.completedChests.length >= CFG.CHESTS_TOTAL) {
                 endGame(true);
                 return;
             }
         } else {
-            // Wrong / Time out
             KAMPAI.sound.wrong();
+            if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+                KampaiJuice.feedback('small', { x: window.innerWidth / 2, y: window.innerHeight * 0.35, color: '#ef4444', text: '-15 HP' });
+            }
             playerData.hp = Math.max(0, playerData.hp - CFG.MONSTER_ATTACK_DAMAGE);
-            showMessage("❌ ผิดพลาด! ได้รับความเสียหาย -15 HP", "error");
+            showMessage('❌ ผิดพลาด! ได้รับความเสียหาย -15 HP', 'error');
             updateHUD();
 
             if (playerData.hp <= 0) {
@@ -324,60 +405,81 @@
         }
 
         activeChest = null;
-        if (window.game) window.game.scene.resume('GameScene');
+        if (window.game && window.game.scene && typeof window.game.scene.resume === 'function' && !isGameOver) {
+            window.game.scene.resume('GameScene');
+        }
     }
 
     /** ==========================================
      * END GAME (VICTORY / DEATH)
      * ========================================== */
     function endGame(isVictory) {
-        if (window.game) {
+        if (isGameOver) return;
+        isGameOver = true;
+        isGameStarted = false;
+        if (quizTimerInterval) { clearInterval(quizTimerInterval); quizTimerInterval = null; }
+        var qm = document.getElementById('quiz-modal');
+        if (qm) qm.style.display = 'none';
+        var im = document.getElementById('inventory-modal');
+        if (im) im.style.display = 'none';
+        stopSpeakSafe();
+
+        if (window.game && window.game.scene && typeof window.game.scene.pause === 'function') {
             window.game.scene.pause('GameScene');
         }
 
         KAMPAI.sound.bgmStop();
-        KAMPAI.sound.gameOver();
 
-        // Calculate score
-        // Score = level * 100 + chestsOpened * 20
-        score = (playerData.level * 100) + (playerData.completedChests.length * 20);
+        score = calcScore();
 
-        // Submit Score via SDK
+        if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: playerData.completedChests.length })) {
+            return;
+        }
+        if (fromVersusEnd) return;
+
+        var elapsedSec = Math.max(0, Math.round((Date.now() - startTime - pausedTotalMs) / 1000));
+        if (isVictory && KAMPAI.sound && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
+        else if (KAMPAI.sound && typeof KAMPAI.sound.gameOver === 'function') KAMPAI.sound.gameOver();
+        if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function' && isVictory) {
+            KampaiJuice.feedback('large', { x: window.innerWidth / 2, y: window.innerHeight * 0.35, color: '#facc15', text: score + '!' });
+        }
+
         KAMPAI.submitScore(score, {
             mode: 'normal',
             level: playerData.level,
-            chestsOpened: playerData.completedChests.length
+            chestsOpened: playerData.completedChests.length,
+            correct: playerData.completedChests.length,
+            elapsedSec: elapsedSec
         });
 
-        // Set Screen Text
         var vicScreen = document.getElementById('victory-screen');
-        var vicTitle = vicScreen.querySelector('h2');
-        var vicDesc = vicScreen.querySelector('p');
-        var vicTime = document.getElementById('victory-time');
+        if (vicScreen) {
+            var vicTitle = vicScreen.querySelector('h2');
+            var vicDesc = vicScreen.querySelector('p');
+            var vicTime = document.getElementById('victory-time');
 
-        if (isVictory) {
-            vicTitle.innerText = "🏆 ALL CLEAR!";
-            vicTitle.className = "text-5xl font-bold text-green-500 mb-2 drop-shadow-lg text-center";
-            vicDesc.innerText = "คุณเปิดหีบพันธุศาสตร์ได้สำเร็จครบถ้วน สุดยอดอัจฉริยะ!";
-        } else {
-            vicTitle.innerText = "💀 GAME OVER!";
-            vicTitle.className = "text-5xl font-bold text-red-500 mb-2 drop-shadow-lg text-center";
-            vicDesc.innerText = "พลังชีวิตหมดลงแล้วจากการล่าสมบัติพันธุศาสตร์";
+            if (isVictory) {
+                vicTitle.innerText = '🏆 ALL CLEAR!';
+                vicTitle.className = 'text-4xl font-bold text-green-400 mb-2 text-center';
+                vicDesc.innerText = 'คุณเปิดหีบพันธุศาสตร์ได้สำเร็จครบถ้วน สุดยอดอัจฉริยะ!';
+            } else {
+                vicTitle.innerText = 'จบการผจญภัย!';
+                vicTitle.className = 'text-4xl font-bold text-yellow-400 mb-2 text-center';
+                vicDesc.innerText = 'สรุปผลการล่าสมบัติพันธุศาสตร์ในรอบนี้';
+            }
+
+            vicTime.innerText = 'ระดับเลเวล: ' + playerData.level + ' | หีบสมบัติที่เปิดได้: ' + playerData.completedChests.length + ' (' + score + ' คะแนน)';
+
+            vicScreen.classList.remove('hidden');
+            void vicScreen.offsetWidth;
+            vicScreen.classList.remove('opacity-0');
         }
-
-        vicTime.innerText = "ระดับเลเวล: " + playerData.level + " | หีบสมบัติที่เปิดได้: " + playerData.completedChests.length + " (" + score + " คะแนน)";
-
-        vicScreen.classList.remove('hidden');
-        void vicScreen.offsetWidth;
-        vicScreen.classList.remove('opacity-0');
-        spawnConfetti();
 
         renderLeaderboard('score-list-gameover');
 
-        // Clear local progress on game over so they can restart fresh next time
         try {
             localStorage.removeItem('genetic-quest-progress');
-        } catch(e) {}
+        } catch (e) {}
     }
 
     /** ==========================================
@@ -685,17 +787,102 @@
     window.game = new Phaser.Game(phaserConfig);
     
     // Hide blocker and start game BGM
+    function startRound(rng, resetFresh) {
+        currentRng = rng || Math.random;
+        isGameOver = false;
+        isGameStarted = true;
+        paused = false;
+        pausedAt = 0;
+        pausedTotalMs = 0;
+        startTime = Date.now();
+        if (quizTimerInterval) { clearInterval(quizTimerInterval); quizTimerInterval = null; }
+        if (resetFresh) {
+            playerData = {
+                level: 1, exp: 0, hp: CFG.HP_MAX || 100, maxHp: CFG.HP_MAX || 100,
+                inventory: [], completedChests: [], achievements: [], playerPos: { x: 2000, y: 2000 }
+            };
+        }
+        score = calcScore();
+        if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+        KAMPAI.beginRound();
+        var vicScreen = document.getElementById('victory-screen');
+        if (vicScreen) vicScreen.classList.add('hidden', 'opacity-0');
+        document.getElementById('blocker').style.display = 'none';
+        KAMPAI.sound.unlock();
+        setBgmLevel(0.35);
+        KAMPAI.sound.bgmStart();
+        updateHUD();
+        if (window.game && window.game.scene && typeof window.game.scene.resume === 'function') {
+            window.game.scene.resume('GameScene');
+        }
+    }
+
     var startBtn = document.getElementById('btn-start');
     if (startBtn) {
         startBtn.addEventListener('click', function () {
-            KAMPAI.sound.unlock();
-            isGameStarted = true;
-            startTime = Date.now();
-            document.getElementById('blocker').style.display = 'none';
-
-            KAMPAI.sound.bgmStart();
-            updateHUD();
+            if (vs && typeof vs.leave === 'function') vs.leave();
+            fromVersusEnd = false;
+            lastRivalKey = '';
+            updateRivalStrip([]);
+            startRound(Math.random, false);
         });
     }
+
+    var versusBtn = document.getElementById('btn-versus');
+    if (versusBtn) {
+        versusBtn.addEventListener('click', function () {
+            if (vs && typeof vs.openMenu === 'function') vs.openMenu();
+        });
+    }
+
+    var restartBtn = document.getElementById('btn-restart');
+    if (restartBtn) {
+        restartBtn.addEventListener('click', function () {
+            if (vs && typeof vs.leave === 'function') vs.leave();
+            fromVersusEnd = false;
+            lastRivalKey = '';
+            updateRivalStrip([]);
+            startRound(Math.random, true);
+        });
+    }
+
+    var homeBtn = document.getElementById('btn-home');
+    if (homeBtn) {
+        homeBtn.addEventListener('click', function () {
+            if (quizTimerInterval) { clearInterval(quizTimerInterval); quizTimerInterval = null; }
+            stopSpeakSafe();
+            if (vs && typeof vs.leave === 'function') vs.leave();
+            KAMPAI.sound.bgmStop();
+            KAMPAI.goHome();
+        });
+    }
+
+    var finishTestBtn = document.getElementById('finish-test-btn');
+    if (finishTestBtn) {
+        finishTestBtn.addEventListener('click', function () { endGame(false); });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+            paused = true;
+            pausedAt = Date.now();
+            stopSpeakSafe();
+            if (window.game && window.game.scene && typeof window.game.scene.pause === 'function') {
+                window.game.scene.pause('GameScene');
+            }
+        } else if (paused) {
+            paused = false;
+            if (pausedAt) { pausedTotalMs += Math.max(0, Date.now() - pausedAt); pausedAt = 0; }
+            if (isGameStarted && !isGameOver && !activeChest && window.game && window.game.scene && typeof window.game.scene.resume === 'function') {
+                window.game.scene.resume('GameScene');
+            }
+        }
+    });
+
+    window.addEventListener('beforeunload', function () {
+        if (quizTimerInterval) { clearInterval(quizTimerInterval); quizTimerInterval = null; }
+        stopSpeakSafe();
+        KAMPAI.sound.bgmStop();
+    });
 
 })();

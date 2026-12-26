@@ -13,6 +13,17 @@
 ═══════════════════════════════════════════════════════════════════════════
 -->
 <link rel="stylesheet" href="style.css">
+<style>
+.btn, .back-btn { min-height: 44px; min-width: 44px; }
+#gameScreen, #startScreen, #resultScreen { padding-bottom: 84px; }
+#rival-strip { display: none; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 13px; font-weight: 700; color: #0f172a; background: rgba(254,240,138,.92); border: 2px solid #f59e0b; padding: 4px 12px; border-radius: 999px; margin-bottom: 8px; }
+#rival-strip.on { display: inline-flex; }
+.rival-chip { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,.75); padding: 2px 8px; border-radius: 999px; }
+button:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+</style>
 </head>
 <body>
 
@@ -48,9 +59,9 @@
 
         <div class="hint-box">
             🎯 <b>กติกาง่ายๆ:</b> ดูสัตว์ที่โผล่ขึ้นมา แล้วกดเลือกอาหารให้ถูกต้อง<br>
-            • ถ้าเป็นสัตว์กินพืช 🌿 $\rightarrow$ ป้อนผัก/ผลไม้<br>
-            • ถ้าเป็นสัตว์กินเนื้อ 🥩 $\rightarrow$ ป้อนเนื้อ/ปลา<br>
-            • ถ้าเป็นสัตว์กินทั้งพืชและเนื้อ 🐻 $\rightarrow$ ป้อนอะไรก็ได้ อร่อยหมด!
+            • ถ้าเป็นสัตว์กินพืช 🌿 → ป้อนผัก/ผลไม้<br>
+            • ถ้าเป็นสัตว์กินเนื้อ 🥩 → ป้อนเนื้อ/ปลา<br>
+            • ถ้าเป็นสัตว์กินทั้งพืชและเนื้อ 🐻 → ป้อนอะไรก็ได้ อร่อยหมด!
         </div>
 
         <div id="my-stats" style="display:none;">
@@ -64,8 +75,8 @@
         </div>
 
         <div class="mode-row">
-            <button class="btn btn-primary" id="startBtn">🐾 เริ่มเปิดสวนสัตว์</button>
-            <button class="btn btn-accent" id="versusBtn">⚔️ โหมดดวล (Versus)</button>
+            <button type="button" class="btn btn-primary" id="startBtn" data-kampai-action="start">🐾 เริ่มเปิดสวนสัตว์</button>
+            <button type="button" class="btn btn-accent" id="versusBtn">⚔️ โหมดดวล (Versus)</button>
         </div>
     </div>
 </div>
@@ -73,10 +84,11 @@
 <!-- ── จอเล่นเกม (Game Screen) ── -->
 <div class="screen" id="gameScreen">
     <div class="hud">
-        <button class="back-btn" id="quitBtn">🏠 ออก</button>
+        <button type="button" class="back-btn" id="quitBtn">🏠 ออก</button>
         <span class="pill timer" id="timerPill">⏱ 60s</span>
         <span class="pill score" id="scorePill">⭐ 0</span>
     </div>
+    <div id="rival-strip" aria-live="polite"></div>
 
     <!-- เวทีสัตว์ตรงกลาง -->
     <div class="animal-stage-card">
@@ -119,8 +131,9 @@
         </div>
 
         <div class="row">
-            <button class="btn btn-primary" id="restartBtn">🔄 ป้อนอีกรอบ</button>
-            <button class="btn ghost" id="homeBtn">🏠 หน้าหลัก</button>
+            <button type="button" class="btn btn-primary" id="restartBtn" data-kampai-action="restart">🔄 ป้อนอีกรอบ</button>
+            <button type="button" class="btn ghost" id="homeBtn">🏠 หน้าหลัก</button>
+            <button type="button" id="finishTestBtn" data-kampai-action="finish-test" tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;width:44px;height:44px;opacity:0;">finish</button>
         </div>
     </div>
 </div>
@@ -128,8 +141,10 @@
 <!-- ═══ SDK + Online + Versus ═══ -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{ correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){window.location.assign('/educational-hub');}, exit:function(){window.location.assign('/educational-hub');}, controls:{mount:function(){return this;}}, sound:{ correct:function(){},wrong:function(){},timeUp:function(){},victory:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},setBgmIntensity:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
 </script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { version:'stub', feedback:function(){}, popElement:function(){}, shakeElement:function(){}, spawnFloatingText:function(){}, createParticlePool:function(){return{spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, reset:function(){} };</script>
 <script src="/games/kampai-match.js"></script>
 <script>
 window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น');},report:function(){},finish:function(){},leave:function(){}};} };

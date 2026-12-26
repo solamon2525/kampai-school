@@ -10,8 +10,13 @@
 
     // ─── SDK init ───
     KAMPAI.setSlug(CFG.SLUG);
-    KAMPAI.sound.defaultBgm(CFG.BGM_PRESET);
-    KAMPAI.sound.mountToggles();
+    KAMPAI.onReady(function () {
+        KAMPAI.sound.defaultBgm(CFG.BGM_PRESET || 'calm');
+        KAMPAI.sound.mountToggles();
+        renderPlayer();
+        renderMyStats();
+        renderLeaderboard('score-list');
+    });
 
     // ปุ่มเสียง SDK — มุมล่างขวา (default)
 
@@ -61,13 +66,88 @@
      * ========================================== */
     var score = 0;
     var isGameStarted = false;
+    var isGameOver = false;
     var startTime = 0;
-    var cameraTracker = null;
+    var paused = false;
+    var pausedAt = 0;
+    var pausedTotalMs = 0;
+    var hands = null;
     var isARMode = false;
     var chips = [];
     var draggedChip = null;
     var virtualCursor = { x: window.innerWidth / 2, y: window.innerHeight / 2, isGrabbing: false, rawX: 0, rawY: 0 };
     var skeletonPoints = [];
+    var currentRng = Math.random;
+    var fromVersusEnd = false;
+    var lastRivalKey = '';
+    var winTimer = 0;
+    var pendingWin = false;
+    var rafId = 0;
+    var lastFrameTs = 0;
+    var isTestMode = /[?&]kampai_test=1\b/.test(location.search || '');
+
+    function setBgmLevel(v) {
+        var c = Math.max(0, Math.min(1, Number(v) || 0));
+        if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(c);
+    }
+    function stopSpeakSafe() {
+        if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    }
+    function escHtml(v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function clearTimers() {
+        if (winTimer) { clearTimeout(winTimer); winTimer = 0; }
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    }
+    function updateRivalStrip(list) {
+        var el = document.getElementById('rival-strip');
+        if (!el) return;
+        var rivals = (list || []).filter(function (o) { return o && !o.me; });
+        if (!rivals.length) {
+            if (lastRivalKey !== '') {
+                lastRivalKey = '';
+                el.innerHTML = '';
+                el.classList.remove('on');
+            }
+            return;
+        }
+        var key = rivals.map(function (o) {
+            return (o.id || o.name || '') + ':' + (o.v != null ? o.v : (o.score || 0));
+        }).join('|');
+        if (key === lastRivalKey) return;
+        lastRivalKey = key;
+        el.innerHTML = rivals.map(function (o) {
+            var val = o.v != null ? o.v : (o.score || 0);
+            return '<span class="rival-chip">🏁 ' + escHtml(o.name || 'คู่แข่ง') + ': ' + val + '</span>';
+        }).join('');
+        el.classList.add('on');
+    }
+
+    var vs = window.KampaiVersus ? KampaiVersus.create({
+        duration: 90,
+        title: 'ระบบย่อยอาหาร · ดวล',
+        rankBy: 'score',
+        onPlay: function (info) {
+            fromVersusEnd = false;
+            lastRivalKey = '';
+            updateRivalStrip([]);
+            startRound((info && info.rng) || Math.random);
+        },
+        onEnd: function () {
+            fromVersusEnd = true;
+            isGameOver = true;
+            isGameStarted = false;
+            pendingWin = false;
+            clearTimers();
+            cleanupCam();
+            stopSpeakSafe();
+            KAMPAI.sound.bgmStop();
+        },
+        onOpponent: updateRivalStrip
+    }) : null;
 
     var canvas = document.getElementById('overlay-canvas');
     var ctx = canvas.getContext('2d');
@@ -127,9 +207,42 @@
     /** ==========================================
      * CHIPS SYSTEM
      * ========================================== */
+    function resetBoard() {
+        clearTimers();
+        pendingWin = false;
+        draggedChip = null;
+        chips.forEach(function (c) {
+            if (c.el && c.el.parentNode) c.el.parentNode.removeChild(c.el);
+        });
+        chips = [];
+        chipsContainer.innerHTML = '';
+        DATA.organs.forEach(function (organ) {
+            var dz = document.getElementById('dz-' + organ.id);
+            if (dz) {
+                dz.style.backgroundColor = '';
+                dz.style.borderColor = '';
+                var ph = dz.querySelector('.dz-placeholder');
+                if (ph) ph.style.opacity = '1';
+            }
+            var svgNode = document.getElementById('svg-' + organ.id);
+            if (svgNode) svgNode.style.opacity = '0.15';
+        });
+        var gb = document.getElementById('svg-gallbladder');
+        if (gb) gb.style.opacity = '0.15';
+        var vicScreen = document.getElementById('victory-screen');
+        if (vicScreen) {
+            vicScreen.querySelectorAll('.confetti').forEach(function (n) { n.remove(); });
+            vicScreen.classList.add('hidden', 'opacity-0');
+        }
+        for (var i = 0; i < MAX_PARTICLES; i++) particlePool[i].active = false;
+    }
+
     function createChips() {
-        // Shuffle organs
-        var shuffled = [].concat(DATA.organs).sort(function () { return Math.random() - 0.5; });
+        var shuffled = [].concat(DATA.organs);
+        for (var i = shuffled.length - 1; i > 0; i--) {
+            var j = Math.floor(currentRng() * (i + 1));
+            var tmp = shuffled[i]; shuffled[i] = shuffled[j]; shuffled[j] = tmp;
+        }
         shuffled.forEach(function (organ) {
             var chip = document.createElement('div');
             chip.className = 'btn-3d px-3 py-2 md:px-4 md:py-3 rounded-xl cursor-grab text-white font-semibold text-sm md:text-base flex flex-col items-center justify-center text-center absolute';
@@ -253,13 +366,20 @@
                 }
 
                 spawnParticles(dzCx, dzCy, draggedChip.color);
-                
+                if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+                    KampaiJuice.feedback('medium', { x: dzCx, y: dzCy, color: draggedChip.color, text: '+50', targetEl: targetDZ });
+                }
+
                 score++;
                 scoreDisplay.innerText = score;
+                setBgmLevel(Math.min(0.95, 0.3 + score * 0.1));
+                if (vs && typeof vs.report === 'function') vs.report(score * 50, { correct: score });
                 checkWin();
             } else {
-                // Return to tray
                 KAMPAI.sound.wrong();
+                if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+                    KampaiJuice.feedback('small', { x: chipCx, y: chipCy, color: '#ef4444', targetEl: draggedChip.el });
+                }
                 draggedChip.el.style.transition = 'left 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.3s';
                 draggedChip.x = draggedChip.originX;
                 draggedChip.y = draggedChip.originY;
@@ -272,31 +392,55 @@
         }
     }
 
+    function finishRound() {
+        if (isGameOver) return;
+        isGameOver = true;
+        isGameStarted = false;
+        pendingWin = false;
+        clearTimers();
+        cleanupCam();
+        stopSpeakSafe();
+        KAMPAI.sound.bgmStop();
+
+        var timeTaken = Math.max(1, Math.round((Date.now() - startTime - pausedTotalMs) / 1000));
+        var finalScore = Math.max(10, score * 50 + (score >= 6 ? Math.max(0, 120 - timeTaken) : 0));
+
+        if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(finalScore, { correct: score })) return;
+        if (fromVersusEnd) return;
+
+        if (score >= 6 && KAMPAI.sound && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
+        else if (KAMPAI.sound && typeof KAMPAI.sound.gameOver === 'function') KAMPAI.sound.gameOver();
+        if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function' && score > 0) {
+            KampaiJuice.feedback('large', { x: window.innerWidth / 2, y: window.innerHeight * 0.35, color: '#34d399', text: finalScore + '!' });
+        }
+
+        KAMPAI.submitScore(finalScore, {
+            timeTakenSeconds: timeTaken,
+            correct: score,
+            mode: 'normal'
+        });
+
+        document.getElementById('victory-time').innerText = 'เวลาที่ใช้: ' + timeTaken + ' วินาที · จัดวางถูก ' + score + '/6 (' + finalScore + ' คะแนน)';
+
+        var vicScreen = document.getElementById('victory-screen');
+        vicScreen.classList.remove('hidden');
+        void vicScreen.offsetWidth;
+        vicScreen.classList.remove('opacity-0');
+        spawnConfetti();
+
+        renderLeaderboard('score-list-gameover');
+    }
+
     function checkWin() {
         if (score >= 6) {
-            var timeTaken = Math.round((Date.now() - startTime) / 1000);
-            var finalScore = Math.max(10, 300 - timeTaken);
-
-            setTimeout(function () {
-                KAMPAI.sound.bgmStop();
-                KAMPAI.sound.gameOver();
-                
-                // Submit score to database via SDK
-                KAMPAI.submitScore(finalScore, {
-                    timeTakenSeconds: timeTaken,
-                    mode: 'normal'
-                });
-
-                document.getElementById('victory-time').innerText = 'เวลาที่ใช้: ' + timeTaken + ' วินาที (คะแนนสะสม: ' + finalScore + ')';
-                
-                var vicScreen = document.getElementById('victory-screen');
-                vicScreen.classList.remove('hidden');
-                void vicScreen.offsetWidth; // Trigger reflow for transition
-                vicScreen.classList.remove('opacity-0');
-                spawnConfetti();
-
-                renderLeaderboard('score-list-gameover');
-            }, 600);
+            pendingWin = true;
+            if (winTimer) clearTimeout(winTimer);
+            if (!paused) {
+                winTimer = setTimeout(function () {
+                    winTimer = 0;
+                    if (!isGameOver && !paused) finishRound();
+                }, 600);
+            }
         }
     }
 
@@ -343,92 +487,74 @@
     });
 
     /** ==========================================
-     * MEDIAPIPE AR HAND CONTROLS
+     * KAMPAI HANDS AR CONTROLS (single source)
      * ========================================== */
     async function initMediaPipe() {
         var videoEl = document.getElementById('input_video');
         var statusEl = document.getElementById('loading-status');
-        statusEl.classList.remove('hidden');
-        
+        if (isTestMode || !window.KampaiHands || !window.Hands || !window.Camera) {
+            isARMode = false;
+            arStatus.innerText = 'Simulator Mode 🖱️';
+            cursorEl.style.opacity = '0';
+            if (statusEl) statusEl.classList.add('hidden');
+            return;
+        }
+        if (statusEl) statusEl.classList.remove('hidden');
         try {
-            var hands = new window.Hands({
-                locateFile: function (file) {
-                    return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + file;
+            cleanupCam();
+            hands = window.KampaiHands.create({
+                video: videoEl,
+                hands: { maxNumHands: 1, modelComplexity: 0, minConfidence: 0.7 },
+                getCanvasSize: function () { return { w: canvas.width, h: canvas.height }; },
+                onStatus: function (s) {
+                    if (s === 'camera-on') {
+                        isARMode = true;
+                        arStatus.innerText = 'AR Mode Active 📸';
+                        arStatus.className = 'px-3 py-1 rounded-full text-xs md:text-sm font-semibold bg-green-100 text-green-700 shadow-sm';
+                        cursorEl.style.opacity = '1';
+                    } else if (s === 'no-camera' || s === 'stopped') {
+                        isARMode = false;
+                        arStatus.innerText = 'Simulator Mode 🖱️';
+                        cursorEl.style.opacity = '0';
+                    }
                 }
             });
-
-            hands.setOptions({
-                maxNumHands: 1,
-                modelComplexity: 0,
-                minDetectionConfidence: 0.7,
-                minTrackingConfidence: 0.7
-            });
-
-            hands.onResults(onARResults);
-
-            cameraTracker = new window.Camera(videoEl, {
-                onFrame: async function () {
-                    if (isGameStarted) {
-                        await hands.send({ image: videoEl });
-                    }
-                },
-                width: 480, height: 360
-            });
-
-            await cameraTracker.start();
-            isARMode = true;
-            arStatus.innerText = "AR Mode Active 📸";
-            arStatus.className = "px-4 py-1 rounded-full text-sm font-semibold bg-green-100 text-green-700 shadow-sm";
-            cursorEl.style.opacity = "1";
+            await hands.start();
+            // Guard synthetic test stream (non-MediaStream)
+            if (videoEl && videoEl.srcObject && typeof MediaStream !== 'undefined' && !(videoEl.srcObject instanceof MediaStream)) {
+                cleanupCam();
+            }
         } catch (err) {
-            console.warn("Camera not available or blocked. Using Simulator mode.", err);
+            console.warn('Camera not available or blocked. Using Simulator mode.', err);
+            cleanupCam();
             isARMode = false;
-            arStatus.innerText = "Simulator Mode 🖱️";
-            cursorEl.style.opacity = "0"; // Hide AR cursor if mouse is used
+            arStatus.innerText = 'Simulator Mode 🖱️';
+            cursorEl.style.opacity = '0';
         }
-        statusEl.classList.add('hidden');
+        if (statusEl) statusEl.classList.add('hidden');
     }
 
     var lerp = function (start, end, amt) {
         return (1 - amt) * start + amt * end;
     };
 
-    function onARResults(results) {
-        if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
-            skeletonPoints = [];
-            return;
-        }
-
-        var landmarks = results.multiHandLandmarks[0];
+    function pollARHand() {
+        if (!isARMode || !hands) { skeletonPoints = []; return; }
+        var landmarks = hands.leftLandmarks || hands.rightLandmarks;
+        if (!landmarks || landmarks.length < 9) { skeletonPoints = []; return; }
         skeletonPoints = landmarks;
-
         var indexTip = landmarks[8];
         var thumbTip = landmarks[4];
-
-        // Mirror coordinates for index tip
         virtualCursor.rawX = (1 - indexTip.x) * window.innerWidth;
         virtualCursor.rawY = indexTip.y * window.innerHeight;
-
-        // Apply LERP smoothing
         virtualCursor.x = lerp(virtualCursor.x, virtualCursor.rawX, 0.22);
         virtualCursor.y = lerp(virtualCursor.y, virtualCursor.rawY, 0.22);
-
         cursorEl.style.left = virtualCursor.x + 'px';
         cursorEl.style.top = virtualCursor.y + 'px';
-
-        // Pinch calculation
-        var dx = indexTip.x - thumbTip.x;
-        var dy = indexTip.y - thumbTip.y;
-        var pinchDistance = Math.sqrt(dx * dx + dy * dy);
-
-        if (!virtualCursor.isGrabbing && pinchDistance < 0.038) {
-            handleGrab(virtualCursor.x, virtualCursor.y);
-        } else if (virtualCursor.isGrabbing && pinchDistance > 0.055) {
-            handleRelease();
-        }
-
-        // Update position if dragged by AR
-        if (draggedChip && isARMode) {
+        var pinchDistance = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
+        if (!virtualCursor.isGrabbing && pinchDistance < 0.038) handleGrab(virtualCursor.x, virtualCursor.y);
+        else if (virtualCursor.isGrabbing && pinchDistance > 0.055) handleRelease();
+        if (draggedChip) {
             draggedChip.x = virtualCursor.x - 60;
             draggedChip.y = virtualCursor.y - 30;
             draggedChip.el.style.left = draggedChip.x + 'px';
@@ -445,9 +571,13 @@
     }
 
     var dashOffset = 0;
-    function renderLoop() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        dashOffset -= 0.5;
+    function renderLoop(now) {
+        var dt = lastFrameTs ? Math.min(0.05, Math.max(0, (now - lastFrameTs) / 1000)) : 0.016;
+        lastFrameTs = now || performance.now();
+        if (!paused) {
+            pollARHand();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            dashOffset -= 30 * dt;
 
         // 1. Draw connecting holographic paths
         DATA.organs.forEach(function (organ) {
@@ -482,10 +612,11 @@
         for (var i = 0; i < MAX_PARTICLES; i++) {
             var p = particlePool[i];
             if (p.active) {
-                p.vy += 0.22; // Gravity
-                p.x += p.vx;
-                p.y += p.vy;
-                p.life -= p.decay;
+                var step = dt * 60;
+                p.vy += 0.22 * step; // Gravity
+                p.x += p.vx * step;
+                p.y += p.vy * step;
+                p.life -= p.decay * step;
 
                 if (p.life <= 0) {
                     p.active = false;
@@ -506,7 +637,6 @@
             ctx.lineWidth = 4;
             ctx.setLineDash([]);
             
-            // Draw skeleton bones for index & thumb
             var connections = [[0,1],[1,2],[2,3],[3,4], [0,5],[5,6],[6,7],[7,8]];
             connections.forEach(function (pair) {
                 var p1 = skeletonPoints[pair[0]];
@@ -517,9 +647,8 @@
                 ctx.stroke();
             });
             
-            // Draw joints
             skeletonPoints.forEach(function (p, idx) {
-                if (idx <= 8) { // Only draw thumb and index joints for focus
+                if (idx <= 8) {
                     ctx.beginPath();
                     ctx.arc((1 - p.x) * canvas.width, p.y * canvas.height, 4, 0, Math.PI * 2);
                     ctx.fillStyle = "rgba(191, 219, 254, 0.9)";
@@ -527,44 +656,134 @@
                 }
             });
         }
+        }
 
         if (isGameStarted) {
-            requestAnimationFrame(renderLoop);
+            rafId = requestAnimationFrame(renderLoop);
         }
     }
 
     /** ==========================================
      * INITIALIZATION & ACTION
      * ========================================== */
-    document.getElementById('btn-start').addEventListener('click', async function () {
-        KAMPAI.sound.unlock();
-        KAMPAI.sound.correct(); // standard start click
-
-        document.getElementById('btn-start').disabled = true;
-        document.getElementById('btn-start').innerText = "กำลังเข้าสิทธิ์กล้อง...";
-
-        createChips();
-
-        // Initialize MediaPipe hands tracking (fallback is automatic)
-        await initMediaPipe();
-
+    async function startRound(rng) {
+        currentRng = rng || Math.random;
+        resetBoard();
+        score = 0;
+        isGameOver = false;
         isGameStarted = true;
+        paused = false;
+        pausedAt = 0;
+        pausedTotalMs = 0;
         startTime = Date.now();
+        lastFrameTs = 0;
+        scoreDisplay.innerText = '0';
+        if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+        KAMPAI.beginRound();
+        createChips();
         document.getElementById('blocker').style.display = 'none';
-
+        KAMPAI.sound.unlock();
+        setBgmLevel(0.3);
         KAMPAI.sound.bgmStart();
+        rafId = requestAnimationFrame(renderLoop);
+        await initMediaPipe();
+    }
 
-        // Start animation frame
-        requestAnimationFrame(renderLoop);
+    document.getElementById('btn-start').addEventListener('click', function () {
+        if (vs && typeof vs.leave === 'function') vs.leave();
+        fromVersusEnd = false;
+        lastRivalKey = '';
+        updateRivalStrip([]);
+        startRound(Math.random);
     });
 
-    // ปล่อยกล้องทุก exit (กลับหน้าหลัก/รีโหลด) — มือถือ beforeunload ไม่ค่อย fire จึงเพิ่ม pagehide ด้วย
+    var versusBtn = document.getElementById('btn-versus');
+    if (versusBtn) versusBtn.addEventListener('click', function () {
+        cleanupCam();
+        if (vs && typeof vs.openMenu === 'function') vs.openMenu();
+    });
+
+    var restartBtn = document.getElementById('btn-restart');
+    if (restartBtn) restartBtn.addEventListener('click', function () {
+        if (vs && typeof vs.leave === 'function') vs.leave();
+        fromVersusEnd = false;
+        lastRivalKey = '';
+        updateRivalStrip([]);
+        startRound(Math.random);
+    });
+
+    var finishTestBtn = document.getElementById('finish-test-btn');
+    if (finishTestBtn) finishTestBtn.addEventListener('click', finishRound);
+
+    var homeBtn = document.getElementById('btn-home');
+    if (homeBtn) homeBtn.addEventListener('click', function () {
+        clearTimers();
+        cleanupCam();
+        stopSpeakSafe();
+        if (vs && typeof vs.leave === 'function') vs.leave();
+        KAMPAI.sound.bgmStop();
+        KAMPAI.goHome();
+    });
+
+    var quitBtn = document.getElementById('btn-quit');
+    if (quitBtn) quitBtn.addEventListener('click', function () {
+        isGameStarted = false;
+        isGameOver = true;
+        pendingWin = false;
+        clearTimers();
+        cleanupCam();
+        stopSpeakSafe();
+        if (vs && typeof vs.leave === 'function') vs.leave();
+        KAMPAI.sound.bgmStop();
+        resetBoard();
+        document.getElementById('blocker').style.display = 'flex';
+    });
+
     function cleanupCam() {
-        if (cameraTracker) {
-            try { cameraTracker.stop(); } catch (e) {}
+        if (hands) {
+            try { hands.stop(); } catch (e) {}
+            hands = null;
         }
+        var videoEl = document.getElementById('input_video');
+        if (videoEl && videoEl.srcObject) {
+            try {
+                if (typeof videoEl.srcObject.getTracks === 'function') {
+                    videoEl.srcObject.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+                }
+            } catch (e) {}
+            videoEl.srcObject = null;
+        }
+        isARMode = false;
+        skeletonPoints = [];
     }
-    window.addEventListener('beforeunload', cleanupCam);
-    window.addEventListener('pagehide', cleanupCam);
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+            paused = true;
+            pausedAt = Date.now();
+            if (winTimer) { clearTimeout(winTimer); winTimer = 0; }
+            stopSpeakSafe();
+        } else if (paused) {
+            paused = false;
+            if (pausedAt) { pausedTotalMs += Math.max(0, Date.now() - pausedAt); pausedAt = 0; }
+            lastFrameTs = 0;
+            if (pendingWin && !isGameOver) {
+                winTimer = setTimeout(function () { winTimer = 0; if (!isGameOver && !paused) finishRound(); }, 200);
+            }
+        }
+    });
+
+    window.addEventListener('beforeunload', function () {
+        clearTimers();
+        cleanupCam();
+        stopSpeakSafe();
+        KAMPAI.sound.bgmStop();
+    });
+    window.addEventListener('pagehide', function () {
+        clearTimers();
+        cleanupCam();
+        stopSpeakSafe();
+        KAMPAI.sound.bgmStop();
+    });
 
 })();

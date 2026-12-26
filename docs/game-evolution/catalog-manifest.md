@@ -1,12 +1,12 @@
 # Kampai Games Catalog Manifest
 
-- **Generated:** 2026-12-26T10:07:55.784Z
+- **Generated:** 2026-12-26T10:34:19.803Z
 - **Total entries:** 170 (eligible: 137, duplicates: 6, media: 27)
-- **Gaps (eligible only):** NO-SDK=0, NO-SND=0, NO-VERSUS=9, SOLO-ONLY=4, MATCH-ONLY=5, NO-JUICE=33
+- **Gaps (eligible only):** NO-SDK=0, NO-SND=0, NO-VERSUS=5, SOLO-ONLY=1, MATCH-ONLY=4, NO-JUICE=16
 - **Covers (eligible only):** MISSING-COVER=0, BAD-COVER-RATIO=0
 - **Godot .wasm payload:** 0 bytes across 0 file(s)
-- **Total catalog payload:** 210,748,975 bytes
-- **Strict catalog violations:** 33
+- **Total catalog payload:** 211,038,355 bytes
+- **Strict catalog violations:** 16
 
 ## By Tier
 
@@ -30,8 +30,8 @@
 | general | 1 | 1 | 0 | 0 | 0 | 0 | 1 |
 | health | 4 | 4 | 0 | 0 | 0 | 0 | 4 |
 | math | 49 | 40 | 0 | 0 | 0 | 0 | 0 |
-| science | 18 | 14 | 0 | 0 | 3 | 1 | 13 |
-| social | 7 | 4 | 0 | 0 | 0 | 0 | 4 |
+| science | 18 | 14 | 0 | 0 | 0 | 0 | 0 |
+| social | 7 | 4 | 0 | 0 | 0 | 0 | 0 |
 | tech | 13 | 13 | 0 | 0 | 0 | 0 | 0 |
 | thai | 48 | 37 | 0 | 0 | 0 | 0 | 1 |
 
@@ -140,29 +140,29 @@
 | `math/solid-3d#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 32,389 B | - |
 | `math/times-table#single` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 20,868 B | - |
 | `math/weight-adventure#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 53,338 B | - |
-| `science/animal-feast#folder` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 420,900 B | - |
-| `science/animal-habitat-3d#folder` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 2,002,458 B | - |
-| `science/blocky-safari#folder` | `tier-c-retrofit` | Y | N | Y | Y | N | ok | 0 | 2,460,060 B | - |
-| `science/circuit-builder#single` | `tier-c-retrofit` | Y | N | N | Y | N | ok | 0 | 32,229 B | - |
-| `science/digestive-ar#folder` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 2,289,805 B | - |
+| `science/animal-feast#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 508,052 B | - |
+| `science/animal-habitat-3d#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,010,027 B | - |
+| `science/blocky-safari#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,470,065 B | - |
+| `science/circuit-builder#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 41,268 B | - |
+| `science/digestive-ar#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,302,387 B | - |
 | `science/energy-rocket#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 2,413,391 B | - |
-| `science/food-chain#single` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 28,655 B | - |
-| `science/genetic-quest#folder` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 2,612,891 B | - |
-| `science/light-sort#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 12,599 B | - |
-| `science/maglev-rush#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 443,621 B | - |
-| `science/moon-phases-race#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 11,241 B | - |
+| `science/food-chain#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 35,853 B | - |
+| `science/genetic-quest#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,626,100 B | - |
+| `science/light-sort#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 19,485 B | - |
+| `science/maglev-rush#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 529,501 B | - |
+| `science/moon-phases-race#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 21,163 B | - |
 | `science/science-p45-hub#folder` | `reclassify-media` | Y | N | N | N | N | ok | 0 | 2,019,247 B | - |
-| `science/sci-lab-defender#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 2,238,680 B | - |
-| `science/sci-sort#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 28,210 B | - |
-| `science/sink-float#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 2,188,024 B | - |
+| `science/sci-lab-defender#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,239,249 B | - |
+| `science/sci-sort#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 33,628 B | - |
+| `science/sink-float#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,190,175 B | - |
 | `science/states-of-matter#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 511 B | - |
 | `science/vertebrate-sort#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 507 B | - |
 | `science/water-cycle#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 493 B | - |
-| `social/globe-3d#single` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 26,768 B | - |
-| `social/good-citizen#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 34,402 B | - |
-| `social/social-quiz#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 27,791 B | - |
+| `social/globe-3d#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 36,802 B | - |
+| `social/good-citizen#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 38,691 B | - |
+| `social/social-quiz#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 33,612 B | - |
 | `social/social-thailand-hub#folder` | `reclassify-media` | Y | N | N | N | N | ok | 0 | 2,488,075 B | - |
-| `social/sufficiency-sim#single` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 16,951 B | - |
+| `social/sufficiency-sim#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 27,856 B | - |
 | `social/sukhothai-timeline#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 517 B | - |
 | `social/thailand-map#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 493 B | - |
 | `tech/binary-bits#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 30,908 B | - |
@@ -182,13 +182,13 @@
 | `thai/ai-hand-gesture-game#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 130,168 B | - |
 | `thai/archery-verb#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 1,646,464 B | - |
 | `thai/attack-noun#single` | `archive-duplicate` | Y | N | N | N | N | missing | 0 | 14,340 B | `thai/attack-on-noun#folder` |
-| `thai/attack-on-noun#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,213,663 B | - |
+| `thai/attack-on-noun#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,214,002 B | - |
 | `thai/attack-on-noun#single` | `archive-duplicate` | Y | N | N | N | N | ok | 0 | 80,669 B | `thai/attack-on-noun#folder` |
 | `thai/attnoun#single` | `archive-duplicate` | Y | N | N | N | N | missing | 0 | 54,243 B | `thai/attack-on-noun#folder` |
 | `thai/balloon-burst#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 5,368,051 B | - |
 | `thai/balloon-fighter#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,217,386 B | - |
 | `thai/battle-city#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,044,515 B | - |
-| `thai/fact-opinion-duel#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 20,240 B | - |
+| `thai/fact-opinion-duel#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 20,652 B | - |
 | `thai/fact-opinion#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 483 B | - |
 | `thai/fishing#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,359,492 B | - |
 | `thai/flappy-bird#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 22,642 B | - |

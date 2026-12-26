@@ -7,10 +7,21 @@
 
 <!-- Tailwind CSS -->
 <script src="https://cdn.tailwindcss.com"></script>
-<!-- Phaser 3 -->
-<script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+<!-- Phaser 3 (local vendor) -->
+<script src="/games/vendor/phaser.min.js"></script>
 
 <link rel="stylesheet" href="style.css">
+<style>
+button { min-height: 44px; min-width: 44px; }
+#blocker, #victory-screen { padding-bottom: 84px; }
+#rival-strip { display: none; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 13px; font-weight: 700; color: #fde047; background: rgba(15,23,42,.88); border: 1px solid rgba(250,204,21,.4); padding: 4px 12px; border-radius: 999px; position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30; }
+#rival-strip.on { display: inline-flex; }
+.rival-chip { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,.12); padding: 2px 8px; border-radius: 999px; }
+button:focus-visible, a:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+</style>
 </head>
 <body>
 
@@ -50,10 +61,40 @@
         </ul>
     </div>
 
-    <button id="btn-start" class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold py-3.5 px-10 rounded-2xl text-lg transition-all shadow-lg border border-blue-400">
-        เริ่มผจญภัย (Start Game)
-    </button>
+    <div class="flex flex-wrap gap-3 justify-center px-4">
+        <button type="button" id="btn-start" data-kampai-action="start" class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold py-3.5 px-8 rounded-2xl text-lg transition-all shadow-lg border border-blue-400">
+            เริ่มผจญภัย (Start Game)
+        </button>
+        <button type="button" id="btn-versus" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-white font-bold py-3.5 px-8 rounded-2xl text-lg transition-all shadow-lg border border-amber-300">
+            🏁 แข่ง 2 คน
+        </button>
+    </div>
 </div>
+
+<!-- Victory / Game Over Screen -->
+<div id="victory-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gray-950/95 text-white hidden opacity-0 transition-opacity duration-300 p-6 text-center overflow-y-auto">
+    <div class="text-6xl mb-3">🏆</div>
+    <h2 class="text-4xl font-bold text-green-400 mb-2">จบเกม!</h2>
+    <p class="text-base text-gray-300 mb-2">สรุปผลการสำรวจพันธุศาสตร์</p>
+    <p id="victory-time" class="text-sm text-yellow-300 font-semibold mb-4"></p>
+    <div id="kampai-result" class="mb-4"></div>
+    <div class="w-full max-w-sm mb-5 bg-gray-900 border border-gray-800 p-4 rounded-2xl shadow-sm">
+        <h3 class="text-sm font-bold text-gray-400 mb-2.5 flex items-center gap-1.5">🏆 อันดับนักเรียน</h3>
+        <ul id="score-list-gameover" class="leaderboard-list flex flex-col gap-2 text-xs">
+            <li class="lb-loading text-gray-500 text-center py-2">—</li>
+        </ul>
+    </div>
+    <div class="flex flex-wrap gap-3 justify-center">
+        <button type="button" id="btn-restart" data-kampai-action="restart" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold py-3 px-8 rounded-2xl text-lg shadow-lg border border-emerald-400">
+            🔄 เล่นอีกครั้ง
+        </button>
+        <button type="button" id="btn-home" class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold py-3 px-8 rounded-2xl text-lg shadow-lg border border-blue-400">
+            🏠 กลับหน้าหลัก
+        </button>
+        <button type="button" id="finish-test-btn" data-kampai-action="finish-test" tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;width:44px;height:44px;opacity:0;">finish</button>
+    </div>
+</div>
+<div id="rival-strip" aria-live="polite"></div>
 
 <!-- Top Left HUD -->
 <div class="ui-layer top-4 left-4 flex flex-col gap-2 pointer-events-none">
@@ -89,12 +130,12 @@
 </div>
 
 <!-- Mobile D-Pad (Bottom Left) -->
-<div id="mobile-dpad" class="ui-layer bottom-8 left-8 w-28 h-28 hidden">
+<div id="mobile-dpad" class="ui-layer bottom-8 left-8 w-32 h-32 hidden">
     <div class="relative w-full h-full opacity-60">
-        <button id="btn-up" class="absolute top-0 left-9 w-10 h-10 bg-white rounded-lg shadow-md active:bg-gray-300"></button>
-        <button id="btn-down" class="absolute bottom-0 left-9 w-10 h-10 bg-white rounded-lg shadow-md active:bg-gray-300"></button>
-        <button id="btn-left" class="absolute top-9 left-0 w-10 h-10 bg-white rounded-lg shadow-md active:bg-gray-300"></button>
-        <button id="btn-right" class="absolute top-9 right-0 w-10 h-10 bg-white rounded-lg shadow-md active:bg-gray-300"></button>
+        <button type="button" id="btn-up" aria-label="ขึ้น" class="absolute top-0 left-11 w-11 h-11 bg-white rounded-lg shadow-md active:bg-gray-300"></button>
+        <button type="button" id="btn-down" aria-label="ลง" class="absolute bottom-0 left-11 w-11 h-11 bg-white rounded-lg shadow-md active:bg-gray-300"></button>
+        <button type="button" id="btn-left" aria-label="ซ้าย" class="absolute top-11 left-0 w-11 h-11 bg-white rounded-lg shadow-md active:bg-gray-300"></button>
+        <button type="button" id="btn-right" aria-label="ขวา" class="absolute top-11 right-0 w-11 h-11 bg-white rounded-lg shadow-md active:bg-gray-300"></button>
     </div>
 </div>
 
@@ -172,14 +213,22 @@
 <!-- ═══ KAMPAI SDK ═══ -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){window.location.assign('/educational-hub');}, exit:function(){window.location.assign('/educational-hub');}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},victory:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},setBgmIntensity:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };
+</script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { version:'stub', feedback:function(){}, popElement:function(){}, shakeElement:function(){}, spawnFloatingText:function(){}, createParticlePool:function(){return{spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, reset:function(){} };</script>
+<script src="/games/kampai-match.js"></script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
+<script src="/games/kampai-versus.js"></script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
+<script>
 
 // JSDOM verify:game mock for Phaser
 if (!window.Phaser) {
     window.Phaser = {
         AUTO: 0,
         Game: function () {
-            this.scene = { getScene: function () { return null; }, scenes: [null, null] };
+            this.scene = { getScene: function () { return null; }, pause: function () {}, resume: function () {}, scenes: [null, null] };
         },
         Scene: class {
             constructor(key) { this.key = key; }

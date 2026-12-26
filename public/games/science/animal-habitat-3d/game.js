@@ -44,10 +44,69 @@ function renderLeaderboard(listId) {
 }
 
 KAMPAI.onReady(function() {
+    KAMPAI.sound.mountToggles();
+    KAMPAI.sound.defaultBgm(CFG.BGM || 'playful');
     renderPlayer();
     renderMyStats();
     renderLeaderboard('score-list');
 });
+
+function setBgmLevel(v) {
+    const c = Math.max(0, Math.min(1, Number(v) || 0));
+    if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(c);
+}
+function stopSpeakSafe() {
+    if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+}
+function escHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+let lastRivalKey = '';
+let fromVersusEnd = false;
+let paused = false;
+let pausedAt = 0;
+let startedAt = 0;
+let pausedTotalMs = 0;
+let spawnTimer = 0;
+let pendingSpawn = false;
+let placedAnimals = [];
+
+function updateRivalStrip(list) {
+    const el = document.getElementById('rival-strip');
+    if (!el) return;
+    const rivals = (list || []).filter((o) => o && !o.me);
+    if (!rivals.length) {
+        if (lastRivalKey !== '') {
+            lastRivalKey = '';
+            el.innerHTML = '';
+            el.classList.remove('on');
+        }
+        return;
+    }
+    const key = rivals.map((o) => (o.id || o.name || '') + ':' + (o.v != null ? o.v : (o.score || 0))).join('|');
+    if (key === lastRivalKey) return;
+    lastRivalKey = key;
+    el.innerHTML = rivals.map((o) => {
+        const val = o.v != null ? o.v : (o.score || 0);
+        return `<span class="rival-chip">🏁 ${escHtml(o.name || 'คู่แข่ง')}: ${val}</span>`;
+    }).join('');
+    el.classList.add('on');
+}
+
+function clearSpawnTimer() {
+    if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = 0; }
+}
+function scheduleSpawn(delayMs) {
+    clearSpawnTimer();
+    pendingSpawn = true;
+    if (paused || isGameOver) return;
+    spawnTimer = setTimeout(() => {
+        spawnTimer = 0;
+        pendingSpawn = false;
+        if (!isGameOver && !paused) spawnAnimal();
+    }, delayMs);
+}
 
 // เปิดระบบ Versus / Online
 let roundActive = false;
@@ -55,119 +114,160 @@ const vs = KampaiVersus.create({
     duration: CFG.ONLINE_DURATION,
     title: 'แข่งคัดแยกสัตว์ 3 มิติ',
     rankBy: 'score',
-    onPlay: ({ rng, player }) => startRound(rng, player),
-    onEnd: () => { 
+    onPlay: ({ rng, player }) => {
+        fromVersusEnd = false;
+        lastRivalKey = '';
+        updateRivalStrip([]);
+        startRound(rng, player);
+    },
+    onEnd: () => {
+        fromVersusEnd = true;
         inputLocked = true;
         roundActive = false;
+        isGameOver = true;
+        pendingSpawn = false;
+        clearSpawnTimer();
+        stopSpeakSafe();
         KAMPAI.sound.bgmStop();
-        KAMPAI.sound.gameOver();
-    }
+    },
+    onOpponent: updateRivalStrip
 });
-
-KAMPAI.sound.mountToggles();
 
 /* ═══════════════════════════════════════════════════════════════════════════
    THREE.JS 3D ENGINE & GRAPHICS (ใช้ Kampai3D Framework)
    ═══════════════════════════════════════════════════════════════════════════ */
 let k3d;
 let scene, camera, renderer;
-let islandGroup, spawnPlatform;
+let islandGroup, spawnPlatform, placedGroup, burstGroup;
 let quadrantMeshes = [];
 let currentAnimalMesh = null;
 const container = document.getElementById('canvas-container');
 
-const hasTHREE = window.THREE && typeof window.THREE.Scene === 'function' && !window.THREE.Scene.toString().includes('noop');
+function canUseWebGL() {
+    try {
+        const c = document.createElement('canvas');
+        return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl')));
+    } catch (e) { return false; }
+}
+
+const hasTHREE = window.THREE && typeof window.THREE.Scene === 'function' && !window.THREE.Scene.toString().includes('noop') && canUseWebGL();
 
 function init3D() {
-    if (!hasTHREE) return;
+    if (!hasTHREE) {
+        const fb = document.getElementById('fallback-stage');
+        if (fb) fb.classList.add('on');
+        return;
+    }
 
-    // สร้างระบบ 3D ด้วย Kampai3D Framework
-    k3d = Kampai3D.create({
-        container: container,
-        cameraPos: { x: 0, y: 10, z: 16 },
-        cameraLookAt: { x: 0, y: 0.5, z: 0 },
-        dragRotate: true,
-        dragSpeed: 0.008,
-        idleRotateSpeed: 0.08,
-        shadows: true,
-        hemisphereLight: true,
-        backgroundColor: 0x0b132a,
-        fogColor: 0x0b132a,
-        fogDensity: 0.015,
-        onUpdate: (delta, time) => {
-            // ขยับขึ้นลงเอฟเฟกต์เบาๆ ของตัวเกาะลอยฟ้า (Bobbing)
-            if (islandGroup) {
-                islandGroup.position.y = Math.sin(time * 0.8) * 0.12 - 0.2;
-            }
+    if (k3d) return;
 
-            // แอนิเมชันสัตว์ขยับอยู่บนแท่นสปอว์นกลาง (Bobbing & Rotating)
-            if (currentAnimalMesh && !animationActive) {
-                currentAnimalMesh.position.y = 2.35 + Math.sin(time * 4) * 0.08;
-                currentAnimalMesh.rotation.y = time * 0.7;
-            }
+    try {
+        k3d = Kampai3D.create({
+            container: container,
+            cameraPos: { x: 0, y: 10, z: 16 },
+            cameraLookAt: { x: 0, y: 0.5, z: 0 },
+            dragRotate: true,
+            dragSpeed: 0.008,
+            idleRotateSpeed: 0.08,
+            shadows: true,
+            hemisphereLight: true,
+            backgroundColor: 0x0b132a,
+            fogColor: 0x0b132a,
+            fogDensity: 0.015,
+            onUpdate: (delta, time) => {
+                const dt = Math.min(0.05, Math.max(0, Number(delta) || 0));
+                if (paused) return;
 
-            // แอนิเมชันขณะที่สัตว์เคลื่อนที่เดินทางไปถิ่นที่อยู่ (Transition Animation)
-            if (animationActive && currentAnimalMesh) {
-                animationProgress += delta * 1.6;
-                if (animationProgress >= 1) {
-                    // จบแอนิเมชัน!
-                    animationActive = false;
-                    if (animationSuccess) {
-                        // ถูกต้อง: สัตว์ลงไปจอดตรงแผ่นดินถิ่นที่อยู่
-                        currentAnimalMesh.position.copy(animEndPos);
-                        currentAnimalMesh.rotation.set(0, Math.random() * Math.PI, 0);
-                        islandGroup.add(currentAnimalMesh);
-                        
-                        const danceMesh = currentAnimalMesh;
-                        const danceOffset = Math.random() * 5;
-                        const danceInterval = setInterval(() => {
-                            if (isGameOver || !danceMesh.parent) {
-                                clearInterval(danceInterval);
-                                return;
-                            }
-                            const dt = Date.now() / 200;
-                            danceMesh.position.y = 0.45 + Math.abs(Math.sin(dt + danceOffset)) * 0.4;
-                        }, 30);
-                        
-                        danceMesh.userData.danceIntervalId = danceInterval;
-                        danceMesh.name = "animal_placed_" + Date.now();
-                    } else {
-                        // ผิด: ตกน้ำทะเลหายไป
-                        scene.remove(currentAnimalMesh);
-                        currentAnimalMesh = null;
+                if (islandGroup) {
+                    islandGroup.position.y = Math.sin(time * 0.8) * 0.12 - 0.2;
+                }
+
+                if (currentAnimalMesh && !animationActive) {
+                    currentAnimalMesh.position.y = 2.35 + Math.sin(time * 4) * 0.08;
+                    currentAnimalMesh.rotation.y = time * 0.7;
+                }
+
+                for (let i = placedAnimals.length - 1; i >= 0; i--) {
+                    const entry = placedAnimals[i];
+                    if (entry.mesh && entry.mesh.parent) {
+                        entry.mesh.position.y = 0.45 + Math.abs(Math.sin(time * 4 + entry.offset)) * 0.35;
                     }
-                    setTimeout(spawnAnimal, CFG.NEXT_SPAWN_DELAY_MS);
-                } else {
-                    const p = animationProgress;
-                    const currentY = THREE.MathUtils.lerp(animStartPos.y, animEndPos.y, p) + Math.sin(p * Math.PI) * 1.5;
-                    const currentX = THREE.MathUtils.lerp(animStartPos.x, animEndPos.x, p);
-                    const currentZ = THREE.MathUtils.lerp(animStartPos.z, animEndPos.z, p);
-                    
-                    currentAnimalMesh.position.set(currentX, currentY, currentZ);
-                    currentAnimalMesh.rotation.x = p * Math.PI * 2;
-                    currentAnimalMesh.rotation.y += delta * 5;
-                    
-                    if (!animationSuccess) {
-                        const scale = 1 - p;
-                        currentAnimalMesh.scale.setScalar(scale);
+                }
+
+                if (animationActive && currentAnimalMesh) {
+                    animationProgress += dt * 1.6;
+                    if (animationProgress >= 1) {
+                        animationActive = false;
+                        if (animationSuccess) {
+                            currentAnimalMesh.position.copy(animEndPos);
+                            currentAnimalMesh.rotation.set(0, Math.random() * Math.PI, 0);
+                            if (placedGroup) placedGroup.add(currentAnimalMesh);
+                            else islandGroup.add(currentAnimalMesh);
+                            placedAnimals.push({ mesh: currentAnimalMesh, offset: Math.random() * 5 });
+                            currentAnimalMesh = null;
+                        } else {
+                            scene.remove(currentAnimalMesh);
+                            currentAnimalMesh = null;
+                        }
+                        scheduleSpawn(CFG.NEXT_SPAWN_DELAY_MS);
+                    } else {
+                        const p = animationProgress;
+                        const currentY = THREE.MathUtils.lerp(animStartPos.y, animEndPos.y, p) + Math.sin(p * Math.PI) * 1.5;
+                        const currentX = THREE.MathUtils.lerp(animStartPos.x, animEndPos.x, p);
+                        const currentZ = THREE.MathUtils.lerp(animStartPos.z, animEndPos.z, p);
+
+                        currentAnimalMesh.position.set(currentX, currentY, currentZ);
+                        currentAnimalMesh.rotation.x = p * Math.PI * 2;
+                        currentAnimalMesh.rotation.y += dt * 5;
+
+                        if (!animationSuccess) {
+                            currentAnimalMesh.scale.setScalar(Math.max(0.05, 1 - p));
+                        }
                     }
                 }
             }
-        }
-    });
+        });
+    } catch (e) {
+        console.warn('WebGL init failed, using 2D fallback:', e);
+        const fb = document.getElementById('fallback-stage');
+        if (fb) fb.classList.add('on');
+        return;
+    }
 
     scene = k3d.scene;
     camera = k3d.camera;
     renderer = k3d.renderer;
     islandGroup = k3d.group;
 
+    placedGroup = new THREE.Group();
+    islandGroup.add(placedGroup);
+
+    burstGroup = new THREE.Group();
+    scene.add(burstGroup);
+
     createFloatingIsland();
     createCenterSpawnPlatform();
-
-    // 5. ตรวจสอบการลากเมาส์/สัมผัสเพื่อหมุนเกาะ
     setupInteraction();
+}
 
-    window.addEventListener('resize', onWindowResize);
+function setupInteraction() {
+    if (!container || !k3d || !renderer) return;
+    let downPos = { x: 0, y: 0 };
+    container.addEventListener('pointerdown', (e) => {
+        downPos = { x: e.clientX, y: e.clientY };
+    });
+    container.addEventListener('pointerup', (e) => {
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 8) return;
+        if (!started || isGameOver || inputLocked || !quadrantMeshes.length) return;
+        const hits = k3d.raycast(e, quadrantMeshes);
+        if (hits && hits.length && hits[0].object && hits[0].object.userData.habitatId) {
+            selectHabitat(hits[0].object.userData.habitatId);
+        }
+    });
+}
+
+function onWindowResize() {
+    // Kampai3D.create manages resize automatically
 }
 
 // ช่วยวาดวัตถุสไตล์ Voxel (Box)
@@ -585,42 +685,51 @@ function spawnAnimal() {
     $('fact-board').style.display = 'block';
     $('fact-animal-name').innerText = `${currentAnimal.nameTH} (${currentAnimal.nameEN})`;
     
-    // สุ่มคำใบ้วิทยาศาสตร์รอบนี้มา 1 คำใบ้
     const facts = currentAnimal.facts;
-    $('fact-text').innerText = facts[Math.floor(Math.random() * facts.length)];
+    $('fact-text').innerText = facts[Math.floor(rngGenerator() * facts.length)];
 
-    // ประกอบร่างโมเดล 3D
+    const fbEmoji = $('fallback-emoji');
+    if (fbEmoji) {
+        const em = { monkey:'🐒', deer:'🦌', squirrel:'🐿️', camel:'🐫', fennec_fox:'🦊', scorpion:'🦂', polar_bear:'🐻‍❄️', penguin:'🐧', arctic_fox:'🦊', shark:'🦈', whale:'🐋', crab:'🦀' };
+        fbEmoji.textContent = em[currentAnimal.id] || '🐾';
+    }
+
     if (hasTHREE && scene) {
         currentAnimalMesh = buildVoxelAnimal(currentAnimal.id);
-        currentAnimalMesh.position.set(0, 2.35, 0); // วางบนแท่นกลางฟ้า
+        currentAnimalMesh.position.set(0, 2.35, 0);
         scene.add(currentAnimalMesh);
     }
 }
 
-// ฟังก์ชันถูกเรียกเมื่อทำการคัดเลือก (ปุ่มคลิก หรือ RAYCASTING)
 function selectHabitat(habitatId) {
-    if (inputLocked || isGameOver || !started) return;
+    if (inputLocked || isGameOver || !started || !currentAnimal) return;
     inputLocked = true;
 
     const isCorrect = currentAnimal.habitat === habitatId;
     const screenPos = currentAnimalMesh ? getScreenPosition(currentAnimalMesh) : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
     if (isCorrect) {
-        // ถูกต้อง!
         combo++;
         classifiedCount++;
         const basePoints = CFG.POINTS_CORRECT;
         const gain = basePoints * getComboMultiplier();
         setScore(score + gain);
         updateComboBadge();
+        setBgmLevel(Math.min(0.95, 0.35 + combo * 0.1));
 
-        burst(screenPos.x, screenPos.y, currentAnimal.color || 0xffd700);
-        scorePop(screenPos.x, screenPos.y, `+${gain}`, currentAnimal.color || 0xffd700);
+        if (hasTHREE && burstGroup && window.Kampai3D && typeof Kampai3D.spawnBurst3D === 'function') {
+            Kampai3D.spawnBurst3D(burstGroup, currentAnimalMesh ? currentAnimalMesh.position : { x: 0, y: 2.35, z: 0 }, currentAnimal.color || 0xffd700, 14);
+            if (typeof Kampai3D.addCameraTrauma === 'function') Kampai3D.addCameraTrauma(0.25);
+        }
+        if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+            KampaiJuice.feedback(combo >= 3 ? 'medium' : 'small', { x: screenPos.x, y: screenPos.y, color: '#4ade80', text: '+' + gain, targetEl: $('score-container') });
+        } else {
+            burst(screenPos.x, screenPos.y, currentAnimal.color || 0xffd700);
+            scorePop(screenPos.x, screenPos.y, `+${gain}`, currentAnimal.color || 0xffd700);
+        }
 
         KAMPAI.sound.correct();
-        KAMPAI.sound.fxFlash(true);
 
-        // ไต่เวล
         const nextLvl = 1 + Math.floor(score / CFG.LEVEL_EVERY_SCORE);
         if (nextLvl > level) {
             level = nextLvl;
@@ -628,37 +737,38 @@ function selectHabitat(habitatId) {
             toast(`⚡ อัปเลเวล ${level}!`);
         }
 
-        // แอนิเมชันสไลด์สัตว์ลงไปหาถิ่นที่อยู่บนเกาะ 3D
         animateAnimalToHabitat(habitatId, true);
 
-        // รายงานคะแนนสู่ Match (หากเป็นโหมดออนไลน์)
-        if (mode === 'online' && vs) {
+        if (vs && typeof vs.report === 'function') {
             vs.report(score, { correct: classifiedCount });
         }
     } else {
-        // ผิด!
         combo = 0;
+        setBgmLevel(0.35);
         updateComboBadge();
-        shakeScreen();
+
+        if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+            KampaiJuice.feedback('small', { x: screenPos.x, y: screenPos.y, color: '#ef4444', text: 'ผิด!', targetEl: $('fact-board') });
+        } else {
+            shakeScreen();
+            scorePop(screenPos.x, screenPos.y, '💥', '#ef4444');
+        }
+        if (hasTHREE && window.Kampai3D && typeof Kampai3D.addCameraTrauma === 'function') {
+            Kampai3D.addCameraTrauma(0.45);
+        }
 
         KAMPAI.sound.wrong();
-        KAMPAI.sound.fxFlash(false);
-
-        scorePop(screenPos.x, screenPos.y, '💥', '#ef4444');
 
         if (mode === 'adventure') {
             setLives(lives - 1);
         } else {
-            // โหมดเวลาหักคะแนนแทน
             setScore(score - CFG.POINTS_INCORRECT_PENALTY);
         }
 
-        // แอนิเมชันตกหล่นหายลอยลงทะเล
         animateAnimalToHabitat(habitatId, false);
     }
 }
 
-// แอนิเมชันสไลด์/ร่วงหล่นของสัตว์
 let animationProgress = 0;
 let animationActive = false;
 let animStartPos = new THREE.Vector3();
@@ -667,8 +777,7 @@ let animationSuccess = true;
 
 function animateAnimalToHabitat(habitatId, success) {
     if (!hasTHREE || !currentAnimalMesh) {
-        // หากไม่มี 3D (JSDOM) ให้รันแบบไม่มีกราฟิกข้าม
-        setTimeout(spawnAnimal, CFG.NEXT_SPAWN_DELAY_MS);
+        scheduleSpawn(CFG.NEXT_SPAWN_DELAY_MS);
         return;
     }
 
@@ -706,21 +815,51 @@ function animateAnimalToHabitat(habitatId, success) {
 }
 
 function clearPlacedAnimals() {
+    animationActive = false;
+    placedAnimals = [];
     if (currentAnimalMesh && scene) {
         scene.remove(currentAnimalMesh);
         currentAnimalMesh = null;
     }
-    if (k3d) {
-        k3d.clearGroup();
+    if (window.Kampai3D && typeof Kampai3D.clearGroup === 'function') {
+        if (placedGroup) Kampai3D.clearGroup(placedGroup);
+        if (burstGroup) Kampai3D.clearGroup(burstGroup);
     }
 }
 
-// ── เริ่มต้นรอบการเล่น ──
+function goHomeSafe() {
+    clearSpawnTimer();
+    if (timerIntervalId) { clearInterval(timerIntervalId); timerIntervalId = null; }
+    stopSpeakSafe();
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    KAMPAI.sound.bgmStop();
+    KAMPAI.goHome();
+}
+
+function restartGame() {
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    started = false;
+    fromVersusEnd = false;
+    lastRivalKey = '';
+    updateRivalStrip([]);
+    startGame(mode === 'time' ? 'time' : 'adventure');
+}
+
 function startGame(m) {
-    if (started && m !== 'online' && mode !== 'online') return;
+    clearSpawnTimer();
+    pendingSpawn = false;
+    stopSpeakSafe();
+    fromVersusEnd = false;
+    lastRivalKey = '';
+    updateRivalStrip([]);
     mode = m || 'adventure';
     started = true;
     isGameOver = false;
+    roundActive = false;
+    paused = false;
+    pausedAt = 0;
+    pausedTotalMs = 0;
+    startedAt = Date.now();
 
     score = 0;
     lives = CFG.LIVES;
@@ -730,13 +869,15 @@ function startGame(m) {
     inputLocked = false;
     rngGenerator = Math.random;
 
+    if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    KAMPAI.beginRound();
     setScore(0);
     updateComboBadge();
     $('level-badge').innerText = 'เลเวล 1';
     $('blocker').style.display = 'none';
     $('gameover-screen').style.display = 'none';
 
-    // วัยชีวิตและนาฬิกา
+    if (timerIntervalId) { clearInterval(timerIntervalId); timerIntervalId = null; }
     if (mode === 'adventure') {
         $('life-container').style.display = 'block';
         setLives(CFG.LIVES);
@@ -746,22 +887,19 @@ function startGame(m) {
         $('timer-container').style.display = 'block';
         timeLeft = CFG.TIME_SECONDS;
         $('timer-value').innerText = timeLeft;
-        if (timerIntervalId) clearInterval(timerIntervalId);
         timerIntervalId = setInterval(tickTimer, 1000);
     } else {
-        // online
         $('life-container').style.display = 'none';
         $('timer-container').style.display = 'none';
     }
 
-    // ล้างโมเดลสัตว์ตัวเก่าที่อาจตกค้างรอบก่อนบนเกาะ
     clearPlacedAnimals();
 
     KAMPAI.sound.unlock();
+    setBgmLevel(0.35);
     KAMPAI.sound.bgmStart();
 
-    // บูทเกมสามมิติ (ถ้ายังไม่เคยวาด)
-    if (!renderer) {
+    if (!renderer && !k3d) {
         init3D();
     }
 
@@ -769,21 +907,31 @@ function startGame(m) {
 }
 
 function startRound(rng, player) {
-    // ฟังก์ชันนี้ถูกเชื่อมกับ KampaiVersus สำหรับโหมด 2 ผู้เล่น / ออนไลน์
+    clearSpawnTimer();
+    pendingSpawn = false;
+    stopSpeakSafe();
+    if (timerIntervalId) { clearInterval(timerIntervalId); timerIntervalId = null; }
     rngGenerator = rng || Math.random;
     score = 0;
     classifiedCount = 0;
+    combo = 0;
     inputLocked = false;
     started = true;
     isGameOver = false;
-    roundActive = true; // เปิดใช้งานรอบ Versus
+    roundActive = true;
+    paused = false;
+    pausedAt = 0;
+    pausedTotalMs = 0;
+    startedAt = Date.now();
 
-    if (player !== null) {
-        mode = 'versus'; // โหมดแข่งบนเครื่องเดียวกัน
+    if (player !== null && player !== undefined) {
+        mode = 'versus';
     } else {
-        mode = 'online'; // โหมดออนไลน์แข่งกับห้องเรียน
+        mode = 'online';
     }
 
+    if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    KAMPAI.beginRound();
     $('blocker').style.display = 'none';
     $('gameover-screen').style.display = 'none';
     $('life-container').style.display = 'none';
@@ -793,8 +941,10 @@ function startRound(rng, player) {
     $('level-badge').innerText = 'แข่งแยกสัตว์';
 
     clearPlacedAnimals();
+    setBgmLevel(0.5);
+    KAMPAI.sound.bgmStart();
 
-    if (!renderer) {
+    if (!renderer && !k3d) {
         init3D();
     }
 
@@ -802,19 +952,24 @@ function startRound(rng, player) {
 }
 
 function tickTimer() {
+    if (paused || isGameOver) return;
     timeLeft--;
-    $('timer-value').innerText = timeLeft;
+    $('timer-value').innerText = Math.max(0, timeLeft);
     $('timer-container').classList.toggle('low', timeLeft <= 10);
+    if (timeLeft <= 10) setBgmLevel(0.85);
     if (timeLeft <= 0) {
         endGame();
     }
 }
 
-// สิ้นสุดเกม
 function endGame() {
     if (isGameOver) return;
     isGameOver = true;
     inputLocked = true;
+    started = false;
+    pendingSpawn = false;
+    clearSpawnTimer();
+    stopSpeakSafe();
 
     if (timerIntervalId) {
         clearInterval(timerIntervalId);
@@ -822,20 +977,26 @@ function endGame() {
     }
 
     KAMPAI.sound.bgmStop();
-    KAMPAI.sound.gameOver();
 
-    // ตรวจสอบว่าโหมดแข่ง P2 หรือออนไลน์ จัดการบันทึกต่อเองหรือไม่
-    if (vs.finish(score, { correct: classifiedCount })) {
-        return; // Versus รับไปทำต่อ
+    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: classifiedCount })) {
+        return;
+    }
+    if (fromVersusEnd) return;
+
+    const elapsedSec = Math.max(0, Math.round((Date.now() - startedAt - pausedTotalMs) / 1000));
+    const stars = CFG.STAR_THRESHOLDS.filter(t => score >= t).length;
+    if (stars > 0 && KAMPAI.sound && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
+    else if (KAMPAI.sound && typeof KAMPAI.sound.gameOver === 'function') KAMPAI.sound.gameOver();
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function' && score > 0) {
+        KampaiJuice.feedback('large', { x: window.innerWidth / 2, y: window.innerHeight * 0.3, color: '#facc15', text: score + '!' });
     }
 
-    // โหมดเดี่ยวปกติยิง SDK
-    const stars = CFG.STAR_THRESHOLDS.filter(t => score >= t).length;
     KAMPAI.submitScore(score, {
         mode: 'normal',
         stars: stars,
         correct: classifiedCount,
-        level: level
+        level: level,
+        elapsedSec
     });
 
     $('go-stars').innerText = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
@@ -845,6 +1006,27 @@ function endGame() {
 
     renderLeaderboard('score-list-gameover');
 }
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        paused = true;
+        pausedAt = Date.now();
+        clearSpawnTimer();
+        stopSpeakSafe();
+    } else if (paused) {
+        paused = false;
+        if (pausedAt) { pausedTotalMs += Math.max(0, Date.now() - pausedAt); pausedAt = 0; }
+        if (pendingSpawn && !isGameOver) scheduleSpawn(400);
+    }
+});
+
+window.addEventListener('beforeunload', () => {
+    clearSpawnTimer();
+    if (timerIntervalId) { clearInterval(timerIntervalId); timerIntervalId = null; }
+    stopSpeakSafe();
+    KAMPAI.sound.bgmStop();
+    if (k3d && typeof k3d.stop === 'function') { try { k3d.stop(); } catch (e) {} }
+});
 
 // ไม่ต้องรันลูปอนิเมชันแบบแมนนวล ลูปถูกจัดการโดย Kampai3D.create
 

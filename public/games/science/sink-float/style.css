@@ -3,27 +3,26 @@
 html, body { height: 100%; font-family: 'Kanit', sans-serif; color: #fff; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 body { background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 22%, #0ea5e9 48%, #0369a1 100%); }
 
-/* ─── HUD (เลี่ยงมุมบนซ้าย — ปุ่มเสียง #kampai-snd อยู่ที่นั่น) ─── */
-#score-container { position: fixed; top: 14px; right: 18px; font-size: 24px; font-weight: 700; color: #FFD700; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); background: rgba(3,55,90,0.45); padding: 5px 14px; border-radius: 999px; border: 2px solid rgba(255,215,0,0.5); z-index: 20; transition: transform 0.15s ease-out; white-space: nowrap; }
-#score-container.pop { transform: scale(1.18); }
-#life-container { position: fixed; top: 54px; right: 18px; font-size: 22px; z-index: 20; display: none; white-space: nowrap; }
-#timer-container { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 700; color: #fff; background: rgba(3,55,90,0.45); padding: 5px 14px; border-radius: 999px; z-index: 20; display: none; white-space: nowrap; }
+/* ─── HUD ─── */
+#score-container { position: fixed; top: 14px; right: 16px; font-size: 22px; font-weight: 700; color: #FFD700; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); background: rgba(3,55,90,0.5); padding: 6px 14px; border-radius: 999px; border: 2px solid rgba(255,215,0,0.5); z-index: 20; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+#life-container { position: fixed; top: 62px; right: 16px; font-size: 21px; z-index: 20; display: none; white-space: nowrap; }
+#timer-container { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); font-size: 20px; font-weight: 700; color: #fff; background: rgba(3,55,90,0.5); padding: 6px 14px; border-radius: 999px; z-index: 20; display: none; white-space: nowrap; min-height: 44px; align-items: center; }
 #timer-container.low { color: #fecaca; animation: pulse 0.5s ease-in-out infinite; }
-@keyframes pulse { 50% { transform: translateX(-50%) scale(1.14); } }
-#combo-badge { position: fixed; top: 50px; left: 50%; transform: translateX(-50%); font-size: 16px; font-weight: 700; color: #fde047; text-shadow: 0 2px 6px rgba(0,0,0,0.5); z-index: 20; min-height: 20px; transition: transform 0.12s; white-space: nowrap; }
-#combo-badge.bump { transform: translateX(-50%) scale(1.3); }
-#player-chip { position: fixed; top: 52px; left: 12px; z-index: 20; display: none; align-items: center; gap: 7px; background: rgba(3,55,90,0.45); padding: 4px 12px 4px 4px; border-radius: 999px; font-size: 13px; }
+@keyframes pulse { 50% { transform: translateX(-50%) scale(1.12); } }
+#combo-badge { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); font-size: 15px; font-weight: 700; color: #fde047; text-shadow: 0 2px 6px rgba(0,0,0,0.5); z-index: 20; min-height: 20px; white-space: nowrap; }
+#player-chip { position: fixed; top: 62px; left: 12px; z-index: 20; display: none; align-items: center; gap: 7px; background: rgba(3,55,90,0.5); padding: 4px 12px 4px 4px; border-radius: 999px; font-size: 13px; }
 #player-chip img, #player-chip .pc-init { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 #player-chip .pc-init { background: linear-gradient(135deg,#6c5ce7,#a29bfe); display: flex; align-items: center; justify-content: center; font-weight: 700; }
 #player-chip .pc-best { color: #FFD700; font-weight: 700; }
+#rival-strip { position: fixed; top: 96px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: #fde68a; }
+.rival-chip { background: rgba(15,23,42,.72); border: 1px solid rgba(250,204,21,.45); border-radius: 999px; padding: 4px 12px; font-weight: 600; white-space: nowrap; }
 
 /* ─── เวทีเล่น ─── */
-#stage { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 90px 14px 18px; }
+#stage { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 100px 14px 80px; }
 #question { font-size: 18px; font-weight: 600; text-align: center; text-shadow: 0 2px 6px rgba(0,0,0,0.35); }
 #question b { color: #fde047; }
 
-/* ถังน้ำ */
-#tank { position: relative; width: min(86vw, 360px); height: min(46vh, 320px); border-radius: 18px; border: 4px solid rgba(255,255,255,0.55); background: linear-gradient(180deg, rgba(186,230,253,0.18) 0%, rgba(186,230,253,0.18) 30%, rgba(2,132,199,0.55) 30%, rgba(3,55,90,0.7) 100%); overflow: hidden; box-shadow: inset 0 8px 24px rgba(0,0,0,0.25), 0 8px 20px rgba(0,0,0,0.25); }
+#tank { position: relative; width: min(86vw, 360px); height: min(44vh, 300px); border-radius: 18px; border: 4px solid rgba(255,255,255,0.55); background: linear-gradient(180deg, rgba(186,230,253,0.18) 0%, rgba(186,230,253,0.18) 30%, rgba(2,132,199,0.55) 30%, rgba(3,55,90,0.7) 100%); overflow: hidden; box-shadow: inset 0 8px 24px rgba(0,0,0,0.25), 0 8px 20px rgba(0,0,0,0.25); }
 #waterline { position: absolute; top: 30%; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.85), transparent); animation: ripple 2.4s ease-in-out infinite; }
 @keyframes ripple { 50% { transform: translateY(3px); opacity: 0.7; } }
 #water { position: absolute; top: 30%; left: 0; right: 0; bottom: 0; background: rgba(56,189,248,0.18); }
@@ -39,9 +38,8 @@ body { background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 22%, #0ea5e9 48%,
 #feedback.bad { color: #fecaca; }
 #feedback .fb-head { font-size: 17px; }
 
-/* ปุ่มตอบ */
 #answer-row { display: flex; gap: 12px; width: 100%; max-width: 360px; }
-.ans { flex: 1; min-height: 60px; font-family: inherit; font-size: 22px; font-weight: 700; border: none; border-radius: 16px; cursor: pointer; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform 0.08s, box-shadow 0.08s, opacity 0.15s; }
+.ans { flex: 1; min-height: 60px; min-width: 44px; font-family: inherit; font-size: 22px; font-weight: 700; border: none; border-radius: 16px; cursor: pointer; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform 0.08s, box-shadow 0.08s, opacity 0.15s; }
 .ans .ans-emo { font-size: 26px; }
 .ans:active { transform: translateY(3px); }
 .ans-sink { background: linear-gradient(180deg,#1d4ed8,#1e3a8a); box-shadow: 0 5px 0 #172554; }
@@ -49,26 +47,26 @@ body { background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 22%, #0ea5e9 48%,
 .ans-float { background: linear-gradient(180deg,#22d3ee,#0891b2); box-shadow: 0 5px 0 #0e7490; }
 .ans-float:active { box-shadow: 0 1px 0 #0e7490; }
 #answer-row.locked .ans { opacity: 0.45; pointer-events: none; }
-#hint { font-size: 12px; color: rgba(255,255,255,0.7); }
-@media (max-width: 380px) { #hint { display: none; } #tank { height: 40vh; } }
+#hint { font-size: 12px; color: rgba(255,255,255,0.8); }
+@media (max-width: 380px) { #hint { display: none; } #tank { height: 38vh; } }
 @media (pointer: coarse) { #hint { display: none; } }
 
 /* ─── จอเริ่ม / จอจบ ─── */
-#blocker, #gameover-screen { position: fixed; inset: 0; background: rgba(3,55,90,0.93); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; z-index: 30; text-align: center; padding: 28px 20px; overflow-y: auto; }
+#blocker, #gameover-screen { position: fixed; inset: 0; background: rgba(3,55,90,0.93); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; z-index: 30; text-align: center; padding: 24px 20px 84px; overflow-y: auto; }
 #gameover-screen { display: none; }
 #blocker h1, #gameover-screen h1 { font-family: 'Fredoka One', cursive; font-size: 34px; margin-bottom: 8px; background: linear-gradient(135deg, #fde047, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
 #blocker p, #gameover-screen p { font-size: 16px; color: #e0f2fe; margin-bottom: 12px; line-height: 1.5; }
 #blocker p b, #gameover-screen p b { color: #fde047; }
-#final-score { color: #fde047; font-family: 'Fredoka One', cursive; font-size: 52px; margin: 4px 0; }
+#final-score { color: #fde047; font-family: 'Fredoka One', cursive; font-size: 52px; margin: 4px 0; line-height: 1.05; }
 #go-summary { font-size: 15px; color: #e0f2fe; margin-bottom: 8px; }
-.btn { padding: 13px 26px; font-family: inherit; font-size: 18px; font-weight: 600; border-radius: 999px; border: none; cursor: pointer; margin: 5px; transition: transform 0.1s; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; color: #fff; }
+.btn { padding: 12px 24px; min-height: 48px; min-width: 132px; font-family: inherit; font-size: 18px; font-weight: 600; border-radius: 999px; border: none; cursor: pointer; margin: 4px; transition: transform 0.1s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: #fff; }
 .btn:active { transform: scale(0.95); }
 .btn-primary { background: linear-gradient(45deg, #22c55e, #16a34a); box-shadow: 0 4px 10px rgba(34,197,94,0.4); }
 .btn-blue { background: linear-gradient(45deg, #3b82f6, #2563eb); box-shadow: 0 4px 10px rgba(59,130,246,0.4); }
+.btn-versus { background: linear-gradient(45deg, #f59e0b, #f97316); box-shadow: 0 4px 10px rgba(245,158,11,0.4); }
 .btn-ghost { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.25); }
 .mode-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 
-/* Leaderboard + my-stats */
 .leaderboard-box { background: rgba(255,255,255,0.95); color: #2c3e50; border-radius: 12px; padding: 12px 15px; margin: 10px 0; width: 100%; max-width: 420px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
 .lb-title { font-family: 'Fredoka One', cursive; font-size: 1rem; margin: 0 0 8px 0; text-align: left; }
 .leaderboard-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -86,7 +84,3 @@ body { background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 22%, #0ea5e9 48%,
 #my-stats .ms-cell { flex: 1; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; padding: 10px; }
 #my-stats .ms-val { font-family: 'Fredoka One', cursive; font-size: 1.6rem; color: #fde047; line-height: 1.1; }
 #my-stats .ms-label { font-size: 0.72rem; color: #e0f2fe; }
-
-/* [JUICE] สั่นจอตอบผิด */
-@keyframes shake { 0%,100%{transform:translate(0,0)} 20%{transform:translate(-7px,3px)} 40%{transform:translate(7px,-3px)} 60%{transform:translate(-5px,-2px)} 80%{transform:translate(5px,2px)} }
-body.shake { animation: shake 0.32s; }

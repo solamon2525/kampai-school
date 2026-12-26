@@ -60,6 +60,16 @@ function makeSeededRng(seed) {
 /* ═══ SECTION 3: สเตทของเกม (GAME STATE) ═══ */
 let isRunning = false;
 let isPaused = false;
+let isHidden = false;
+let isGameOver = false;
+let fromVersusEnd = false;
+let lastRivalKey = '';
+let startedAt = 0;
+let pausedAt = 0;
+let pausedTotalMs = 0;
+let stationResumeTimer = 0;
+let pendingStationResume = null;
+let rafId = 0;
 let gameMode = 'adventure'; // 'adventure' | 'versus'
 
 // ข้อมูลผู้เล่นและสถิติ
@@ -96,18 +106,78 @@ let particles = [];
 let speedLines = [];
 let nextSpawnZ = 450;
 
+function setBgmLevel(v) {
+    const c = Math.max(0, Math.min(1, Number(v) || 0));
+    if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
+        window.KAMPAI.sound.setBgmIntensity(c);
+    }
+}
+function stopSpeakSafe() {
+    if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.stopSpeak === 'function') {
+        window.KAMPAI.sound.stopSpeak();
+    }
+}
+function clearStationTimer() {
+    if (stationResumeTimer) { clearTimeout(stationResumeTimer); stationResumeTimer = 0; }
+}
+function escHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function updateRivalStrip(list) {
+    const el = $('rival-strip');
+    if (!el) return;
+    const rivals = (list || []).filter((o) => o && !o.me);
+    if (!rivals.length) {
+        if (lastRivalKey !== '') {
+            lastRivalKey = '';
+            el.innerHTML = '';
+            el.classList.remove('on');
+        }
+        return;
+    }
+    const key = rivals.map((o) => (o.id || o.name || '') + ':' + (o.v != null ? o.v : (o.score || 0))).join('|');
+    if (key === lastRivalKey) return;
+    lastRivalKey = key;
+    el.innerHTML = rivals.map((o) => {
+        const val = o.v != null ? o.v : (o.score || 0);
+        return `<span class="rival-chip">🏁 ${escHtml(o.name || 'คู่แข่ง')}: ${val}</span>`;
+    }).join('');
+    el.classList.add('on');
+}
+function goHomeSafe() {
+    clearStationTimer();
+    pendingStationResume = null;
+    stopSpeakSafe();
+    cancelAnimationFrame(rafId);
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.bgmStop === 'function') window.KAMPAI.sound.bgmStop();
+    if (window.KAMPAI && typeof window.KAMPAI.goHome === 'function') window.KAMPAI.goHome();
+}
+window.goHomeSafe = goHomeSafe;
+
 /* ═══ SECTION 4: เชื่อมต่อ KAMPAI VERSUS FRAMEWORK ═══ */
 const vs = window.KampaiVersus.create({
     duration: CFG.VERSUS_DURATION || 60,
     title: 'แข่งซิ่ง Maglev',
     rankBy: 'score',
     onPlay: ({ rng, player }) => {
-        startRound(rng, player ? 'versus' : 'adventure');
+        fromVersusEnd = false;
+        lastRivalKey = '';
+        updateRivalStrip([]);
+        startRound(rng, player !== undefined ? 'versus' : 'online');
     },
     onEnd: () => {
+        fromVersusEnd = true;
         isRunning = false;
-        endGame();
-    }
+        isGameOver = true;
+        clearStationTimer();
+        pendingStationResume = null;
+        stopSpeakSafe();
+        if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.bgmStop === 'function') {
+            window.KAMPAI.sound.bgmStop();
+        }
+    },
+    onOpponent: updateRivalStrip
 });
 
 /* ═══ SECTION 5: การควบคุมที่ง่ายที่สุด (แตะเลนไหน รถไฟไปเลนนั้นทันที) ═══ */
@@ -248,16 +318,29 @@ function spawnTrackEntity(zPos) {
 
 /* ═══ SECTION 7: การเริ่มและจบเกม (GAME LIFECYCLE) ═══ */
 function startSolo(mode) {
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    fromVersusEnd = false;
+    lastRivalKey = '';
+    updateRivalStrip([]);
     gameMode = mode || 'adventure';
     startRound(Math.random, gameMode);
 }
 window.startSolo = startSolo;
 
 function startRound(rng, mode) {
+    clearStationTimer();
+    pendingStationResume = null;
+    stopSpeakSafe();
     currentRng = rng || Math.random;
     gameMode = mode || 'adventure';
     isRunning = true;
     isPaused = false;
+    isHidden = false;
+    isGameOver = false;
+    startedAt = Date.now();
+    pausedAt = 0;
+    pausedTotalMs = 0;
+    if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
 
     score = 0;
     combo = 0;
@@ -305,8 +388,8 @@ function startRound(rng, mode) {
     if (window.KAMPAI) {
         window.KAMPAI.beginRound();
         if (window.KAMPAI.sound) {
-            window.KAMPAI.sound.mountToggles();
-            window.KAMPAI.sound.defaultBgm(CFG.BGM || 'cheerful');
+            if (typeof window.KAMPAI.sound.unlock === 'function') window.KAMPAI.sound.unlock();
+            setBgmLevel(0.35);
             window.KAMPAI.sound.bgmStart();
         }
     }
@@ -316,31 +399,47 @@ function startRound(rng, mode) {
 window.startRound = startRound;
 
 function restartGame() {
-    startRound(Math.random, gameMode);
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    fromVersusEnd = false;
+    lastRivalKey = '';
+    updateRivalStrip([]);
+    startRound(Math.random, gameMode === 'versus' ? 'adventure' : gameMode);
 }
 window.restartGame = restartGame;
 
 function endGame() {
-    if (!isRunning && $('gameover-screen').classList.contains('hidden') === false) return;
+    if (isGameOver) return;
+    isGameOver = true;
     isRunning = false;
+    isPaused = false;
+    clearStationTimer();
+    pendingStationResume = null;
+    stopSpeakSafe();
 
-    // ส่งผลลัพธ์ผ่าน Versus Framework
-    if (vs.finish(score, { correct: itemsCollectedCount, topSpeed: topSpeedRecord })) {
-        if (window.KAMPAI && window.KAMPAI.sound) window.KAMPAI.sound.bgmStop();
+    if (window.KAMPAI && window.KAMPAI.sound) window.KAMPAI.sound.bgmStop();
+
+    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: itemsCollectedCount })) {
         return;
     }
+    if (fromVersusEnd) return;
 
+    const elapsedSec = Math.max(0, Math.round((Date.now() - startedAt - pausedTotalMs) / 1000));
     if (window.KAMPAI) {
         window.KAMPAI.submitScore(score, {
             mode: gameMode,
             topSpeed: topSpeedRecord,
             itemsCollected: itemsCollectedCount,
-            turbos: turbosCount
+            correct: itemsCollectedCount,
+            turbos: turbosCount,
+            elapsedSec
         });
         if (window.KAMPAI.sound) {
-            window.KAMPAI.sound.bgmStop();
-            window.KAMPAI.sound.gameOver();
+            if (score > 0 && typeof window.KAMPAI.sound.victory === 'function') window.KAMPAI.sound.victory();
+            else if (typeof window.KAMPAI.sound.gameOver === 'function') window.KAMPAI.sound.gameOver();
         }
+    }
+    if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function' && score > 0) {
+        window.KampaiJuice.feedback('large', { x: W / 2, y: H * 0.35, color: '#facc15', text: score + '!' });
     }
 
     $('hud').classList.add('hidden');
@@ -352,6 +451,7 @@ function endGame() {
 
     renderLeaderboard('score-list-gameover');
 }
+window.endGame = endGame;
 
 /* ═══ SECTION 8: ระบบสถานีและควิซหรรษา (EDDY CURRENT STATION) ═══ */
 function triggerStationArrival() {
@@ -393,24 +493,29 @@ function triggerStationArrival() {
                 if (window.KAMPAI && window.KAMPAI.sound) window.KAMPAI.sound.correct();
             }
 
-            setTimeout(() => {
+            clearStationTimer();
+            pendingStationResume = { finishAfter: gameMode === 'adventure' && currentStationIdx >= totalStationsGoal };
+            const finishStation = () => {
+                stationResumeTimer = 0;
+                const snap = pendingStationResume;
+                pendingStationResume = null;
+                if (!snap || isGameOver) return;
                 stModal.classList.add('hidden');
                 isPaused = false;
                 distanceToStation = CFG.STATION_INTERVAL_METERS || 1200;
-
-                // เมื่อจบ 3 สถานีในโหมดผจญภัย ถือว่าพิชิตการเดินทางสำเร็จ!
-                if (gameMode === 'adventure' && currentStationIdx >= totalStationsGoal) {
+                if (snap.finishAfter) {
                     endGame();
                 } else {
                     showToast('⚡ มุ่งหน้าสู่สถานีถัดไป!');
                 }
-            }, 2400);
+            };
+            if (!isHidden) stationResumeTimer = setTimeout(finishStation, 2400);
         };
         optBox.appendChild(btn);
     });
 
-    if (window.KAMPAI && window.KAMPAI.sound) {
-        window.KAMPAI.sound.fxFlash(true);
+    if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+        window.KampaiJuice.feedback('medium', { x: W / 2, y: H * 0.28, color: '#38bdf8', text: '🚉 สถานี!' });
     }
 }
 
@@ -531,6 +636,10 @@ function handleEntityCollision(ent) {
             addCombo();
             showToast(`🌈 เทอร์โบสายรุ้ง! ขั้ว ${train.pole}-${ent.pole} แล่นฉิว!`);
             spawnSparks(train.currentX, 15, ent.pole === 'N' ? '#ef4444' : '#3b82f6', 22);
+            setBgmLevel(0.85);
+            if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+                window.KampaiJuice.feedback('medium', { x: W / 2, y: H * 0.55, color: '#38bdf8', text: '🌈 +50' });
+            }
             if (window.KAMPAI && window.KAMPAI.sound) window.KAMPAI.sound.correct();
         } else {
             // ขั้วต่างกัน = แล่นผ่านสบายๆ ไม่ลดสปีด
@@ -545,6 +654,10 @@ function handleEntityCollision(ent) {
         addCombo();
         showToast(`✨ ดูดเก็บ: ${ent.data.name} [${ent.data.element}] +${ent.data.points} คะแนน`);
         spawnSparks(train.currentX, 15, '#facc15', 16);
+        setBgmLevel(Math.min(0.95, 0.35 + combo * 0.08));
+        if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+            window.KampaiJuice.feedback('small', { x: W / 2, y: H * 0.6, color: '#facc15', text: '+' + (ent.data.points || 25) });
+        }
         if (window.KAMPAI && window.KAMPAI.sound) window.KAMPAI.sound.correct();
     }
     // 3. สัมผัสสิ่งที่ไม่ใช่สารแม่เหล็ก (เด้งดึ๋งอย่างอ่อนโยน ไม่หักเลือด ไม่ตาย)
@@ -1006,6 +1119,10 @@ function showToast(msg) {
 /* ═══ SECTION 14: เชื่อมต่อ LEADERBOARD & สถิติผู้เล่น ═══ */
 if (window.KAMPAI && window.KAMPAI.onReady) {
     window.KAMPAI.onReady((k) => {
+        if (k.sound) {
+            if (typeof k.sound.mountToggles === 'function') k.sound.mountToggles();
+            if (typeof k.sound.defaultBgm === 'function') k.sound.defaultBgm(CFG.BGM || 'cheerful');
+        }
         if (k.stats) {
             $('ms-best').textContent = (k.stats.personalBest || 0).toLocaleString();
             $('ms-plays').textContent = (k.stats.playsCount || 0).toLocaleString();
@@ -1028,22 +1145,57 @@ function renderLeaderboard(listId) {
         const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
         const meClass = row.isMe ? 'class="is-me"' : '';
         return `<li ${meClass}>
-            <span>${medal} ${row.displayName || 'นักเรียน'}</span>
+            <span>${medal} ${escHtml(row.displayName || 'นักเรียน')}</span>
             <span style="font-weight:700; color:#fde047;">${(row.personalBest || 0).toLocaleString()}</span>
         </li>`;
     }).join('');
 }
 
 /* ═══ SECTION 15: MAIN GAME LOOP ═══ */
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        isHidden = true;
+        pausedAt = Date.now();
+        clearStationTimer();
+        stopSpeakSafe();
+    } else {
+        isHidden = false;
+        if (pausedAt) { pausedTotalMs += Math.max(0, Date.now() - pausedAt); pausedAt = 0; }
+        lastTimestamp = performance.now();
+        if (pendingStationResume && !isGameOver) {
+            const snap = pendingStationResume;
+            stationResumeTimer = setTimeout(() => {
+                stationResumeTimer = 0;
+                pendingStationResume = null;
+                if (isGameOver) return;
+                $('station-modal').classList.add('hidden');
+                isPaused = false;
+                distanceToStation = CFG.STATION_INTERVAL_METERS || 1200;
+                if (snap.finishAfter) endGame();
+                else showToast('⚡ มุ่งหน้าสู่สถานีถัดไป!');
+            }, 400);
+        }
+    }
+});
+
+window.addEventListener('beforeunload', () => {
+    cancelAnimationFrame(rafId);
+    clearStationTimer();
+    stopSpeakSafe();
+    if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.bgmStop === 'function') window.KAMPAI.sound.bgmStop();
+});
+
 function gameLoop(now) {
-    const dt = Math.min(0.1, (now - lastTimestamp) / 1000);
+    const dt = Math.min(0.05, Math.max(0, (now - lastTimestamp) / 1000));
     lastTimestamp = now;
 
-    updateGame(dt);
-    render();
+    if (!isHidden) {
+        updateGame(dt);
+        render();
+    }
 
-    requestAnimationFrame(gameLoop);
+    rafId = requestAnimationFrame(gameLoop);
 }
-requestAnimationFrame(gameLoop);
+rafId = requestAnimationFrame(gameLoop);
 
 })();

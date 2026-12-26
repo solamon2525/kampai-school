@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>เกาะหรรษา คัดแยกสัตว์ 3 มิติ (Animal Habitat Classifier 3D)</title>
 <link rel="stylesheet" href="style.css">
+<style>
+.btn, .hab-btn { min-height: 44px; min-width: 44px; }
+#blocker, #gameover-screen { padding-bottom: 84px; }
+#habitat-dock { bottom: 72px; }
+#rival-strip { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 12; display: none; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 13px; font-weight: 700; color: #fde047; background: rgba(15,23,42,.82); border: 1px solid rgba(250,204,21,.4); padding: 4px 12px; border-radius: 999px; pointer-events: none; }
+#rival-strip.on { display: inline-flex; }
+.rival-chip { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,.12); padding: 2px 8px; border-radius: 999px; }
+#fallback-stage { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; flex-direction: column; gap: 8px; background: radial-gradient(circle at 50% 45%, #1e3a8a 0%, #0b132a 75%); color: #fff; font-size: 96px; z-index: 1; }
+#fallback-stage.on { display: flex; }
+#fallback-stage small { font-size: 14px; color: #cbd5e1; }
+button:focus-visible, a:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+</style>
 
 <!-- THREE.JS UMD Library -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -15,6 +30,8 @@
 <div id="app">
     <!-- 3D Viewport -->
     <div id="canvas-container"></div>
+    <div id="fallback-stage" aria-hidden="true"><span id="fallback-emoji">🐾</span><small>โหมด 2D (อุปกรณ์ไม่รองรับ WebGL)</small></div>
+    <div id="rival-strip" aria-live="polite"></div>
 
     <!-- HUD Overlay -->
     <div id="hud">
@@ -59,9 +76,9 @@
     </div>
     
     <div class="mode-row">
-        <button class="btn btn-primary" onclick="startGame('adventure')">🗺️ ผจญภัย (3 ชีวิต)</button>
-        <button class="btn btn-blue" onclick="startGame('time')">⏱️ แข่งเวลา 45 วิ</button>
-        <button class="btn btn-versus" onclick="vs.openMenu()">🏁 แข่ง 2 คน</button>
+        <button type="button" class="btn btn-primary" data-kampai-action="start" onclick="startGame('adventure')">🗺️ ผจญภัย (3 ชีวิต)</button>
+        <button type="button" class="btn btn-blue" onclick="startGame('time')">⏱️ แข่งเวลา 45 วิ</button>
+        <button type="button" class="btn btn-versus" onclick="vs.openMenu()">🏁 แข่ง 2 คน</button>
     </div>
 </div>
 
@@ -77,8 +94,9 @@
         <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
     </div>
     <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; width:100%; max-width:400px; margin-top: 10px;">
-        <button class="btn btn-primary" onclick="location.reload()" style="flex:1;">🔄 เล่นใหม่</button>
-        <button class="btn btn-blue" onclick="KAMPAI.goHome()" style="flex:1;">🎮 เลือกเกมใหม่</button>
+        <button type="button" class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()" style="flex:1;">🔄 เล่นใหม่</button>
+        <button type="button" class="btn btn-blue" onclick="goHomeSafe()" style="flex:1;">🎮 เลือกเกมใหม่</button>
+        <button type="button" data-kampai-action="finish-test" onclick="endGame()" tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;width:44px;height:44px;opacity:0;">finish</button>
     </div>
 </div>
 
@@ -86,8 +104,10 @@
 <script src="/games/kampai-sdk.js"></script>
 <script>
 /* fallback stub: กันพังถ้าเปิด standalone แล้ว SDK โหลดไม่ได้ */
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){window.location.assign('/educational-hub');}, exit:function(){window.location.assign('/educational-hub');}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},victory:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},setBgmIntensity:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };
 </script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { version:'stub', feedback:function(){}, popElement:function(){}, shakeElement:function(){}, spawnFloatingText:function(){}, createParticlePool:function(){return{spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, reset:function(){} };</script>
 <script src="/games/kampai-match.js"></script>
 <script>
 /* fallback stub สำหรับโหมดออนไลน์ */

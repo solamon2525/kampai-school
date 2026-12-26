@@ -14,23 +14,36 @@
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 
 <link rel="stylesheet" href="style.css">
+<style>
+button, .btn-3d { min-height: 44px; min-width: 44px; }
+#blocker, #victory-screen { padding-bottom: 84px; }
+#rival-strip { display: none; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 13px; font-weight: 700; color: #1e293b; background: rgba(254,240,138,.94); border: 2px solid #f59e0b; padding: 4px 12px; border-radius: 999px; position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 30; }
+#rival-strip.on { display: inline-flex; }
+.rival-chip { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,.75); padding: 2px 8px; border-radius: 999px; }
+button:focus-visible, a:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+</style>
 </head>
 <body class="w-full h-[100dvh] overflow-hidden relative text-gray-800">
 
 <!-- HUD -->
-<header class="w-full p-4 flex justify-between items-center glass-panel rounded-b-3xl absolute top-0 z-20">
-    <div class="text-xl font-bold text-blue-600 flex items-center gap-2">
-        <span class="text-2xl">🧬</span> Anatomy Dashboard
+<header class="w-full p-2 md:p-4 flex flex-wrap justify-between items-center gap-2 glass-panel rounded-b-3xl absolute top-0 z-20">
+    <div class="text-base md:text-xl font-bold text-blue-600 flex items-center gap-2">
+        <span class="text-2xl">🧬</span> <span>Anatomy</span>
     </div>
-    <div class="flex items-center gap-4">
-        <div id="ar-status" class="px-4 py-1 rounded-full text-sm font-semibold bg-gray-200 text-gray-600">
+    <div class="flex items-center gap-2 flex-wrap">
+        <div id="ar-status" class="px-3 py-1 rounded-full text-xs md:text-sm font-semibold bg-gray-200 text-gray-600">
             Simulator Mode
         </div>
-        <div class="text-lg font-bold text-pink-500 bg-white/50 px-4 py-1 rounded-full shadow-sm">
+        <div class="text-sm md:text-lg font-bold text-pink-500 bg-white/60 px-3 py-1 rounded-full shadow-sm">
             Score: <span id="score-display">0</span>/6
         </div>
+        <button type="button" id="btn-quit" class="px-3 py-2 rounded-full bg-white/80 text-gray-700 text-xs font-bold border border-gray-300 shadow-sm">🏠 ออก</button>
     </div>
 </header>
+<div id="rival-strip" aria-live="polite"></div>
 <div id="player-chip"></div>
 
 <!-- Start screen / Blocker -->
@@ -64,9 +77,14 @@
         </ul>
     </div>
 
-    <button id="btn-start" class="btn-3d bg-blue-500 hover:bg-blue-400 text-white font-bold py-4 px-10 rounded-2xl text-xl transition-all shadow-md">
-        เริ่มผจญภัย (Start Game)
-    </button>
+    <div class="flex flex-wrap gap-3 justify-center">
+        <button type="button" id="btn-start" data-kampai-action="start" class="btn-3d bg-blue-500 hover:bg-blue-400 text-white font-bold py-4 px-8 rounded-2xl text-lg md:text-xl transition-all shadow-md">
+            เริ่มผจญภัย (Start Game)
+        </button>
+        <button type="button" id="btn-versus" class="btn-3d bg-amber-500 hover:bg-amber-400 text-white font-bold py-4 px-8 rounded-2xl text-lg md:text-xl transition-all shadow-md">
+            🏁 แข่ง 2 คน
+        </button>
+    </div>
     <div id="loading-status" class="mt-4 text-sm text-gray-500 font-mono hidden">กำลังโหลดโมเดล AI...</div>
 </div>
 
@@ -75,7 +93,8 @@
     <div class="text-8xl mb-4 animate-bounce">🏆</div>
     <h2 class="text-5xl font-bold text-green-500 mb-2 drop-shadow-lg text-center">ALL CLEAR!</h2>
     <p class="text-2xl text-gray-700 mb-4 text-center">คุณจัดวางอวัยวะได้ถูกต้องทั้งหมด เก่งมาก!</p>
-    <p id="victory-time" class="text-lg text-gray-500 mb-8"></p>
+    <p id="victory-time" class="text-lg text-gray-500 mb-4"></p>
+    <div id="kampai-result" class="mb-4"></div>
 
     <!-- Leaderboard Box (GameOver) -->
     <div class="leaderboard-box w-full max-w-sm mb-6 bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
@@ -85,13 +104,14 @@
         </ul>
     </div>
 
-    <div class="flex gap-4">
-        <button onclick="location.reload()" class="btn-3d bg-pink-500 hover:bg-pink-400 text-white font-bold py-3 px-8 rounded-xl text-lg shadow-md">
+    <div class="flex flex-wrap justify-center gap-4">
+        <button type="button" id="btn-restart" data-kampai-action="restart" class="btn-3d bg-pink-500 hover:bg-pink-400 text-white font-bold py-3 px-8 rounded-xl text-lg shadow-md">
             เล่นอีกครั้ง
         </button>
-        <button onclick="KAMPAI.goHome()" class="btn-3d bg-blue-500 hover:bg-blue-400 text-white font-bold py-3 px-8 rounded-xl text-lg shadow-md">
+        <button type="button" id="btn-home" class="btn-3d bg-blue-500 hover:bg-blue-400 text-white font-bold py-3 px-8 rounded-xl text-lg shadow-md">
             กลับหน้าหลัก
         </button>
+        <button type="button" id="finish-test-btn" data-kampai-action="finish-test" tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;width:44px;height:44px;opacity:0;">finish</button>
     </div>
 </div>
 
@@ -236,8 +256,15 @@
 <!-- ═══ KAMPAI SDK ═══ -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){window.location.assign('/educational-hub');}, exit:function(){window.location.assign('/educational-hub');}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},victory:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},setBgmIntensity:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };
 </script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { version:'stub', feedback:function(){}, popElement:function(){}, shakeElement:function(){}, spawnFloatingText:function(){}, createParticlePool:function(){return{spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, reset:function(){} };</script>
+<script src="/games/kampai-hands.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
+<script src="/games/kampai-versus.js"></script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="game.js"></script>

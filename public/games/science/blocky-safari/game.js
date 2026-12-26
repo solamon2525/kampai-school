@@ -14,8 +14,57 @@ function makeRng(seed) {
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
 }
-let worldRng = Math.random;   // rng สร้างโลกของด่านปัจจุบัน (buildWorld ตั้งค่า: seeded เมื่อ online)
-let match = null;             // KampaiMatch controller (โหมดแข่งออนไลน์)
+let worldRng = Math.random;   // rng สร้างโลกของด่านปัจจุบัน (buildWorld ตั้งค่า: seeded เมื่อ online/versus)
+let vs = null;                // KampaiVersus controller (เดี่ยว + local hot-seat + online)
+let fromVersusEnd = false;
+let isGameOver = false;
+let lastRivalKey = '';
+let paused = false;
+let pausedAt = 0;
+let startedAt = 0;
+let pausedTotalMs = 0;
+let rafId = 0;
+let burstGroup = null;
+let groundMesh = null;
+let trapAudioCtx = null;
+
+function setBgmLevel(v) {
+    const c = Math.max(0, Math.min(1, Number(v) || 0));
+    if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(c);
+}
+function stopSpeakSafe() {
+    if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+}
+function escHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function updateRivalStrip(list) {
+    const el = document.getElementById('rival-strip');
+    if (!el) return;
+    const rivals = (list || []).filter((o) => o && !o.me);
+    if (!rivals.length) {
+        if (lastRivalKey !== '') {
+            lastRivalKey = '';
+            el.innerHTML = '';
+            el.classList.remove('on');
+        }
+        return;
+    }
+    const key = rivals.map((o) => (o.id || o.name || '') + ':' + (o.v != null ? o.v : (o.score || 0))).join('|');
+    if (key === lastRivalKey) return;
+    lastRivalKey = key;
+    el.innerHTML = rivals.map((o) => {
+        const val = o.v != null ? o.v : (o.score || 0);
+        return `<span class="rival-chip">🏁 ${escHtml(o.name || 'คู่แข่ง')}: ${val}</span>`;
+    }).join('');
+    el.classList.add('on');
+}
+function canUseWebGL() {
+    try {
+        const c = document.createElement('canvas');
+        return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl')));
+    } catch (e) { return false; }
+}
 
 // --- Game State ---
 let gameState = {
@@ -30,6 +79,7 @@ let gameState = {
     hearts: 5,            // หัวใจผู้เล่นสูงสุด 5 ดวง
     invincible: 0,        // เวลาเป็นอมตะที่เหลือหลังได้รับบาดเจ็บ (วินาที)
     traps: [],            // เก็บข้อมูลกับดักที่วางบนแผนที่
+    bullets: [],          // รายการกระสุน/เอฟเฟกต์เสริม (กัน TypeError)
     keys: { w: false, a: false, s: false, d: false, arrowup: false, arrowleft: false, arrowdown: false, arrowright: false, q: false, e: false },
     // ── โหมดออนไลน์แข่ง ──
     online: false,        // true = กำลังแข่งออนไลน์
@@ -143,6 +193,10 @@ window.onload = () => {
     // ตั้งค่า KAMPAI SDK
     KAMPAI.setSlug(SLUG);
     KAMPAI.onReady((sdk) => {
+        if (sdk.sound) {
+            if (typeof sdk.sound.mountToggles === 'function') sdk.sound.mountToggles();
+            if (typeof sdk.sound.defaultBgm === 'function') sdk.sound.defaultBgm(BGM || 'cheerful');
+        }
         // อัปเดตข้อมูลผู้เล่นบน Start Screen
         const bestScore = sdk.stats ? sdk.stats.personalBest : 0;
         const playsCount = sdk.stats ? sdk.stats.playsCount : 0;
@@ -201,31 +255,40 @@ function renderLeaderboard(leaderboardData) {
 
 function initThreeJS() {
     const canvas = document.getElementById('gameCanvas');
-    if (!canvas) return;
-    
-    k3d = Kampai3D.create({
-        container: '#game-container',
-        canvas: canvas,
-        fov: 60,
-        near: 0.1,
-        far: 1000,
-        cameraPos: { x: 0, y: 15, z: 20 },
-        cameraLookAt: { x: 0, y: 0, z: 0 },
-        shadows: true,
-        backgroundColor: 0x87CEEB,
-        fogColor: 0x87CEEB,
-        fogDensity: 0.005,
-        hemisphereLight: true,
-        hemiSkyColor: 0xffffff,
-        hemiGroundColor: 0x444444,
-        hemiIntensity: 0.6,
-        dirLightIntensity: 0.8,
-        dirLightPos: { x: 20, y: 30, z: 10 }
-    });
+    if (!canvas || !canUseWebGL()) return;
+    if (k3d) return;
+
+    try {
+        k3d = Kampai3D.create({
+            container: '#game-container',
+            canvas: canvas,
+            fov: 60,
+            near: 0.1,
+            far: 1000,
+            cameraPos: { x: 0, y: 15, z: 20 },
+            cameraLookAt: { x: 0, y: 0, z: 0 },
+            shadows: true,
+            backgroundColor: 0x87CEEB,
+            fogColor: 0x87CEEB,
+            fogDensity: 0.005,
+            hemisphereLight: true,
+            hemiSkyColor: 0xffffff,
+            hemiGroundColor: 0x444444,
+            hemiIntensity: 0.6,
+            dirLightIntensity: 0.8,
+            dirLightPos: { x: 20, y: 30, z: 10 }
+        });
+    } catch (e) {
+        console.warn('WebGL unavailable in blocky-safari:', e);
+        return;
+    }
 
     scene = k3d.scene;
     camera = k3d.camera;
     renderer = k3d.renderer;
+
+    burstGroup = new THREE.Group();
+    scene.add(burstGroup);
 
     // ดึง Directional Light ที่สร้างขึ้นมาโดยเฟรมเวิร์ก เพื่อตั้งค่า Shadow Camera ต่อ
     dirLight = scene.children.find(c => c.isDirectionalLight);
@@ -264,11 +327,16 @@ function safeRemove(object) {
 }
 
 function buildWorld() {
+    if (!scene) return;
     // ล้าง Entity เก่าในซีน พร้อมปล่อยคืนหน่วยความจำ WebGL ป้องกัน Memory Leak
+    if (groundMesh) { safeRemove(groundMesh); groundMesh = null; }
     if (player) safeRemove(player);
     animals.forEach(a => safeRemove(a.group));
     trees.forEach(t => safeRemove(t));
     gameState.traps.forEach(t => safeRemove(t.mesh));
+    if (burstGroup && window.Kampai3D && typeof Kampai3D.clearGroup === 'function') {
+        Kampai3D.clearGroup(burstGroup);
+    }
     
     // ล้างสระน้ำ หญ้า และไอเทมพาวเวอร์อัปเก่า
     ponds.forEach(p => safeRemove(p.mesh));
@@ -278,6 +346,7 @@ function buildWorld() {
     animals = [];
     trees = [];
     gameState.traps = [];
+    gameState.bullets = [];
     ponds = [];
     grassPatches = [];
     powerupBoxes = [];
@@ -296,6 +365,7 @@ function buildWorld() {
     ground.position.y = -1;
     ground.receiveShadow = true;
     scene.add(ground);
+    groundMesh = ground;
 
     // สร้างสระน้ำสำหรับปลา 3 จุด
     const pondCoords = [
@@ -1221,8 +1291,9 @@ function spawnAnimal(data, opts) {
         textSprite: sprite
     };
 
-    // พยายามโหลดโมเดล GLTF ของสัตว์ตัวนี้ (เช่น lion.glb)
-    if (typeof THREE.GLTFLoader !== 'undefined') {
+    // โหลดโมเดล GLTF เฉพาะไฟล์ที่มีอยู่จริงใน assets/animals/ (กัน console 404)
+    const AVAILABLE_ANIMAL_GLBS = new Set(['parrot']);
+    if (typeof THREE.GLTFLoader !== 'undefined' && AVAILABLE_ANIMAL_GLBS.has(data.id)) {
         const loader = new THREE.GLTFLoader();
         loader.load(
             './assets/animals/' + data.id + '.glb',
@@ -1416,21 +1487,62 @@ function setupEventListeners() {
 
     // ปุ่มสำหรับ UI
     startBtn.addEventListener('click', () => {
+        if (vs && typeof vs.leave === 'function') vs.leave();
+        fromVersusEnd = false;
+        lastRivalKey = '';
+        updateRivalStrip([]);
         KAMPAI.sound.unlock();
-        KAMPAI.sound.bgmStart(BGM);
+        setBgmLevel(0.35);
+        KAMPAI.sound.bgmStart();
         startGame();
     });
-    
+
     restartBtn.addEventListener('click', () => {
+        if (vs && typeof vs.leave === 'function') vs.leave();
+        fromVersusEnd = false;
+        lastRivalKey = '';
+        updateRivalStrip([]);
         winScreen.classList.add('hidden');
-        KAMPAI.sound.bgmStart(BGM);
+        setBgmLevel(0.35);
+        KAMPAI.sound.bgmStart();
         startGame();
     });
-    
+
     restartBtnGameOver.addEventListener('click', () => {
+        if (vs && typeof vs.leave === 'function') vs.leave();
+        fromVersusEnd = false;
+        lastRivalKey = '';
+        updateRivalStrip([]);
         gameoverScreen.classList.add('hidden');
-        KAMPAI.sound.bgmStart(BGM);
+        setBgmLevel(0.35);
+        KAMPAI.sound.bgmStart();
         startGame();
+    });
+
+    const homeGoBtn = document.getElementById('home-btn-gameover');
+    if (homeGoBtn) homeGoBtn.addEventListener('click', goHomeSafe);
+    const homeWinBtn = document.getElementById('home-btn-win');
+    if (homeWinBtn) homeWinBtn.addEventListener('click', goHomeSafe);
+    const finishTestBtn = document.getElementById('finish-test-btn');
+    if (finishTestBtn) finishTestBtn.addEventListener('click', finishGameOverNow);
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            paused = true;
+            pausedAt = Date.now();
+            stopSpeakSafe();
+        } else if (paused) {
+            paused = false;
+            if (pausedAt) { pausedTotalMs += Math.max(0, Date.now() - pausedAt); pausedAt = 0; }
+            clock.getDelta();
+        }
+    });
+
+    window.addEventListener('beforeunload', () => {
+        cancelAnimationFrame(rafId);
+        stopSpeakSafe();
+        KAMPAI.sound.bgmStop();
+        if (k3d && typeof k3d.stop === 'function') { try { k3d.stop(); } catch (e) {} }
     });
 
     // ปุ่มเปลี่ยนด่าน
@@ -1488,38 +1600,57 @@ function setupEventListeners() {
         });
     }
 
-    // ── โหมดออนไลน์แข่ง (KampaiMatch: lobby/รหัสห้อง/นับถอยหลัง/แถบคะแนนสด/จัดอันดับ ให้ครบ) ──
-    match = KampaiMatch.create({
+    // ── โหมดแข่ง 2 คน + ออนไลน์ (KampaiVersus: local hot-seat + online lobby/sabotage) ──
+    vs = KampaiVersus.create({
         duration: CFG.ONLINE_DURATION,
         title: 'ซาฟารีแข่งเดือด',
         rankBy: 'score',
-        onPlay: function (m) { startOnlineGame(m && m.seed); },
+        onPlay: function (m) {
+            fromVersusEnd = false;
+            lastRivalKey = '';
+            updateRivalStrip([]);
+            startOnlineGame(m && m.seed, m && m.player);
+        },
         onEnd: function () { endOnlineGame(); },
-        onOpponent: function (list) { onOpponentUpdate(list); }
+        onOpponent: function (list) {
+            updateRivalStrip(list);
+            onOpponentUpdate(list);
+        }
     });
     const onlineBtn = document.getElementById('online-btn');
     if (onlineBtn) onlineBtn.addEventListener('click', function () {
         try { KAMPAI.sound.unlock(); } catch (e) {}
-        match.openMenu();
+        vs.openMenu();
     });
 }
 
-// ─── โหมดออนไลน์: เริ่ม/จบ + รับ sabotage ─────────────────────────────────
-function startOnlineGame(seed) {
+function goHomeSafe() {
+    cancelAnimationFrame(rafId);
+    stopSpeakSafe();
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    KAMPAI.sound.bgmStop();
+    KAMPAI.goHome();
+}
+
+// ─── โหมดแข่ง 2 คน / ออนไลน์: เริ่ม/จบ + รับ sabotage ───────────────────────
+function startOnlineGame(seed, playerInfo) {
     gameState.online = true;
     gameState.seed = (seed >>> 0) || 1;
     gameState.onlineCorrect = 0;
     gameState.sab = { chaseMult: 1, oppCorrect: {} };
+    isGameOver = false;
+    paused = false;
+    pausedAt = 0;
+    pausedTotalMs = 0;
+    startedAt = Date.now();
+    if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    KAMPAI.beginRound();
     blocker.classList.add('hidden');
     winScreen.classList.add('hidden');
     gameoverScreen.classList.add('hidden');
     const lcm = document.getElementById('level-clear-modal'); if (lcm) lcm.classList.add('hidden');
-    
-    // ซ่อนโมเดลสมุดคลังความรู้การ์ด
-    const bioModal = document.getElementById('bio-cards-modal');
-    if (bioModal) bioModal.classList.add('hidden');
+    const bioModal = document.getElementById('bio-cards-modal'); if (bioModal) bioModal.classList.add('hidden');
 
-    // รีเซ็ตสถานะป่วนและบัฟออนไลน์
     activePowerups = { boots: 0, glasses: 0, camo: 0 };
     dustStormTimer = 0;
     stampedeTimer = 0;
@@ -1532,16 +1663,20 @@ function startOnlineGame(seed) {
     gameState.score = 0; gameState.totalScore = 0;
     gameState.hearts = 5; gameState.invincible = 0;
     gameState.isPlaying = true;
-    try { KAMPAI.sound.unlock(); KAMPAI.sound.bgmStart(BGM); } catch (e) {}
+    try { KAMPAI.sound.unlock(); setBgmLevel(0.5); KAMPAI.sound.bgmStart(); } catch (e) {}
     buildWorld();
 }
 
 function endOnlineGame() {
+    fromVersusEnd = true;
+    isGameOver = true;
     gameState.isPlaying = false;
+    stopSpeakSafe();
     try { KAMPAI.sound.bgmStop(); } catch (e) {}
-    gameState.bullets.forEach(function (b) { scene.remove(b.mesh); });
+    if (scene && gameState.bullets) {
+        gameState.bullets.forEach(function (b) { scene.remove(b.mesh); });
+    }
     gameState.bullets = [];
-    // match จัดการจออันดับ + submit XP เอง (rankBy:'score' = onlineCorrect ที่ report)
 }
 
 // คู่แข่งตอบถูก (correct เพิ่ม) → ป่วนตัวเอง: เร่งความเร็วไล่ล่า + เกิดสัตว์ดุพิเศษ
@@ -1606,23 +1741,28 @@ function attemptPlaceTrap() {
 
 function playTrapSound() {
     try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        if (!trapAudioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            trapAudioCtx = new Ctx();
+        }
+        if (trapAudioCtx.state === 'suspended') trapAudioCtx.resume();
+        const osc = trapAudioCtx.createOscillator();
+        const gain = trapAudioCtx.createGain();
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        
+        gain.connect(trapAudioCtx.destination);
+
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(300, audioCtx.currentTime);
-        osc.frequency.linearRampToValueAtTime(50, audioCtx.currentTime + 0.15);
-        
-        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
-        
+        osc.frequency.setValueAtTime(300, trapAudioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(50, trapAudioCtx.currentTime + 0.15);
+
+        gain.gain.setValueAtTime(0.25, trapAudioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, trapAudioCtx.currentTime + 0.15);
+
         osc.start();
-        osc.stop(audioCtx.currentTime + 0.15);
+        osc.stop(trapAudioCtx.currentTime + 0.15);
     } catch (e) {
-        console.warn("Web Audio trap sound failed:", e);
+        console.warn('Web Audio trap sound failed:', e);
     }
 }
 
@@ -1701,56 +1841,77 @@ function startGame() {
     gameState.currentLevel = 1;
     gameState.score = 0;
     gameState.totalScore = 0;
+    gameState.online = false;
+    gameState.onlineCorrect = 0;
     gameState.hearts = 5;
     gameState.invincible = 0;
     gameState.isPlaying = true;
     gameState.currentQuizAnimal = null;
+    isGameOver = false;
+    paused = false;
+    pausedAt = 0;
+    pausedTotalMs = 0;
+    startedAt = Date.now();
+    if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    KAMPAI.beginRound();
     
     buildWorld(); // สร้างโลกซาฟารีใหม่
 }
 
+function finishGameOverNow() {
+    if (isGameOver) return;
+    isGameOver = true;
+    gameState.isPlaying = false;
+    stopSpeakSafe();
+    hud.classList.add('hidden');
+    const radar = document.getElementById('radar-container');
+    if (radar) radar.classList.add('hidden');
+
+    KAMPAI.sound.bgmStop();
+    if (scene && gameState.bullets) {
+        gameState.bullets.forEach(b => scene.remove(b.mesh));
+    }
+    gameState.bullets = [];
+
+    const finalCaptured = gameState.totalScore + gameState.score;
+    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(finalCaptured, { correct: finalCaptured })) {
+        return;
+    }
+    if (fromVersusEnd) return;
+
+    const elapsedSec = Math.max(0, Math.round((Date.now() - startedAt - pausedTotalMs) / 1000));
+    KAMPAI.submitScore(finalCaptured, { mode: 'normal', level: gameState.currentLevel, correct: finalCaptured, elapsedSec });
+    KAMPAI.sound.gameOver();
+
+    const capturedStat = document.getElementById('go-stat-captured');
+    const levelStat = document.getElementById('go-stat-level');
+    if (capturedStat) capturedStat.innerText = finalCaptured + ' ตัว';
+    if (levelStat) levelStat.innerText = 'เลเวล ' + gameState.currentLevel;
+
+    gameoverScreen.classList.remove('hidden');
+}
+
 function takeDamage() {
     if (gameState.invincible > 0) return;
-    
+
     gameState.hearts--;
-    KAMPAI.sound.wrong(); // เล่นเสียงเจ็บ
-    
+    KAMPAI.sound.wrong();
+    if (window.Kampai3D && typeof Kampai3D.addCameraTrauma === 'function') Kampai3D.addCameraTrauma(0.4);
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+        KampaiJuice.feedback('small', { x: window.innerWidth / 2, y: window.innerHeight * 0.4, color: '#ef4444', text: '-1 ❤️' });
+    }
+
     updateHUD();
-    
+
     if (gameState.hearts <= 0) {
-        // โหมดออนไลน์: ไม่จบเกม (แข่งตามเวลา) — เติมหัวใจ + อมตะสั้น ๆ เป็นบทลงโทษเสียเวลาแทน
         if (gameState.online) {
             gameState.hearts = 5;
             gameState.invincible = 2;
             updateHUD();
             return;
         }
-        // เกมโอเวอร์!
-        gameState.isPlaying = false;
-        hud.classList.add('hidden');
-        const radar = document.getElementById('radar-container');
-        if (radar) radar.classList.add('hidden');
-        
-        KAMPAI.sound.gameOver();
-        KAMPAI.sound.bgmStop();
-        
-        // เคลียร์กระสุนทั้งหมด
-        gameState.bullets.forEach(b => scene.remove(b.mesh));
-        gameState.bullets = [];
-
-        // อัปเดตบอร์ดสถิติบนหน้าฉาก Game Over
-        const finalCaptured = gameState.totalScore + gameState.score;
-        const capturedStat = document.getElementById('go-stat-captured');
-        const levelStat = document.getElementById('go-stat-level');
-        if (capturedStat) capturedStat.innerText = finalCaptured + ' ตัว';
-        if (levelStat) levelStat.innerText = 'เลเวล ' + gameState.currentLevel;
-        
-        setTimeout(() => {
-            gameoverScreen.classList.remove('hidden');
-        }, 500);
-
+        finishGameOverNow();
     } else {
-        // เป็นอมตะชั่วคราว 1.5 วินาที
         gameState.invincible = 1.5;
     }
 }
@@ -1856,10 +2017,11 @@ function showBioCardsModal() {
     const radar = document.getElementById('radar-container');
     if (radar) radar.classList.add('hidden');
     KAMPAI.sound.bgmStop();
-    KAMPAI.sound.fxFlash(); // เสียงเฉลิมฉลอง
-    
-    // เคลียร์กระสุนค้างในจอ
-    gameState.bullets.forEach(b => scene.remove(b.mesh));
+    if (KAMPAI.sound && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+        KampaiJuice.feedback('medium', { x: window.innerWidth / 2, y: window.innerHeight * 0.35, color: '#4ade80', text: 'ผ่านด่าน!' });
+    }
+    if (scene && gameState.bullets) gameState.bullets.forEach(b => scene.remove(b.mesh));
     gameState.bullets = [];
     
     const modal = document.getElementById('bio-cards-modal');
@@ -1921,20 +2083,29 @@ function checkWin() {
             showBioCardsModal();
         } else {
             // ชนะเกมทั้งหมดครบ 3 ด่าน!
+            if (isGameOver) return;
+            isGameOver = true;
             gameState.isPlaying = false;
             hud.classList.add('hidden');
             const radar = document.getElementById('radar-container');
             if (radar) radar.classList.add('hidden');
-            
-            // ส่งคะแนนสะสมทวีคูณเข้าสู่ KAMPAI SDK
-            KAMPAI.submitScore(gameState.totalScore);
-            KAMPAI.sound.gameOver(); // เสียงชนะ/จบเกม
+
             KAMPAI.sound.bgmStop();
-            
-            // เคลียร์กระสุน
-            gameState.bullets.forEach(b => scene.remove(b.mesh));
+            if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(gameState.totalScore, { correct: gameState.totalScore })) {
+                return;
+            }
+            if (fromVersusEnd) return;
+
+            const elapsedSec = Math.max(0, Math.round((Date.now() - startedAt - pausedTotalMs) / 1000));
+            KAMPAI.submitScore(gameState.totalScore, { mode: 'normal', level: gameState.currentLevel, correct: gameState.totalScore, elapsedSec });
+            if (KAMPAI.sound && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
+            if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+                KampaiJuice.feedback('large', { x: window.innerWidth / 2, y: window.innerHeight * 0.35, color: '#facc15', text: gameState.totalScore + '!' });
+            }
+
+            if (scene && gameState.bullets) gameState.bullets.forEach(b => scene.remove(b.mesh));
             gameState.bullets = [];
-            
+
             setTimeout(() => {
                 winScreen.classList.remove('hidden');
             }, 500);
@@ -1991,10 +2162,13 @@ function setAnimalAnimation(group, clipName) {
 }
 
 function animate() {
-    requestAnimationFrame(animate);
+    rafId = requestAnimationFrame(animate);
 
-    const dt = clock.getDelta();
+    const rawDt = clock.getDelta();
+    const dt = Math.min(0.05, Math.max(0, Number.isFinite(rawDt) ? rawDt : 0));
     const time = clock.getElapsedTime();
+
+    if (paused) return;
 
     // อัปเดตแอนิเมชันผู้เล่น GLTF
     if (playerMixer) {
@@ -2186,24 +2360,32 @@ function animate() {
                     if (animal.group.userData.data.type === gameState.targetCategory) {
                         // จับถูกประเภท! -> เล่นเสียงความสำเร็จ
                         KAMPAI.sound.correct();
+                        if (burstGroup && window.Kampai3D && typeof Kampai3D.spawnBurst3D === 'function') {
+                            Kampai3D.spawnBurst3D(burstGroup, animal.group.position, animal.group.userData.data.color || 0x4ade80, 14);
+                            if (typeof Kampai3D.addCameraTrauma === 'function') Kampai3D.addCameraTrauma(0.2);
+                        }
+                        if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+                            KampaiJuice.feedback('medium', { x: window.innerWidth / 2, y: window.innerHeight * 0.4, color: '#4ade80', text: '+1 ' + animal.group.userData.data.emoji });
+                        }
                         scene.remove(animal.group);
                         animals.splice(aIdx, 1);
-                        
+
                         // บันทึกความคืบหน้าของประเภทสัตว์ที่จับได้
                         const animalType = animal.group.userData.data.type;
                         if (!gameState.capturedProgress[animalType]) {
                             gameState.capturedProgress[animalType] = 0;
                         }
                         gameState.capturedProgress[animalType]++;
-                        
+
                         // บันทึกประวัติ Encyclopedia
                         if (!capturedHistory.some(a => a.id === animal.group.userData.data.id)) {
                             capturedHistory.push(animal.group.userData.data);
                         }
-                        
+
                         gameState.score++;
                         gameState.onlineCorrect++;
-                        if (gameState.online && match) match.report(gameState.onlineCorrect, { correct: gameState.onlineCorrect });
+                        setBgmLevel(Math.min(0.95, 0.35 + gameState.onlineCorrect * 0.08));
+                        if (vs && typeof vs.report === 'function') vs.report(gameState.onlineCorrect, { correct: gameState.onlineCorrect });
                         
                         // สลับเป้าหมายถัดไปทันที
                         switchTargetCategory();
@@ -2483,6 +2665,9 @@ function animate() {
     });
 
     if (renderer && scene && camera) {
+        if (window.Kampai3D && typeof Kampai3D.updateJuice === 'function') {
+            Kampai3D.updateJuice(dt, camera);
+        }
         renderer.render(scene, camera);
     }
 }

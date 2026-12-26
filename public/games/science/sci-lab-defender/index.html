@@ -5,22 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>🧪 Sci-Lab Defender (AR วันวิทย์) — ผู้พิทักษ์ห้องแล็บวิทยาศาสตร์</title>
 <link rel="stylesheet" href="style.css">
+<style>
+:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+</style>
 </head>
 <body>
 
-<!-- ── วิดีโอกล้อง + Canvas สำหรับเรนเดอร์เกม AR ── -->
 <video id="arVideo" autoplay playsinline muted></video>
 <canvas id="arCanvas"></canvas>
 
-<!-- ── จอเริ่มต้น (Start Screen) ── -->
 <div class="screen active" id="startScreen">
     <div class="card">
         <div class="logo">🧪</div>
         <h1 class="title">Sci-Lab Defender</h1>
         <div class="subtitle">AR วันวิทย์ — ผู้พิทักษ์ห้องแล็บวิทยาศาสตร์</div>
-        
+
         <div id="player-chip"></div>
-        
+
         <div class="stages-preview">
             <div class="stage-badge-item">
                 <div class="s-icon">🧪</div>
@@ -55,13 +64,13 @@
         </div>
 
         <div class="mode-row">
-            <button class="btn btn-primary" id="startBtn">▶️ เริ่มภารกิจ (Start)</button>
-            <button class="btn btn-ghost" id="onlineBtn" style="display:none">🌐 ประลองออนไลน์</button>
+            <button type="button" class="btn btn-primary" id="startBtn" data-kampai-action="start">▶️ เริ่มภารกิจ (Start)</button>
+            <button type="button" class="btn btn-versus" id="onlineBtn">🏁 แข่ง 2 คน</button>
+            <button type="button" class="btn btn-ghost" id="homeStartBtn">🏠 หน้าหลัก</button>
         </div>
     </div>
 </div>
 
-<!-- ── การ์ดแนะนำฐานก่อนเริ่มรอบ (Stage Transition Modal) ── -->
 <div id="stageModal">
     <div class="stage-modal-card">
         <div class="stage-modal-icon" id="stageModalIcon">🧪</div>
@@ -71,39 +80,37 @@
             เลื่อนมือถือบีกเกอร์รับสสารให้ถูกต้องตามสถานะที่กำหนด (ของแข็ง/ของเหลว/แก๊ส) และระวังสารพิษ!
         </div>
         <div class="stage-countdown-num" id="stageCountdownNum">3</div>
-        <button class="btn btn-primary" id="stageReadyBtn" style="width:100%;">🚀 พร้อมแล้ว! ลุยเลย</button>
+        <button type="button" class="btn btn-primary" id="stageReadyBtn" style="width:100%;">🚀 พร้อมแล้ว! ลุยเลย</button>
     </div>
 </div>
 
-<!-- ── จอเล่นเกม (Game HUD & Overlays) ── -->
 <div class="screen transparent-screen" id="gameScreen">
     <div class="hud">
-        <button class="back-btn" id="quitBtn">🏠 ออก</button>
+        <button type="button" class="back-btn" id="quitBtn">🏠 ออก</button>
         <div class="hud-group">
-            <span class="pill" id="timerPill">⏱ 30s</span>
+            <span class="pill" id="timerPill">⏱ 45s</span>
             <span class="pill score" id="scorePill">⭐ 0</span>
-            <span class="pill lives" id="livesPill">🛡️ ❤️❤️❤️❤️❤️</span>
+            <span class="pill lives" id="livesPill">🛡️ ❤️❤️❤️❤️❤️❤️❤️</span>
         </div>
     </div>
 
-    <!-- แบนเนอร์โจทย์ภารกิจ -->
     <div class="task-banner" id="taskBanner">
         <div class="task-stage-badge" id="taskStageBadge">🧪 ฐานที่ 1: สสารและเคมี</div>
         <div class="task-title" id="taskTitle">💧 เก็บเฉพาะ "ของเหลว (Liquid)"!</div>
+        <div id="rival-strip" aria-live="polite"></div>
     </div>
 
     <div id="status-tag">🤖 ระบบ AR พร้อมใช้งาน</div>
 </div>
 
-<!-- ── จอจบเกม (Result Screen) ── -->
 <div class="screen" id="resultScreen">
     <div class="card">
         <div class="logo">🏆</div>
-        <h1 class="title">สรุปผลภารกิจวันวิทยาศาสตร์</h1>
+        <h1 class="title" id="resultTitle">สรุปผลภารกิจวันวิทยาศาสตร์</h1>
         <div id="go-stars">⭐⭐⭐</div>
         <div id="final-score">0</div>
         <div id="final-detail">ยอดเยี่ยมมาก! คุณผ่านภารกิจผู้พิทักษ์ห้องแล็บวิทยาศาสตร์</div>
-        
+
         <div class="stage-score-breakdown" id="stageBreakdown">
             <div class="breakdown-card">
                 <div class="b-val" id="stage1Score">0</div>
@@ -127,17 +134,20 @@
         </div>
 
         <div class="row">
-            <button class="btn btn-primary" id="restartBtn">🔄 เล่นอีกครั้ง</button>
-            <button class="btn ghost" id="homeBtn">🏠 หน้าหลัก</button>
+            <button type="button" class="btn btn-primary" id="restartBtn" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+            <button type="button" class="btn btn-versus" id="versusEndBtn">🏁 แข่ง 2 คน</button>
+            <button type="button" class="btn ghost" id="homeBtn">🏠 หน้าหลัก</button>
+            <button type="button" id="finishTestBtn" data-kampai-action="finish-test" hidden style="display:none">จบเกมสำหรับทดสอบ</button>
         </div>
     </div>
 </div>
 
-<!-- ═══ SDK + KampaiHands + Online + Versus ═══ -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{ correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{ correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},victory:function(){},streak:function(){},speak:function(){},stopSpeak:function(){},mountToggles:function(){},defaultBgm:function(){},setBgmIntensity:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
 </script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { version:'stub', shakeElement:function(){}, popElement:function(){}, feedback:function(){}, createParticlePool:function(){return{spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, spawnFloatingText:function(){}, flash:function(){}, reset:function(){} };</script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 <script src="/games/kampai-hands.js"></script>
@@ -146,14 +156,11 @@ window.KampaiHands = window.KampaiHands || { VERSION:'stub', DEFAULT_HANDS:{}, H
 </script>
 <script src="/games/kampai-match.js"></script>
 <script>
-window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น');},report:function(){},finish:function(){},leave:function(){}};} };
+window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น');},report:function(){},finish:function(){},leave:function(){},opponents:function(){return [];}};} };
 </script>
 <script src="/games/kampai-versus.js"></script>
-<script>
-window.KampaiVersus = window.KampaiVersus || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){},leave:function(){}};} };
-</script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, opponents:function(){return [];}, mode:null }; } };</script>
 
-<!-- ═══ สคริปต์เกม ═══ -->
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="game.js"></script>

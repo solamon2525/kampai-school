@@ -26,7 +26,7 @@ body { background: linear-gradient(180deg, #1e3a8a 0%, #0f172a 100%); }
 #score-container { font-size: 24px; font-weight: 700; color: #FFD700; text-shadow: 2px 2px 4px #000; background: rgba(0,0,0,0.35); padding: 4px 16px; border-radius: 999px; border: 2px solid rgba(255,215,0,0.5); transition: transform 0.15s; white-space: nowrap; }
 #score-container.pop { transform: scale(1.18); }
 #level-pill { font-family: 'Fredoka One', cursive; font-size: 15px; color: #0f172a; background: linear-gradient(45deg,#7dd3fc,#38bdf8); padding: 6px 14px; border-radius: 999px; white-space: nowrap; }
-#btn-home { font-size: 22px; background: rgba(255,255,255,0.1); border: none; color: #fff; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
+#btn-home { font-size: 22px; background: rgba(255,255,255,0.1); border: none; color: #fff; width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 
 /* Play area */
 #play { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: flex-start; padding: 4px 14px 14px; gap: 10px; overflow-y: auto; }
@@ -41,12 +41,12 @@ body { background: linear-gradient(180deg, #1e3a8a 0%, #0f172a 100%); }
 
 /* Tray */
 #tray { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; max-width: 440px; }
-.piece { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 78px; padding: 8px 10px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.08); color: #fff; font-family: 'Kanit'; font-weight: 600; font-size: 13px; cursor: pointer; transition: transform 0.08s, border-color 0.1s, background 0.1s; }
+.piece { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 78px; min-height: 48px; padding: 8px 10px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.08); color: #fff; font-family: 'Kanit'; font-weight: 600; font-size: 13px; cursor: pointer; transition: transform 0.08s, border-color 0.1s, background 0.1s; }
 .piece:active { transform: scale(0.94); }
 .piece .pe { font-size: 26px; line-height: 1; }
 .piece.held { border-color: #fbbf24; background: rgba(251,191,36,0.22); box-shadow: 0 0 0 3px rgba(251,191,36,0.25); }
 #tools { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-.mini { padding: 8px 16px; font-family: inherit; font-size: 14px; font-weight: 600; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; }
+.mini { padding: 8px 16px; min-height: 44px; font-family: inherit; font-size: 14px; font-weight: 600; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; }
 
 /* Win banner */
 #win { display: none; flex-direction: column; align-items: center; gap: 8px; width: 100%; max-width: 440px; background: linear-gradient(135deg, rgba(34,197,94,0.18), rgba(16,185,129,0.12)); border: 2px solid rgba(74,222,128,0.5); border-radius: 18px; padding: 14px; text-align: center; }
@@ -84,6 +84,17 @@ body { background: linear-gradient(180deg, #1e3a8a 0%, #0f172a 100%); }
 #player-chip img, #player-chip .pc-init { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
 #player-chip .pc-init { background: linear-gradient(135deg,#6c5ce7,#a29bfe); display: flex; align-items: center; justify-content: center; font-weight: 700; }
 #player-chip .pc-best { color: #FFD700; font-weight: 700; }
+#play { padding-bottom: 84px; }
+.screen { padding-bottom: 84px; }
+.btn { min-height: 48px; }
+.btn-versus { background: linear-gradient(45deg, #f59e0b, #ea580c); box-shadow: 0 4px 10px rgba(245,158,11,0.4); }
+#rival-strip { display: none; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 13px; font-weight: 600; color: #fde68a; background: rgba(15,23,42,0.75); border: 1px solid rgba(253,224,71,0.35); padding: 4px 12px; border-radius: 999px; }
+#rival-strip.on { display: inline-flex; }
+.rival-chip { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 999px; }
+button:focus-visible, a:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
 </style>
 </head>
 <body>
@@ -91,20 +102,21 @@ body { background: linear-gradient(180deg, #1e3a8a 0%, #0f172a 100%); }
     <div id="hud">
         <div id="score-container">⭐ <span id="score-value">0</span></div>
         <div id="level-pill">ด่าน 1/6</div>
-        <button id="btn-home" onclick="KAMPAI.goHome()">🏠</button>
+        <button type="button" id="btn-home" aria-label="กลับหน้าหลัก" onclick="goHomeSafe()">🏠</button>
     </div>
+    <div style="text-align:center;min-height:4px;"><div id="rival-strip" aria-live="polite"></div></div>
     <div id="play">
         <div id="goal">—</div>
         <div id="board-wrap"><div id="board"></div></div>
         <div id="feedback"></div>
         <div id="tray"></div>
         <div id="tools">
-            <button class="mini" onclick="resetLevel()">↺ ล้างด่านนี้</button>
+            <button type="button" class="mini" onclick="resetLevel()">↺ ล้างด่านนี้</button>
         </div>
         <div id="win">
             <div class="wt">⚡ วงจรครบ! หลอดสว่าง</div>
             <div class="wtip" id="win-tip"></div>
-            <button class="btn btn-primary" id="win-next" onclick="nextLevel()">ด่านต่อไป →</button>
+            <button type="button" class="btn btn-primary" id="win-next" onclick="nextLevel()">ด่านต่อไป →</button>
         </div>
     </div>
 </div>
@@ -114,9 +126,10 @@ body { background: linear-gradient(180deg, #1e3a8a 0%, #0f172a 100%); }
     <div id="player-chip"></div>
     <p>วาง<b>สายไฟ · สวิตช์ · วัสดุ</b>ลงช่องว่าง ให้วงจร<b>ปิดครบรอบ</b> หลอดจะสว่าง! 💡<br>แตะชิ้นส่วนด้านล่าง แล้วแตะช่องว่างในวงจร</p>
     <div class="mode-grid">
-        <button class="btn btn-primary" onclick="startGame('adventure')">⚡ ผจญภัย</button>
-        <button class="btn btn-ghost" onclick="startGame('practice')">📚 ฝึก</button>
+        <button type="button" class="btn btn-primary" data-kampai-action="start" onclick="startGame('adventure')">⚡ ผจญภัย</button>
+        <button type="button" class="btn btn-ghost" onclick="startGame('practice')">📚 ฝึก</button>
     </div>
+    <button type="button" class="btn btn-versus" onclick="vs.openMenu()">🏁 แข่ง 2 คน (แข่งกับเพื่อน)</button>
     <div class="leaderboard-box">
         <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
         <ul id="score-list" class="leaderboard-list"><li class="lb-loading">กำลังโหลด...</li></ul>
@@ -127,19 +140,27 @@ body { background: linear-gradient(180deg, #1e3a8a 0%, #0f172a 100%); }
     <h1>จบเกม! ⚡</h1>
     <div id="final-score">0</div>
     <div id="final-detail"></div>
+    <div id="kampai-result"></div>
     <div class="leaderboard-box">
         <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
         <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
     </div>
     <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:4px;">
-        <button class="btn btn-primary" onclick="location.reload()">🔄 เล่นอีกครั้ง</button>
-        <button class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
+        <button type="button" class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นอีกครั้ง</button>
+        <button type="button" class="btn btn-blue" onclick="goHomeSafe()">🎮 เลือกเกมใหม่</button>
+        <button type="button" data-kampai-action="finish-test" onclick="endGame()" tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;width:44px;height:44px;opacity:0;">finish</button>
     </div>
 </div>
 
 <!-- ═══ KAMPAI SDK (single source — อย่าแก้) ═══ -->
 <script src="/games/kampai-sdk.js"></script>
-<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{unlock:function(){return this;},correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},setBgm:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}} };</script>
+<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){window.location.assign('/educational-hub');}, exit:function(){window.location.assign('/educational-hub');}, controls:{mount:function(){return this;}}, sound:{unlock:function(){return this;},correct:function(){},wrong:function(){},timeUp:function(){},victory:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},setBgmIntensity:function(){},setBgm:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}}, online:{available:false} };</script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { version:'stub', feedback:function(){}, popElement:function(){}, shakeElement:function(){}, spawnFloatingText:function(){}, createParticlePool:function(){return{spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, reset:function(){} };</script>
+<script src="/games/kampai-match.js"></script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
+<script src="/games/kampai-versus.js"></script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
 
 <script>
 /* ═══ SECTION A · ตั้งค่า ═══ */
@@ -172,8 +193,17 @@ function renderLeaderboard(listId) {
 KAMPAI.onReady(function () { renderPlayer(); renderLeaderboard('score-list'); });
 
 /* ═══ SECTION B2 · เสียง/เอฟเฟกต์ (KAMPAI.sound — single source) ═══ */
-KAMPAI.sound.mountToggles();
-KAMPAI.sound.defaultBgm('calm');
+function setBgmLevel(v) {
+    const c = Math.max(0, Math.min(1, Number(v) || 0));
+    if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(c);
+}
+function stopSpeakSafe() {
+    if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+}
+KAMPAI.onReady(function () {
+    KAMPAI.sound.mountToggles();
+    KAMPAI.sound.defaultBgm('calm');
+});
 
 /* ═══════════════════════════════════════════════════════════════════════════
    SECTION C · GAME LOGIC — ต่อวงจรไฟฟ้า (circuit builder)
@@ -293,40 +323,129 @@ const LEVELS = [
 
 // ── state ──
 let mode = 'adventure', scored = true;
-let levelIdx = 0, total = 0;
+let levelIdx = 0, total = 0, solvedCount = 0;
+let levelOrder = LEVELS.map((_, idx) => idx);
 let pieces = [];      // [{uid, key, ...PIECE, closed?, placedSlot}]
 let slotFill = {};    // slotId -> uid|null
 let held = null;      // uid ที่หยิบอยู่
 let levelStartTs = 0, misses = 0, levelSolved = false, isGameOver = false;
+let fromVersusEnd = false, versusActive = false, lastRivalKey = '';
+let startedAt = 0, paused = false, pausedAt = 0, pausedTotalMs = 0;
+
+function updateRivalStrip(list) {
+    const el = $('rival-strip');
+    if (!el) return;
+    const rivals = (list || []).filter((o) => o && !o.me);
+    if (!rivals.length) {
+        if (lastRivalKey !== '') {
+            lastRivalKey = '';
+            el.innerHTML = '';
+            el.classList.remove('on');
+        }
+        return;
+    }
+    const key = rivals.map((o) => (o.id || o.name || '') + ':' + (o.v != null ? o.v : (o.score || 0))).join('|');
+    if (key === lastRivalKey) return;
+    lastRivalKey = key;
+    el.innerHTML = rivals.map((o) => {
+        const val = o.v != null ? o.v : (o.score || 0);
+        const nm = String(o.name || 'คู่แข่ง').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        return `<span class="rival-chip">🏁 ${nm}: ${val}</span>`;
+    }).join('');
+    el.classList.add('on');
+}
+
+const vs = KampaiVersus.create({
+    duration: 90,
+    title: 'ต่อวงจรไฟฟ้า · ดวล',
+    rankBy: 'score',
+    onPlay: ({ rng }) => {
+        fromVersusEnd = false;
+        versusActive = true;
+        lastRivalKey = '';
+        updateRivalStrip([]);
+        startRound('adventure', rng || Math.random);
+    },
+    onEnd: () => {
+        fromVersusEnd = true;
+        levelSolved = true;
+        isGameOver = true;
+        stopSpeakSafe();
+        if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
+    },
+    onOpponent: (list) => updateRivalStrip(list),
+});
 
 function setScore(n) {
     total = Math.max(0, Math.round(n));
     $('score-value').innerText = total;
     const w = $('score-container');
     w.classList.add('pop'); setTimeout(() => w.classList.remove('pop'), 150);
+    if (vs && typeof vs.report === 'function') vs.report(total, { correct: solvedCount });
 }
 const pieceByUid = (uid) => pieces.find(p => p.uid === uid);
 
+function goHomeSafe() {
+    stopSpeakSafe();
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
+    KAMPAI.goHome();
+}
+
+function restartGame() {
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    fromVersusEnd = false;
+    versusActive = false;
+    lastRivalKey = '';
+    updateRivalStrip([]);
+    startGame(mode === 'practice' ? 'practice' : 'adventure');
+}
+
 function startGame(m) {
-    mode = m; scored = (m === 'adventure');
-    total = 0; setScore(0); levelIdx = 0; isGameOver = false;
+    fromVersusEnd = false;
+    versusActive = false;
+    lastRivalKey = '';
+    updateRivalStrip([]);
+    startRound(m || 'adventure', null);
+}
+
+function startRound(m, rng) {
+    mode = m || 'adventure';
+    scored = (mode === 'adventure');
+    levelOrder = LEVELS.map((_, idx) => idx);
+    if (rng) {
+        for (let i = levelOrder.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            [levelOrder[i], levelOrder[j]] = [levelOrder[j], levelOrder[i]];
+        }
+    }
+    total = 0; solvedCount = 0; levelIdx = 0; isGameOver = false;
+    paused = false; pausedAt = 0; pausedTotalMs = 0; startedAt = Date.now();
+    if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    KAMPAI.beginRound();
+    setScore(0);
     $('start').classList.remove('on');
+    $('gameover').classList.remove('on');
     $('hud').classList.add('on');
     $('play').classList.add('on');
-    KAMPAI.sound.unlock();
+    if (KAMPAI.sound && typeof KAMPAI.sound.unlock === 'function') KAMPAI.sound.unlock();
+    setBgmLevel(0.3);
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStart === 'function') KAMPAI.sound.bgmStart();
     loadLevel(0);
 }
 
+function currentLevel() { return LEVELS[levelOrder[levelIdx]]; }
+
 function loadLevel(i) {
     levelIdx = i;
-    const L = LEVELS[i];
+    const L = currentLevel();
     pieces = L.tray.map((key, k) => ({ uid: 'p' + k, key, ...PIECE[key], closed: false, placedSlot: null }));
     slotFill = {};
     L.edges.forEach(e => { if (e.kind === 'slot') slotFill[e.id] = null; });
     held = null; misses = 0; levelSolved = false;
     levelStartTs = Date.now();
     $('goal').innerText = L.goal;
-    $('level-pill').innerText = `ด่าน ${i + 1}/${LEVELS.length}`;
+    $('level-pill').innerText = `ด่าน ${i + 1}/${levelOrder.length}`;
     $('win').classList.remove('on');
     $('feedback').className = '';
     $('feedback').innerText = '';
@@ -336,13 +455,13 @@ function loadLevel(i) {
 function resetLevel() { loadLevel(levelIdx); }
 
 function nextLevel() {
-    if (levelIdx + 1 < LEVELS.length) loadLevel(levelIdx + 1);
+    if (levelIdx + 1 < levelOrder.length) loadLevel(levelIdx + 1);
     else endGame();
 }
 
 // ── การประเมินวงจร (graph) ──
 function conductingEdges() {
-    const L = LEVELS[levelIdx];
+    const L = currentLevel();
     const out = [];
     out.push({ a: L.battery[0], b: L.battery[1], battery: true });
     for (const e of L.edges) {
@@ -372,7 +491,7 @@ function reach(adj, start, goal) {
 }
 // หลอดติด = มีกระแสไหลผ่าน (อยู่ใน loop ที่ผ่านแบตเตอรี่)
 function litBulbs() {
-    const L = LEVELS[levelIdx];
+    const L = currentLevel();
     const edges = conductingEdges();
     const B = edges.find(e => e.battery);
     const P = L.battery[0], N = L.battery[1];
@@ -415,7 +534,7 @@ function slotGlyph(L, e) {
         ${sub ? `<text x="${x}" y="${y+4}" font-size="3.6" text-anchor="middle" fill="${stroke}">${sub}</text>` : ''}</g>`;
 }
 function buildSVG() {
-    const L = LEVELS[levelIdx];
+    const L = currentLevel();
     const lit = litBulbs();
     let wires = '', bulbs = '', slots = '', dots = '';
     const seg = (a, b) => { const A = L.nodes[a], B = L.nodes[b]; return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#b45309" stroke-width="2.4" stroke-linecap="round"/>`; };
@@ -453,7 +572,7 @@ function refresh() {
     $('board').innerHTML = buildSVG();
     renderTray();
     // ตรวจชนะ: ทุกหลอดติด
-    const L = LEVELS[levelIdx];
+    const L = currentLevel();
     const totalBulbs = L.edges.filter(e => e.kind === 'bulb').length;
     const fb = $('feedback');
     if (lit.size === totalBulbs && !levelSolved) { onSolve(); return; }
@@ -468,14 +587,20 @@ function refresh() {
 }
 
 function onSlotClick(slotId) {
-    if (levelSolved) return;
+    if (levelSolved || isGameOver) return;
     const uid = slotFill[slotId];
     if (uid == null) {
         if (held == null) return;
         const p = pieceByUid(held);
         slotFill[slotId] = held; p.placedSlot = slotId;
         if (p.type === 'switch') p.closed = false;
-        if (!p.conducts) { misses++; KAMPAI.sound.wrong(); } else { KAMPAI.sound.unlock(); }
+        if (!p.conducts) {
+            misses++;
+            KAMPAI.sound.wrong();
+            if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+                KampaiJuice.feedback('small', { x: window.innerWidth / 2, y: window.innerHeight * 0.4, color: '#fca5a5', targetEl: $('board-wrap') });
+            }
+        } else { KAMPAI.sound.unlock(); }
         held = null;
     } else {
         const p = pieceByUid(uid);
@@ -494,44 +619,79 @@ function onPieceClick(uid) {
 
 function onSolve() {
     levelSolved = true;
+    solvedCount++;
     held = null;
     $('board').innerHTML = buildSVG();
     renderTray();
     KAMPAI.sound.correct();
-    KAMPAI.sound.fxFlash(true);
-    const L = LEVELS[levelIdx];
+    setBgmLevel(Math.min(0.9, 0.3 + solvedCount * 0.1));
+    const L = currentLevel();
     $('feedback').className = 'good';
     $('feedback').innerText = '✅ สำเร็จ!';
     $('win-tip').innerText = L.tip;
-    $('win-next').innerText = (levelIdx + 1 < LEVELS.length) ? 'ด่านต่อไป →' : '🎉 จบเกม';
+    $('win-next').innerText = (levelIdx + 1 < levelOrder.length) ? 'ด่านต่อไป →' : '🎉 จบเกม';
     $('win').classList.add('on');
+    let gained = 0;
     if (scored) {
         const secs = Math.floor((Date.now() - levelStartTs) / 1000);
         const timeBonus = Math.max(0, 60 - secs);
         const perfect = misses === 0 ? 30 : 0;
-        const gained = 100 + timeBonus + perfect;
+        gained = 100 + timeBonus + perfect;
         setScore(total + gained);
         $('win-tip').innerText = L.tip + `\n+${gained} คะแนน (เร็ว ${timeBonus} · ${perfect ? 'ไร้พลาด +30' : 'ลองวัสดุผิด'})`;
+    }
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+        KampaiJuice.feedback('medium', { x: window.innerWidth / 2, y: window.innerHeight * 0.35, color: '#fde047', text: gained ? ('+' + gained) : '⚡', targetEl: $('board-wrap') });
     }
 }
 
 function endGame() {
     if (isGameOver) return;
     isGameOver = true;
+    levelSolved = true;
+    stopSpeakSafe();
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
+    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(total, { correct: solvedCount })) return;
+    if (fromVersusEnd) return;
+    const elapsedSec = Math.max(0, Math.round((Date.now() - startedAt - pausedTotalMs) / 1000));
     $('play').classList.remove('on');
     $('hud').classList.remove('on');
     if (scored) {
-        KAMPAI.submitScore(total, { mode: 'adventure', levels: LEVELS.length });
+        KAMPAI.submitScore(total, { mode: 'adventure', levels: levelOrder.length, correct: solvedCount, elapsedSec });
         $('final-score').innerText = total;
-        $('final-detail').innerText = `ผ่านครบ ${LEVELS.length} ด่าน — ต่อวงจรเป็นแล้ว! ⚡`;
+        $('final-detail').innerText = `ผ่านครบ ${solvedCount}/${levelOrder.length} ด่าน — ต่อวงจรเป็นแล้ว! ⚡`;
     } else {
+        KAMPAI.submitScore(solvedCount * 50, { mode: 'practice', levels: levelOrder.length, correct: solvedCount, elapsedSec });
         $('final-score').innerText = '⚡';
-        $('final-detail').innerText = `เล่นจบโหมดฝึกครบ ${LEVELS.length} ด่าน — เก่งมาก!`;
+        $('final-detail').innerText = `เล่นจบโหมดฝึกครบ ${solvedCount}/${levelOrder.length} ด่าน — เก่งมาก!`;
     }
-    KAMPAI.sound.gameOver();
+    if (solvedCount > 0 && KAMPAI.sound && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
+    else if (KAMPAI.sound && typeof KAMPAI.sound.gameOver === 'function') KAMPAI.sound.gameOver();
+    if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function' && solvedCount > 0) {
+        KampaiJuice.feedback('large', { x: window.innerWidth / 2, y: window.innerHeight * 0.3, color: '#4ade80', text: '⚡!' });
+    }
     $('gameover').classList.add('on');
     renderLeaderboard('score-list-gameover');
 }
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        paused = true;
+        pausedAt = Date.now();
+        stopSpeakSafe();
+    } else if (paused) {
+        paused = false;
+        const delta = pausedAt ? Math.max(0, Date.now() - pausedAt) : 0;
+        pausedAt = 0;
+        pausedTotalMs += delta;
+        levelStartTs += delta;
+    }
+});
+
+window.addEventListener('beforeunload', () => {
+    stopSpeakSafe();
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
+});
 
 // event delegation
 $('board').addEventListener('click', (e) => { const g = e.target.closest('[data-slot]'); if (g) onSlotClick(g.dataset.slot); });
