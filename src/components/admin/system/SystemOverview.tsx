@@ -290,6 +290,16 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.9.17',
+        date: '26 ธ.ค. 2569',
+        title: 'Phase 6 ยกระดับคลังเกมการเรียนรู้ทั้ง 125 เกม (Tier C) สู่ Core v2 ครบทุกกลุ่มสาระ (Waves 6A–6D)',
+        items: [
+            'ยกระดับเกม Tier C ทั้งหมด `125/125` เกม (`tier-c-engine-candidate` 58 + `tier-c-retrofit` 67) ครบ 4 คลื่น: Wave 6A คณิต·วิทยาการ (`47`), Wave 6B ไทย·อังกฤษ (`46`), Wave 6C วิทย์·สังคม (`17`), และ Wave 6D ศิลปะ·การงาน·สุขศึกษา·ทั่วไป·AR (`15`) ด้วย `KampaiJuice`, Audio v2 + TTS ducking, 3-mode `KampaiVersus` และ quality contract v2',
+            'สร้างปก SVG ขนาด 16:9 (`1280×720`) ใหม่ `13` ไฟล์ (Wave 6A `8` + Wave 6B `5`), กวาดแก้ AR/3D (`digestive-ar`/`math-hand-raising` X-mirror, `Kampai3D` burst/loop และ teardown/BGM pause) พร้อมเพิ่ม `scripts/verify-wave.mjs` (`pnpm verify:wave`) สำหรับตรวจรับงานเป็นกลุ่ม',
+            'เตรียม local migrations `626`–`629` (ยังไม่ apply บน production รอผู้ใช้อนุมัติ) — ผลตรวจ catalog ผ่าน `136/137` เกม (`NO-SDK=0`, `NO-SND=0`, `SOLO-ONLY=0`, `MATCH-ONLY=0`, `MISSING-COVER=0`, `BAD-RATIO=0`, `.wasm` ซ้ำ `0`) คงเหลือเพียง `thai/thai-mario-vocab` (Tier A Godot `NO-JUICE=1`) สำหรับ Phase 5',
+        ],
+    },
+    {
         version: 'v2.9.16',
         date: '21 ธ.ค. 2569',
         title: 'Phase 4 Top 10 Web Flagships — ยกระดับ 10 เกมเรือธงสู่ Core v2 พร้อม Redirect ถาวร และ Migration 625',
