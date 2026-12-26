@@ -98,11 +98,57 @@ body.show-rotate #rotate-overlay { display: flex; }
   pointer-events: none;
 }
 
-.hud-left {
+.hud-left, .hud-right {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+
+.hud-icon-btn {
+  pointer-events: auto;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 2px solid #93c5fd;
+  background: rgba(15, 23, 42, 0.88);
+  color: #ffffff;
+  font-size: 17px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.hud-icon-btn:active { transform: scale(0.94); }
+body:not(.is-playing) #pause-btn { opacity: 0.45; pointer-events: none; }
+
+/* Live Online Rival Strip */
+#rival-strip {
+  position: fixed;
+  top: calc(max(8px, env(safe-area-inset-top)) + 50px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 20px);
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  pointer-events: none;
+  padding: 2px 4px;
+}
+#rival-strip.hidden { display: none; }
+.rival-chip {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid #94a3b8;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde047;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
 }
 
 .hud-pill {
@@ -174,7 +220,7 @@ body.show-rotate #rotate-overlay { display: flex; }
 /* Lesson Toast */
 #lesson-toast {
   position: fixed;
-  top: calc(max(8px, env(safe-area-inset-top)) + 44px);
+  top: calc(max(8px, env(safe-area-inset-top)) + 82px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 25;
@@ -198,6 +244,11 @@ body.show-rotate #rotate-overlay { display: flex; }
   background: rgba(185, 28, 28, 0.96);
   color: #ffffff;
   border-color: #fca5a5;
+}
+#lesson-toast.info {
+  background: rgba(30, 64, 175, 0.95);
+  color: #fef08a;
+  border-color: #93c5fd;
 }
 
 /* Touch controls */
@@ -246,8 +297,8 @@ body.is-playing.show-touch #touch-controls { display: flex; }
   color: #0f172a;
 }
 
-/* Menus (#blocker, #gameover-screen) */
-#blocker, #gameover-screen {
+/* Menus (#blocker, #gameover-screen, #pause-modal) */
+#blocker, #gameover-screen, #pause-modal {
   position: fixed;
   inset: 0;
   background: rgba(15, 23, 42, 0.86);
@@ -259,7 +310,34 @@ body.is-playing.show-touch #touch-controls { display: flex; }
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   overflow-y: auto;
 }
+#pause-modal { z-index: 45; }
 #gameover-screen { display: none; }
+.hidden { display: none !important; }
+
+.pause-panel { width: min(500px, 94vw); }
+.pause-panel h2 { font-size: clamp(1.15rem, 3.2vw, 1.5rem); color: #fde047; margin: 6px 0 12px; }
+.settings-box {
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.setting-row {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+  color: #e2e8f0;
+  text-align: left;
+}
+.setting-row input[type="range"] { width: 136px; accent-color: #facc15; }
+.setting-row input[type="checkbox"] { width: 22px; height: 22px; accent-color: #facc15; }
 
 .menu-panel {
   width: min(760px, 95vw);
@@ -402,9 +480,17 @@ body.is-playing.show-touch #touch-controls { display: flex; }
 #go-stars { font-size: 2rem; letter-spacing: 4px; color: #facc15; margin-bottom: 4px; }
 .go-summary { font-size: 0.92rem; color: #cbd5e1; margin-bottom: 8px; }
 
+@media (max-width: 520px) {
+  #hud-bar { gap: 4px; }
+  .hud-left, .hud-right { gap: 4px; }
+  .hud-pill { padding: 3px 7px; font-size: 11px; }
+  #life-container { font-size: 10px; letter-spacing: 0; }
+  #player-chip { top: calc(max(8px, env(safe-area-inset-top)) + 52px); font-size: 11px; }
+}
+
 @media (max-height: 500px) and (orientation: landscape) {
   .hud-pill { padding: 3px 8px; font-size: 12px; }
-  #player-chip { top: 36px; font-size: 11px; }
+  #player-chip { top: 50px; font-size: 11px; }
   .menu-panel { padding: 12px; }
   .tbtn { min-width: 50px; min-height: 50px; }
   .tbtn-jump { min-width: 82px; }

@@ -192,4 +192,165 @@ assert.ok(
   'godot-projects/math-survivors/autoload/game_state.gd must maintain mistake_queue'
 );
 
-console.log(`✅ godot .pck budget & math-survivors v2 contract passed (${pcks.length} packs checked)`);
+// 5. thai-mario-vocab HTML shell & game.js v2 contract
+const tmHtml = readFileSync('public/games/thai/thai-mario-vocab/index.html', 'utf8');
+for (const id of ['pause-btn', 'pause-modal', 'vol-bgm', 'vol-sfx', 'chk-reduce-shake', 'chk-reduce-flash', 'rival-strip']) {
+  assert.ok(
+    tmHtml.includes(`id="${id}"`),
+    `public/games/thai/thai-mario-vocab/index.html must expose #${id}`
+  );
+}
+assert.ok(
+  tmHtml.includes('/games/godot-runtime/kampai-godot-loader.js'),
+  'public/games/thai/thai-mario-vocab/index.html must load /games/godot-runtime/kampai-godot-loader.js'
+);
+assert.ok(
+  tmHtml.includes('/games/kampai-juice.js'),
+  'public/games/thai/thai-mario-vocab/index.html must load /games/kampai-juice.js'
+);
+
+const tmGameJs = readFileSync('public/games/thai/thai-mario-vocab/game.js', 'utf8');
+assert.match(tmGameJs, /KampaiGodot\.createBridgeState/, 'thai-mario-vocab/game.js must use KampaiGodot.createBridgeState');
+for (const token of [
+  'reduceShake',
+  'reduceFlash',
+  'sfxVol',
+  'bgmVol',
+  'opponents',
+  'localStorage',
+  'prefers-reduced-motion',
+  'rival-strip',
+  'fromVersusEnd',
+]) {
+  assert.ok(
+    tmGameJs.includes(token),
+    `public/games/thai/thai-mario-vocab/game.js missing ${token}`
+  );
+}
+assert.match(tmGameJs, /onScoreReport\s*:/, 'thai-mario-vocab/game.js must expose KAMPAI_BRIDGE_OUT.onScoreReport');
+assert.match(tmGameJs, /vs\.report\s*\(/, 'thai-mario-vocab/game.js must forward scores to vs.report(...)');
+assert.match(tmGameJs, /vs\.opponents\s*\(/, 'thai-mario-vocab/game.js must read vs.opponents()');
+assert.match(tmGameJs, /vs\.leave\s*\(/, 'thai-mario-vocab/game.js must clean up online rooms with vs.leave()');
+assert.match(tmGameJs, /KAMPAI\.sound\.speak\([^\n;]*'th-TH'/, 'thai-mario-vocab/game.js must call KAMPAI.sound.speak(..., \'th-TH\')');
+assert.match(tmGameJs, /stopSpeak\s*\(/, 'thai-mario-vocab/game.js must call stopSpeak() on end/hide/reset');
+assert.match(tmGameJs, /!o\.me|!\s*opp\.me/, 'thai-mario-vocab/game.js must filter !o.me in #rival-strip');
+assert.match(tmGameJs, /togglePause\s*\(\s*true\s*\)/, 'thai-mario-vocab/game.js must pause via togglePause(true) on visibilitychange');
+
+// 6. Godot thai-mario-vocab project autoloads & _shared v2 patterns
+const tmProjectGodot = readFileSync('godot-projects/thai-mario-vocab/project.godot', 'utf8');
+assert.match(
+  tmProjectGodot,
+  /KampaiJuice="\*res:\/\/autoload\/kampai_juice\.gd"/,
+  'thai-mario-vocab/project.godot must register KampaiJuice autoload'
+);
+assert.ok(
+  tmProjectGodot.indexOf('KampaiJuice=') < tmProjectGodot.indexOf('KampaiBridge='),
+  'thai-mario-vocab/project.godot must register KampaiJuice before KampaiBridge'
+);
+assert.ok(
+  existsSync('godot-projects/thai-mario-vocab/autoload/kampai_juice.gd'),
+  'missing godot-projects/thai-mario-vocab/autoload/kampai_juice.gd'
+);
+
+const tmBridgeGd = readFileSync('godot-projects/thai-mario-vocab/autoload/kampai_bridge.gd', 'utf8');
+for (const token of [
+  'PROCESS_MODE_ALWAYS',
+  'signal external_start_requested',
+  'signal external_pause_changed',
+  'signal external_versus_opponents',
+  'signal bridge_state_updated',
+  'touch_left',
+  'touch_right',
+  'touch_jump_held',
+  'func consume_touch_jump_just_pressed',
+  'reduceShake',
+  'reduceFlash',
+  'reduce_shake',
+  'reduce_flash',
+  'sfxVol',
+  'bgmVol',
+  'opponents',
+  'versusOpponents',
+  'seed',
+  'mode',
+  'func push_score_report',
+  'onScoreReport',
+  '_last_raw_json',
+  'func _get_bool(',
+  'func _get_float(',
+  'func _get_int(',
+  'func _get_str(',
+]) {
+  assert.ok(
+    tmBridgeGd.includes(token),
+    `godot-projects/thai-mario-vocab/autoload/kampai_bridge.gd missing ${token}`
+  );
+}
+
+const tmJuiceGd = readFileSync('godot-projects/thai-mario-vocab/autoload/kampai_juice.gd', 'utf8');
+for (const token of [
+  'func add_trauma',
+  'func hit_stop',
+  'func pop',
+  'func request_flash',
+  'FLASH_MAX_IN_WINDOW',
+  'reduce_flash',
+  'reduce_shake',
+  'TRANS_BACK',
+  'EASE_OUT',
+]) {
+  assert.ok(
+    tmJuiceGd.includes(token),
+    `godot-projects/thai-mario-vocab/autoload/kampai_juice.gd missing ${token}`
+  );
+}
+
+const tmAudioGd = readFileSync('godot-projects/thai-mario-vocab/autoload/audio_synth.gd', 'utf8');
+for (const token of ['sync_from_bridge', 'set_music_duck', 'play_varied', 'gain * gain', 'SFX_THROTTLE_MS']) {
+  assert.ok(
+    tmAudioGd.includes(token),
+    `godot-projects/thai-mario-vocab/autoload/audio_synth.gd missing ${token}`
+  );
+}
+
+// 7. Deterministic RNG seed, mistake vocabulary explanation & spaced re-queue, and KampaiJuice gameplay wiring
+const tmGsGd = readFileSync('godot-projects/thai-mario-vocab/autoload/game_state.gd', 'utf8');
+assert.match(tmGsGd, /rng\.seed\s*=/, 'thai-mario-vocab/autoload/game_state.gd must set rng.seed from bridge seed');
+assert.match(tmGsGd, /stage_rng\.seed\s*=/, 'thai-mario-vocab/autoload/game_state.gd must set deterministic stage_rng.seed');
+assert.ok(
+  tmGsGd.includes('func queue_mistake'),
+  'thai-mario-vocab/autoload/game_state.gd must implement queue_mistake for spaced retry'
+);
+assert.ok(
+  tmGsGd.includes('mistake_queue'),
+  'thai-mario-vocab/autoload/game_state.gd must maintain mistake_queue'
+);
+assert.ok(
+  tmGsGd.includes('mode_name == "online"') || tmGsGd.includes("mode_name != \"online\""),
+  'thai-mario-vocab/autoload/game_state.gd must gate mistake re-queue off in competitive online mode'
+);
+
+const tmMainGd = readFileSync('godot-projects/thai-mario-vocab/scripts/main.gd', 'utf8');
+for (const token of [
+  'KampaiJuice.add_trauma',
+  'KampaiJuice.hit_stop',
+  'KampaiJuice.request_flash',
+  'flash_requested',
+  'queue_mistake',
+]) {
+  assert.ok(
+    tmMainGd.includes(token),
+    `godot-projects/thai-mario-vocab/scripts/main.gd missing ${token}`
+  );
+}
+
+const tmPlayerGd = readFileSync('godot-projects/thai-mario-vocab/scripts/player.gd', 'utf8');
+for (const token of ['COYOTE_TICKS', 'BUFFER_TICKS', 'KampaiJuice.pop']) {
+  assert.ok(
+    tmPlayerGd.includes(token),
+    `godot-projects/thai-mario-vocab/scripts/player.gd missing ${token}`
+  );
+}
+assert.match(tmPlayerGd, /dust|Dust/, 'thai-mario-vocab/scripts/player.gd must trigger landing dust feedback');
+
+console.log(`✅ godot .pck budget, math-survivors v2 & thai-mario-vocab v2 contract passed (${pcks.length} packs checked)`);

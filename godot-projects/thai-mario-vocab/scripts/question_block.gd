@@ -26,6 +26,8 @@ func _ready() -> void:
 
 	_sprite = Sprite2D.new()
 	_sprite.texture = PixelArt.get_tex("brick_" + theme_name if block_type == "brick" else "qblock_0")
+	if block_type == "q_retry":
+		_sprite.modulate = Color(1.0, 0.92, 0.58)
 	add_child(_sprite)
 
 func _process(delta: float) -> void:

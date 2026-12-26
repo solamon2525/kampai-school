@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T11:21:36.507Z",
+  "generatedAt": "2026-12-26T16:59:28.864Z",
   "summary": {
     "totalEntries": 170,
     "eligibleCount": 137,
@@ -31,7 +31,7 @@
     "matchOnlyCount": 0,
     "soloOnlyCount": 0,
     "missingSoundCount": 0,
-    "missingJuiceCount": 1,
+    "missingJuiceCount": 0,
     "missingCoverCount": 0,
     "badCoverRatioCount": 0,
     "usesGodotCount": 2,
@@ -44,8 +44,8 @@
     "hasCanvasCount": 74,
     "godotWasmFileCount": 0,
     "godotWasmBytes": 0,
-    "totalPayloadBytes": 211180713,
-    "strictViolationCount": 1
+    "totalPayloadBytes": 211206756,
+    "strictViolationCount": 0
   },
   "entries": [
     {
@@ -1841,7 +1841,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 40114,
+      "payloadBytes": 40213,
       "tier": "tier-c-retrofit",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -1957,7 +1957,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 2817868,
+      "payloadBytes": 2827200,
       "tier": "tier-a-godot",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -4409,7 +4409,7 @@
       "usesVersus": true,
       "usesMatchOnly": false,
       "usesSound": true,
-      "usesJuice": false,
+      "usesJuice": true,
       "usesPhaser": false,
       "usesGodot": true,
       "godotWasmBytes": 0,
@@ -4422,7 +4422,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 2001906,
+      "payloadBytes": 2018358,
       "tier": "tier-a-godot",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -4857,7 +4857,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 45252,
+      "payloadBytes": 45412,
       "tier": "tier-c-retrofit",
       "eligibleForUpgrade": true,
       "duplicateOf": null

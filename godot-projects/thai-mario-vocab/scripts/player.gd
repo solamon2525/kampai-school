@@ -99,6 +99,7 @@ func _physics_process(delta: float) -> void:
 	var on_floor_now: bool = is_on_floor()
 	if on_floor_now and not _was_on_floor:
 		_play_squash(Vector2(1.20, 0.82))
+		_spawn_landing_dust()
 	_was_on_floor = on_floor_now
 
 	# Input (Keyboard + Touch bridge)
@@ -183,6 +184,29 @@ func _update_sprite(delta: float, on_floor_now: bool) -> void:
 func _play_squash(target_scale: Vector2) -> void:
 	if sprite == null:
 		return
-	sprite.scale = target_scale
-	var tw: Tween = sprite.create_tween()
-	tw.tween_property(sprite, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	KampaiJuice.pop(sprite, target_scale, 0.14)
+
+func _spawn_landing_dust() -> void:
+	var host: Node = get_parent()
+	if host == null or not is_inside_tree():
+		return
+	var p := CPUParticles2D.new()
+	p.global_position = global_position + Vector2(0.0, 11.0)
+	p.texture = PixelArt.get_tex("spark")
+	p.amount = 6
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.lifetime = 0.28
+	p.direction = Vector2(0.0, -1.0)
+	p.spread = 80.0
+	p.initial_velocity_min = 24.0
+	p.initial_velocity_max = 58.0
+	p.gravity = Vector2(0.0, 180.0)
+	p.color = Color(0.95, 0.90, 0.78, 0.85)
+	p.z_index = 4
+	host.add_child(p)
+	p.emitting = true
+	get_tree().create_timer(0.4).timeout.connect(func() -> void:
+		if is_instance_valid(p):
+			p.queue_free()
+	)

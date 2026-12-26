@@ -1,12 +1,12 @@
 # Kampai Games Catalog Manifest
 
-- **Generated:** 2026-12-26T11:21:36.507Z
+- **Generated:** 2026-12-26T16:59:28.864Z
 - **Total entries:** 170 (eligible: 137, duplicates: 6, media: 27)
-- **Gaps (eligible only):** NO-SDK=0, NO-SND=0, NO-VERSUS=0, SOLO-ONLY=0, MATCH-ONLY=0, NO-JUICE=1
+- **Gaps (eligible only):** NO-SDK=0, NO-SND=0, NO-VERSUS=0, SOLO-ONLY=0, MATCH-ONLY=0, NO-JUICE=0
 - **Covers (eligible only):** MISSING-COVER=0, BAD-COVER-RATIO=0
 - **Godot .wasm payload:** 0 bytes across 0 file(s)
-- **Total catalog payload:** 211,180,713 bytes
-- **Strict catalog violations:** 1
+- **Total catalog payload:** 211,206,756 bytes
+- **Strict catalog violations:** 0
 
 ## By Tier
 
@@ -33,7 +33,7 @@
 | science | 18 | 14 | 0 | 0 | 0 | 0 | 0 |
 | social | 7 | 4 | 0 | 0 | 0 | 0 | 0 |
 | tech | 13 | 13 | 0 | 0 | 0 | 0 | 0 |
-| thai | 48 | 37 | 0 | 0 | 0 | 0 | 1 |
+| thai | 48 | 37 | 0 | 0 | 0 | 0 | 0 |
 
 ## Tier A (Godot) & Tier B (Web Flagship)
 
@@ -50,7 +50,7 @@
 | `tech/tank-commander#folder` | `tier-b-web-flagship` | yes | yes | yes | yes | ok | 0 |
 | `thai/pizza-master-chef#folder` | `tier-b-web-flagship` | yes | yes | yes | yes | ok | 0 |
 | `thai/spelling#folder` | `tier-b-web-flagship` | yes | yes | yes | yes | ok | 0 |
-| `thai/thai-mario-vocab#folder` | `tier-a-godot` | yes | yes | yes | no | ok | 0 |
+| `thai/thai-mario-vocab#folder` | `tier-a-godot` | yes | yes | yes | yes | ok | 0 |
 
 ## Full Catalog
 
@@ -117,11 +117,11 @@
 | `math/math-jumper#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 217,020 B | - |
 | `math/math-man-coop#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,678,217 B | - |
 | `math/math-move-quiz#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 1,839,986 B | - |
-| `math/math-quest-3d#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 40,114 B | - |
+| `math/math-quest-3d#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 40,213 B | - |
 | `math/math-racer#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,527,651 B | - |
 | `math/math-rally#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 4,223,037 B | - |
 | `math/math-runner#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 2,377,847 B | - |
-| `math/math-survivors#folder` | `tier-a-godot` | Y | Y | N | Y | Y | ok | 0 | 2,817,868 B | - |
+| `math/math-survivors#folder` | `tier-a-godot` | Y | Y | N | Y | Y | ok | 0 | 2,827,200 B | - |
 | `math/math-tank-raid#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 34,918 B | - |
 | `math/math-word-problem-hub#folder` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 1,985,663 B | - |
 | `math/measure-up#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,194,356 B | - |
@@ -206,7 +206,7 @@
 | `thai/thai-grammar-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 4,492,006 B | - |
 | `thai/thai-idiom-hub#folder` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 5,465,961 B | - |
 | `thai/thai-literature-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 5,858,101 B | - |
-| `thai/thai-mario-vocab#folder` | `tier-a-godot` | Y | Y | N | Y | N | ok | 0 | 2,001,906 B | - |
+| `thai/thai-mario-vocab#folder` | `tier-a-godot` | Y | Y | N | Y | Y | ok | 0 | 2,018,358 B | - |
 | `thai/thai-matra-chart#single` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 21,074 B | - |
 | `thai/thai-poetry-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 5,471,505 B | - |
 | `thai/thai-punctuation-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,506,438 B | - |
@@ -221,7 +221,7 @@
 | `thai/thai-vocab-hub#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 14,963,494 B | - |
 | `thai/thai-word-types#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 495 B | - |
 | `thai/thai-writing-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 1,790,651 B | - |
-| `thai/tug-of-war#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 45,252 B | - |
+| `thai/tug-of-war#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 45,412 B | - |
 | `thai/waipot#single` | `archive-duplicate` | Y | N | N | N | N | missing | 0 | 57,803 B | `thai/wipod#single` |
 | `thai/wipod#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 64,809 B | - |
 | `thai/wizard-thai#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 99,208 B | - |

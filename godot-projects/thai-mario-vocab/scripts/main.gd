@@ -15,21 +15,58 @@ var _cp_banner: ColorRect
 var _flag_banner: Sprite2D
 var _stage_clearing: bool = false
 var _zone_cards: Dictionary = {}
-var _trauma: float = 0.0
-var _trauma_t: float = 0.0
+var _next_retry_zone_id: int = 1000
+var _flash_overlay: ColorRect
+var _flash_tw: Tween
+var _duck_seq: int = 0
 
 func _ready() -> void:
 	KampaiBridge.external_start_requested.connect(_on_external_start)
 	KampaiBridge.external_pause_changed.connect(_on_external_pause)
+	KampaiJuice.flash_requested.connect(_on_flash_requested)
+	GameState.toast_requested.connect(_on_toast_duck_audio)
 	player.hit_block_from_below.connect(_on_player_hit_block)
 	player.touched_enemy.connect(_on_player_touched_enemy)
 	player.fell_in_pit.connect(_on_player_fell)
+
+	_setup_flash_overlay()
 
 	if not OS.has_feature("web") and not GameState.is_active:
 		# เปิดเล่นตรงจาก Godot Editor ได้ทันที
 		_start_round(1337)
 	else:
 		_load_stage(0, false)
+
+func _setup_flash_overlay() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 18
+	_flash_overlay = ColorRect.new()
+	_flash_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_flash_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash_overlay.color = Color(1.0, 1.0, 1.0, 0.0)
+	layer.add_child(_flash_overlay)
+	add_child(layer)
+
+func _on_flash_requested(color: Color, duration: float, degraded: bool) -> void:
+	if _flash_overlay == null:
+		return
+	if _flash_tw and _flash_tw.is_valid():
+		_flash_tw.kill()
+	var peak_alpha: float = 0.10 if degraded else 0.28
+	_flash_overlay.color = Color(color.r, color.g, color.b, peak_alpha)
+	_flash_tw = create_tween()
+	_flash_tw.tween_property(_flash_overlay, "color:a", 0.0, maxf(0.06, duration))
+
+func _on_toast_duck_audio(_message: String, _is_good: bool, speak_word: String) -> void:
+	if speak_word.is_empty() or not is_inside_tree():
+		return
+	_duck_seq += 1
+	var my_seq: int = _duck_seq
+	AudioSynth.set_music_duck(true, -8.5, 0.12)
+	get_tree().create_timer(1.6, true, false, true).timeout.connect(func() -> void:
+		if my_seq == _duck_seq:
+			AudioSynth.set_music_duck(false, -8.5, 0.28)
+	)
 
 func _on_external_start(seed_val: int) -> void:
 	_start_round(seed_val)
@@ -39,7 +76,10 @@ func _on_external_pause(paused: bool) -> void:
 
 func _start_round(seed_val: int) -> void:
 	_stage_clearing = false
-	GameState.start_new_round(seed_val)
+	_next_retry_zone_id = 1000
+	KampaiJuice.reset()
+	AudioSynth.set_music_duck(false, -8.5, 0.1)
+	GameState.start_new_round(seed_val, KampaiBridge.mode_name)
 	_load_stage(0, true)
 
 func _clear_world() -> void:
@@ -355,6 +395,16 @@ func _on_question_block_triggered(_block: QuestionBlock, b_type: String, spawn_p
 		heart.collected.connect(_on_heart_collected)
 		world_root.add_child(heart)
 		AudioSynth.play_sfx("powerup")
+	elif b_type == "q_retry":
+		var retry_pair: Dictionary = GameState.pop_mistake_pair()
+		if not retry_pair.is_empty():
+			_spawn_retry_word_pair(spawn_pos.x, retry_pair)
+			AudioSynth.play_sfx("powerup")
+			GameState.toast_requested.emit("🔁 ทบทวนคำ: %s (%s)" % [str(retry_pair.get("correct", "")), str(retry_pair.get("hint", ""))], true, str(retry_pair.get("correct", "")))
+		else:
+			var pts_r: int = GameState.collect_coin()
+			AudioSynth.play_sfx("coin")
+			_spawn_popup(spawn_pos, "+%d" % pts_r, Color("#fde047"))
 	else:
 		var coin_sp := Sprite2D.new()
 		coin_sp.texture = PixelArt.get_tex("coin_0")
@@ -368,6 +418,48 @@ func _on_question_block_triggered(_block: QuestionBlock, b_type: String, spawn_p
 		var pts: int = GameState.collect_coin()
 		AudioSynth.play_sfx("coin")
 		_spawn_popup(spawn_pos, "+%d" % pts, Color("#fde047"))
+
+func _spawn_retry_question_block(after_x: float) -> void:
+	if GameState.mode_name == "online" or GameState.is_game_over:
+		return
+	var world: Dictionary = GameState.get_current_world()
+	var flag_limit_x: float = float(world.get("flag_x", 90) - 4) * TILE
+	var target_x: float = minf(after_x + 9.0 * TILE, flag_limit_x)
+	var target_tx: int = int(target_x / TILE)
+	while _is_pit(world, target_tx) and target_tx < int(world.get("flag_x", 90)) - 3:
+		target_tx += 1
+	target_x = float(target_tx) * TILE + TILE * 0.5
+	if target_x <= after_x + 2.0 * TILE:
+		return
+	var qb := QuestionBlock.new()
+	qb.setup("q_retry", str(world.get("theme", "overworld")))
+	qb.position = Vector2(target_x, 9.0 * TILE + TILE * 0.5)
+	qb.z_index = 4
+	qb.triggered.connect(_on_question_block_triggered)
+	world_root.add_child(qb)
+	KampaiJuice.pop(qb, Vector2(0.5, 1.25), 0.22)
+
+func _spawn_retry_word_pair(center_x: float, pair: Dictionary) -> void:
+	var zid: int = _next_retry_zone_id
+	_next_retry_zone_id += 1
+	var correct_on_high: bool = GameState.rng.randf() >= 0.5
+	var cards_in_zone: Array[WordPickup] = []
+	var card_top := WordPickup.new()
+	card_top.position = Vector2(center_x + 48.0, 6.5 * TILE)
+	card_top.z_index = 5
+	card_top.setup(str(pair["correct"] if correct_on_high else pair["wrong"]), correct_on_high, pair, zid, THAI_FONT)
+	card_top.picked.connect(_on_word_picked)
+	world_root.add_child(card_top)
+	cards_in_zone.append(card_top)
+
+	var card_low := WordPickup.new()
+	card_low.position = Vector2(center_x + 48.0, 11.4 * TILE)
+	card_low.z_index = 5
+	card_low.setup(str(pair["wrong"] if correct_on_high else pair["correct"]), not correct_on_high, pair, zid, THAI_FONT)
+	card_low.picked.connect(_on_word_picked)
+	world_root.add_child(card_low)
+	cards_in_zone.append(card_low)
+	_zone_cards[zid] = cards_in_zone
 
 func _on_heart_collected(pickup: HeartPickup) -> void:
 	AudioSynth.play_sfx("powerup")
@@ -387,11 +479,15 @@ func _on_word_picked(pickup: WordPickup) -> void:
 				(card as WordPickup).vanish(card == pickup)
 		var gained: int = GameState.collect_correct_word(pickup.pair_data)
 		AudioSynth.play_sfx("coin")
+		KampaiJuice.add_trauma(0.16)
 		_spawn_sparks(pickup.global_position, Color("#fde047"))
 		_spawn_popup(pickup.global_position + Vector2(0.0, -14.0), "+%d" % gained, Color("#4ade80"))
 	else:
 		pickup.vanish(false)
 		var game_over: bool = GameState.collect_wrong_word(pickup.pair_data)
+		if not game_over and GameState.mode_name != "online":
+			GameState.queue_mistake(pickup.pair_data)
+			_spawn_retry_question_block(player.global_position.x)
 		_handle_hurt(game_over)
 
 func _on_player_touched_enemy(enemy: Node2D, is_stomp: bool) -> void:
@@ -405,6 +501,8 @@ func _on_enemy_contact(enemy: PatrolEnemy, is_stomp: bool) -> void:
 		player.bounce_stomp()
 		var pts: int = GameState.collect_stomp()
 		AudioSynth.play_sfx("stomp")
+		KampaiJuice.add_trauma(0.18)
+		KampaiJuice.hit_stop(0.035, 0.08)
 		_spawn_popup(enemy.global_position + Vector2(0.0, -16.0), "+%d" % pts, Color("#fde047"))
 		return
 	if player.is_invulnerable():
@@ -417,7 +515,8 @@ func _on_player_fell() -> void:
 		return
 	var game_over: bool = GameState.apply_hazard_hit("🕳️ ตกเหว! เสียหัวใจ 1 ดวง")
 	AudioSynth.play_sfx("lose_heart")
-	_trauma = minf(1.0, _trauma + 0.55)
+	KampaiJuice.add_trauma(0.55)
+	KampaiJuice.request_flash(Color(1.0, 0.35, 0.35), 0.14)
 	if game_over:
 		_finish_after_delay(true)
 	else:
@@ -426,7 +525,9 @@ func _on_player_fell() -> void:
 
 func _handle_hurt(is_game_over: bool) -> void:
 	AudioSynth.play_sfx("lose_heart")
-	_trauma = minf(1.0, _trauma + 0.55)
+	KampaiJuice.add_trauma(0.55)
+	KampaiJuice.hit_stop(0.055, 0.05)
+	KampaiJuice.request_flash(Color(1.0, 0.35, 0.35), 0.14)
 	player.trigger_hurt(is_game_over)
 	if is_game_over:
 		AudioSynth.stop_bgm()
@@ -543,10 +644,4 @@ func _show_stage_banner(stage_name: String) -> void:
 func _process(delta: float) -> void:
 	if cam == null:
 		return
-	if _trauma > 0.0:
-		_trauma = maxf(0.0, _trauma - 2.4 * delta)
-		_trauma_t += delta * 38.0
-		var s: float = _trauma * _trauma
-		cam.offset = Vector2(sin(_trauma_t * 1.7) * 6.0 * s, sin(_trauma_t * 2.3) * 4.0 * s)
-	else:
-		cam.offset = Vector2.ZERO
+	cam.offset = KampaiJuice.sample_camera_offset(delta)

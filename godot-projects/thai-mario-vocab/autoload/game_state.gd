@@ -26,6 +26,8 @@ var is_active: bool = false
 var is_game_over: bool = false
 var won_all: bool = false
 var seed_value: int = 1337
+var mode_name: String = "normal"
+var mistake_queue: Array[Dictionary] = []
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 const WORLDS: Array[Dictionary] = [
@@ -210,9 +212,12 @@ const WORLDS: Array[Dictionary] = [
 	},
 ]
 
-func start_new_round(p_seed: int = 1337) -> void:
-	seed_value = p_seed
+func start_new_round(p_seed: int = 1337, p_mode: String = "normal") -> void:
+	var clean_seed: int = p_seed & 0x7FFFFFFF
+	seed_value = clean_seed if clean_seed > 0 else 1337
+	mode_name = p_mode if not p_mode.is_empty() else "normal"
 	rng.seed = seed_value
+	mistake_queue.clear()
 	score = 0
 	lives = MAX_LIVES
 	correct_count = 0
@@ -227,6 +232,25 @@ func start_new_round(p_seed: int = 1337) -> void:
 	hud_updated.emit()
 	round_started.emit(stage_index)
 
+func queue_mistake(pair: Dictionary) -> void:
+	# Competitive online mode keeps identical deterministic question sequences for fairness
+	if mode_name == "online" or pair.is_empty():
+		return
+	var right_txt: String = str(pair.get("correct", ""))
+	if right_txt.is_empty():
+		return
+	for existing: Dictionary in mistake_queue:
+		if str(existing.get("correct", "")) == right_txt:
+			return
+	if mistake_queue.size() >= 6:
+		mistake_queue.pop_front()
+	mistake_queue.append(pair.duplicate(true))
+
+func pop_mistake_pair() -> Dictionary:
+	if mode_name == "online" or mistake_queue.is_empty():
+		return {}
+	return mistake_queue.pop_front()
+
 func get_current_world() -> Dictionary:
 	var idx: int = clampi(stage_index, 0, WORLDS.size() - 1)
 	return WORLDS[idx]
@@ -235,7 +259,7 @@ func build_stage_word_slots(world: Dictionary) -> Array[Dictionary]:
 	var pairs_raw: Array = world.get("pairs", [])
 	var shuffled: Array = pairs_raw.duplicate()
 	var stage_rng := RandomNumberGenerator.new()
-	stage_rng.seed = seed_value + stage_index * 7919
+	stage_rng.seed = (seed_value + stage_index * 7919) & 0x7FFFFFFF
 	for i: int in range(shuffled.size() - 1, 0, -1):
 		var j: int = stage_rng.randi_range(0, i)
 		var tmp: Variant = shuffled[i]
@@ -282,11 +306,13 @@ func collect_wrong_word(pair: Dictionary) -> bool:
 	var wrong_txt: String = str(pair.get("wrong", ""))
 	var right_txt: String = str(pair.get("correct", ""))
 	var hint_txt: String = str(pair.get("hint", ""))
+	queue_mistake(pair)
 	if lives <= 0:
 		is_game_over = true
 		is_active = false
 	hud_updated.emit()
-	toast_requested.emit("❌ %s → ที่ถูก: ✅ %s (%s)" % [wrong_txt, right_txt, hint_txt], false, "")
+	var retry_note: String = " · จะส่งบล็อกทบทวนข้างหน้า!" if (not is_game_over and mode_name != "online") else ""
+	toast_requested.emit("❌ %s → ที่ถูก: ✅ %s (%s)%s" % [wrong_txt, right_txt, hint_txt, retry_note], false, right_txt)
 	return is_game_over
 
 func apply_hazard_hit(reason: String) -> bool:

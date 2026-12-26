@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>มาริโอตะลุยคำไทย — Godot 4 GDScript</title>
+<title>มาริโอตะลุยคำไทย v2.0 — Godot 4 GDScript</title>
 <link rel="stylesheet" href="style.css">
 <style>
 button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
@@ -23,14 +23,21 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
 </div>
 
 <!-- HUD ด้านบน (ตรึงกับกรอบหน้าจอ ไม่ล้นขวา) -->
-<div id="hud-bar">
+<header id="hud-bar">
   <div class="hud-left">
-    <div id="score-container" class="hud-pill">⭐ <span id="score-value">0</span></div>
-    <div id="word-container" class="hud-pill">📖 <span id="word-count">0</span></div>
+    <div id="score-container" class="hud-pill" aria-label="คะแนน">⭐ <span id="score-value">0</span></div>
+    <div id="word-container" class="hud-pill" aria-label="จำนวนคำถูก">📖 <span id="word-count">0</span></div>
   </div>
   <div id="hud-center">ด่าน 1-1</div>
-  <div id="life-container" class="hud-pill" aria-label="หัวใจคงเหลือ">❤️❤️❤️❤️❤️</div>
-</div>
+  <div class="hud-right">
+    <div id="life-container" class="hud-pill" aria-label="หัวใจคงเหลือ">❤️❤️❤️❤️❤️</div>
+    <button id="pause-btn" type="button" class="hud-icon-btn" aria-label="หยุดเกมและตั้งค่า" onclick="togglePause()">⏸️</button>
+  </div>
+</header>
+
+<!-- Live Online Rival Strip (KampaiVersus) -->
+<div id="rival-strip" class="hidden" aria-live="polite"></div>
+
 <div id="player-chip"></div>
 
 <!-- ป้ายเฉลยคำศัพท์ภาษาไทย -->
@@ -38,7 +45,7 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
 
 <!-- พื้นที่ Godot 4.4.1 WebAssembly Canvas -->
 <div id="game-container">
-  <canvas id="godot-canvas"></canvas>
+  <canvas id="godot-canvas" aria-label="เกมมาริโอตะลุยคำไทย Godot 4"></canvas>
   <div id="godot-loading" class="hidden">
     <div class="loading-box">
       <div class="loading-title">🍄 กำลังปลุกโลกมาริโอ Godot 4...</div>
@@ -62,7 +69,7 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
 <div id="blocker">
   <div class="menu-panel">
     <header class="menu-header menu-section">
-      <span class="orient-badge" id="orient-badge">🍄 Godot 4.4 · GDScript 2D</span>
+      <span class="orient-badge" id="orient-badge">🍄 Godot 4.4 · _shared v2 · GDScript 2D</span>
       <h1 id="game-title">🍄 มาริโอตะลุยคำไทย</h1>
       <p id="game-subtitle">กระโดดเก็บคำที่สะกดถูกต้อง · ห้ามเก็บคำผิด! (มีหัวใจ 5 ดวง)</p>
     </header>
@@ -85,9 +92,40 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
         <div class="btn-row">
           <button class="btn btn-primary" type="button" data-kampai-action="start" onclick="startGame()">▶ เริ่มเกม</button>
           <button class="btn btn-orange" type="button" onclick="openVersus()">🏁 แข่ง 2 คน</button>
-          <button class="btn btn-blue" type="button" onclick="KAMPAI.goHome()">🎮 กลับ</button>
+          <button class="btn btn-blue" type="button" onclick="goHomeSafe()">🎮 กลับ</button>
         </div>
       </main>
+    </div>
+  </div>
+</div>
+
+<!-- Pause & Accessibility Settings Modal -->
+<div id="pause-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+  <div class="menu-panel pause-panel">
+    <span class="orient-badge">⏸️ หยุดเกมชั่วคราว</span>
+    <h2 id="pause-title">ตั้งค่าเสียง &amp; การเข้าถึง</h2>
+    <div class="settings-box">
+      <label class="setting-row" for="vol-bgm">
+        <span>🎵 ระดับเสียงเพลง (BGM)</span>
+        <input type="range" id="vol-bgm" min="0" max="100" value="80" oninput="onVolumeChange()">
+      </label>
+      <label class="setting-row" for="vol-sfx">
+        <span>🔊 ระดับเสียงเอฟเฟกต์ (SFX)</span>
+        <input type="range" id="vol-sfx" min="0" max="100" value="100" oninput="onVolumeChange()">
+      </label>
+      <label class="setting-row" for="chk-reduce-shake">
+        <span>🛡️ ลดการสั่นหน้าจอ (Reduce Shake)</span>
+        <input type="checkbox" id="chk-reduce-shake" onchange="onSettingsChange()">
+      </label>
+      <label class="setting-row" for="chk-reduce-flash">
+        <span>✨ ลดแฟลชหน้าจอ (Reduce Flash)</span>
+        <input type="checkbox" id="chk-reduce-flash" onchange="onSettingsChange()">
+      </label>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" type="button" onclick="togglePause(false)">▶ เล่นต่อ</button>
+      <button class="btn btn-orange" type="button" onclick="restartGame()">🔄 เริ่มใหม่</button>
+      <button class="btn btn-blue" type="button" onclick="goHomeSafe()">🏠 กลับหน้าหลัก</button>
     </div>
   </div>
 </div>
@@ -108,23 +146,25 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
     </div>
     <div class="btn-row">
       <button class="btn btn-primary" type="button" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นใหม่</button>
-      <button class="btn btn-blue" type="button" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
+      <button class="btn btn-blue" type="button" onclick="goHomeSafe()">🎮 เลือกเกมใหม่</button>
       <button type="button" data-kampai-action="finish-test" onclick="finishForTest()" hidden>จบเกมสำหรับทดสอบ</button>
     </div>
   </div>
 </div>
 
 <script src="/games/kampai-sdk.js"></script>
+<script src="/games/kampai-juice.js"></script>
 <script src="/games/kampai-orient.js"></script>
 <script src="/games/kampai-match.js"></script>
 <script src="/games/kampai-versus.js"></script>
 <script src="/games/godot-runtime/kampai-godot-loader.js"></script>
 <script>
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){},speak:function(){},fxFlash:function(){}} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},getSfxVolume:function(){return 1;},setSfxVolume:function(){return this;},getBgmVolume:function(){return 0.8;},setBgmVolume:function(){return this;},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){}} };
+window.KampaiJuice = window.KampaiJuice || { version:'2.0.0', addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, popElement:function(){}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };
 window.KampaiOrient = window.KampaiOrient || { init:function(){return this;}, getViewportSize:function(){return{w:innerWidth,h:innerHeight};}, isPortrait:function(){return innerHeight>innerWidth;}, isLandscape:function(){return innerWidth>=innerHeight;}, isBlocked:function(){return false;}, isPaused:function(){return false;}, canStart:function(){return true;}, setPlaying:function(){}, lock:function(){}, notifyGameStart:function(){}, refresh:function(){} };
-window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){return false;},leave:function(){}};} };
-window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=window.KampaiMatch&&window.KampaiMatch.create?window.KampaiMatch.create(o):null; return{available:false,openMenu:function(){if(m)m.openMenu();},report:function(s,i){if(m)m.report(s,i);},finish:function(s,i){if(m&&m.finish(s,i))return true;return false;},leave:function(){}};} };
-window.KampaiGodot = window.KampaiGodot || { RUNTIME_BASE:'/games/godot-runtime/godot44', boot:function(o){ var sp=new URLSearchParams(location.search); if(sp.get('kampai_test')==='1'&&sp.get('godot_live')!=='1') return Promise.resolve({ skippedForTest:true, engine:null }); var e=new Error('KampaiGodot loader unavailable'); if(o&&typeof o.onError==='function') o.onError(e); return Promise.reject(e); } };
+window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){return false;},leave:function(){},opponents:function(){return [];}};} };
+window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=window.KampaiMatch&&window.KampaiMatch.create?window.KampaiMatch.create(o):null; return{available:false,mode:null,openMenu:function(){if(m)m.openMenu();},report:function(s,i){if(m)m.report(s,i);},finish:function(s,i){if(m&&m.finish(s,i))return true;return false;},leave:function(){if(m)m.leave();},opponents:function(){return m&&m.opponents?m.opponents():[];}};} };
+window.KampaiGodot = window.KampaiGodot || { RUNTIME_BASE:'/games/godot-runtime/godot44', createBridgeState:function(d){return Object.assign({startSeq:0,seed:1337,mode:'normal',paused:false,sfxOn:true,bgmOn:true,sfxVol:1,bgmVol:0.8,reduceShake:false,reduceFlash:false,opponents:[],tLeft:false,tRight:false,tJump:false,tJumpJust:false},d||{});}, boot:function(o){ var sp=new URLSearchParams(location.search); if(sp.get('kampai_test')==='1'&&sp.get('godot_live')!=='1') return Promise.resolve({ skippedForTest:true, engine:null }); var e=new Error('KampaiGodot loader unavailable'); if(o&&typeof o.onError==='function') o.onError(e); return Promise.reject(e); } };
 </script>
 <script src="config.js"></script>
 <script src="data.js"></script>
