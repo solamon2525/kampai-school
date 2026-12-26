@@ -1002,6 +1002,7 @@
     }
 
     function goHomeClean() {
+        if (vs && typeof vs.leave === 'function') vs.leave();
         cleanupAll();
         stopHandTracking();
         ST.state = 'start';
@@ -1010,6 +1011,7 @@
     }
 
     function beginFromButton() {
+        if (vs && typeof vs.leave === 'function') vs.leave();
         startHandTracking().then(function () { startMission(false); });
     }
 

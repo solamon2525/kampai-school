@@ -23,10 +23,16 @@ let paused = false;
 let pausedAt = 0;
 let startedAt = 0;
 let pausedTotalMs = 0;
-let rafId = 0;
+let winScreenTimer = 0;
 let burstGroup = null;
 let groundMesh = null;
-let trapAudioCtx = null;
+
+function clearWinScreenTimer() {
+    if (winScreenTimer) {
+        clearTimeout(winScreenTimer);
+        winScreenTimer = 0;
+    }
+}
 
 function setBgmLevel(v) {
     const c = Math.max(0, Math.min(1, Number(v) || 0));
@@ -221,8 +227,6 @@ window.onload = () => {
         // อัปเดตบอร์ดคะแนน (Leaderboard)
         renderLeaderboard(sdk.leaderboard);
     });
-    
-    animate();
 };
 
 function renderLeaderboard(leaderboardData) {
@@ -276,7 +280,9 @@ function initThreeJS() {
             hemiGroundColor: 0x444444,
             hemiIntensity: 0.6,
             dirLightIntensity: 0.8,
-            dirLightPos: { x: 20, y: 30, z: 10 }
+            dirLightPos: { x: 20, y: 30, z: 10 },
+            idleRotateSpeed: 0,
+            onUpdate: updateFrame
         });
     } catch (e) {
         console.warn('WebGL unavailable in blocky-safari:', e);
@@ -1488,6 +1494,7 @@ function setupEventListeners() {
     // ปุ่มสำหรับ UI
     startBtn.addEventListener('click', () => {
         if (vs && typeof vs.leave === 'function') vs.leave();
+        clearWinScreenTimer();
         fromVersusEnd = false;
         lastRivalKey = '';
         updateRivalStrip([]);
@@ -1499,6 +1506,7 @@ function setupEventListeners() {
 
     restartBtn.addEventListener('click', () => {
         if (vs && typeof vs.leave === 'function') vs.leave();
+        clearWinScreenTimer();
         fromVersusEnd = false;
         lastRivalKey = '';
         updateRivalStrip([]);
@@ -1510,6 +1518,7 @@ function setupEventListeners() {
 
     restartBtnGameOver.addEventListener('click', () => {
         if (vs && typeof vs.leave === 'function') vs.leave();
+        clearWinScreenTimer();
         fromVersusEnd = false;
         lastRivalKey = '';
         updateRivalStrip([]);
@@ -1539,7 +1548,7 @@ function setupEventListeners() {
     });
 
     window.addEventListener('beforeunload', () => {
-        cancelAnimationFrame(rafId);
+        clearWinScreenTimer();
         stopSpeakSafe();
         KAMPAI.sound.bgmStop();
         if (k3d && typeof k3d.stop === 'function') { try { k3d.stop(); } catch (e) {} }
@@ -1625,15 +1634,17 @@ function setupEventListeners() {
 }
 
 function goHomeSafe() {
-    cancelAnimationFrame(rafId);
+    clearWinScreenTimer();
     stopSpeakSafe();
     if (vs && typeof vs.leave === 'function') vs.leave();
     KAMPAI.sound.bgmStop();
+    if (k3d && typeof k3d.stop === 'function') { try { k3d.stop(); } catch (e) {} }
     KAMPAI.goHome();
 }
 
 // ─── โหมดแข่ง 2 คน / ออนไลน์: เริ่ม/จบ + รับ sabotage ───────────────────────
 function startOnlineGame(seed, playerInfo) {
+    clearWinScreenTimer();
     gameState.online = true;
     gameState.seed = (seed >>> 0) || 1;
     gameState.onlineCorrect = 0;
@@ -1668,6 +1679,7 @@ function startOnlineGame(seed, playerInfo) {
 }
 
 function endOnlineGame() {
+    clearWinScreenTimer();
     fromVersusEnd = true;
     isGameOver = true;
     gameState.isPlaying = false;
@@ -1741,28 +1753,9 @@ function attemptPlaceTrap() {
 
 function playTrapSound() {
     try {
-        if (!trapAudioCtx) {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            if (!Ctx) return;
-            trapAudioCtx = new Ctx();
-        }
-        if (trapAudioCtx.state === 'suspended') trapAudioCtx.resume();
-        const osc = trapAudioCtx.createOscillator();
-        const gain = trapAudioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(trapAudioCtx.destination);
-
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(300, trapAudioCtx.currentTime);
-        osc.frequency.linearRampToValueAtTime(50, trapAudioCtx.currentTime + 0.15);
-
-        gain.gain.setValueAtTime(0.25, trapAudioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, trapAudioCtx.currentTime + 0.15);
-
-        osc.start();
-        osc.stop(trapAudioCtx.currentTime + 0.15);
+        if (KAMPAI.sound && typeof KAMPAI.sound.click === 'function') KAMPAI.sound.click();
     } catch (e) {
-        console.warn('Web Audio trap sound failed:', e);
+        console.warn('KAMPAI trap sound failed:', e);
     }
 }
 
@@ -1823,6 +1816,7 @@ function placeTrap() {
 }
 
 function startGame() {
+    clearWinScreenTimer();
     blocker.classList.add('hidden');
     hud.classList.remove('hidden');
     const radar = document.getElementById('radar-container');
@@ -2106,8 +2100,10 @@ function checkWin() {
             if (scene && gameState.bullets) gameState.bullets.forEach(b => scene.remove(b.mesh));
             gameState.bullets = [];
 
-            setTimeout(() => {
-                winScreen.classList.remove('hidden');
+            clearWinScreenTimer();
+            winScreenTimer = setTimeout(() => {
+                winScreenTimer = 0;
+                if (isGameOver && !gameState.isPlaying) winScreen.classList.remove('hidden');
             }, 500);
         }
     }
@@ -2161,12 +2157,9 @@ function setAnimalAnimation(group, clipName) {
     }
 }
 
-function animate() {
-    rafId = requestAnimationFrame(animate);
-
-    const rawDt = clock.getDelta();
+function updateFrame(rawDt, elapsedTime) {
     const dt = Math.min(0.05, Math.max(0, Number.isFinite(rawDt) ? rawDt : 0));
-    const time = clock.getElapsedTime();
+    const time = Number.isFinite(elapsedTime) ? elapsedTime : clock.getElapsedTime();
 
     if (paused) return;
 
@@ -2663,13 +2656,6 @@ function animate() {
             }
         }
     });
-
-    if (renderer && scene && camera) {
-        if (window.Kampai3D && typeof Kampai3D.updateJuice === 'function') {
-            Kampai3D.updateJuice(dt, camera);
-        }
-        renderer.render(scene, camera);
-    }
 }
 
 // ฟังก์ชันวาดแผนที่เรดาร์นำทางสีกรมท่าโปร่งแสงพร้อมแสดง Emojis สัตว์เป้าหมาย

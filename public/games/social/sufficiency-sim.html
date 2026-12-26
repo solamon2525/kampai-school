@@ -156,7 +156,7 @@ const vs = KampaiVersus.create({
     duration: DURATION,
     title: 'เศรษฐกิจพอเพียง',
     rankBy: 'score',
-    onPlay: ({ rng, player }) => startRound(rng, player),
+    onPlay: ({ rng, player }) => { singleMode = false; $('timer-wrap').classList.remove('on'); startRound(rng, player); },
     onEnd: () => endGame(true),
 });
 
@@ -227,6 +227,7 @@ function startSingle() {
 }
 
 function restartGame() {
+    if (vs && typeof vs.leave === 'function') vs.leave();
     clearTimers();
     pendingNextQ = false;
     startSingle();
@@ -240,6 +241,7 @@ function finishTest() {
 }
 
 function goHomeClean() {
+    if (vs && typeof vs.leave === 'function') vs.leave();
     clearTimers();
     active = false;
     pendingNextQ = false;

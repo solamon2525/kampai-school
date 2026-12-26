@@ -344,7 +344,10 @@ function startVersusRound(rng) {
     nextCard();
 }
 
-function restartGame() { startGame(lastSoloMode || 'race'); }
+function restartGame() {
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    startGame(lastSoloMode || 'race');
+}
 
 function finishTest() {
     if (isGameOver && !active) return;
@@ -354,6 +357,7 @@ function finishTest() {
 }
 
 function goHomeClean() {
+    if (vs && typeof vs.leave === 'function') vs.leave();
     clearTimers();
     active = false;
     pendingNextQ = false;

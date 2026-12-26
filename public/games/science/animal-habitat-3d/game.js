@@ -763,6 +763,9 @@ function selectHabitat(habitatId) {
             setLives(lives - 1);
         } else {
             setScore(score - CFG.POINTS_INCORRECT_PENALTY);
+            if (vs && typeof vs.report === 'function') {
+                vs.report(score, { correct: classifiedCount });
+            }
         }
 
         animateAnimalToHabitat(habitatId, false);

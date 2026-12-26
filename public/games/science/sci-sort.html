@@ -333,6 +333,7 @@ function startVersusQuiz(rng) {
 }
 
 function restartGame() {
+    if (vs && typeof vs.leave === 'function') vs.leave();
     mode = lastSoloMode || 'race';
     startGame(mode === 'practice' ? selectedTopic : null);
 }
@@ -345,6 +346,7 @@ function finishTest() {
 }
 
 function goHomeClean() {
+    if (vs && typeof vs.leave === 'function') vs.leave();
     clearTimers();
     active = false;
     pendingNextQ = false;

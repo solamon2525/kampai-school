@@ -545,7 +545,7 @@
         skeletonPoints = landmarks;
         var indexTip = landmarks[8];
         var thumbTip = landmarks[4];
-        virtualCursor.rawX = (1 - indexTip.x) * window.innerWidth;
+        virtualCursor.rawX = indexTip.x * window.innerWidth;
         virtualCursor.rawY = indexTip.y * window.innerHeight;
         virtualCursor.x = lerp(virtualCursor.x, virtualCursor.rawX, 0.22);
         virtualCursor.y = lerp(virtualCursor.y, virtualCursor.rawY, 0.22);
@@ -642,15 +642,15 @@
                 var p1 = skeletonPoints[pair[0]];
                 var p2 = skeletonPoints[pair[1]];
                 ctx.beginPath();
-                ctx.moveTo((1 - p1.x) * canvas.width, p1.y * canvas.height);
-                ctx.lineTo((1 - p2.x) * canvas.width, p2.y * canvas.height);
+                ctx.moveTo(p1.x * canvas.width, p1.y * canvas.height);
+                ctx.lineTo(p2.x * canvas.width, p2.y * canvas.height);
                 ctx.stroke();
             });
             
             skeletonPoints.forEach(function (p, idx) {
                 if (idx <= 8) {
                     ctx.beginPath();
-                    ctx.arc((1 - p.x) * canvas.width, p.y * canvas.height, 4, 0, Math.PI * 2);
+                    ctx.arc(p.x * canvas.width, p.y * canvas.height, 4, 0, Math.PI * 2);
                     ctx.fillStyle = "rgba(191, 219, 254, 0.9)";
                     ctx.fill();
                 }

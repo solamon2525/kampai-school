@@ -222,7 +222,10 @@ function startGame(m, rng) {
     nextRound();
 }
 
-function restartGame() { startGame(lastSoloMode || 'race', null); }
+function restartGame() {
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    startGame(lastSoloMode || 'race', null);
+}
 
 function finishTest() {
     if (isGameOver && !active) return;
@@ -232,6 +235,7 @@ function finishTest() {
 }
 
 function goHomeClean() {
+    if (vs && typeof vs.leave === 'function') vs.leave();
     clearTimers();
     active = false;
     pendingNextQ = false;

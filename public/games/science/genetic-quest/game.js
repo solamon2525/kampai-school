@@ -97,6 +97,7 @@
             fromVersusEnd = true;
             isGameOver = true;
             isGameStarted = false;
+            activeChest = null;
             if (quizTimerInterval) { clearInterval(quizTimerInterval); quizTimerInterval = null; }
             var qm = document.getElementById('quiz-modal');
             if (qm) qm.style.display = 'none';
@@ -797,6 +798,9 @@
         startTime = Date.now();
         if (quizTimerInterval) { clearInterval(quizTimerInterval); quizTimerInterval = null; }
         if (resetFresh) {
+            activeChest = null;
+            var qm = document.getElementById('quiz-modal');
+            if (qm) qm.style.display = 'none';
             playerData = {
                 level: 1, exp: 0, hp: CFG.HP_MAX || 100, maxHp: CFG.HP_MAX || 100,
                 inventory: [], completedChests: [], achievements: [], playerPos: { x: 2000, y: 2000 }
@@ -812,8 +816,12 @@
         setBgmLevel(0.35);
         KAMPAI.sound.bgmStart();
         updateHUD();
-        if (window.game && window.game.scene && typeof window.game.scene.resume === 'function') {
-            window.game.scene.resume('GameScene');
+        if (window.game && window.game.scene) {
+            if (resetFresh && typeof window.game.scene.start === 'function') {
+                window.game.scene.start('GameScene');
+            } else if (typeof window.game.scene.resume === 'function') {
+                window.game.scene.resume('GameScene');
+            }
         }
     }
 
