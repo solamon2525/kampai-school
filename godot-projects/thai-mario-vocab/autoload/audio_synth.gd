@@ -31,8 +31,7 @@ var bgm_enabled: bool = true:
 	set(val):
 		bgm_enabled = val
 		_apply_bus_candidates([&"BGM", &"Music"], bgm_enabled, bgm_volume)
-		if bgm_enabled and _bgm_playing and _bgm_player != null and not _bgm_player.playing:
-			_bgm_player.play()
+		_maybe_resume_bgm()
 
 var sfx_volume: float = 1.0:
 	set(val):
@@ -43,6 +42,7 @@ var bgm_volume: float = 0.8:
 	set(val):
 		bgm_volume = clampf(val, 0.0, 1.0)
 		_apply_bus_candidates([&"BGM", &"Music"], bgm_enabled, bgm_volume)
+		_maybe_resume_bgm()
 
 var _bgm_player: AudioStreamPlayer
 var _sfx_players: Array[AudioStreamPlayer] = []
@@ -59,6 +59,7 @@ var _bgm_playing: bool = false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_bgm_player = AudioStreamPlayer.new()
+	_bgm_player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_bgm_player.bus = &"Music"
 	_bgm_player.volume_db = -8.0
 	add_child(_bgm_player)
@@ -101,6 +102,13 @@ func sync_from_bridge(state: Dictionary) -> void:
 	bgm_volume = _get_float(state, "bgmVol", bgm_volume)
 	_batching_bus_sync = false
 	apply_all_buses()
+	_maybe_resume_bgm()
+
+func _maybe_resume_bgm() -> void:
+	if _batching_bus_sync:
+		return
+	if bgm_enabled and bgm_volume > 0.001 and _bgm_playing and _bgm_player != null and _bgm_player.stream != null and not _bgm_player.playing:
+		_bgm_player.play()
 
 func _apply_bus_candidates(candidates: Array[StringName], enabled: bool, slider01: float) -> void:
 	if _batching_bus_sync:

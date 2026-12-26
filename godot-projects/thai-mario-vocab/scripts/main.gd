@@ -15,6 +15,7 @@ var _cp_banner: ColorRect
 var _flag_banner: Sprite2D
 var _stage_clearing: bool = false
 var _zone_cards: Dictionary = {}
+var _retry_block_tiles: Dictionary = {}
 var _next_retry_zone_id: int = 1000
 var _flash_overlay: ColorRect
 var _flash_tw: Tween
@@ -84,6 +85,7 @@ func _start_round(seed_val: int) -> void:
 
 func _clear_world() -> void:
 	_zone_cards.clear()
+	_retry_block_tiles.clear()
 	_cp_banner = null
 	_flag_banner = null
 	for child: Node in world_root.get_children():
@@ -419,18 +421,42 @@ func _on_question_block_triggered(_block: QuestionBlock, b_type: String, spawn_p
 		AudioSynth.play_sfx("coin")
 		_spawn_popup(spawn_pos, "+%d" % pts, Color("#fde047"))
 
+func _is_retry_tile_occupied(world: Dictionary, tx: int) -> bool:
+	if _is_pit(world, tx) or _retry_block_tiles.has(tx):
+		return true
+	var blocks: Array = world.get("blocks", [])
+	for b: Variant in blocks:
+		if typeof(b) == TYPE_DICTIONARY:
+			var bd: Dictionary = b as Dictionary
+			var bx: int = int(bd.get("x", -999))
+			var by: int = int(bd.get("y", -999))
+			if bx == tx and by >= 8 and by <= 10:
+				return true
+	var pipes: Array = world.get("pipes", [])
+	for p: Variant in pipes:
+		if typeof(p) == TYPE_DICTIONARY:
+			var pd: Dictionary = p as Dictionary
+			var px: int = int(pd.get("x", -999))
+			if tx >= px - 1 and tx <= px + 2:
+				return true
+	return false
+
 func _spawn_retry_question_block(after_x: float) -> void:
 	if GameState.mode_name == "online" or GameState.is_game_over:
 		return
 	var world: Dictionary = GameState.get_current_world()
+	var max_tx: int = int(world.get("flag_x", 90)) - 3
 	var flag_limit_x: float = float(world.get("flag_x", 90) - 4) * TILE
 	var target_x: float = minf(after_x + 9.0 * TILE, flag_limit_x)
 	var target_tx: int = int(target_x / TILE)
-	while _is_pit(world, target_tx) and target_tx < int(world.get("flag_x", 90)) - 3:
+	while _is_retry_tile_occupied(world, target_tx) and target_tx < max_tx:
 		target_tx += 1
+	if target_tx >= max_tx or _is_retry_tile_occupied(world, target_tx):
+		return
 	target_x = float(target_tx) * TILE + TILE * 0.5
 	if target_x <= after_x + 2.0 * TILE:
 		return
+	_retry_block_tiles[target_tx] = true
 	var qb := QuestionBlock.new()
 	qb.setup("q_retry", str(world.get("theme", "overworld")))
 	qb.position = Vector2(target_x, 9.0 * TILE + TILE * 0.5)

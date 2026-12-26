@@ -312,6 +312,21 @@ for (const token of ['sync_from_bridge', 'set_music_duck', 'play_varied', 'gain 
     `godot-projects/thai-mario-vocab/autoload/audio_synth.gd missing ${token}`
   );
 }
+assert.ok(
+  tmAudioGd.includes('_bgm_player.process_mode = Node.PROCESS_MODE_PAUSABLE'),
+  'thai-mario-vocab/autoload/audio_synth.gd must pause _bgm_player when SceneTree is paused'
+);
+const tmBgmVolStart = tmAudioGd.indexOf('var bgm_volume');
+const tmBgmVolBlock = tmAudioGd.slice(tmBgmVolStart, tmAudioGd.indexOf('var _bgm_player', tmBgmVolStart));
+assert.ok(
+  tmBgmVolStart > -1 && tmBgmVolBlock.includes('_maybe_resume_bgm()'),
+  'thai-mario-vocab/autoload/audio_synth.gd bgm_volume setter must resume BGM when raised from 0%'
+);
+assert.ok(
+  tmAudioGd.includes('func _maybe_resume_bgm()') &&
+    tmAudioGd.slice(tmAudioGd.indexOf('func sync_from_bridge'), tmAudioGd.indexOf('func _maybe_resume_bgm')).includes('_maybe_resume_bgm()'),
+  'thai-mario-vocab/autoload/audio_synth.gd sync_from_bridge must call _maybe_resume_bgm() after applying buses'
+);
 
 // 7. Deterministic RNG seed, mistake vocabulary explanation & spaced re-queue, and KampaiJuice gameplay wiring
 const tmGsGd = readFileSync('godot-projects/thai-mario-vocab/autoload/game_state.gd', 'utf8');
@@ -337,12 +352,24 @@ for (const token of [
   'KampaiJuice.request_flash',
   'flash_requested',
   'queue_mistake',
+  '_is_retry_tile_occupied(',
+  '_retry_block_tiles',
+  'world.get("blocks"',
+  'world.get("pipes"',
+  'px - 1',
+  'px + 2',
 ]) {
   assert.ok(
     tmMainGd.includes(token),
     `godot-projects/thai-mario-vocab/scripts/main.gd missing ${token}`
   );
 }
+const tmRetrySpawnStart = tmMainGd.indexOf('func _spawn_retry_question_block');
+const tmRetrySpawnBlock = tmMainGd.slice(tmRetrySpawnStart, tmMainGd.indexOf('func _spawn_retry_word_pair', tmRetrySpawnStart));
+assert.ok(
+  tmRetrySpawnStart > -1 && tmRetrySpawnBlock.includes('_is_retry_tile_occupied('),
+  'thai-mario-vocab/scripts/main.gd _spawn_retry_question_block must check _is_retry_tile_occupied()'
+);
 
 const tmPlayerGd = readFileSync('godot-projects/thai-mario-vocab/scripts/player.gd', 'utf8');
 for (const token of ['COYOTE_TICKS', 'BUFFER_TICKS', 'KampaiJuice.pop']) {
