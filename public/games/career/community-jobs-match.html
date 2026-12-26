@@ -10,40 +10,56 @@
 html, body { height: 100%; font-family: 'Kanit', sans-serif; color: #fff; overflow: hidden; }
 body { background: linear-gradient(180deg, #b45309, #0f172a); }
 #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
-#hud { display: none; align-items: center; justify-content: center; padding: 14px 18px; }
+#hud { display: none; align-items: center; justify-content: center; gap: 12px; padding: 12px 18px 6px; flex-wrap: wrap; }
 #hud.on { display: flex; }
-#score { font-size: 26px; font-weight: 700; color: #FFD700; background: rgba(0,0,0,.35); padding: 4px 16px; border-radius: 999px; }
+#score { font-size: 24px; font-weight: 700; color: #FFD700; background: rgba(0,0,0,.35); padding: 4px 16px; border-radius: 999px; }
+#streak-badge { display: none; font-size: 14px; font-weight: 700; color: #0f172a; background: linear-gradient(45deg,#fbbf24,#f59e0b); padding: 4px 12px; border-radius: 999px; }
+#streak-badge.on { display: inline-flex; }
+#rival-strip { display: none; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 18px 4px; padding: 6px 12px; border-radius: 999px; background: rgba(15,23,42,.55); border: 1px solid rgba(255,255,255,.18); font-size: 13px; font-weight: 600; color: #e2e8f0; }
+#rival-strip.on { display: flex; }
+#rival-strip .rv-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px; background: rgba(251,191,36,.16); color: #fde68a; }
 #timer-wrap { height: 8px; background: rgba(255,255,255,.12); margin: 0 18px; border-radius: 999px; overflow: hidden; display: none; }
 #timer-wrap.on { display: block; }
-#timer-bar { height: 100%; width: 100%; background: linear-gradient(90deg,#4ade80,#22c55e); border-radius: 999px; transition: width .1s linear; }
+#timer-bar { height: 100%; width: 100%; background: linear-gradient(90deg,#4ade80,#22c55e); border-radius: 999px; transition: width .08s linear; }
 #timer-bar.warn { background: linear-gradient(90deg,#f87171,#ef4444); }
-#play { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; }
+#play { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 14px 16px 84px; overflow-y: auto; }
 #play.on { display: flex; }
 #q-emoji { font-size: clamp(52px, 14vw, 88px); line-height: 1; }
 #hint { font-size: 14px; color: #fde68a; }
 #q { font-size: clamp(20px, 5.5vw, 28px); font-weight: 700; text-align: center; max-width: 460px; line-height: 1.35; }
-#ans { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 440px; }
-.a { font-size: clamp(15px, 4vw, 19px); font-weight: 700; padding: 16px 8px; min-height: 52px; border: none; border-radius: 16px; cursor: pointer; color: #0f172a; background: #f8fafc; box-shadow: 0 5px 0 #cbd5e1; }
+#ans { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 460px; }
+.a { font-family: inherit; font-size: clamp(15px, 4vw, 19px); font-weight: 700; padding: 14px 10px; min-height: 54px; min-width: 44px; border: none; border-radius: 16px; cursor: pointer; color: #0f172a; background: #f8fafc; box-shadow: 0 5px 0 #cbd5e1; transition: transform .08s; }
 .a:active { transform: translateY(4px); box-shadow: 0 1px 0 #cbd5e1; }
 .a.correct { background: linear-gradient(135deg,#86efac,#22c55e); }
 .a.wrong { background: linear-gradient(135deg,#fca5a5,#ef4444); }
-.screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; background: rgba(15,23,42,.92); }
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px 20px 84px; background: rgba(15,23,42,.92); overflow-y: auto; }
 .screen.off { display: none; }
-h1 { font-size: 30px; background: linear-gradient(135deg,#FFD700,#FFA500); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+h1 { font-size: 30px; background: linear-gradient(135deg,#FFD700,#FFA500); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 #final { color: #FFD700; font-size: 46px; font-weight: 700; }
-.btn { padding: 14px 30px; font-family: inherit; font-size: 19px; font-weight: 600; border: none; border-radius: 999px; color: #fff; cursor: pointer; min-height: 48px; }
+#final-sub { color: #cbd5e1; font-size: 14px; }
+#kampai-result { width: 100%; max-width: 420px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 28px; font-family: inherit; font-size: 18px; font-weight: 600; border: none; border-radius: 999px; color: #fff; cursor: pointer; min-height: 48px; min-width: 48px; }
 .btn-primary { background: linear-gradient(45deg,#22c55e,#16a34a); }
 .btn-versus { background: linear-gradient(45deg,#f59e0b,#f97316); }
 .btn-blue { background: linear-gradient(45deg,#3b82f6,#2563eb); }
+.btn-ghost { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); }
 p.sub { color: #cbd5e1; max-width: 440px; line-height: 1.45; }
-.res-links { font-size: 14px; color: #94a3b8; margin-top: 4px; }
-.res-links a { color: #93c5fd; font-weight: 600; text-decoration: none; }
+.res-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: #94a3b8; margin-top: 2px; }
+.res-links a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; background: rgba(147,197,253,.12); color: #93c5fd; font-weight: 600; text-decoration: none; }
 .res-links a:hover { text-decoration: underline; }
+.btn:focus-visible, .a:focus-visible, .res-links a:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
 </style>
 </head>
 <body>
 <div id="app">
-    <div id="hud"><div id="score">⭐ <span id="score-v">0</span></div></div>
+    <div id="hud">
+        <div id="score">⭐ <span id="score-v">0</span></div>
+        <div id="streak-badge">🔥 0</div>
+    </div>
+    <div id="rival-strip" aria-live="polite"></div>
     <div id="timer-wrap"><div id="timer-bar"></div></div>
     <div id="play">
         <div id="q-emoji">👩‍🏫</div>
@@ -56,31 +72,46 @@ p.sub { color: #cbd5e1; max-width: 440px; line-height: 1.45; }
 <div id="start" class="screen">
     <h1>🏘️ อาชีพในชุมชน</h1>
     <p class="sub">จับคู่ <b>อาชีพ ↔ สถานที่/เครื่องมือ</b> เช่น ครู–โรงเรียน · หมอ–โรงพยาบาล · เกษตรกร–ทุ่งนา — 50 วินาที</p>
-    <button class="btn btn-primary" onclick="startSingle()">▶ เริ่มเกม (เดี่ยว)</button>
-    <button class="btn btn-versus" onclick="vs.openMenu()">🏁 แข่ง 2 คน</button>
-    <p class="res-links"><a href="/games/career/community-jobs-media.html" target="_blank" rel="noopener">ดูสื่อสอน</a> · <a href="/games/career/community-jobs-worksheet.html" target="_blank" rel="noopener">ใบงาน</a></p>
+    <button class="btn btn-primary" type="button" data-kampai-action="start" onclick="startSingle()">▶ เริ่มเกม (เดี่ยว)</button>
+    <button class="btn btn-versus" type="button" onclick="openVersus()">🏁 แข่ง 2 คน</button>
+    <button class="btn btn-ghost" type="button" onclick="goHomeSafe()">🏠 กลับหน้าหลัก</button>
+    <div class="res-links"><a href="/games/career/community-jobs-media.html" target="_blank" rel="noopener">ดูสื่อสอน</a><a href="/games/career/community-jobs-worksheet.html" target="_blank" rel="noopener">ใบงาน</a></div>
 </div>
 
 <div id="over" class="screen off">
-    <h1>จบเกม!</h1><p>คะแนนของคุณ</p><div id="final">0</div>
+    <h1 id="go-title">จบเกม!</h1>
+    <p>คะแนนของคุณ</p>
+    <div id="final">0</div>
+    <div id="final-sub"></div>
     <div id="kampai-result"></div>
-    <button class="btn btn-primary" onclick="location.reload()">🔄 เล่นใหม่</button>
-    <button class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
-    <p class="res-links"><a href="/games/career/community-jobs-media.html" target="_blank" rel="noopener">ดูสื่อสอน</a> · <a href="/games/career/community-jobs-worksheet.html" target="_blank" rel="noopener">ใบงาน</a></p>
+    <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px;">
+        <button class="btn btn-primary" type="button" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นใหม่</button>
+        <button class="btn btn-blue" type="button" onclick="goHomeSafe()">🎮 เลือกเกมใหม่</button>
+    </div>
+    <div class="res-links"><a href="/games/career/community-jobs-media.html" target="_blank" rel="noopener">ดูสื่อสอน</a><a href="/games/career/community-jobs-worksheet.html" target="_blank" rel="noopener">ใบงาน</a></div>
 </div>
+<button type="button" data-kampai-action="finish-test" hidden aria-hidden="true" style="display:none" onclick="finishForTest()">finish-test</button>
 
 <script src="/games/kampai-sdk.js"></script>
-<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };</script>
+<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){window.history.back();}, controls:{mount:function(){return this;}}, sound:{play:function(){},correct:function(){},wrong:function(){},timeUp:function(){},victory:function(){},gameOver:function(){},streak:function(){},speak:function(){},stopSpeak:function(){},mountToggles:function(){},defaultBgm:function(){},setBgmIntensity:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };</script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { ease:{outBack:function(k){return k;},outCubic:function(k){return k;}}, addTrauma:function(){}, sampleCamera:function(){return{offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return{trigger:function(){},update:function(){return{sx:1,sy:1};},reset:function(){}};}, createParticlePool:function(){return{spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, spawnFloatingText:function(){}, flash:function(){}, feedback:function(){}, settings:{get:function(){return{};},set:function(){return{};}}, reset:function(){} };</script>
 <script src="/games/kampai-match.js"></script>
-<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){}, opponents:function(){return [];} }; } };</script>
 <script src="/games/kampai-versus.js"></script>
-<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, opponents:function(){return [];}, mode:null }; } };</script>
 
 <script>
 const GAME_SLUG = 'community-jobs-match';
 const DURATION = 50;
 KAMPAI.setSlug(GAME_SLUG);
 const $ = (id) => document.getElementById(id);
+
+function escHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+}
 
 const PAIRS = [
     { emoji: '👩‍🏫', job: 'ครู', match: '🏫 โรงเรียน' },
@@ -101,29 +132,113 @@ const PAIRS = [
     { emoji: '🦷', job: 'ทันตแพทย์', match: '😁 คลินิกทันตกรรม' },
 ];
 
+let qrand = Math.random, score = 0, correct = 0, streak = 0, maxStreak = 0, cur = null, locked = false;
+let started = false, isGameOver = false, singleMode = false, fromVersusEnd = false;
+let timeLeft = DURATION, lastFrameTs = 0, rafId = 0;
+let startedAt = 0, pausedTotalMs = 0, pausedAt = 0, isPaused = false;
+let nextTimer = 0, pendingNextFn = null, pendingNextEndAt = 0;
+let queue = [], qi = 0, opts = [], lastRivalKey = '';
+
+function clearTimers() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (nextTimer) { clearTimeout(nextTimer); nextTimer = 0; }
+    pendingNextFn = null; pendingNextEndAt = 0;
+}
+
+function scheduleNext(ms, fn) {
+    if (nextTimer) { clearTimeout(nextTimer); nextTimer = 0; }
+    pendingNextFn = fn;
+    pendingNextEndAt = Date.now() + ms;
+    if (isPaused) return;
+    nextTimer = setTimeout(() => {
+        nextTimer = 0;
+        const cb = pendingNextFn;
+        pendingNextFn = null; pendingNextEndAt = 0;
+        if (!isGameOver && !fromVersusEnd && started && cb) cb();
+    }, ms);
+}
+
+function updateRivalStrip(list) {
+    const el = $('rival-strip');
+    if (!el) return;
+    const rivals = (Array.isArray(list) ? list : []).filter((o) => o && !o.me);
+    if (!rivals.length) {
+        if (lastRivalKey !== '') { lastRivalKey = ''; el.innerHTML = ''; el.classList.remove('on'); }
+        return;
+    }
+    const key = rivals.map((o) => `${o.name || 'คู่แข่ง'}:${Math.round(o.v != null ? o.v : (o.score || 0))}`).join('|');
+    if (key === lastRivalKey) return;
+    lastRivalKey = key;
+    el.innerHTML = rivals.map((o) => {
+        const val = Math.round(o.v != null ? o.v : (o.score || 0));
+        return `<span class="rv-pill">🏁 ${escHtml(o.name || 'คู่แข่ง')} · ${val}</span>`;
+    }).join('');
+    el.classList.add('on');
+}
+
 const vs = KampaiVersus.create({
     duration: DURATION,
     title: 'อาชีพในชุมชน',
     rankBy: 'score',
-    onPlay: ({ rng, player }) => startRound(rng, player),
-    onEnd:  () => { locked = true; },
+    onPlay: ({ rng }) => {
+        singleMode = false;
+        fromVersusEnd = false;
+        startRound(rng);
+    },
+    onEnd: () => {
+        fromVersusEnd = true;
+        locked = true;
+        isGameOver = true;
+        clearTimers();
+        $('over').classList.add('off');
+        KAMPAI.sound.stopSpeak();
+        KAMPAI.sound.bgmStop();
+        KampaiJuice.reset();
+    },
+    onOpponent: updateRivalStrip
 });
 
-let qrand = Math.random, score = 0, correct = 0, cur = null, locked = false;
-let singleMode = false, singleTimer = 0, tickId = 0, timeLeft = DURATION;
-let queue = [], qi = 0, opts = [];
+function openVersus() {
+    KAMPAI.sound.unlock();
+    vs.openMenu();
+}
 
 function startSingle() {
+    KAMPAI.sound.unlock();
+    if (vs && typeof vs.leave === 'function') vs.leave(false);
     singleMode = true;
-    startRound(Math.random, null);
-    clearTimeout(singleTimer); clearInterval(tickId);
-    timeLeft = DURATION; $('timer-wrap').classList.add('on'); updateBar();
-    tickId = setInterval(() => {
-        timeLeft -= 0.1;
-        if (timeLeft <= 0) { timeLeft = 0; updateBar(); locked = true; endGame(); return; }
-        updateBar();
-    }, 100);
-    singleTimer = setTimeout(() => { locked = true; endGame(); }, DURATION * 1000);
+    fromVersusEnd = false;
+    startRound(Math.random);
+    timeLeft = DURATION;
+    $('timer-wrap').classList.add('on');
+    updateBar();
+    lastFrameTs = performance.now();
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tickTimer);
+}
+
+function restartGame() {
+    startSingle();
+}
+
+function goHomeSafe() {
+    clearTimers();
+    KampaiJuice.reset();
+    KAMPAI.sound.stopSpeak();
+    KAMPAI.sound.bgmStop();
+    if (vs && typeof vs.leave === 'function') vs.leave(false);
+    KAMPAI.goHome();
+}
+
+function tickTimer(now) {
+    rafId = 0;
+    if (!singleMode || !started || isGameOver || isPaused) return;
+    const dt = Math.min(0.05, Math.max(0, (now - lastFrameTs) / 1000));
+    lastFrameTs = now;
+    timeLeft = Math.max(0, timeLeft - dt);
+    updateBar();
+    if (timeLeft <= 0) { locked = true; endGame(); return; }
+    rafId = requestAnimationFrame(tickTimer);
 }
 
 function updateBar() {
@@ -132,59 +247,161 @@ function updateBar() {
     bar.classList.toggle('warn', timeLeft <= 10);
 }
 
-function startRound(rng, player) {
-    qrand = rng || Math.random; score = 0; correct = 0; locked = false; qi = 0;
-    if (player !== null) { singleMode = false; $('timer-wrap').classList.remove('on'); }
+function startRound(rng) {
+    clearTimers();
+    KampaiJuice.reset();
+    KAMPAI.sound.stopSpeak();
+    qrand = typeof rng === 'function' ? rng : Math.random;
+    score = 0; correct = 0; streak = 0; maxStreak = 0; locked = false; qi = 0;
+    started = true; isGameOver = false; isPaused = false; pausedAt = 0; pausedTotalMs = 0;
+    startedAt = Date.now();
+    lastRivalKey = '';
+    const rs = $('rival-strip');
+    if (rs) { rs.innerHTML = ''; rs.classList.remove('on'); }
+    const kr = $('kampai-result');
+    if (kr) kr.innerHTML = '';
+    if (!singleMode) $('timer-wrap').classList.remove('on');
     KAMPAI.beginRound();
     KAMPAI.sound.unlock();
-    $('start').classList.add('off'); $('over').classList.add('off');
-    $('hud').classList.add('on'); $('play').classList.add('on');
-    $('score-v').textContent = 0;
-    queue = PAIRS.slice().sort(() => qrand() - 0.5);
+    KAMPAI.sound.setBgmIntensity(0);
+    KAMPAI.sound.bgmStart();
+    $('start').classList.add('off');
+    $('over').classList.add('off');
+    $('hud').classList.add('on');
+    $('play').classList.add('on');
+    $('score-v').textContent = '0';
+    $('streak-badge').classList.remove('on');
+    queue = shuffled(PAIRS);
     nextQ();
 }
 
+function shuffled(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(qrand() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
 function nextQ() {
+    if (isGameOver || fromVersusEnd) return;
     locked = false;
-    if (qi >= queue.length) { queue = PAIRS.slice().sort(() => qrand() - 0.5); qi = 0; }
+    if (qi >= queue.length) { queue = shuffled(PAIRS); qi = 0; }
     cur = queue[qi++];
-    const distractors = PAIRS.filter((p) => p.match !== cur.match)
-        .sort(() => qrand() - 0.5).slice(0, 3).map((p) => p.match);
-    opts = [cur.match, ...distractors].sort(() => qrand() - 0.5);
+    const distractors = shuffled(PAIRS.filter((p) => p.match !== cur.match)).slice(0, 3).map((p) => p.match);
+    opts = shuffled([cur.match, ...distractors]);
     $('q-emoji').textContent = cur.emoji;
     $('q').textContent = cur.job;
-    $('ans').innerHTML = opts.map((v) =>
-        `<button class="a" onclick="answer(${JSON.stringify(v)},this)">${v}</button>`
-    ).join('');
+    const ansEl = $('ans');
+    ansEl.innerHTML = opts.map((v, i) => `<button type="button" class="a" data-idx="${i}">${escHtml(v)}</button>`).join('');
+    ansEl.querySelectorAll('.a').forEach((btn) => {
+        btn.addEventListener('click', () => answer(opts[+btn.dataset.idx], btn));
+    });
+}
+
+function fxCenter(el) {
+    if (!el || !el.getBoundingClientRect) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
 function answer(v, btn) {
-    if (locked || !cur) return; locked = true;
+    if (locked || !cur || isGameOver || fromVersusEnd) return;
+    locked = true;
     const buttons = [...$('ans').querySelectorAll('.a')];
+    const c = fxCenter(btn);
     if (v === cur.match) {
-        btn.classList.add('correct'); correct++; score += 10;
+        btn.classList.add('correct');
+        correct++; streak++; maxStreak = Math.max(maxStreak, streak);
+        const bonus = streak >= 3 ? 5 : 0;
+        const pts = 10 + bonus;
+        score += pts;
         $('score-v').textContent = score;
+        const sb = $('streak-badge');
+        if (streak >= 2) { sb.textContent = `🔥 ${streak} ข้อติด`; sb.classList.add('on'); } else sb.classList.remove('on');
         KAMPAI.sound.correct();
-        vs.report(score, { correct });
-        setTimeout(nextQ, 320);
+        if (streak >= 3) KAMPAI.sound.streak(streak);
+        KAMPAI.sound.setBgmIntensity(Math.min(1, streak / 6));
+        KampaiJuice.feedback(streak >= 4 ? 'medium' : 'small', { x: c.x, y: c.y, color: '#4ade80', text: `+${pts}`, targetEl: btn });
+        if (!singleMode) vs.report(score, { correct });
+        scheduleNext(320, nextQ);
     } else {
         btn.classList.add('wrong');
         buttons.forEach((b) => { if (b.textContent === cur.match) b.classList.add('correct'); });
+        streak = 0;
+        $('streak-badge').classList.remove('on');
         KAMPAI.sound.wrong();
-        setTimeout(nextQ, 700);
+        KAMPAI.sound.setBgmIntensity(0);
+        KampaiJuice.shakeElement($('ans'), 0.38);
+        scheduleNext(700, nextQ);
     }
 }
 
-function endGame() {
-    if (vs.finish(score, { correct })) return;
-    clearTimeout(singleTimer); clearInterval(tickId);
-    KAMPAI.sound.gameOver();
-    KAMPAI.submitScore(score, { mode: 'normal', correct });
-    $('hud').classList.remove('on'); $('play').classList.remove('on'); $('timer-wrap').classList.remove('on');
-    $('final').textContent = score; $('over').classList.remove('off');
+function finishForTest() {
+    if (!started) startSingle();
+    endGame();
 }
 
-KAMPAI.onReady(function () { KAMPAI.sound.mountToggles(); KAMPAI.sound.defaultBgm('playful'); });
+function endGame() {
+    if (fromVersusEnd || isGameOver) return;
+    if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct })) return;
+    isGameOver = true;
+    started = false;
+    clearTimers();
+    KAMPAI.sound.stopSpeak();
+    KAMPAI.sound.bgmStop();
+    if (correct >= 5 || score >= 60) { KAMPAI.sound.victory(); $('go-title').textContent = 'เก่งมาก! 🏘️'; }
+    else { KAMPAI.sound.gameOver(); $('go-title').textContent = 'จบเกม!'; }
+    const elapsedSec = Math.max(0, Math.round((Date.now() - startedAt - pausedTotalMs) / 1000));
+    KAMPAI.submitScore(score, { mode: 'normal', correct, maxStreak, durationSec: elapsedSec });
+    $('hud').classList.remove('on'); $('play').classList.remove('on'); $('timer-wrap').classList.remove('on');
+    $('final').textContent = score;
+    $('final-sub').textContent = `จับคู่ถูก ${correct} ข้อ · สูงสุด ${maxStreak} ข้อติด`;
+    $('over').classList.remove('off');
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        if (!started || isGameOver || isPaused) return;
+        isPaused = true;
+        pausedAt = Date.now();
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        if (nextTimer) { clearTimeout(nextTimer); nextTimer = 0; }
+        KAMPAI.sound.stopSpeak();
+        KAMPAI.sound.bgmStop();
+    } else if (isPaused) {
+        isPaused = false;
+        pausedTotalMs += Math.max(0, Date.now() - pausedAt);
+        pausedAt = 0;
+        if (!started || isGameOver || fromVersusEnd) return;
+        KAMPAI.sound.bgmStart();
+        if (pendingNextFn) {
+            const rem = Math.max(100, pendingNextEndAt - Date.now());
+            const cb = pendingNextFn;
+            scheduleNext(rem, cb);
+        }
+        if (singleMode) {
+            lastFrameTs = performance.now();
+            rafId = requestAnimationFrame(tickTimer);
+        }
+    }
+});
+
+function cleanupBeforeExit() {
+    clearTimers();
+    KampaiJuice.reset();
+    KAMPAI.sound.stopSpeak();
+    KAMPAI.sound.bgmStop();
+    if (vs && typeof vs.leave === 'function') vs.leave(false);
+}
+window.addEventListener('beforeunload', cleanupBeforeExit);
+window.addEventListener('pagehide', cleanupBeforeExit);
+
+KAMPAI.onReady(function () {
+    KAMPAI.sound.mountToggles();
+    KAMPAI.sound.defaultBgm('playful');
+});
 </script>
 </body>
 </html>

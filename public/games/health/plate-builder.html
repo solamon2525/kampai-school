@@ -4,83 +4,84 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>จัดจานสุขภาพ — Healthy Plate (kampai)</title>
-<!--
-═══════════════════════════════════════════════════════════════════════════
-  KAMPAI-SCHOOL · เกม "จัดจานสุขภาพ" (plate-builder) — วิชาสุขศึกษา ป.4–6
-  กลไกใหม่: แตะเลือกอาหารจากถาดให้ครบเป้า (ครบ 5 หมู่ / เลือกเฉพาะหมู่ที่กำหนด)
-  คะแนน = ความถูก × ความเร็ว · โหมด: แข่งเร็ว · ฝึก · 🌐 ออนไลน์ (kampai-match)
-═══════════════════════════════════════════════════════════════════════════
--->
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700&family=Fredoka+One&display=swap');
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; font-family: 'Kanit', sans-serif; color: #fff; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 body { background: linear-gradient(180deg, #166534 0%, #0f172a 100%); }
 #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
-#hud { display: none; align-items: center; justify-content: space-between; padding: 14px 18px; gap: 10px; }
+#hud { display: none; align-items: center; justify-content: space-between; padding: 12px 16px 6px; gap: 8px; flex-wrap: wrap; }
 #hud.on { display: flex; }
-#score-container { font-size: 26px; font-weight: 700; color: #FFD700; text-shadow: 2px 2px 4px #000; background: rgba(0,0,0,0.35); padding: 4px 16px; border-radius: 999px; border: 2px solid rgba(255,215,0,0.5); transition: transform 0.15s; white-space: nowrap; }
-#score-container.pop { transform: scale(1.18); }
-#combo-badge { font-family: 'Fredoka One', cursive; font-size: 16px; color: #0f172a; background: linear-gradient(45deg,#fbbf24,#f59e0b); padding: 4px 12px; border-radius: 999px; opacity: 0; transform: scale(0.6); transition: all 0.18s; white-space: nowrap; }
+#score-container { font-size: 22px; font-weight: 700; color: #FFD700; text-shadow: 2px 2px 4px #000; background: rgba(0,0,0,0.35); padding: 4px 16px; border-radius: 999px; border: 2px solid rgba(255,215,0,0.5); white-space: nowrap; }
+#combo-badge { font-family: 'Fredoka One', 'Kanit', sans-serif; font-size: 14px; color: #0f172a; background: linear-gradient(45deg,#fbbf24,#f59e0b); padding: 4px 12px; border-radius: 999px; opacity: 0; transform: scale(0.8); transition: opacity 0.18s, transform 0.18s; white-space: nowrap; }
 #combo-badge.on { opacity: 1; transform: scale(1); }
-#life-container { font-size: 24px; white-space: nowrap; }
-#timer-wrap { height: 10px; background: rgba(255,255,255,0.12); margin: 0 18px; border-radius: 999px; overflow: hidden; display: none; }
+#life-container { font-size: 21px; white-space: nowrap; }
+#rival-strip { display: none; width: 100%; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 16px; font-size: 13px; color: #e2e8f0; }
+#rival-strip.on { display: flex; }
+.rival-pill { background: rgba(15,23,42,.72); border: 1px solid rgba(251,191,36,.45); border-radius: 999px; padding: 3px 12px; font-weight: 600; color: #fde68a; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#timer-wrap { height: 10px; background: rgba(255,255,255,0.12); margin: 4px 16px 0; border-radius: 999px; overflow: hidden; display: none; }
 #timer-wrap.on { display: block; }
-#timer-bar { height: 100%; width: 100%; background: linear-gradient(90deg,#4ade80,#22c55e); border-radius: 999px; transition: width 0.1s linear, background 0.3s; }
+#timer-bar { height: 100%; width: 100%; background: linear-gradient(90deg,#4ade80,#22c55e); border-radius: 999px; transition: width 0.08s linear, background 0.3s; }
 #timer-bar.warn { background: linear-gradient(90deg,#f87171,#ef4444); }
 
-#play { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 14px; gap: 12px; }
+#play { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: flex-start; padding: 12px 14px 86px; gap: 10px; overflow-y: auto; }
 #play.on { display: flex; }
-#q-prompt { font-family: 'Fredoka One', cursive; font-size: clamp(20px, 5.5vw, 34px); text-align: center; text-shadow: 2px 2px 0 rgba(0,0,0,0.25); }
-#q-hint { font-size: 14px; color: #cbd5e1; margin-top: -6px; }
+#q-head { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+#q-prompt { font-family: 'Fredoka One', 'Kanit', sans-serif; font-size: clamp(20px, 5.2vw, 32px); text-align: center; text-shadow: 2px 2px 0 rgba(0,0,0,0.25); }
+#speak-btn { min-width: 44px; min-height: 44px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(15,23,42,.45); color: #fff; font-size: 18px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+#q-hint { font-size: 14px; color: #cbd5e1; text-align: center; }
 #tray { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; max-width: 600px; }
-.food { font-family: 'Kanit'; font-weight: 600; font-size: 15px; width: clamp(86px, 27vw, 110px); padding: 10px 6px; border: 3px solid rgba(255,255,255,0.22); border-radius: 16px; cursor: pointer; color: #0f172a; background: #f8fafc; box-shadow: 0 4px 0 #94a3b8; transition: transform 0.1s, box-shadow 0.1s, border-color 0.1s; text-align: center; }
-.food .em { display: block; font-size: 34px; line-height: 1.1; }
+.food { font-family: 'Kanit', sans-serif; font-weight: 600; font-size: 15px; width: clamp(86px, 27vw, 112px); min-height: 78px; padding: 10px 6px; border: 3px solid rgba(255,255,255,0.22); border-radius: 16px; cursor: pointer; color: #0f172a; background: #f8fafc; box-shadow: 0 4px 0 #94a3b8; transition: transform 0.1s, box-shadow 0.1s, border-color 0.1s; text-align: center; }
+.food .em { display: block; font-size: 32px; line-height: 1.1; }
 .food:active { transform: translateY(3px); box-shadow: 0 1px 0 #94a3b8; }
-.food.sel { border-color: #fbbf24; box-shadow: 0 4px 0 #f59e0b; transform: translateY(-3px) scale(1.05); background: #fffbeb; }
+.food.sel { border-color: #fbbf24; box-shadow: 0 4px 0 #f59e0b; transform: translateY(-2px) scale(1.04); background: #fffbeb; }
 .food.ok { background: linear-gradient(135deg,#86efac,#22c55e); color: #052e16; box-shadow: 0 4px 0 #15803d; }
 .food.no { background: linear-gradient(135deg,#fca5a5,#ef4444); color: #450a0a; box-shadow: 0 4px 0 #b91c1c; }
 #groups-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 13px; }
 #groups-row .g { padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); }
 #groups-row .g.done { background: linear-gradient(45deg,#fbbf24,#f59e0b); color: #0f172a; font-weight: 700; }
-#feedback { height: 22px; font-size: 18px; font-weight: 600; }
-#feedback.good { color: #4ade80; } #feedback.bad { color: #f87171; }
-#serve-btn { font-family: 'Fredoka One', cursive; font-size: 24px; padding: 12px 42px; border: none; border-radius: 16px; cursor: pointer; color: #052e16; background: linear-gradient(135deg,#86efac,#22c55e); box-shadow: 0 5px 0 #15803d; }
+#feedback { min-height: 24px; font-size: 17px; font-weight: 600; text-align: center; }
+#feedback.good { color: #4ade80; } #feedback.bad { color: #fca5a5; }
+#serve-btn { font-family: 'Fredoka One', 'Kanit', sans-serif; font-size: 22px; min-height: 48px; padding: 10px 40px; border: none; border-radius: 16px; cursor: pointer; color: #052e16; background: linear-gradient(135deg,#86efac,#22c55e); box-shadow: 0 5px 0 #15803d; }
 #serve-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #15803d; }
-#serve-btn:disabled { opacity: 0.5; }
+#serve-btn:disabled { opacity: 0.5; cursor: default; }
 
-.screen { position: absolute; inset: 0; background: rgba(15,23,42,0.94); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); display: none; flex-direction: column; align-items: center; justify-content: flex-start; z-index: 30; text-align: center; padding: 28px 22px; overflow-y: auto; }
+.screen { position: absolute; inset: 0; background: rgba(15,23,42,0.94); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); display: none; flex-direction: column; align-items: center; justify-content: flex-start; z-index: 30; text-align: center; padding: 24px 20px 84px; overflow-y: auto; }
 .screen.on { display: flex; }
-.screen h1 { font-family: 'Fredoka One', cursive; font-size: 34px; margin-bottom: 6px; background: linear-gradient(135deg,#FFD700,#FFA500); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.screen p { font-size: 15px; color: #cbd5e1; margin-bottom: 14px; line-height: 1.5; }
-#final-score { color: #FFD700; font-family: 'Fredoka One', cursive; font-size: 56px; margin: 4px 0 6px; }
-#final-detail { font-size: 15px; color: #cbd5e1; margin-bottom: 12px; }
-.btn { padding: 14px 30px; font-family: inherit; font-size: 19px; font-weight: 600; border-radius: 999px; border: none; cursor: pointer; margin: 6px; transition: transform 0.1s; color: #fff; }
+.screen h1 { font-family: 'Fredoka One', 'Kanit', sans-serif; font-size: clamp(28px, 7vw, 34px); margin-bottom: 6px; background: linear-gradient(135deg,#FFD700,#FFA500); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.screen p { font-size: 15px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.5; }
+#final-score { color: #FFD700; font-family: 'Fredoka One', 'Kanit', sans-serif; font-size: 52px; margin: 4px 0 6px; }
+#final-detail { font-size: 14px; color: #cbd5e1; margin-bottom: 10px; }
+.btn { padding: 12px 24px; min-height: 48px; font-family: inherit; font-size: 17px; font-weight: 600; border-radius: 999px; border: none; cursor: pointer; margin: 4px; transition: transform 0.1s; color: #fff; }
 .btn:active { transform: scale(0.95); }
 .btn-primary { background: linear-gradient(45deg,#f59e0b,#f97316); box-shadow: 0 4px 10px rgba(245,158,11,0.4); }
 .btn-blue { background: linear-gradient(45deg,#3b82f6,#2563eb); box-shadow: 0 4px 10px rgba(59,130,246,0.4); }
 .btn-ghost { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25); }
-.mode-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 8px; }
-#mode-picker { display: none; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 440px; margin: 4px auto 14px; }
+.mode-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 8px; }
+#mode-picker { display: none; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 440px; margin: 4px auto 12px; }
 #mode-picker.on { display: flex; }
-.tchip { padding: 10px 16px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; font-size: 15px; cursor: pointer; }
+.tchip { min-height: 44px; padding: 10px 16px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; font-family: inherit; font-size: 15px; cursor: pointer; }
 .leaderboard-box { background: rgba(255,255,255,0.95); color: #2c3e50; border-radius: 12px; padding: 12px 15px; margin: 10px 0; width: 100%; max-width: 420px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-.lb-title { font-family: 'Fredoka One', cursive; font-size: 1rem; margin: 0 0 8px 0; text-align: left; }
+.lb-title { font-family: 'Fredoka One', 'Kanit', sans-serif; font-size: 1rem; margin: 0 0 8px 0; text-align: left; }
 .leaderboard-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .leaderboard-list li { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-bottom: 1px dashed #dee2e6; }
 .leaderboard-list li:last-child { border-bottom: none; }
 .leaderboard-list li.is-me { background: #fff7e0; border-radius: 8px; }
-.lb-rank { font-family: 'Fredoka One', cursive; color: #f39c12; min-width: 26px; text-align: center; font-size: 1.1rem; }
+.lb-rank { font-family: 'Fredoka One', 'Kanit', sans-serif; color: #f39c12; min-width: 26px; text-align: center; font-size: 1.1rem; }
 .lb-avatar, .lb-avatar-init { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid #f39c12; flex-shrink: 0; }
 .lb-avatar-init { background: linear-gradient(135deg,#6c5ce7,#a29bfe); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
 .lb-info { display: flex; flex-direction: column; min-width: 0; flex: 1; text-align: left; }
-.lb-name { font-family: 'Fredoka One', cursive; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lb-sub { font-size: 0.72rem; color: #868e96; }
-.lb-loading { color: #868e96; text-align: center; padding: 8px; font-size: 0.85rem; }
+.lb-name { font-family: 'Fredoka One', 'Kanit', sans-serif; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-sub { font-size: 0.72rem; color: #64748b; }
+.lb-loading { color: #64748b; text-align: center; padding: 8px; font-size: 0.85rem; }
 #player-chip { display: none; align-items: center; gap: 8px; background: rgba(255,255,255,0.1); padding: 4px 14px 4px 4px; border-radius: 999px; font-size: 14px; margin-bottom: 12px; }
 #player-chip img, #player-chip .pc-init { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
 #player-chip .pc-init { background: linear-gradient(135deg,#6c5ce7,#a29bfe); display: flex; align-items: center; justify-content: center; font-weight: 700; }
 #player-chip .pc-best { color: #FFD700; font-weight: 700; }
+button:focus-visible, a:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
 </style>
 </head>
 <body>
@@ -90,14 +91,18 @@ body { background: linear-gradient(180deg, #166534 0%, #0f172a 100%); }
         <div id="combo-badge">🔥 x1</div>
         <div id="life-container">❤️❤️❤️</div>
     </div>
+    <div id="rival-strip" aria-live="polite"></div>
     <div id="timer-wrap"><div id="timer-bar"></div></div>
     <div id="play">
-        <div id="q-prompt">จัดจานให้ครบ 5 หมู่</div>
+        <div id="q-head">
+            <div id="q-prompt">จัดจานให้ครบ 5 หมู่</div>
+            <button type="button" id="speak-btn" aria-label="อ่านโจทย์" title="อ่านโจทย์">🔊</button>
+        </div>
         <div id="q-hint">แตะเลือกอาหารใส่จาน แล้วกด "เสิร์ฟ!"</div>
         <div id="groups-row"></div>
         <div id="tray"></div>
-        <div id="feedback"></div>
-        <button id="serve-btn" onclick="serve()">เสิร์ฟ!</button>
+        <div id="feedback" aria-live="polite"></div>
+        <button type="button" id="serve-btn" onclick="serve()">เสิร์ฟ!</button>
     </div>
 </div>
 
@@ -106,9 +111,9 @@ body { background: linear-gradient(180deg, #166534 0%, #0f172a 100%); }
     <div id="player-chip"></div>
     <p>แตะเลือกอาหารจากถาดให้ตรงเป้า — <b>ครบ 5 หมู่</b> หรือ <b>เฉพาะหมู่ที่กำหนด</b>!<br>กินครบ 5 หมู่ ร่างกายแข็งแรง 💪</p>
     <div class="mode-grid">
-        <button class="btn btn-primary" onclick="chooseMode('race')">⚡ แข่งเร็ว</button>
-        <button class="btn btn-blue" onclick="openOnline()">🏁 แข่ง 2 คน</button>
-        <button class="btn btn-ghost" onclick="chooseMode('practice')">📚 ฝึก</button>
+        <button type="button" class="btn btn-primary" data-kampai-action="start" onclick="chooseMode('race')">⚡ แข่งเร็ว</button>
+        <button type="button" class="btn btn-blue" onclick="openVersus()">🏁 แข่ง 2 คน</button>
+        <button type="button" class="btn btn-ghost" onclick="chooseMode('practice')">📚 ฝึก</button>
     </div>
     <div id="mode-picker"></div>
     <div class="leaderboard-box">
@@ -121,57 +126,58 @@ body { background: linear-gradient(180deg, #166534 0%, #0f172a 100%); }
     <h1>จบเกม!</h1>
     <div id="final-score">0</div>
     <div id="final-detail"></div>
+    <div id="kampai-result"></div>
     <div class="leaderboard-box">
         <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
         <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
     </div>
     <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:4px;">
-        <button class="btn btn-primary" onclick="location.reload()">🔄 เล่นอีกครั้ง</button>
-        <button class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
+        <button type="button" class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นอีกครั้ง</button>
+        <button type="button" class="btn btn-blue" onclick="goHome()">🎮 เลือกเกมใหม่</button>
     </div>
 </div>
 
-<!-- ═══ KAMPAI SDK + Match (single source — อย่าแก้) ═══ -->
+<button type="button" data-kampai-action="finish-test" onclick="finishTest()" hidden style="display:none" aria-hidden="true" tabindex="-1"></button>
+
 <script src="/games/kampai-sdk.js"></script>
-<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, online:{available:false,makeCode:function(){return'0000';},join:function(){return this;},send:function(){return this;},leave:function(){return this;}}, sound:{unlock:function(){return this;},correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},setBgm:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}} };</script>
+<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, online:{available:false,makeCode:function(){return'0000';},join:function(){return this;},send:function(){return this;},leave:function(){return this;}}, sound:{unlock:function(){return this;},correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},victory:function(){},streak:function(){},speak:function(){},stopSpeak:function(){},setBgmIntensity:function(){},setBgm:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}} };</script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { version:'stub', feedback:function(){}, shakeElement:function(){}, popElement:function(){}, spawnFloatingText:function(){}, createParticlePool:function(){return{spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, sampleCamera:function(){return{offsetX:0,offsetY:0,roll:0,trauma:0};}, addTrauma:function(){return 0;}, flash:function(){return false;}, reset:function(){}, settings:{get:function(){return{reduceShake:false,reduceFlash:false};},set:function(){return{reduceShake:false,reduceFlash:false};}} };</script>
 <script src="/games/kampai-match.js"></script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
 <script src="/games/kampai-versus.js"></script>
 <script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
-<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
 
 <script>
-/* ═══ SECTION A · ตั้งค่า ═══ */
 const GAME_SLUG = 'plate-builder';
+const VERSUS_DURATION = 70;
 KAMPAI.setSlug(GAME_SLUG);
 const $ = (id) => document.getElementById(id);
+const escHtml = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
-/* ═══ SECTION B · นักเรียน + leaderboard ═══ */
 function renderPlayer() {
     const s = KAMPAI.student, st = KAMPAI.stats;
     if (!s) return;
     const chip = $('player-chip');
-    const av = s.photoUrl ? `<img src="${s.photoUrl}" alt="">` : `<div class="pc-init">${(s.displayName||'?')[0]}</div>`;
-    const best = st ? ` · <span class="pc-best">สถิติ ${st.personalBest.toLocaleString()}</span>` : '';
-    chip.innerHTML = av + `<span>${s.displayName}${best}</span>`;
+    const av = s.photoUrl ? `<img src="${escHtml(s.photoUrl)}" alt="">` : `<div class="pc-init">${escHtml((s.displayName || '?')[0])}</div>`;
+    const best = st ? ` · <span class="pc-best">สถิติ ${Number(st.personalBest || 0).toLocaleString()}</span>` : '';
+    chip.innerHTML = av + `<span>${escHtml(s.displayName || '')}${best}</span>`;
     chip.style.display = 'flex';
 }
 function renderLeaderboard(listId) {
     const el = $(listId); if (!el) return;
     const rows = KAMPAI.leaderboard || [];
     if (!rows.length) { el.innerHTML = '<li class="lb-loading">ยังไม่มีผู้เล่น — เป็นคนแรกสิ!</li>'; return; }
-    const medals = ['🥇','🥈','🥉'];
+    const medals = ['🥇', '🥈', '🥉'];
     el.innerHTML = rows.slice(0, 5).map((r) => {
-        const av = r.photoUrl ? `<img class="lb-avatar" src="${r.photoUrl}" alt="">` : `<div class="lb-avatar-init">${(r.displayName||'?')[0]}</div>`;
-        return `<li class="${r.isMe ? 'is-me' : ''}"><span class="lb-rank">${medals[r.rank-1] || r.rank}</span>${av}
-            <div class="lb-info"><div class="lb-name">${r.displayName}${r.isMe ? ' (คุณ)' : ''}</div>
-            <div class="lb-sub">${(r.personalBest||0).toLocaleString()} คะแนน · ${r.classLabel||''}</div></div></li>`;
+        const av = r.photoUrl ? `<img class="lb-avatar" src="${escHtml(r.photoUrl)}" alt="">` : `<div class="lb-avatar-init">${escHtml((r.displayName || '?')[0])}</div>`;
+        return `<li class="${r.isMe ? 'is-me' : ''}"><span class="lb-rank">${medals[r.rank - 1] || escHtml(r.rank)}</span>${av}
+            <div class="lb-info"><div class="lb-name">${escHtml(r.displayName || '')}${r.isMe ? ' (คุณ)' : ''}</div>
+            <div class="lb-sub">${Number(r.personalBest || 0).toLocaleString()} คะแนน · ${escHtml(r.classLabel || '')}</div></div></li>`;
     }).join('');
 }
-KAMPAI.onReady(function () { renderPlayer(); renderLeaderboard('score-list'); KAMPAI.sound.mountToggles(); KAMPAI.sound.defaultBgm('warm'); });
 
-/* ═══ SECTION C · GAME LOGIC — จัดจานสุขภาพ ═══ */
-// อาหาร 5 หมู่ (โภชนาการไทย): 1 โปรตีน · 2 คาร์โบไฮเดรต · 3 ผัก(เกลือแร่) · 4 ผลไม้(วิตามิน) · 5 ไขมัน
-const GROUP_NAME = { 1:'โปรตีน', 2:'คาร์โบไฮเดรต', 3:'ผัก (เกลือแร่)', 4:'ผลไม้ (วิตามิน)', 5:'ไขมัน' };
+const GROUP_NAME = { 1: 'โปรตีน', 2: 'คาร์โบไฮเดรต', 3: 'ผัก (เกลือแร่)', 4: 'ผลไม้ (วิตามิน)', 5: 'ไขมัน' };
 const FOODS = [
     { em:'🍗', th:'ไก่', g:1 }, { em:'🥚', th:'ไข่', g:1 }, { em:'🥛', th:'นม', g:1 }, { em:'🐟', th:'ปลา', g:1 }, { em:'🫘', th:'ถั่ว', g:1 },
     { em:'🍚', th:'ข้าว', g:2 }, { em:'🍞', th:'ขนมปัง', g:2 }, { em:'🍜', th:'ก๋วยเตี๋ยว', g:2 }, { em:'🥔', th:'มันฝรั่ง', g:2 }, { em:'🌽', th:'ข้าวโพด', g:2 },
@@ -181,189 +187,413 @@ const FOODS = [
 ];
 
 let qrand = Math.random;
-function seedRng(seed) { let a = (seed >>> 0) || 1; qrand = function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-function shuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (qrand() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function byGroup(g) { return FOODS.filter(f => f.g === g); }
-function pick1(list) { return list[(qrand() * list.length) | 0]; }
+function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(qrand() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+function byGroup(g) { return FOODS.filter((f) => f.g === g); }
+function pick1(list) { return list[Math.floor(qrand() * list.length)]; }
 
 let score = 0, lives = 3, streak = 0, maxStreak = 0, hitCount = 0;
-let mode = 'race', selectedMode = null;
-let tray = [], sel = new Set(), goal = null;   // goal = {type:'balance'} | {type:'group', g}
-let qStart = 0, qLimit = 0, rafId = 0, locked = false, started = false, isGameOver = false;
+let mode = 'race', singleMode = true, selectedMode = null;
+let tray = [], sel = new Set(), goal = null;
+let qRemainingMs = 0, qLimit = 13000, lastTs = 0, rafId = 0, nextTimerId = 0, pendingNext = false;
+let locked = false, started = false, isGameOver = false, paused = false, startedAt = 0;
+let rivalCacheKey = '';
 
-function chooseMode(m) {
-    KAMPAI.sound.unlock();
-    mode = m;
-    const picker = $('mode-picker');
-    if (m === 'practice') {
-        picker.innerHTML = `<button class="tchip" onclick="startGame('balance')">ครบ 5 หมู่</button><button class="tchip" onclick="startGame('group')">เลือกเฉพาะหมู่</button>`;
-        picker.classList.add('on');
-        picker.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    } else { picker.classList.remove('on'); startGame(null); }
+function clearTimers() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (nextTimerId) { clearTimeout(nextTimerId); nextTimerId = 0; }
+}
+function stopMedia() {
+    if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
+}
+function resetRivalStrip() {
+    rivalCacheKey = '';
+    const strip = $('rival-strip');
+    strip.classList.remove('on');
+    strip.innerHTML = '';
+}
+function updateRivalStrip(list) {
+    const strip = $('rival-strip');
+    if (!strip) return;
+    const rivals = Array.isArray(list) ? list.filter((o) => o && !o.me) : [];
+    if (!rivals.length) {
+        if (rivalCacheKey !== '') { rivalCacheKey = ''; strip.classList.remove('on'); strip.innerHTML = ''; }
+        return;
+    }
+    const key = rivals.map((o) => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}:${o.done ? 1 : 0}`).join('|');
+    if (key === rivalCacheKey) return;
+    rivalCacheKey = key;
+    strip.innerHTML = rivals.slice(0, 3).map((o) => {
+        const val = o.v != null ? o.v : (o.score || 0);
+        return `<span class="rival-pill">🏁 ${escHtml(o.name || 'คู่แข่ง')}: ${escHtml(val)}${o.done ? ' ✓' : ''}</span>`;
+    }).join('');
+    strip.classList.add('on');
 }
 
-function startGame(forceGoal) {
-    if (started) return;
-    started = true; selectedMode = forceGoal;
+const vs = KampaiVersus.create({
+    rankBy: 'correct',
+    duration: VERSUS_DURATION,
+    title: 'จัดจานสุขภาพ',
+    onPlay: ({ rng }) => {
+        singleMode = false;
+        mode = 'versus';
+        selectedMode = null;
+        resetRivalStrip();
+        startRound(rng, null);
+    },
+    onOpponent: (list) => updateRivalStrip(list),
+    onEnd: () => {
+        endGame(true);
+    },
+});
+
+function openVersus() {
+    clearTimers();
+    stopMedia();
+    if (KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    if (KAMPAI.sound && typeof KAMPAI.sound.unlock === 'function') KAMPAI.sound.unlock();
+    vs.openMenu();
+}
+
+function chooseMode(m) {
+    if (KAMPAI.sound && typeof KAMPAI.sound.unlock === 'function') KAMPAI.sound.unlock();
+    const picker = $('mode-picker');
+    if (m === 'practice') {
+        mode = 'practice';
+        picker.innerHTML = `<button type="button" class="tchip" data-goal="balance">ครบ 5 หมู่</button><button type="button" class="tchip" data-goal="group">เลือกเฉพาะหมู่</button>`;
+        picker.querySelectorAll('.tchip').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (vs && typeof vs.leave === 'function') vs.leave();
+                resetRivalStrip();
+                singleMode = true;
+                mode = 'practice';
+                startRound(Math.random, btn.dataset.goal);
+            });
+        });
+        picker.classList.add('on');
+        picker.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else {
+        picker.classList.remove('on');
+        if (vs && typeof vs.leave === 'function') vs.leave();
+        resetRivalStrip();
+        mode = 'race';
+        singleMode = true;
+        startRound(Math.random, null);
+    }
+}
+
+function restartGame() {
+    clearTimers();
+    stopMedia();
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    if (KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    resetRivalStrip();
+    mode = mode === 'practice' ? 'practice' : 'race';
+    singleMode = true;
+    startRound(Math.random, mode === 'practice' ? selectedMode : null);
+}
+
+function finishTest() {
+    if (!started || isGameOver) return;
+    endGame(false);
+}
+
+function goHome() {
+    started = false; isGameOver = true; locked = true; pendingNext = false;
+    clearTimers();
+    stopMedia();
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    if (KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    resetRivalStrip();
+    KAMPAI.goHome();
+}
+
+function startRound(rng, forceGoal) {
+    clearTimers();
+    if (KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    qrand = rng || Math.random;
+    selectedMode = forceGoal;
     score = 0; lives = 3; streak = 0; maxStreak = 0; hitCount = 0;
-    $('start').classList.remove('on'); $('hud').classList.add('on'); $('play').classList.add('on');
+    started = true; isGameOver = false; locked = false; paused = false; pendingNext = false;
+    startedAt = Date.now();
+    $('start').classList.remove('on');
+    $('gameover').classList.remove('on');
+    $('hud').classList.add('on');
+    $('play').classList.add('on');
     if (mode === 'race') { $('life-container').style.display = ''; $('timer-wrap').classList.add('on'); }
     else { $('life-container').style.display = 'none'; $('timer-wrap').classList.remove('on'); }
-    setScore(0); setLives(3); updateCombo();
-    KAMPAI.sound.bgmStart();
+    setScore(0, false);
+    setLives(3);
+    updateCombo();
+    KAMPAI.beginRound();
+    if (KAMPAI.sound && typeof KAMPAI.sound.unlock === 'function') KAMPAI.sound.unlock();
+    if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(0);
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStart === 'function') KAMPAI.sound.bgmStart();
     nextRound();
 }
 
 function nextRound() {
-    locked = false; sel = new Set();
-    $('feedback').textContent = ''; $('feedback').className = '';
+    pendingNext = false;
+    nextTimerId = 0;
+    if (!started || isGameOver || paused) return;
+    locked = false;
+    sel = new Set();
+    $('feedback').textContent = '';
+    $('feedback').className = '';
     $('serve-btn').disabled = false;
     const gt = (mode === 'practice' && selectedMode) ? selectedMode : (qrand() < 0.6 ? 'balance' : 'group');
     if (gt === 'balance') {
         goal = { type: 'balance' };
-        // 1 อย่าง/หมู่ (5) + สุ่มเพิ่ม 3 = ถาด 8
-        let items = [1,2,3,4,5].map(g => pick1(byGroup(g)));
-        const extra = shuffle(FOODS.filter(f => !items.includes(f))).slice(0, 3);
+        const items = [1, 2, 3, 4, 5].map((g) => pick1(byGroup(g)));
+        const extra = shuffle(FOODS.filter((f) => !items.includes(f))).slice(0, 3);
         tray = shuffle(items.concat(extra));
         $('q-prompt').textContent = 'จัดจานให้ครบ 5 หมู่';
         $('q-hint').textContent = 'เลือกอาหารอย่างน้อยหมู่ละ 1 อย่าง';
     } else {
-        const g = 1 + ((qrand() * 5) | 0);
+        const g = 1 + Math.floor(qrand() * 5);
         goal = { type: 'group', g };
-        const want = shuffle(byGroup(g)).slice(0, 3);              // 3 อย่างของหมู่นี้
-        const others = shuffle(FOODS.filter(f => f.g !== g)).slice(0, 5);
+        const want = shuffle(byGroup(g)).slice(0, 3);
+        const others = shuffle(FOODS.filter((f) => f.g !== g)).slice(0, 5);
         tray = shuffle(want.concat(others));
         $('q-prompt').textContent = 'เลือกอาหารหมู่ "' + GROUP_NAME[g] + '"';
         $('q-hint').textContent = 'แตะเฉพาะอาหารหมู่นี้ให้ครบทุกชิ้น';
     }
-    renderGroups(); render();
+    renderGroups();
+    render();
     if (mode === 'race') {
         qLimit = Math.max(6000, 13000 - hitCount * 250);
-        qStart = performance.now();
+        qRemainingMs = qLimit;
+        $('timer-bar').style.width = '100%';
         $('timer-bar').classList.remove('warn');
-        cancelAnimationFrame(rafId); tickTimer();
+        lastTs = performance.now();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(tickTimer);
     }
+}
+
+function scheduleNext(ms) {
+    if (nextTimerId) clearTimeout(nextTimerId);
+    pendingNext = true;
+    nextTimerId = setTimeout(() => {
+        if (!paused && started && !isGameOver) nextRound();
+    }, ms);
 }
 
 function render() {
-    $('tray').innerHTML = tray.map((f, i) =>
-        `<button class="food${sel.has(i) ? ' sel' : ''}" onclick="pickFood(${i})"><span class="em">${f.em}</span>${f.th}</button>`
+    const el = $('tray');
+    el.innerHTML = tray.map((f, i) =>
+        `<button type="button" class="food${sel.has(i) ? ' sel' : ''}" data-idx="${i}"><span class="em">${f.em}</span>${escHtml(f.th)}</button>`
     ).join('');
+    el.querySelectorAll('.food').forEach((btn) => {
+        btn.addEventListener('click', () => pickFood(Number(btn.dataset.idx)));
+    });
 }
 function renderGroups() {
-    if (goal.type === 'balance') {
+    if (goal && goal.type === 'balance') {
         $('groups-row').style.display = 'flex';
-        const covered = new Set([...sel].map(i => tray[i].g));
-        $('groups-row').innerHTML = [1,2,3,4,5].map(g => `<span class="g${covered.has(g) ? ' done' : ''}">${GROUP_NAME[g]}</span>`).join('');
-    } else { $('groups-row').style.display = 'none'; $('groups-row').innerHTML = ''; }
+        const covered = new Set([...sel].map((i) => tray[i].g));
+        $('groups-row').innerHTML = [1, 2, 3, 4, 5].map((g) => `<span class="g${covered.has(g) ? ' done' : ''}">${escHtml(GROUP_NAME[g])}</span>`).join('');
+    } else {
+        $('groups-row').style.display = 'none';
+        $('groups-row').innerHTML = '';
+    }
 }
 function pickFood(i) {
-    if (locked) return;
+    if (locked || isGameOver || paused || !started) return;
     if (sel.has(i)) sel.delete(i); else sel.add(i);
-    render(); renderGroups();
+    render();
+    renderGroups();
 }
 
-function tickTimer() {
-    const fr = Math.max(0, 1 - (performance.now() - qStart) / qLimit);
-    const bar = $('timer-bar'); bar.style.width = (fr * 100) + '%';
-    if (fr < 0.33) bar.classList.add('warn');
-    if (fr <= 0) { timeUp(); return; }
+function tickTimer(now) {
+    if (mode !== 'race' || locked || paused || isGameOver || !started) { rafId = 0; return; }
+    const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+    lastTs = now;
+    qRemainingMs = Math.max(0, qRemainingMs - dt * 1000);
+    const fr = Math.max(0, qRemainingMs / qLimit);
+    const bar = $('timer-bar');
+    bar.style.width = (fr * 100) + '%';
+    bar.classList.toggle('warn', fr < 0.33);
+    if (qRemainingMs <= 0) { timeUp(); return; }
     rafId = requestAnimationFrame(tickTimer);
 }
+
 function timeUp() {
-    if (locked) return; locked = true; cancelAnimationFrame(rafId);
+    if (locked || isGameOver) return;
+    locked = true;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     $('serve-btn').disabled = true;
-    KAMPAI.sound.timeUp(); KAMPAI.sound.fxFlash(false);
-    streak = 0; updateCombo();
+    if (KAMPAI.sound && typeof KAMPAI.sound.timeUp === 'function') KAMPAI.sound.timeUp();
+    if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(0);
+    if (KampaiJuice && typeof KampaiJuice.shakeElement === 'function') KampaiJuice.shakeElement($('tray'));
+    streak = 0;
+    updateCombo();
     flash('หมดเวลา! ⏱️', false);
     setLives(lives - 1);
-    if (lives > 0) setTimeout(nextRound, 1200);
+    if (lives > 0 && !isGameOver) scheduleNext(1150);
 }
 
 function serve() {
-    if (locked || !started || isGameOver) return;
-    locked = true; cancelAnimationFrame(rafId);
+    if (locked || !started || isGameOver || paused || !goal) return;
+    locked = true;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     $('serve-btn').disabled = true;
-    const online = mode === 'online';
     let pct, perfect;
     const chosen = [...sel];
     if (goal.type === 'balance') {
-        const covered = new Set(chosen.map(i => tray[i].g));
+        const covered = new Set(chosen.map((i) => tray[i].g));
         pct = Math.round((covered.size / 5) * 100);
         perfect = covered.size === 5;
     } else {
-        const want = tray.map((f, i) => i).filter(i => tray[i].g === goal.g);
-        const correct = chosen.filter(i => tray[i].g === goal.g).length;
-        const wrong = chosen.filter(i => tray[i].g !== goal.g).length;
-        pct = Math.max(0, Math.round((correct / want.length) * 100 - wrong * 25));
-        perfect = correct === want.length && wrong === 0;
+        const want = tray.map((f, i) => i).filter((i) => tray[i].g === goal.g);
+        const right = chosen.filter((i) => tray[i].g === goal.g).length;
+        const wrong = chosen.filter((i) => tray[i].g !== goal.g).length;
+        pct = Math.max(0, Math.round((right / Math.max(1, want.length)) * 100 - wrong * 25));
+        perfect = right === want.length && wrong === 0;
     }
-    // ไฮไลต์: ถูก=เขียว ผิด=แดง
     document.querySelectorAll('.food').forEach((el, i) => {
-        const good = goal.type === 'balance' ? sel.has(i) : (tray[i].g === goal.g);
         if (goal.type === 'balance') { if (sel.has(i)) el.classList.add('ok'); }
         else { if (tray[i].g === goal.g) el.classList.add('ok'); else if (sel.has(i)) el.classList.add('no'); }
     });
+    const itemTag = goal.type === 'balance' ? 'balance-5' : 'group-' + goal.g;
 
     if (pct >= 60) {
-        hitCount++; streak++; maxStreak = Math.max(maxStreak, streak);
+        hitCount++;
+        streak++;
+        maxStreak = Math.max(maxStreak, streak);
         const mult = comboMult();
         let pts = pct;
-        if (mode === 'race') { const tf = Math.max(0, 1 - (performance.now() - qStart) / qLimit); pts += Math.round(tf * 15); }
+        if (mode === 'race') {
+            const tf = Math.max(0, qRemainingMs / qLimit);
+            pts += Math.round(tf * 15);
+        }
         pts = Math.round(pts * (perfect ? mult : 1));
-        setScore(score + pts); updateCombo();
-        KAMPAI.sound.correct(); KAMPAI.sound.fxFlash(true);
+        setScore(score + pts, true);
+        updateCombo();
+        if (KAMPAI.sound && typeof KAMPAI.sound.correct === 'function') KAMPAI.sound.correct();
+        if (streak >= 2 && KAMPAI.sound && typeof KAMPAI.sound.streak === 'function') KAMPAI.sound.streak(streak);
+        if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(Math.min(1, streak / 6));
+        if (KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+            KampaiJuice.feedback(perfect ? (mult >= 2 ? 'large' : 'medium') : 'small', {
+                x: window.innerWidth / 2, y: window.innerHeight * 0.45, color: '#4ade80', text: `+${pts}`, targetEl: $('score-container')
+            });
+        }
         flash((perfect ? 'จานสมบูรณ์! ' : 'ดีมาก! ') + '+' + pts + (perfect && mult > 1 ? ' (x' + mult + ')' : ''), true);
-        if (online) { match.report(score, { correct: hitCount }); scheduleNext(950); }
-        else setTimeout(nextRound, mode === 'practice' ? 1100 : 950);
+        if (vs && typeof vs.report === 'function') vs.report(score, { correct: hitCount, item: itemTag });
+        scheduleNext(mode === 'practice' ? 1050 : 900);
     } else {
-        streak = 0; updateCombo();
-        KAMPAI.sound.wrong(); KAMPAI.sound.fxFlash(false);
+        streak = 0;
+        updateCombo();
+        if (KAMPAI.sound && typeof KAMPAI.sound.wrong === 'function') KAMPAI.sound.wrong();
+        if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(0);
+        if (KampaiJuice && typeof KampaiJuice.shakeElement === 'function') KampaiJuice.shakeElement($('tray'));
         flash('ยังไม่ครบ/ไม่ตรง — ลองใหม่!', false);
-        if (mode === 'race') { setLives(lives - 1); if (lives > 0) setTimeout(nextRound, 1400); }
-        else if (online) { match.report(score, { correct: hitCount }); scheduleNext(1200); }
-        else setTimeout(nextRound, 1400);
+        if (vs && typeof vs.report === 'function') vs.report(score, { correct: hitCount, item: itemTag });
+        if (mode === 'race') {
+            setLives(lives - 1);
+            if (lives > 0 && !isGameOver) scheduleNext(1300);
+        } else {
+            scheduleNext(1200);
+        }
     }
 }
-function scheduleNext(ms) { setTimeout(() => { if (!onlineEnded) nextRound(); }, ms); }
 
 function comboMult() { return Math.min(5, 1 + Math.floor(streak / 3)); }
 function updateCombo() {
-    const badge = $('combo-badge'); const m = comboMult();
-    if (streak >= 2) { badge.textContent = `🔥 x${m} · ${streak} จานติด`; badge.classList.add('on'); } else badge.classList.remove('on');
+    const badge = $('combo-badge');
+    const m = comboMult();
+    if (streak >= 2) { badge.textContent = `🔥 x${m} · ${streak} จานติด`; badge.classList.add('on'); }
+    else badge.classList.remove('on');
 }
 function flash(msg, good) { const f = $('feedback'); f.textContent = msg; f.className = good ? 'good' : 'bad'; }
-function setScore(n) { score = Math.max(0, n); $('score-value').textContent = score; const w = $('score-container'); w.classList.add('pop'); setTimeout(() => w.classList.remove('pop'), 150); }
-function setLives(n) { lives = Math.max(0, n); let s = ''; for (let i = 0; i < 3; i++) s += (i < lives) ? '❤️' : '🖤'; $('life-container').textContent = s; if (lives <= 0) endGame(); }
+function setScore(n, pop) {
+    score = Math.max(0, n);
+    $('score-value').textContent = String(score);
+    if (pop && KampaiJuice && typeof KampaiJuice.popElement === 'function') KampaiJuice.popElement($('score-container'));
+}
+function setLives(n) {
+    lives = Math.max(0, n);
+    let s = '';
+    for (let i = 0; i < 3; i++) s += (i < lives) ? '❤️' : '🖤';
+    $('life-container').textContent = s;
+    if (lives <= 0) endGame(false);
+}
 
-function endGame() {
-    if (isGameOver) return; isGameOver = true;
-    cancelAnimationFrame(rafId);
-    KAMPAI.sound.gameOver(); KAMPAI.sound.bgmStop();
-    if (mode === 'race') KAMPAI.submitScore(score, { mode: 'normal', hits: hitCount, maxStreak: maxStreak });
-    $('hud').classList.remove('on'); $('timer-wrap').classList.remove('on'); $('play').classList.remove('on');
-    $('final-score').textContent = score;
-    $('final-detail').textContent = `จัดจานสำเร็จ ${hitCount} จาน · สูงสุด ${maxStreak} จานติด` + (mode === 'practice' ? ' · (โหมดฝึก ไม่นับอันดับ)' : '');
+function endGame(fromVersusEnd) {
+    if (isGameOver && !fromVersusEnd) return;
+    started = false; isGameOver = true; locked = true; pendingNext = false;
+    clearTimers();
+    stopMedia();
+    resetRivalStrip();
+    $('hud').classList.remove('on');
+    $('timer-wrap').classList.remove('on');
+    $('play').classList.remove('on');
+    if (fromVersusEnd) {
+        $('gameover').classList.remove('on');
+        return;
+    }
+    if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: hitCount })) {
+        $('gameover').classList.remove('on');
+        return;
+    }
+    const elapsedSec = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+    if (hitCount >= 1 && score >= 80 && KAMPAI.sound && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
+    else if (KAMPAI.sound && typeof KAMPAI.sound.gameOver === 'function') KAMPAI.sound.gameOver();
+    if (mode === 'race') {
+        KAMPAI.submitScore(score, { mode: 'normal', correct: hitCount, hits: hitCount, maxStreak, elapsedSec });
+    }
+    $('final-score').textContent = String(score);
+    $('final-detail').textContent = `จัดจานสำเร็จ ${hitCount} จาน · สูงสุด ${maxStreak} จานติด · ${elapsedSec} วินาที` +
+        (mode === 'practice' ? ' · (โหมดฝึก ไม่นับอันดับ)' : '');
     $('gameover').classList.add('on');
     renderLeaderboard('score-list-gameover');
 }
 
-/* ═══ โหมดออนไลน์ — เฟรมเวิร์ก KampaiMatch ═══ */
-let match = null, onlineEnded = false;
-function ensureMatch() {
-    if (match) return match;
-    match = KampaiVersus.create({ rankBy: 'correct', duration: 70, title: 'จัดจานสุขภาพ', onPlay: ({ rng }) => startOnline(rng), onEnd: () => { onlineEnded = true; locked = true; $('serve-btn').disabled = true; } });
-    return match;
-}
-function openOnline() { KAMPAI.sound.unlock(); ensureMatch().openMenu(); }
-function startOnline(rng) {
-    mode = 'online'; qrand = rng; onlineEnded = false; selectedMode = null;
-    score = 0; streak = 0; maxStreak = 0; hitCount = 0; started = true; locked = false;
-    $('start').classList.remove('on'); $('gameover').classList.remove('on');
-    $('hud').classList.add('on'); $('life-container').style.display = 'none';
-    $('timer-wrap').classList.remove('on'); $('play').classList.add('on');
-    setScore(0); updateCombo(); KAMPAI.sound.bgmStart(); nextRound();
-}
+$('speak-btn').addEventListener('click', () => {
+    if (goal && KAMPAI.sound && typeof KAMPAI.sound.speak === 'function') {
+        KAMPAI.sound.speak($('q-prompt').textContent + ' ' + $('q-hint').textContent, 'th-TH');
+    }
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        paused = true;
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        if (nextTimerId) { clearTimeout(nextTimerId); nextTimerId = 0; }
+        if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    } else if (paused) {
+        paused = false;
+        if (started && !isGameOver) {
+            if (pendingNext) {
+                nextTimerId = setTimeout(() => { if (!paused && started && !isGameOver) nextRound(); }, 200);
+            } else if (mode === 'race' && !locked) {
+                lastTs = performance.now();
+                rafId = requestAnimationFrame(tickTimer);
+            }
+        }
+    }
+});
+
+window.addEventListener('beforeunload', () => {
+    clearTimers();
+    stopMedia();
+    if (KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+});
+
+KAMPAI.onReady(function () {
+    renderPlayer();
+    renderLeaderboard('score-list');
+    KAMPAI.sound.mountToggles();
+    KAMPAI.sound.defaultBgm('warm');
+});
 </script>
 </body>
 </html>

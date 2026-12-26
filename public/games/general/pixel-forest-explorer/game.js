@@ -5,7 +5,19 @@
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
   const $ = (id) => document.getElementById(id);
+  const escHtml = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const isTestMode = /(?:\?|&)kampai_test=1(?:&|$)/.test(location.search);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const particlePool = window.KampaiJuice && typeof window.KampaiJuice.createParticlePool === 'function'
+    ? window.KampaiJuice.createParticlePool(180)
+    : { spawn: function () {}, update: function () {}, draw: function () {}, clear: function () {}, activeCount: function () { return 0; } };
+  let rivalCacheKey = '';
+  let paused = false;
+  let rafId = 0;
+  let pendingTimerId = 0;
+  let pendingAction = null;
+  let singleMode = true;
+  let lastTimerSec = CFG.CHALLENGE_SECONDS;
   const ZONE_KEYS = ['village', 'mosswood', 'swamp', 'ruins'];
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
@@ -197,8 +209,9 @@
   function spawnLight() { const p = randomOpenTile(null, 35); state.lights.push({ x: p.x, y: p.y, phase: state.rng() * 8 }); }
   function spawnChest() { const zone = ZONE_KEYS[Math.floor(state.rng() * ZONE_KEYS.length)], p = randomOpenTile(zone, 80); state.chests.push({ x: p.x, y: p.y, zone, open: false }); }
   function resetWorld(rng) {
-    state.rng = rng || Math.random; state.score = 0; state.time = CFG.CHALLENGE_SECONDS;
+    state.rng = rng || Math.random; state.score = 0; state.time = CFG.CHALLENGE_SECONDS; lastTimerSec = CFG.CHALLENGE_SECONDS;
     state.lights = []; state.monsters = []; state.projectiles = []; state.drops = []; state.particles = []; state.chests = []; state.boss = null; state.dungeon = null;
+    if (particlePool && typeof particlePool.clear === 'function') particlePool.clear();
     resetPlayer();
     for (let i = 0; i < CFG.LIGHT_COUNT; i++) spawnLight();
     for (let i = 0; i < CFG.MONSTER_COUNT; i++) spawnMonster(null, ZONE_KEYS[i % ZONE_KEYS.length]);
@@ -279,13 +292,16 @@
   }
 
   function render(now) {
-    ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.save(); if (state.shake > 0) ctx.translate((Math.random() - .5) * 4, (Math.random() - .5) * 4);
+    ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.save();
+    if (state.shake > 0) ctx.translate((Math.random() - .5) * 4, (Math.random() - .5) * 4);
     const s = CFG.TILE_SIZE, x0 = Math.floor(state.camera.x / s) - 1, y0 = Math.floor(state.camera.y / s) - 1, x1 = x0 + Math.ceil(canvas.width / s) + 3, y1 = y0 + Math.ceil(canvas.height / s) + 3, drawables = [];
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const type = tileType(x, y), sx = x * s - state.camera.x, sy = y * s - state.camera.y; drawGround(type === 'tree' ? 'grass' : type, Math.floor(sx), Math.floor(sy), x, y, now); if (type === 'tree') drawables.push({ depth: y * s + 14, draw: () => drawTree(sx, sy, x, y) }); }
     state.lights.forEach((l) => drawLight(l, now)); state.projectiles.forEach(drawProjectile); state.drops.forEach(drawDrop);
     state.chests.forEach((c) => { if (Math.abs(c.x - state.player.x) < canvas.width && Math.abs(c.y - state.player.y) < canvas.height) drawables.push({ depth: c.y + 7, draw: () => drawChest(c, c.x - state.camera.x, c.y - state.camera.y) }); });
     state.monsters.forEach((m) => { if (!m.dead && Math.abs(m.x - state.player.x) < canvas.width && Math.abs(m.y - state.player.y) < canvas.height) drawables.push({ depth: m.y + (m.boss ? 14 : 7), draw: () => drawMonster(m, m.x - state.camera.x, m.y - state.camera.y) }); });
-    drawables.push({ depth: state.player.y + 6, draw: () => drawCompanion(now) }); drawables.push({ depth: state.player.y + 7, draw: () => drawHero(state.player.x - state.camera.x, state.player.y - state.camera.y) }); drawables.sort((a, b) => a.depth - b.depth).forEach((item) => item.draw()); state.particles.forEach(drawParticle); ctx.restore();
+    drawables.push({ depth: state.player.y + 6, draw: () => drawCompanion(now) }); drawables.push({ depth: state.player.y + 7, draw: () => drawHero(state.player.x - state.camera.x, state.player.y - state.camera.y) }); drawables.sort((a, b) => a.depth - b.depth).forEach((item) => item.draw());
+    ctx.save(); ctx.translate(-state.camera.x, -state.camera.y); particlePool.draw(ctx); ctx.restore();
+    ctx.restore();
   }
 
   function moveEntity(entity, dx, dy, dt, speed, isPlayer) {
@@ -338,7 +354,7 @@
     toast((enraged ? bossData.phaseSkill : bossData.skill) + '!'); m.cooldown = enraged ? 1.45 : (code === 'rune-warden' ? 1.7 : 2.5);
   }
   function randomOpenNearPlayer(zone, radius) {
-    for (let i = 0; i < 80; i++) { const angle = Math.random() * Math.PI * 2, r = 35 + Math.random() * radius, x = state.player.x + Math.cos(angle) * r, y = state.player.y + Math.sin(angle) * r; if (zoneAt(x, y) === zone && canMove(x, y, 10)) return { x, y }; }
+    for (let i = 0; i < 80; i++) { const angle = state.rng() * Math.PI * 2, r = 35 + state.rng() * radius, x = state.player.x + Math.cos(angle) * r, y = state.player.y + Math.sin(angle) * r; if (zoneAt(x, y) === zone && canMove(x, y, 10)) return { x, y }; }
     return randomOpenTile(zone, 30);
   }
   function radialShots(m, count, speed, kind) { for (let i = 0; i < count; i++) { const angle = Math.PI * 2 * i / count; hostileShot(m.x, m.y, Math.cos(angle), Math.sin(angle), m.damage, kind, speed); } }
@@ -360,7 +376,10 @@
     for (let i = state.lights.length - 1; i >= 0; i--) if (Math.hypot(state.player.x - state.lights[i].x, state.player.y - state.lights[i].y) < 13) { state.lights.splice(i, 1); addScore(CFG.LIGHT_POINTS); gainXp(6); spawnLight(); KAMPAI.sound.correct(); }
     for (let i = state.drops.length - 1; i >= 0; i--) if (Math.hypot(state.player.x - state.drops[i].x, state.player.y - state.drops[i].y) < 14) { state.player.hp = Math.min(state.player.maxHp, state.player.hp + 14); state.drops.splice(i, 1); toast('+14 HP'); updateHud(); }
   }
-  function updateParticles(dt) { state.shake = Math.max(0, state.shake - dt); for (let i = state.particles.length - 1; i >= 0; i--) { const p = state.particles[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.life <= 0) state.particles.splice(i, 1); } }
+  function updateParticles(dt) {
+    state.shake = Math.max(0, state.shake - dt);
+    if (particlePool && typeof particlePool.update === 'function') particlePool.update(dt);
+  }
   function updateCompanion(dt) {
     if (hasRune('vitality')) { state.vitalityClock -= dt; if (state.vitalityClock <= 0) { state.vitalityClock = 5; state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2); updateHud(); } }
     const data = DATA.companions[state.progress.active_companion]; if (!data) return; state.companionClock -= dt;
@@ -371,10 +390,36 @@
     const targets = data.kind === 'burst' ? living.filter((m) => Math.hypot(m.x - state.player.x, m.y - state.player.y) < 72) : living.slice(0, 1), damage = Math.max(5, Math.round(state.player.damage * (data.kind === 'burst' ? .25 : .4)));
     targets.forEach((m) => { m.hp -= damage; burst(m.x, m.y, data.color, 8); queueEvent('damage_dealt', damage, { target: m.boss ? m.bossCode : m.type, companion: state.progress.active_companion }); if (m.hp <= 0) defeatMonster(m); }); state.companionClock = data.kind === 'burst' ? 4 : 2.4;
   }
-  function update(dt) { if (!state.running || state.skillOpen || state.campOpen) return; updatePlayer(dt); updateMonsters(dt); updateProjectiles(dt); updateCollectibles(); updateCompanion(dt); updateParticles(dt); state.progress.play_seconds += dt; if (state.dungeon) { state.dungeonClock = Math.max(0, state.dungeonClock - dt); updateQuestHud(); if (state.dungeonClock <= 0) leaveDungeon(false); } }
-  function loop(now) { const dt = Math.min(.033, (now - (state.last || now)) / 1000); state.last = now; update(dt); render(now); requestAnimationFrame(loop); }
+  function update(dt) {
+    if (!state.running || state.skillOpen || state.campOpen || paused) return;
+    updatePlayer(dt); updateMonsters(dt); updateProjectiles(dt); updateCollectibles(); updateCompanion(dt); updateParticles(dt);
+    state.progress.play_seconds += dt;
+    if (state.timed && singleMode) {
+      state.time = Math.max(0, state.time - dt);
+      const sec = Math.ceil(state.time);
+      if (sec !== lastTimerSec) { lastTimerSec = sec; $('timer-value').textContent = String(sec); }
+      if (state.time <= 0) {
+        if (KAMPAI.sound && typeof KAMPAI.sound.timeUp === 'function') KAMPAI.sound.timeUp();
+        endRun(false, false);
+        return;
+      }
+    }
+    if (state.dungeon) { state.dungeonClock = Math.max(0, state.dungeonClock - dt); updateQuestHud(); if (state.dungeonClock <= 0) leaveDungeon(false); }
+  }
+  function loop(now) {
+    if (paused) { rafId = 0; return; }
+    const dt = Math.min(0.05, Math.max(0, (now - (state.last || now)) / 1000));
+    state.last = now;
+    update(dt);
+    render(now);
+    rafId = requestAnimationFrame(loop);
+  }
 
-  function burst(x, y, color, count) { for (let i = 0; i < count; i++) state.particles.push({ x, y, vx: (Math.random() - .5) * 45, vy: (Math.random() - .5) * 45, life: .25 + Math.random() * .25, color, size: 1 + Math.floor(Math.random() * 3) }); }
+  function burst(x, y, color, count) {
+    if (particlePool && typeof particlePool.spawn === 'function') {
+      particlePool.spawn(x, y, { count: Math.min(40, count || 8), color: color || '#fff4a8', shape: 'spark', speed: 28, size: 2.2, gravity: 0, life: 0.35 });
+    }
+  }
   function tryAttack() {
     const p = state.player; if (!state.running || state.skillOpen || state.campOpen || p.attackCooldown > 0) return; p.attackCooldown = CFG.SWORD_COOLDOWN; p.attackTimer = .18; p.attackId++;
     const dir = directionVector();
@@ -397,13 +442,19 @@
   }
   function defeatMonster(m) {
     if (m.boss) { defeatBoss(m); return; }
-    const base = DATA.monsters[m.type]; m.dead = true; m.respawn = 5 + Math.random() * 4; state.player.kills++;
+    const base = DATA.monsters[m.type]; m.dead = true; m.respawn = 5 + state.rng() * 4; state.player.kills++;
     const gold = Math.round((4 + m.level * 1.6) * (hasRune('fortune') ? 1.2 : 1)); state.progress.gold += gold;
-    const material = DATA.zones[m.zone].material; if (Math.random() < .68) state.progress.inventory[material] = (state.progress.inventory[material] || 0) + 1;
-    const table = DATA.dropTables[m.type] || {}; Object.keys(table).forEach((key) => { if (Math.random() < table[key]) state.progress.inventory[key] = (state.progress.inventory[key] || 0) + 1; });
+    const material = DATA.zones[m.zone].material; if (state.rng() < .68) state.progress.inventory[material] = (state.progress.inventory[material] || 0) + 1;
+    const table = DATA.dropTables[m.type] || {}; Object.keys(table).forEach((key) => { if (state.rng() < table[key]) state.progress.inventory[key] = (state.progress.inventory[key] || 0) + 1; });
     rollRareDrop(m);
-    addScore(18 + m.level * 5); gainXp(m.xp); burst(m.x, m.y, base.color, 14); if (Math.random() < .25) state.drops.push({ x: m.x, y: m.y }); KAMPAI.sound.correct();
-    queueEvent('monster_kill', m.level, { monster: m.type, zone: m.zone, gold, dungeon: m.dungeon ? state.dungeon?.code : null }); if (m.dungeon) advanceDungeonWave(); else updateQuestAfterKill(m.zone); vs.report(state.score, { correct: state.player.kills }); updateHud();
+    addScore(18 + m.level * 5); gainXp(m.xp); burst(m.x, m.y, base.color, 14); if (state.rng() < .25) state.drops.push({ x: m.x, y: m.y });
+    if (KAMPAI.sound && typeof KAMPAI.sound.correct === 'function') KAMPAI.sound.correct();
+    if (state.player.kills >= 2 && state.player.kills % 3 === 0 && KAMPAI.sound && typeof KAMPAI.sound.streak === 'function') KAMPAI.sound.streak(state.player.kills);
+    if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(Math.min(1, state.player.kills / 15));
+    if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+      window.KampaiJuice.feedback('small', { x: window.innerWidth * 0.5, y: window.innerHeight * 0.35, color: base.color, targetEl: $('score-value') });
+    }
+    queueEvent('monster_kill', m.level, { monster: m.type, zone: m.zone, gold, dungeon: m.dungeon ? state.dungeon?.code : null }); if (m.dungeon) advanceDungeonWave(); else updateQuestAfterKill(m.zone); updateHud();
   }
   function rollRareDrop(monster) {
     Object.keys(DATA.rareItems).forEach((code) => {
@@ -440,15 +491,26 @@
     for (let i = 0; i < wave.count; i++) { const type = wave.types[i % wave.types.length]; spawnMonster(null, dungeon.zone, type); const monster = state.monsters[state.monsters.length - 1], point = randomOpenNearPlayer(dungeon.zone, 60 + i * 8); monster.x = point.x; monster.y = point.y; monster.dungeon = true; monster.respawn = 9999; }
     toast('🚪 ห้อง ' + state.dungeon.wave + ': ' + wave.name); updateQuestHud();
   }
+  function schedulePending(fn, ms, label) {
+    if (pendingTimerId) clearTimeout(pendingTimerId);
+    pendingAction = { fn, label };
+    pendingTimerId = setTimeout(() => {
+      pendingTimerId = 0;
+      const act = pendingAction;
+      pendingAction = null;
+      if (!paused && state.running && act && act.fn) act.fn();
+    }, ms);
+  }
   function advanceDungeonWave() {
     if (!state.dungeon || state.dungeon.advancing) return; state.dungeon.kills++;
     if (state.dungeon.kills < state.dungeon.needed) { updateQuestHud(); return; }
-    state.dungeon.advancing = true; state.dungeon.wave++; toast('✨ เปิดประตูห้องถัดไป'); setTimeout(spawnDungeonWave, 850);
+    state.dungeon.advancing = true; state.dungeon.wave++; toast('✨ เปิดประตูห้องถัดไป'); schedulePending(spawnDungeonWave, 850, 'dungeon-wave');
   }
   function defeatDungeonBoss(m) {
     if (!state.dungeon) return; const dungeon = DATA.dungeons[state.dungeon.code], record = state.progress.dungeons[state.dungeon.code], elapsed = Math.max(1, Math.round(dungeon.seconds - state.dungeonClock)); m.dead = true; state.boss = null;
     record.clears++; record.best_time = record.best_time == null ? elapsed : Math.min(record.best_time, elapsed); state.progress.gold += dungeon.rewards.gold; state.progress.gems += dungeon.rewards.gems; Object.keys(dungeon.rewards).filter((key) => key !== 'gold' && key !== 'gems').forEach((key) => { state.progress.inventory[key] = (state.progress.inventory[key] || 0) + dungeon.rewards[key]; }); gainXp(m.xp); addScore(600); burst(m.x, m.y, DATA.bosses[m.bossCode].color, 48); refreshCompanionUnlocks();
-    queueEvent('boss_clear', elapsed, { boss: m.bossCode, dungeon: state.dungeon.code, clear: record.clears }); toast('🏆 พิชิตถ้ำ! ' + elapsed + ' วินาที · ทอง +' + dungeon.rewards.gold); saveProgress('dungeon-clear'); setTimeout(() => leaveDungeon(true), 1300);
+    if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') window.KampaiJuice.feedback('large', { x: window.innerWidth / 2, y: window.innerHeight * 0.4, color: '#facc15' });
+    queueEvent('boss_clear', elapsed, { boss: m.bossCode, dungeon: state.dungeon.code, clear: record.clears }); toast('🏆 พิชิตถ้ำ! ' + elapsed + ' วินาที · ทอง +' + dungeon.rewards.gold); saveProgress('dungeon-clear'); schedulePending(() => leaveDungeon(true), 1300, 'dungeon-leave');
   }
   function leaveDungeon(cleared) {
     if (!state.dungeon) return; const name = DATA.dungeons[state.dungeon.code].name; queueEvent('session_end', state.score, { mode: 'dungeon', dungeon: state.dungeon.code, cleared: !!cleared }); state.dungeon = null; state.dungeonClock = 0; resetWorld(state.rng); state.running = true; toast(cleared ? 'กลับจาก ' + name + ' พร้อมสมบัติ' : 'ถอนตัวจาก ' + name); updateHud();
@@ -459,14 +521,21 @@
     const entrance = randomOpenTile(dungeon.zone, 0); state.player.x = entrance.x; state.player.y = entrance.y; state.player.hp = state.player.maxHp; state.zone = dungeon.zone; state.progress.zone = dungeon.zone; queueEvent('session_start', null, { mode: 'dungeon', dungeon: code }); saveProgress('dungeon-start'); spawnDungeonWave(); updateHud();
   };
   function damagePlayer(amount, dx, dy) {
-    const p = state.player; if (p.invuln > 0 || !state.running) return; p.hp = Math.max(0, p.hp - amount); p.invuln = .85; state.shake = .22; burst(p.x, p.y, '#ff6b6b', 10); KAMPAI.sound.wrong(); const len = Math.hypot(dx, dy) || 1, nx = p.x + dx / len * 9, ny = p.y + dy / len * 9; if (canMove(nx, ny, 5)) { p.x = nx; p.y = ny; } queueEvent('damage_taken', amount, {}); updateHud(); if (p.hp <= 0) { queueEvent('player_death', state.progress.chapter, { zone: state.zone, dungeon: state.dungeon?.code || null }); if (state.dungeon) leaveDungeon(false); else endRun(true); }
+    const p = state.player; if (p.invuln > 0 || !state.running) return; p.hp = Math.max(0, p.hp - amount); p.invuln = .85; state.shake = .22; burst(p.x, p.y, '#ff6b6b', 10);
+    if (KAMPAI.sound && typeof KAMPAI.sound.wrong === 'function') KAMPAI.sound.wrong();
+    if (window.KampaiJuice && typeof window.KampaiJuice.shakeElement === 'function') window.KampaiJuice.shakeElement(canvas);
+    const len = Math.hypot(dx, dy) || 1, nx = p.x + dx / len * 9, ny = p.y + dy / len * 9; if (canMove(nx, ny, 5)) { p.x = nx; p.y = ny; } queueEvent('damage_taken', amount, {}); updateHud(); if (p.hp <= 0) { queueEvent('player_death', state.progress.chapter, { zone: state.zone, dungeon: state.dungeon?.code || null }); if (state.dungeon) leaveDungeon(false); else endRun(true, false); }
   }
   function gainXp(amount) {
-    const p = state.player; p.xp += amount; while (p.xp >= p.nextXp && p.level < 50) { p.xp -= p.nextXp; p.level++; p.nextXp = xpNeeded(p.level); p.maxHp += 4; p.hp = p.maxHp; p.damage += 2; p.skillPoints++; toast('LEVEL UP!  LV ' + p.level); burst(p.x, p.y, '#fff07a', 24); }
+    const p = state.player; p.xp += amount; while (p.xp >= p.nextXp && p.level < 50) { p.xp -= p.nextXp; p.level++; p.nextXp = xpNeeded(p.level); p.maxHp += 4; p.hp = p.maxHp; p.damage += 2; p.skillPoints++; toast('LEVEL UP!  LV ' + p.level); burst(p.x, p.y, '#fff07a', 24); if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') window.KampaiJuice.feedback('large', { x: window.innerWidth / 2, y: window.innerHeight * 0.35, color: '#fff07a', text: 'LV ' + p.level }); }
     state.progress.hero_level = p.level; state.progress.hero_xp = p.xp; state.progress.skill_points = p.skillPoints; updateHud();
   }
-  function addScore(points) { state.score += points; $('score-value').textContent = state.score; }
-  function openChest(chest) { chest.open = true; const p = state.player, material = DATA.zones[chest.zone].material; p.skillPoints++; state.progress.skill_points = p.skillPoints; state.progress.gold += 35; state.progress.inventory[material] = (state.progress.inventory[material] || 0) + 3; p.hp = Math.min(p.maxHp, p.hp + 20); addScore(35); toast('หีบ: แต้มสกิล +1 · ' + DATA.materials[material] + ' +3'); burst(chest.x, chest.y, '#fff07a', 18); updateHud(); saveProgress('chest'); }
+  function addScore(points) {
+    state.score += points;
+    $('score-value').textContent = state.score;
+    if (vs && typeof vs.report === 'function') vs.report(state.score, { correct: state.player.kills || 0, item: state.zone });
+  }
+  function openChest(chest) { chest.open = true; const p = state.player, material = DATA.zones[chest.zone].material; p.skillPoints++; state.progress.skill_points = p.skillPoints; state.progress.gold += 35; state.progress.inventory[material] = (state.progress.inventory[material] || 0) + 3; p.hp = Math.min(p.maxHp, p.hp + 20); addScore(35); toast('หีบ: แต้มสกิล +1 · ' + DATA.materials[material] + ' +3'); burst(chest.x, chest.y, '#fff07a', 18); if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') window.KampaiJuice.feedback('medium', { x: window.innerWidth / 2, y: window.innerHeight * 0.4, color: '#fff07a', text: '+35' }); updateHud(); saveProgress('chest'); }
   function toast(message) { const node = $('combat-toast'); node.textContent = message; node.classList.remove('show'); void node.offsetWidth; node.classList.add('show'); }
 
   function updateHud() {
@@ -481,11 +550,59 @@
   window.upgradeSkill = (id) => { const p = state.player; if (!p.skillPoints || !Object.prototype.hasOwnProperty.call(p.skills, id)) return; p.skillPoints--; p.skills[id]++; state.progress.skill_points = p.skillPoints; state.progress.skill_levels = { ...p.skills }; if (id === 'blade') p.damage += 3; if (id === 'heart') { p.maxHp += 12; p.hp = p.maxHp; } if (id === 'boots') p.speed += 6; if (id === 'crit') p.crit = Math.min(.55, p.crit + .05); updateHud(); renderSkills(); toast('อัปเกรด ' + DATA.skills.find((s) => s.id === id).name); saveProgress('skill'); };
 
   function renderClassGrid() { $('class-grid').innerHTML = Object.keys(DATA.classes).map((id) => { const cls = DATA.classes[id]; return '<button class="class-card" onclick="selectHeroClass(\'' + id + '\')"><span class="class-icon">' + cls.icon + '</span><strong>' + cls.name + '</strong><span>HP ' + cls.hp + ' · ATK ' + cls.damage + '</span><span>' + cls.attack + '</span><span>สกิล: ' + cls.active + '</span></button>'; }).join(''); }
-  function requestStart(mode) { state.pendingMode = mode; if (!state.progress.hero_class) { renderClassGrid(); $('class-screen').classList.remove('is-hidden'); return; } showGame(mode === 'challenge', Math.random, false); }
+  function requestStart(mode) {
+    state.pendingMode = mode;
+    singleMode = true;
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    resetRivalStrip();
+    if (!state.progress.hero_class) {
+      if (isTestMode) {
+        state.progress.hero_class = 'swordsman';
+        showGame(mode === 'challenge', Math.random, false);
+        return;
+      }
+      renderClassGrid();
+      $('class-screen').classList.remove('is-hidden');
+      return;
+    }
+    showGame(mode === 'challenge', Math.random, false);
+  }
   window.selectHeroClass = (id) => { if (!DATA.classes[id] || state.progress.hero_class) return; state.progress.hero_class = id; state.progress.equipment.weapon.code = 'training-weapon'; queueEvent('class_selected', null, { hero_class: id }); $('class-screen').classList.add('is-hidden'); saveProgress('class-select'); showGame(state.pendingMode === 'challenge', Math.random, false); };
   window.cancelClassSelect = () => $('class-screen').classList.add('is-hidden');
   window.startExplore = () => requestStart('explore');
   window.startChallenge = () => requestStart('challenge');
+  window.restartRun = () => {
+    clearPending();
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+    resetRivalStrip();
+    singleMode = true;
+    if (!state.progress.hero_class) state.progress.hero_class = 'swordsman';
+    showGame(state.timed, Math.random, false);
+  };
+  window.finishTest = () => { if (state.running) endRun(false, false); };
+  window.goHome = () => {
+    state.running = false;
+    clearPending();
+    clearInterval(state.autoSaveId); state.autoSaveId = 0;
+    if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+    particlePool.clear();
+    resetRivalStrip();
+    KAMPAI.goHome();
+  };
+  window.openVersus = () => {
+    state.running = false;
+    clearPending();
+    clearInterval(state.autoSaveId); state.autoSaveId = 0;
+    if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
+    if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+    if (KAMPAI.sound && typeof KAMPAI.sound.unlock === 'function') KAMPAI.sound.unlock();
+    vs.openMenu();
+  };
 
   window.toggleCamp = (force) => { if (!state.running) return; state.campOpen = typeof force === 'boolean' ? force : !state.campOpen; $('camp-screen').classList.toggle('is-hidden', !state.campOpen); if (state.campOpen) renderCamp(); };
   window.setCampTab = (tab) => { state.campTab = tab; renderCamp(); };
@@ -539,17 +656,96 @@
     state.saveInFlightEvents = []; if (state.saveQueued) { state.saveQueued = false; setTimeout(() => saveProgress('queued'), 50); }
   });
 
+  function clearPending() {
+    if (pendingTimerId) { clearTimeout(pendingTimerId); pendingTimerId = 0; }
+    pendingAction = null;
+    clearInterval(state.timerId); state.timerId = 0;
+  }
+  function resetRivalStrip() {
+    rivalCacheKey = '';
+    const strip = $('rival-strip');
+    if (strip) { strip.classList.remove('on'); strip.innerHTML = ''; }
+  }
+  function updateRivalStrip(list) {
+    const strip = $('rival-strip');
+    if (!strip) return;
+    const rivals = Array.isArray(list) ? list.filter((o) => o && !o.me) : [];
+    if (!rivals.length) {
+      if (rivalCacheKey !== '') { rivalCacheKey = ''; strip.classList.remove('on'); strip.innerHTML = ''; }
+      return;
+    }
+    const key = rivals.map((o) => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}:${o.done ? 1 : 0}`).join('|');
+    if (key === rivalCacheKey) return;
+    rivalCacheKey = key;
+    strip.innerHTML = rivals.slice(0, 3).map((o) => {
+      const val = o.v != null ? o.v : (o.score || 0);
+      return `<span class="rival-pill">🏁 ${escHtml(o.name || 'คู่แข่ง')}: ${escHtml(val)}${o.done ? ' ✓' : ''}</span>`;
+    }).join('');
+    strip.classList.add('on');
+  }
   function showGame(timed, rng, versus) {
-    refreshCompanionUnlocks(); resetWorld(rng); state.running = true; state.timed = timed; state.versus = versus; state.skillOpen = false; state.campOpen = false; state.companionClock = 0; state.vitalityClock = 0; state.last = 0; state.playStartedAt = Date.now();
-    $('start-screen').classList.add('is-hidden'); $('class-screen').classList.add('is-hidden'); $('gameover-screen').classList.add('is-hidden'); $('skill-screen').classList.add('is-hidden'); $('camp-screen').classList.add('is-hidden'); $('hud').classList.remove('is-hidden'); $('attack-button').classList.remove('is-hidden'); $('active-skill-button').classList.remove('is-hidden'); $('timer-card').classList.toggle('is-hidden', !timed); KAMPAI.sound.defaultBgm(CFG.BGM); clearInterval(state.timerId); queueEvent('session_start', null, { mode: timed ? 'challenge' : 'campaign' });
-    if (timed) state.timerId = setInterval(() => { state.time--; $('timer-value').textContent = state.time; if (state.time <= 0) endRun(false); }, 1000);
+    clearPending();
+    if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+    if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    refreshCompanionUnlocks(); resetWorld(rng);
+    state.running = true; state.timed = timed; state.versus = !!versus; state.skillOpen = false; state.campOpen = false; paused = false;
+    state.companionClock = 0; state.vitalityClock = 0; state.last = performance.now(); state.playStartedAt = Date.now();
+    $('timer-value').textContent = String(CFG.CHALLENGE_SECONDS);
+    $('start-screen').classList.add('is-hidden'); $('class-screen').classList.add('is-hidden'); $('gameover-screen').classList.add('is-hidden'); $('skill-screen').classList.add('is-hidden'); $('camp-screen').classList.add('is-hidden');
+    $('hud').classList.remove('is-hidden'); $('attack-button').classList.remove('is-hidden'); $('active-skill-button').classList.remove('is-hidden');
+    $('timer-card').classList.toggle('is-hidden', !(timed && singleMode));
+    if (typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+    if (KAMPAI.sound && typeof KAMPAI.sound.unlock === 'function') KAMPAI.sound.unlock();
+    if (KAMPAI.sound && typeof KAMPAI.sound.defaultBgm === 'function') KAMPAI.sound.defaultBgm(CFG.BGM);
+    if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(0);
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStart === 'function') KAMPAI.sound.bgmStart();
+    queueEvent('session_start', null, { mode: timed ? 'challenge' : 'campaign' });
     clearInterval(state.autoSaveId); state.autoSaveId = setInterval(() => saveProgress('auto'), 20000);
+    if (!rafId) rafId = requestAnimationFrame(loop);
   }
-  function endRun(defeated) {
-    if (!state.running) return; state.running = false; state.skillOpen = false; state.campOpen = false; clearInterval(state.timerId); clearInterval(state.autoSaveId); KAMPAI.sound.bgmStop(); $('skill-screen').classList.add('is-hidden'); $('camp-screen').classList.add('is-hidden'); $('attack-button').classList.add('is-hidden'); $('active-skill-button').classList.add('is-hidden'); queueEvent('session_end', state.score, { defeated: !!defeated, kills: state.player.kills }); saveProgress('session-end');
-    if (vs.finish(state.score, { correct: state.player.kills, level: state.player.level })) return; KAMPAI.submitScore(state.score, { mode: 'forest-campaign', kills: state.player.kills, heroLevel: state.player.level, heroClass: state.progress.hero_class, chapter: state.progress.chapter, defeated: !!defeated }); KAMPAI.sound.gameOver(); $('result-title').textContent = defeated ? 'ฮีโร่พ่ายแพ้…' : 'จบการล่ามอนสเตอร์!'; $('final-score').textContent = state.score; $('result-summary').textContent = 'ปราบมอนสเตอร์ ' + state.player.kills + ' ตัว · ' + currentClass().name + ' เลเวล ' + state.player.level + ' · บท ' + state.progress.chapter; $('gameover-screen').classList.remove('is-hidden');
+  function endRun(defeated, fromVersusEnd) {
+    if (!state.running && !fromVersusEnd) return;
+    state.running = false; state.skillOpen = false; state.campOpen = false;
+    clearPending();
+    clearInterval(state.autoSaveId); state.autoSaveId = 0;
+    if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
+    particlePool.clear();
+    resetRivalStrip();
+    $('skill-screen').classList.add('is-hidden'); $('camp-screen').classList.add('is-hidden'); $('attack-button').classList.add('is-hidden'); $('active-skill-button').classList.add('is-hidden');
+    if (fromVersusEnd) {
+      $('gameover-screen').classList.add('is-hidden');
+      return;
+    }
+    const elapsedSec = Math.max(0, Math.round((Date.now() - state.playStartedAt) / 1000));
+    queueEvent('session_end', state.score, { defeated: !!defeated, kills: state.player.kills, elapsedSec });
+    saveProgress('session-end');
+    if (vs && typeof vs.finish === 'function' && vs.finish(state.score, { correct: state.player.kills, level: state.player.level })) {
+      $('gameover-screen').classList.add('is-hidden');
+      return;
+    }
+    KAMPAI.submitScore(state.score, { mode: 'forest-campaign', correct: state.player.kills, kills: state.player.kills, heroLevel: state.player.level, heroClass: state.progress.hero_class, chapter: state.progress.chapter, defeated: !!defeated, elapsedSec });
+    if (!defeated && state.score > 0 && KAMPAI.sound && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
+    else if (KAMPAI.sound && typeof KAMPAI.sound.gameOver === 'function') KAMPAI.sound.gameOver();
+    $('result-title').textContent = defeated ? 'ฮีโร่พ่ายแพ้…' : 'จบการล่ามอนสเตอร์!';
+    $('final-score').textContent = state.score;
+    $('result-summary').textContent = 'ปราบมอนสเตอร์ ' + state.player.kills + ' ตัว · ' + currentClass().name + ' เลเวล ' + state.player.level + ' · บท ' + state.progress.chapter + ' · ' + elapsedSec + ' วินาที';
+    $('gameover-screen').classList.remove('is-hidden');
   }
-  const vs = window.vs = KampaiVersus.create({ duration: CFG.CHALLENGE_SECONDS, title: CFG.TITLE, rankBy: 'score', rounds: 1, onPlay: ({ rng }) => { if (!state.progress.hero_class) state.progress.hero_class = 'swordsman'; showGame(true, rng, true); }, onEnd: () => { state.running = false; clearInterval(state.timerId); clearInterval(state.autoSaveId); } });
+  const vs = window.vs = KampaiVersus.create({
+    duration: CFG.CHALLENGE_SECONDS,
+    title: CFG.TITLE,
+    rankBy: 'score',
+    rounds: 1,
+    onPlay: ({ rng }) => {
+      singleMode = false;
+      resetRivalStrip();
+      if (!state.progress.hero_class) state.progress.hero_class = 'swordsman';
+      showGame(true, rng, true);
+    },
+    onOpponent: (list) => updateRivalStrip(list),
+    onEnd: () => { endRun(false, true); }
+  });
 
   const keyMap = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
   addEventListener('keydown', (e) => { const key = keyMap[e.code]; if (key) { state.keys[key] = true; e.preventDefault(); } if ((e.code === 'Space' || e.code === 'KeyJ') && !e.repeat) { tryAttack(); e.preventDefault(); } if (e.code === 'KeyQ' && !e.repeat) { tryActiveSkill(); e.preventDefault(); } if (e.code === 'KeyK' && !e.repeat) { window.toggleSkills(); e.preventDefault(); } if (e.code === 'KeyI' && !e.repeat) { window.toggleCamp(); e.preventDefault(); } });
@@ -557,12 +753,41 @@
   document.querySelectorAll('#touch-controls button').forEach((button) => { const key = button.dataset.key; button.addEventListener('pointerdown', (e) => { e.preventDefault(); state.keys[key] = true; button.setPointerCapture(e.pointerId); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((name) => button.addEventListener(name, () => { state.keys[key] = false; })); });
   $('attack-button').addEventListener('pointerdown', (e) => { e.preventDefault(); tryAttack(); }); $('active-skill-button').addEventListener('pointerdown', (e) => { e.preventDefault(); tryActiveSkill(); });
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      paused = true;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      if (pendingTimerId) { clearTimeout(pendingTimerId); pendingTimerId = 0; }
+      if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    } else if (paused) {
+      paused = false;
+      state.last = performance.now();
+      if (!rafId) rafId = requestAnimationFrame(loop);
+      if (pendingAction && state.running) {
+        const act = pendingAction;
+        pendingAction = null;
+        schedulePending(act.fn, 200, act.label);
+      }
+    }
+  });
+  addEventListener('beforeunload', () => {
+    clearPending();
+    clearInterval(state.autoSaveId); state.autoSaveId = 0;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
+    if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+    particlePool.clear();
+  });
+
   KAMPAI.setSlug(CFG.SLUG).onReady((k) => {
     KAMPAI.sound.mountToggles();
+    KAMPAI.sound.defaultBgm(CFG.BGM);
     const saved = k.rpg?.state; if (saved?.save_state) { state.progress = sanitizeProgress(saved.save_state); state.saveVersion = Math.max(1, Number(saved.state_version) || 1); }
     refreshCompanionUnlocks(); resetPlayer(); state.zone = state.progress.zone || 'village'; updateHud(); renderClassGrid();
-    if (k.stats) { $('my-stats').classList.remove('is-hidden'); $('best-score').textContent = k.stats.personalBest || 0; $('play-count').textContent = k.stats.playsCount || 0; }
-    const list = Array.isArray(k.leaderboard) ? k.leaderboard.slice(0, 5) : []; $('leaderboard').innerHTML = list.length ? list.map((row, i) => '<li class="' + (row.isMe ? 'me' : '') + '">' + (i + 1) + '. ' + (row.displayName || 'นักผจญภัย') + ' — ' + (row.score || 0) + '</li>').join('') : '<li>ยังไม่มีคะแนน — มาเป็นฮีโร่คนแรก!</li>';
+    if (k.stats) { $('my-stats').classList.remove('is-hidden'); $('best-score').textContent = k.stats.personalBest || 0; $('play-count').textContent = k.stats.playsCount || k.stats.playCount || 0; }
+    const list = Array.isArray(k.leaderboard) ? k.leaderboard.slice(0, 5) : [];
+    $('leaderboard').innerHTML = list.length ? list.map((row, i) => '<li class="' + (row.isMe ? 'me' : '') + '">' + (i + 1) + '. ' + escHtml(row.displayName || 'นักผจญภัย') + ' — ' + Number(row.personalBest || row.score || 0).toLocaleString() + '</li>').join('') : '<li>ยังไม่มีคะแนน — มาเป็นฮีโร่คนแรก!</li>';
   });
-  resetPlayer(); resize(); addEventListener('resize', resize); requestAnimationFrame(loop);
+  resetPlayer(); resize(); addEventListener('resize', resize); rafId = requestAnimationFrame(loop);
 })();

@@ -7,70 +7,99 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700&display=swap');
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; font-family: 'Kanit', sans-serif; color: #fff; overflow: hidden; }
+html, body { height: 100%; font-family: 'Kanit', sans-serif; color: #fff; overflow: hidden; touch-action: manipulation; }
 body { background: linear-gradient(180deg, #be123c, #0f172a); }
 #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
-#hud { display: none; align-items: center; justify-content: center; padding: 14px 18px; }
+#hud { display: none; align-items: center; justify-content: center; padding: 12px 16px 6px; gap: 10px; flex-wrap: wrap; }
 #hud.on { display: flex; }
-#score { font-size: 26px; font-weight: 700; color: #FFD700; background: rgba(0,0,0,.35); padding: 4px 16px; border-radius: 999px; }
-#timer-wrap { height: 8px; background: rgba(255,255,255,.12); margin: 0 18px; border-radius: 999px; overflow: hidden; display: none; }
+#score { font-size: 24px; font-weight: 700; color: #FFD700; background: rgba(0,0,0,.35); padding: 4px 16px; border-radius: 999px; border: 2px solid rgba(255,215,0,.45); }
+#streak-badge { font-size: 14px; font-weight: 700; color: #0f172a; background: linear-gradient(45deg,#fbbf24,#f59e0b); padding: 4px 12px; border-radius: 999px; display: none; }
+#streak-badge.on { display: inline-flex; align-items: center; }
+#rival-strip { display: none; width: 100%; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 16px; font-size: 13px; color: #e2e8f0; }
+#rival-strip.on { display: flex; }
+.rival-pill { background: rgba(15,23,42,.72); border: 1px solid rgba(251,191,36,.45); border-radius: 999px; padding: 3px 12px; font-weight: 600; color: #fde68a; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#timer-wrap { height: 8px; background: rgba(255,255,255,.12); margin: 4px 18px 0; border-radius: 999px; overflow: hidden; display: none; }
 #timer-wrap.on { display: block; }
-#timer-bar { height: 100%; width: 100%; background: linear-gradient(90deg,#4ade80,#22c55e); border-radius: 999px; transition: width .1s linear; }
+#timer-bar { height: 100%; width: 100%; background: linear-gradient(90deg,#4ade80,#22c55e); border-radius: 999px; transition: width .08s linear; }
 #timer-bar.warn { background: linear-gradient(90deg,#f87171,#ef4444); }
-#play { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; }
+#play { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px 16px 84px; overflow-y: auto; }
 #play.on { display: flex; }
-#q-emoji { font-size: clamp(48px, 13vw, 80px); line-height: 1; }
-#tag { font-size: 13px; font-weight: 600; color: #fecdd3; background: rgba(255,255,255,.1); padding: 4px 12px; border-radius: 999px; }
-#q { font-size: clamp(17px, 4.6vw, 23px); font-weight: 700; text-align: center; max-width: 460px; line-height: 1.4; }
-#ans { display: grid; grid-template-columns: 1fr; gap: 10px; width: 100%; max-width: 460px; }
-.a { font-size: clamp(15px, 4vw, 18px); font-weight: 600; padding: 14px 12px; min-height: 48px; border: none; border-radius: 14px; cursor: pointer; color: #0f172a; background: #f8fafc; box-shadow: 0 4px 0 #cbd5e1; text-align: left; }
+#q-top { display: flex; align-items: center; gap: 8px; }
+#q-emoji { font-size: clamp(44px, 11vw, 72px); line-height: 1; }
+#tag { font-size: 13px; font-weight: 600; color: #fecdd3; background: rgba(255,255,255,.12); padding: 4px 12px; border-radius: 999px; }
+#speak-btn { min-width: 44px; min-height: 44px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(15,23,42,.45); color: #fff; font-size: 18px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+#q { font-size: clamp(17px, 4.4vw, 22px); font-weight: 700; text-align: center; max-width: 480px; line-height: 1.38; }
+#feedback { min-height: 22px; font-size: 15px; font-weight: 600; text-align: center; }
+#feedback.good { color: #86efac; }
+#feedback.bad { color: #fca5a5; }
+#ans { display: grid; grid-template-columns: 1fr; gap: 10px; width: 100%; max-width: 480px; }
+.a { font-family: inherit; font-size: clamp(15px, 3.8vw, 17px); font-weight: 600; padding: 12px 14px; min-height: 48px; border: none; border-radius: 14px; cursor: pointer; color: #0f172a; background: #f8fafc; box-shadow: 0 4px 0 #cbd5e1; text-align: left; line-height: 1.35; transition: transform .08s, box-shadow .08s; }
 .a:active { transform: translateY(3px); box-shadow: 0 1px 0 #cbd5e1; }
-.a.correct { background: linear-gradient(135deg,#86efac,#22c55e); }
-.a.wrong { background: linear-gradient(135deg,#fca5a5,#ef4444); }
-.screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; background: rgba(15,23,42,.92); }
+.a.correct { background: linear-gradient(135deg,#86efac,#22c55e); color: #052e16; box-shadow: 0 4px 0 #15803d; }
+.a.wrong { background: linear-gradient(135deg,#fca5a5,#ef4444); color: #450a0a; box-shadow: 0 4px 0 #b91c1c; }
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px 20px 84px; background: rgba(15,23,42,.92); overflow-y: auto; z-index: 20; }
 .screen.off { display: none; }
-h1 { font-size: 30px; background: linear-gradient(135deg,#FFD700,#FFA500); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-#final { color: #FFD700; font-size: 46px; font-weight: 700; }
-.btn { padding: 14px 30px; font-family: inherit; font-size: 19px; font-weight: 600; border: none; border-radius: 999px; color: #fff; cursor: pointer; min-height: 48px; }
+h1 { font-size: clamp(26px, 6.5vw, 32px); background: linear-gradient(135deg,#FFD700,#FFA500); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+#final { color: #FFD700; font-size: 46px; font-weight: 700; line-height: 1.05; }
+#final-sub { font-size: 14px; color: #cbd5e1; }
+.btn { padding: 12px 28px; font-family: inherit; font-size: 18px; font-weight: 600; border: none; border-radius: 999px; color: #fff; cursor: pointer; min-height: 48px; min-width: 180px; }
+.btn:active { transform: scale(.96); }
 .btn-primary { background: linear-gradient(45deg,#22c55e,#16a34a); }
 .btn-versus { background: linear-gradient(45deg,#f59e0b,#f97316); }
 .btn-blue { background: linear-gradient(45deg,#3b82f6,#2563eb); }
-p.sub { color: #cbd5e1; max-width: 440px; line-height: 1.45; }
-.res-links { font-size: 14px; color: #94a3b8; margin-top: 4px; }
-.res-links a { color: #93c5fd; font-weight: 600; text-decoration: none; }
+p.sub { color: #cbd5e1; max-width: 440px; line-height: 1.45; font-size: 15px; }
+.res-links { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: #94a3b8; margin-top: 2px; }
+.res-links a { color: #93c5fd; font-weight: 600; text-decoration: none; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,.06); }
 .res-links a:hover { text-decoration: underline; }
+button:focus-visible, a:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
 </style>
 </head>
 <body>
 <div id="app">
-    <div id="hud"><div id="score">⭐ <span id="score-v">0</span></div></div>
+    <div id="hud">
+        <div id="score">⭐ <span id="score-v">0</span></div>
+        <div id="streak-badge">🔥 <span id="streak-v">0</span></div>
+    </div>
+    <div id="rival-strip" aria-live="polite"></div>
     <div id="timer-wrap"><div id="timer-bar"></div></div>
     <div id="play">
-        <div id="tag">ปฐมพยาบาล</div>
+        <div id="q-top">
+            <div id="tag">ปฐมพยาบาล</div>
+            <button type="button" id="speak-btn" aria-label="อ่านสถานการณ์" title="อ่านสถานการณ์">🔊</button>
+        </div>
         <div id="q-emoji">🩹</div>
         <div id="q">สถานการณ์</div>
+        <div id="feedback" aria-live="polite"></div>
         <div id="ans"></div>
     </div>
 </div>
 
 <div id="start" class="screen">
     <h1>🩹 ปฐมพยาบาลด่วน</h1>
-    <p class="sub">อ่านสถานการณ์ แล้วเลือกวิธีช่วยที่ถูกต้อง (เคล็ด ข้อเลือดออก ไฟไหม้ เรียกผู้ใหญ่) — 50 วินาที</p>
-    <button class="btn btn-primary" onclick="startSingle()">▶ เริ่มเกม (เดี่ยว)</button>
-    <button class="btn btn-versus" onclick="vs.openMenu()">🏁 แข่ง 2 คน</button>
-    <p class="res-links"><a href="/games/health/first-aid-media.html" target="_blank" rel="noopener">ดูสื่อสอน</a> · <a href="/games/health/first-aid-worksheet.html" target="_blank" rel="noopener">ใบงาน</a></p>
+    <p class="sub">อ่านสถานการณ์ แล้วเลือกวิธีช่วยที่ถูกต้อง (เคล็ด เลือดออก ไฟไหม้ เรียกผู้ใหญ่) — 50 วินาที</p>
+    <button type="button" class="btn btn-primary" data-kampai-action="start" onclick="startSingle()">▶ เริ่มเกม (เดี่ยว)</button>
+    <button type="button" class="btn btn-versus" onclick="openVersus()">🏁 แข่ง 2 คน</button>
+    <p class="res-links"><a href="/games/health/first-aid-media.html" target="_blank" rel="noopener">ดูสื่อสอน</a><a href="/games/health/first-aid-worksheet.html" target="_blank" rel="noopener">ใบงาน</a></p>
 </div>
 
 <div id="over" class="screen off">
     <h1>จบเกม!</h1><p>คะแนนของคุณ</p><div id="final">0</div>
+    <div id="final-sub"></div>
     <div id="kampai-result"></div>
-    <button class="btn btn-primary" onclick="location.reload()">🔄 เล่นใหม่</button>
-    <button class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
-    <p class="res-links"><a href="/games/health/first-aid-media.html" target="_blank" rel="noopener">ดูสื่อสอน</a> · <a href="/games/health/first-aid-worksheet.html" target="_blank" rel="noopener">ใบงาน</a></p>
+    <button type="button" class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นใหม่</button>
+    <button type="button" class="btn btn-blue" onclick="goHome()">🎮 เลือกเกมใหม่</button>
+    <p class="res-links"><a href="/games/health/first-aid-media.html" target="_blank" rel="noopener">ดูสื่อสอน</a><a href="/games/health/first-aid-worksheet.html" target="_blank" rel="noopener">ใบงาน</a></p>
 </div>
 
+<button type="button" data-kampai-action="finish-test" onclick="finishTest()" hidden style="display:none" aria-hidden="true" tabindex="-1"></button>
+
 <script src="/games/kampai-sdk.js"></script>
-<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };</script>
+<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},victory:function(){},streak:function(){},speak:function(){},stopSpeak:function(){},setBgmIntensity:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };</script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { version:'stub', feedback:function(){}, shakeElement:function(){}, popElement:function(){}, spawnFloatingText:function(){}, createParticlePool:function(){return{spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, sampleCamera:function(){return{offsetX:0,offsetY:0,roll:0,trauma:0};}, addTrauma:function(){return 0;}, flash:function(){return false;}, reset:function(){}, settings:{get:function(){return{reduceShake:false,reduceFlash:false};},set:function(){return{reduceShake:false,reduceFlash:false};}} };</script>
 <script src="/games/kampai-match.js"></script>
 <script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };</script>
 <script src="/games/kampai-versus.js"></script>
@@ -81,6 +110,7 @@ const GAME_SLUG = 'first-aid-rush';
 const DURATION = 50;
 KAMPAI.setSlug(GAME_SLUG);
 const $ = (id) => document.getElementById(id);
+const escHtml = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
 const BANK = [
     { tag: 'ข้อเคล็ด', emoji: '🦵', q: 'เพื่อนข้อเท้าเคล็ด บวมแดง ควรทำตามหลัก RICE อย่างไร?',
@@ -109,101 +139,318 @@ const BANK = [
       opts: ['ล้างมือหรือใส่ถุงมือถ้ามี แล้วใช้ผ้าสะอาด', 'ใช้มือเปื้อนดินกดแผล', 'แชร์ผ้าพันแผลกับเพื่อนหลายคน', 'เป่าลมใส่แผลแรง ๆ'], ans: 0 },
 ];
 
-const vs = KampaiVersus.create({
-    duration: DURATION,
-    title: 'ปฐมพยาบาลด่วน',
-    rankBy: 'score',
-    onPlay: ({ rng, player }) => startRound(rng, player),
-    onEnd:  () => { locked = true; },
-});
+let qrand = Math.random;
+let score = 0, correct = 0, streak = 0, maxStreak = 0, cur = null;
+let locked = false, active = false, isGameOver = false, paused = false;
+let singleMode = false, timeLeftMs = DURATION * 1000, startedAt = 0;
+let rafId = 0, lastTs = 0, nextTimerId = 0, pendingNext = false;
+let queue = [], qi = 0, order = [], rivalCacheKey = '';
 
-let qrand = Math.random, score = 0, correct = 0, cur = null, locked = false;
-let singleMode = false, singleTimer = 0, tickId = 0, timeLeft = DURATION;
-let queue = [], qi = 0, order = [];
-
-function startSingle() {
-    singleMode = true;
-    startRound(Math.random, null);
-    clearTimeout(singleTimer); clearInterval(tickId);
-    timeLeft = DURATION; $('timer-wrap').classList.add('on'); updateBar();
-    tickId = setInterval(() => {
-        timeLeft -= 0.1;
-        if (timeLeft <= 0) { timeLeft = 0; updateBar(); locked = true; endGame(); return; }
-        updateBar();
-    }, 100);
-    singleTimer = setTimeout(() => { locked = true; endGame(); }, DURATION * 1000);
+function clearTimers() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (nextTimerId) { clearTimeout(nextTimerId); nextTimerId = 0; }
 }
 
-function updateBar() {
-    const bar = $('timer-bar');
-    bar.style.width = ((timeLeft / DURATION) * 100) + '%';
-    bar.classList.toggle('warn', timeLeft <= 10);
+function stopMedia() {
+    if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
 }
 
-function startRound(rng, player) {
-    qrand = rng || Math.random; score = 0; correct = 0; locked = false; qi = 0;
-    if (player !== null) { singleMode = false; $('timer-wrap').classList.remove('on'); }
-    KAMPAI.beginRound();
-    KAMPAI.sound.unlock();
-    $('start').classList.add('off'); $('over').classList.add('off');
-    $('hud').classList.add('on'); $('play').classList.add('on');
-    $('score-v').textContent = 0;
-    queue = BANK.slice().sort(() => qrand() - 0.5);
-    nextQ();
+function resetRivalStrip() {
+    rivalCacheKey = '';
+    const strip = $('rival-strip');
+    strip.classList.remove('on');
+    strip.innerHTML = '';
 }
 
-function shuffleIdx(n) {
-    const a = [...Array(n).keys()];
+function updateRivalStrip(list) {
+    const strip = $('rival-strip');
+    if (!strip) return;
+    const rivals = Array.isArray(list) ? list.filter((o) => o && !o.me) : [];
+    if (!rivals.length) {
+        if (rivalCacheKey !== '') { rivalCacheKey = ''; strip.classList.remove('on'); strip.innerHTML = ''; }
+        return;
+    }
+    const key = rivals.map((o) => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}:${o.done ? 1 : 0}`).join('|');
+    if (key === rivalCacheKey) return;
+    rivalCacheKey = key;
+    strip.innerHTML = rivals.slice(0, 3).map((o) => {
+        const val = o.v != null ? o.v : (o.score || 0);
+        return `<span class="rival-pill">🏁 ${escHtml(o.name || 'คู่แข่ง')}: ${escHtml(val)}${o.done ? ' ✓' : ''}</span>`;
+    }).join('');
+    strip.classList.add('on');
+}
+
+function shuffleWithRng(arr) {
+    const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
-        const j = (qrand() * (i + 1)) | 0;
+        const j = Math.floor(qrand() * (i + 1));
         [a[i], a[j]] = [a[j], a[i]];
     }
     return a;
 }
 
+function shuffleIdx(n) {
+    return shuffleWithRng([...Array(n).keys()]);
+}
+
+const vs = KampaiVersus.create({
+    duration: DURATION,
+    title: 'ปฐมพยาบาลด่วน',
+    rankBy: 'score',
+    onPlay: ({ rng }) => {
+        singleMode = false;
+        resetRivalStrip();
+        startRound(rng);
+    },
+    onOpponent: (list) => updateRivalStrip(list),
+    onEnd: () => {
+        endGame(true);
+    },
+});
+
+function openVersus() {
+    clearTimers();
+    stopMedia();
+    if (KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    if (KAMPAI.sound && typeof KAMPAI.sound.unlock === 'function') KAMPAI.sound.unlock();
+    vs.openMenu();
+}
+
+function startSingle() {
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    resetRivalStrip();
+    singleMode = true;
+    startRound(Math.random);
+}
+
+function restartGame() {
+    clearTimers();
+    stopMedia();
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    if (KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    resetRivalStrip();
+    singleMode = true;
+    startRound(Math.random);
+}
+
+function finishTest() {
+    if (!active || isGameOver) return;
+    endGame(false);
+}
+
+function goHome() {
+    active = false; isGameOver = true; locked = true; pendingNext = false;
+    clearTimers();
+    stopMedia();
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    if (KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    resetRivalStrip();
+    KAMPAI.goHome();
+}
+
+function startRound(rng) {
+    clearTimers();
+    if (KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    qrand = rng || Math.random;
+    score = 0; correct = 0; streak = 0; maxStreak = 0;
+    locked = false; active = true; isGameOver = false; paused = false; pendingNext = false;
+    qi = 0; timeLeftMs = DURATION * 1000; startedAt = Date.now();
+    $('start').classList.add('off');
+    $('over').classList.add('off');
+    $('hud').classList.add('on');
+    $('play').classList.add('on');
+    $('score-v').textContent = '0';
+    $('feedback').textContent = '';
+    $('feedback').className = '';
+    updateStreakHud();
+    if (singleMode) {
+        $('timer-wrap').classList.add('on');
+        updateBar();
+        lastTs = performance.now();
+        rafId = requestAnimationFrame(tickTimer);
+    } else {
+        $('timer-wrap').classList.remove('on');
+    }
+    KAMPAI.beginRound();
+    if (KAMPAI.sound && typeof KAMPAI.sound.unlock === 'function') KAMPAI.sound.unlock();
+    if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(0);
+    if (KAMPAI.sound && typeof KAMPAI.sound.bgmStart === 'function') KAMPAI.sound.bgmStart();
+    queue = shuffleWithRng(BANK);
+    nextQ();
+}
+
+function updateBar() {
+    const bar = $('timer-bar');
+    const ratio = Math.max(0, Math.min(1, timeLeftMs / (DURATION * 1000)));
+    bar.style.width = (ratio * 100) + '%';
+    bar.classList.toggle('warn', timeLeftMs <= 10000);
+}
+
+function tickTimer(now) {
+    if (!active || isGameOver || paused || !singleMode) { rafId = 0; return; }
+    const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+    lastTs = now;
+    timeLeftMs = Math.max(0, timeLeftMs - dt * 1000);
+    updateBar();
+    if (timeLeftMs <= 0) {
+        if (KAMPAI.sound && typeof KAMPAI.sound.timeUp === 'function') KAMPAI.sound.timeUp();
+        endGame(false);
+        return;
+    }
+    rafId = requestAnimationFrame(tickTimer);
+}
+
+function updateStreakHud() {
+    const badge = $('streak-badge');
+    if (streak >= 2) {
+        $('streak-v').textContent = String(streak);
+        badge.classList.add('on');
+    } else {
+        badge.classList.remove('on');
+    }
+}
+
 function nextQ() {
+    pendingNext = false;
+    nextTimerId = 0;
+    if (!active || isGameOver || paused) return;
     locked = false;
-    if (qi >= queue.length) { queue = BANK.slice().sort(() => qrand() - 0.5); qi = 0; }
+    if (qi >= queue.length) { queue = shuffleWithRng(BANK); qi = 0; }
     cur = queue[qi++];
     order = shuffleIdx(cur.opts.length);
     $('tag').textContent = cur.tag;
     $('q-emoji').textContent = cur.emoji;
     $('q').textContent = cur.q;
-    $('ans').innerHTML = order.map((oi, displayI) =>
-        `<button class="a" onclick="answer(${oi},this)">${displayI + 1}. ${cur.opts[oi]}</button>`
+    $('feedback').textContent = '';
+    $('feedback').className = '';
+    const ansEl = $('ans');
+    ansEl.innerHTML = order.map((oi, displayI) =>
+        `<button type="button" class="a" data-oi="${oi}">${displayI + 1}. ${escHtml(cur.opts[oi])}</button>`
     ).join('');
+    ansEl.querySelectorAll('.a').forEach((btn) => {
+        btn.addEventListener('click', () => answer(Number(btn.dataset.oi), btn));
+    });
+}
+
+function scheduleNext(delayMs) {
+    if (nextTimerId) clearTimeout(nextTimerId);
+    pendingNext = true;
+    nextTimerId = setTimeout(() => {
+        if (!paused && active && !isGameOver) nextQ();
+    }, delayMs);
 }
 
 function answer(optIdx, btn) {
-    if (locked || !cur) return; locked = true;
+    if (locked || !active || isGameOver || paused || !cur) return;
+    locked = true;
     const buttons = [...$('ans').querySelectorAll('.a')];
+    const rect = btn.getBoundingClientRect();
+    const fxX = rect.left + rect.width / 2;
+    const fxY = rect.top + rect.height / 2;
     if (optIdx === cur.ans) {
-        btn.classList.add('correct'); correct++; score += 10;
-        $('score-v').textContent = score;
-        KAMPAI.sound.correct();
-        vs.report(score, { correct });
-        setTimeout(nextQ, 380);
+        btn.classList.add('correct');
+        correct++;
+        streak++;
+        maxStreak = Math.max(maxStreak, streak);
+        const pts = 10 + (streak >= 3 ? 2 : 0);
+        score += pts;
+        $('score-v').textContent = String(score);
+        $('feedback').textContent = streak >= 3 ? `ถูกต้อง! +${pts} (ต่อเนื่อง ${streak})` : `ถูกต้อง! +${pts}`;
+        $('feedback').className = 'good';
+        updateStreakHud();
+        if (KAMPAI.sound && typeof KAMPAI.sound.correct === 'function') KAMPAI.sound.correct();
+        if (streak >= 2 && KAMPAI.sound && typeof KAMPAI.sound.streak === 'function') KAMPAI.sound.streak(streak);
+        if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(Math.min(1, streak / 6));
+        if (KampaiJuice && typeof KampaiJuice.feedback === 'function') {
+            KampaiJuice.feedback(streak >= 4 ? 'medium' : 'small', { x: fxX, y: fxY, color: '#4ade80', text: `+${pts}`, targetEl: $('score') });
+        }
+        if (vs && typeof vs.report === 'function') vs.report(score, { correct, item: cur.q });
+        scheduleNext(400);
     } else {
         btn.classList.add('wrong');
-        buttons.forEach((b) => {
-            const m = b.getAttribute('onclick').match(/answer\((\d+)/);
-            if (m && +m[1] === cur.ans) b.classList.add('correct');
-        });
-        KAMPAI.sound.wrong();
-        setTimeout(nextQ, 900);
+        buttons.forEach((b) => { if (Number(b.dataset.oi) === cur.ans) b.classList.add('correct'); });
+        streak = 0;
+        updateStreakHud();
+        $('feedback').textContent = 'ยังไม่ถูก — ดูข้อสีเขียว';
+        $('feedback').className = 'bad';
+        if (KAMPAI.sound && typeof KAMPAI.sound.wrong === 'function') KAMPAI.sound.wrong();
+        if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') KAMPAI.sound.setBgmIntensity(0);
+        if (KampaiJuice && typeof KampaiJuice.shakeElement === 'function') KampaiJuice.shakeElement($('play'));
+        if (vs && typeof vs.report === 'function') vs.report(score, { correct, item: cur.q });
+        scheduleNext(900);
     }
 }
 
-function endGame() {
-    if (vs.finish(score, { correct })) return;
-    clearTimeout(singleTimer); clearInterval(tickId);
-    KAMPAI.sound.gameOver();
-    KAMPAI.submitScore(score, { mode: 'normal', correct });
-    $('hud').classList.remove('on'); $('play').classList.remove('on'); $('timer-wrap').classList.remove('on');
-    $('final').textContent = score; $('over').classList.remove('off');
+function endGame(fromVersusEnd) {
+    if (isGameOver && !fromVersusEnd) return;
+    active = false; isGameOver = true; locked = true; pendingNext = false;
+    clearTimers();
+    stopMedia();
+    resetRivalStrip();
+    $('hud').classList.remove('on');
+    $('play').classList.remove('on');
+    $('timer-wrap').classList.remove('on');
+    if (fromVersusEnd) {
+        $('over').classList.add('off');
+        return;
+    }
+    if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct })) {
+        $('over').classList.add('off');
+        return;
+    }
+    const elapsedSec = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+    if (score >= 40 && KAMPAI.sound && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
+    else if (KAMPAI.sound && typeof KAMPAI.sound.gameOver === 'function') KAMPAI.sound.gameOver();
+    if (KampaiJuice && typeof KampaiJuice.feedback === 'function' && score >= 40) {
+        KampaiJuice.feedback('large', { x: window.innerWidth / 2, y: window.innerHeight * 0.35, color: '#facc15' });
+    }
+    KAMPAI.submitScore(score, { mode: 'normal', correct, maxStreak, elapsedSec });
+    $('final').textContent = String(score);
+    $('final-sub').textContent = `ตอบถูก ${correct} ข้อ · ต่อเนื่องสูงสุด ${maxStreak} · ${elapsedSec} วินาที`;
+    $('over').classList.remove('off');
 }
 
-KAMPAI.onReady(function () { KAMPAI.sound.mountToggles(); KAMPAI.sound.defaultBgm('calm'); });
+$('speak-btn').addEventListener('click', () => {
+    if (cur && KAMPAI.sound && typeof KAMPAI.sound.speak === 'function') {
+        KAMPAI.sound.speak(cur.q, 'th-TH');
+    }
+});
+
+window.addEventListener('keydown', (e) => {
+    if (!active || isGameOver || locked || paused) return;
+    const idx = ['1', '2', '3', '4'].indexOf(e.key);
+    if (idx < 0) return;
+    const btns = $('ans').querySelectorAll('.a');
+    if (btns[idx]) btns[idx].click();
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        paused = true;
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        if (nextTimerId) { clearTimeout(nextTimerId); nextTimerId = 0; }
+        if (KAMPAI.sound && typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+    } else if (paused) {
+        paused = false;
+        if (active && !isGameOver) {
+            if (singleMode) { lastTs = performance.now(); rafId = requestAnimationFrame(tickTimer); }
+            if (pendingNext) scheduleNext(200);
+        }
+    }
+});
+
+window.addEventListener('beforeunload', () => {
+    clearTimers();
+    stopMedia();
+    if (KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+});
+
+KAMPAI.onReady(function () {
+    KAMPAI.sound.mountToggles();
+    KAMPAI.sound.defaultBgm('calm');
+});
 </script>
 </body>
 </html>

@@ -6,9 +6,26 @@
 <title>🎵 Rhythm Master — จังหวะดนตรี (kampai SDK)</title>
 <!--
   KAMPAI-SCHOOL · GAME "Rhythm Master" (จังหวะดนตรี) — ศิลปะ/ดนตรี ป.3-6
-  เคาะจังหวะดนตรีตามโน้ตแดง/น้ำเงิน เลื่อนตามแนวขวาง คล้ายกลองไทโกะ
+  Core v2 + KampaiJuice + KampaiVersus (3 modes) + Audio v2 + Quality v2
 -->
 <link rel="stylesheet" href="style.css">
+<style>
+  #rival-strip { display: none; position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 25; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.18); font-size: 13px; font-weight: 600; color: #e2e8f0; max-width: calc(100vw - 32px); }
+  #rival-strip.on { display: flex; }
+  #rival-strip .rv-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; background: rgba(251,191,36,0.16); color: #fde68a; white-space: nowrap; }
+  #kampai-result { width: 100%; max-width: 440px; }
+  #confetti-canvas { display: block !important; pointer-events: none; }
+  .btn, .tap-btn, .song-card { min-height: 44px; min-width: 44px; }
+  .song-card { width: 100%; font-family: inherit; }
+  .btn-versus { background: linear-gradient(135deg, #f59e0b, #f97316); color: #fff; }
+  .screen-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; }
+  #play { padding-bottom: 84px !important; }
+  #blocker, #gameover-screen { justify-content: flex-start !important; padding-top: 28px !important; padding-bottom: 84px !important; }
+  .btn:focus-visible, .tap-btn:focus-visible, .song-card:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+</style>
 </head>
 <body>
 
@@ -19,10 +36,10 @@
     <div id="life-container">❤️❤️❤️❤️❤️</div>
     <div id="player-chip"></div>
 </div>
+<div id="rival-strip" aria-live="polite"></div>
 
 <!-- Play Area -->
 <div id="play" style="display:none">
-    <!-- Rhythm Track -->
     <div id="track-container">
         <div id="hit-zone">
             <div id="hit-target"></div>
@@ -31,16 +48,14 @@
         <div id="rating-text"></div>
     </div>
 
-    <!-- Instructions / Keyboard visualizer -->
     <div id="control-hint">
         <span class="key-indicator">กด [ Space ] สำหรับสีแดง 🔴</span>
         <span class="key-indicator">กด [ Enter ] สำหรับสีน้ำเงิน 🔵</span>
     </div>
 
-    <!-- Mobile Touch Controls -->
     <div id="touch-controls">
-        <button id="btn-red" class="tap-btn red-btn" onpointerdown="triggerHit('normal')">🔴 แดง (Space)</button>
-        <button id="btn-blue" class="tap-btn blue-btn" onpointerdown="triggerHit('gold')">🔵 น้ำเงิน (Enter)</button>
+        <button type="button" id="btn-red" class="tap-btn red-btn" onpointerdown="triggerHit('normal')">🔴 แดง (Space)</button>
+        <button type="button" id="btn-blue" class="tap-btn blue-btn" onpointerdown="triggerHit('gold')">🔵 น้ำเงิน (Enter)</button>
     </div>
 </div>
 
@@ -60,7 +75,13 @@
         <ul id="score-list" class="leaderboard-list"><li class="lb-loading">กำลังโหลด...</li></ul>
     </div>
 
-    <div class="song-label">เลือกบทเพลงฝึกจังหวะ</div>
+    <div class="screen-actions">
+        <button type="button" class="btn btn-primary" data-kampai-action="start" onclick="startQuick()">▶ เริ่มเพลงแรก</button>
+        <button type="button" class="btn btn-versus" onclick="openVersus()">🏁 แข่ง 2 คน</button>
+        <button type="button" class="btn btn-blue" onclick="goHomeSafe()">🏠 กลับหน้าหลัก</button>
+    </div>
+
+    <div class="song-label">หรือเลือกบทเพลงฝึกจังหวะ</div>
     <div id="song-list" class="song-list"></div>
 </div>
 
@@ -71,32 +92,34 @@
     <p>คะแนนสุดท้าย</p>
     <div id="final-score">0</div>
     <p id="go-summary" style="font-size:15px"></p>
-    
+    <div id="kampai-result"></div>
+
     <div class="leaderboard-box">
         <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
         <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
     </div>
 
-    <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:4px;">
-        <button class="btn btn-primary" onclick="location.reload()">🔄 เล่นใหม่</button>
-        <button class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
+    <div class="screen-actions">
+        <button type="button" class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นใหม่</button>
+        <button type="button" class="btn btn-blue" onclick="goHomeSafe()">🎮 เลือกเกมใหม่</button>
     </div>
 </div>
+<button type="button" data-kampai-action="finish-test" hidden aria-hidden="true" style="display:none" onclick="finishForTest()">finish-test</button>
 
 <!-- Confetti canvas -->
 <canvas id="confetti-canvas"></canvas>
 
-<!-- ═══ KAMPAI SDK + Online framework (single source) ═══ -->
+<!-- ═══ KAMPAI SDK + Juice + Versus ═══ -->
 <script src="/games/kampai-sdk.js"></script>
-<script>
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
-</script>
+<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){window.history.back();}, exit:function(){window.history.back();}, controls:{mount:function(){return this;}}, sound:{play:function(){},correct:function(){},wrong:function(){},timeUp:function(){},victory:function(){},gameOver:function(){},streak:function(){},speak:function(){},stopSpeak:function(){},mountToggles:function(){},defaultBgm:function(){},setBgmIntensity:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };</script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { ease:{outBack:function(k){return k;},outCubic:function(k){return k;}}, addTrauma:function(){}, sampleCamera:function(){return{offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return{trigger:function(){},update:function(){return{sx:1,sy:1};},reset:function(){}};}, createParticlePool:function(){return{spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, spawnFloatingText:function(){}, flash:function(){}, feedback:function(){}, settings:{get:function(){return{};},set:function(){return{};}}, reset:function(){} };</script>
 <script src="/games/kampai-match.js"></script>
-<script>
-window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น');},report:function(){},finish:function(){},leave:function(){}};} };
-</script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){}, opponents:function(){return [];} }; } };</script>
+<script src="/games/kampai-versus.js"></script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, opponents:function(){return [];}, mode:null }; } };</script>
 
-<!-- ═══ เกม (5 ไฟล์): config → data → game ═══ -->
+<!-- ═══ เกม: config → data → game ═══ -->
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="game.js"></script>

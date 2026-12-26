@@ -7,12 +7,25 @@
 <!--
 ═══════════════════════════════════════════════════════════════════════════
   KAMPAI-SCHOOL · เกม "สวนผักพอเพียง" (veggie-garden) — การงานอาชีพ ป.4-6
-  เรียงลำดับขั้นการปลูกผักให้ถูก: เตรียมดิน → เพาะเมล็ด → รดน้ำ → ดูแล → เก็บเกี่ยว
-  การ์ดสลับมั่ว → แตะตามลำดับ 1→N · ต้นไม้ค่อย ๆ โต · 8 ชนิดผัก (4–5 ขั้น)
-  3 โหมด (แข่งเร็ว/ฝึกหัด/🌐 ออนไลน์) · reuse กลไก ordering · KAMPAI SDK เต็ม
+  Core v2 + KampaiJuice + KampaiVersus (3 modes) + Audio v2 + Quality v2
 ═══════════════════════════════════════════════════════════════════════════
 -->
 <link rel="stylesheet" href="style.css">
+<style>
+  #rival-strip { display: none; position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 25; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(15,23,42,0.82); border: 1px solid rgba(255,255,255,0.2); font-size: 13px; font-weight: 600; color: #ecfccb; max-width: calc(100vw - 32px); }
+  #rival-strip.on { display: flex; }
+  #rival-strip .rv-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; background: rgba(163,230,53,0.2); color: #fde047; white-space: nowrap; }
+  #kampai-result { width: 100%; max-width: 420px; }
+  .btn, .card { min-height: 44px; min-width: 44px; }
+  .btn { justify-content: center; }
+  .btn-versus { background: linear-gradient(45deg, #f59e0b, #f97316); box-shadow: 0 4px 10px rgba(245,158,11,0.4); }
+  #play { padding-bottom: 84px !important; }
+  .screen { padding-bottom: 84px !important; }
+  .btn:focus-visible, .card:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+</style>
 </head>
 <body>
 
@@ -21,6 +34,7 @@
 <div id="life-container">❤️❤️❤️</div>
 <div id="combo-badge"></div>
 <div id="player-chip"></div>
+<div id="rival-strip" aria-live="polite"></div>
 <div id="timer-wrap"><div id="timer-bar"></div></div>
 
 <!-- เวทีเล่น -->
@@ -29,7 +43,7 @@
     <div id="growth">🟫</div>
     <div id="prompt">แตะเรียง <b>ขั้นการปลูก</b> ตั้งแต่เตรียมดิน → เก็บเกี่ยว<br>ขั้นต่อไป: <b>ลำดับที่ <span id="next-n">1</span></b></div>
     <div id="track"></div>
-    <div id="feedback"></div>
+    <div id="feedback" aria-live="polite"></div>
     <div id="pool"></div>
 </div>
 
@@ -47,42 +61,41 @@
         <ul id="score-list" class="leaderboard-list"><li class="lb-loading">กำลังโหลด...</li></ul>
     </div>
     <div class="mode-row">
-        <button class="btn btn-primary" onclick="chooseMode('race')">⚡ แข่งเร็ว</button>
-        <button class="btn btn-blue" onclick="chooseMode('practice')">📚 ฝึกหัด</button>
-        <button class="btn btn-ghost" id="online-btn" onclick="openOnline()" style="display:none">🏁 แข่ง 2 คน</button>
+        <button type="button" class="btn btn-primary" data-kampai-action="start" onclick="chooseMode('race')">⚡ แข่งเร็ว</button>
+        <button type="button" class="btn btn-blue" onclick="chooseMode('practice')">📚 ฝึกหัด</button>
+        <button type="button" class="btn btn-versus" id="online-btn" onclick="openOnline()">🏁 แข่ง 2 คน</button>
     </div>
+    <button type="button" class="btn btn-ghost" onclick="goHomeSafe()">🏠 กลับหน้าหลัก</button>
 </div>
 
 <!-- จอจบ -->
 <div id="gameover" class="screen">
-    <h1>จบเกม! 🌾</h1>
+    <h1 id="go-title">จบเกม! 🌾</h1>
     <div id="final-score">0</div>
     <div id="final-detail"></div>
+    <div id="kampai-result"></div>
     <div class="leaderboard-box">
         <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
         <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
     </div>
     <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:4px;">
-        <button class="btn btn-primary" onclick="location.reload()">🔄 เล่นใหม่</button>
-        <button class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
+        <button type="button" class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นใหม่</button>
+        <button type="button" class="btn btn-blue" onclick="goHomeSafe()">🎮 เลือกเกมใหม่</button>
     </div>
 </div>
+<button type="button" data-kampai-action="finish-test" hidden aria-hidden="true" style="display:none" onclick="finishForTest()">finish-test</button>
 
-<!-- ═══ KAMPAI SDK + Online framework (single source — อย่าแก้) ═══ -->
+<!-- ═══ KAMPAI SDK + Juice + Versus ═══ -->
 <script src="/games/kampai-sdk.js"></script>
-<script>
-/* fallback stub: กันพังถ้าเปิด standalone แล้ว SDK โหลดไม่ได้ */
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{unlock:function(){return this;},correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},setBgm:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}} };
-</script>
+<script>window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){window.history.back();}, exit:function(){window.history.back();}, controls:{mount:function(){return this;}}, online:{available:false,makeCode:function(){return'0000';},join:function(){return this;},send:function(){return this;},leave:function(){return this;}}, sound:{unlock:function(){return this;},play:function(){},correct:function(){},wrong:function(){},timeUp:function(){},victory:function(){},gameOver:function(){},streak:function(){},speak:function(){},stopSpeak:function(){},setBgm:function(){return this;},setBgmIntensity:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}} };</script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { ease:{outBack:function(k){return k;},outCubic:function(k){return k;}}, addTrauma:function(){}, sampleCamera:function(){return{offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return{trigger:function(){},update:function(){return{sx:1,sy:1};},reset:function(){}};}, createParticlePool:function(){return{spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, spawnFloatingText:function(){}, flash:function(){}, feedback:function(){}, settings:{get:function(){return{};},set:function(){return{};}}, reset:function(){} };</script>
 <script src="/games/kampai-match.js"></script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){}, opponents:function(){return [];} }; } };</script>
 <script src="/games/kampai-versus.js"></script>
-<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
-<script>
-/* fallback stub สำหรับโหมดออนไลน์ */
-window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น');},report:function(){},finish:function(){},leave:function(){}};} };
-</script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, opponents:function(){return [];}, mode:null }; } };</script>
 
-<!-- ═══ เกม (config → data → game · โหลดตามลำดับ แชร์ global scope · ไม่ใช้ import/export) ═══ -->
+<!-- ═══ เกม: config → data → game ═══ -->
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="game.js"></script>

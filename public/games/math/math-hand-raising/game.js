@@ -840,9 +840,10 @@
       var distThumbIP  = Math.hypot(l[3].x - l[0].x, l[3].y - l[0].y);
       var isOpenHand = isIndexOpen && isMiddleOpen && isRingOpen && isPinkyOpen && (distThumbTip > distThumbIP);
       if (isOpenHand) {
-        var mirroredX = 1 - l[9].x;
-        if (mirroredX < 0.25) { detectedZone = 'TRUE'; break; }
-        if (mirroredX > 0.75) { detectedZone = 'FALSE'; break; }
+        // KampaiHands landmarks are already X-mirrored to canvas-normalized coordinates
+        var normX = l[9].x;
+        if (normX < 0.25) { detectedZone = 'TRUE'; break; }
+        if (normX > 0.75) { detectedZone = 'FALSE'; break; }
       }
     }
     if (detectedZone) {

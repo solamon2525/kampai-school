@@ -10,9 +10,8 @@ body {
   user-select: none;
 }
 
-/* ─── Webcam Canvas ─── */
+/* ─── Webcam Canvas (KampaiHands already mirrors X to canvas coords) ─── */
 canvas#outputCanvas {
-  transform: scaleX(-1);
   width: 100vw;
   height: 100vh;
   object-fit: cover;

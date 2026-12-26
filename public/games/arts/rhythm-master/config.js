@@ -1,7 +1,7 @@
 /* config.js — พารามิเตอร์เกม "Rhythm Master" (จังหวะดนตรี) */
 window.GAME_CONFIG = {
   SLUG: 'rhythm-master',       // ⚠️ ต้องตรงกับ educational_hub_items.game_slug
-  BGM: 'cheerful',              // เพลงพื้นหลังหลัก
+  BGM: 'none',                  // ปิดเพลงสังเคราะห์อัตโนมัติไม่ให้ชนจังหวะเคาะโน้ต (ใช้เสียงเคาะที่ผูกกับปุ่ม SFX แทน)
 
   LIVES: 5,                     // จำนวนครั้งที่จังหวะหลุดได้ (Miss) ก่อนจบเกม
   BASE_SCORE: 15,               // คะแนนพื้นฐานต่อตัวโน้ตที่เคาะถูก
