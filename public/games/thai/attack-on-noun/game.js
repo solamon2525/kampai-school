@@ -435,9 +435,12 @@
         shake();
     }
 
+    let burstGroup = null;
     // ═══════ THREE.JS SCENE ═══════
     function initThree() {
         scene = new THREE.Scene();
+        burstGroup = new THREE.Group();
+        scene.add(burstGroup);
 
         // Gradient Sky
         const canvas = document.createElement('canvas');
@@ -882,8 +885,8 @@
                     ksdk.sound.speak(`${enemy.data.n} ${enemy.data.c}`, 'th-TH', true);
                 }
                 flashMessage("ถูกต้อง!", "#2ecc71");
-                if (window.Kampai3D && typeof window.Kampai3D.spawnBurst3D === 'function' && enemy.mesh) {
-                    window.Kampai3D.spawnBurst3D(scene, enemy.mesh.position, 0x4ade80, 14);
+                if (window.Kampai3D && typeof window.Kampai3D.spawnBurst3D === 'function' && enemy.mesh && burstGroup) {
+                    window.Kampai3D.spawnBurst3D(burstGroup, enemy.mesh.position, 0x4ade80, 14);
                 }
                 enemy.takeHit();
 
@@ -1407,6 +1410,9 @@
             }
         }
         
+        if (window.Kampai3D && typeof window.Kampai3D.updateJuice === 'function') {
+            window.Kampai3D.updateJuice(dt, camera);
+        }
         if (renderer && scene && camera) {
             renderer.render(scene, camera);
         }
@@ -1428,6 +1434,7 @@
         currentWave = 1;
 
         if (window.Kampai3D && typeof window.Kampai3D.clearGroup === 'function') {
+            if (burstGroup) window.Kampai3D.clearGroup(burstGroup);
             titans.forEach(t => { if (t.mesh) window.Kampai3D.clearGroup(t.mesh); });
             powerups.forEach(p => { window.Kampai3D.clearGroup(p); });
         }

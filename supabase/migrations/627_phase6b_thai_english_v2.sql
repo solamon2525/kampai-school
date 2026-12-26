@@ -409,7 +409,7 @@ BEGIN
            'อัปเกรด Core v2 ครบชุด (KampaiJuice feedback, KAMPAI.sound Audio v2 และ BGM preset ตามอารมณ์เกม)',
            'ระบบ KampaiVersus 3 โหมด (เล่นเดี่ยว, Hot-seat แข่ง 2 คนเครื่องเดียว และออนไลน์) พร้อมป้องกันส่งคะแนนซ้ำ',
            'รองรับเสียงอ่านออกเสียงคำศัพท์/ประโยค (TTS) พร้อมระบบลดเสียง BGM อัตโนมัติ (auto-ducking)',
-           'ภาพ 3 มิติ (Three.js + Kampai3D) พร้อมล้าง resource ค้าง, clamped delta-time และ 2D fallback',
+           'ภาพ 3 มิติ (Three.js + Kampai3D burst/clearGroup/updateJuice) พร้อมล้าง resource ค้าง, clamped delta-time และข้อความแจ้งโหมดสำรองเมื่ออุปกรณ์ไม่รองรับ WebGL',
            'ผ่าน Quality Contract v2 (beginRound, #kampai-result, restart ไม่ reload, focus-visible, reduced-motion, ปุ่ม >= 44px)'
          ],
          'v2.0.0',

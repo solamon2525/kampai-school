@@ -138,7 +138,7 @@ const BANK = [
 ];
 
 let qrand = Math.random, score = 0, correct = 0, streak = 0, locked = false, active = false;
-let singleMode = false, timeLeft = DURATION, tickTimer = 0, nextTimer = 0, cur = null, used = [];
+let singleMode = false, timeLeft = DURATION, tickTimer = 0, nextTimer = 0, pendingNextQ = false, cur = null, used = [];
 let gameOverHandled = false, rivalCacheKey = '';
 
 function esc(v) {
@@ -202,6 +202,8 @@ function finishTest() {
 function startRound(rng, player) {
     clearInterval(tickTimer);
     clearTimeout(nextTimer);
+    nextTimer = 0;
+    pendingNextQ = false;
     qrand = rng || Math.random;
     score = 0; correct = 0; streak = 0; locked = false; used = [];
     timeLeft = DURATION; gameOverHandled = false; active = true; rivalCacheKey = '';
@@ -241,6 +243,8 @@ function pickQ() {
 }
 
 function nextQ() {
+    nextTimer = 0;
+    pendingNextQ = false;
     if (!active) return;
     locked = false;
     cur = pickQ();
@@ -309,6 +313,8 @@ function endGame(fromVersusEnd) {
     active = false;
     clearInterval(tickTimer);
     clearTimeout(nextTimer);
+    nextTimer = 0;
+    pendingNextQ = false;
     KAMPAI.sound.stopSpeak();
     KAMPAI.sound.bgmStop();
     $('rival-strip').style.display = 'none';
@@ -320,11 +326,19 @@ function endGame(fromVersusEnd) {
 
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-        clearTimeout(nextTimer);
+        if (nextTimer) {
+            clearTimeout(nextTimer);
+            nextTimer = 0;
+            if (active && locked) pendingNextQ = true;
+        }
         KAMPAI.sound.stopSpeak();
         KAMPAI.sound.bgmStop();
     } else if (active) {
         KAMPAI.sound.bgmStart();
+        if (pendingNextQ) {
+            pendingNextQ = false;
+            nextTimer = setTimeout(nextQ, 200);
+        }
     }
 });
 
