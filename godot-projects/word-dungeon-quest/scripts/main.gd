@@ -186,6 +186,7 @@ func _on_external_start(seed_val: int, mode_name: String, _payload: Dictionary) 
 	particles.clear()
 	ui_panel.visible = false
 	ui_feedback_lbl.text = ""
+	ui_interact_hint.visible = true
 	_is_paused = false
 	get_tree().paused = false
 	_apply_act_music()
@@ -317,8 +318,7 @@ func _handle_movement(dt: float) -> void:
 			ui_interact_hint.text = "✨ Seal broken! Walk north through the glowing Rune Door!"
 			if player_pos.distance_to(DOOR_POS) < 88.0:
 				_enter_next_room()
-	else:
-		ui_interact_hint.text = "Press 1–4 or click/tap the correct answer rune!"
+	ui_interact_hint.visible = not quiz_open and not bool(gs.get("game_over"))
 
 func _open_quiz() -> void:
 	var gs: Node = get_node_or_null("/root/GameState")
@@ -329,6 +329,7 @@ func _open_quiz() -> void:
 		return
 	quiz_open = true
 	ui_panel.visible = true
+	ui_interact_hint.visible = false
 	ui_feedback_lbl.text = ""
 	var is_rev: bool = bool(gs.call("is_current_review"))
 	var act: int = int(gs.get("current_act"))
@@ -444,11 +445,16 @@ func _on_choice_pressed(idx: int) -> void:
 			audio.call("play_sfx", "hit", 0.05)
 		if juice != null:
 			juice.call("feedback", player_pos, "medium", null, Color(0.96, 0.26, 0.26))
-		ui_feedback_lbl.add_theme_color_override("font_color", Color(0.99, 0.62, 0.62))
 		var review_note: String = " (Queued for retry!)" if not bool(gs.call("is_competitive")) else ""
-		ui_feedback_lbl.text = "❌ Try again! Answer: %s · %s%s" % [str(res.get("correctAnswer", "")), hint, review_note]
+		# Close quiz immediately so players cannot click a revealed answer to farm points/boss damage
+		quiz_open = false
+		ui_panel.visible = false
+		ui_feedback_lbl.text = ""
+		ui_interact_hint.visible = not bool(res.get("gameOver", false))
 		if bridge != null:
-			bridge.call("push_toast", "❌ %s — %s" % [word_en, expl], "bad", word_en, meaning_th)
+			bridge.call("push_toast", "❌ %s — %s · Hint: %s%s" % [word_en, expl, hint, review_note], "bad", word_en, meaning_th)
+		if not bool(res.get("gameOver", false)):
+			gs.call("draw_next_question")
 
 	_sync_hud(true)
 
@@ -458,6 +464,7 @@ func _on_choice_pressed(idx: int) -> void:
 func _close_quiz_after_correct() -> void:
 	quiz_open = false
 	ui_panel.visible = false
+	ui_interact_hint.visible = true
 	var gs: Node = get_node_or_null("/root/GameState")
 	if gs != null and int(gs.get("current_act")) == 3 and not bool(gs.get("game_over")):
 		# Stay in Boss Citadel and prepare next rune strike immediately
@@ -485,6 +492,7 @@ func _enter_next_room() -> void:
 func _trigger_round_end(won_all: bool) -> void:
 	quiz_open = false
 	ui_panel.visible = false
+	ui_interact_hint.visible = false
 	var audio: Node = get_node_or_null("/root/KampaiAudio")
 	if audio != null:
 		audio.call("stop_bgm")

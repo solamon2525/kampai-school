@@ -64,9 +64,10 @@ const TOWER_NAMES: Dictionary = {
 @onready var overlay_layer: CanvasLayer = $OverlayLayer
 
 var pads: Array[Dictionary] = [] # {pos, tower_type, level, cooldown, pop_scale}
-var enemies: Array[Dictionary] = [] # {type, hp, max_hp, speed, wp_idx, pos, slow_t, radius, is_boss}
-var projectiles: Array[Dictionary] = [] # {pos, target_idx, speed, dmg, type, color}
+var enemies: Array[Dictionary] = [] # {id, type, hp, max_hp, speed, wp_idx, pos, slow_t, radius, is_boss}
+var projectiles: Array[Dictionary] = [] # {pos, target_id, target_pos, speed, dmg, type, color}
 var particles: Array[Dictionary] = []
+var _next_enemy_id: int = 0
 
 var selected_pad_idx: int = 0
 var cursor_pos := Vector2(190, 180)
@@ -245,7 +246,9 @@ func _on_external_start(seed_val: int, mode_name: String, _payload: Dictionary) 
 	enemies.clear()
 	projectiles.clear()
 	particles.clear()
+	_next_enemy_id = 0
 	quiz_open = false
+	quiz_target_pad = -1
 	ui_panel.visible = false
 	base_hit_alpha_t = 0.0
 	_is_paused = false
@@ -368,15 +371,20 @@ func _on_choice_pressed(idx: int) -> void:
 		)
 
 	if is_correct:
-		_build_or_upgrade_pad(quiz_target_pad, ttype)
+		var target_pad_idx: int = quiz_target_pad
+		var spend_info: Dictionary = _build_or_upgrade_pad(target_pad_idx, ttype, gs)
 		if audio != null:
 			audio.call("play_sfx", "correct", 0.04)
 			audio.call("play_sfx", "build", 0.05)
-		if juice != null:
-			juice.call("feedback", pads[quiz_target_pad]["pos"] as Vector2, "medium", null, TOWER_COLORS.get(ttype, Color.GREEN) as Color)
-		_spawn_burst(pads[quiz_target_pad]["pos"] as Vector2, TOWER_COLORS.get(ttype, Color.GREEN) as Color, 18)
+		if target_pad_idx >= 0 and target_pad_idx < pads.size():
+			var pad_pos: Vector2 = pads[target_pad_idx]["pos"] as Vector2
+			if juice != null:
+				juice.call("feedback", pad_pos, "medium", null, TOWER_COLORS.get(ttype, Color.GREEN) as Color)
+			_spawn_burst(pad_pos, TOWER_COLORS.get(ttype, Color.GREEN) as Color, 18)
+		var spent_amt: int = int(spend_info.get("spent", 0))
+		var action_note: String = ("ใช้พลังงาน %d" % spent_amt) if spent_amt > 0 else "ป้อมเลเวลสูงสุด +โบนัส"
 		if bridge != null:
-			bridge.call("push_toast", "✅ +%d คะแนน · +%d พลังงาน · %s" % [int(res.get("points", 100)), int(res.get("energyGain", 45)), expl], "good", "", expl)
+			bridge.call("push_toast", "✅ +%d คะแนน · +%d พลังงาน (%s) · %s" % [int(res.get("points", 100)), int(res.get("energyGain", 45)), action_note, expl], "good", "", expl)
 			bridge.call("push_score_report", {
 				"score": int(gs.get("score")),
 				"correct": int(gs.get("correct_count")),
@@ -384,32 +392,48 @@ func _on_choice_pressed(idx: int) -> void:
 			})
 		quiz_open = false
 		ui_panel.visible = false
+		quiz_target_pad = -1
+		ui_q_fb_lbl.text = ""
 		gs.call("draw_next_question")
 	else:
+		var fb_pad_pos: Vector2 = pads[quiz_target_pad]["pos"] as Vector2 if (quiz_target_pad >= 0 and quiz_target_pad < pads.size()) else Vector2(VIEW_W * 0.5, VIEW_H * 0.5)
 		if audio != null:
 			audio.call("play_sfx", "wrong", 0.04)
 		if juice != null:
-			juice.call("feedback", pads[quiz_target_pad]["pos"] as Vector2, "small", null, Color(0.96, 0.32, 0.32))
+			juice.call("feedback", fb_pad_pos, "small", null, Color(0.96, 0.32, 0.32))
 		var rev_note: String = " (จะวนกลับมาทบทวนใหม่!)" if not bool(gs.call("is_competitive")) else ""
-		ui_q_fb_lbl.add_theme_color_override("font_color", Color(0.99, 0.65, 0.65))
-		ui_q_fb_lbl.text = "❌ เฉลย: %s · %s%s" % [str(res.get("correctAnswer", "")), hint, rev_note]
+		# Close quiz cleanly on wrong answer so old prompt/choices never desync with next question
+		quiz_open = false
+		ui_panel.visible = false
+		quiz_target_pad = -1
+		ui_q_fb_lbl.text = ""
 		if bridge != null:
-			bridge.call("push_toast", "❌ %s" % expl, "bad", "", expl)
+			bridge.call("push_toast", "❌ %s · คำใบ้: %s%s" % [expl, hint, rev_note], "bad", "", expl)
 		gs.call("draw_next_question")
 
 	_sync_hud(true)
 
-func _build_or_upgrade_pad(pad_idx: int, ttype: String) -> void:
+func _build_or_upgrade_pad(pad_idx: int, ttype: String, gs: Node) -> Dictionary:
 	if pad_idx < 0 or pad_idx >= pads.size():
-		return
+		return {"built": false, "spent": 0}
 	var pad: Dictionary = pads[pad_idx]
+	var cur_lvl: int = int(pad["level"])
+	if cur_lvl >= 3:
+		# Maxed pad rewards extra score instead of dead-charging eco_energy
+		gs.set("score", int(gs.get("score")) + 35)
+		pad["pop_scale"] = Vector2(1.22, 0.84)
+		return {"built": false, "spent": 0}
+	var cost: int = int(gs.call("get_tower_cost", ttype, cur_lvl))
+	var affordable_cost: int = mini(cost, int(gs.get("eco_energy")))
+	var spent: int = affordable_cost if bool(gs.call("spend_eco_energy", affordable_cost)) else 0
 	if str(pad["tower_type"]).is_empty():
 		pad["tower_type"] = ttype
 		pad["level"] = 1
 	else:
-		pad["level"] = mini(3, int(pad["level"]) + 1)
+		pad["level"] = mini(3, cur_lvl + 1)
 	pad["pop_scale"] = Vector2(1.30, 0.76)
 	pad["cooldown"] = 0.05
+	return {"built": true, "spent": spent}
 
 func _process(delta: float) -> void:
 	if _is_paused:
@@ -491,7 +515,9 @@ func _spawn_enemy(wave_num: int, is_boss: bool) -> void:
 	var start_pos: Vector2 = pts[0] as Vector2
 	var e_type: String = "boss" if is_boss else (["smog", "plastic", "beetle", "oil"][(wave_num + wave_enemies_left) % 4])
 	var base_hp: float = (180.0 + float(wave_num) * 35.0) if is_boss else (26.0 + float(wave_num) * 11.0)
+	_next_enemy_id += 1
 	enemies.append({
+		"id": _next_enemy_id,
 		"type": e_type,
 		"hp": base_hp,
 		"max_hp": base_hp,
@@ -565,7 +591,7 @@ func _update_towers(dt: float) -> void:
 			var dmg: float = (14.0 if ttype == "producer" else (26.0 if ttype == "solar" else (18.0 if ttype == "wind" else 16.0))) * (1.0 + float(lvl - 1) * 0.45)
 			projectiles.append({
 				"pos": pad_pos,
-				"target_idx": best_idx,
+				"target_id": int(enemies[best_idx]["id"]),
 				"target_pos": enemies[best_idx]["pos"] as Vector2,
 				"speed": 480.0 if ttype == "solar" else 380.0,
 				"dmg": dmg,
@@ -579,19 +605,45 @@ func _update_towers(dt: float) -> void:
 				var sfx_key: String = "shoot_solar" if ttype == "solar" else ("shoot_wind" if ttype == "wind" else ("compost" if ttype == "decomposer" else "shoot_leaf"))
 				audio.call("play_sfx", sfx_key, 0.08)
 
+func _find_enemy_index_by_id(enemy_id: int) -> int:
+	if enemy_id <= 0:
+		return -1
+	for i: int in range(enemies.size()):
+		if int(enemies[i].get("id", -1)) == enemy_id and float(enemies[i].get("hp", 0.0)) > 0.0:
+			return i
+	return -1
+
+func _find_nearest_living_enemy(origin: Vector2, max_dist: float) -> int:
+	var best_idx: int = -1
+	var best_d: float = max_dist
+	for i: int in range(enemies.size()):
+		if float(enemies[i].get("hp", 0.0)) <= 0.0:
+			continue
+		var d: float = origin.distance_to(enemies[i]["pos"] as Vector2)
+		if d <= best_d:
+			best_d = d
+			best_idx = i
+	return best_idx
+
 func _update_projectiles(dt: float, gs: Node) -> void:
 	var kept: Array[Dictionary] = []
 	for p: Dictionary in projectiles:
-		var t_idx: int = int(p["target_idx"])
-		var t_pos: Vector2 = p["target_pos"] as Vector2
-		if t_idx >= 0 and t_idx < enemies.size():
-			t_pos = enemies[t_idx]["pos"] as Vector2
-			p["target_pos"] = t_pos
+		var t_idx: int = _find_enemy_index_by_id(int(p.get("target_id", -1)))
+		if t_idx < 0:
+			# Original target already defeated or leaked — safely retarget nearby or retire
+			var fallback_idx: int = _find_nearest_living_enemy(p["pos"] as Vector2, 160.0)
+			if fallback_idx < 0:
+				_spawn_burst(p["pos"] as Vector2, p["color"] as Color, 3)
+				continue
+			t_idx = fallback_idx
+			p["target_id"] = int(enemies[t_idx]["id"])
+		var t_pos: Vector2 = enemies[t_idx]["pos"] as Vector2
+		p["target_pos"] = t_pos
 		var next_pos: Vector2 = (p["pos"] as Vector2).move_toward(t_pos, float(p["speed"]) * dt)
 		p["pos"] = next_pos
 		if next_pos.distance_to(t_pos) < 16.0:
-			if t_idx >= 0 and t_idx < enemies.size():
-				var e: Dictionary = enemies[t_idx]
+			var e: Dictionary = enemies[t_idx]
+			if float(e["hp"]) > 0.0:
 				e["hp"] = float(e["hp"]) - float(p["dmg"])
 				if str(p["type"]) == "producer":
 					e["slow_t"] = 1.8

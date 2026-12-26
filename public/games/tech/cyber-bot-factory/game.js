@@ -254,7 +254,7 @@
       const isGood = d.tone ? d.tone === 'good' : !!d.good;
       const tone = d.tone || (isGood ? 'good' : 'bad');
       showToast(String(d.message || ''), tone);
-      if (KAMPAI.sound && typeof KAMPAI.sound.fxFlash === 'function') KAMPAI.sound.fxFlash(isGood);
+      if (tone !== 'info' && KAMPAI.sound && typeof KAMPAI.sound.fxFlash === 'function') KAMPAI.sound.fxFlash(isGood);
       if (d.speakWord && KAMPAI.sound && typeof KAMPAI.sound.speak === 'function') {
         KAMPAI.sound.speak(String(d.speakWord), 'th-TH', true);
       }

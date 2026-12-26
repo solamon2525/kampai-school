@@ -2,6 +2,8 @@
 # godot --headless --path . --script res://tests/test_runner.gd
 extends SceneTree
 
+const GameStateScript := preload("res://autoload/game_state.gd")
+
 var passed: int = 0
 var failed: int = 0
 
@@ -30,6 +32,8 @@ func _run_all() -> void:
 	_check(bridge != null, "KampaiBridge autoload loaded")
 	if gs == null or juice == null:
 		return
+
+	_check(juice.get_index() < bridge.get_index(), "KampaiJuice autoload loads before KampaiBridge")
 
 	# 1. Curriculum bank integrity (>= 36 items, 0 duplicate distractors, all 3 acts)
 	var report: Dictionary = gs.call("validate_curriculum_bank") as Dictionary
@@ -64,6 +68,19 @@ func _run_all() -> void:
 	var online_wrong: int = (int(online_q.get("correct", 0)) + 1) % 4
 	gs.call("submit_answer", online_wrong)
 	_check((gs.get("mistake_queue") as Array).is_empty(), "online mode strictly disables mistake_queue")
+
+	# 4b. Loss-path round_finished(false) emission (single-emit guard)
+	var loss_events: Array = []
+	var on_loss := func(won: bool) -> void: loss_events.append(won)
+	gs.connect("round_finished", on_loss)
+	gs.call("start_new_round", 777, "online")
+	for _i: int in range(GameStateScript.MAX_HP + 2):
+		var cur_q: Dictionary = gs.call("get_current_question") as Dictionary
+		var w_idx: int = (int(cur_q.get("correct", 0)) + 1) % 4
+		gs.call("submit_answer", w_idx)
+	_check(bool(gs.get("game_over")) and int(gs.get("hp")) == 0, "hp depletion sets game_over")
+	_check(loss_events.size() == 1 and loss_events[0] == false, "loss path emits round_finished(false) exactly once")
+	gs.disconnect("round_finished", on_loss)
 
 	# 5. KampaiJuice WCAG 2.3.1 flash cap & reduce_shake / reduce_flash
 	juice.call("reset")

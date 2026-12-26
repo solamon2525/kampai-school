@@ -1,11 +1,11 @@
 # Kampai Games Catalog Manifest
 
-- **Generated:** 2026-12-26T18:29:25.179Z
+- **Generated:** 2026-12-26T18:40:30.790Z
 - **Total entries:** 174 (eligible: 141, duplicates: 6, media: 27)
 - **Gaps (eligible only):** NO-SDK=0, NO-SND=0, NO-VERSUS=0, SOLO-ONLY=0, MATCH-ONLY=0, NO-JUICE=0
 - **Covers (eligible only):** MISSING-COVER=0, BAD-COVER-RATIO=0
 - **Godot .wasm payload:** 0 bytes across 0 file(s)
-- **Total catalog payload:** 211,400,418 bytes
+- **Total catalog payload:** 211,400,264 bytes
 - **Strict catalog violations:** 0
 
 ## By Tier
@@ -166,7 +166,7 @@
 | `science/water-cycle#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 493 B | - |
 | `social/globe-3d#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 36,926 B | - |
 | `social/good-citizen#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 38,815 B | - |
-| `social/siam-voyage-chronicle#folder` | `tier-a-godot` | Y | Y | N | Y | Y | ok | 0 | 48,602 B | - |
+| `social/siam-voyage-chronicle#folder` | `tier-a-godot` | Y | Y | N | Y | Y | ok | 0 | 48,525 B | - |
 | `social/social-quiz#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 33,730 B | - |
 | `social/social-thailand-hub#folder` | `reclassify-media` | Y | N | N | N | N | ok | 0 | 2,488,075 B | - |
 | `social/sufficiency-sim#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 28,039 B | - |
@@ -175,7 +175,7 @@
 | `tech/binary-bits#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 30,908 B | - |
 | `tech/blockly#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 38,418 B | - |
 | `tech/code-craft#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,516,309 B | - |
-| `tech/cyber-bot-factory#folder` | `tier-a-godot` | Y | Y | N | Y | Y | ok | 0 | 48,637 B | - |
+| `tech/cyber-bot-factory#folder` | `tier-a-godot` | Y | Y | N | Y | Y | ok | 0 | 48,560 B | - |
 | `tech/cyberdrop#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 61,816 B | - |
 | `tech/debug-it#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 41,665 B | - |
 | `tech/logic-gates#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 34,284 B | - |

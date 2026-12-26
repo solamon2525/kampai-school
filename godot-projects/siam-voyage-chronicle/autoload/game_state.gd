@@ -454,6 +454,7 @@ var immunity: int = 60
 var is_active: bool = false
 var is_game_over: bool = false
 var won_all: bool = false
+var _round_finished_emitted: bool = false
 var seed_value: int = 1337
 var mode_name: String = "normal"
 var mistake_queue: Array[Dictionary] = []
@@ -479,6 +480,7 @@ func start_new_round(p_seed: int = 1337, p_mode: String = "normal") -> void:
 	is_active = true
 	is_game_over = false
 	won_all = false
+	_round_finished_emitted = false
 	hud_updated.emit()
 	var meta: Dictionary = get_era_meta(1)
 	era_changed.emit(1, str(meta.get("name", "")))
@@ -586,11 +588,14 @@ func submit_answer(item: Dictionary, chosen_idx: int) -> Dictionary:
 		_adjust_meters(-8, -8, -10)
 		queue_mistake(item)
 		if sails <= 0:
+			won_all = false
 			is_game_over = true
 			is_active = false
 		hud_updated.emit()
 		var retry_note: String = " · จะวนทบทวนที่ท่าหน้า!" if (not is_game_over and mode_name != "online") else ""
 		toast_requested.emit("❌ ยังไม่ถูก · คำใบ้: %s%s" % [hint_text, retry_note], "bad", "")
+		if is_game_over:
+			_emit_round_finished(false)
 		return {"ok": false, "game_over": is_game_over, "gained": 0, "hint": hint_text, "right_text": right_text}
 
 func apply_storm_hit(reason: String) -> bool:
@@ -601,10 +606,13 @@ func apply_storm_hit(reason: String) -> bool:
 	sails = maxi(0, sails - 1)
 	_adjust_meters(-4, 0, -10)
 	if sails <= 0:
+		won_all = false
 		is_game_over = true
 		is_active = false
 	hud_updated.emit()
 	toast_requested.emit("%s (ใบเรือเหลือ %d/%d)" % [reason, sails, MAX_SAILS], "bad", "")
+	if is_game_over:
+		_emit_round_finished(false)
 	return is_game_over
 
 func advance_era() -> Dictionary:
@@ -616,7 +624,7 @@ func advance_era() -> Dictionary:
 		is_game_over = true
 		is_active = false
 		hud_updated.emit()
-		round_finished.emit(true)
+		_emit_round_finished(true)
 		return {"bonus": bonus, "won_all": true, "next_act": 3}
 	current_act += 1
 	hud_updated.emit()
@@ -624,9 +632,15 @@ func advance_era() -> Dictionary:
 	era_changed.emit(current_act, str(meta.get("name", "")))
 	return {"bonus": bonus, "won_all": false, "next_act": current_act}
 
+func _emit_round_finished(p_won: bool) -> void:
+	if _round_finished_emitted:
+		return
+	_round_finished_emitted = true
+	round_finished.emit(p_won)
+
 func finish_round(p_won: bool) -> void:
 	won_all = p_won
 	is_game_over = true
 	is_active = false
 	hud_updated.emit()
-	round_finished.emit(won_all)
+	_emit_round_finished(won_all)

@@ -547,6 +547,122 @@ for (const { slug, subject } of PHASE5_FLAGSHIPS) {
     }
   };
   walkNoWasm(webDir);
+
+  // Zero gs.get("UPPER_CASE_CONST") calls across all .gd files in each Phase 5 project
+  const walkGdNoConstGet = (dir) => {
+    for (const ent of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, ent.name);
+      if (ent.isDirectory()) walkGdNoConstGet(full);
+      else if (ent.name.endsWith('.gd')) {
+        const src = readFileSync(full, 'utf8');
+        const badConstGet = src.match(/\.get\(\s*"[A-Z][A-Z0-9_]*"\s*\)/);
+        assert.equal(
+          badConstGet,
+          null,
+          `${full} must use direct autoload constants instead of ${badConstGet ? badConstGet[0] : ''}`
+        );
+      }
+    }
+  };
+  walkGdNoConstGet(godotDir);
+
+  // Offline-safe CSS/HTML (no external Google Fonts stalls on school Wi-Fi)
+  const p5CssPath = `${webDir}/style.css`;
+  if (existsSync(p5CssPath)) {
+    const p5Css = readFileSync(p5CssPath, 'utf8');
+    assert.doesNotMatch(p5Css, /fonts\.googleapis\.com/i, `${p5CssPath} must not @import external Google Fonts`);
+  }
+  assert.doesNotMatch(p5Html, /fonts\.googleapis\.com/i, `${webDir}/index.html must not load external Google Fonts`);
+
+  // All 4 test_runner.gd files must assert juice load order & loss-path round_finished(false)
+  const p5Runner = readFileSync(`${godotDir}/tests/test_runner.gd`, 'utf8');
+  assert.ok(
+    p5Runner.includes('juice.get_index() < bridge.get_index()'),
+    `${godotDir}/tests/test_runner.gd must verify KampaiJuice loads before KampaiBridge`
+  );
+  assert.ok(
+    p5Runner.includes('round_finished'),
+    `${godotDir}/tests/test_runner.gd must assert loss-path round_finished(false) emission`
+  );
 }
+
+// 9. Phase 5B final review regression assertions
+for (const { slug, subject, hitFn } of [
+  { slug: 'cyber-bot-factory', subject: 'tech', hitFn: 'apply_hazard_hit' },
+  { slug: 'siam-voyage-chronicle', subject: 'social', hitFn: 'apply_storm_hit' },
+]) {
+  const gs = readFileSync(`godot-projects/${slug}/autoload/game_state.gd`, 'utf8');
+  assert.ok(gs.includes('_round_finished_emitted'), `${slug}/game_state.gd must guard single round_finished emission`);
+  assert.ok(gs.includes('func _emit_round_finished('), `${slug}/game_state.gd must share _emit_round_finished helper`);
+  const submitStart = gs.indexOf('func submit_answer(');
+  const hitStart = gs.indexOf(`func ${hitFn}(`);
+  const awardOrAdvStart = gs.indexOf('func ', hitStart + 10);
+  const submitBlock = gs.slice(submitStart, hitStart);
+  const hitBlock = gs.slice(hitStart, awardOrAdvStart);
+  assert.ok(submitBlock.includes('_emit_round_finished(false)'), `${slug}/game_state.gd submit_answer must emit round_finished(false) on depletion`);
+  assert.ok(hitBlock.includes('_emit_round_finished(false)'), `${slug}/game_state.gd ${hitFn} must emit round_finished(false) on depletion`);
+
+  const main = readFileSync(`godot-projects/${slug}/scripts/main.gd`, 'utf8');
+  assert.ok(!main.includes('_world.position'), `${slug}/scripts/main.gd must shake self.position, not empty _world`);
+  assert.match(main, /position\s*=\s*juice\.call\("sample_camera_offset"/, `${slug}/scripts/main.gd must apply camera offset to self.position`);
+  assert.ok(main.includes('_flash_border = Panel.new()') && main.includes('layer.add_child(_flash_border)'), `${slug}/scripts/main.gd must mount degraded _flash_border Panel on HUDLayer`);
+  assert.ok(main.includes('_status_lbl.position = Vector2(24, 92)'), `${slug}/scripts/main.gd must offset _status_lbl to clear #player-chip`);
+
+  const webJs = readFileSync(`public/games/${subject}/${slug}/game.js`, 'utf8');
+  assert.match(webJs, /tone\s*!==\s*'info'[\s\S]{0,90}fxFlash/, `${subject}/${slug}/game.js must guard fxFlash with tone !== 'info'`);
+}
+
+const etdMain = readFileSync('godot-projects/eco-tower-defense/scripts/main.gd', 'utf8');
+assert.ok(!etdMain.includes('target_idx'), 'eco-tower-defense/scripts/main.gd must use monotonic target_id instead of target_idx');
+assert.ok(etdMain.includes('"target_id"') && etdMain.includes('_find_enemy_index_by_id'), 'eco-tower-defense/scripts/main.gd must track projectiles by enemy id');
+assert.ok(etdMain.includes('spend_eco_energy') && etdMain.includes('get_tower_cost'), 'eco-tower-defense/scripts/main.gd must spend eco_energy via get_tower_cost');
+const etdWrongStart = etdMain.indexOf('func _on_choice_pressed(');
+const etdWrongElse = etdMain.indexOf('\telse:', etdWrongStart);
+const etdWrongBlock = etdMain.slice(etdWrongElse, etdMain.indexOf('\t_sync_hud(true)', etdWrongElse));
+assert.ok(
+  etdWrongElse > -1 &&
+    etdWrongBlock.includes('quiz_open = false') &&
+    etdWrongBlock.includes('ui_panel.visible = false') &&
+    etdWrongBlock.includes('quiz_target_pad = -1'),
+  'eco-tower-defense/scripts/main.gd wrong-answer branch must close ui_panel and reset quiz_target_pad'
+);
+
+const wdqMain = readFileSync('godot-projects/word-dungeon-quest/scripts/main.gd', 'utf8');
+const wdqChoiceStart = wdqMain.indexOf('func _on_choice_pressed(');
+const wdqWrongElse = wdqMain.indexOf('\telse:', wdqChoiceStart);
+const wdqWrongBlock = wdqMain.slice(wdqWrongElse, wdqMain.indexOf('\t_sync_hud(true)', wdqWrongElse));
+assert.ok(
+  wdqWrongElse > -1 &&
+    wdqWrongBlock.includes('quiz_open = false') &&
+    wdqWrongBlock.includes('ui_panel.visible = false') &&
+    wdqWrongBlock.includes('draw_next_question'),
+  'word-dungeon-quest/scripts/main.gd wrong-answer branch must close quiz panel and advance question'
+);
+assert.ok(
+  wdqMain.includes('ui_interact_hint.visible = false') && wdqMain.includes('ui_interact_hint.visible = not quiz_open'),
+  'word-dungeon-quest/scripts/main.gd must hide ui_interact_hint while quiz_open == true'
+);
+
+const stripSqlComments = (raw) =>
+  raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/--[^\r\n]*/g, '');
+const mig632 = readFileSync('supabase/migrations/632_seed_phase5a_godot_flagships.sql', 'utf8');
+const mig633 = readFileSync('supabase/migrations/633_seed_phase5b_godot_flagships.sql', 'utf8');
+for (const [name, rawSql, expectedSubjects] of [
+  ['632', mig632, ["'ภาษาอังกฤษ'", "'วิทยาศาสตร์'"]],
+  ['633', mig633, ["'เทคโนโลยี'", "'สังคมศึกษา'"]],
+]) {
+  const sql = stripSqlComments(rawSql);
+  const sqlNoStrings = sql.replace(/'(?:''|[^'])*'/g, "''");
+  assert.ok(sql.includes('IF v_staff_id IS NULL THEN RETURN; END IF;'), `migration ${name} must return safely when staff table is empty`);
+  assert.ok(sql.includes('IF v_cat_games IS NULL THEN RETURN; END IF;'), `migration ${name} must return safely when games category is missing`);
+  assert.doesNotMatch(sqlNoStrings, /RAISE EXCEPTION/i, `migration ${name} must not RAISE EXCEPTION on empty DB`);
+  assert.equal((sqlNoStrings.match(/is_published\s*=\s*false/gi) || []).length, 2, `migration ${name} must set is_published = false for both seeded flagships`);
+  assert.doesNotMatch(sqlNoStrings, /is_published\s*=\s*true/i, `migration ${name} must not publish before .pck export`);
+  for (const subj of expectedSubjects) {
+    assert.ok(sql.includes(subj), `migration ${name} must use canonical Thai subject ${subj}`);
+  }
+}
+assert.doesNotMatch(mig633, /<\s*0\.5\s*MB/, 'migration 633 must not claim < 0.5 MB');
+assert.ok(mig633.includes('เป้าหมายขนาด .pck <= 2 MB (รอ export ด้วย Godot 4.4.1)'), 'migration 633 must state <= 2 MB PCK target');
 
 console.log(`✅ godot .pck budget, math-survivors v2, thai-mario-vocab v2 & 4 Phase 5 cross-subject contracts passed (${pcks.length} packs checked)`);

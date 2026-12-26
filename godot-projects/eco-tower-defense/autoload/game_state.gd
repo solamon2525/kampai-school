@@ -7,6 +7,7 @@ extends Node
 ## Deterministic positive 32-bit RNG seeding & Solo-only mastery re-queue.
 
 signal state_changed
+signal round_finished(won_all: bool)
 
 const MAX_LIVES: int = 10
 const TOTAL_WAVES: int = 6 # 2 waves per Act (Act 1: 1-2, Act 2: 3-4, Act 3: 5-6 Boss)
@@ -339,6 +340,7 @@ var current_act: int = 1 # 1..3
 var round_active: bool = false
 var won_all: bool = false
 var game_over: bool = false
+var _round_finished_emitted: bool = false
 
 var _deck_act1: Array[Dictionary] = []
 var _deck_act2: Array[Dictionary] = []
@@ -393,6 +395,7 @@ func start_new_round(seed_val: int = 1337, mode_opt: String = "normal") -> void:
 	round_active = true
 	won_all = false
 	game_over = false
+	_round_finished_emitted = false
 	mistake_queue.clear()
 	_active_question = {}
 	_active_is_review = false
@@ -469,6 +472,18 @@ func get_current_question() -> Dictionary:
 func is_current_review() -> bool:
 	return _active_is_review
 
+func get_tower_cost(tower_type: String, current_level: int = 0) -> int:
+	var base: int = int(TOWER_COSTS.get(tower_type, 45))
+	return base if current_level <= 0 else base + current_level * 10
+
+func spend_eco_energy(amount: int) -> bool:
+	var clean_amt: int = maxi(0, amount)
+	if eco_energy < clean_amt:
+		return false
+	eco_energy -= clean_amt
+	state_changed.emit()
+	return true
+
 func submit_answer(choice_idx: int) -> Dictionary:
 	if _active_question.is_empty() or game_over:
 		return {"ok": false, "correct": false}
@@ -487,7 +502,8 @@ func submit_answer(choice_idx: int) -> Dictionary:
 		correct_count += 1
 		streak += 1
 		points = 100 + mini(streak - 1, 5) * 20
-		energy_gain = 45 + mini(streak - 1, 4) * 10
+		var min_build_cost: int = get_tower_cost(tower_type, 0)
+		energy_gain = maxi(min_build_cost, 45 + mini(streak - 1, 4) * 10)
 		score += points
 		eco_energy += energy_gain
 	else:
@@ -513,13 +529,23 @@ func submit_answer(choice_idx: int) -> Dictionary:
 		"wasReview": _active_is_review,
 	}
 
+func _emit_round_finished(p_won: bool) -> void:
+	if _round_finished_emitted:
+		return
+	_round_finished_emitted = true
+	round_finished.emit(p_won)
+
 func damage_eco_base(amount: int = 1) -> bool:
+	if game_over:
+		return true
 	lives = maxi(0, lives - maxi(1, amount))
 	if lives <= 0:
 		game_over = true
 		round_active = false
 		won_all = false
 	state_changed.emit()
+	if game_over:
+		_emit_round_finished(false)
 	return game_over
 
 func advance_wave() -> bool:
@@ -531,6 +557,7 @@ func advance_wave() -> bool:
 		round_active = false
 		score += 250 + lives * 30
 		state_changed.emit()
+		_emit_round_finished(true)
 		return true
 	current_wave += 1
 	current_act = get_act_for_wave(current_wave)

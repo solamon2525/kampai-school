@@ -2,6 +2,8 @@
 # godot --headless --path . --script res://tests/test_runner.gd
 extends SceneTree
 
+const GameStateScript := preload("res://autoload/game_state.gd")
+
 var passed: int = 0
 var failed: int = 0
 
@@ -30,7 +32,7 @@ func _run_all() -> void:
 
 	_check(juice.get_index() < bridge.get_index(), "KampaiJuice autoload loads before KampaiBridge")
 
-	var bank: Array = gs.get("QUESTION_BANK")
+	var bank: Array[Dictionary] = GameStateScript.QUESTION_BANK
 	_check(bank.size() >= 36, "curriculum bank >= 36 items (got %d)" % bank.size())
 
 	var act_counts: Dictionary = {1: 0, 2: 0, 3: 0}
@@ -75,6 +77,27 @@ func _run_all() -> void:
 	gs.call("start_new_round", 1337, "online")
 	gs.call("submit_answer", first_item, wrong_idx)
 	_check((gs.get("mistake_queue") as Array).is_empty(), "online mode bypasses mistake_queue")
+
+	# Loss-path round_finished(false) emission via submit_answer (single-emit guard)
+	var loss_events: Array = []
+	var on_loss := func(won: bool) -> void: loss_events.append(won)
+	gs.connect("round_finished", on_loss)
+	gs.call("start_new_round", 1337, "online")
+	for _i: int in range(GameStateScript.MAX_SHIELDS + 2):
+		gs.call("submit_answer", first_item, wrong_idx)
+	gs.call("finish_round", false)
+	_check(bool(gs.get("is_game_over")) and int(gs.get("shields")) == 0, "submit_answer shield depletion sets game_over")
+	_check(loss_events.size() == 1 and loss_events[0] == false, "submit_answer loss emits round_finished(false) exactly once")
+
+	# Loss-path round_finished(false) emission via apply_hazard_hit (single-emit guard)
+	loss_events.clear()
+	gs.call("start_new_round", 1337, "normal")
+	for _i: int in range(GameStateScript.MAX_SHIELDS + 2):
+		gs.call("apply_hazard_hit", "test hazard")
+	gs.call("finish_round", false)
+	_check(bool(gs.get("is_game_over")) and int(gs.get("shields")) == 0, "apply_hazard_hit shield depletion sets game_over")
+	_check(loss_events.size() == 1 and loss_events[0] == false, "apply_hazard_hit loss emits round_finished(false) exactly once")
+	gs.disconnect("round_finished", on_loss)
 
 	# KampaiJuice WCAG flash cap & reduce flags
 	juice.call("reset")

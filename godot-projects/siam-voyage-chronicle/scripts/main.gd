@@ -24,9 +24,10 @@ const PORTS: Array[Dictionary] = [
 	{"id": "south", "name": "ภูเก็ต-สงขลา (ใต้)", "pos": Vector2(490, 560), "act": 3, "col": Color(0.28, 0.88, 0.92)},
 ]
 
-@onready var _world: Node2D = $World
 @onready var _flash_rect: ColorRect = $HUDLayer/FlashRect
 
+var _flash_border: Panel
+var _flash_border_style: StyleBoxFlat
 var _status_lbl: Label
 var _dock_btn: Button
 var _quest_panel: PanelContainer
@@ -89,8 +90,19 @@ func _connect_autoloads() -> void:
 func _build_hud_overlay() -> void:
 	var layer: CanvasLayer = $HUDLayer
 
+	_flash_border = Panel.new()
+	_flash_border.visible = false
+	_flash_border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash_border.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash_border_style = StyleBoxFlat.new()
+	_flash_border_style.bg_color = Color(0, 0, 0, 0)
+	_flash_border_style.set_border_width_all(12)
+	_flash_border_style.border_color = Color(1, 1, 1, 0.40)
+	_flash_border.add_theme_stylebox_override("panel", _flash_border_style)
+	layer.add_child(_flash_border)
+
 	_status_lbl = Label.new()
-	_status_lbl.position = Vector2(24, 62)
+	_status_lbl.position = Vector2(24, 92)
 	_status_lbl.size = Vector2(820, 34)
 	_status_lbl.add_theme_font_size_override("font_size", 20)
 	_status_lbl.add_theme_color_override("font_color", Color(0.99, 0.90, 0.45))
@@ -191,6 +203,12 @@ func _start_round_internal(p_seed: int, p_mode: String) -> void:
 	_invuln_timer = 0.0
 	_answer_cooldown = 0.0
 	_flash_alpha = 0.0
+	position = Vector2.ZERO
+	rotation = 0.0
+	if _flash_border != null:
+		_flash_border.visible = false
+	if _flash_rect != null:
+		_flash_rect.visible = false
 	_deck = gs.call("build_deck_for_act", 1)
 	_eddies = [
 		{"pos": Vector2(650, 290), "vel": Vector2(46, 22), "r": 22.0},
@@ -302,19 +320,27 @@ func _process(delta: float) -> void:
 			kept_p.append(p)
 	_particles = kept_p
 
-	# Apply KampaiJuice trauma shake
+	# Apply KampaiJuice trauma shake directly on Main Node2D (HUDLayer CanvasLayer stays steady!)
 	var juice: Node = get_node_or_null("/root/KampaiJuice")
-	if juice != null and _world != null:
-		var offset: Vector2 = juice.call("sample_camera_offset", delta)
-		var roll: float = float(juice.call("sample_camera_roll"))
-		_world.position = offset
-		_world.rotation = roll
+	if juice != null:
+		var active_play: bool = gs != null and bool(gs.get("is_active")) and not bool(gs.get("is_game_over"))
+		if active_play:
+			position = juice.call("sample_camera_offset", delta) as Vector2
+			rotation = float(juice.call("sample_camera_roll"))
+		else:
+			position = Vector2.ZERO
+			rotation = 0.0
 
-	# Flash overlay (border-only 0.40-alpha degraded frame under reduce_flash / WCAG cap)
+	# Flash overlay on HUDLayer (border-only 0.40-alpha degraded frame never shakes!)
+	var capped_alpha: float = minf(0.40, _flash_alpha)
 	if _flash_rect != null:
 		_flash_rect.visible = _flash_alpha > 0.01 and not _flash_degraded
 		if _flash_rect.visible:
-			_flash_rect.color = Color(_flash_color.r, _flash_color.g, _flash_color.b, minf(0.40, _flash_alpha) * 0.55)
+			_flash_rect.color = Color(_flash_color.r, _flash_color.g, _flash_color.b, capped_alpha * 0.55)
+	if _flash_border != null and _flash_border_style != null:
+		_flash_border.visible = _flash_alpha > 0.01 and _flash_degraded
+		if _flash_border.visible:
+			_flash_border_style.border_color = Color(_flash_color.r, _flash_color.g, _flash_color.b, capped_alpha)
 
 	_update_status_line()
 	queue_redraw()
@@ -376,6 +402,8 @@ func _update_eddies(delta: float, gs: Node) -> void:
 				audio.call("play_sfx", "storm_hit", 0.05)
 			gs.call("apply_storm_hit", "🌊 เรือโดนกระแสน้ำวน!")
 			_push_score_report()
+			if bool(gs.get("is_game_over")):
+				return
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not _quest_open:
@@ -413,7 +441,7 @@ func _on_choice_pressed(idx: int) -> void:
 		_trigger_juice("small", _boat_pos, Color(0.99, 0.90, 0.35))
 		if audio != null:
 			audio.call("play_sfx", "correct", 0.05)
-		if _era_answered >= int(gs.get("QUESTS_PER_ACT")):
+		if _era_answered >= GameState.QUESTS_PER_ACT:
 			_era_answered = 0
 			var adv: Dictionary = gs.call("advance_era")
 			_spawn_particles(_boat_pos, Color(0.35, 1.0, 0.70), 26)
@@ -459,7 +487,7 @@ func _update_status_line() -> void:
 	_status_lbl.text = "%s (%d/%d) · เป้าหมาย: %s" % [
 		str(meta.get("name", "")),
 		_era_answered,
-		int(gs.get("QUESTS_PER_ACT")),
+		GameState.QUESTS_PER_ACT,
 		port_name,
 	]
 	_dock_btn.disabled = _quest_open
@@ -476,7 +504,7 @@ func _push_hud_snapshot() -> void:
 		"correct": int(gs.get("correct_count")),
 		"wrong": int(gs.get("wrong_count")),
 		"lives": int(gs.get("sails")),
-		"maxLives": int(gs.get("MAX_SAILS")),
+		"maxLives": GameState.MAX_SAILS,
 		"streak": int(gs.get("streak")),
 		"act": act,
 		"stageName": str(meta.get("name", "")),
@@ -503,6 +531,9 @@ func _on_external_start(seed_val: int, mode_name: String, _payload: Dictionary) 
 	_start_round_internal(seed_val, mode_name)
 
 func _on_external_pause(paused: bool) -> void:
+	if paused:
+		position = Vector2.ZERO
+		rotation = 0.0
 	get_tree().paused = paused
 
 func _on_external_opponents(opp_list: Array) -> void:
@@ -537,6 +568,13 @@ func _on_era_changed(act_num: int, _era_name: String) -> void:
 	_push_hud_snapshot()
 
 func _on_round_finished(won_all: bool) -> void:
+	position = Vector2.ZERO
+	rotation = 0.0
+	_flash_alpha = 0.0
+	if _flash_border != null:
+		_flash_border.visible = false
+	if _flash_rect != null:
+		_flash_rect.visible = false
 	var gs: Node = get_node_or_null("/root/GameState")
 	var bridge: Node = get_node_or_null("/root/KampaiBridge")
 	var audio: Node = get_node_or_null("/root/KampaiAudio")
@@ -664,11 +702,6 @@ func _draw() -> void:
 		var p_col: Color = p["color"] as Color
 		var p_life: float = clampf(float(p["life"]) * 1.5, 0.0, 1.0)
 		draw_circle(pp_pos, float(p["size"]) * p_life, Color(p_col.r, p_col.g, p_col.b, p_life))
-
-	# Degraded WCAG border-only flash (alpha capped at 0.40)
-	if _flash_alpha > 0.01 and _flash_degraded:
-		var b_col := Color(_flash_color.r, _flash_color.g, _flash_color.b, minf(0.40, _flash_alpha))
-		draw_rect(Rect2(6, 6, VIEW_W - 12, VIEW_H - 12), b_col, false, 12.0)
 
 	# Rival dots along northern sea border when online
 	if not _rivals.is_empty():

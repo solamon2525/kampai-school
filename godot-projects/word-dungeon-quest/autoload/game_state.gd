@@ -7,6 +7,7 @@ extends Node
 ## Supports deterministic positive 32-bit RNG seeding and Solo-only mastery re-queue.
 
 signal state_changed
+signal round_finished(won_all: bool)
 
 const MAX_HP: int = 5
 const ROOMS_PER_ACT: int = 4
@@ -418,6 +419,7 @@ var boss_hp: int = BOSS_MAX_HP
 var round_active: bool = false
 var won_all: bool = false
 var game_over: bool = false
+var _round_finished_emitted: bool = false
 
 var _deck_act1: Array[Dictionary] = []
 var _deck_act2: Array[Dictionary] = []
@@ -458,6 +460,7 @@ func start_new_round(seed_val: int = 1337, mode_opt: String = "normal") -> void:
 	round_active = true
 	won_all = false
 	game_over = false
+	_round_finished_emitted = false
 	mistake_queue.clear()
 	_active_question = {}
 	_active_is_review = false
@@ -594,6 +597,8 @@ func submit_answer(choice_idx: int) -> Dictionary:
 			round_active = false
 
 	state_changed.emit()
+	if game_over:
+		_emit_round_finished(won_all)
 	return {
 		"ok": true,
 		"correct": is_correct,
@@ -659,3 +664,9 @@ static func validate_curriculum_bank() -> Dictionary:
 			errors.append("Act %d has too few items: %d" % [a, int(act_counts[a])])
 
 	return {"valid": errors.is_empty(), "count": CURRICULUM_BANK.size(), "act_counts": act_counts, "errors": errors}
+
+func _emit_round_finished(p_won: bool) -> void:
+	if _round_finished_emitted:
+		return
+	_round_finished_emitted = true
+	round_finished.emit(p_won)

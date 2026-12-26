@@ -18,20 +18,22 @@ DECLARE
 BEGIN
   SELECT id INTO v_staff_id
   FROM public.staff
-  WHERE staff_type = 'teaching'
-  ORDER BY (name LIKE '%ณัฐพงศ์%สิงห์ชมภู%') DESC, created_at ASC
-  LIMIT 1;
+  WHERE name LIKE '%ณัฐพงศ์%สิงห์ชมภู%' AND staff_type = 'teaching'
+  ORDER BY created_at LIMIT 1;
+
   IF v_staff_id IS NULL THEN
-    RAISE EXCEPTION 'teaching staff not found';
+    SELECT id INTO v_staff_id
+    FROM public.staff
+    WHERE staff_type = 'teaching'
+    ORDER BY created_at LIMIT 1;
   END IF;
+  IF v_staff_id IS NULL THEN RETURN; END IF;
 
   SELECT id INTO v_cat_games
   FROM public.educational_hub_categories
   WHERE category_key = 'games'
   LIMIT 1;
-  IF v_cat_games IS NULL THEN
-    RAISE EXCEPTION 'category games not found';
-  END IF;
+  IF v_cat_games IS NULL THEN RETURN; END IF;
 
   INSERT INTO public.educational_hub_profiles (staff_id, is_hub_active)
   VALUES (v_staff_id, true)
@@ -40,7 +42,7 @@ BEGIN
   -- ── 1) tech/cyber-bot-factory ──────────────────────────────────────────────
   INSERT INTO public.educational_hub_items
     (owner_staff_id, category_id, item_type, title, external_url, subject, sort_order)
-  SELECT v_staff_id, v_cat_games, 'link', 'โรงงานไซเบอร์บอต', v_url_cyber, 'tech', 998
+  SELECT v_staff_id, v_cat_games, 'link', 'โรงงานไซเบอร์บอต', v_url_cyber, 'เทคโนโลยี', 998
   WHERE NOT EXISTS (
     SELECT 1 FROM public.educational_hub_items
     WHERE owner_staff_id = v_staff_id AND external_url = v_url_cyber
@@ -62,7 +64,7 @@ BEGIN
          '2D Logic-Circuit & Conveyor Action วิทยาการคำนวณ ป.4–ป.6 (Godot 4.4.1 · _shared v2 · 3 กะ)',
          ARRAY[
            'คลังโจทย์วิทยาการคำนวณ 39 ข้อ แบ่ง 3 กะ: ลำดับขั้นตอนและลูป / ประตูตรรกะ if-else & Binary / แก้บั๊ก รหัสผ่าน และป้องกัน Phishing',
-           'ระบบสายพานโรงงานเรนเดอร์ด้วย Procedural 2D + KampaiAudio v2 สังเคราะห์เสียงในตัว (ขนาด .pck เบา < 0.5 MB)',
+           'ระบบสายพานโรงงานเรนเดอร์ด้วย Procedural 2D + KampaiAudio v2 สังเคราะห์เสียงในตัว (เป้าหมายขนาด .pck <= 2 MB (รอ export ด้วย Godot 4.4.1))',
            'ผสาน KampaiJuice v2: trauma shake, hit-stop, squash/pop, spark particles, WCAG 2.3.1 flash cap และ reduce_flash border-only 0.40 alpha',
            'ระบบทบทวนข้อผิด (mistake_queue) พร้อมคำใบ้กลยุทธ์ไม่เฉลยคำตอบในโหมดเดี่ยว และปิดอัตโนมัติในโหมดแข่งขันออนไลน์เพื่อความยุติธรรม',
            'รองรับ KampaiVersus แบบ deterministic seed, #pause-modal ตั้งค่าเสียง/การเข้าถึง และแถบคู่แข่ง #rival-strip ที่ปลอดภัยจาก XSS'
@@ -82,7 +84,7 @@ BEGIN
   -- ── 2) social/siam-voyage-chronicle ────────────────────────────────────────
   INSERT INTO public.educational_hub_items
     (owner_staff_id, category_id, item_type, title, external_url, subject, sort_order)
-  SELECT v_staff_id, v_cat_games, 'link', 'เรือสำเภาท่องสยาม', v_url_siam, 'social', 999
+  SELECT v_staff_id, v_cat_games, 'link', 'เรือสำเภาท่องสยาม', v_url_siam, 'สังคมศึกษา', 999
   WHERE NOT EXISTS (
     SELECT 1 FROM public.educational_hub_items
     WHERE owner_staff_id = v_staff_id AND external_url = v_url_siam
