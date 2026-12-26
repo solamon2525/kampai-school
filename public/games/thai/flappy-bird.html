@@ -152,7 +152,9 @@ const vs = KampaiVersus.create({
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     KAMPAI.sound.bgmStop();
     rivalStrip.style.display = 'none';
-    showDeadScreen(true);
+    gameOverHandled = true;
+    running = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
   },
   onOpponent: (list) => updateRivalStrip(list)
 });
@@ -344,15 +346,14 @@ function update(dt) {
 }
 
 function showDeadScreen(fromVersusEnd) {
+  if (fromVersusEnd) return;
   document.getElementById('final-score').textContent = score;
   const won = score >= 60;
   document.getElementById('end-title').textContent = won ? '🏆 บินเก่งมาก!' : '💥 จบการบิน!';
   document.getElementById('end-tip').textContent = lastHintText || 'ลองบินเลือกฝั่งคำให้ตรงมาตราเป้าหมายดูอีกครั้งนะ';
   document.getElementById('dead-overlay').style.display = 'flex';
-  if (!fromVersusEnd) {
-    if (won && KAMPAI.sound.victory) KAMPAI.sound.victory();
-    else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
-  }
+  if (won && KAMPAI.sound.victory) KAMPAI.sound.victory();
+  else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
 }
 
 function die(fromVersusEnd) {
@@ -362,14 +363,15 @@ function die(fromVersusEnd) {
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
   KAMPAI.sound.bgmStop();
   rivalStrip.style.display = 'none';
+  if (fromVersusEnd) return;
   KampaiJuice.feedback('large', { x: bird.x, y: bird.y, pool: pool, color: '#f87171', sfx: 'hit' });
 
-  if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: correctCount })) {
+  if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: correctCount })) {
     return;
   }
 
   KAMPAI.submitScore(score, { mode: 'normal', correct: correctCount });
-  showDeadScreen(fromVersusEnd);
+  showDeadScreen(false);
 }
 
 function draw(dt) {

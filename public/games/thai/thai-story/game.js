@@ -539,15 +539,26 @@ if (typeof KampaiVersus !== 'undefined' && KampaiVersus.create) {
       if (pick) selectStory(pick.id);
     },
     onEnd: () => {
+      const rs = document.getElementById('rival-strip'); if (rs) rs.style.display = 'none';
       endGame(true);
     },
     onOpponent: (list) => {
+      let strip = document.getElementById('rival-strip');
+      if (!strip) {
+        strip = document.createElement('div');
+        strip.id = 'rival-strip';
+        strip.setAttribute('aria-live', 'polite');
+        strip.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:120;display:none;gap:8px;background:rgba(15,23,42,.92);border:1px solid rgba(250,204,21,.5);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700;color:#fde68a;white-space:nowrap;pointer-events:none;';
+        document.body.appendChild(strip);
+      }
       const rivals = (list || []).filter((o) => o && !o.me);
-      if (!rivals.length) return;
-      const top = rivals[0];
-      const val = top.v != null ? top.v : (top.score || 0);
-      const sv = document.getElementById('score-value');
-      if (sv) sv.title = `คู่แข่ง: ${top.name || ''} (${val})`;
+      const key = rivals.map((o) => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}`).join('|');
+      if (strip.dataset.rk === key) return;
+      strip.dataset.rk = key;
+      if (!rivals.length) { strip.style.display = 'none'; return; }
+      const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+      strip.innerHTML = rivals.slice(0, 3).map((o) => `<span>⚔️ ${esc(o.name || 'คู่แข่ง')}: <b>${o.v != null ? o.v : (o.score || 0)}</b></span>`).join(' · ');
+      strip.style.display = 'flex';
     },
   });
 }

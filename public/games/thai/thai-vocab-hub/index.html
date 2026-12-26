@@ -100,7 +100,9 @@
         <button type="button" class="cbtn" id="btn-reading-theater-toggle" onclick="window.ThaiReadingTrainer && window.ThaiReadingTrainer.open()" title="ห้องเรียนฝึกอ่านคำยากและคำราชาศัพท์">📖 ฝึกอ่านคำยาก-ราชาศัพท์</button>
         <button type="button" class="cbtn" id="btn-dictation-toggle" onclick="window.ThaiDictationTrainer && window.ThaiDictationTrainer.open()" title="สตูดิโอเขียนตามคำบอกและฝึกอ่านออกเสียงอัจฉริยะ">🎙️ เขียนตามคำบอกอัจฉริยะ</button>
         <button type="button" class="cbtn" id="btn-story-reader-toggle" onclick="window.ThaiStoryReader && window.ThaiStoryReader.open('all')" title="อ่านเรื่องสั้นความรู้ ป.4 ไม่เกิน 5 บรรทัดที่ร้อยจากคำศัพท์ในคลัง">📰 เรื่องสั้นความรู้ ป.4</button>
+        <button type="button" class="cbtn" id="btn-vocab-versus" onclick="window.openVocabVersus && window.openVocabVersus()" title="แข่งทายคำศัพท์ 2 คน / ออนไลน์">🏁 แข่ง 2 คน</button>
     </div>
+    <div id="rival-strip" aria-live="polite" style="display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:120;gap:8px;background:rgba(15,23,42,.92);border:1px solid rgba(250,204,21,.5);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;color:#fde68a;white-space:nowrap;pointer-events:none;"></div>
     <div id="missed-banner" class="missed-banner missed-banner-click" style="display:none" aria-live="polite" role="button" tabindex="0" title="คลิกเพื่อฝึกคำที่เคยพลาด"></div>
     <!-- Search Results View -->
     <div id="hub-search-results" class="hub-search-results" style="display:none" aria-live="polite">

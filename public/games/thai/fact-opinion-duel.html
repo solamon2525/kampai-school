@@ -166,8 +166,9 @@ const vs = KampaiVersus.create({
         active = false;
         clearInterval(tickTimer);
         clearTimeout(nextTimer);
+        KAMPAI.sound.stopSpeak();
         KAMPAI.sound.bgmStop();
-        showOver(true);
+        $('rival-strip').style.display = 'none';
     },
     onOpponent: (list) => updateRivalStrip(list)
 });
@@ -293,14 +294,13 @@ function showOver(fromVersusEnd) {
     $('hud').classList.remove('on');
     $('play').classList.remove('on');
     $('rival-strip').style.display = 'none';
+    if (fromVersusEnd) return;
     $('final').textContent = String(score);
     const won = score >= 60;
     $('over-title').textContent = won ? '🏆 เก่งมาก!' : 'จบเกม!';
     $('over').classList.remove('off');
-    if (!fromVersusEnd) {
-        if (won && KAMPAI.sound.victory) KAMPAI.sound.victory();
-        else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
-    }
+    if (won && KAMPAI.sound.victory) KAMPAI.sound.victory();
+    else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
 }
 
 function endGame(fromVersusEnd) {
@@ -311,10 +311,22 @@ function endGame(fromVersusEnd) {
     clearTimeout(nextTimer);
     KAMPAI.sound.stopSpeak();
     KAMPAI.sound.bgmStop();
-    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct })) return;
+    $('rival-strip').style.display = 'none';
+    if (fromVersusEnd) return;
+    if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct })) return;
     KAMPAI.submitScore(score, { mode: 'normal', correct });
-    showOver(fromVersusEnd);
+    showOver(false);
 }
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        clearTimeout(nextTimer);
+        KAMPAI.sound.stopSpeak();
+        KAMPAI.sound.bgmStop();
+    } else if (active) {
+        KAMPAI.sound.bgmStart();
+    }
+});
 
 window.addEventListener('beforeunload', () => {
     clearInterval(tickTimer);

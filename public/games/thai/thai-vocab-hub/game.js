@@ -57,18 +57,69 @@ let visualWords = [];
 let visualWordIndex = 0;
 let visualViewerReturnFocus = null;
 
-// Online controller placeholder: Thai Vocab Hub is primarily a self-paced study
-// tool, but the verifier expects existing game pages to wire the shared match API.
-// We do not show an online/local-versus button here until the learning flow is
-// designed for head-to-head play.
-const vocabVersus = window.KampaiVersus && typeof window.KampaiVersus.create === "function"
+let vocabFromVersusEnd = false;
+let vocabRivalCacheKey = '';
+let vocabVsRng = Math.random;
+
+function escVocabHtml(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function updateVocabRivalStrip(list) {
+  const strip = document.getElementById('rival-strip');
+  if (!strip) return;
+  const rivals = (list || []).filter((o) => o && !o.me);
+  const key = rivals.map((o) => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}`).join('|');
+  if (key === vocabRivalCacheKey) return;
+  vocabRivalCacheKey = key;
+  if (!rivals.length) {
+    strip.style.display = 'none';
+    return;
+  }
+  strip.innerHTML = rivals.slice(0, 3).map((o) => `<span>⚔️ ${escVocabHtml(o.name || 'คู่แข่ง')}: <b>${o.v != null ? o.v : (o.score || 0)}</b></span>`).join(' · ');
+  strip.style.display = 'flex';
+}
+
+const vocabVersus = window.KampaiVersus && typeof window.KampaiVersus.create === 'function'
   ? window.KampaiVersus.create({
       duration: 90,
-      title: "คลังคำศัพท์ภาษาไทย",
-      onPlay: function () {},
-      onEnd: function () {},
+      title: 'คลังคำศัพท์ภาษาไทย',
+      rankBy: 'score',
+      onPlay: function (opts) {
+        vocabFromVersusEnd = false;
+        vocabRivalCacheKey = '';
+        vocabVsRng = (opts && typeof opts.rng === 'function') ? opts.rng : Math.random;
+        const go = document.getElementById('gameover-screen');
+        if (go) go.style.display = 'none';
+        const slug = activeCategorySlug || (CATEGORIES[0] && CATEGORIES[0].slug);
+        const startQuizRound = () => {
+          switchMode('choice');
+          if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
+          if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.bgmStart === 'function') window.KAMPAI.sound.bgmStart();
+        };
+        if (slug) {
+          const cached = getApprovedWords(ALL_WORDS[slug]);
+          if (cached.length) {
+            selectCategory(slug);
+            startQuizRound();
+          } else {
+            loadAndSelectCategory(slug).then(startQuizRound);
+          }
+        }
+      },
+      onEnd: function () {
+        vocabFromVersusEnd = true;
+        endGame(true);
+      },
+      onOpponent: updateVocabRivalStrip,
     })
   : null;
+
+window.openVocabVersus = function () {
+  if (vocabVersus && typeof vocabVersus.openMenu === 'function') {
+    vocabVersus.openMenu();
+  }
+};
 
 // คำที่ยังรอตรวจหมวดต้องไม่ปรากฏในเส้นทางการเรียน (กรองเฉพาะคำที่ไม่ได้ถูก quarantined)
 function getApprovedWords(words) {
@@ -2978,11 +3029,16 @@ function cancelSpeech() {
   if (KAMPAI.sound && KAMPAI.sound.stopSpeak) KAMPAI.sound.stopSpeak();
 }
 
-/** หยุด TTS + autoplay + timer ทั้งหมด (ออกจากหน้า / ซ่อนแท็บ / กลับ hub) */
+/** หยุด TTS + autoplay + timer + BGM ทั้งหมด (ออกจากหน้า / ซ่อนแท็บ / กลับ hub) */
 function stopAllMediaAndTimers() {
   stopAutoplay();
   cancelSpeech();
   clearAutoplayTimers();
+  if (KAMPAI.sound && typeof KAMPAI.sound.bgmStop === 'function') {
+    KAMPAI.sound.bgmStop();
+  }
+  const strip = document.getElementById('rival-strip');
+  if (strip) strip.style.display = 'none';
   if (window.ThaiVocabQuiz && typeof window.ThaiVocabQuiz.cleanup === 'function') {
     window.ThaiVocabQuiz.cleanup();
   }
@@ -3110,6 +3166,9 @@ function recordAnswer(wordItem, correct) {
   sessionTotal++;
   if (correct) {
     sessionCorrect++;
+    if (vocabVersus && vocabVersus.mode && typeof vocabVersus.report === 'function') {
+      vocabVersus.report(currentScore, { correct: sessionCorrect });
+    }
     if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
       window.KampaiJuice.feedback('small', { text: '✓', color: '#4ade80', x: window.innerWidth * 0.5, y: window.innerHeight * 0.32 });
     }
@@ -3127,19 +3186,33 @@ function recordAnswer(wordItem, correct) {
   }
 }
 
-// สรุปจบรอบฝึก (คลังสื่อ — ไม่ส่งคะแนนขึ้นระบบ)
-function endGame() {
+// สรุปจบรอบฝึก
+function endGame(fromVersusEnd) {
   stopAllMediaAndTimers();
+  const isFromVersusEnd = Boolean(fromVersusEnd || vocabFromVersusEnd);
+  vocabFromVersusEnd = false;
 
   const total = sessionTotal;
   const correct = sessionCorrect;
   const pct = total > 0 ? correct / total : 0;
+
+  if (!isFromVersusEnd && vocabVersus && typeof vocabVersus.finish === 'function' && vocabVersus.finish(currentScore, { correct })) {
+    return;
+  }
+  if (isFromVersusEnd) {
+    return;
+  }
 
   let stars = 0;
   if (total > 0) {
     if (pct >= 0.9) stars = 3;
     else if (pct >= 0.6) stars = 2;
     else if (pct > 0) stars = 1;
+  }
+
+  if (KAMPAI.sound) {
+    if (stars >= 2 && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
+    else if (typeof KAMPAI.sound.gameOver === 'function') KAMPAI.sound.gameOver();
   }
 
   const starDisplay = document.getElementById('star-display');

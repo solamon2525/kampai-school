@@ -203,14 +203,26 @@
                     startGame();
                 },
                 onEnd: () => {
+                    const rs = document.getElementById('rival-strip'); if (rs) rs.style.display = 'none';
                     endGame(true);
                 },
                 onOpponent: (list) => {
+                    let strip = document.getElementById('rival-strip');
+                    if (!strip) {
+                        strip = document.createElement('div');
+                        strip.id = 'rival-strip';
+                        strip.setAttribute('aria-live', 'polite');
+                        strip.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:120;display:none;gap:8px;background:rgba(15,23,42,.92);border:1px solid rgba(250,204,21,.5);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700;color:#fde68a;white-space:nowrap;pointer-events:none;';
+                        document.body.appendChild(strip);
+                    }
                     const rivals = (list || []).filter((o) => o && !o.me);
-                    if (!rivals.length) return;
-                    const top = rivals[0];
-                    const val = top.v != null ? top.v : (top.score || 0);
-                    if (scoreBox) scoreBox.title = `คู่แข่ง: ${top.name || ''} (${val})`;
+                    const key = rivals.map((o) => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}`).join('|');
+                    if (strip.dataset.rk === key) return;
+                    strip.dataset.rk = key;
+                    if (!rivals.length) { strip.style.display = 'none'; return; }
+                    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+                    strip.innerHTML = rivals.slice(0, 3).map((o) => `<span>⚔️ ${esc(o.name || 'คู่แข่ง')}: <b>${o.v != null ? o.v : (o.score || 0)}</b></span>`).join(' · ');
+                    strip.style.display = 'flex';
                 }
             });
         });
@@ -333,8 +345,10 @@
     }
 
     /* ================= SCORING ================= */
+    let correctCount = 0;
     function addScore(w) {
         combo++;
+        correctCount++;
         const bonus = Math.min(combo, 10) * 2;
         score += 10 + bonus;
         scoreBox.textContent = score;
@@ -362,7 +376,7 @@
         flashColor = 'rgba(127,191,138,0.18)';
         flashTime = 0.15;
         if (vs && vs.mode) {
-            vs.report(score, { correct: score });
+            vs.report(score, { correct: correctCount });
         }
     }
     function wrongSlice(w) {
@@ -383,7 +397,7 @@
         flashColor = 'rgba(193,68,45,0.22)';
         flashTime = 0.2;
         if (vs && vs.mode) {
-            vs.report(score, { correct: score });
+            vs.report(score, { correct: correctCount });
         }
     }
 
@@ -737,6 +751,7 @@
         if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
         if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
         resetGame();
+        correctCount = 0;
         scoreBox.textContent = '0';
         comboText.textContent = 'คอมโบ x0';
         timerBox.textContent = GAME_DURATION;
@@ -779,7 +794,7 @@
         
         saveScore(playerName, score);
         
-        if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: score })) {
+        if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: correctCount })) {
             return;
         }
         

@@ -465,6 +465,23 @@
         } catch (e) {
             console.warn('[attack-on-noun] WebGL unavailable:', e);
             renderer = null;
+            if (!document.getElementById('aon-2d-fallback')) {
+                const fb = document.createElement('canvas');
+                fb.id = 'aon-2d-fallback';
+                fb.width = window.innerWidth;
+                fb.height = window.innerHeight;
+                fb.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;background:linear-gradient(180deg,#87CEEB 0%,#dff2ff 60%,#4d8a31 60%,#3b6e24 100%);';
+                document.body.insertBefore(fb, document.body.firstChild);
+                const fctx = fb.getContext('2d');
+                if (fctx) {
+                    fctx.fillStyle = 'rgba(15,23,42,0.72)';
+                    fctx.fillRect(0, 12, fb.width, 40);
+                    fctx.fillStyle = '#fde68a';
+                    fctx.font = 'bold 16px Kanit, sans-serif';
+                    fctx.textAlign = 'center';
+                    fctx.fillText('โหมดสำรอง 2D (อุปกรณ์นี้ไม่รองรับ WebGL)', fb.width / 2, 38);
+                }
+            }
         }
 
         const ambient = new THREE.AmbientLight(0xffffff, 0.6);
@@ -865,6 +882,9 @@
                     ksdk.sound.speak(`${enemy.data.n} ${enemy.data.c}`, 'th-TH', true);
                 }
                 flashMessage("ถูกต้อง!", "#2ecc71");
+                if (window.Kampai3D && typeof window.Kampai3D.spawnBurst3D === 'function' && enemy.mesh) {
+                    window.Kampai3D.spawnBurst3D(scene, enemy.mesh.position, 0x4ade80, 14);
+                }
                 enemy.takeHit();
 
             } else {
@@ -885,7 +905,7 @@
                 }
             }
             updateUI();
-            if (vs) vs.report(score, { correct: score });
+            if (vs) vs.report(score, { correct: shotsHit });
         }
     }
 
@@ -1407,6 +1427,10 @@
         roundWordsTracked = [];
         currentWave = 1;
 
+        if (window.Kampai3D && typeof window.Kampai3D.clearGroup === 'function') {
+            titans.forEach(t => { if (t.mesh) window.Kampai3D.clearGroup(t.mesh); });
+            powerups.forEach(p => { window.Kampai3D.clearGroup(p); });
+        }
         titans.forEach(t => { scene.remove(t.mesh); disposeObject(t.mesh); });
         titans = [];
         powerups.forEach(p => { scene.remove(p); disposeObject(p); });

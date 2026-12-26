@@ -107,22 +107,23 @@ function stopBGM() {
   if (bgmLoop) clearTimeout(bgmLoop);
   bgmNodes.forEach(n => { try { n.stop(); } catch (e) { } });
   bgmNodes = [];
+  if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.bgmStop === 'function') {
+    window.KAMPAI.sound.bgmStop();
+  }
 }
 
 function playBGM(mode = 'play') {
-  if (!AC) return;
-  // ตรวจสอบว่าเปิด BGM ในระบบ KAMPAI หรือไม่
-  const bgmOn = localStorage.getItem('mr_bgm') !== '0';
-  if (!bgmOn) {
-    stopBGM();
-    return;
-  }
-  
-  if (currentBgmMode === mode) return;
-  stopBGM();
-  bgmPlaying = true;
+  if (currentBgmMode === mode && bgmPlaying) return;
   currentBgmMode = mode;
-  bgmBar = 0;
+  bgmPlaying = true;
+  if (window.KAMPAI && window.KAMPAI.sound) {
+    if (typeof window.KAMPAI.sound.defaultBgm === 'function') window.KAMPAI.sound.defaultBgm('arcade');
+    if (typeof window.KAMPAI.sound.setBgmIntensity === 'function') {
+      window.KAMPAI.sound.setBgmIntensity(mode === 'play' ? 0.55 : 0.2);
+    }
+    if (typeof window.KAMPAI.sound.bgmStart === 'function') window.KAMPAI.sound.bgmStart();
+  }
+  return;
   
   const BPM = mode === 'play' ? 165 : 120, beat = 60 / BPM, bar = beat * 4;
   

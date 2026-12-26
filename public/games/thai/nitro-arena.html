@@ -537,6 +537,7 @@ function showGameOverScreen(fromVersusEnd) {
     var s1 = state.score1, s2 = state.score2, l1 = state.lives1, l2 = state.lives2;
     var win = s1 > s2 || (s1 === s2 && l1 >= l2);
     document.getElementById('over-title').textContent = (s1 === s2 && l1 === l2) ? '🤝 เสมอ!' : (win ? '🏆 ' + state.p1Name + ' ชนะ!' : (state.mode==='AI'?'AI ชนะ!':state.p2Name+' ชนะ!'));
+    if (fromVersusEnd) return;
     document.getElementById('over-p1-name').textContent = state.p1Name;
     document.getElementById('over-p2-name').textContent = state.mode === 'AI' ? 'AI' : state.p2Name;
     document.getElementById('over-p1-score').textContent = String(s1);
@@ -544,23 +545,25 @@ function showGameOverScreen(fromVersusEnd) {
     document.getElementById('over-card-p1').className = 'over-card ' + (win ? 'winner p1' : '');
     document.getElementById('over-card-p2').className = 'over-card ' + (!win ? 'winner p2' : '');
     showScreen('over');
-    if (!fromVersusEnd) {
-        if (win && KAMPAI.sound.victory) KAMPAI.sound.victory();
-        else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
-    }
+    if (win && KAMPAI.sound.victory) KAMPAI.sound.victory();
+    else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
 }
 
 function gameOver(fromVersusEnd) {
     if (state.gameOverHandled) return;
     state.gameOverHandled = true;
     stopTimers();
+    KAMPAI.sound.stopSpeak();
     KAMPAI.sound.bgmStop();
+    const rs = document.getElementById('rival-strip');
+    if (rs) rs.style.display = 'none';
     var finalScore = state.score1 * 10;
-    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(finalScore, { correct: state.correct1 })) {
+    if (fromVersusEnd) return;
+    if (vs && typeof vs.finish === 'function' && vs.finish(finalScore, { correct: state.correct1 })) {
         return;
     }
     KAMPAI.submitScore(finalScore, { mode: state.mode === 'AI' ? 'vs-ai' : 'pvp', correct: state.correct1 });
-    showGameOverScreen(fromVersusEnd);
+    showGameOverScreen(false);
 }
 
 function loseLife1() {
@@ -750,6 +753,15 @@ document.querySelectorAll('.dpad-btn').forEach(function(btn) {
     };
     btn.addEventListener('touchstart', fn, { passive: false });
     btn.addEventListener('mousedown', fn);
+});
+
+document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+        KAMPAI.sound.stopSpeak();
+        KAMPAI.sound.bgmStop();
+    } else if (state.screen === 'game' && !state.gameOverHandled) {
+        KAMPAI.sound.bgmStart();
+    }
 });
 
 window.addEventListener('beforeunload', function() { stopTimers(); KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); });

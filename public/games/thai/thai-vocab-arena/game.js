@@ -180,6 +180,7 @@ function closeAchievementsModal() { document.getElementById('achievements-modal'
 let currentQuestions = [];
 let currentQuestionIndex = 0;
 let score = 0;
+let correctCount = 0;
 let lives = config.LIVES_LIMIT;
 let timeLeft = config.TIMER_LIMIT;
 let timerInterval;
@@ -300,7 +301,7 @@ function startGame(category) {
     ui.categoryBadge.innerText = badgeText;
     ui.categoryBadge.className = `absolute -top-4 text-xs px-3 py-1 rounded-full uppercase tracking-wider font-semibold shadow-sm ${badgeColor}`;
 
-    currentQuestionIndex = 0; score = 0; lives = config.LIVES_LIMIT; comboStreak = 0;
+    currentQuestionIndex = 0; score = 0; correctCount = 0; lives = config.LIVES_LIMIT; comboStreak = 0;
     ui.combo.classList.add('hidden');
     screens.start.classList.add('hidden'); screens.result.classList.add('hidden'); screens.quiz.classList.remove('hidden');
     
@@ -358,7 +359,7 @@ function handleAnswer(selectedIndex, buttonElement) {
     let isCorrect = (selectedIndex === q.answer);
 
     if (isCorrect) {
-        comboStreak++; score += 1;
+        comboStreak++; score += 1; correctCount += 1;
         
         if (!playerProfile.unlockedVocab.includes(q.id)) {
             playerProfile.unlockedVocab.push(q.id);
@@ -377,7 +378,7 @@ function handleAnswer(selectedIndex, buttonElement) {
             const r = buttonElement.getBoundingClientRect();
             window.KampaiJuice.feedback('medium', { x: r.left + r.width / 2, y: r.top, text: '+1', color: '#22c55e', targetEl: buttonElement });
         }
-        if (vs && vs.mode) vs.report(score, { correct: score });
+        if (vs && vs.mode) vs.report(score, { correct: correctCount });
         showExplanation("ถูกต้อง! เก่งมาก", q.explanation, "correct");
         speakExplanation();
     } else {
@@ -424,7 +425,7 @@ function endGame(isSuccess, fromVersusEnd) {
         window.KAMPAI.sound.stopSpeak && window.KAMPAI.sound.stopSpeak();
         window.KAMPAI.sound.bgmStop();
     }
-    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: score })) {
+    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: correctCount })) {
         return;
     }
     screens.quiz.classList.add('hidden'); screens.result.classList.remove('hidden');
@@ -552,14 +553,26 @@ if (typeof KampaiVersus !== 'undefined' && KampaiVersus.create) {
             startGame('all');
         },
         onEnd: () => {
+            const rs = document.getElementById('rival-strip'); if (rs) rs.style.display = 'none';
             endGame(false, true);
         },
         onOpponent: (list) => {
+            let strip = document.getElementById('rival-strip');
+            if (!strip) {
+                strip = document.createElement('div');
+                strip.id = 'rival-strip';
+                strip.setAttribute('aria-live', 'polite');
+                strip.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:120;display:none;gap:8px;background:rgba(15,23,42,.92);border:1px solid rgba(250,204,21,.5);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700;color:#fde68a;white-space:nowrap;pointer-events:none;';
+                document.body.appendChild(strip);
+            }
             const rivals = (list || []).filter((o) => o && !o.me);
-            if (!rivals.length) return;
-            const top = rivals[0];
-            const val = top.v != null ? top.v : (top.score || 0);
-            if (ui.score) ui.score.title = `คู่แข่ง: ${top.name || ''} (${val})`;
+            const key = rivals.map((o) => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}`).join('|');
+            if (strip.dataset.rk === key) return;
+            strip.dataset.rk = key;
+            if (!rivals.length) { strip.style.display = 'none'; return; }
+            const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+            strip.innerHTML = rivals.slice(0, 3).map((o) => `<span>⚔️ ${esc(o.name || 'คู่แข่ง')}: <b>${o.v != null ? o.v : (o.score || 0)}</b></span>`).join(' · ');
+            strip.style.display = 'flex';
         }
     });
 }

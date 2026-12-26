@@ -260,19 +260,26 @@ function spawnFish() {
     ui.fishContainer.appendChild(el);
     fishArr.push(el);
     
-    // ขยับปลา
-    function move() {
+    // ขยับปลา (dt-scaled และ clamp <= 0.05)
+    let lastFishTs = performance.now();
+    function move(now) {
         if (!el.parentNode || !isGameActive) return;
-        let cx = parseFloat(el.style.left);
-        cx += parseFloat(el.dataset.dx);
-        if (cx < 0 || cx > w - 80) {
-            el.dataset.dx = -parseFloat(el.dataset.dx);
+        const ts = typeof now === 'number' ? now : performance.now();
+        const dt = Math.min(0.05, Math.max(0, (ts - lastFishTs) / 1000));
+        lastFishTs = ts;
+        if (!document.hidden) {
+            let cx = parseFloat(el.style.left);
+            cx += parseFloat(el.dataset.dx) * (dt * 60);
+            if (cx < 0 || cx > w - 80) {
+                el.dataset.dx = -parseFloat(el.dataset.dx);
+                cx = Math.max(0, Math.min(w - 80, cx));
+            }
+            el.style.left = cx + "px";
+            el.style.transform = parseFloat(el.dataset.dx) > 0 ? "scaleX(1)" : "scaleX(-1)";
         }
-        el.style.left = cx + "px";
-        el.style.transform = parseFloat(el.dataset.dx) > 0 ? "scaleX(1)" : "scaleX(-1)";
         requestAnimationFrame(move);
     }
-    move();
+    requestAnimationFrame(move);
     
     // ลบปลาอัตโนมัติถ้าไม่มีคนคลิก
     setTimeout(() => {
@@ -506,6 +513,16 @@ function replayGame() {
     qrand = Math.random;
     startGamePlay();
 }
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        if (window.KAMPAI && KAMPAI.sound) {
+            KAMPAI.sound.stopSpeak();
+            KAMPAI.sound.bgmStop();
+        }
+    } else if (isGameActive && window.KAMPAI && KAMPAI.sound && typeof KAMPAI.sound.bgmStart === 'function') {
+        KAMPAI.sound.bgmStart();
+    }
+});
 window.addEventListener('beforeunload', () => {
     clearInterval(spawnTimer);
     if (window.KAMPAI && KAMPAI.sound) { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); }

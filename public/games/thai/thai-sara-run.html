@@ -996,6 +996,7 @@ function startGame(rng, playerInfo) {
   fromVersusEnd = false; pausedByVis = false; lastLoopTs = 0;
   try { if (window.KampaiJuice) KampaiJuice.reset(); if (juicePool) juicePool.clear(); } catch (e) {}
   try { if (KAMPAI.beginRound) KAMPAI.beginRound(); } catch (e) {}
+  try { KAMPAI.sound.stopSpeak(); } catch (e) {}
   versusMode = playerInfo !== null && playerInfo !== undefined;
   gameRng = rng || Math.random;
   gameRunning = true;
@@ -1031,12 +1032,13 @@ function checkGameOver() {
         </div>
       `;
       document.getElementById('overModal').classList.remove('off');
-      try { if (score1 !== score2 && KAMPAI.sound.victory) KAMPAI.sound.victory(); else KAMPAI.sound.gameOver(); KAMPAI.sound.bgmStop(); } catch (e) {}
+      try { if (score1 !== score2 && KAMPAI.sound.victory) KAMPAI.sound.victory(); else KAMPAI.sound.gameOver(); KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); } catch (e) {}
     }
   } else {
     if (!versusMode && wld.lives1 > 0) return;
     gameRunning = false; cancelAnimationFrame(rafId); rafId = 0;
     clearTimeout(versusTimer);
+    try { KAMPAI.sound.stopSpeak(); } catch (e) {}
     if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(wld.score1, { correct: wld.correctCount1 })) return;
     try { if (wld.correctCount1 >= 5 && KAMPAI.sound.victory) KAMPAI.sound.victory(); else KAMPAI.sound.gameOver(); KAMPAI.sound.bgmStop(); } catch (e) {}
     document.getElementById('finalScore').textContent = wld.score1;
@@ -1050,7 +1052,7 @@ const vs = KampaiVersus.create({
   title: 'ตะลุยด่านสระพาสนุก',
   rankBy: 'score',
   onPlay: ({ rng, player: pInfo }) => startGame(rng, pInfo),
-  onEnd: () => { fromVersusEnd = true; gameRunning = false; cancelAnimationFrame(rafId); rafId = 0; try { KAMPAI.sound.bgmStop(); } catch (e) {} },
+  onEnd: () => { fromVersusEnd = true; gameRunning = false; cancelAnimationFrame(rafId); rafId = 0; try { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); } catch (e) {} },
 });
 
 function renderLeaderboard() {
@@ -1094,10 +1096,10 @@ document.getElementById('btnFinishTest').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => {
   pausedByVis = document.hidden;
-  if (document.hidden) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+  if (document.hidden) { try { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); } catch (e) {} }
   else if (gameRunning) { lastLoopTs = 0; try { KAMPAI.sound.bgmStart(); } catch (e) {} }
 });
-document.getElementById('btnHome').onclick = () => { localCoopMode = false; try { KAMPAI.sound.bgmStop(); } catch (e) {} KAMPAI.goHome(); };
+document.getElementById('btnHome').onclick = () => { localCoopMode = false; try { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); } catch (e) {} KAMPAI.goHome(); };
 
 window.addEventListener('keydown', e => {
   if (e.code === 'KeyA') keys1.left = true;

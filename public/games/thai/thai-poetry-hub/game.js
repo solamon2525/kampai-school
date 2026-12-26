@@ -1824,6 +1824,9 @@ function recordAnswer(wordItem, correct) {
   sessionTotal++;
   if (correct) {
     sessionCorrect++;
+    if (window.hubVs && window.hubVs.mode && typeof window.hubVs.report === 'function') {
+      window.hubVs.report(currentScore, { correct: sessionCorrect });
+    }
   } else if (wordItem && !missedWords.some(w => w.word === wordItem.word)) {
     missedWords.push(wordItem);
   }
@@ -2319,7 +2322,25 @@ window.hubVs = (typeof KampaiVersus !== 'undefined' && KampaiVersus.create) ? Ka
   title: 'คลังบทร้อยกรองและร้อยแก้ว',
   rankBy: 'score',
   onPlay: () => { startHubPractice(); },
-  onEnd: () => { fromVersusEnd = true; try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+  onEnd: () => { fromVersusEnd = true; const rs = document.getElementById('rival-strip'); if (rs) rs.style.display = 'none'; try { KAMPAI.sound.bgmStop(); } catch (e) {} },
+  onOpponent: (list) => {
+    let strip = document.getElementById('rival-strip');
+    if (!strip) {
+      strip = document.createElement('div');
+      strip.id = 'rival-strip';
+      strip.setAttribute('aria-live', 'polite');
+      strip.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:120;display:none;gap:8px;background:rgba(15,23,42,.92);border:1px solid rgba(250,204,21,.5);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700;color:#fde68a;white-space:nowrap;pointer-events:none;';
+      document.body.appendChild(strip);
+    }
+    const rivals = (list || []).filter((o) => o && !o.me);
+    const key = rivals.map((o) => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}`).join('|');
+    if (strip.dataset.rk === key) return;
+    strip.dataset.rk = key;
+    if (!rivals.length) { strip.style.display = 'none'; return; }
+    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    strip.innerHTML = rivals.slice(0, 3).map((o) => `<span>⚔️ ${esc(o.name || 'คู่แข่ง')}: <b>${o.v != null ? o.v : (o.score || 0)}</b></span>`).join(' · ');
+    strip.style.display = 'flex';
+  }
 }) : null;
 
 

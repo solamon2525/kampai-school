@@ -1396,6 +1396,14 @@
         function initCamera() {
             startKampaiHands(false);
         }
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                KAMPAI.sound.stopSpeak();
+                KAMPAI.sound.bgmStop();
+            } else if (gameState === 'playing') {
+                KAMPAI.sound.bgmStart();
+            }
+        });
         window.addEventListener('beforeunload', () => { clearInterval(timerInterval); stopCameraAndHands(); KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); });
 
         // ==================== MOUSE / TOUCH FALLBACK MODE ====================

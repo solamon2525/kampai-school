@@ -261,7 +261,21 @@
             }, [scene, status, turn, question]);
 
             useEffect(() => {
+                const onVis = () => {
+                    if (document.hidden) {
+                        if (window.KAMPAI && window.KAMPAI.sound) {
+                            if (typeof window.KAMPAI.sound.stopSpeak === 'function') window.KAMPAI.sound.stopSpeak();
+                            if (typeof window.KAMPAI.sound.bgmStop === 'function') window.KAMPAI.sound.bgmStop();
+                        }
+                    } else if (window.__kingdomBattleActive) {
+                        if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.bgmStart === 'function') {
+                            window.KAMPAI.sound.bgmStart();
+                        }
+                    }
+                };
+                document.addEventListener('visibilitychange', onVis);
                 return () => {
+                    document.removeEventListener('visibilitychange', onVis);
                     if (nextTurnTimerRef.current) clearTimeout(nextTurnTimerRef.current);
                 };
             }, []);

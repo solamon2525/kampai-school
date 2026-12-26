@@ -402,17 +402,23 @@ function App() {
   const [battleMessage, setBattleMessage] = useState('เตรียมร่ายเวท!');
 
   const vocabDeckRef = useRef([]);
+  const fromVersusEndRef = useRef(false);
 
   const enemy = STAGES[currentStageIndex] || STAGES[0];
 
   // kampai: ส่งคะแนนเมื่อจบเกม (แพ้/ชนะ) — ยิงครั้งเดียวต่อจอจบ
   useEffect(() => {
     if (gameState === 'game_over' || gameState === 'victory') {
+      const isFromVersusEnd = fromVersusEndRef.current;
+      fromVersusEndRef.current = false;
       const finalScore = gameState === 'victory' ? (1000 + level * 50 + gold) : (level * 50 + gold);
+      const strip = document.getElementById('rival-strip');
+      if (strip) strip.style.display = 'none';
       if (window.KAMPAI && window.KAMPAI.sound) {
         if (typeof window.KAMPAI.sound.stopSpeak === 'function') window.KAMPAI.sound.stopSpeak();
         if (typeof window.KAMPAI.sound.bgmStop === 'function') window.KAMPAI.sound.bgmStop();
       }
+      if (isFromVersusEnd) return;
       if (window.__wizardVs && typeof window.__wizardVs.finish === 'function' && window.__wizardVs.finish(finalScore, { correct: Math.max(0, level - 1) })) {
         return;
       }
@@ -431,6 +437,7 @@ function App() {
 
   useEffect(() => {
     window.__wizardRestart = () => {
+      fromVersusEndRef.current = false;
       const overlay = document.getElementById('kampai-result-overlay');
       if (overlay) overlay.classList.remove('on');
       if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
@@ -448,8 +455,13 @@ function App() {
       setGameState('playing');
       generateQuestion();
     };
-    window.__wizardFinish = () => {
-      setGameState('victory');
+    window.__wizardFinish = (fromVersusEnd) => {
+      if (fromVersusEnd) {
+        fromVersusEndRef.current = true;
+        setGameState('game_over');
+      } else {
+        setGameState('victory');
+      }
     };
     return () => { delete window.__wizardRestart; delete window.__wizardFinish; };
   });
@@ -1233,19 +1245,32 @@ ReactDOM.createRoot(document.getElementById('root')).render(<App />);
     });
   }
   if (typeof KampaiVersus !== 'undefined' && KampaiVersus.create) {
+    let wizardRivalKey = '';
+    const escWz = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const updateWizardRivals = (list) => {
+      let strip = document.getElementById('rival-strip');
+      if (!strip) {
+        strip = document.createElement('div');
+        strip.id = 'rival-strip';
+        strip.setAttribute('aria-live', 'polite');
+        strip.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:120;display:none;gap:8px;background:rgba(15,23,42,.92);border:1px solid rgba(192,132,252,.55);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700;color:#e9d5ff;white-space:nowrap;pointer-events:none;';
+        document.body.appendChild(strip);
+      }
+      const rivals = (list || []).filter((o) => o && !o.me);
+      const key = rivals.map((o) => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}`).join('|');
+      if (key === wizardRivalKey) return;
+      wizardRivalKey = key;
+      if (!rivals.length) { strip.style.display = 'none'; return; }
+      strip.innerHTML = rivals.slice(0, 3).map((o) => `<span>⚔️ ${escWz(o.name || 'คู่แข่ง')}: <b>${o.v != null ? o.v : (o.score || 0)}</b></span>`).join(' · ');
+      strip.style.display = 'flex';
+    };
     window.__wizardVs = KampaiVersus.create({
       duration: 90,
       title: 'ศึกจอมเวทแห่งภาษา',
       rankBy: 'score',
-      onPlay: () => { if (window.__wizardRestart) window.__wizardRestart(); },
-      onEnd: () => { if (window.__wizardFinish) window.__wizardFinish(); },
-      onOpponent: (list) => {
-        const rivals = (list || []).filter((o) => o && !o.me);
-        if (!rivals.length) return;
-        const top = rivals[0];
-        const val = top.v != null ? top.v : (top.score || 0);
-        document.title = 'ศึกจอมเวทแห่งภาษา · คู่แข่ง ' + val;
-      }
+      onPlay: () => { wizardRivalKey = ''; if (window.__wizardRestart) window.__wizardRestart(); },
+      onEnd: () => { if (window.__wizardFinish) window.__wizardFinish(true); },
+      onOpponent: updateWizardRivals
     });
   }
   document.addEventListener('visibilitychange', () => {

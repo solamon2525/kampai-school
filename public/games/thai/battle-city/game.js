@@ -103,6 +103,7 @@ let shovelTimer = 0;
 let hiScore = 0;
 let shakeTime = 0;
 let paused = false;
+let correctCount = 0;
 let gameOverHandled = false;
 let lastFrameTs = 0;
 let rivalCacheKey = '';
@@ -407,6 +408,12 @@ class Bullet {
                         if (en.hp <= 0) {
                             en.active = false; 
                             this.owner.score += en.level * 100;
+                            if (this.owner === p1) {
+                                correctCount++;
+                                if (vs && vs.mode && typeof vs.report === 'function') {
+                                    vs.report(p1.score, { correct: correctCount });
+                                }
+                            }
                             explosions.push(new Explosion(en.x + en.size / 2, en.y + en.size / 2, false, en.isBoss));
                             if (Math.random() < 0.25) {
                                 items.push(new Item(en.x, en.y, getRandomItemType()));
@@ -1038,7 +1045,7 @@ function endGame(win, fromVersusEnd) {
         if (typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
     }
     let finalScore = p1 ? p1.score : 0;
-    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(finalScore, { correct: win ? 1 : 0 })) {
+    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(finalScore, { correct: correctCount })) {
         return;
     }
     if (!fromVersusEnd && window.KAMPAI && KAMPAI.sound) {
@@ -1098,6 +1105,7 @@ function endGame(win, fromVersusEnd) {
 }
 
 function restartGame() {
+    correctCount = 0;
     const goScreen = document.getElementById('game-over-screen');
     if (goScreen) goScreen.classList.add('hidden');
     handleStart(playerCount || 1);
@@ -1347,6 +1355,10 @@ if (typeof window !== 'undefined') {
 // Bind SDK Ready
 if (window.KAMPAI && typeof window.KAMPAI.onReady === 'function') {
     window.KAMPAI.onReady((k) => {
+        if (k.sound) {
+            if (typeof k.sound.defaultBgm === 'function') k.sound.defaultBgm('arcade');
+            if (typeof k.sound.mountToggles === 'function') k.sound.mountToggles();
+        }
         if (k.student) {
             const pc = document.getElementById('player-chip');
             if (pc) pc.innerText = `👤 ${k.student.displayName || k.student.name || 'ผู้เล่น'}`;
