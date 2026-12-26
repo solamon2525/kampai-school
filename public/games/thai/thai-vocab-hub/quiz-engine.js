@@ -68,10 +68,11 @@
     return { isExact, targetSlots, maskHint, graphemeCount: targetG.length };
   }
 
-  function shuffle(arr) {
+  function shuffle(arr, rng) {
+    const r = typeof rng === 'function' ? rng : Math.random;
     const copy = arr.slice();
     for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(r() * (i + 1));
       const tmp = copy[i];
       copy[i] = copy[j];
       copy[j] = tmp;
@@ -79,10 +80,10 @@
     return copy;
   }
 
-  function createQuizDeck(pool, categorySlug, roundSize) {
+  function createQuizDeck(pool, categorySlug, roundSize, rng) {
     const cleanPool = filterCleanPool(pool);
     const targetSize = Number.isFinite(roundSize) && roundSize > 0 ? Math.floor(roundSize) : 12;
-    let queue = shuffle(cleanPool);
+    let queue = shuffle(cleanPool, rng);
 
     function nextRound() {
       if (cleanPool.length === 0) return [];
@@ -99,7 +100,7 @@
       }
 
       if (picked.length < count) {
-        const refill = shuffle(cleanPool.filter((item) => !pickedWords.has(item.word)));
+        const refill = shuffle(cleanPool.filter((item) => !pickedWords.has(item.word)), rng);
         while (picked.length < count && refill.length > 0) {
           const item = refill.shift();
           picked.push(item);
@@ -122,9 +123,9 @@
     };
   }
 
-  function pickUniqueStrings(candidates, excludeSet, limit) {
+  function pickUniqueStrings(candidates, excludeSet, limit, rng) {
     const picked = [];
-    const shuffled = shuffle(candidates);
+    const shuffled = shuffle(candidates, rng);
     for (let i = 0; i < shuffled.length && picked.length < limit; i++) {
       const val = shuffled[i];
       if (typeof val !== 'string' || !val.trim()) continue;
@@ -135,7 +136,7 @@
     return picked;
   }
 
-  function buildChoiceQuestion(wordItem, pool, categorySlug) {
+  function buildChoiceQuestion(wordItem, pool, categorySlug, rng) {
     const cleanPool = filterCleanPool(pool);
     const targetWord = wordItem && wordItem.word ? wordItem.word : '';
     const answer = wordItem && wordItem.meaning ? wordItem.meaning : '';
@@ -161,14 +162,14 @@
       const sameGroup = cleanPool
         .filter((w) => w.word !== targetWord && w.synonym_group === wordItem.synonym_group)
         .map((w) => w.meaning);
-      decoys.push.apply(decoys, pickUniqueStrings(sameGroup, excludeMeanings, 3));
+      decoys.push.apply(decoys, pickUniqueStrings(sameGroup, excludeMeanings, 3, rng));
     }
 
     if (decoys.length < 3) {
       const wider = cleanPool
         .filter((w) => w.word !== targetWord)
         .map((w) => w.meaning);
-      decoys.push.apply(decoys, pickUniqueStrings(wider, excludeMeanings, 3 - decoys.length));
+      decoys.push.apply(decoys, pickUniqueStrings(wider, excludeMeanings, 3 - decoys.length, rng));
     }
 
     return {
@@ -176,11 +177,11 @@
       prompt: prompt,
       badge: badge,
       answer: answer,
-      options: shuffle([answer].concat(decoys)),
+      options: shuffle([answer].concat(decoys), rng),
     };
   }
 
-  function buildListenQuestion(wordItem, pool, categorySlug) {
+  function buildListenQuestion(wordItem, pool, categorySlug, rng) {
     const cleanPool = filterCleanPool(pool);
     const targetWord = wordItem && wordItem.word ? wordItem.word : '';
     const targetReading = wordItem && wordItem.reading ? wordItem.reading : '';
@@ -198,28 +199,28 @@
       const sameReading = cleanPool
         .filter((w) => w.word !== targetWord && w.reading === targetReading)
         .map((w) => w.word);
-      decoys.push.apply(decoys, pickUniqueStrings(sameReading, excludeWords, 3));
+      decoys.push.apply(decoys, pickUniqueStrings(sameReading, excludeWords, 3, rng));
     }
 
     if (decoys.length < 3 && initialChar) {
       const sameInitial = cleanPool
         .filter((w) => w.word !== targetWord && w.word.trim().charAt(0) === initialChar)
         .map((w) => w.word);
-      decoys.push.apply(decoys, pickUniqueStrings(sameInitial, excludeWords, 3 - decoys.length));
+      decoys.push.apply(decoys, pickUniqueStrings(sameInitial, excludeWords, 3 - decoys.length, rng));
     }
 
     if (decoys.length < 3) {
       const wider = cleanPool
         .filter((w) => w.word !== targetWord)
         .map((w) => w.word);
-      decoys.push.apply(decoys, pickUniqueStrings(wider, excludeWords, 3 - decoys.length));
+      decoys.push.apply(decoys, pickUniqueStrings(wider, excludeWords, 3 - decoys.length, rng));
     }
 
     return {
       prompt: prompt,
       clue: clue,
       answer: targetWord,
-      options: shuffle([targetWord].concat(decoys)),
+      options: shuffle([targetWord].concat(decoys), rng),
     };
   }
 
@@ -243,7 +244,10 @@
   let currentListenItem = null;
   const deckCache = new Map();
 
-  function getOrCreateDeck(mode, pool, slug) {
+  function getOrCreateDeck(mode, pool, slug, rng) {
+    if (typeof rng === 'function') {
+      return createQuizDeck(pool, slug, 12, rng);
+    }
     const key = mode + ':' + (slug || '') + ':' + (Array.isArray(pool) ? pool.length : 0);
     let deck = deckCache.get(key);
     if (!deck) {
@@ -299,8 +303,9 @@
     const pool = (typeof cb.getPool === 'function' ? cb.getPool() : []) || [];
     const slug = (typeof cb.getCategorySlug === 'function' ? cb.getCategorySlug() : '') || '';
     const baseScore = typeof cb.getBaseScore === 'function' ? cb.getBaseScore() : 10;
+    const rng = typeof cb.getRng === 'function' ? cb.getRng() : null;
 
-    const deck = getOrCreateDeck('choice', pool, slug);
+    const deck = getOrCreateDeck('choice', pool, slug, rng);
     const roundItems = deck.nextRound();
     if (!roundItems.length) {
       if (typeof cb.onRoundEnd === 'function') cb.onRoundEnd();
@@ -357,7 +362,7 @@
       hintUsedThisQ = false;
       shouldEnd = false;
       currentWord = roundItems[idx];
-      currentQ = buildChoiceQuestion(currentWord, pool, slug);
+      currentQ = buildChoiceQuestion(currentWord, pool, slug, rng);
 
       if (progressBadge) progressBadge.textContent = 'ข้อ ' + (idx + 1) + '/' + roundItems.length;
       updateComboBadge(comboBadge, streak, computeQuizCombo(baseScore, streak).multiplier);
@@ -428,7 +433,7 @@
         const wrongBtns = Array.from(optionsEl.querySelectorAll('.option-btn')).filter(function (b) {
           return !b.disabled && b.textContent !== currentQ.answer;
         });
-        const toEliminate = shuffle(wrongBtns).slice(0, 2);
+        const toEliminate = shuffle(wrongBtns, rng).slice(0, 2);
         toEliminate.forEach(function (b) {
           b.disabled = true;
           b.classList.add('hint-eliminated');
@@ -463,8 +468,9 @@
     const pool = (typeof cb.getPool === 'function' ? cb.getPool() : []) || [];
     const slug = (typeof cb.getCategorySlug === 'function' ? cb.getCategorySlug() : '') || '';
     const baseScore = typeof cb.getBaseScore === 'function' ? cb.getBaseScore() : 10;
+    const rng = typeof cb.getRng === 'function' ? cb.getRng() : null;
 
-    const deck = getOrCreateDeck('listen', pool, slug);
+    const deck = getOrCreateDeck('listen', pool, slug, rng);
     const roundItems = deck.nextRound();
     if (!roundItems.length) {
       if (typeof cb.onRoundEnd === 'function') cb.onRoundEnd();
@@ -523,7 +529,7 @@
       shouldEnd = false;
       currentWord = roundItems[idx];
       currentListenItem = currentWord;
-      currentQ = buildListenQuestion(currentWord, pool, slug);
+      currentQ = buildListenQuestion(currentWord, pool, slug, rng);
 
       if (progressBadge) progressBadge.textContent = 'ข้อ ' + (idx + 1) + '/' + roundItems.length;
       updateComboBadge(comboBadge, streak, computeQuizCombo(baseScore, streak).multiplier);
@@ -666,8 +672,9 @@
     const pool = (typeof cb.getPool === 'function' ? cb.getPool() : []) || [];
     const slug = (typeof cb.getCategorySlug === 'function' ? cb.getCategorySlug() : '') || '';
     const baseScore = typeof cb.getBaseScore === 'function' ? cb.getBaseScore() : 10;
+    const rng = typeof cb.getRng === 'function' ? cb.getRng() : null;
 
-    const deck = getOrCreateDeck('dictation', pool, slug);
+    const deck = getOrCreateDeck('dictation', pool, slug, rng);
     const roundItems = deck.nextRound();
     if (!roundItems.length) {
       if (typeof cb.onRoundEnd === 'function') cb.onRoundEnd();

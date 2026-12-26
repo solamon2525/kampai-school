@@ -292,6 +292,7 @@ const versionHistory = [
     {
         version: 'v2.9.17',
         date: '26 ธ.ค. 2569',
+        badge: 'bg-emerald-600',
         title: 'Phase 6 ยกระดับคลังเกมการเรียนรู้ทั้ง 125 เกม (Tier C) สู่ Core v2 ครบทุกกลุ่มสาระ (Waves 6A–6D)',
         items: [
             'ยกระดับเกม Tier C ทั้งหมด `125/125` เกม (`tier-c-engine-candidate` 58 + `tier-c-retrofit` 67) ครบ 4 คลื่น: Wave 6A คณิต·วิทยาการ (`47`), Wave 6B ไทย·อังกฤษ (`46`), Wave 6C วิทย์·สังคม (`17`), และ Wave 6D ศิลปะ·การงาน·สุขศึกษา·ทั่วไป·AR (`15`) ด้วย `KampaiJuice`, Audio v2 + TTS ducking, 3-mode `KampaiVersus` และ quality contract v2',

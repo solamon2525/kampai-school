@@ -1841,7 +1841,7 @@ function endGame() {
   const pct = total > 0 ? correct / total : 0;
   const pctScore = Math.round(pct * 100);
   try { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); } catch (e) {}
-  if (!fromVersusEnd && window.hubVs && typeof window.hubVs.finish === 'function' && window.hubVs.finish(pctScore, { correct })) return;
+  if (!fromVersusEnd && window.hubVs && typeof window.hubVs.finish === 'function' && window.hubVs.finish(currentScore, { correct })) return;
   try { if (pctScore >= 50 && KAMPAI.sound.victory) KAMPAI.sound.victory(); else KAMPAI.sound.gameOver(); } catch (e) {}
   try { if (window.KampaiJuice) KampaiJuice.feedback(pctScore >= 70 ? 'large' : 'small', { x: window.innerWidth/2, y: window.innerHeight/2, text: pctScore >= 70 ? 'เยี่ยม!' : 'ทบทวนสำเร็จ!' }); } catch (e) {}
 
@@ -2322,7 +2322,15 @@ window.hubVs = (typeof KampaiVersus !== 'undefined' && KampaiVersus.create) ? Ka
   title: 'คลังบทร้อยกรองและร้อยแก้ว',
   rankBy: 'score',
   onPlay: () => { startHubPractice(); },
-  onEnd: () => { fromVersusEnd = true; const rs = document.getElementById('rival-strip'); if (rs) rs.style.display = 'none'; try { KAMPAI.sound.bgmStop(); } catch (e) {} },
+  onEnd: () => {
+    fromVersusEnd = true;
+    isAnswered = true;
+    stopAllMediaAndTimers();
+    document.querySelectorAll('.option-btn').forEach((b) => { b.disabled = true; });
+    const rs = document.getElementById('rival-strip');
+    if (rs) { rs.style.display = 'none'; delete rs.dataset.rk; }
+    try { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); } catch (e) {}
+  },
   onOpponent: (list) => {
     let strip = document.getElementById('rival-strip');
     if (!strip) {

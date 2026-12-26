@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T11:11:07.035Z",
+  "generatedAt": "2026-12-26T11:21:36.507Z",
   "summary": {
     "totalEntries": 170,
     "eligibleCount": 137,
@@ -44,7 +44,7 @@
     "hasCanvasCount": 74,
     "godotWasmFileCount": 0,
     "godotWasmBytes": 0,
-    "totalPayloadBytes": 211177400,
+    "totalPayloadBytes": 211180713,
     "strictViolationCount": 1
   },
   "entries": [
@@ -2073,7 +2073,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 2503187,
+      "payloadBytes": 2504237,
       "tier": "tier-c-retrofit",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -2537,7 +2537,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 2010165,
+      "payloadBytes": 2010194,
       "tier": "tier-c-retrofit",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -3639,7 +3639,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 130168,
+      "payloadBytes": 130117,
       "tier": "tier-c-engine-candidate",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -4132,7 +4132,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 2450860,
+      "payloadBytes": 2450894,
       "tier": "tier-c-engine-candidate",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -4393,7 +4393,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 5857882,
+      "payloadBytes": 5858101,
       "tier": "tier-c-retrofit",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -4480,7 +4480,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 5471286,
+      "payloadBytes": 5471505,
       "tier": "tier-c-retrofit",
       "eligibleForUpgrade": true,
       "duplicateOf": null
@@ -4770,7 +4770,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 14961681,
+      "payloadBytes": 14963494,
       "tier": "tier-c-engine-candidate",
       "eligibleForUpgrade": true,
       "duplicateOf": null

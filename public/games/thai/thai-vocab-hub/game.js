@@ -59,7 +59,7 @@ let visualViewerReturnFocus = null;
 
 let vocabFromVersusEnd = false;
 let vocabRivalCacheKey = '';
-let vocabVsRng = Math.random;
+let vocabVsRng = null;
 
 function escVocabHtml(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -88,7 +88,7 @@ const vocabVersus = window.KampaiVersus && typeof window.KampaiVersus.create ===
       onPlay: function (opts) {
         vocabFromVersusEnd = false;
         vocabRivalCacheKey = '';
-        vocabVsRng = (opts && typeof opts.rng === 'function') ? opts.rng : Math.random;
+        vocabVsRng = (opts && typeof opts.rng === 'function') ? opts.rng : null;
         const go = document.getElementById('gameover-screen');
         if (go) go.style.display = 'none';
         const slug = activeCategorySlug || (CATEGORIES[0] && CATEGORIES[0].slug);
@@ -100,15 +100,18 @@ const vocabVersus = window.KampaiVersus && typeof window.KampaiVersus.create ===
         if (slug) {
           const cached = getApprovedWords(ALL_WORDS[slug]);
           if (cached.length) {
-            selectCategory(slug);
+            selectCategory(slug, { keepVsRng: true });
             startQuizRound();
           } else {
-            loadAndSelectCategory(slug).then(startQuizRound);
+            loadAndSelectCategory(slug, { keepVsRng: true }).then(startQuizRound);
           }
         }
       },
       onEnd: function () {
         vocabFromVersusEnd = true;
+        vocabRivalCacheKey = '';
+        const rs = document.getElementById('rival-strip');
+        if (rs) rs.style.display = 'none';
         endGame(true);
       },
       onOpponent: updateVocabRivalStrip,
@@ -1786,15 +1789,16 @@ function initHubGrid() {
 }
 
 // เลือกหมวดหมู่คำศัพท์ (lazy load จาก wrapper เมื่อ vocabLazyLoad)
-async function loadAndSelectCategory(slug) {
+async function loadAndSelectCategory(slug, opts) {
   const loaded = await loadCategoryWordsFromParent(slug);
   if (loaded.length) {
     ALL_WORDS[slug] = getApprovedWords(mergeLocalVisuals(slug, loaded));
   }
-  selectCategory(slug);
+  selectCategory(slug, opts);
 }
 
-function selectCategory(slug) {
+function selectCategory(slug, opts) {
+  if (!(opts && opts.keepVsRng)) vocabVsRng = null;
   activeCategorySlug = slug;
   gridSyllableFilter = 'all';
   gridIrregularOnly = false;
@@ -2655,6 +2659,7 @@ function startDictationQuiz() {
     getPool: () => getQuizWords(),
     getCategorySlug: () => activeCategorySlug,
     getBaseScore: () => CONFIG.BASE_SCORE,
+    getRng: () => (typeof vocabVsRng === 'function' ? vocabVsRng : null),
     speak: (text) => speakThai(text),
     toast: (msg, kind) => showToast(msg, kind),
     onCorrect: (wordItem, points) => {
@@ -2697,6 +2702,7 @@ function startChoiceQuiz() {
     getPool: () => getQuizWords(),
     getCategorySlug: () => activeCategorySlug,
     getBaseScore: () => CONFIG.BASE_SCORE,
+    getRng: () => (typeof vocabVsRng === 'function' ? vocabVsRng : null),
     speak: (text) => speakThai(text),
     onCorrect: (wordItem, points) => {
       currentScore += points;
@@ -2727,6 +2733,7 @@ function startListenQuiz() {
     getPool: () => getQuizWords(),
     getCategorySlug: () => activeCategorySlug,
     getBaseScore: () => CONFIG.BASE_SCORE,
+    getRng: () => (typeof vocabVsRng === 'function' ? vocabVsRng : null),
     speak: (text) => speakThai(text),
     onCorrect: (wordItem, points) => {
       currentScore += points;
@@ -2806,7 +2813,8 @@ function pickFlashVariant() {
   if (flashVariant !== 'mixed') return flashVariant;
   const pool = ['word2meaning', 'meaning2word'];
   if (activeCategorySlug === 'homophones') pool.push('audio2word');
-  return pool[Math.floor(Math.random() * pool.length)];
+  const r = typeof vocabVsRng === 'function' ? vocabVsRng : Math.random;
+  return pool[Math.floor(r() * pool.length)];
 }
 
 function startFlashMode() {
@@ -2990,6 +2998,7 @@ function initMatchingGame() {
   window.ThaiVocabMatch.mount({
     getPool: () => getQuizWords(),
     getCategorySlug: () => activeCategorySlug,
+    getRng: () => (typeof vocabVsRng === 'function' ? vocabVsRng : null),
     speak: (text) => speakThai(text),
     getBaseScore: () => CONFIG.BASE_SCORE,
     toast: (msg, kind) => showToast(msg, kind),
@@ -3140,6 +3149,10 @@ function speakThai(text) {
 
 function returnToHub() {
   disposeGameSession();
+  vocabVsRng = null;
+  vocabRivalCacheKey = '';
+  const rs = document.getElementById('rival-strip');
+  if (rs) rs.style.display = 'none';
   const vmBanner = document.getElementById("vowel-morph-hero-banner");
   if (vmBanner) vmBanner.style.display = "none";
   document.getElementById('hub-view').style.display = 'flex';
@@ -3197,9 +3210,13 @@ function endGame(fromVersusEnd) {
   const pct = total > 0 ? correct / total : 0;
 
   if (!isFromVersusEnd && vocabVersus && typeof vocabVersus.finish === 'function' && vocabVersus.finish(currentScore, { correct })) {
+    vocabVsRng = null;
+    const rs = document.getElementById('rival-strip');
+    if (rs) rs.style.display = 'none';
     return;
   }
   if (isFromVersusEnd) {
+    vocabVsRng = null;
     return;
   }
 
@@ -3289,9 +3306,10 @@ function showToast(msg, status) {
 
 // ═══ HELPER & CONFETTI ═══
 
-function shuffle(array) {
+function shuffle(array, rng) {
+  const r = typeof rng === 'function' ? rng : (typeof vocabVsRng === 'function' ? vocabVsRng : Math.random);
   for (let i = array.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(r() * (i + 1));
     [array[i], array[j]] = [array[j], array[i]];
   }
   return array;

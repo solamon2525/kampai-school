@@ -1,11 +1,11 @@
 # Kampai Games Catalog Manifest
 
-- **Generated:** 2026-12-26T11:11:07.035Z
+- **Generated:** 2026-12-26T11:21:36.507Z
 - **Total entries:** 170 (eligible: 137, duplicates: 6, media: 27)
 - **Gaps (eligible only):** NO-SDK=0, NO-SND=0, NO-VERSUS=0, SOLO-ONLY=0, MATCH-ONLY=0, NO-JUICE=1
 - **Covers (eligible only):** MISSING-COVER=0, BAD-COVER-RATIO=0
 - **Godot .wasm payload:** 0 bytes across 0 file(s)
-- **Total catalog payload:** 211,177,400 bytes
+- **Total catalog payload:** 211,180,713 bytes
 - **Strict catalog violations:** 1
 
 ## By Tier
@@ -125,7 +125,7 @@
 | `math/math-tank-raid#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 34,918 B | - |
 | `math/math-word-problem-hub#folder` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 1,985,663 B | - |
 | `math/measure-up#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,194,356 B | - |
-| `math/mini-farm-island#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,503,187 B | - |
+| `math/mini-farm-island#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,504,237 B | - |
 | `math/mth#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 74,273 B | - |
 | `math/multiplication-kingdom#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,564,381 B | - |
 | `math/multiplication-rpg#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,598,754 B | - |
@@ -141,7 +141,7 @@
 | `math/times-table#single` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 20,868 B | - |
 | `math/weight-adventure#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 53,338 B | - |
 | `science/animal-feast#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 508,052 B | - |
-| `science/animal-habitat-3d#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,010,165 B | - |
+| `science/animal-habitat-3d#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,010,194 B | - |
 | `science/blocky-safari#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,469,607 B | - |
 | `science/circuit-builder#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 41,268 B | - |
 | `science/digestive-ar#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,302,363 B | - |
@@ -179,7 +179,7 @@
 | `tech/typing#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 17,849 B | - |
 | `tech/word-shield#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 61,355 B | - |
 | `thai/ตกปลามาตรา ตัวสะกด2#single` | `archive-duplicate` | Y | N | N | N | N | missing | 0 | 44,461 B | `thai/ppp#single` |
-| `thai/ai-hand-gesture-game#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 130,168 B | - |
+| `thai/ai-hand-gesture-game#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 130,117 B | - |
 | `thai/archery-verb#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 1,646,464 B | - |
 | `thai/attack-noun#single` | `archive-duplicate` | Y | N | N | N | N | missing | 0 | 14,340 B | `thai/attack-on-noun#folder` |
 | `thai/attack-on-noun#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,214,002 B | - |
@@ -196,7 +196,7 @@
 | `thai/nitro-arena#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 43,024 B | - |
 | `thai/pizza-master-chef#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 365,270 B | - |
 | `thai/ppp#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 49,811 B | - |
-| `thai/reading-game#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,450,860 B | - |
+| `thai/reading-game#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,450,894 B | - |
 | `thai/sentence-craft#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 203,203 B | - |
 | `thai/sentence-structure#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 507 B | - |
 | `thai/sonnum#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 67,380 B | - |
@@ -205,10 +205,10 @@
 | `thai/thai-edu-rpg#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 133,519 B | - |
 | `thai/thai-grammar-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 4,492,006 B | - |
 | `thai/thai-idiom-hub#folder` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 5,465,961 B | - |
-| `thai/thai-literature-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 5,857,882 B | - |
+| `thai/thai-literature-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 5,858,101 B | - |
 | `thai/thai-mario-vocab#folder` | `tier-a-godot` | Y | Y | N | Y | N | ok | 0 | 2,001,906 B | - |
 | `thai/thai-matra-chart#single` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 21,074 B | - |
-| `thai/thai-poetry-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 5,471,286 B | - |
+| `thai/thai-poetry-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 5,471,505 B | - |
 | `thai/thai-punctuation-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,506,438 B | - |
 | `thai/thai-reading-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 4,657,663 B | - |
 | `thai/thai-sara-chart#single` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 16,740 B | - |
@@ -218,7 +218,7 @@
 | `thai/thai-spelling#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 121,617 B | - |
 | `thai/thai-story#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 224,192 B | - |
 | `thai/thai-vocab-arena#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,330,297 B | - |
-| `thai/thai-vocab-hub#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 14,961,681 B | - |
+| `thai/thai-vocab-hub#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 14,963,494 B | - |
 | `thai/thai-word-types#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 495 B | - |
 | `thai/thai-writing-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 1,790,651 B | - |
 | `thai/tug-of-war#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 45,252 B | - |

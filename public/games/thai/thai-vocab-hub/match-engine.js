@@ -7,10 +7,11 @@
     '#fb923c', '#2dd4bf', '#facc15', '#60a5fa', '#e879f9',
   ];
 
-  function shuffleArr(arr) {
+  function shuffleArr(arr, rng) {
+    const r = typeof rng === 'function' ? rng : Math.random;
     const out = arr.slice();
     for (let i = out.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(r() * (i + 1));
       const tmp = out[i];
       out[i] = out[j];
       out[j] = tmp;
@@ -75,7 +76,7 @@
     return pairs;
   }
 
-  function createMatchDeck(pool, categorySlug) {
+  function createMatchDeck(pool, categorySlug, rng) {
     const raw = (Array.isArray(pool) ? pool : [])
       .filter(w => w && w.content_status !== 'quarantined' && w.word);
 
@@ -84,7 +85,7 @@
       ? raw.filter(w => String(w.meaning || '').trim().length > 0)
       : raw;
 
-    let queue = shuffleArr(eligible);
+    let queue = shuffleArr(eligible, rng);
 
     function drawWave(pairCount) {
       const target = Math.max(1, Number(pairCount) || 6);
@@ -121,7 +122,7 @@
 
       queue = tryTakeFrom(queue);
       if (picked.length < target && eligible.length > picked.length) {
-        queue = shuffleArr(eligible);
+        queue = shuffleArr(eligible, rng);
         queue = tryTakeFrom(queue);
       }
       return picked;
@@ -152,6 +153,7 @@
   let memoryMatchedCount = 0;
   let timers = [];
   let resizeBound = false;
+  let currentRng = null;
 
   function clearTimers() {
     timers.forEach(id => clearTimeout(id));
@@ -264,8 +266,8 @@
     leftCol.innerHTML = '';
     rightCol.innerHTML = '';
 
-    const leftItems = shuffleArr(currentPairs);
-    const rightItems = shuffleArr(currentPairs);
+    const leftItems = shuffleArr(currentPairs, currentRng);
+    const rightItems = shuffleArr(currentPairs, currentRng);
 
     leftItems.forEach((pair) => {
       const card = document.createElement('div');
@@ -423,7 +425,7 @@
       cardsData.push({ id: p.id, side: 'meaning', text: p.rightText, wordItem: p.wordItem });
     });
 
-    shuffleArr(cardsData).forEach((item, idx) => {
+    shuffleArr(cardsData, currentRng).forEach((item, idx) => {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'memory-card';
@@ -573,8 +575,9 @@
     if (rerollBtn && !rerollBtn.dataset.bound) {
       rerollBtn.dataset.bound = '1';
       rerollBtn.onclick = () => {
+        currentRng = host && typeof host.getRng === 'function' ? host.getRng() : null;
         if (host && typeof host.getPool === 'function') {
-          deck = createMatchDeck(host.getPool(), host.getCategorySlug ? host.getCategorySlug() : '');
+          deck = createMatchDeck(host.getPool(), host.getCategorySlug ? host.getCategorySlug() : '', currentRng);
         }
         waveIndex = 0;
         streak = 0;
@@ -595,9 +598,10 @@
   function start() {
     clearTimers();
     bindUiControls();
+    currentRng = host && typeof host.getRng === 'function' ? host.getRng() : null;
     const pool = host && typeof host.getPool === 'function' ? host.getPool() : [];
     const slug = host && typeof host.getCategorySlug === 'function' ? host.getCategorySlug() : '';
-    deck = createMatchDeck(pool, slug);
+    deck = createMatchDeck(pool, slug, currentRng);
     waveIndex = 0;
     streak = 0;
     hintsLeft = 2;
@@ -610,6 +614,7 @@
     selectedRight = null;
     memoryFlipped = [];
     memoryLocked = false;
+    currentRng = null;
   }
 
   window.ThaiVocabMatch = {

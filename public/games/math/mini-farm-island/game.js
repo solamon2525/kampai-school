@@ -45,6 +45,7 @@
   var crops = { carrot: 0, corn: 0, melon: 0, egg: 0, milk: 0, pie: 0, butterCorn: 0, melonIceCream: 0 };
   var selectedCropId = 'carrot';
   var totalEarned = 0;         // total money earned (score)
+  var correctCount = 0;        // cumulative correct answers this round
   var shownMoney = money;      // for count-up animation
   var isPlaying = false;
   var isVersus = false;
@@ -353,7 +354,11 @@
         quizIntervalId = null;
       }
       quizOverlay.style.display = 'none';
+      if (isCorrect) correctCount++;
       callback(isCorrect);
+      if (vs && isVersus) {
+        vs.report(totalEarned, { correct: correctCount });
+      }
     }
 
     var choices = getQuizChoices(answer, 'medium');
@@ -939,7 +944,11 @@
         quizIntervalId = null;
       }
       quizOverlay.style.display = 'none';
+      if (isCorrect) correctCount++;
       callback(isCorrect);
+      if (vs && isVersus) {
+        vs.report(totalEarned, { correct: correctCount });
+      }
     }
 
     var choices = getQuizChoices(answer, 'medium');
@@ -1060,7 +1069,11 @@
         quizIntervalId = null;
       }
       quizOverlay.style.display = 'none';
+      if (isCorrect) correctCount++;
       callback(isCorrect);
+      if (vs && isVersus) {
+        vs.report(totalEarned, { correct: correctCount });
+      }
     }
 
     var choices = getQuizChoices(answer, 'medium');
@@ -1260,6 +1273,7 @@
     if (!activeOrder) return;
     
     if (isCorrect) {
+      correctCount++;
       activeOrder.items.forEach(function (req) {
         crops[req.key] -= req.qty;
       });
@@ -1288,6 +1302,9 @@
       }
     }
     refreshHud();
+    if (vs && isVersus) {
+      vs.report(totalEarned, { correct: correctCount });
+    }
   }
 
   function triggerFractionQuiz(recipe, batch, callback) {
@@ -1345,7 +1362,11 @@
         quizIntervalId = null;
       }
       quizOverlay.style.display = 'none';
+      if (isCorrect) correctCount++;
       callback(isCorrect);
+      if (vs && isVersus) {
+        vs.report(totalEarned, { correct: correctCount });
+      }
     }
 
     choices.forEach(function (choice) {
@@ -1657,7 +1678,11 @@
         quizIntervalId = null;
       }
       quizOverlay.style.display = 'none';
+      if (isCorrect) correctCount++;
       callback(isCorrect);
+      if (vs && isVersus) {
+        vs.report(totalEarned, { correct: correctCount });
+      }
     }
 
     var choices = getQuizChoices(answer, 'medium');
@@ -2922,6 +2947,7 @@
       quizOverlay.style.display = 'none';
       
       if (isCorrect) {
+        correctCount++;
         if (d.wormObj) {
           g.remove(d.wormObj);
           d.wormObj = null;
@@ -2961,6 +2987,9 @@
       }
       
       refreshHud();
+      if (vs && isVersus) {
+        vs.report(totalEarned, { correct: correctCount });
+      }
     }
     
     var choices = getQuizChoices(answer, 'easy');
@@ -3042,6 +3071,7 @@
         var soldDesc = 'ขาย ' + soldCropList.join(', ');
 
         if (isCorrect) {
+          correctCount++;
           bonus = Math.round(totalValue * 0.1);
           finalPayout = totalValue + bonus;
           money += finalPayout;
@@ -3074,7 +3104,7 @@
         refreshHud();
 
         if (vs && isVersus) {
-          vs.report(totalEarned, { correct: isCorrect });
+          vs.report(totalEarned, { correct: correctCount });
         }
       }
 
@@ -3110,6 +3140,7 @@
     money = CFG.START_MONEY;
     crops = { carrot: 0, corn: 0, melon: 0, egg: 0, milk: 0, pie: 0, butterCorn: 0, melonIceCream: 0 };
     totalEarned = 0;
+    correctCount = 0;
     shownMoney = money;
     wormSpawnTimer = 25.0;
 
@@ -3324,18 +3355,17 @@
       d.soilMat.emissive.setHex(0x000000);
     });
 
-    if (finalScoreEl) finalScoreEl.textContent = totalEarned;
-    if (gameOverEl) gameOverEl.classList.add('show');
-
     if (fromVersusEnd) {
       isVersus = false;
       if (window.KAMPAI && KAMPAI.sound && KAMPAI.sound.bgmStop) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
       return;
     }
-    if (vs && typeof vs.finish === 'function' && vs.finish(totalEarned, { correct: true })) {
+    if (vs && typeof vs.finish === 'function' && vs.finish(totalEarned, { correct: correctCount })) {
       if (window.KAMPAI && KAMPAI.sound && KAMPAI.sound.bgmStop) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
       return;
     }
+    if (finalScoreEl) finalScoreEl.textContent = totalEarned;
+    if (gameOverEl) gameOverEl.classList.add('show');
     isVersus = false;
     if (window.KampaiJuice && typeof KampaiJuice.feedback === 'function') {
       KampaiJuice.feedback(totalEarned >= 200 ? 'large' : 'medium', { color: '#facc15' });

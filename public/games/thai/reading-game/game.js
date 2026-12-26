@@ -216,8 +216,9 @@ function onTimeUp() {
 // ====== LEVEL & ROUND MANAGEMENT ======
 let fromVersusEnd = false;
 let readingStreak = 0;
+let correctCount = 0;
 function startLevel(lvl) {
-  fromVersusEnd = false; readingStreak = 0;
+  fromVersusEnd = false; readingStreak = 0; correctCount = 0;
   try { if (window.KampaiJuice) KampaiJuice.reset(); } catch (e) {}
   try { if (window.KAMPAI && KAMPAI.beginRound) KAMPAI.beginRound(); } catch (e) {}
   try {
@@ -284,9 +285,10 @@ function showRoundResult() {
   
   if (score >= 60) {
     readingStreak++;
+    correctCount++;
     try {
       if (window.readingVs && window.readingVs.mode && typeof window.readingVs.report === 'function') {
-        window.readingVs.report(state.totalLevelScore, { correct: readingStreak });
+        window.readingVs.report(state.totalLevelScore, { correct: correctCount });
       }
       KAMPAI.sound.correct();
       if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(1, readingStreak / 5));
@@ -325,7 +327,7 @@ function showLevelComplete() {
     if (window.KampaiJuice) KampaiJuice.feedback(stars >= 2 ? 'large' : 'small', { x: window.innerWidth/2, y: window.innerHeight/2, text: stars >= 2 ? 'ยอดเยี่ยม!' : 'จบด่าน!' });
   } catch (e) {}
   try { spawnConfetti(); } catch (e) {}
-  if (window.readingVs && !fromVersusEnd && typeof window.readingVs.finish === 'function' && window.readingVs.finish(state.totalLevelScore, { correct: Math.round(state.totalLevelScore / 100) })) return;
+  if (window.readingVs && !fromVersusEnd && typeof window.readingVs.finish === 'function' && window.readingVs.finish(state.totalLevelScore, { correct: correctCount })) return;
   
   const starHTML = [0, 1, 2].map((i) =>
     `<span class="${i < stars ? 'star-earned' : 'star-empty'}" style="animation-delay:${i * 0.2}s">⭐</span>`

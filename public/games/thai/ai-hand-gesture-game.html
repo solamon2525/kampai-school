@@ -357,9 +357,8 @@
             title: 'AI Hand Gesture: อัจฉริยะสองภาษา',
             rankBy: 'score',
             onPlay: ({ rng }) => {
-                qrand = rng || Math.random;
                 enableMouseMode();
-                startGame('matra');
+                startGame('matra', rng);
             },
             onEnd: () => {
                 endGame(true);
@@ -860,7 +859,8 @@
         }
 
         // ==================== GAME SETUP ====================
-        function startGame(mode) {
+        function startGame(mode, rng) {
+            qrand = typeof rng === 'function' ? rng : Math.random;
             initAudio(); currentGameMode = mode || 'matra'; score = 0; _correctCount = 0; timeLeft = 60; usedWords.clear();
             _gameOverHandled = false; _rivalCacheKey = '';
             scoreDisplay.innerText = score; updateTimeDisplay();
@@ -948,14 +948,14 @@
 
             if (['matra', 'cluster'].includes(currentGameMode)) {
                 const dataArr = currentGameMode === 'matra' ? thaiData.matra : thaiData.cluster;
-                let [cat1, cat2] = [...dataArr].sort(() => 0.5 - Math.random());
+                let [cat1, cat2] = [...dataArr].sort(() => 0.5 - qrand());
                 const basketY = getGameY(0.30);
                 targetAreas.push({ type: 'basket', text: cat1.cat, matchId: cat1.cat, x: canvas.width * 0.3, y: basketY, radius: basketRadius, color: cat1.color||'#3b82f6', isHovered: false });
                 targetAreas.push({ type: 'basket', text: cat2.cat, matchId: cat2.cat, x: canvas.width * 0.7, y: basketY, radius: basketRadius, color: cat2.color||'#10b981', isHovered: false });
-                let w1 = [...getAvailable(cat1.words, w => w)].sort(() => 0.5 - Math.random()).slice(0, 2);
-                let w2 = [...getAvailable(cat2.words, w => w)].sort(() => 0.5 - Math.random()).slice(0, 2);
+                let w1 = [...getAvailable(cat1.words, w => w)].sort(() => 0.5 - qrand()).slice(0, 2);
+                let w2 = [...getAvailable(cat2.words, w => w)].sort(() => 0.5 - qrand()).slice(0, 2);
                 w1.forEach(w => usedWords.add(w)); w2.forEach(w => usedWords.add(w));
-                let allWords = [...w1.map(w => ({w, cat: cat1.cat})), ...w2.map(w => ({w, cat: cat2.cat}))].sort(() => 0.5 - Math.random());
+                let allWords = [...w1.map(w => ({w, cat: cat1.cat})), ...w2.map(w => ({w, cat: cat2.cat}))].sort(() => 0.5 - qrand());
                 const spacing = canvas.width / 5;
                 const dragY = getGameY(0.80);
                 allWords.forEach((item, i) => {
@@ -966,11 +966,11 @@
             else if (['grammar', 'synonym'].includes(currentGameMode)) {
                 const dataArr = currentGameMode === 'grammar' ? thaiData.grammar : thaiData.synonym;
                 let available = getAvailable(dataArr, q => q.sentence || q.mainWord, 1);
-                let q = available[Math.floor(Math.random() * available.length)];
+                let q = available[Math.floor(qrand() * available.length)];
                 usedWords.add(q.sentence || q.mainWord);
                 const tW = Math.min(canvas.width * 0.9, 800);
                 targetAreas.push({ type: currentGameMode === 'grammar' ? 'sentence' : 'synonym', text: currentGameMode === 'grammar' ? q.sentence : `${q.relation}:\n${q.mainWord}`, matchId: q.correct, x: canvas.width / 2, y: getGameY(0.30), width: tW, height: 140, color: q.ansColor, isHovered: false });
-                let choices = [q.correct, ...q.wrong.slice(0,2)].sort(() => 0.5 - Math.random());
+                let choices = [q.correct, ...q.wrong.slice(0,2)].sort(() => 0.5 - qrand());
                 const spacing = canvas.width / 4;
                 const dragY = getGameY(0.80);
                 choices.forEach((choice, i) => {
@@ -980,12 +980,12 @@
             }
             else if (currentGameMode === 'sentence') {
                 let available = getAvailable(thaiData.sentence, q => q.words.join(''), 1);
-                currentSentenceData = available[Math.floor(Math.random() * available.length)];
+                currentSentenceData = available[Math.floor(qrand() * available.length)];
                 usedWords.add(currentSentenceData.words.join(''));
                 sentenceProgress = 0;
                 const tW = Math.min(canvas.width * 0.95, 900);
                 targetAreas.push({ type: 'builder', text: currentSentenceData.words.map(() => "___").join(" "), matchId: 'builder', x: canvas.width / 2, y: getGameY(0.30), width: tW, height: 120, color: currentSentenceData.color, isHovered: false });
-                let choices = [...currentSentenceData.words].sort(() => 0.5 - Math.random());
+                let choices = [...currentSentenceData.words].sort(() => 0.5 - qrand());
                 const spacing = canvas.width / (choices.length + 1);
                 const dragY = getGameY(0.80);
                 choices.forEach((choice, i) => {
@@ -994,17 +994,17 @@
                 });
             }
             else if (['classic', 'translation'].includes(currentGameMode)) {
-                let correctItem = getAvailable(currentEngVocabulary, w => w.word, 1)[Math.floor(Math.random() * Math.min(3, currentEngVocabulary.length))];
+                let correctItem = getAvailable(currentEngVocabulary, w => w.word, 1)[Math.floor(qrand() * Math.min(3, currentEngVocabulary.length))];
                 correctItem = getAvailable(currentEngVocabulary, w => w.word)[0];
                 usedWords.add(correctItem.word);
-                let distractors = currentEngVocabulary.filter(w => w.word !== correctItem.word).sort(() => 0.5 - Math.random()).slice(0, 2);
-                let selected = [correctItem, ...distractors].sort(() => 0.5 - Math.random());
+                let distractors = currentEngVocabulary.filter(w => w.word !== correctItem.word).sort(() => 0.5 - qrand()).slice(0, 2);
+                let selected = [correctItem, ...distractors].sort(() => 0.5 - qrand());
                 const spacing = canvas.width / 4;
                 const targetRadius = isMobile ? 60 : (currentGameMode === 'translation' ? 100 : 90);
                 const targetY = getGameY(0.30);
                 selected.forEach((item, i) => {
                     const sx = spacing * (i + 1);
-                    targetAreas.push({ type: 'engTarget', text: currentGameMode === 'classic' ? item.image : item.thai, matchId: item.word, baseColor: item.color, x: sx, baseX: sx, y: targetY, baseY: targetY, radius: targetRadius, isHovered: false, floatOffset: Math.random() * Math.PI * 2 });
+                    targetAreas.push({ type: 'engTarget', text: currentGameMode === 'classic' ? item.image : item.thai, matchId: item.word, baseColor: item.color, x: sx, baseX: sx, y: targetY, baseY: targetY, radius: targetRadius, isHovered: false, floatOffset: qrand() * Math.PI * 2 });
                 });
                 const dragR = isMobile ? 70 : 130;
                 const dragY = getGameY(0.80);
@@ -1017,8 +1017,8 @@
                 spellingProgress = 0;
                 const tgtR = isMobile ? 65 : 100;
                 const tgtY = getGameY(0.25);
-                targetAreas.push({ type: 'engSpellingTarget', text: correctItem.image, matchId: 'spell', baseColor: correctItem.color, word: spellingTargetWord, x: canvas.width / 2, baseX: canvas.width / 2, y: tgtY, baseY: tgtY, radius: tgtR, isHovered: false, floatOffset: Math.random() * Math.PI * 2 });
-                let letters = spellingTargetWord.split('').sort(() => 0.5 - Math.random());
+                targetAreas.push({ type: 'engSpellingTarget', text: correctItem.image, matchId: 'spell', baseColor: correctItem.color, word: spellingTargetWord, x: canvas.width / 2, baseX: canvas.width / 2, y: tgtY, baseY: tgtY, radius: tgtR, isHovered: false, floatOffset: qrand() * Math.PI * 2 });
+                let letters = spellingTargetWord.split('').sort(() => 0.5 - qrand());
                 const maxW = canvas.width * 0.9, baseR = isMobile ? 32 : 45, baseS = isMobile ? 8 : 14;
                 const totalW = letters.length * (baseR * 2 + baseS);
                 const scale = totalW > maxW ? maxW / totalW : 1;

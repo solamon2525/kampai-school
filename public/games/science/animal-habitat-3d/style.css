@@ -544,6 +544,7 @@ html, body {
     top: auto !important;
     bottom: 24px !important;
     left: 20px !important;
+    right: auto !important;
     z-index: 40 !important;
 }
 
