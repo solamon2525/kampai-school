@@ -99,6 +99,10 @@ assert.match(
   'project.godot must register KampaiJuice autoload'
 );
 assert.ok(
+  projectGodot.indexOf('KampaiJuice=') < projectGodot.indexOf('KampaiBridge='),
+  'project.godot must register KampaiJuice before KampaiBridge'
+);
+assert.ok(
   existsSync('godot-projects/math-survivors/autoload/kampai_juice.gd'),
   'missing godot-projects/math-survivors/autoload/kampai_juice.gd'
 );
@@ -155,6 +159,38 @@ for (const token of ['sync_from_bridge', 'set_music_duck', 'play_varied', 'gain 
     `godot-projects/math-survivors/autoload/audio_synth.gd missing ${token}`
   );
 }
+const msBgmEnStart = audioGd.indexOf('var bgm_enabled');
+const msBgmEnBlock = audioGd.slice(msBgmEnStart, audioGd.indexOf('var sfx_volume', msBgmEnStart));
+assert.ok(
+  msBgmEnStart > -1 && msBgmEnBlock.includes('_maybe_resume_bgm()'),
+  'math-survivors/autoload/audio_synth.gd bgm_enabled setter must call _maybe_resume_bgm()'
+);
+const msBgmVolStart = audioGd.indexOf('var bgm_volume');
+const msBgmVolBlock = audioGd.slice(msBgmVolStart, audioGd.indexOf('var _sfx_combat', msBgmVolStart));
+assert.ok(
+  msBgmVolStart > -1 && msBgmVolBlock.includes('_maybe_resume_bgm()'),
+  'math-survivors/autoload/audio_synth.gd bgm_volume setter must call _maybe_resume_bgm()'
+);
+assert.ok(
+  audioGd.includes('func _maybe_resume_bgm()') &&
+    audioGd.slice(audioGd.indexOf('func sync_from_bridge'), audioGd.indexOf('func _maybe_resume_bgm')).includes('_maybe_resume_bgm()'),
+  'math-survivors/autoload/audio_synth.gd sync_from_bridge must call _maybe_resume_bgm() after applying buses'
+);
+const msBootStart = gameJs.indexOf('KampaiGodot.boot({');
+const msBootBlock = gameJs.slice(msBootStart, gameJs.indexOf('});', msBootStart));
+assert.ok(
+  msBootStart > -1 && /autoPause\s*:\s*false/.test(msBootBlock),
+  'math-survivors/game.js must pass autoPause: false to KampaiGodot.boot'
+);
+const msRestartStart = gameJs.indexOf('window.restartGame = function');
+const msRestartBlock = gameJs.slice(msRestartStart, gameJs.indexOf('})();', msRestartStart));
+assert.ok(
+  msRestartStart > -1 &&
+    msRestartBlock.includes('stopRivalSync()') &&
+    msRestartBlock.includes('vs.leave()') &&
+    msRestartBlock.includes('selectedPlayMode'),
+  'math-survivors/game.js restartGame() must stop rival sync, call vs.leave(), and fall back to selectedPlayMode for versus rounds'
+);
 
 // 4. main.gd, hero.gd, game_state.gd wire KampaiJuice + WCAG flash + constructive hint & mastery re-queue
 const mainGd = readFileSync('godot-projects/math-survivors/scripts/main.gd', 'utf8');
@@ -235,6 +271,12 @@ assert.match(tmGameJs, /KAMPAI\.sound\.speak\([^\n;]*'th-TH'/, 'thai-mario-vocab
 assert.match(tmGameJs, /stopSpeak\s*\(/, 'thai-mario-vocab/game.js must call stopSpeak() on end/hide/reset');
 assert.match(tmGameJs, /!o\.me|!\s*opp\.me/, 'thai-mario-vocab/game.js must filter !o.me in #rival-strip');
 assert.match(tmGameJs, /togglePause\s*\(\s*true\s*\)/, 'thai-mario-vocab/game.js must pause via togglePause(true) on visibilitychange');
+const tmBootStart = tmGameJs.indexOf('KampaiGodot.boot({');
+const tmBootBlock = tmGameJs.slice(tmBootStart, tmGameJs.indexOf('});', tmBootStart));
+assert.ok(
+  tmBootStart > -1 && /autoPause\s*:\s*false/.test(tmBootBlock),
+  'thai-mario-vocab/game.js must pass autoPause: false to KampaiGodot.boot'
+);
 
 // 6. Godot thai-mario-vocab project autoloads & _shared v2 patterns
 const tmProjectGodot = readFileSync('godot-projects/thai-mario-vocab/project.godot', 'utf8');
@@ -371,8 +413,29 @@ assert.ok(
   'thai-mario-vocab/scripts/main.gd _spawn_retry_question_block must check _is_retry_tile_occupied()'
 );
 
+const tmRetryBlockStart = tmMainGd.indexOf('elif b_type == "q_retry":');
+const tmRetryBlockEnd = tmMainGd.indexOf('else:', tmRetryBlockStart);
+const tmRetryBlock = tmMainGd.slice(tmRetryBlockStart, tmRetryBlockEnd);
+assert.ok(
+  tmRetryBlockStart > -1 &&
+    !tmRetryBlock.includes('retry_pair.get("correct"') &&
+    tmRetryBlock.includes('KampaiBridge.push_toast(') &&
+    tmRetryBlock.includes('"info", ""'),
+  'thai-mario-vocab/scripts/main.gd q_retry toast must be non-spoiling (info tone, no answer text, empty speak_word)'
+);
+const tmFlashStart = tmMainGd.indexOf('func _on_flash_requested(');
+const tmFlashBlock = tmMainGd.slice(tmFlashStart, tmMainGd.indexOf('func _on_toast_duck_audio(', tmFlashStart));
+assert.ok(
+  tmMainGd.includes('_flash_border: Panel') &&
+    tmMainGd.includes('StyleBoxFlat.new()') &&
+    tmFlashStart > -1 &&
+    tmFlashBlock.includes('_flash_border.visible = true') &&
+    tmFlashBlock.includes('0.40'),
+  'thai-mario-vocab/scripts/main.gd degraded flash must use border-only Panel/StyleBoxFlat at 0.40 alpha'
+);
+
 const tmPlayerGd = readFileSync('godot-projects/thai-mario-vocab/scripts/player.gd', 'utf8');
-for (const token of ['COYOTE_TICKS', 'BUFFER_TICKS', 'KampaiJuice.pop']) {
+for (const token of ['COYOTE_TICKS', 'BUFFER_TICKS', 'KampaiJuice.pop', 'KampaiJuice.reduce_flash', '0.72']) {
   assert.ok(
     tmPlayerGd.includes(token),
     `godot-projects/thai-mario-vocab/scripts/player.gd missing ${token}`

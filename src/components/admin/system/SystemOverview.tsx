@@ -290,6 +290,17 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.9.18',
+        date: '27 ธ.ค. 2569',
+        badge: 'bg-indigo-600',
+        title: 'Phase 5 (Part 1) — Godot 4.4 Flagships v2 & 137/137 100% Catalog Compliance',
+        items: [
+            'อัปเกรดเกมเรือธง Godot 4.4 ทั้ง `math-survivors` v4.1 และ `thai-mario-vocab` v2 สู่ `_shared/` v2 (`KampaiJuice`, `KampaiBridge`, `AudioSynth` squared-gain + ducking/auto-resume, WCAG 2.3.1 border-only degraded flash & `reduce_flash`, non-spoiling `q_retry` toast, `KampaiVersus` live `onScoreReport` + `#rival-strip`, และ `autoPause: false`)',
+            'เพิ่ม `tests/godot-pck-budget.test.mjs` ตรวจงบขนาด `.pck` (`<= 5 MB`) และ regression contracts ครบทั้ง 2 เกม พร้อมเตรียม local migrations `630`–`631` (ยังไม่ apply บน production รอผู้ใช้อนุมัติ)',
+            'ผลตรวจ catalog แบบเข้ม (`pnpm audit:games-catalog -- --strict-catalog`) ผ่านครบ **`137/137` (`0` strict violations)** ของเกมที่มีสิทธิ์ทั้งหมดบนเว็บไซต์โรงเรียนคำไผ่',
+        ],
+    },
+    {
         version: 'v2.9.17',
         date: '26 ธ.ค. 2569',
         badge: 'bg-emerald-600',

@@ -812,6 +812,7 @@
       mainPack: 'godot/math_survivors.pck',
       loadingEl: $('godot-loading'),
       progressEl: $('godot-progress'),
+      autoPause: false,
       onReady: onReady,
       onError: function (err) {
         showToast('⚠️ โหลด Godot Web ไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'bad');
@@ -989,5 +990,12 @@
     if (!gameActive) window.startGame('normal');
     finishGame(false, false, 'ทดสอบจบเกม');
   };
-  window.restartGame = function () { window.startGame(roundMode); };
+  window.restartGame = function () {
+    stopRivalSync();
+    if (vs && typeof vs.leave === 'function') vs.leave();
+    const nextMode = (roundMode === 'online' || roundMode === 'versus_local')
+      ? (selectedPlayMode || 'normal')
+      : roundMode;
+    window.startGame(nextMode);
+  };
 })();

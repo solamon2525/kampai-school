@@ -18,6 +18,7 @@ var _zone_cards: Dictionary = {}
 var _retry_block_tiles: Dictionary = {}
 var _next_retry_zone_id: int = 1000
 var _flash_overlay: ColorRect
+var _flash_border: Panel
 var _flash_tw: Tween
 var _duck_seq: int = 0
 
@@ -45,18 +46,54 @@ func _setup_flash_overlay() -> void:
 	_flash_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_flash_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash_overlay.color = Color(1.0, 1.0, 1.0, 0.0)
+	_flash_overlay.visible = false
 	layer.add_child(_flash_overlay)
+
+	_flash_border = Panel.new()
+	_flash_border.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_flash_border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash_border.visible = false
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	sb.border_width_left = 6
+	sb.border_width_top = 6
+	sb.border_width_right = 6
+	sb.border_width_bottom = 6
+	sb.border_color = Color.WHITE
+	_flash_border.add_theme_stylebox_override("panel", sb)
+	layer.add_child(_flash_border)
 	add_child(layer)
 
 func _on_flash_requested(color: Color, duration: float, degraded: bool) -> void:
-	if _flash_overlay == null:
+	if not is_instance_valid(_flash_overlay) or not is_instance_valid(_flash_border):
 		return
 	if _flash_tw and _flash_tw.is_valid():
 		_flash_tw.kill()
-	var peak_alpha: float = 0.10 if degraded else 0.28
-	_flash_overlay.color = Color(color.r, color.g, color.b, peak_alpha)
-	_flash_tw = create_tween()
-	_flash_tw.tween_property(_flash_overlay, "color:a", 0.0, maxf(0.06, duration))
+	var safe_dur: float = maxf(0.06, duration)
+	if degraded:
+		# WCAG 2.3.1 / reduce_flash: border-only tint, no full-screen flash
+		_flash_overlay.visible = false
+		var sb: StyleBoxFlat = _flash_border.get_theme_stylebox("panel") as StyleBoxFlat
+		if sb != null:
+			sb.border_color = Color(color.r, color.g, color.b, 0.40)
+		_flash_border.modulate.a = 1.0
+		_flash_border.visible = true
+		_flash_tw = create_tween()
+		_flash_tw.tween_property(_flash_border, "modulate:a", 0.0, safe_dur)
+		_flash_tw.tween_callback(func() -> void:
+			if is_instance_valid(_flash_border):
+				_flash_border.visible = false
+		)
+	else:
+		_flash_border.visible = false
+		_flash_overlay.color = Color(color.r, color.g, color.b, 0.28)
+		_flash_overlay.visible = true
+		_flash_tw = create_tween()
+		_flash_tw.tween_property(_flash_overlay, "color:a", 0.0, safe_dur)
+		_flash_tw.tween_callback(func() -> void:
+			if is_instance_valid(_flash_overlay):
+				_flash_overlay.visible = false
+		)
 
 func _on_toast_duck_audio(_message: String, _is_good: bool, speak_word: String) -> void:
 	if speak_word.is_empty() or not is_inside_tree():
@@ -402,7 +439,7 @@ func _on_question_block_triggered(_block: QuestionBlock, b_type: String, spawn_p
 		if not retry_pair.is_empty():
 			_spawn_retry_word_pair(spawn_pos.x, retry_pair)
 			AudioSynth.play_sfx("powerup")
-			GameState.toast_requested.emit("🔁 ทบทวนคำ: %s (%s)" % [str(retry_pair.get("correct", "")), str(retry_pair.get("hint", ""))], true, str(retry_pair.get("correct", "")))
+			KampaiBridge.push_toast("🔁 บล็อกทบทวนคำที่เคยพลาด! เลือกคำที่สะกดถูกต้อง", "info", "")
 		else:
 			var pts_r: int = GameState.collect_coin()
 			AudioSynth.play_sfx("coin")

@@ -92,7 +92,7 @@ func _physics_process(delta: float) -> void:
 	if invuln_timer > 0.0:
 		invuln_timer = maxf(0.0, invuln_timer - delta)
 		if sprite:
-			sprite.modulate.a = 0.35 if int(invuln_timer * 15.0) % 2 == 0 else 1.0
+			sprite.modulate.a = 0.72 if KampaiJuice.reduce_flash else (0.35 if int(invuln_timer * 15.0) % 2 == 0 else 1.0)
 	elif sprite:
 		sprite.modulate.a = 1.0
 

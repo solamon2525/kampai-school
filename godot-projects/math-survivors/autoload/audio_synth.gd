@@ -40,6 +40,7 @@ var bgm_enabled: bool = true:
 	set(val):
 		bgm_enabled = val
 		_apply_bus_candidates([&"BGM", &"Music"], bgm_enabled, bgm_volume)
+		_maybe_resume_bgm()
 
 var sfx_volume: float = 1.0:
 	set(val):
@@ -50,6 +51,7 @@ var bgm_volume: float = 0.8:
 	set(val):
 		bgm_volume = clampf(val, 0.0, 1.0)
 		_apply_bus_candidates([&"BGM", &"Music"], bgm_enabled, bgm_volume)
+		_maybe_resume_bgm()
 
 var _sfx_combat: AudioStreamPlayer
 var _sfx_weapon: AudioStreamPlayer
@@ -115,6 +117,21 @@ func sync_from_bridge(state: Dictionary) -> void:
 	bgm_volume = _get_float(state, "bgmVol", bgm_volume)
 	_batching_bus_sync = false
 	apply_all_buses()
+	_maybe_resume_bgm()
+
+func _maybe_resume_bgm() -> void:
+	if _batching_bus_sync or not bgm_enabled or bgm_volume <= 0.001 or _current_bgm.is_empty():
+		return
+	if not is_instance_valid(_bgm_a) or not _bgm_a.is_inside_tree():
+		return
+	if _bgm_a.stream == null:
+		var stream: AudioStream = _streams.get("bgm_" + _current_bgm, _streams.get("bgm_arena"))
+		if stream == null:
+			return
+		_bgm_a.stream = stream
+	if not _bgm_a.playing:
+		_bgm_a.volume_db = -7.5
+		_bgm_a.play()
 
 func _apply_bus_candidates(candidates: Array[StringName], enabled: bool, slider01: float) -> void:
 	if _batching_bus_sync:

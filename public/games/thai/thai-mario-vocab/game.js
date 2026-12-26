@@ -453,6 +453,7 @@
       mainPack: 'godot/thai_mario.pck',
       loadingEl: $('godot-loading'),
       progressEl: $('godot-progress'),
+      autoPause: false,
       onReady: onReady,
       onError: function (err) {
         showToast('⚠️ โหลด Godot Web ไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'bad');
