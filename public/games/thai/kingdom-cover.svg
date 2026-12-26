@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="Kingdom Duel: ศึกคำราชาศัพท์">
+  <defs>
+    <linearGradient id="royalBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2e1065"/>
+      <stop offset="50%" stop-color="#4c1d95"/>
+      <stop offset="100%" stop-color="#7c2d12"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="55%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="castle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <filter id="drop" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#090318" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+
+  <!-- Royal Background -->
+  <rect width="1280" height="720" fill="url(#royalBg)"/>
+
+  <!-- Radial Sunburst Rays -->
+  <g fill="#facc15" opacity="0.08">
+    <polygon points="640,420 120,0 320,0"/>
+    <polygon points="640,420 520,0 760,0"/>
+    <polygon points="640,420 960,0 1160,0"/>
+    <polygon points="640,420 1280,120 1280,320"/>
+    <polygon points="640,420 0,120 0,320"/>
+  </g>
+
+  <!-- Subtle Gold Dots Pattern -->
+  <g fill="#fde047" opacity="0.35">
+    <circle cx="90" cy="180" r="4"/>
+    <circle cx="150" cy="290" r="3"/>
+    <circle cx="1180" cy="195" r="4"/>
+    <circle cx="1120" cy="310" r="3"/>
+    <circle cx="280" cy="140" r="2.5"/>
+    <circle cx="1010" cy="140" r="2.5"/>
+  </g>
+
+  <!-- Distant Castle Silhouettes -->
+  <g fill="#311058" opacity="0.7">
+    <rect x="70" y="420" width="90" height="260"/>
+    <polygon points="55,420 115,340 175,420"/>
+    <rect x="1120" y="420" width="90" height="260"/>
+    <polygon points="1105,420 1165,340 1225,420"/>
+    <rect x="180" y="470" width="120" height="210"/>
+    <rect x="980" y="470" width="120" height="210"/>
+  </g>
+
+  <!-- Center Royal Castle Arch -->
+  <g filter="url(#drop)">
+    <rect x="440" y="430" width="400" height="240" rx="18" fill="url(#castle)" opacity="0.16"/>
+  </g>
+
+  <!-- Gold Ribbon Header & Title safely below y=120 -->
+  <g filter="url(#drop)">
+    <rect x="260" y="130" width="760" height="156" rx="36" fill="#1e1b4b" fill-opacity="0.86" stroke="url(#gold)" stroke-width="6"/>
+    <rect x="470" y="106" width="340" height="44" rx="22" fill="url(#gold)"/>
+    <text x="640" y="136" font-family="Kanit, Sarabun, sans-serif" font-size="24" font-weight="800" text-anchor="middle" fill="#1e1b4b">ภาษาไทย · ราชาศัพท์</text>
+    <text x="640" y="212" font-family="Kanit, Sarabun, sans-serif" font-size="60" font-weight="800" text-anchor="middle" fill="#fde047">Kingdom Duel</text>
+    <text x="640" y="262" font-family="Kanit, Sarabun, sans-serif" font-size="34" font-weight="700" text-anchor="middle" fill="#f8fafc">ศึกจอมปราชญ์กับบิ๊กกี้</text>
+  </g>
+
+  <!-- Big Golden Crown Centerpiece -->
+  <g transform="translate(640, 445)" filter="url(#drop)">
+    <path d="M-125,75 L-145,-35 L-65,20 L0,-75 L65,20 L145,-35 L125,75 Z" fill="url(#gold)" stroke="#78350f" stroke-width="6" stroke-linejoin="round"/>
+    <rect x="-128" y="62" width="256" height="32" rx="12" fill="#f59e0b" stroke="#78350f" stroke-width="5"/>
+    <!-- Crown Jewels -->
+    <circle cx="-145" cy="-38" r="14" fill="#38bdf8" stroke="#78350f" stroke-width="3"/>
+    <circle cx="0" cy="-78" r="18" fill="#fb7185" stroke="#78350f" stroke-width="4"/>
+    <circle cx="145" cy="-38" r="14" fill="#38bdf8" stroke="#78350f" stroke-width="3"/>
+    <circle cx="-68" cy="78" r="10" fill="#4ade80"/>
+    <circle cx="0" cy="78" r="12" fill="#fb7185"/>
+    <circle cx="68" cy="78" r="10" fill="#38bdf8"/>
+  </g>
+
+  <!-- Left Shield / Scholar Emblem -->
+  <g transform="translate(275, 455)" filter="url(#drop)">
+    <path d="M0,-95 L82,-62 L72,30 Q0,102 0,102 Q0,102 -72,30 L-82,-62 Z" fill="#2563eb" stroke="#fde047" stroke-width="7"/>
+    <text x="0" y="-4" font-family="Kanit, Sarabun, sans-serif" font-size="30" font-weight="800" text-anchor="middle" fill="#ffffff">พระพักตร์</text>
+    <text x="0" y="34" font-family="Kanit, Sarabun, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#bfdbfe">P1 ปราชญ์</text>
+  </g>
+
+  <!-- Right Shield / Rival Emblem -->
+  <g transform="translate(1005, 455)" filter="url(#drop)">
+    <path d="M0,-95 L82,-62 L72,30 Q0,102 0,102 Q0,102 -72,30 L-82,-62 Z" fill="#dc2626" stroke="#fde047" stroke-width="7"/>
+    <text x="0" y="-4" font-family="Kanit, Sarabun, sans-serif" font-size="30" font-weight="800" text-anchor="middle" fill="#ffffff">เสวย</text>
+    <text x="0" y="34" font-family="Kanit, Sarabun, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#fecaca">VS บิ๊กกี้</text>
+  </g>
+
+  <!-- Bottom Banner -->
+  <rect x="0" y="625" width="1280" height="95" fill="#1e1b4b" fill-opacity="0.9"/>
+  <rect x="0" y="620" width="1280" height="8" fill="url(#gold)"/>
+  <text x="640" y="680" font-family="Kanit, Sarabun, sans-serif" font-size="30" font-weight="700" text-anchor="middle" fill="#fde68a">ใช้ไอเทม · ตอบไว · พิชิตศึกราชาศัพท์</text>
+</svg>

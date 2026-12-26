@@ -3,7 +3,16 @@
 <head>
 <script src="/games/kampai-sdk.js"></script>
 <script>
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){}, submitScore:function(){return false;}, goHome:function(){history.back();}, exit:function(){history.back();}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},victory:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+</script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script>
+window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){},leave:function(){},opponents:function(){return[];}};} };
+</script>
+<script src="/games/kampai-versus.js"></script>
+<script>
+window.KampaiVersus = window.KampaiVersus || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){return false;},leave:function(){},opponents:function(){return[];},mode:null};} };
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -19,10 +28,36 @@ window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, stu
   html, body { margin: 0; height: 100%; font-family: 'Kanit', 'Sarabun', sans-serif; background: #020617; -webkit-tap-highlight-color: transparent; }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   .animate-fadeIn { animation: fadeIn 0.4s ease-out; }
+  button, [role="button"] { min-height: 44px; min-width: 44px; }
+  :focus-visible { outline: 3px solid #a855f7; outline-offset: 2px; }
+  #kampai-snd { bottom: 72px !important; right: 12px !important; }
+  #kampai-result-overlay { position: fixed; inset: 0; background: rgba(2,6,23,.88); display: none; align-items: center; justify-content: center; z-index: 9990; padding: 16px; }
+  #kampai-result-overlay.on { display: flex; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 </style>
 </head>
 <body>
 <div id="root"></div>
+<div id="kampai-result-overlay">
+  <div class="bg-slate-900 border-2 border-purple-400 rounded-3xl p-6 max-w-md w-full text-center text-white shadow-2xl">
+    <h2 class="text-2xl font-black text-purple-200 mb-2">✨ สรุปศึกจอมเวทแห่งภาษา</h2>
+    <div id="kampai-result" class="mb-4"></div>
+    <div class="flex gap-3 justify-center flex-wrap">
+      <button type="button" id="btn-wizard-restart" data-kampai-action="restart" onclick="window.__wizardRestart && window.__wizardRestart()" class="px-6 py-3 bg-purple-600 hover:bg-purple-500 text-white rounded-2xl font-black">🔄 เล่นอีกรอบ</button>
+      <button type="button" onclick="KAMPAI.goHome()" class="px-6 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-2xl font-bold">🏠 กลับหน้าหลัก</button>
+    </div>
+  </div>
+</div>
+<div hidden aria-hidden="true" style="display:none;">
+  <button type="button" id="btn-wizard-finish" data-kampai-action="finish-test" onclick="window.__wizardFinish && window.__wizardFinish()">จบทดสอบ</button>
+</div>
 <script type="text/babel">
 /* ═══ KAMPAI INTEGRATION (GAME.md EMBED block) ═══ */
 const GAME_SLUG = 'wizard-thai';
@@ -58,19 +93,10 @@ function sendGameEnd(finalScore, mode, extra) {
   else if (finalScore >= 50) stars = 2;
   else if (finalScore >= 20) stars = 1;
   KAMPAI.submitScore(Math.round(finalScore), { mode: mode || 'normal', stars: stars, duration: duration, ...(extra || {}) });
-
-  if (!IS_EMBED || !STUDENT_CODE) return;
-  try {
-    window.parent.postMessage({
-      type: 'gameEnd', gameSlug: GAME_SLUG, studentCode: STUDENT_CODE,
-      score: Math.round(finalScore), mode: mode || 'normal',
-      metadata: { duration: duration, ...(extra || {}) },
-    }, '*');
-  } catch (_) {}
 }
 function navigateBack() {
-  if (IS_EMBED) { try { window.parent.postMessage({ type: 'navigate', to: '/h/nattapong' }, '*'); } catch (_) {} }
-  else { window.location.href = '/h/nattapong'; }
+  if (window.KAMPAI) window.KAMPAI.goHome();
+  else history.back();
 }
 
 /* ═══ React + lucide-react shim (UMD) ═══ */
@@ -381,9 +407,52 @@ function App() {
 
   // kampai: ส่งคะแนนเมื่อจบเกม (แพ้/ชนะ) — ยิงครั้งเดียวต่อจอจบ
   useEffect(() => {
-    if (gameState === 'game_over') sendGameEnd(level * 50 + gold, 'normal', { result: 'defeat', level });
-    else if (gameState === 'victory') sendGameEnd(1000 + level * 50 + gold, 'normal', { result: 'victory', level });
+    if (gameState === 'game_over' || gameState === 'victory') {
+      const finalScore = gameState === 'victory' ? (1000 + level * 50 + gold) : (level * 50 + gold);
+      if (window.KAMPAI && window.KAMPAI.sound) {
+        if (typeof window.KAMPAI.sound.stopSpeak === 'function') window.KAMPAI.sound.stopSpeak();
+        if (typeof window.KAMPAI.sound.bgmStop === 'function') window.KAMPAI.sound.bgmStop();
+      }
+      if (window.__wizardVs && typeof window.__wizardVs.finish === 'function' && window.__wizardVs.finish(finalScore, { correct: Math.max(0, level - 1) })) {
+        return;
+      }
+      sendGameEnd(finalScore, (window.__wizardVs && window.__wizardVs.mode) || 'normal', { result: gameState === 'victory' ? 'victory' : 'defeat', level });
+      if (window.KAMPAI && window.KAMPAI.sound) {
+        if (gameState === 'victory' && typeof window.KAMPAI.sound.victory === 'function') window.KAMPAI.sound.victory();
+        else if (typeof window.KAMPAI.sound.gameOver === 'function') window.KAMPAI.sound.gameOver();
+      }
+      if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+        window.KampaiJuice.feedback(gameState === 'victory' ? 'large' : 'small', { x: window.innerWidth * 0.5, y: window.innerHeight * 0.35, color: '#a855f7' });
+      }
+      const overlay = document.getElementById('kampai-result-overlay');
+      if (overlay) overlay.classList.add('on');
+    }
   }, [gameState]);
+
+  useEffect(() => {
+    window.__wizardRestart = () => {
+      const overlay = document.getElementById('kampai-result-overlay');
+      if (overlay) overlay.classList.remove('on');
+      if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+      if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
+      if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.bgmStart === 'function') window.KAMPAI.sound.bgmStart();
+      setPlayerClass(CLASSES[0]);
+      setPlayerMaxHp(CLASSES[0].baseHp); setPlayerHp(CLASSES[0].baseHp);
+      setBaseAtk(CLASSES[0].baseAtk); setBaseDef(CLASSES[0].baseDef);
+      setLevel(1); setExp(0); setMaxExp(100); setGold(0);
+      setEquipment({ head: null, weapon: null, armor: null, shoes: null });
+      setBuffs({ freeze: false, shield: false, nextCrit: false });
+      setCurrentStageIndex(0); setEnemyHp(STAGES[0].maxHp); setEnemyCharge(0);
+      setCombo(0); setMana(0); setPotions(3);
+      vocabDeckRef.current = shuffleArray(VOCABULARY);
+      setGameState('playing');
+      generateQuestion();
+    };
+    window.__wizardFinish = () => {
+      setGameState('victory');
+    };
+    return () => { delete window.__wizardRestart; delete window.__wizardFinish; };
+  });
   
   const getTotalAtk = () => baseAtk + (equipment.weapon?.atk || 0) + (equipment.head?.atk || 0) + (equipment.armor?.atk || 0) + (equipment.shoes?.atk || 0);
   const getTotalDef = () => baseDef + (equipment.weapon?.def || 0) + (equipment.head?.def || 0) + (equipment.armor?.def || 0) + (equipment.shoes?.def || 0);
@@ -504,9 +573,19 @@ function App() {
     const allOptions = [...wrongOptions, targetWord.meaning].sort(() => 0.5 - Math.random());
     setCurrentQuestion({ word: targetWord.word, correctMeaning: targetWord.meaning, options: allOptions });
     setSelectedOption(null); setIsResolving(false);
+    if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.speak === 'function') {
+      window.KAMPAI.sound.speak(targetWord.word, 'th-TH');
+    }
   }, []);
 
   const handleSelectClass = (cls) => {
+    if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+    if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
+    if (window.KAMPAI && window.KAMPAI.sound) {
+      if (typeof window.KAMPAI.sound.unlock === 'function') window.KAMPAI.sound.unlock();
+      if (typeof window.KAMPAI.sound.defaultBgm === 'function') window.KAMPAI.sound.defaultBgm('adventure');
+      if (typeof window.KAMPAI.sound.bgmStart === 'function') window.KAMPAI.sound.bgmStart();
+    }
     SoundEngine.play('click');
     setPlayerClass(cls);
     setPlayerMaxHp(cls.baseHp); setPlayerHp(cls.baseHp);
@@ -592,6 +671,11 @@ function App() {
 
     if (isCorrect) {
       setCombo(prev => prev + 1); setMana(prev => Math.min(100, prev + 25));
+      if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.correct === 'function') window.KAMPAI.sound.correct();
+      if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+        window.KampaiJuice.feedback('medium', { x: window.innerWidth * 0.35, y: window.innerHeight * 0.3, text: '💥', color: '#facc15' });
+      }
+      if (window.__wizardVs && window.__wizardVs.mode) window.__wizardVs.report(level * 50 + gold + (combo + 1) * 10, { correct: combo + 1 });
       setPlayerAction('animate-cast-spell');
       setBattleMessage('ร่ายเวทสำเร็จ!');
       
@@ -632,7 +716,12 @@ function App() {
         setTimeout(() => { setPlayerAction(''); setEnemyAction(''); setEnemyDamageText(null); if (enemyHp > finalDamage) generateQuestion(); }, 800);
       }, 400);
     } else {
-      SoundEngine.play('wrong'); setCombo(0); setBattleMessage('ร่ายเวทพลาด!');
+      SoundEngine.play('wrong');
+      if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.wrong === 'function') window.KAMPAI.sound.wrong();
+      if (window.KampaiJuice && typeof window.KampaiJuice.shakeElement === 'function') {
+        window.KampaiJuice.shakeElement(document.getElementById('root'), 0.25);
+      }
+      setCombo(0); setBattleMessage('ร่ายเวทพลาด!');
       setEnemyCharge(prev => Math.min(100, prev + 30)); 
       setTimeout(() => { generateQuestion(); }, 1000);
     }
@@ -724,11 +813,17 @@ function App() {
           <p className="text-purple-200 tracking-widest font-semibold pb-4">คลังคำศัพท์ {VOCABULARY.length} คำ</p>
           
           <div className="flex flex-col gap-4">
-            <button onClick={() => { SoundEngine.init(); SoundEngine.play('click'); setGameState('select_class'); }} className="w-full px-8 py-5 font-bold text-white bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full hover:from-purple-500 hover:to-indigo-500 shadow-[0_0_30px_rgba(168,85,247,0.4)] text-xl md:text-2xl transition-all hover:scale-105">
+            <button type="button" data-kampai-action="start" onClick={() => { if (window.__wizardRestart) window.__wizardRestart(); else { SoundEngine.init(); SoundEngine.play('click'); setGameState('select_class'); } }} className="w-full px-8 py-5 font-bold text-white bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full hover:from-purple-500 hover:to-indigo-500 shadow-[0_0_30px_rgba(168,85,247,0.4)] text-xl md:text-2xl transition-all hover:scale-105">
               เริ่มการผจญภัย
             </button>
-            <button onClick={() => { SoundEngine.init(); SoundEngine.play('click'); setGameState('dictionary'); }} className="w-full px-8 py-4 font-bold text-purple-300 bg-slate-800 border-2 border-purple-900/50 rounded-full hover:bg-slate-700 hover:text-white transition-all text-lg flex items-center justify-center">
+            <button type="button" onClick={() => window.__wizardVs && window.__wizardVs.openMenu()} className="w-full px-8 py-4 font-bold text-white bg-amber-600 hover:bg-amber-500 rounded-full transition-all text-lg">
+              🏁 แข่ง 2 คน
+            </button>
+            <button type="button" onClick={() => { SoundEngine.init(); SoundEngine.play('click'); setGameState('dictionary'); }} className="w-full px-8 py-4 font-bold text-purple-300 bg-slate-800 border-2 border-purple-900/50 rounded-full hover:bg-slate-700 hover:text-white transition-all text-lg flex items-center justify-center">
               <BookOpen className="mr-2 w-5 h-5"/> คัมภีร์เวท (เรียนรู้คำศัพท์)
+            </button>
+            <button type="button" onClick={navigateBack} className="w-full px-6 py-3 font-bold text-slate-300 bg-slate-900 border border-slate-700 rounded-full hover:bg-slate-800 transition-all text-base">
+              🏠 กลับหน้าหลัก
             </button>
           </div>
           <LeaderboardPanel board={board} />
@@ -1127,6 +1222,37 @@ function App() {
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+<script>
+  if (window.KAMPAI) {
+    window.KAMPAI.onReady(function (k) {
+      if (k.sound) {
+        if (typeof k.sound.defaultBgm === 'function') k.sound.defaultBgm('adventure');
+        if (typeof k.sound.mountToggles === 'function') k.sound.mountToggles();
+      }
+    });
+  }
+  if (typeof KampaiVersus !== 'undefined' && KampaiVersus.create) {
+    window.__wizardVs = KampaiVersus.create({
+      duration: 90,
+      title: 'ศึกจอมเวทแห่งภาษา',
+      rankBy: 'score',
+      onPlay: () => { if (window.__wizardRestart) window.__wizardRestart(); },
+      onEnd: () => { if (window.__wizardFinish) window.__wizardFinish(); },
+      onOpponent: (list) => {
+        const rivals = (list || []).filter((o) => o && !o.me);
+        if (!rivals.length) return;
+        const top = rivals[0];
+        const val = top.v != null ? top.v : (top.score || 0);
+        document.title = 'ศึกจอมเวทแห่งภาษา · คู่แข่ง ' + val;
+      }
+    });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.stopSpeak === 'function') {
+      window.KAMPAI.sound.stopSpeak();
+    }
+  });
 </script>
 </body>
 </html>

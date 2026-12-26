@@ -198,12 +198,20 @@
             80% { transform: translate(-1px, -1px); }
             100% { transform: translate(1px, -2px); }
         }
+        #kampai-snd { bottom: max(125px, env(safe-area-inset-bottom)) !important; right: max(16px, env(safe-area-inset-right)) !important; }
+        :focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        }
     </style>
-    <!-- ═══ KAMPAI SDK (single source — อย่าแก้) ═══ -->
+    <!-- ═══ KAMPAI SDK + Juice + Versus (single source) ═══ -->
     <script src="/games/kampai-sdk.js"></script>
     <script>
-    window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+    window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},victory:function(){},jump:function(){},coin:function(){},hit:function(){},streak:function(){},setBgmIntensity:function(){return this;},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
     </script>
+    <script src="/games/kampai-juice.js"></script>
+    <script src="/games/kampai-match.js"></script>
+    <script src="/games/kampai-versus.js"></script>
 </head>
 <body>
 
@@ -237,9 +245,12 @@
             <p>🏁 <b>ภารกิจ:</b> ชนกล่องคำศัพท์ที่ถูกต้องตามมาตราสะกด</p>
             <p>🎮 <b>ควบคุม:</b> ◀ ▶ ขยับรถ | ▲ ยกล้อกระโดด</p>
         </div>
-        <button class="btn" onclick="startGame()">สตาร์ทเครื่อง!</button>
-        <button class="btn" onclick="if(window.KAMPAI)window.KAMPAI.goHome()" style="background:#7f8c8d; box-shadow:0 6px 0 #95a5a6; margin-top:10px;">← กลับหน้าหลัก</button>
+        <button type="button" class="btn" data-kampai-action="start" onclick="startGame()">สตาร์ทเครื่อง!</button>
+        <button type="button" class="btn" onclick="if(vs)vs.openMenu()" style="background:#2563eb; box-shadow:0 6px 0 #1d4ed8; margin-top:10px;">🏁 แข่ง 2 คน</button>
+        <button type="button" class="btn" onclick="if(window.KAMPAI)window.KAMPAI.goHome()" style="background:#7f8c8d; box-shadow:0 6px 0 #95a5a6; margin-top:10px;">← กลับหน้าหลัก</button>
     </div>
+
+    <div hidden aria-hidden="true" style="display:none"><button type="button" id="btn-finish-test" data-kampai-action="finish-test" onclick="endGame()">จบทดสอบ</button></div>
 
     <div id="game-over-screen" class="overlay hidden">
         <h1 style="color: #e74c3c;">จบเกม!</h1>
@@ -247,8 +258,9 @@
         <div style="font-size: 60px; color: #FFD700; font-weight:bold; margin: 10px 0;">
             <span id="final-score">0</span>
         </div>
-        <button class="btn" onclick="startGame()">ลองอีกครั้ง</button>
-        <button class="btn" onclick="if(window.KAMPAI)window.KAMPAI.goHome()" style="background:#7f8c8d; box-shadow:0 6px 0 #95a5a6; margin-top:10px;">← กลับหน้าหลัก</button>
+        <div id="kampai-result"></div>
+        <button type="button" class="btn" data-kampai-action="restart" onclick="startGame()">ลองอีกครั้ง</button>
+        <button type="button" class="btn" onclick="if(window.KAMPAI)window.KAMPAI.goHome()" style="background:#7f8c8d; box-shadow:0 6px 0 #95a5a6; margin-top:10px;">← กลับหน้าหลัก</button>
     </div>
 </div>
 
@@ -256,7 +268,19 @@
     const GAME_SLUG = 'thai-spelling-moto';
     if (window.KAMPAI) {
         window.KAMPAI.setSlug(GAME_SLUG);
+        window.KAMPAI.onReady(() => {
+            try { KAMPAI.sound.defaultBgm('arcade'); KAMPAI.sound.mountToggles(); } catch (e) {}
+        });
     }
+    const juicePool = (window.KampaiJuice && KampaiJuice.createParticlePool) ? KampaiJuice.createParticlePool(80) : null;
+    let rafId = 0, lastTs = 0, pausedByVis = false, fromVersusEnd = false, correctCount = 0, motoRng = Math.random;
+    const vs = (window.KampaiVersus && KampaiVersus.create) ? KampaiVersus.create({
+        duration: 60,
+        title: 'มอไซต์จอมลุยมาตรา',
+        rankBy: 'score',
+        onPlay: ({ rng }) => { startGame(rng); },
+        onEnd: () => { fromVersusEnd = true; gameState = 'GAMEOVER'; cancelAnimationFrame(rafId); rafId = 0; try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+    }) : null;
 
     // ==========================================
     // ส่วนที่ 0: ระบบเสียงแบบอัปเกรด (Enhanced Sound System)
@@ -701,26 +725,52 @@
     }
 
     // --- Game Logic ---
-    function startGame() {
-        SoundManager.resume();
-        SoundManager.initEngine();
-        SoundManager.startMusic();
-        score = 0; lives = 3; frames = 0; distanceTraveled = 0; combo = 0;
+    function startGame(rng) {
+        cancelAnimationFrame(rafId); rafId = 0;
+        fromVersusEnd = false; pausedByVis = false; lastTs = 0; motoRng = rng || Math.random;
+        try { if (window.KampaiJuice) KampaiJuice.reset(); if (juicePool) juicePool.clear(); } catch (e) {}
+        try { if (KAMPAI.beginRound) KAMPAI.beginRound(); } catch (e) {}
+        try { KAMPAI.sound.unlock(); KAMPAI.sound.defaultBgm('arcade'); if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0); KAMPAI.sound.bgmStart(); } catch (e) {}
+        score = 0; correctCount = 0; lives = 3; frames = 0; distanceTraveled = 0; combo = 0;
+        document.getElementById('score').innerText = score; document.getElementById('lives').innerText = lives;
         words = []; platforms = []; particles = []; floatingTexts = [];
         player.reset(); recentWords = [];
         gameState = 'PLAYING';
-        currentRule = GAME_RULES[Math.floor(Math.random()*GAME_RULES.length)];
+        currentRule = GAME_RULES[Math.floor(motoRng() * GAME_RULES.length)];
         missionDisplay.innerHTML = `${currentRule.title} <span class="sub-text">${currentRule.desc}</span>`;
+        try { KAMPAI.sound.speak(currentRule.title, 'th-TH'); } catch (e) {}
         document.getElementById('start-screen').classList.add('hidden');
         document.getElementById('game-over-screen').classList.add('hidden');
-        requestAnimationFrame(loop);
+        rafId = requestAnimationFrame(loop);
+    }
+
+    function endGame() {
+        if (gameState === 'GAMEOVER') return;
+        gameState = 'GAMEOVER';
+        cancelAnimationFrame(rafId); rafId = 0;
+        try { SoundManager.stopEngine && SoundManager.stopEngine(); } catch (e) {}
+        try { KAMPAI.sound.bgmStop(); } catch (e) {}
+        if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: correctCount })) return;
+        try { if (score >= 30 && KAMPAI.sound.victory) KAMPAI.sound.victory(); else KAMPAI.sound.gameOver(); } catch (e) {}
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('game-over-screen').classList.remove('hidden');
+        if (window.KAMPAI) window.KAMPAI.submitScore(score, { mode: 'normal', correct: correctCount });
     }
 
     function createParticles(x, y, count, color) { for(let i=0; i<count; i++) particles.push(new Particle(x, y, color)); }
 
-    function loop() {
-        if (gameState !== 'PLAYING') return;
+    function loop(ts) {
+        if (gameState !== 'PLAYING') { rafId = 0; return; }
+        const now = ts || performance.now();
+        const dt = Math.min(0.05, Math.max(0.001, (now - (lastTs || now)) / 1000));
+        lastTs = now;
+        if (pausedByVis) { rafId = requestAnimationFrame(loop); return; }
+        const tScale = (window.KampaiJuice && KampaiJuice.getTimeScale) ? KampaiJuice.getTimeScale() : 1;
+        if (juicePool) juicePool.update(dt * tScale);
+        const cam = (window.KampaiJuice && KampaiJuice.sampleCamera) ? KampaiJuice.sampleCamera(dt) : { offsetX: 0, offsetY: 0 };
+        ctx.save();
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.translate(cam.offsetX, cam.offsetY);
         distanceTraveled += CONFIG.scrollSpeed;
 
         // Background & Hills
@@ -735,11 +785,11 @@
 
         // Spawn logic
         if (frames % (60 * CONFIG.missionDuration) === 0 && frames > 0) {
-            currentRule = GAME_RULES[Math.floor(Math.random()*GAME_RULES.length)];
+            currentRule = GAME_RULES[Math.floor(motoRng() * GAME_RULES.length)];
             missionDisplay.innerHTML = `${currentRule.title} <span class="sub-text">${currentRule.desc}</span>`;
             missionDisplay.classList.add('mission-change-anim');
             setTimeout(() => missionDisplay.classList.remove('mission-change-anim'), 500);
-            SoundManager.playMissionChange();
+            try { KAMPAI.sound.play('levelUp'); KAMPAI.sound.speak(currentRule.title, 'th-TH'); } catch (e) {}
         }
         frames++;
         if (frames % CONFIG.platformSpawnRate === 0) platforms.push(new Platform());
@@ -751,21 +801,26 @@
             // Collision
             if (player.x < w.x + w.width && player.x + player.width > w.x && player.y < w.y + w.height && player.y + player.height > w.y) {
                 if (w.ruleId === currentRule.id) {
-                    score += 10; combo++; SoundManager.playCollect(combo);
-                    floatingTexts.push(new FloatingText(w.x + w.width/2, w.y, "+10", "#FFD700"));
+                    score += 10; correctCount++; combo++;
+                    try {
+                        KAMPAI.sound.correct();
+                        if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(1, combo / 5));
+                        KAMPAI.sound.speak(w.text, 'th-TH');
+                    } catch (e) {}
+                    if (vs) vs.report(score, { correct: correctCount });
+                    if (window.KampaiJuice) KampaiJuice.feedback(combo >= 3 ? 'large' : 'medium', { pool: juicePool, x: w.x + w.width/2, y: w.y, color: '#facc15', text: combo >= 2 ? `+10 x${combo}` : '+10' });
                     createParticles(w.x, w.y, 10, '#f1c40f');
                 } else {
-                    lives--; combo = 0; SoundManager.playDamage();
+                    lives--; combo = 0;
+                    try { KAMPAI.sound.wrong(); if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0); } catch (e) {}
+                    if (window.KampaiJuice) { KampaiJuice.shakeElement(container, 0.4); KampaiJuice.addTrauma(0.35); }
                     floatingTexts.push(new FloatingText(w.x + w.width/2, w.y, "❌", "#FF0000"));
-                    container.classList.add('shake'); setTimeout(() => container.classList.remove('shake'), 400);
                     if(lives <= 0) {
-                        gameState = 'GAMEOVER';
-                        SoundManager.playGameOver();
-                        document.getElementById('final-score').innerText = score;
-                        document.getElementById('game-over-screen').classList.remove('hidden');
-                        if (window.KAMPAI) {
-                            window.KAMPAI.submitScore(score, { mode: 'normal' });
-                        }
+                        document.getElementById('score').innerText = score; document.getElementById('lives').innerText = lives;
+                        words.splice(i, 1);
+                        ctx.restore();
+                        endGame();
+                        return;
                     }
                 }
                 document.getElementById('score').innerText = score; document.getElementById('lives').innerText = lives;
@@ -777,9 +832,17 @@
         floatingTexts.forEach((ft, i) => { ft.update(); ft.draw(); if(ft.opacity <= 0) floatingTexts.splice(i, 1); });
         player.update(); player.draw();
         particles.forEach((p, i) => { p.update(); p.draw(); if(p.life <= 0) particles.splice(i,1); });
+        if (juicePool) juicePool.draw(ctx);
+        ctx.restore();
 
-        requestAnimationFrame(loop);
+        rafId = requestAnimationFrame(loop);
     }
+
+    document.addEventListener('visibilitychange', () => {
+        pausedByVis = document.hidden;
+        if (document.hidden) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+        else if (gameState === 'PLAYING') { lastTs = 0; try { KAMPAI.sound.bgmStart(); } catch (e) {} }
+    });
 
     // Input Listeners
     window.addEventListener('keydown', e => { if (e.code === 'ArrowRight') keys.right = true; if (e.code === 'ArrowLeft') keys.left = true; if (e.code === 'Space') { if(gameState !== 'PLAYING') startGame(); else player.jump(); e.preventDefault(); } });

@@ -10,6 +10,14 @@
   เรียงลำดับคำภาษาไทยเพื่อสร้างประโยคตามไวยากรณ์ (ประธาน กริยา กรรม ส่วนขยาย)
 -->
 <link rel="stylesheet" href="style.css">
+<style>
+  button, .cat-chip { min-height: 44px; min-width: 44px; }
+  #kampai-snd { bottom: max(76px, env(safe-area-inset-bottom)) !important; right: max(12px, env(safe-area-inset-right)) !important; }
+  :focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+</style>
 </head>
 <body>
 
@@ -60,10 +68,14 @@
     <div class="cat-label">เลือกหมวดหมู่ประโยค</div>
     <div id="cat-row" class="cat-row"></div>
     <div class="mode-row">
-        <button class="btn btn-primary" onclick="startGame('timed')">⏱️ แข่งเวลา 90 วิ</button>
-        <button class="btn btn-blue" onclick="startGame('practice')">🧠 ฝึกซ้อมแต่งคำ</button>
+        <button type="button" class="btn btn-primary" data-kampai-action="start" onclick="startGame('timed')">⏱️ แข่งเวลา 90 วิ</button>
+        <button type="button" class="btn btn-blue" onclick="startGame('practice')">🧠 ฝึกซ้อมแต่งคำ</button>
+        <button type="button" class="btn btn-primary" onclick="if(window.scVs)window.scVs.openMenu()">🏁 แข่ง 2 คน</button>
     </div>
+    <button type="button" class="btn btn-blue" style="margin-top:8px" onclick="KAMPAI.goHome()">🏠 กลับหน้าหลัก</button>
 </div>
+
+<div hidden aria-hidden="true" style="display:none"><button type="button" id="btnFinishTest" data-kampai-action="finish-test" onclick="endGame()">จบทดสอบ</button></div>
 
 <!-- Game Over screen -->
 <div id="gameover-screen">
@@ -71,30 +83,30 @@
     <div id="star-display"></div>
     <p>คะแนนสุดท้าย</p>
     <div id="final-score">0</div>
+    <div id="kampai-result"></div>
     <p id="go-summary" style="font-size:15px"></p>
     <div class="leaderboard-box">
         <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
         <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
     </div>
     <div class="go-buttons">
-        <button class="btn btn-primary" onclick="location.reload()">🔄 เล่นใหม่</button>
-        <button class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
+        <button type="button" class="btn btn-primary" data-kampai-action="restart" onclick="restartSentenceGame()">🔄 เล่นใหม่</button>
+        <button type="button" class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
     </div>
 </div>
 
 <!-- Confetti canvas -->
 <canvas id="confetti-canvas"></canvas>
 
-<!-- ═══ KAMPAI SDK + Online framework (single source — อย่าแก้) ═══ -->
+<!-- ═══ KAMPAI SDK + Juice + 3-Mode Versus (single source) ═══ -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
 /* fallback stub: กันพังถ้าเปิด standalone แล้ว SDK โหลดไม่ได้ */
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},victory:function(){},streak:function(){},setBgmIntensity:function(){return this;},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
 </script>
+<script src="/games/kampai-juice.js"></script>
 <script src="/games/kampai-match.js"></script>
-<script>
-window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น');},report:function(){},finish:function(){},leave:function(){}};} };
-</script>
+<script src="/games/kampai-versus.js"></script>
 
 <!-- ═══ เกม (5 ไฟล์): config → data → game (โหลดตามลำดับ แชร์ global scope) ═══ -->
 <script src="config.js"></script>

@@ -5,6 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Voxel Quiz Adventure — ผจญภัยตอบคำถามภาษาอังกฤษ</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    button, a, [role="button"], .btn, .topic-btn, .grade-btn, .quiz-choice { min-height: 44px; min-width: 44px; }
+    #minimap-wrap { bottom: 78px; }
+    #quit-btn { position: absolute; top: 12px; right: 12px; z-index: 41; background: rgba(0,0,0,0.65); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 999px; padding: 6px 14px; font-family: inherit; font-weight: 700; cursor: pointer; display: none; }
+    #rival-strip { display: none; position: absolute; top: 58px; left: 50%; transform: translateX(-50%); z-index: 42; gap: 6px; flex-wrap: wrap; justify-content: center; background: rgba(15,23,42,.86); border: 1px solid rgba(250,204,21,.4); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: #fff; }
+    #rival-strip.on { display: flex; }
+    .rv-chip { background: rgba(255,255,255,.12); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    #kampai-snd { bottom: 12px; right: 12px; }
+    :focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     /* Mock THREE สำหรับ verify:game smoke-test (JSDOM) */
@@ -58,8 +71,8 @@
           <ul id="score-list" class="leaderboard-list"><li class="lb-loading">กำลังโหลด...</li></ul>
         </div>
         <div class="btn-row">
-          <button class="btn btn-primary" id="startBtn">🎮 เริ่มเกม</button>
-          <button class="btn btn-blue" id="btn-versus">🏁 แข่ง 2 คน</button>
+          <button type="button" class="btn btn-primary" id="startBtn" data-kampai-action="start">🎮 เริ่มเกม</button>
+          <button type="button" class="btn btn-blue" id="btn-versus">🏁 แข่ง 2 คน</button>
         </div>
         <p class="hint">WASD / D-pad · 🟧 คะแนน · 🟨 ควิซ · 🔵 วิ่งเร็ว · 🟣 แช่แข็งศัตรู · หลบ 🔴</p>
       </div>
@@ -91,6 +104,8 @@
       <p id="hudScore">คะแนน: 0</p>
       <p id="hudStars">⭐ 0 / 10</p>
     </div>
+    <button type="button" id="quit-btn">🏠 ออก</button>
+    <div id="rival-strip" aria-live="polite"></div>
     <div id="player-chip"></div>
     <div id="nametag"></div>
 
@@ -123,8 +138,8 @@
           <ul id="score-list-go" class="leaderboard-list"></ul>
         </div>
         <div class="btn-row" style="margin-top:14px">
-          <button class="btn btn-blue" id="replayBtn">🔄 เล่นใหม่</button>
-          <button class="btn btn-ghost" id="btn-home">🎮 เลือกเกมใหม่</button>
+          <button type="button" class="btn btn-blue" id="replayBtn" data-kampai-action="restart">🔄 เล่นใหม่</button>
+          <button type="button" class="btn btn-ghost" id="btn-home">🎮 เลือกเกมใหม่</button>
         </div>
       </div>
     </div>
@@ -135,34 +150,38 @@
         <h2>🎉 ยินดีด้วย!</h2>
         <p class="sub">คุณสะสมครบ 10 ดาวแล้ว!</p>
         <p class="go-score" id="winScore"></p>
-        <div id="kampai-result"></div>
+        <div id="kampai-result-win"></div>
         <div class="btn-row" style="margin-top:14px">
-          <button class="btn btn-green" id="winReplayBtn">🔄 เล่นใหม่</button>
-          <button class="btn btn-ghost" id="btn-home-win">🎮 เลือกเกมใหม่</button>
+          <button type="button" class="btn btn-green" id="winReplayBtn">🔄 เล่นใหม่</button>
+          <button type="button" class="btn btn-ghost" id="btn-home-win">🎮 เลือกเกมใหม่</button>
         </div>
       </div>
     </div>
   </div>
+  <button type="button" id="finishTestBtn" data-kampai-action="finish-test" style="display:none">finish</button>
 
   <script src="/games/kampai-sdk.js"></script>
+  <script src="/games/kampai-juice.js"></script>
   <script src="/games/kampai-match.js"></script>
   <script src="/games/kampai-versus.js"></script>
+  <script src="/games/kampai-3d.js"></script>
   <script>
     window.KAMPAI = window.KAMPAI || {
-      isEmbed: false, ready: true, student: null, stats: null, leaderboard: [],
+      isEmbed: false, ready: true, student: null, stats: null, leaderboard: [], classmates: [],
       input: { up: false, down: false, left: false, right: false, a: false, b: false },
-      onReady: function (cb) { cb(this); }, setSlug: function () { return this; },
+      onReady: function (cb) { cb(this); }, setSlug: function () { return this; }, beginRound: function () { return this; },
       submitScore: function () { return false; },
       goHome: function () { location.href = '/h/nattapong'; },
       controls: { mount: function () { return this; } },
       sound: {
-        correct: function () {}, wrong: function () {}, timeUp: function () {},
-        gameOver: function () {}, speak: function () {}, stopSpeak: function () {},
-        mountToggles: function () {}, defaultBgm: function () {},
-        bgmStart: function () {}, bgmStop: function () {}, unlock: function () {},
-        fxFlash: function () {}
-      }
+        correct: function () {}, wrong: function () {}, streak: function () {}, victory: function () {}, timeUp: function () {},
+        gameOver: function () {}, speak: function () {}, speakBilingual: function () {}, stopSpeak: function () {},
+        setBgmIntensity: function () {}, mountToggles: function () {}, defaultBgm: function () {},
+        bgmStart: function () {}, bgmStop: function () {}, unlock: function () {}
+      },
+      online: { available: false }
     };
+    window.KampaiJuice = window.KampaiJuice || { feedback:function(){}, popElement:function(){}, shakeElement:function(){}, reset:function(){}, spawnFloatingText:function(){}, addTrauma:function(){}, flash:function(){}, settings:{get:function(){return{};},set:function(){}} };
     window.KampaiMatch = window.KampaiMatch || {
       create: function () {
         return { available: false, openMenu: function () {}, report: function () {}, finish: function () {}, leave: function () {} };
@@ -179,6 +198,7 @@
         };
       }
     };
+    window.Kampai3D = window.Kampai3D || { isMock:true, clearGroup:function(){}, addCameraTrauma:function(){}, updateJuice:function(){}, spawnBurst3D:function(){return 0;} };
     const GAME_SLUG = 'voxel-quiz-adventure';
     KAMPAI.setSlug(GAME_SLUG);
   </script>

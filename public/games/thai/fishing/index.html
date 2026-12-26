@@ -8,8 +8,18 @@
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <link rel="stylesheet" href="style.css" />
+    <style>
+        body { padding-bottom: 84px !important; overflow-x: hidden; }
+        button, a { min-width: 44px; min-height: 44px; }
+        #rival-strip { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 60; display: none; gap: 8px; background: rgba(15,23,42,.9); color: #fde68a; border: 1px solid rgba(250,204,21,.5); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+        :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
+    </style>
 </head>
 <body class="flex items-center justify-center p-4">
+    <div id="rival-strip" aria-live="polite"></div>
 
     <!-- Popup แจ้งเตือนทั่วไป (Toast) -->
     <div id="toast-message" class="fixed top-4 right-4 sm:top-6 sm:right-20 bg-white border-l-4 border-yellow-400 rounded-xl shadow-2xl p-4 flex items-center z-50 transform translate-x-[150%] opacity-0 transition-all">
@@ -39,9 +49,9 @@
         <div id="start-screen" class="fade-in">
             <!-- ปุ่มกลับหน้าหลักครู -->
             <div class="flex justify-start mb-4">
-                <a href="/h/nattapong" target="_top" class="inline-flex items-center text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition">
+                <button type="button" onclick="KAMPAI.goHome()" class="inline-flex items-center px-3 py-2 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition min-w-[44px] min-h-[44px]">
                     ⬅️ กลับคลังสื่อครูณัฐพงศ์
-                </a>
+                </button>
             </div>
 
             <!-- ข้อมูลผู้เล่น (Profile) -->
@@ -66,9 +76,14 @@
             <h1 class="text-3xl sm:text-4xl font-bold text-indigo-900 mb-2 tracking-tight">ตกปลามาตราตัวสะกด</h1>
             <p class="text-gray-600 mb-6 text-sm">เล็งตกปลาที่มีตัวสะกดตรงตามมาตราเพื่อเก็บคะแนนและทำเวลา!</p>
             
-            <button onclick="startGamePlay()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold py-4 rounded-2xl shadow-lg hover:shadow-xl hover:scale-[1.02] transform transition duration-200 text-lg">
-                เริ่มตกปลา 🚀
-            </button>
+            <div class="flex flex-col gap-3">
+                <button type="button" data-kampai-action="start" onclick="startGamePlay()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold py-4 rounded-2xl shadow-lg hover:scale-[1.01] transition text-lg">
+                    เริ่มตกปลา 🚀
+                </button>
+                <button type="button" onclick="vs.openMenu()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold py-3 rounded-2xl shadow-md transition text-base">
+                    🏁 แข่ง 2 คน
+                </button>
+            </div>
 
             <!-- ตารางอันดับ (Leaderboard) -->
             <div data-kampai-lb class="mt-6 text-left"></div>
@@ -136,15 +151,20 @@
             </div>
             
             <div id="star-display" class="flex justify-center space-x-2 mb-4 min-h-[5rem]"></div>
+            <div id="kampai-result" class="mb-3"></div>
             <p id="feedback-message" class="text-base font-medium text-blue-600 mb-4 px-4"></p>
 
             <div class="flex flex-col sm:flex-row gap-3 justify-center mt-6">
-                <button onclick="replayGame()" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3 px-6 rounded-full shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition duration-200 flex-1">
+                <button type="button" data-kampai-action="restart" onclick="replayGame()" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3 px-6 rounded-full shadow-lg transition flex-1">
                     เล่นอีกรอบ 🔄
                 </button>
-                <button onclick="resetToHome()" class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-3 px-6 rounded-full shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition duration-200 flex-1">
+                <button type="button" onclick="vs.openMenu()" class="bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold py-3 px-6 rounded-full shadow-lg transition flex-1">
+                    🏁 แข่ง 2 คน
+                </button>
+                <button type="button" onclick="resetToHome()" class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-3 px-6 rounded-full shadow-lg transition flex-1">
                     รับรางวัล & กลับ 🏠
                 </button>
+                <button type="button" data-kampai-action="finish-test" onclick="finishTest()" hidden style="display:none">จบเกมสำหรับทดสอบ</button>
             </div>
         </div>
 
@@ -160,9 +180,11 @@
             student: null,
             stats: null,
             leaderboard: [],
+            classmates: [],
             input: { up: false, down: false, left: false, right: false, a: false, b: false },
             onReady: function(cb) { cb(this); },
             setSlug: function() { return this; },
+            beginRound: function() { return this; },
             submitScore: function() { return false; },
             goHome: function() { location.href = '/h/nattapong'; },
             exit: function() { location.href = '/h/nattapong'; },
@@ -173,17 +195,25 @@
                 wrong: function() {},
                 timeUp: function() {},
                 gameOver: function() {},
+                victory: function() {},
+                streak: function() {},
                 speak: function() {},
                 stopSpeak: function() {},
-                fxFlash: function() {},
                 setBgm: function() { return this; },
                 defaultBgm: function() { return this; },
+                setBgmIntensity: function() {},
                 bgmStart: function() {},
                 bgmStop: function() {},
                 mountToggles: function() { return this; }
             }
         };
     </script>
+    <script src="/games/kampai-juice.js"></script>
+    <script>window.KampaiJuice = window.KampaiJuice || { version:'stub', shakeElement:function(){}, popElement:function(){}, feedback:function(){}, reset:function(){} };</script>
+    <script src="/games/kampai-match.js"></script>
+    <script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){}, opponents:function(){return[];} }; } };</script>
+    <script src="/games/kampai-versus.js"></script>
+    <script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, opponents:function(){return[];}, mode:null }; } };</script>
     <script src="/games/kampai-leaderboard.js"></script>
     <script src="config.js"></script>
     <script src="data.js"></script>

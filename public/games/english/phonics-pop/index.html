@@ -4,44 +4,50 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>🗣️ Phonics Pop — เสียงพาสนุก</title>
-<!--
-  KAMPAI-SCHOOL · GAME "Phonics Pop" (เสียงพาสนุก) — ภาษาอังกฤษ phonics
-  โครงสร้างโฟลเดอร์ (5 ไฟล์): index.html + style.css + config.js + data.js + game.js
-  3 โหมด: Letters (a-z) / Blends (ch, sh, th…) / Words (CVC: cat, dog, sun…)
-  ฟัง phonics → แตะลูกโป่งที่ตรง → ลูกโป่งแตก!
--->
 <link rel="stylesheet" href="style.css">
+<style>
+  button, a, [role="button"], .btn, #replay-btn { min-height: 44px; min-width: 44px; }
+  #game-area { padding-bottom: 72px; }
+  #rival-strip { display: none; position: fixed; top: 82px; left: 50%; transform: translateX(-50%); z-index: 25; gap: 6px; flex-wrap: wrap; justify-content: center; background: rgba(15,23,42,.82); border: 1px solid rgba(250,204,21,.4); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: #fff; }
+  #rival-strip.on { display: flex; }
+  .rv-chip { background: rgba(255,255,255,.12); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .btn-versus { background: linear-gradient(135deg,#f59e0b,#f97316); color: #fff; margin-top: 10px; box-shadow: 0 6px 14px rgba(245,158,11,.28); }
+  #kampai-result { width: 100%; max-width: 400px; margin: 6px auto; }
+  #kampai-snd { bottom: 12px; right: 12px; }
+  #quit-btn { pointer-events: auto; background: rgba(255,255,255,.8); border: 2px solid rgba(30,58,138,.2); color: #1e3a8a; border-radius: 999px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
+  :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+</style>
 </head>
 <body>
 
 <!-- ═══ HUD ═══ -->
-<div id="hud">
+<div id="hud" style="display:none">
+  <button type="button" id="quit-btn" onclick="goHomeSafe()">🏠 ออก</button>
   <div id="score-container">⭐ <span id="score-value">0</span></div>
   <div id="level-badge">Lv <span id="level-value">1</span></div>
   <div id="life-container">❤️❤️❤️❤️❤️</div>
 </div>
 <div id="combo-badge"></div>
 <div id="player-chip"></div>
+<div id="rival-strip" aria-live="polite"></div>
 
 <!-- ═══ Game canvas area ═══ -->
 <div id="game-area">
-  <!-- Clouds (decorative) -->
   <div class="cloud cloud-1"></div>
   <div class="cloud cloud-2"></div>
   <div class="cloud cloud-3"></div>
 
-  <!-- Sound prompt -->
   <div id="sound-prompt">
     <div id="sound-wave">
       <span></span><span></span><span></span><span></span><span></span>
     </div>
-    <button id="replay-btn" onclick="replaySound()">🔊</button>
+    <button type="button" id="replay-btn" onclick="replaySound()" aria-label="ฟังเสียงซ้ำ">🔊</button>
   </div>
 
-  <!-- Emoji hint (for Words mode) -->
   <div id="emoji-hint"></div>
-
-  <!-- Balloon container -->
   <div id="balloon-container"></div>
 </div>
 
@@ -70,58 +76,60 @@
 
   <div class="mode-label">เลือกโหมด</div>
   <div class="mode-row">
-    <button class="btn btn-mode" data-mode="letters" onclick="startGame('letters')">
+    <button type="button" class="btn btn-mode" data-mode="letters" data-kampai-action="start" onclick="startGame('letters')">
       <span class="mode-icon">🔤</span>
       <span class="mode-name">Letters</span>
       <span class="mode-desc">ตัวอักษร a-z</span>
     </button>
-    <button class="btn btn-mode" data-mode="blends" onclick="startGame('blends')">
+    <button type="button" class="btn btn-mode" data-mode="blends" onclick="startGame('blends')">
       <span class="mode-icon">🔗</span>
       <span class="mode-name">Blends</span>
       <span class="mode-desc">เสียงผสม ch, sh…</span>
     </button>
-    <button class="btn btn-mode" data-mode="words" onclick="startGame('words')">
+    <button type="button" class="btn btn-mode" data-mode="words" onclick="startGame('words')">
       <span class="mode-icon">📖</span>
       <span class="mode-name">Words</span>
       <span class="mode-desc">คำ CVC: cat, dog…</span>
     </button>
   </div>
+  <button type="button" class="btn btn-versus" onclick="openVersus()">🏁 แข่ง 2 คน</button>
 </div>
 
 <!-- ═══ Game Over screen ═══ -->
 <div id="gameover-screen">
   <div class="go-content">
-    <h1>🎉 จบเกม!</h1>
+    <h1 id="go-title">🎉 จบเกม!</h1>
     <p>คะแนนสุดท้าย</p>
     <div id="final-score">0</div>
     <div id="star-row"></div>
     <p id="go-summary" style="font-size:15px"></p>
+    <div id="kampai-result"></div>
     <div class="leaderboard-box">
       <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
       <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
     </div>
     <div class="go-buttons">
-      <button class="btn btn-primary" onclick="location.reload()">🔄 เล่นใหม่</button>
-      <button class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
+      <button type="button" class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นใหม่</button>
+      <button type="button" class="btn btn-blue" onclick="goHomeSafe()">🎮 เลือกเกมใหม่</button>
     </div>
   </div>
 </div>
+<button type="button" data-kampai-action="finish-test" onclick="endGame()" style="display:none">finish</button>
 
-<!-- ═══ Confetti canvas ═══ -->
 <canvas id="confetti-canvas"></canvas>
 
-<!-- ═══ KAMPAI SDK + Online framework ═══ -->
+<!-- ═══ KAMPAI SDK + Juice + 3-mode Versus ═══ -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
-/* fallback stub: กันพังถ้าเปิด standalone แล้ว SDK โหลดไม่ได้ */
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},speakBilingual:function(){},getVoiceMode:function(){return 'en';},setVoiceMode:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},streak:function(){},levelUp:function(){},victory:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},speakBilingual:function(){},getVoiceMode:function(){return 'en';},setVoiceMode:function(){},stopSpeak:function(){},setBgmIntensity:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}}, online:{available:false} };
 </script>
+<script src="/games/kampai-juice.js"></script>
+<script>window.KampaiJuice = window.KampaiJuice || { feedback:function(){}, popElement:function(){}, shakeElement:function(){}, reset:function(){}, spawnFloatingText:function(){}, addTrauma:function(){}, flash:function(){}, settings:{get:function(){return{};},set:function(){}} };</script>
 <script src="/games/kampai-match.js"></script>
-<script>
-window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น');},report:function(){},finish:function(){},leave:function(){}};} };
-</script>
+<script>window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){},leave:function(){}};} };</script>
+<script src="/games/kampai-versus.js"></script>
+<script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
 
-<!-- ═══ เกม (5 ไฟล์): config → data → game ═══ -->
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="game.js"></script>

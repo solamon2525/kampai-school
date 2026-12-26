@@ -2,12 +2,26 @@
 <html lang="th">
 <head>
     <script src="/games/kampai-sdk.js"></script>
+    <script>
+        window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){}, submitScore:function(){return false;}, goHome:function(){history.back();}, exit:function(){history.back();}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},victory:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+    </script>
+    <script src="/games/kampai-juice.js"></script>
+    <script src="/games/kampai-match.js"></script>
+    <script>
+        window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){},leave:function(){},opponents:function(){return[];}};} };
+    </script>
+    <script src="/games/kampai-versus.js"></script>
+    <script>
+        window.KampaiVersus = window.KampaiVersus || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){return false;},leave:function(){},opponents:function(){return[];},mode:null};} };
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tug-of-War Spelling: ศึกชักเย่อคำศัพท์</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="/games/kampai-hands.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <style>
         body { font-family: 'Kanit', sans-serif; margin: 0; overflow: hidden; background-color: #050b14; touch-action: none; user-select: none; }
@@ -51,6 +65,17 @@
             50% { box-shadow: 0 0 40px rgba(255, 255, 255, 0.8), 0 0 20px rgba(239, 68, 68, 0.5), 0 0 20px rgba(59, 130, 246, 0.5); }
         }
         .btn-start { animation: pulse-glow 2s infinite; }
+        button, [role="button"] { min-height: 44px; min-width: 44px; }
+        :focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+        #kampai-snd { bottom: 72px !important; right: 12px !important; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -85,22 +110,39 @@
                 </div>
             </div>
 
-            <button onclick="startGame()" class="btn-start px-14 py-4 bg-white rounded-full text-slate-900 font-black text-2xl transition-transform hover:scale-110 active:scale-95 cursor-pointer">
-                เริ่มประลอง! ⚔️
-            </button>
+            <div class="flex flex-wrap gap-3 justify-center items-center">
+                <button type="button" id="btnStartTug" data-kampai-action="start" onclick="startGame()" class="btn-start px-10 py-4 bg-white rounded-full text-slate-900 font-black text-2xl transition-transform hover:scale-105 active:scale-95 cursor-pointer">
+                    เริ่มประลอง! ⚔️
+                </button>
+                <button type="button" id="btnCamTug" onclick="initCameraAndAI()" class="px-6 py-4 bg-sky-600 hover:bg-sky-500 rounded-full text-white font-bold text-lg cursor-pointer">📷 ใช้กล้อง</button> <button type="button" id="btnVsTug" onclick="openVersusMenu()" class="px-8 py-4 bg-amber-500 hover:bg-amber-400 rounded-full text-white font-black text-xl transition-transform hover:scale-105 cursor-pointer">
+                    🏁 แข่ง 2 คน
+                </button>
+                <button type="button" onclick="KAMPAI.goHome()" class="px-6 py-4 bg-slate-700 hover:bg-slate-600 rounded-full text-white font-bold text-lg cursor-pointer">
+                    🏠 กลับหน้าหลัก
+                </button>
+            </div>
         </div>
     </div>
 
     <!-- Game Over Screen -->
     <div id="gameoverScreen" class="absolute inset-0 hidden items-center justify-center bg-black/80 backdrop-blur-lg z-[60] flex-col">
-        <div class="text-center flex flex-col items-center px-16 py-20 glass-panel rounded-[3rem] border-8 shadow-2xl transition-transform transform scale-90 animate-[popIn_0.5s_forwards]" id="winnerPanel">
-            <div class="text-8xl mb-6" id="winnerEmoji">👑</div>
-            <h1 class="text-7xl md:text-9xl font-black text-white mb-2 text-outline" id="winnerText">P1 WINS!</h1>
-            <p class="text-4xl text-yellow-400 font-black mb-12 text-outline" id="winnerDesc">สุดยอดนักดึงเชือก!</p>
-            <button onclick="window.location.reload()" class="px-16 py-5 bg-white text-slate-900 rounded-full font-black text-3xl transition-transform hover:scale-105 cursor-pointer shadow-lg shadow-white/20">
-                ล้างตาอีกรอบ 🔄
-            </button>
+        <div class="text-center flex flex-col items-center px-10 py-12 glass-panel rounded-[3rem] border-8 shadow-2xl" id="winnerPanel">
+            <div class="text-8xl mb-4" id="winnerEmoji">👑</div>
+            <h1 class="text-5xl md:text-7xl font-black text-white mb-2 text-outline" id="winnerText">P1 WINS!</h1>
+            <p class="text-2xl text-yellow-400 font-black mb-6 text-outline" id="winnerDesc">สุดยอดนักดึงเชือก!</p>
+            <div id="kampai-result" class="mb-6"></div>
+            <div class="flex flex-wrap gap-3 justify-center">
+                <button type="button" id="btnRestartTug" data-kampai-action="restart" onclick="restartGame()" class="px-10 py-4 bg-white text-slate-900 rounded-full font-black text-2xl transition-transform hover:scale-105 cursor-pointer shadow-lg">
+                    ล้างตาอีกรอบ 🔄
+                </button>
+                <button type="button" onclick="KAMPAI.goHome()" class="px-8 py-4 bg-slate-700 hover:bg-slate-600 text-white rounded-full font-bold text-xl cursor-pointer">
+                    🏠 กลับหน้าหลัก
+                </button>
+            </div>
         </div>
+    </div>
+    <div hidden aria-hidden="true" style="display:none;">
+        <button type="button" id="btnFinishTest" data-kampai-action="finish-test" onclick="triggerWin(1)">จบทดสอบ</button>
     </div>
 
     <!-- Loading -->
@@ -156,10 +198,11 @@ function sendGameEnd(finalScore, mode, extra) {
 }
 
 function navigateBack() {
+    stopCamera();
     if (window.KAMPAI) {
         KAMPAI.goHome();
     } else {
-        window.location.href = '/';
+        history.back();
     }
 }
 
@@ -185,39 +228,28 @@ function navigateBack() {
         const lerp = (start, end, amt) => (1 - amt) * start + amt * end;
         const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
 
-        // --- Audio System ---
-        const synth = window.speechSynthesis;
-        function speakWord(text, lang='en-US') {
-            if (synth.speaking) synth.cancel();
-            const utterThis = new SpeechSynthesisUtterance(text);
-            utterThis.lang = lang; utterThis.rate = 0.85; utterThis.pitch = 1.1;
-            synth.speak(utterThis);
+        // --- Audio System (Audio v2 + Thai TTS) ---
+        function speakWord(text, lang='th-TH') {
+            if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.speak === 'function') {
+                window.KAMPAI.sound.speak(text, lang);
+            }
         }
 
-        let audioCtx;
         function initAudio() {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-        }
-
-        function playTone(freq, type, duration, vol=0.1) {
-            if (!audioCtx) return;
-            const now = audioCtx.currentTime;
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = type; osc.frequency.setValueAtTime(freq, now);
-            gain.gain.setValueAtTime(vol, now); gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            osc.start(now); osc.stop(now + duration);
+            if (window.KAMPAI && window.KAMPAI.sound) {
+                if (typeof window.KAMPAI.sound.unlock === 'function') window.KAMPAI.sound.unlock();
+                if (typeof window.KAMPAI.sound.defaultBgm === 'function') window.KAMPAI.sound.defaultBgm('arcade');
+            }
         }
 
         function playSound(type) {
-            if (type === 'pull') playTone(80, 'sawtooth', 0.15, 0.3);
-            if (type === 'grab') playTone(600, 'sine', 0.1, 0.1);
-            if (type === 'drop') playTone(300, 'sine', 0.1, 0.1);
-            if (type === 'correct') { playTone(440, 'square', 0.1, 0.1); setTimeout(()=>playTone(880, 'square', 0.2, 0.15), 100); }
-            if (type === 'wrong') { playTone(200, 'sawtooth', 0.2, 0.2); setTimeout(()=>playTone(150, 'sawtooth', 0.3, 0.2), 150); }
-            if (type === 'win') { playTone(523.25, 'sine', 0.2, 0.2); setTimeout(()=>playTone(659.25, 'sine', 0.2, 0.2), 200); setTimeout(()=>playTone(783.99, 'sine', 0.5, 0.2), 400); }
+            if (!window.KAMPAI || !window.KAMPAI.sound) return;
+            if (type === 'correct' || type === 'grab' || type === 'pull') window.KAMPAI.sound.correct();
+            else if (type === 'wrong') window.KAMPAI.sound.wrong();
+            else if (type === 'win') {
+                if (typeof window.KAMPAI.sound.victory === 'function') window.KAMPAI.sound.victory();
+                else window.KAMPAI.sound.gameOver();
+            }
         }
 
         // --- Game Data ---
@@ -230,56 +262,49 @@ function navigateBack() {
             { w: "ASTRONAUT", th: "นักบินอวกาศ" }, { w: "DINOSAUR", th: "ไดโนเสาร์" }, { w: "ELEPHANT", th: "ช้าง" }
         ];
 
-        // --- Visual Effects System ---
-        let particles = [];
+        // --- Visual Effects System (KampaiJuice) ---
+        let juicePool = (window.KampaiJuice && typeof window.KampaiJuice.createParticlePool === 'function')
+            ? window.KampaiJuice.createParticlePool(120) : null;
         let floatingTexts = [];
         let screenShake = 0;
 
-        function addParticle(x, y, color) {
-            particles.push({
-                x: x, y: y,
-                vx: (Math.random() - 0.5) * 15, vy: (Math.random() - 0.5) * 15,
-                life: 1, size: Math.random() * 8 + 4, color: color
-            });
-        }
-
         function createExplosion(x, y, color, count=20) {
-            for(let i=0; i<count; i++) addParticle(x, y, color);
+            if (juicePool) juicePool.spawn(x, y, { count, color, shape: 'spark' });
         }
 
         function createFloatingText(text, x, y, color) {
             floatingTexts.push({ text, x, y, color, life: 1, vy: -2, scale: 0.5 });
         }
 
-        function triggerScreenShake(amount) { screenShake = amount; }
+        function triggerScreenShake(amount) {
+            screenShake = amount;
+            if (window.KampaiJuice && typeof window.KampaiJuice.addTrauma === 'function') {
+                window.KampaiJuice.addTrauma(Math.min(0.8, amount / 25));
+            }
+        }
 
-        function updateAndDrawEffects() {
-            // Screen Shake Apply
-            if (screenShake > 0) {
-                ctx.save();
+        function updateAndDrawEffects(dt) {
+            ctx.save();
+            if (window.KampaiJuice && typeof window.KampaiJuice.sampleCamera === 'function') {
+                const cam = window.KampaiJuice.sampleCamera(dt);
+                if (cam.offsetX || cam.offsetY) ctx.translate(cam.offsetX, cam.offsetY);
+            } else if (screenShake > 0) {
                 ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
                 screenShake *= 0.8;
                 if (screenShake < 0.5) screenShake = 0;
-            } else {
-                ctx.save();
             }
 
-            // Particles
-            for (let i = particles.length - 1; i >= 0; i--) {
-                let p = particles[i];
-                p.x += p.vx; p.y += p.vy; p.vy += 0.5; // Gravity
-                p.life -= 0.02; p.size *= 0.95;
-                if (p.life <= 0) { particles.splice(i, 1); continue; }
-                ctx.fillStyle = p.color; ctx.globalAlpha = p.life;
-                ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+            if (juicePool) {
+                juicePool.update(dt);
+                juicePool.draw(ctx);
             }
 
             // Floating Texts
             for (let i = floatingTexts.length - 1; i >= 0; i--) {
                 let ft = floatingTexts[i];
-                ft.y += ft.vy; ft.life -= 0.015; ft.scale = lerp(ft.scale, 1.2, 0.1);
+                ft.y += ft.vy * dt * 60; ft.life -= dt * 0.9; ft.scale = lerp(ft.scale, 1.2, 0.1);
                 ctx.globalAlpha = Math.max(0, ft.life); ctx.fillStyle = ft.color;
-                ctx.font = `black ${40 * ft.scale}px Kanit`; ctx.textAlign = 'center';
+                ctx.font = `black ${Math.round(40 * ft.scale)}px Kanit`; ctx.textAlign = 'center';
                 ctx.lineWidth = 6; ctx.strokeStyle = '#000';
                 ctx.strokeText(ft.text, ft.x, ft.y); ctx.fillText(ft.text, ft.x, ft.y);
                 if (ft.life <= 0) floatingTexts.splice(i, 1);
@@ -291,6 +316,14 @@ function navigateBack() {
         // --- Main Game Objects ---
         let gameState = 'title'; // title, loading, playing, gameover
         let isCameraReady = false;
+        let isPaused = false;
+        let vs = null;
+        let versusRng = Math.random;
+        let loopRafId = null;
+        let predictRafId = null;
+        let mediaStream = null;
+        let lastFrameTs = 0;
+        let p1Score = 0;
 
         // Rope Physics
         let rope = {
@@ -482,35 +515,69 @@ function navigateBack() {
         // --- Core Game Flow ---
         function startGame() {
             initAudio();
-            document.getElementById('titleScreen').style.opacity = '0';
-            setTimeout(() => { document.getElementById('titleScreen').style.display = 'none'; }, 500);
+            const ts = document.getElementById('titleScreen');
+            ts.style.opacity = '0';
+            ts.style.display = 'none';
+            document.getElementById('gameoverScreen').style.display = 'none';
+            document.getElementById('loadingMsg').style.display = 'none';
+            startMatch();
+        }
 
-            if (!isCameraReady) {
-                gameState = 'loading';
-                document.getElementById('loadingMsg').style.display = 'flex';
-                initCameraAndAI();
-            } else {
-                startMatch();
-            }
+        function restartGame() {
+            stopCamera();
+            document.getElementById('gameoverScreen').style.display = 'none';
+            startMatch();
+        }
+
+        function openVersusMenu() {
+            stopCamera();
+            if (vs && typeof vs.openMenu === 'function') vs.openMenu();
         }
 
         function startMatch() {
+            if (loopRafId) cancelAnimationFrame(loopRafId);
+            if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') {
+                window.KampaiJuice.reset();
+                if (juicePool) juicePool.clear();
+            }
+            if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
+            isPaused = false;
+            p1Score = 0;
+            lastFrameTs = 0;
             p1 = new Player(1, '#ef4444', -1);
             p2 = new Player(2, '#3b82f6', 1);
             p1.newPuzzle(); p2.newPuzzle();
             rope.init();
-            particles = []; floatingTexts = []; screenShake = 0;
+            floatingTexts = []; screenShake = 0;
             gameState = 'playing';
+            if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.bgmStart === 'function') {
+                window.KAMPAI.sound.bgmStart();
+            }
             speakWord('พร้อม เริ่มได้!', 'th-TH');
 
-            // Start Render Loop
-            requestAnimationFrame(gameLoop);
+            loopRafId = requestAnimationFrame(gameLoop);
         }
 
-        function triggerWin(winnerId) {
-            sendGameEnd(100, 'normal', { winner_team: winnerId });
+        function triggerWin(winnerId, fromVersusEnd) {
+            if (gameState === 'gameover') return;
             gameState = 'gameover';
+            if (loopRafId) { cancelAnimationFrame(loopRafId); loopRafId = null; }
+            stopCamera();
+            if (window.KAMPAI && window.KAMPAI.sound) {
+                if (typeof window.KAMPAI.sound.stopSpeak === 'function') window.KAMPAI.sound.stopSpeak();
+                if (typeof window.KAMPAI.sound.bgmStop === 'function') window.KAMPAI.sound.bgmStop();
+            }
+
+            const finalScore = Math.max(100, p1Score);
+            if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(finalScore, { correct: Math.round(p1Score / 20) })) {
+                return;
+            }
+
+            sendGameEnd(finalScore, (vs && vs.mode) || 'normal', { winner_team: winnerId });
             playSound('win');
+            if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+                window.KampaiJuice.feedback('large', { pool: juicePool, x: cw / 2, y: ch / 3, color: winnerId === 1 ? '#ef4444' : '#3b82f6' });
+            }
 
             const screen = document.getElementById('gameoverScreen');
             const panel = document.getElementById('winnerPanel');
@@ -520,33 +587,33 @@ function navigateBack() {
             screen.style.display = 'flex';
             if(winnerId === 1) {
                 text.innerText = "RED WINS!";
-                text.className = "text-7xl md:text-9xl font-black text-red-500 mb-2 text-outline";
-                desc.className = "text-4xl text-red-200 font-black mb-12 text-outline";
+                text.className = "text-5xl md:text-7xl font-black text-red-500 mb-2 text-outline";
+                desc.className = "text-2xl text-red-200 font-black mb-6 text-outline";
                 panel.style.borderColor = "#ef4444";
-                confetti({ particleCount: 300, spread: 160, origin: { x: 0.2, y: 0.5 }, colors: ['#ef4444', '#ffffff', '#facc15'], ticks: 200 });
+                if (typeof confetti === 'function') confetti({ particleCount: 160, spread: 120, origin: { x: 0.2, y: 0.5 }, colors: ['#ef4444', '#ffffff', '#facc15'], ticks: 180 });
                 speakWord('ทีมสีแดงชนะ', 'th-TH');
             } else {
                 text.innerText = "BLUE WINS!";
-                text.className = "text-7xl md:text-9xl font-black text-blue-500 mb-2 text-outline";
-                desc.className = "text-4xl text-blue-200 font-black mb-12 text-outline";
+                text.className = "text-5xl md:text-7xl font-black text-blue-500 mb-2 text-outline";
+                desc.className = "text-2xl text-blue-200 font-black mb-6 text-outline";
                 panel.style.borderColor = "#3b82f6";
-                confetti({ particleCount: 300, spread: 160, origin: { x: 0.8, y: 0.5 }, colors: ['#3b82f6', '#ffffff', '#facc15'], ticks: 200 });
+                if (typeof confetti === 'function') confetti({ particleCount: 160, spread: 120, origin: { x: 0.8, y: 0.5 }, colors: ['#3b82f6', '#ffffff', '#facc15'], ticks: 180 });
                 speakWord('ทีมสีน้ำเงินชนะ', 'th-TH');
             }
         }
 
         // --- Render Loop ---
-        function gameLoop() {
+        function gameLoop(ts) {
             if (gameState !== 'playing') return;
+            const dt = lastFrameTs ? Math.min(0.05, Math.max(0, (ts - lastFrameTs) / 1000)) : 0.016;
+            lastFrameTs = ts || performance.now();
 
             ctx.clearRect(0, 0, cw, ch);
 
-            // 1. Draw Camera Background (Faint & Mirrored)
             if (video.readyState === video.HAVE_ENOUGH_DATA) {
                 ctx.save();
-                ctx.globalAlpha = 0.15; // จางๆ
-                ctx.translate(cw, 0); ctx.scale(-1, 1); // Mirror
-                // Cover behavior
+                ctx.globalAlpha = 0.15;
+                ctx.translate(cw, 0); ctx.scale(-1, 1);
                 const vRatio = video.videoWidth / video.videoHeight;
                 const cRatio = cw / ch;
                 let drawW, drawH, drawX, drawY;
@@ -556,175 +623,229 @@ function navigateBack() {
                 ctx.restore();
             }
 
-            // 2. Draw Center Line
             ctx.beginPath(); ctx.setLineDash([15, 15]); ctx.moveTo(cw/2, 0); ctx.lineTo(cw/2, ch);
             ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.stroke(); ctx.setLineDash([]);
 
-            // 3. Update & Draw Entities
-            p1.updatePhysics(); p1.draw();
-            p2.updatePhysics(); p2.draw();
+            if (!isPaused) {
+                pollKampaiHands();
+                p1.updatePhysics();
+                p2.updatePhysics();
+                rope.update();
+            }
+            p1.draw();
+            p2.draw();
+            rope.draw();
+            updateAndDrawEffects(dt);
 
-            rope.update(); rope.draw();
-
-            updateAndDrawEffects();
-
-            // Check Win Condition
             const winDist = cw * 0.35;
             if (rope.currentX < (cw/2 - winDist)) triggerWin(1);
             else if (rope.currentX > (cw/2 + winDist)) triggerWin(2);
 
-            ctx.restore(); // Restore from effects
-            requestAnimationFrame(gameLoop);
+            ctx.restore();
+            loopRafId = requestAnimationFrame(gameLoop);
         }
 
-        // --- MediaPipe Hand Tracking ---
-        const hands = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
-        hands.setOptions({ maxNumHands: 4, modelComplexity: 1, minDetectionConfidence: 0.7, minTrackingConfidence: 0.6 });
+        // --- MediaPipe Hand Tracking (KampaiHands) ---
+        let hands = null;
 
         function analyzeGesture(lm) {
+            if (!lm || lm.length < 21) return 'open';
             const thumb = lm[4], index = lm[8], middle = lm[12], ring = lm[16], pinky = lm[20];
-            const wrist = lm[0], indexBase = lm[5], middleBase = lm[9];
-
+            const wrist = lm[0], middleBase = lm[9];
             const handSize = dist(wrist.x, wrist.y, middleBase.x, middleBase.y);
             const pinchDist = dist(thumb.x, thumb.y, index.x, index.y);
-
             const isIndexCurled = index.y > lm[6].y;
             const isMiddleCurled = middle.y > lm[10].y;
             const isRingCurled = ring.y > lm[14].y;
             const isPinkyCurled = pinky.y > lm[18].y;
-
-            // Pinch: Thumb close to index, other fingers shouldn't matter too much but usually open
             if (pinchDist < handSize * 0.4 && !isMiddleCurled) return 'pinch';
-
-            // Fist: All main fingers curled
             if (isIndexCurled && isMiddleCurled && isRingCurled && isPinkyCurled) return 'fist';
-
             return 'open';
         }
 
-        hands.onResults((results) => {
-            if (gameState === 'loading') {
-                document.getElementById('loadingMsg').style.display = 'none';
-                startMatch();
+        function processHandLandmark(lm, isLeft) {
+            if (gameState !== 'playing' || !p1 || !p2) return;
+            const rawX = lm[9].x * cw;
+            const rawY = lm[9].y * ch;
+            const gest = analyzeGesture(lm);
+            const p = isLeft ? p1 : p2;
+
+            p.cursor.x = lerp(p.cursor.x, rawX, 0.4);
+            p.cursor.y = lerp(p.cursor.y, rawY, 0.4);
+
+            const cEl = document.getElementById(isLeft ? 'uiCursor1' : 'uiCursor2');
+            const iEl = document.getElementById(isLeft ? 'icon1' : 'icon2');
+            if (cEl) {
+                cEl.style.left = `${p.cursor.x}px`;
+                cEl.style.top = `${p.cursor.y}px`;
+                cEl.style.display = 'block';
             }
-            if (gameState !== 'playing') return;
+            if (iEl) iEl.innerText = gest === 'pinch' ? '🤏' : (gest === 'fist' ? '✊' : '🖐️');
 
-            document.getElementById('uiCursor1').style.display = 'none';
-            document.getElementById('uiCursor2').style.display = 'none';
-
-            if (results.multiHandLandmarks) {
-                results.multiHandLandmarks.forEach((lm) => {
-                    // Normalize & Mirror coordinates
-                    const rawX = (1 - lm[9].x) * cw;
-                    const rawY = lm[9].y * ch;
-                    const gest = analyzeGesture(lm);
-
-                    const isLeft = rawX < cw / 2;
-                    const p = isLeft ? p1 : p2;
-
-                    // Smooth cursor movement
-                    p.cursor.x = lerp(p.cursor.x, rawX, 0.4);
-                    p.cursor.y = lerp(p.cursor.y, rawY, 0.4);
-
-                    // Update UI Cursor
-                    const cId = isLeft ? 'uiCursor1' : 'uiCursor2';
-                    const iId = isLeft ? 'icon1' : 'icon2';
-                    const cEl = document.getElementById(cId);
-                    cEl.style.left = `${p.cursor.x}px`; cEl.style.top = `${p.cursor.y}px`; cEl.style.display = 'block';
-
-                    let iconText = '🖐️';
-                    if(gest==='pinch') iconText = '🤏';
-                    else if(gest==='fist') iconText = '✊';
-                    document.getElementById(iId).innerText = iconText;
-
-                    // --- Player Logic based on Gesture ---
-                    if (p.state === 'SPELLING') {
-                        if (gest === 'open' || gest === 'fist') {
-                            if (p.held) {
-                                // Check Drop Area
-                                const letterW = Math.min(60, (cw/2 * 0.8) / p.word.w.length);
-                                let tX = p.cx - ((p.word.w.length * letterW) / 2) + (letterW/2) + (p.mIdx * letterW);
-                                let tY = ch * 0.25;
-
-                                if (dist(p.held.x, p.held.y, tX, tY) < letterW * 1.5) {
-                                    if (p.held.char === p.mChar) {
-                                        // CORRECT!
-                                        playSound('correct');
-                                        speakWord(p.word.w, 'en-US');
-                                        createExplosion(tX, tY, p.color, 30);
-                                        createFloatingText("CORRECT!", p.cx, ch*0.4, '#4ade80');
-                                        p.state = 'PULLING';
-                                        p.pullTimer = p.pullTimeTotal;
-                                        p.pumpReady = true;
-                                    } else {
-                                        // WRONG
-                                        playSound('wrong');
-                                        createFloatingText("❌", tX, tY - 40, '#ef4444');
-                                        triggerScreenShake(10);
-                                    }
-                                } else {
-                                    playSound('drop');
-                                }
-                                p.held.isDrag = false; p.held = null;
+            if (p.state === 'SPELLING') {
+                if (gest === 'open' || gest === 'fist') {
+                    if (p.held) {
+                        const letterW = Math.min(60, (cw / 2 * 0.8) / p.word.w.length);
+                        const tX = p.cx - ((p.word.w.length * letterW) / 2) + (letterW / 2) + (p.mIdx * letterW);
+                        const tY = ch * 0.25;
+                        if (dist(p.held.x, p.held.y, tX, tY) < letterW * 1.5) {
+                            if (p.held.char === p.mChar) {
+                                playSound('correct');
+                                speakWord(p.word.w, 'en-US');
+                                createExplosion(tX, tY, p.color, 30);
+                                createFloatingText('CORRECT!', p.cx, ch * 0.4, '#4ade80');
+                                p.state = 'PULLING';
+                                p.pullTimer = p.pullTimeTotal;
+                                p.pumpReady = true;
+                                if (p.id === 1) { p1Score += 20; if (vs && vs.mode) vs.report(p1Score, { correct: Math.round(p1Score / 20) }); }
+                            } else {
+                                playSound('wrong');
+                                createFloatingText('❌', tX, tY - 40, '#ef4444');
+                                triggerScreenShake(10);
                             }
-                        } else if (gest === 'pinch') {
-                            if (!p.held) {
-                                for(let d of p.drags) {
-                                    if (dist(p.cursor.x, p.cursor.y, d.x, d.y) < d.rad * 2) {
-                                        playSound('grab');
-                                        d.isDrag = true; p.held = d; break;
-                                    }
-                                }
-                            }
+                        } else {
+                            playSound('drop');
                         }
-
-                        // Move held item
-                        if (p.held) {
-                            p.held.x = lerp(p.held.x, p.cursor.x, 0.5);
-                            p.held.y = lerp(p.held.y, p.cursor.y, 0.5);
-                        }
-
-                    } else if (p.state === 'PULLING') {
-                        // The "Pump" Mechanic: Must open hand then make fist to pull
-                        if (gest === 'open') {
-                            p.pumpReady = true; // Ready to pull again
-                        } else if (gest === 'fist' && p.pumpReady) {
-                            // EXECUTE PULL
-                            rope.targetX += (cw * 0.04 * p.side); // Pull force
-                            playSound('pull');
-                            createFloatingText("💥 TUG!", p.cursor.x, p.cursor.y - 50, p.color);
-                            createExplosion(rope.currentX, ch*0.8, p.color, 5);
-                            triggerScreenShake(15);
-                            p.pumpReady = false; // Must open hand to reset
+                        p.held.isDrag = false; p.held = null;
+                    }
+                } else if (gest === 'pinch' && !p.held) {
+                    for (const d of p.drags) {
+                        if (dist(p.cursor.x, p.cursor.y, d.x, d.y) < d.rad * 2) {
+                            playSound('grab');
+                            d.isDrag = true; p.held = d; break;
                         }
                     }
+                }
+                if (p.held) {
+                    p.held.x = lerp(p.held.x, p.cursor.x, 0.5);
+                    p.held.y = lerp(p.held.y, p.cursor.y, 0.5);
+                }
+            } else if (p.state === 'PULLING') {
+                if (gest === 'open') p.pumpReady = true;
+                else if (gest === 'fist' && p.pumpReady) {
+                    rope.targetX += cw * 0.04 * p.side;
+                    playSound('pull');
+                    createFloatingText('💥 TUG!', p.cursor.x, p.cursor.y - 50, p.color);
+                    createExplosion(rope.currentX, ch * 0.8, p.color, 5);
+                    triggerScreenShake(15);
+                    p.pumpReady = false;
+                    if (p.id === 1) { p1Score += 5; if (vs && vs.mode) vs.report(p1Score, { correct: Math.round(p1Score / 20) }); }
+                }
+            }
+            p.lastGest = gest;
+        }
 
-                    p.lastGest = gest;
-                });
+        function pollKampaiHands() {
+            const c1 = document.getElementById('uiCursor1');
+            const c2 = document.getElementById('uiCursor2');
+            if (c1) c1.style.display = 'none';
+            if (c2) c2.style.display = 'none';
+            if (!hands || hands.mode !== 'camera') return;
+            if (hands.leftLandmarks) processHandLandmark(hands.leftLandmarks, true);
+            if (hands.rightLandmarks) processHandLandmark(hands.rightLandmarks, false);
+        }
+
+        function stopCamera() {
+            if (predictRafId) { cancelAnimationFrame(predictRafId); predictRafId = null; }
+            if (hands && typeof hands.stop === 'function') {
+                try { hands.stop(); } catch (e) {}
+            }
+            hands = null;
+            if (mediaStream) {
+                try { mediaStream.getTracks().forEach(track => track.stop()); } catch (e) {}
+                mediaStream = null;
+            }
+            if (video && video.srcObject && typeof video.srcObject.getTracks === 'function') {
+                try { video.srcObject.getTracks().forEach(track => track.stop()); } catch (e) {}
+                video.srcObject = null;
+            }
+            isCameraReady = false;
+        }
+
+        function initCameraAndAI() {
+            if (!window.KampaiHands || typeof window.KampaiHands.create !== 'function') return;
+            stopCamera();
+            hands = window.KampaiHands.create({
+                video: video,
+                getCanvasSize: () => ({ w: cw, h: ch }),
+                hands: { maxNumHands: 2, modelComplexity: 1, minConfidence: 0.6 },
+                onStatus: (status) => { isCameraReady = status === 'camera-on'; }
+            });
+            hands.start().catch(() => {
+                hands = null;
+                isCameraReady = false;
+            });
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            isPaused = !!document.hidden;
+            if (isPaused && window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.stopSpeak === 'function') {
+                window.KAMPAI.sound.stopSpeak();
+            }
+        });
+        window.addEventListener('beforeunload', stopCamera);
+
+        // Pointer/touch fallback so game works even without camera
+        canvas.addEventListener('pointerdown', (e) => {
+            if (gameState !== 'playing' || !p1 || !p2) return;
+            const p = e.clientX < cw / 2 ? p1 : p2;
+            if (p.state === 'SPELLING') {
+                for (const d of p.drags) {
+                    if (dist(e.clientX, e.clientY, d.x, d.y) < d.rad * 2.2) {
+                        if (d.char === p.mChar) {
+                            playSound('correct');
+                            speakWord(p.word.w, 'en-US');
+                            createExplosion(d.x, d.y, p.color, 24);
+                            createFloatingText("CORRECT!", p.cx, ch * 0.4, '#4ade80');
+                            p.state = 'PULLING';
+                            p.pullTimer = p.pullTimeTotal;
+                            if (p.id === 1) { p1Score += 20; if (vs && vs.mode) vs.report(p1Score, { correct: Math.round(p1Score / 20) }); }
+                        } else {
+                            playSound('wrong');
+                            triggerScreenShake(10);
+                        }
+                        break;
+                    }
+                }
+            } else if (p.state === 'PULLING') {
+                rope.targetX += cw * 0.05 * p.side;
+                playSound('pull');
+                createExplosion(rope.currentX, ch * 0.8, p.color, 8);
+                triggerScreenShake(12);
+                if (p.id === 1) { p1Score += 5; if (vs && vs.mode) vs.report(p1Score, { correct: Math.round(p1Score / 20) }); }
             }
         });
 
-        function initCameraAndAI() {
-            navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" } })
-            .then(stream => {
-                isCameraReady = true; video.srcObject = stream;
-                video.onloadedmetadata = () => {
-                    video.play().then(() => {
-                        const predictLoop = async () => {
-                            if (video.readyState >= 2 && gameState !== 'gameover') {
-                                await hands.send({image: video});
-                            }
-                            requestAnimationFrame(predictLoop);
-                        };
-                        predictLoop();
-                    });
-                };
-            }).catch(err => {
-                console.error(err);
-                alert("กรุณาอนุญาตการเข้าถึงกล้องเพื่อเล่นเกมนี้ครับ");
-                window.location.reload();
+        if (window.KAMPAI) {
+            window.KAMPAI.onReady((k) => {
+                if (k.sound) {
+                    if (typeof k.sound.defaultBgm === 'function') k.sound.defaultBgm('arcade');
+                    if (typeof k.sound.mountToggles === 'function') k.sound.mountToggles();
+                }
             });
         }
+        if (typeof KampaiVersus !== 'undefined' && KampaiVersus.create) {
+            vs = KampaiVersus.create({
+                duration: 60,
+                title: 'ศึกชักเย่อคำศัพท์',
+                rankBy: 'score',
+                onPlay: ({ rng }) => {
+                    versusRng = rng || Math.random;
+                    startGame();
+                },
+                onEnd: () => {
+                    triggerWin(rope && rope.currentX < cw / 2 ? 1 : 2, true);
+                },
+                onOpponent: (list) => {
+                    const rivals = (list || []).filter((o) => o && !o.me);
+                    if (!rivals.length) return;
+                    const top = rivals[0];
+                    const val = top.v != null ? top.v : (top.score || 0);
+                    document.title = `Tug-of-War · คู่แข่ง ${val}`;
+                }
+            });
+        }
+        window.openVersusMenu = openVersusMenu;
     </script>
 </body>
 </html>

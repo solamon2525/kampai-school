@@ -45,6 +45,8 @@ html,body{height:100%;font-family:'Itim', 'Sarabun', sans-serif;overflow:hidden;
 .tbtn.jump{width:72px;height:72px;border-radius:24px;background:linear-gradient(135deg,#fbcfe8,#f9a8d4);color:#9d174d}
 .tbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #cbd5e1}
 #kampai-snd{top:auto!important;bottom:100px!important;right:20px!important;left:auto!important;z-index:30}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important}}
 </style>
 </head>
 <body>
@@ -72,11 +74,13 @@ html,body{height:100%;font-family:'Itim', 'Sarabun', sans-serif;overflow:hidden;
     <p>กระโดดชนลูกโป่งสระที่ถูกต้อง · เก็บดาวและหัวใจ ❤️ · กระโดด 2 ชั้น!<br>เริ่ม 5 หัวใจ · ชนครั้งละ -1 · เก็บหัวใจเพิ่มได้<br>ภาษาไทย ป.1–6 🌸</p>
     <div id="myStats" style="display:none;gap:8px;margin:8px 0"></div>
     <div id="startLb" class="lb-box" style="display:none"><h3>🏆 อันดับสูงสุด</h3><div id="lbList"></div></div>
-    <button class="btn btn-green" id="btnStart" type="button">▶ เริ่มเกม</button>
+    <button class="btn btn-green" id="btnStart" type="button" data-kampai-action="start">▶ เริ่มเกม</button>
     <button class="btn btn-orange" id="btnVersus" type="button">🏁 แข่ง 2 คน (ออนไลน์)</button>
     <button class="btn btn-purple" id="btnLocalCoop" type="button">👥 เล่น 2 คนในเครื่องเดียว</button>
   </div>
 </div>
+
+<div hidden aria-hidden="true" style="display:none"><button type="button" id="btnFinishTest" data-kampai-action="finish-test">จบทดสอบ</button></div>
 
 <div id="overModal" class="modal off">
   <div class="modal-card">
@@ -84,13 +88,14 @@ html,body{height:100%;font-family:'Itim', 'Sarabun', sans-serif;overflow:hidden;
     <p>คะแนนของคุณ</p>
     <div class="score-big" id="finalScore">0</div>
     <div id="kampai-result"></div>
-    <button class="btn btn-green" id="btnRetry" type="button">🔄 เล่นใหม่</button>
+    <button class="btn btn-green" id="btnRetry" type="button" data-kampai-action="restart">🔄 เล่นใหม่</button>
     <button class="btn btn-blue" id="btnHome" type="button">🎮 เลือกเกมใหม่</button>
   </div>
 </div>
 
 <script src="/games/kampai-sdk.js"></script>
-<script>window.KAMPAI=window.KAMPAI||{isEmbed:false,ready:true,student:null,stats:null,leaderboard:[],classmates:[],onReady:function(cb){cb(this);},setSlug:function(){return this;},submitScore:function(){return false;},goHome:function(){location.href='/h/nattapong';},controls:{mount:function(){return this;}},sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){},speak:function(){}},online:{available:false}};</script>
+<script>window.KAMPAI=window.KAMPAI||{isEmbed:false,ready:true,student:null,stats:null,leaderboard:[],classmates:[],onReady:function(cb){cb(this);},setSlug:function(){return this;},beginRound:function(){return this;},submitScore:function(){return false;},goHome:function(){location.href='/h/nattapong';},controls:{mount:function(){return this;}},sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},victory:function(){},streak:function(){},setBgmIntensity:function(){return this;},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){},speak:function(){}},online:{available:false}};</script>
+<script src="/games/kampai-juice.js"></script>
 <script src="/games/kampai-match.js"></script>
 <script>window.KampaiMatch=window.KampaiMatch||{create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){},leave:function(){}};}};</script>
 <script src="/games/kampai-versus.js"></script>
@@ -404,6 +409,8 @@ function initGameWorldFromBlueprint(bp, rng) {
 
 function addWorldFloatText(x, y, text, col) { wld.floatTexts.push({ x, y, text, col, life: 1 }); }
 function spawnWorldDust(x, y) { const r = wld.rng || Math.random; for (let i = 0; i < 8; i++) wld.particles.push({ x, y, vx: -2 + r() * 4, vy: -3 + r() * 2, life: 1, col: '#fff' }); }
+const juicePool = (window.KampaiJuice && KampaiJuice.createParticlePool) ? KampaiJuice.createParticlePool(80) : null;
+let lastLoopTs = 0, rafId = 0, pausedByVis = false, fromVersusEnd = false;
 
 function respawnWorldPlayer(playerNum) {
   if (!wld.lastSafePlat) return;
@@ -412,6 +419,7 @@ function respawnWorldPlayer(playerNum) {
   p.y = wld.lastSafePlat.y - p.h - 2;
   p.vx = 0; p.vy = 0; p.jumps = 0; p.ridingPlat = null;
   shakeT = 18;
+  try { if (window.KampaiJuice) KampaiJuice.addTrauma(0.35); } catch (e) {}
 }
 
 function handleWorldFall(playerNum) {
@@ -469,6 +477,11 @@ function hitWorldBubble(playerNum, b) {
       if (wld.combo2 >= 2) showLocalComboBanner(2, 'P2 คอมโบ x' + wld.combo2 + '! 🌈');
     }
     KAMPAI.sound.correct();
+    try {
+      const c = isP1 ? wld.combo1 : wld.combo2;
+      if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(1, c / 6));
+      if (window.KampaiJuice) KampaiJuice.feedback(c >= 3 ? 'large' : 'medium', { pool: juicePool, x: b.x - wld.camX, y: b.y, color: '#facc15', text: c >= 2 ? 'x' + c : '+10' });
+    } catch (e) {}
     AudioSynth.play('correct', isP1 ? wld.combo1 : wld.combo2);
     try { KAMPAI.sound.speak(currentQ.word, 'th-TH'); } catch (e) {}
     wld.bubbles = wld.bubbles.filter(bub => bub.player !== playerNum);
@@ -894,6 +907,7 @@ function drawWorld() {
   drawWorldBunny(wld.player1, 'white');
   if (localCoopMode && wld.player2) { drawWorldBunny(wld.player2, 'blue'); }
   wld.particles.forEach(pt => { ctx.globalAlpha = pt.life; ctx.fillStyle = pt.col; ctx.beginPath(); ctx.arc(pt.x - wld.camX, pt.y, 3, 0, 6.28); ctx.fill(); ctx.globalAlpha = 1; });
+  if (juicePool) juicePool.draw(ctx);
   wld.floatTexts.forEach(ft => { ctx.globalAlpha = Math.max(0, ft.life); ctx.fillStyle = ft.col; ctx.font = 'bold 22px Itim'; ctx.textAlign = 'center'; ctx.fillText(ft.text, ft.x - wld.camX, ft.y); ctx.globalAlpha = 1; });
   drawHud();
   if (wld.bannerT1 > 0) {
@@ -956,20 +970,32 @@ function drawHud() {
 }
 
 function draw() {
-  const shakeX = shakeT > 0 ? (Math.random() - 0.5) * shakeT * 0.4 : 0;
-  const shakeY = shakeT > 0 ? (Math.random() - 0.5) * shakeT * 0.3 : 0;
+  const cam = (window.KampaiJuice && KampaiJuice.sampleCamera) ? KampaiJuice.sampleCamera(0.016) : { offsetX: 0, offsetY: 0 };
+  const shakeX = (shakeT > 0 ? (Math.random() - 0.5) * shakeT * 0.4 : 0) + cam.offsetX;
+  const shakeY = (shakeT > 0 ? (Math.random() - 0.5) * shakeT * 0.3 : 0) + cam.offsetY;
   if (shakeT > 0) shakeT--;
   ctx.save(); ctx.scale(renderScale, renderScale); ctx.translate(shakeX, shakeY); drawWorld(); ctx.restore();
 }
 
-function loop() {
-  if (!gameRunning) return;
+function loop(ts) {
+  if (!gameRunning) { rafId = 0; return; }
+  if (pausedByVis) { lastLoopTs = ts || performance.now(); rafId = requestAnimationFrame(loop); return; }
+  const now = ts || performance.now();
+  const dt = Math.min(0.05, Math.max(0.001, (now - (lastLoopTs || now)) / 1000));
+  lastLoopTs = now;
+  const tScale = (window.KampaiJuice && KampaiJuice.getTimeScale) ? KampaiJuice.getTimeScale() : 1;
+  if (juicePool) juicePool.update(dt * tScale);
   clouds.forEach(c => { c.x -= c.spd; if (c.x < wld.camX - 200) c.x = wld.camX + V_W + 200; });
   petals.forEach(p => { p.y += p.spd; p.x += p.drift; p.rot += 0.02; if (p.y > V_H + 20) { p.y = -20; p.x = wld.camX + rand(0, V_W); } });
-  updateWorld(); draw(); requestAnimationFrame(loop);
+  updateWorld(); draw(); rafId = requestAnimationFrame(loop);
 }
 
 function startGame(rng, playerInfo) {
+  cancelAnimationFrame(rafId); rafId = 0;
+  clearTimeout(versusTimer);
+  fromVersusEnd = false; pausedByVis = false; lastLoopTs = 0;
+  try { if (window.KampaiJuice) KampaiJuice.reset(); if (juicePool) juicePool.clear(); } catch (e) {}
+  try { if (KAMPAI.beginRound) KAMPAI.beginRound(); } catch (e) {}
   versusMode = playerInfo !== null && playerInfo !== undefined;
   gameRng = rng || Math.random;
   gameRunning = true;
@@ -981,18 +1007,17 @@ function startGame(rng, playerInfo) {
   const bpWorld = getBlueprintWorld();
   if (bpWorld) initGameWorldFromBlueprint(bpWorld, gameRng);
   else initGameWorld(gameRng);
-  try { KAMPAI.sound.unlock(); KAMPAI.sound.defaultBgm('playful'); KAMPAI.sound.bgmStart(); } catch (e) {}
+  try { KAMPAI.sound.unlock(); KAMPAI.sound.defaultBgm('playful'); if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0); KAMPAI.sound.bgmStart(); } catch (e) {}
   initClouds(); initPetals();
-  loop();
+  rafId = requestAnimationFrame(loop);
   if (!versusMode) return;
-  clearTimeout(versusTimer);
   versusTimer = setTimeout(() => { gameRunning = false; checkGameOver(); }, 90 * 1000);
 }
 
 function checkGameOver() {
   if (localCoopMode) {
     if (wld.lives1 <= 0 && wld.lives2 <= 0) {
-      gameRunning = false;
+      gameRunning = false; cancelAnimationFrame(rafId); rafId = 0;
       const score1 = wld.score1, score2 = wld.score2;
       let winnerText = '';
       if (score1 > score2) winnerText = 'ผู้เล่น 1 (กระต่ายขาว) ชนะ! 🏆🤍';
@@ -1006,14 +1031,14 @@ function checkGameOver() {
         </div>
       `;
       document.getElementById('overModal').classList.remove('off');
-      try { KAMPAI.sound.gameOver(); KAMPAI.sound.bgmStop(); } catch (e) {}
+      try { if (score1 !== score2 && KAMPAI.sound.victory) KAMPAI.sound.victory(); else KAMPAI.sound.gameOver(); KAMPAI.sound.bgmStop(); } catch (e) {}
     }
   } else {
     if (!versusMode && wld.lives1 > 0) return;
-    gameRunning = false;
+    gameRunning = false; cancelAnimationFrame(rafId); rafId = 0;
     clearTimeout(versusTimer);
-    if (vs.finish(wld.score1, { correct: wld.correctCount1 })) return;
-    try { KAMPAI.sound.gameOver(); KAMPAI.sound.bgmStop(); } catch (e) {}
+    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(wld.score1, { correct: wld.correctCount1 })) return;
+    try { if (wld.correctCount1 >= 5 && KAMPAI.sound.victory) KAMPAI.sound.victory(); else KAMPAI.sound.gameOver(); KAMPAI.sound.bgmStop(); } catch (e) {}
     document.getElementById('finalScore').textContent = wld.score1;
     document.getElementById('overModal').classList.remove('off');
     KAMPAI.submitScore(wld.score1, { correct: wld.correctCount1, combo_max: wld.combo1 });
@@ -1025,7 +1050,7 @@ const vs = KampaiVersus.create({
   title: 'ตะลุยด่านสระพาสนุก',
   rankBy: 'score',
   onPlay: ({ rng, player: pInfo }) => startGame(rng, pInfo),
-  onEnd: () => { gameRunning = false; },
+  onEnd: () => { fromVersusEnd = true; gameRunning = false; cancelAnimationFrame(rafId); rafId = 0; try { KAMPAI.sound.bgmStop(); } catch (e) {} },
 });
 
 function renderLeaderboard() {
@@ -1062,7 +1087,17 @@ document.getElementById('btnRetry').onclick = () => {
   document.getElementById('overModal').classList.add('off');
   startGame(Math.random, null);
 };
-document.getElementById('btnHome').onclick = () => { localCoopMode = false; KAMPAI.goHome(); };
+document.getElementById('btnFinishTest').onclick = () => {
+  localCoopMode = false; versusMode = false;
+  if (wld) wld.lives1 = 0;
+  checkGameOver();
+};
+document.addEventListener('visibilitychange', () => {
+  pausedByVis = document.hidden;
+  if (document.hidden) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+  else if (gameRunning) { lastLoopTs = 0; try { KAMPAI.sound.bgmStart(); } catch (e) {} }
+});
+document.getElementById('btnHome').onclick = () => { localCoopMode = false; try { KAMPAI.sound.bgmStop(); } catch (e) {} KAMPAI.goHome(); };
 
 window.addEventListener('keydown', e => {
   if (e.code === 'KeyA') keys1.left = true;

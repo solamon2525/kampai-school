@@ -58,26 +58,46 @@
   });
 
   // ── Game state ──
-  var scene, camera, renderer, player, clock;
+  var isTestMode = /[?&]kampai_test=1\b/.test(location.search || '');
+  var scene, camera, renderer, player, clock, burstGroup, itemsGroup;
+  var useFallback2D = false, fbCanvas = null, fbCtx = null;
   var enemies = [], scoreBoxes = [], quizBoxes = [], powerUps = [];
   var worldMeshes = [], obstacles = [];
   var playerParts = {}, walkAnim = 0, jumpY = 0;
   var score = 0, stars = 0, lives = CFG.LIVES;
-  var gameRunning = false, paused = false;
+  var gameRunning = false, paused = false, hiddenPaused = false, ended = false;
   var usedQuestions = [], currentQuestion = null;
   var activeQuestions = [];
   var playerName = 'Player';
   var gameRng = Math.random;
   var threeReady = false;
-  var selectedTopic = null;
-  var selectedGrade = null;
-  var invincibleUntil = 0;
-  var speedBoostUntil = 0;
-  var freezeUntil = 0;
-  var pendingRng = null;
-  var versusPending = false;
-  var toastTimer = null;
-  var minimapCtx = null;
+  var selectedTopic = (TOPICS[0] && TOPICS[0].slug) || null;
+  var selectedGrade = (CFG.GRADES && CFG.GRADES[0] && CFG.GRADES[0].id) || 4;
+  var invincibleUntil = 0, speedBoostUntil = 0, freezeUntil = 0;
+  var pendingRng = null, versusPending = false;
+  var toastTimer = null, quizTimer = null, minimapCtx = null;
+  var startedAt = 0, pausedAt = 0, pausedTotalMs = 0, lastAnimTs = 0, rafId = 0;
+  var fromVersusEnd = false, lastRivalKey = '';
+
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function setIntensity(v) {
+    if (KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') {
+      KAMPAI.sound.setBgmIntensity(Math.max(0, Math.min(1, v)));
+    }
+  }
+  function updateRivals(list) {
+    var el = $('rival-strip'); if (!el) return;
+    var rivals = (Array.isArray(list) ? list : []).filter(function (o) { return o && !o.me; });
+    if (!rivals.length) {
+      if (lastRivalKey !== '') { el.innerHTML = ''; el.classList.remove('on'); lastRivalKey = ''; }
+      return;
+    }
+    var key = rivals.map(function (o) { return (o.name || '') + ':' + (o.v != null ? o.v : (o.score || 0)); }).join('|');
+    if (key === lastRivalKey) return;
+    lastRivalKey = key;
+    el.innerHTML = rivals.map(function (o) { return '<span class="rv-chip">⚔️ ' + esc(o.name || 'คู่แข่ง') + ': ' + esc(o.v != null ? o.v : (o.score || 0)) + '</span>'; }).join('');
+    el.classList.add('on');
+  }
 
   function showScreen(id) {
     var screens = document.querySelectorAll('.screen');
@@ -168,19 +188,13 @@
   }
 
   function burst(wx, wz, color) {
+    if (!useFallback2D && window.Kampai3D && Kampai3D.spawnBurst3D && burstGroup) {
+      Kampai3D.spawnBurst3D(burstGroup, { x: wx, y: 1.5, z: wz }, color || '#facc15', 10);
+      Kampai3D.addCameraTrauma(0.2);
+    }
     var p = worldToScreen(wx, 1.8, wz);
-    var layer = $('fx-layer');
-    if (!layer) return;
-    for (var i = 0; i < 10; i++) {
-      var el = document.createElement('div');
-      el.className = 'particle';
-      var a = (Math.PI * 2 / 10) * i;
-      var d = 28 + gameRng() * 32;
-      var sz = 5 + gameRng() * 6;
-      el.style.cssText = 'left:' + p.x + 'px;top:' + p.y + 'px;width:' + sz + 'px;height:' + sz + 'px;background:' + color +
-        ';--dx:' + (Math.cos(a) * d | 0) + 'px;--dy:' + (Math.sin(a) * d | 0) + 'px;';
-      layer.appendChild(el);
-      el.addEventListener('animationend', function () { el.remove(); });
+    if (window.KampaiJuice && KampaiJuice.feedback) {
+      KampaiJuice.feedback('medium', { color: color || '#facc15', x: p.x, y: p.y });
     }
   }
 
@@ -352,14 +366,19 @@
   }
 
   function clearWorldMeshes() {
-    var i;
-    for (i = 0; i < worldMeshes.length; i++) scene.remove(worldMeshes[i]);
+    if (window.Kampai3D && Kampai3D.clearGroup && itemsGroup) {
+      Kampai3D.clearGroup(itemsGroup);
+    } else if (scene) {
+      for (var i = 0; i < worldMeshes.length; i++) scene.remove(worldMeshes[i]);
+    }
     worldMeshes = [];
     obstacles = [];
   }
 
   function buildWorld() {
     clearWorldMeshes();
+    if (!scene || useFallback2D) return;
+    var parent = itemsGroup || scene;
     var i;
     for (i = 0; i < 20; i++) {
       var h = gameRng() * 6 + 2;
@@ -371,7 +390,7 @@
         new THREE.MeshLambertMaterial({ color: 0x78350f })
       );
       b.position.set(bx, h / 2, bz);
-      scene.add(b); worldMeshes.push(b);
+      parent.add(b); worldMeshes.push(b);
       addObstacle(bx, bz, 1.1, 1.1);
     }
     for (i = 0; i < 15; i++) {
@@ -390,43 +409,71 @@
       g.add(trunk); trunk.position.y = 1.5;
       g.add(leaves); leaves.position.y = 3.5;
       g.position.set(tx, 0, tz);
-      scene.add(g); worldMeshes.push(g);
+      parent.add(g); worldMeshes.push(g);
       addObstacle(tx, tz, 1.2, 1.2);
     }
+  }
+
+  function initFallback2D() {
+    useFallback2D = true;
+    fbCanvas = document.createElement('canvas');
+    fbCanvas.style.cssText = 'display:block;width:100%;height:100%;';
+    fbCanvas.width = Math.max(1, window.innerWidth);
+    fbCanvas.height = Math.max(1, window.innerHeight);
+    $('app').insertBefore(fbCanvas, $('app').firstChild);
+    fbCtx = fbCanvas.getContext('2d');
+    threeReady = true;
+    rafId = requestAnimationFrame(animate);
+  }
+
+  function drawFallback2D() {
+    if (!fbCtx || !fbCanvas) return;
+    var w = fbCanvas.width, h = fbCanvas.height;
+    fbCtx.fillStyle = '#4ade80'; fbCtx.fillRect(0, 0, w, h);
+    fbCtx.fillStyle = '#3b82f6'; fbCtx.fillRect(w / 2 - 18, h / 2 - 18, 36, 36);
   }
 
   // ── Three.js world ──
   function init3D() {
     if (threeReady) return;
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf97316);
-    scene.fog = new THREE.Fog(0xf97316, 30, 60);
+    try {
+      if (!window.THREE || typeof THREE.WebGLRenderer !== 'function') throw new Error('no THREE');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf97316);
+      scene.fog = new THREE.Fog(0xf97316, 30, 60);
 
-    camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
-    renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    $('app').insertBefore(renderer.domElement, $('app').firstChild);
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 100);
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      if (renderer.setPixelRatio) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      $('app').insertBefore(renderer.domElement, $('app').firstChild);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-    var dir = new THREE.DirectionalLight(0xfff0d0, 0.8);
-    dir.position.set(5, 10, 5);
-    scene.add(dir);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+      var dir = new THREE.DirectionalLight(0xfff0d0, 0.8);
+      dir.position.set(5, 10, 5);
+      scene.add(dir);
 
-    var ground = new THREE.Mesh(
-      new THREE.BoxGeometry(80, 1, 80),
-      new THREE.MeshLambertMaterial({ color: 0x4ade80 })
-    );
-    ground.position.y = -0.5;
-    scene.add(ground);
+      var ground = new THREE.Mesh(
+        new THREE.BoxGeometry(80, 1, 80),
+        new THREE.MeshLambertMaterial({ color: 0x4ade80 })
+      );
+      ground.position.y = -0.5;
+      scene.add(ground);
 
-    createPlayer();
-    buildWorld();
-    spawnItems();
-    spawnEnemies();
-    clock = new THREE.Clock();
-    threeReady = true;
-    animate();
+      itemsGroup = new THREE.Group(); scene.add(itemsGroup);
+      burstGroup = new THREE.Group(); scene.add(burstGroup);
+
+      createPlayer();
+      buildWorld();
+      spawnItems();
+      spawnEnemies();
+      clock = new THREE.Clock();
+      threeReady = true;
+      rafId = requestAnimationFrame(animate);
+    } catch (_) {
+      renderer = null;
+      initFallback2D();
+    }
   }
 
   function createPlayer() {
@@ -578,13 +625,14 @@
   }
 
   function playerHit() {
-    if (Date.now() < invincibleUntil) return;
+    if (Date.now() < invincibleUntil || ended) return;
     lives--;
     updateHUD();
-    try { KAMPAI.sound.wrong(); KAMPAI.sound.fxFlash(false); } catch (_) {}
+    try { KAMPAI.sound.wrong(); } catch (_) {}
+    if (window.Kampai3D && Kampai3D.addCameraTrauma) Kampai3D.addCameraTrauma(0.5);
+    if (window.KampaiJuice && KampaiJuice.feedback) KampaiJuice.feedback('medium', { color: '#ef4444', flashColor: '#ef4444', targetEl: $('hudLives') });
     invincibleUntil = Date.now() + CFG.INVINCIBLE_MS;
 
-    // ผลักศัตรูถอย + ผู้เล่นเด้งถอย
     var j;
     for (j = 0; j < enemies.length; j++) {
       var e = enemies[j];
@@ -595,7 +643,7 @@
       e.position.x = ec.x; e.position.z = ec.z;
     }
     var back = new THREE.Vector3().subVectors(player.position, enemies[0] ? enemies[0].position : player.position);
-    if (back.length() < 0.01) back.set(1, 0, 0);
+    if (typeof back.length === 'function' && back.length() < 0.01) back.set(1, 0, 0);
     back.normalize();
     tryMove(player.position.x + back.x * 2, player.position.z + back.z * 2);
 
@@ -603,12 +651,17 @@
   }
 
   function setPlayerVisible(v) {
-    player.visible = v;
+    if (player) player.visible = v;
   }
 
-  function animate() {
-    requestAnimationFrame(animate);
+  function animate(ts) {
+    rafId = requestAnimationFrame(animate);
     if (!threeReady) return;
+    var dt = lastAnimTs ? Math.min(0.05, Math.max(0, (ts - lastAnimTs) / 1000)) : 0.016;
+    lastAnimTs = ts;
+    if (hiddenPaused) return;
+    if (useFallback2D) { drawFallback2D(); return; }
+    if (window.Kampai3D && Kampai3D.updateJuice) Kampai3D.updateJuice(dt, camera);
     renderer.render(scene, camera);
     updateNametag();
     if (gameRunning) {
@@ -697,7 +750,8 @@
         burst(sx, sz, '#f97316');
         scorePop(sx, sz, '+' + CFG.SCORE_PER_BOX, '#fb923c');
         bouncePlayer();
-        try { KAMPAI.sound.correct(); KAMPAI.sound.fxFlash(true); } catch (_) {}
+        try { KAMPAI.sound.correct(); } catch (_) {}
+        if (vs && typeof vs.report === 'function') vs.report(score, { correct: stars });
         var np = randPos();
         var nb = new THREE.Mesh(
           new THREE.BoxGeometry(0.7, 0.7, 0.7),
@@ -802,9 +856,13 @@
       score += CFG.SCORE_PER_QUIZ;
       stars++;
       updateHUD();
-      try { KAMPAI.sound.correct(); KAMPAI.sound.fxFlash(true); } catch (_) {}
+      setIntensity(stars >= 7 ? 0.9 : stars >= 4 ? 0.55 : 0.25);
+      try { KAMPAI.sound.correct(); } catch (_) {}
+      if (window.KampaiJuice && KampaiJuice.feedback) KampaiJuice.feedback('medium', { color: '#22c55e', flashColor: '#22c55e', targetEl: $('hudStars'), text: '+1 ⭐' });
+      if (vs && typeof vs.report === 'function') vs.report(score, { correct: stars });
       if (stars >= CFG.STAR_GOAL) {
-        setTimeout(function () { closeQuiz(); endGame(true); }, 1500);
+        if (quizTimer) clearTimeout(quizTimer);
+        quizTimer = setTimeout(function () { closeQuiz(); endGame(true); }, 1100);
         return;
       }
     } else {
@@ -812,9 +870,11 @@
       btns[correct].classList.add('correct');
       fb.textContent = '❌ ผิด! คำตอบคือ: ' + currentQuestion.choices[correct];
       fb.style.color = '#dc2626';
-      try { KAMPAI.sound.wrong(); KAMPAI.sound.fxFlash(false); } catch (_) {}
+      try { KAMPAI.sound.wrong(); } catch (_) {}
+      if (window.KampaiJuice && KampaiJuice.feedback) KampaiJuice.feedback('small', { color: '#ef4444', targetEl: btns[selected], text: '✗' });
     }
-    setTimeout(function () { closeQuiz(); }, 2000);
+    if (quizTimer) clearTimeout(quizTimer);
+    quizTimer = setTimeout(function () { closeQuiz(); }, 1500);
   }
 
   function closeQuiz() {
@@ -823,57 +883,70 @@
   }
 
   function endGame(won) {
+    if (ended) return;
+    ended = true;
     gameRunning = false;
+    paused = true;
+    if (quizTimer) { clearTimeout(quizTimer); quizTimer = null; }
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    try { KAMPAI.sound.stopSpeak(); } catch (_) {}
     try { KAMPAI.sound.bgmStop(); } catch (_) {}
     $('hud').style.display = 'none';
+    $('quit-btn').style.display = 'none';
     $('minimap-wrap').style.display = 'none';
     $('nametag').style.display = 'none';
     $('player-chip').style.display = 'none';
     setPlayerVisible(true);
 
-    var meta = {
-      mode: 'adventure',
-      stars: stars,
-      won: won,
-      topic: selectedTopic,
-      grade: selectedGrade,
-    };
+    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: stars })) return;
+
+    var elapsedSec = Math.max(0, Math.round((Date.now() - (startedAt || Date.now()) - pausedTotalMs) / 1000));
+    var meta = { mode: 'adventure', stars: stars, won: !!won, topic: selectedTopic, grade: selectedGrade, elapsedSec: elapsedSec };
 
     if (won) {
+      if (typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
+      if (window.KampaiJuice) KampaiJuice.feedback('large', { color: '#facc15' });
       showScreen('win-screen');
-      $('winScore').textContent = 'คะแนน: ' + score + ' · ดาว: ' + stars + '/' + CFG.STAR_GOAL;
+      $('winScore').textContent = 'คะแนน: ' + score + ' · ดาว: ' + stars + '/' + CFG.STAR_GOAL + ' · เวลา ' + elapsedSec + ' วิ';
       KAMPAI.submitScore(score, meta);
     } else {
       try { KAMPAI.sound.gameOver(); } catch (_) {}
+      if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#94a3b8' });
       showScreen('gameover-screen');
       $('goScore').textContent = 'คะแนน: ' + score;
-      $('goStars').textContent = 'ดาว: ' + stars + ' / ' + CFG.STAR_GOAL + ' · ชีวิตหมด';
+      $('goStars').textContent = 'ดาว: ' + stars + ' / ' + CFG.STAR_GOAL + ' · เวลา ' + elapsedSec + ' วิ';
       renderLeaderboard('score-list-go');
       KAMPAI.submitScore(score, meta);
     }
   }
 
   function startGame(rng) {
+    if (!selectedTopic) selectedTopic = (TOPICS[0] && TOPICS[0].slug) || null;
+    if (!selectedGrade) selectedGrade = (CFG.GRADES && CFG.GRADES[0] && CFG.GRADES[0].id) || 4;
     if (!selectedTopic || !selectedGrade) return;
-    gameRng = rng || Math.random;
+    if (quizTimer) { clearTimeout(quizTimer); quizTimer = null; }
+    gameRng = (typeof rng === 'function') ? rng : Math.random;
     playerName = playerDisplayName();
-    score = 0; stars = 0; lives = CFG.LIVES;
+    score = 0; stars = 0; lives = CFG.LIVES; ended = false; hiddenPaused = false;
     usedQuestions = [];
-    invincibleUntil = 0;
-    speedBoostUntil = 0;
-    freezeUntil = 0;
-    jumpY = 0;
+    invincibleUntil = 0; speedBoostUntil = 0; freezeUntil = 0; jumpY = 0;
+    startedAt = Date.now(); pausedAt = 0; pausedTotalMs = 0; lastAnimTs = 0;
     activeQuestions = questionsForTopicGrade(selectedTopic, selectedGrade);
-    if (!activeQuestions.length) {
-      alert('ไม่มีโจทย์สำหรับหมวด/ชั้นนี้');
-      showGradeScreen();
-      return;
-    }
+    if (!activeQuestions.length) return;
+
+    var rs = $('kampai-result'); if (rs) rs.innerHTML = '';
+    var rw = $('kampai-result-win'); if (rw) rw.innerHTML = '';
+    updateRivals([]);
+    KAMPAI.beginRound();
+    if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
+    if (window.Kampai3D && Kampai3D.clearGroup && burstGroup) Kampai3D.clearGroup(burstGroup);
+    setIntensity(0.25);
 
     showScreen(null);
     $('gameover-screen').classList.remove('active');
     $('win-screen').classList.remove('active');
     $('hud').style.display = 'block';
+    $('quit-btn').style.display = 'block';
     $('minimap-wrap').style.display = 'block';
     $('nametag').style.display = 'block';
     $('player-chip').style.display = 'flex';
@@ -881,9 +954,9 @@
     updateHUD();
 
     if (!threeReady) init3D();
-    else {
+    else if (!useFallback2D) {
       buildWorld();
-      player.position.set(0, 0, 0);
+      if (player) player.position.set(0, 0, 0);
       spawnItems();
       spawnEnemies();
     }
@@ -899,43 +972,86 @@
     rankBy: 'score',
     onPlay: function (ctx) {
       if (!selectedTopic || !selectedGrade) {
-        openCategoryFlow(ctx.rng, true);
-        pendingRng = ctx.rng;
-        return;
+        selectedTopic = (TOPICS[0] && TOPICS[0].slug) || null;
+        selectedGrade = (CFG.GRADES && CFG.GRADES[0] && CFG.GRADES[0].id) || 4;
       }
-      startGame(ctx.rng);
+      startGame(ctx && ctx.rng);
     },
     onEnd: function () {
-      gameRunning = false;
-      paused = true;
+      fromVersusEnd = true;
+      gameRunning = false; paused = true; ended = true;
+      if (quizTimer) { clearTimeout(quizTimer); quizTimer = null; }
+      try { KAMPAI.sound.stopSpeak(); } catch (_) {}
       try { KAMPAI.sound.bgmStop(); } catch (_) {}
-    }
+      fromVersusEnd = false;
+    },
+    onOpponent: updateRivals
   });
+
+  function goHomeSafe() {
+    gameRunning = false; paused = true;
+    if (quizTimer) { clearTimeout(quizTimer); quizTimer = null; }
+    try { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); } catch (_) {}
+    if (window.Kampai3D && Kampai3D.clearGroup && burstGroup) Kampai3D.clearGroup(burstGroup);
+    if (vs && vs.leave) vs.leave();
+    KAMPAI.goHome();
+  }
 
   initTopicGrid();
   initMinimap();
 
-  $('startBtn').addEventListener('click', function () { openCategoryFlow(); });
-  $('replayBtn').addEventListener('click', function () { openCategoryFlow(); });
+  $('startBtn').addEventListener('click', function () {
+    if (isTestMode) {
+      selectedTopic = selectedTopic || (TOPICS[0] && TOPICS[0].slug);
+      selectedGrade = selectedGrade || 4;
+      startGame(Math.random);
+      return;
+    }
+    openCategoryFlow();
+  });
+  $('replayBtn').addEventListener('click', function () {
+    if (isTestMode) { startGame(Math.random); return; }
+    openCategoryFlow();
+  });
   $('winReplayBtn').addEventListener('click', function () { openCategoryFlow(); });
+  $('finishTestBtn').addEventListener('click', function () { endGame(false); });
   $('btn-cat-back').addEventListener('click', function () { showScreen('blocker'); });
   $('btn-grade-back').addEventListener('click', function () { showScreen('category-screen'); });
   $('btn-versus').addEventListener('click', function () {
     try { KAMPAI.sound.unlock(); } catch (_) {}
-    if (!selectedTopic || !selectedGrade) {
-      openCategoryFlow(null, true);
-      return;
-    }
+    if (!selectedTopic || !selectedGrade) { openCategoryFlow(null, true); return; }
     vs.openMenu();
   });
-  $('btn-home').addEventListener('click', function () { KAMPAI.goHome(); });
-  $('btn-home-win').addEventListener('click', function () { KAMPAI.goHome(); });
+  $('btn-home').addEventListener('click', goHomeSafe);
+  $('btn-home-win').addEventListener('click', goHomeSafe);
+  $('quit-btn').addEventListener('click', goHomeSafe);
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenPaused = true; pausedAt = Date.now(); }
+    else if (hiddenPaused) { hiddenPaused = false; lastAnimTs = 0; if (pausedAt) pausedTotalMs += Date.now() - pausedAt; pausedAt = 0; }
+  });
 
   window.addEventListener('resize', function () {
+    if (useFallback2D && fbCanvas) {
+      fbCanvas.width = Math.max(1, window.innerWidth);
+      fbCanvas.height = Math.max(1, window.innerHeight);
+      drawFallback2D();
+      return;
+    }
     if (!camera || !renderer) return;
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
+    camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    if (camera.updateProjectionMatrix) camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  window.addEventListener('beforeunload', function () {
+    if (rafId) cancelAnimationFrame(rafId);
+    if (quizTimer) clearTimeout(quizTimer);
+    try { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); } catch (_) {}
+    if (window.Kampai3D && Kampai3D.clearGroup) {
+      if (burstGroup) Kampai3D.clearGroup(burstGroup);
+      if (itemsGroup) Kampai3D.clearGroup(itemsGroup);
+    }
   });
 
   init3D();

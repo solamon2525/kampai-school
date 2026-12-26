@@ -12,6 +12,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap"></noscript>
 <link rel="stylesheet" href="style.css">
+<style>
+  button, a.cbtn, .btn, .cbtn, .flash-var-btn, .autoplay-spd, .btn-nav, .autoplay-opt-btn, .btn-autoplay, .btn-autoplay-pause { min-height: 44px; min-width: 44px; }
+  #kampai-snd { bottom: max(76px, env(safe-area-inset-bottom)) !important; right: max(12px, env(safe-area-inset-right)) !important; }
+  #confetti-canvas { display: block !important; position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 950; }
+  :focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+</style>
 </head>
 <body>
 <div id="bar-wrap"><div id="bar" style="width:0"></div></div>
@@ -33,6 +42,8 @@
     <div id="hub-title">คลังบทร้อยกรองและร้อยแก้ว ป.4-5</div>
     <div id="hub-sub">ร้อยแก้ว · ร้อยกรอง · คำขวัญ · สัมผัส · ฉันทลักษณ์</div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px">
+        <button type="button" class="btn btn-primary" data-kampai-action="start" onclick="startHubPractice()">▶️ เริ่มฝึกทายคำ</button>
+        <button type="button" class="btn btn-blue" onclick="if(window.hubVs)window.hubVs.openMenu()">🏁 แข่ง 2 คน</button>
         <a class="cbtn hub-dash-link" href="/games/thai/thai-punctuation-hub/index.html" target="_top" onclick="if(typeof disposeGameSession==='function')disposeGameSession()">📐 คลังไวยากรณ์</a>
         <a class="cbtn hub-dash-link" href="/games/thai/thai-script-hub/index.html" target="_top" onclick="if(typeof disposeGameSession==='function')disposeGameSession()">🔤 คลังอักษรไทย</a>
     </div>
@@ -187,12 +198,14 @@
 </div>
 
 <!-- Game Over screen -->
+<div hidden aria-hidden="true" style="display:none"><button type="button" id="btnFinishTest" data-kampai-action="finish-test" onclick="endGame()">จบทดสอบ</button></div>
 <div id="gameover-screen" style="display:none">
     <h1 id="go-title">🎉 ทบทวนสำเร็จ!</h1>
     <div id="star-display" style="display:none"></div>
     <p style="display:none">คะแนนสะสมสูงสุดของคุณ</p>
     <div id="final-score" style="display:none">0</div>
     <p id="go-summary"></p>
+    <div id="kampai-result"></div>
 
     <!-- คำที่ตอบผิด (ไว้ทบทวนซ้ำ) -->
     <div id="missed-box" class="missed-box" style="display:none">
@@ -206,8 +219,8 @@
     </div>
 
     <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:4px;">
-        <button class="btn btn-primary" onclick="location.reload()">🔄 ฝึกซ้อมใหม่</button>
-        <button class="btn btn-blue" onclick="returnToHub()">← กลับหน้าสารบัญ</button>
+        <button type="button" class="btn btn-primary" data-kampai-action="restart" onclick="restartHubGame()">🔄 ฝึกซ้อมใหม่</button>
+        <button type="button" class="btn btn-blue" onclick="returnToHub()">← กลับหน้าสารบัญ</button>
     </div>
 </div>
 
@@ -217,15 +230,14 @@
 <!-- ═══ Toast feedback ═══ -->
 <div id="toast" class="toast">แจ้งเตือน</div>
 
-<!-- ═══ KAMPAI SDK + Online framework (single source) ═══ -->
+<!-- ═══ KAMPAI SDK + Juice + 3-Mode Versus (single source) ═══ -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},victory:function(){},streak:function(){},setBgmIntensity:function(){return this;},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
 </script>
+<script src="/games/kampai-juice.js"></script>
 <script src="/games/kampai-match.js"></script>
-<script>
-window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น');},report:function(){},finish:function(){},leave:function(){}};} };
-</script>
+<script src="/games/kampai-versus.js"></script>
 
 <!-- ═══ เกม (5 ไฟล์): config → data → game ═══ -->
 <script src="config.js"></script>

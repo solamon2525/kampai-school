@@ -1836,6 +1836,11 @@ function endGame() {
   const total = sessionTotal;
   const correct = sessionCorrect;
   const pct = total > 0 ? correct / total : 0;
+  const pctScore = Math.round(pct * 100);
+  try { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); } catch (e) {}
+  if (!fromVersusEnd && window.hubVs && typeof window.hubVs.finish === 'function' && window.hubVs.finish(pctScore, { correct })) return;
+  try { if (pctScore >= 50 && KAMPAI.sound.victory) KAMPAI.sound.victory(); else KAMPAI.sound.gameOver(); } catch (e) {}
+  try { if (window.KampaiJuice) KampaiJuice.feedback(pctScore >= 70 ? 'large' : 'small', { x: window.innerWidth/2, y: window.innerHeight/2, text: pctScore >= 70 ? 'เยี่ยม!' : 'ทบทวนสำเร็จ!' }); } catch (e) {}
 
   let stars = 0;
   if (total > 0) {
@@ -1852,8 +1857,8 @@ function endGame() {
     starDisplay.style.display = 'block';
   }
 
-  if (total > 0 && window.KAMPAI && typeof window.KAMPAI.submitScore === 'function') {
-    window.KAMPAI.submitScore(Math.round((correct / total) * 100), { mode: 'practice' });
+  if (window.KAMPAI && typeof window.KAMPAI.submitScore === 'function') {
+    window.KAMPAI.submitScore(pctScore, { mode: 'practice', correct, total, stars });
   }
 
   const titleEl = document.getElementById('go-title');
@@ -2292,9 +2297,30 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-if (typeof KampaiMatch !== 'undefined' && KampaiMatch.create) {
-  KampaiMatch.create({ slug: (CONFIG && CONFIG.SLUG) || 'thai-literature-hub' });
+let fromVersusEnd = false;
+function startHubPractice() {
+  fromVersusEnd = false;
+  try { if (window.KampaiJuice) KampaiJuice.reset(); } catch (e) {}
+  try { if (window.KAMPAI && KAMPAI.beginRound) KAMPAI.beginRound(); } catch (e) {}
+  try { KAMPAI.sound.unlock(); KAMPAI.sound.defaultBgm('calm'); if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0); KAMPAI.sound.bgmStart(); } catch (e) {}
+  const firstCard = document.querySelector('#hub-grid .hub-card, #hub-grid button');
+  if (firstCard) firstCard.click();
+  if (typeof switchMode === 'function') switchMode('choice');
 }
+function restartHubGame() {
+  document.getElementById('gameover-screen').style.display = 'none';
+  startHubPractice();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+});
+window.hubVs = (typeof KampaiVersus !== 'undefined' && KampaiVersus.create) ? KampaiVersus.create({
+  duration: 90,
+  title: 'คลังวรรณคดีวรรณกรรม',
+  rankBy: 'score',
+  onPlay: () => { startHubPractice(); },
+  onEnd: () => { fromVersusEnd = true; try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+}) : null;
 
 
 // ═══ MODE: READING COMPREHENSION ═══

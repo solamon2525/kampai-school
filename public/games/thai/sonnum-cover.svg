@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-labelledby="title desc">
+  <title id="title">วงล้อซ่อนหา อักษรนำ</title>
+  <desc id="desc">ปกเกมวงล้อซ่อนหา มหาสนุก อักษรนำ เกมภาษาไทยฝึกอ่านและจำแนกคำอักษรนำ</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4c1d95"/>
+      <stop offset="50%" stop-color="#6d28d9"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="banner" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#1e1b4b" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Carnival background -->
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <g opacity="0.16" fill="#fde047">
+    <circle cx="150" cy="180" r="95"/>
+    <circle cx="1130" cy="560" r="140"/>
+    <circle cx="620" cy="670" r="120"/>
+  </g>
+  <g fill="#fef08a" opacity="0.65">
+    <circle cx="120" cy="540" r="8"/>
+    <circle cx="240" cy="610" r="6"/>
+    <circle cx="660" cy="185" r="7"/>
+    <circle cx="1170" cy="210" r="9"/>
+    <circle cx="1090" cy="390" r="6"/>
+  </g>
+
+  <!-- Title plaque below top-safe margin y >= 120 -->
+  <g filter="url(#shadow)">
+    <rect x="70" y="135" width="600" height="190" rx="34" fill="url(#banner)" stroke="#f59e0b" stroke-width="6"/>
+    <text x="110" y="218" font-family="Sarabun, Kanit, Arial, sans-serif" font-size="56" font-weight="800" fill="#4c1d95">วงล้อซ่อนหา อักษรนำ</text>
+    <text x="112" y="276" font-family="Sarabun, Kanit, Arial, sans-serif" font-size="30" font-weight="700" fill="#b45309">หมุนวงล้อ · ทายคำ ห นำ และ อ นำ ย</text>
+  </g>
+
+  <!-- Example word cards -->
+  <g transform="translate(75, 372)" filter="url(#shadow)">
+    <rect x="0" y="0" width="175" height="90" rx="22" fill="#fb7185" stroke="#ffffff" stroke-width="5"/>
+    <text x="87" y="59" text-anchor="middle" font-family="Sarabun, Kanit, Arial, sans-serif" font-size="40" font-weight="800" fill="#ffffff">หมู</text>
+  </g>
+  <g transform="translate(275, 392)" filter="url(#shadow)">
+    <rect x="0" y="0" width="185" height="90" rx="22" fill="#34d399" stroke="#ffffff" stroke-width="5"/>
+    <text x="92" y="59" text-anchor="middle" font-family="Sarabun, Kanit, Arial, sans-serif" font-size="40" font-weight="800" fill="#064e3b">อย่า</text>
+  </g>
+  <g transform="translate(485, 372)" filter="url(#shadow)">
+    <rect x="0" y="0" width="185" height="90" rx="22" fill="#38bdf8" stroke="#ffffff" stroke-width="5"/>
+    <text x="92" y="59" text-anchor="middle" font-family="Sarabun, Kanit, Arial, sans-serif" font-size="40" font-weight="800" fill="#0c4a6e">หนาว</text>
+  </g>
+
+  <!-- Bottom badge -->
+  <g transform="translate(75, 535)" filter="url(#shadow)">
+    <rect x="0" y="0" width="380" height="68" rx="34" fill="#f59e0b" stroke="#fef3c7" stroke-width="4"/>
+    <text x="190" y="45" text-anchor="middle" font-family="Sarabun, Kanit, Arial, sans-serif" font-size="29" font-weight="800" fill="#1e1b4b">ภาษาไทย · สนุกทั้งทีม &amp; 2 คน</text>
+  </g>
+
+  <!-- Carnival wheel -->
+  <g transform="translate(955, 390)" filter="url(#shadow)">
+    <circle cx="0" cy="0" r="228" fill="#fef08a" stroke="#b45309" stroke-width="10"/>
+    <path d="M0,0 L0,-206 A206,206 0 0,1 146,-146 Z" fill="#ef4444"/>
+    <path d="M0,0 L146,-146 A206,206 0 0,1 206,0 Z" fill="#f59e0b"/>
+    <path d="M0,0 L206,0 A206,206 0 0,1 146,146 Z" fill="#22c55e"/>
+    <path d="M0,0 L146,146 A206,206 0 0,1 0,206 Z" fill="#0ea5e9"/>
+    <path d="M0,0 L0,206 A206,206 0 0,1 -146,146 Z" fill="#6366f1"/>
+    <path d="M0,0 L-146,146 A206,206 0 0,1 -206,0 Z" fill="#ec4899"/>
+    <path d="M0,0 L-206,0 A206,206 0 0,1 -146,-146 Z" fill="#f97316"/>
+    <path d="M0,0 L-146,-146 A206,206 0 0,1 0,-206 Z" fill="#14b8a6"/>
+
+    <!-- Wheel segment Thai consonant cues -->
+    <g font-family="Sarabun, Kanit, Arial, sans-serif" font-size="38" font-weight="800" fill="#ffffff" text-anchor="middle">
+      <text x="58" y="-122">หง</text>
+      <text x="135" y="-42">หญ</text>
+      <text x="135" y="64">หน</text>
+      <text x="58" y="142">หม</text>
+      <text x="-58" y="142">หย</text>
+      <text x="-135" y="64">หร</text>
+      <text x="-135" y="-42">หล</text>
+      <text x="-58" y="-122">อย</text>
+    </g>
+
+    <!-- Center hub -->
+    <circle cx="0" cy="0" r="54" fill="#ffffff" stroke="#4c1d95" stroke-width="8"/>
+    <text x="0" y="14" text-anchor="middle" font-family="Sarabun, Kanit, Arial, sans-serif" font-size="30" font-weight="800" fill="#4c1d95">หมุน!</text>
+
+    <!-- Pointer at top -->
+    <polygon points="0,-176 -26,-238 26,-238" fill="#fef08a" stroke="#78350f" stroke-width="6"/>
+  </g>
+</svg>

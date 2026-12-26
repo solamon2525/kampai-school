@@ -3110,8 +3110,17 @@ function recordAnswer(wordItem, correct) {
   sessionTotal++;
   if (correct) {
     sessionCorrect++;
-  } else if (wordItem && !missedWords.some(w => w.word === wordItem.word)) {
-    missedWords.push(wordItem);
+    if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+      window.KampaiJuice.feedback('small', { text: '✓', color: '#4ade80', x: window.innerWidth * 0.5, y: window.innerHeight * 0.32 });
+    }
+  } else {
+    if (wordItem && !missedWords.some(w => w.word === wordItem.word)) {
+      missedWords.push(wordItem);
+    }
+    if (window.KampaiJuice && typeof window.KampaiJuice.shakeElement === 'function') {
+      const cardEl = document.getElementById('play-area') || document.getElementById('topic-view');
+      window.KampaiJuice.shakeElement(cardEl, 0.25);
+    }
   }
   if (wordItem && wordItem.word && activeCategorySlug) {
     updateLeitnerWord(activeCategorySlug, wordItem.word, correct);
@@ -3188,6 +3197,9 @@ function endGame() {
 
   if (stars >= 2) {
     initConfetti();
+    if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+      window.KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
+    }
   }
 }
 
@@ -3621,6 +3633,7 @@ window.speakStoryboardCaption = speakStoryboardCaption;
 
 
 function restartSession() {
+  if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
   currentScore = 0;
   currentLives = CONFIG.LIVES;
   resetSession();

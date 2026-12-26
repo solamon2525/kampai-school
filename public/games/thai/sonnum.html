@@ -692,12 +692,22 @@
             border-color: var(--primary-color);
             transform: translateX(-3px);
         }
-
+        button { min-width: 44px; min-height: 44px; }
+        html, body { max-width: 100vw; overflow-x: hidden; }
+        .container, .carnival-header { max-width: 100%; box-sizing: border-box; overflow-x: hidden; }
+        #kampai-snd { bottom: max(76px, env(safe-area-inset-bottom)) !important; right: max(14px, env(safe-area-inset-right)) !important; }
+        :focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        }
     </style>
+    <script src="/games/kampai-juice.js"></script>
+    <script src="/games/kampai-match.js"></script>
+    <script src="/games/kampai-versus.js"></script>
 </head>
 <body>
 
-    <a class="back-btn" href="/educational-hub/a5f53911-b9cb-465a-b963-7202bcb907b1">← กลับ</a>
+    <button type="button" class="back-btn" onclick="KAMPAI.goHome()">← กลับ</button>
 
     <!-- Setup Screen (New) -->
     <div id="setupScreen" class="setup-screen">
@@ -706,14 +716,19 @@
             <h2 style="font-size: 1.8rem; margin:10px 0 30px 0; color:#57606f;">เลือกจำนวนทีมที่จะเล่น</h2>
             
             <div class="team-select-container">
-                <button class="team-select-btn btn-2" onclick="initGame(2)">2</button>
-                <button class="team-select-btn btn-3" onclick="initGame(3)">3</button>
-                <button class="team-select-btn btn-4" onclick="initGame(4)">4</button>
-                <button class="team-select-btn btn-5" onclick="initGame(5)">5</button>
+                <button type="button" class="team-select-btn btn-2" data-kampai-action="start" onclick="initGame(2)">2</button>
+                <button type="button" class="team-select-btn btn-3" onclick="initGame(3)">3</button>
+                <button type="button" class="team-select-btn btn-4" onclick="initGame(4)">4</button>
+                <button type="button" class="team-select-btn btn-5" onclick="initGame(5)">5</button>
             </div>
-            <p style="margin-top:30px; color:#a4b0be;">(คลิกเพื่อเริ่มเกม)</p>
+            <div style="margin-top:20px;">
+                <button type="button" class="spin-btn" style="font-size:1.15rem;padding:12px 26px;background:linear-gradient(135deg,#3b82f6,#2563eb);" onclick="if(vs)vs.openMenu()">🏁 แข่ง 2 คน (เดี่ยว/ออนไลน์)</button>
+            </div>
+            <p style="margin-top:16px; color:#a4b0be;">(คลิกเพื่อเริ่มเกม)</p>
         </div>
     </div>
+
+    <div hidden aria-hidden="true" style="display:none"><button type="button" id="btnFinishTest" data-kampai-action="finish-test" onclick="confirmSubmitScore()">จบทดสอบ</button></div>
 
     <div class="carnival-header">
         <h1>🎡 วงล้อซ่อนหา "อักษรนำ" 🎡</h1>
@@ -821,10 +836,11 @@
             <p style="font-size: 1.1rem; color:#57606f;">
                 คะแนนสูงสุดของทีมตอนนี้คือ: <span id="highestScoreVal" style="font-size: 2rem; font-weight: bold; color: #ffa502;">0</span> คะแนน
             </p>
+            <div id="kampai-result"></div>
             <p id="studentCodeDisplay" style="font-size: 0.95rem; color:#747d8c; margin-bottom: 20px; font-weight: bold;"></p>
             <div class="modal-actions">
-                <button class="btn-cancel" onclick="closeModal('submitScoreModal')">ยกเลิก</button>
-                <button class="btn-confirm" style="background-color: #2ed573;" onclick="confirmSubmitScore()">ส่งคะแนน</button>
+                <button type="button" class="btn-cancel" data-kampai-action="restart" onclick="restartSonnumRound()">เล่นอีกครั้ง</button>
+                <button type="button" class="btn-confirm" style="background-color: #2ed573;" onclick="confirmSubmitScore()">ส่งคะแนน</button>
             </div>
         </div>
     </div>
@@ -838,7 +854,27 @@
 
         KAMPAI.onReady((sdk) => {
           studentCode = sdk.student?.code || '';
+          try { KAMPAI.sound.defaultBgm('playful'); KAMPAI.sound.mountToggles(); } catch (e) {}
           console.log('[Sonnum] Student initialized:', studentCode);
+        });
+        let fromVersusEnd = false;
+        const vs = (window.KampaiVersus && KampaiVersus.create) ? KampaiVersus.create({
+          duration: 60,
+          title: 'วงล้อซ่อนหา อักษรนำ',
+          rankBy: 'score',
+          onPlay: () => { fromVersusEnd = false; initGame(2); },
+          onEnd: () => { fromVersusEnd = true; try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+        }) : null;
+        function restartSonnumRound() {
+          closeModal('submitScoreModal');
+          closeModal('resultModal');
+          initGame(Math.max(2, teams.length || 2));
+        }
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+          else if (teams && teams.length > 0 && document.getElementById('setupScreen').style.display === 'none') {
+            try { KAMPAI.sound.bgmStart(); } catch (e) {}
+          }
         });
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -1087,6 +1123,11 @@
                 }
 
                 document.getElementById('resultModal').style.display = 'flex';
+                try {
+                    KAMPAI.sound.play('powerup');
+                    KAMPAI.sound.speak(`${currentResult.text} ${currentResult.desc || ''}`, 'th-TH', true);
+                    if (window.KampaiJuice) KampaiJuice.feedback('medium', { targetEl: document.getElementById('modalTitle'), x: window.innerWidth/2, y: window.innerHeight/2 - 40, color: '#f59e0b', text: currentResult.text });
+                } catch (e) {}
                 playWin();
             }, 500);
         }
@@ -1234,6 +1275,10 @@
 
             // Trigger audio context resume (user interaction happened on button click)
             if (audioCtx.state === 'suspended') audioCtx.resume();
+            gameStartedAt = Date.now();
+            try { if (window.KampaiJuice) KampaiJuice.reset(); } catch (e) {}
+            try { if (KAMPAI.beginRound) KAMPAI.beginRound(); } catch (e) {}
+            try { KAMPAI.sound.unlock(); KAMPAI.sound.defaultBgm('playful'); if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0); KAMPAI.sound.bgmStart(); } catch (e) {}
         }
 
         function backToSetup() {
@@ -1320,6 +1365,16 @@
         function updateScore(event, index, change) {
             if (event) event.stopPropagation(); // ถ้ามี event ค่อย stopPropagation
             teams[index].score += change;
+            if (vs && index === 0) vs.report(teams[0].score, { correct: Math.max(0, teams[0].score) });
+            try {
+                if (change > 0) {
+                    KAMPAI.sound.correct();
+                    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(1, teams[index].score / 15));
+                    if (window.KampaiJuice) KampaiJuice.feedback('small', { x: window.innerWidth/2, y: window.innerHeight/2, color: '#22c55e', text: `+${change}` });
+                } else {
+                    KAMPAI.sound.wrong();
+                }
+            } catch (e) {}
             renderScores();
         }
 
@@ -1444,9 +1499,10 @@
         function confirmSubmitScore() {
             const highestScore = teams.length > 0 ? Math.max(...teams.map(t => t.score)) : 0;
             const scoreToSubmit = Math.min(100, highestScore);
-            
+            try { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); } catch (e) {}
+            if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(scoreToSubmit, { correct: scoreToSubmit })) return;
+            try { if (scoreToSubmit > 0 && KAMPAI.sound.victory) KAMPAI.sound.victory(); else KAMPAI.sound.gameOver(); } catch (e) {}
             reportScore(scoreToSubmit, 'normal', { reason: 'วงล้อซ่อนหา อักษรนำ (คะแนนทีมสูงสุด)' });
-            
             closeModal('submitScoreModal');
             playWin();
             

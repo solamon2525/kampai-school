@@ -41,7 +41,10 @@ body::before{content:'';position:fixed;inset:0;
 .screen.active{display:flex;flex-direction:column;align-items:center;padding:16px}
 
 /* ===== BUTTONS ===== */
-.btn{border:none;font-family:'Kanit',sans-serif;font-weight:700;cursor:pointer;transition:all .2s;border-radius:50px;padding:13px 36px;font-size:17px}
+.btn{border:none;font-family:'Kanit',sans-serif;font-weight:700;cursor:pointer;transition:all .2s;border-radius:50px;padding:13px 36px;font-size:17px;min-height:44px;min-width:44px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#kampai-snd{bottom:max(76px,env(safe-area-inset-bottom))!important;right:max(14px,env(safe-area-inset-right))!important}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important}}
 .btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a0800;box-shadow:0 4px 18px rgba(245,200,66,.3)}
 .btn-gold:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(245,200,66,.5)}
 .btn-outline{background:transparent;color:var(--gold);border:2px solid var(--gold)}
@@ -463,14 +466,16 @@ body::before{content:'';position:fixed;inset:0;
   <div class="daily-banner" id="daily-banner"></div>
   <div data-kampai-lb style="width:100%;max-width:420px;margin:0 auto 6px"></div>
   <div class="title-btns">
-    <button class="btn btn-gold" onclick="show('s-class')">▶ เริ่มผจญภัย</button>
-    <button class="btn btn-outline" onclick="show('s-map')">🗺️ แผนที่โลก</button>
-    <button class="btn btn-purple" onclick="show('s-achievements')">🏅 Achievements</button>
-    <button class="btn btn-outline" onclick="show('s-library')">📚 หอสมุดลับ</button>
-    <button class="btn btn-outline btn-sm" id="music-btn" onclick="toggleMusic()" style="border-color:var(--dim);color:var(--dim)">🔇 เปิดเสียง</button>
-    <button class="btn btn-outline btn-sm" onclick="KAMPAI.goHome()" style="border-color:var(--dim);color:var(--dim)">🏠 ออกจากเกม</button>
+    <button type="button" class="btn btn-gold" data-kampai-action="start" onclick="startHeroRun()">▶ เริ่มผจญภัย</button>
+    <button type="button" class="btn btn-purple" onclick="if(vs)vs.openMenu()">🏁 แข่ง 2 คน</button>
+    <button type="button" class="btn btn-outline" onclick="show('s-map')">🗺️ แผนที่โลก</button>
+    <button type="button" class="btn btn-purple" onclick="show('s-achievements')">🏅 Achievements</button>
+    <button type="button" class="btn btn-outline" onclick="show('s-library')">📚 หอสมุดลับ</button>
+    <button type="button" class="btn btn-outline btn-sm" id="music-btn" onclick="toggleMusic()" style="border-color:var(--dim);color:var(--dim)">🔇 เปิดเสียง</button>
+    <button type="button" class="btn btn-outline btn-sm" onclick="KAMPAI.goHome()" style="border-color:var(--dim);color:var(--dim)">🏠 ออกจากเกม</button>
   </div>
 </div>
+<div hidden aria-hidden="true" style="display:none"><button type="button" id="btn-finish-test" data-kampai-action="finish-test" onclick="finishTestRun()">จบทดสอบ</button></div>
 
 <!-- ===== CLASS SELECT ===== -->
 <div id="s-class" class="screen">
@@ -598,8 +603,9 @@ body::before{content:'';position:fixed;inset:0;
     <div class="res-xp" id="res-xp"></div>
     <div class="res-stats" id="res-stats"></div>
     <div class="res-achs" id="res-achs"></div>
-    <button class="btn btn-gold" style="width:100%;margin-bottom:8px" onclick="show('s-map')">🗺️ กลับแผนที่</button>
-    <button class="btn btn-outline" style="width:100%" onclick="show('s-title')">🏠 หน้าหลัก</button>
+    <div id="kampai-result"></div>
+    <button type="button" class="btn btn-gold" style="width:100%;margin-bottom:8px" data-kampai-action="restart" onclick="restartHeroRun()">🗺️ กลับแผนที่</button>
+    <button type="button" class="btn btn-outline" style="width:100%" onclick="try{KAMPAI.sound.bgmStop();}catch(e){} show('s-title')">🏠 หน้าหลัก</button>
   </div>
 </div>
 
@@ -639,10 +645,14 @@ body::before{content:'';position:fixed;inset:0;
 </div>
 
 <div id="toast"></div>
+<canvas id="rpg-fx-canvas" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9990"></canvas>
 
 <!-- ═══ KAMPAI SDK (วัฒนธรรม kampai-school) ═══ -->
 <script src="/games/kampai-sdk.js"></script>
-<script>window.KAMPAI = window.KAMPAI || { isEmbed:false,isTouch:false,ready:true,student:null,stats:null,leaderboard:[],input:{},onReady:function(cb){cb(this);},setSlug:function(){return this;},submitScore:function(){return false;},goHome:function(){location.href='/h/nattapong';},exit:function(){location.href='/h/nattapong';},controls:{mount:function(){return this;}},sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };</script>
+<script>window.KAMPAI = window.KAMPAI || { isEmbed:false,isTouch:false,ready:true,student:null,stats:null,leaderboard:[],classmates:[],input:{},onReady:function(cb){cb(this);},setSlug:function(){return this;},beginRound:function(){return this;},submitScore:function(){return false;},goHome:function(){location.href='/h/nattapong';},exit:function(){location.href='/h/nattapong';},controls:{mount:function(){return this;}},sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},victory:function(){},streak:function(){},setBgmIntensity:function(){return this;},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };</script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script src="/games/kampai-versus.js"></script>
 <script src="/games/kampai-leaderboard.js"></script>
 
 <script>
@@ -651,13 +661,53 @@ body::before{content:'';position:fixed;inset:0;
 // ======================================================
 const GAME_SLUG = 'thai-edu-rpg';
 KAMPAI.setSlug(GAME_SLUG);
+let fromVersusEnd = false, versusCorrect = 0, versusScore = 0;
+const vs = (window.KampaiVersus && KampaiVersus.create) ? KampaiVersus.create({
+  duration: 90,
+  title: 'ภารกิจกอบกู้อาณาจักร',
+  rankBy: 'score',
+  onPlay: () => {
+    fromVersusEnd = false; versusCorrect = 0; versusScore = 0;
+    try { if (window.KampaiJuice) KampaiJuice.reset(); } catch (e) {}
+    try { if (KAMPAI.beginRound) KAMPAI.beginRound(); } catch (e) {}
+    try { KAMPAI.sound.unlock(); KAMPAI.sound.defaultBgm('adventure'); KAMPAI.sound.bgmStart(); } catch (e) {}
+    show('s-class');
+  },
+  onEnd: () => { fromVersusEnd = true; try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+}) : null;
+function startHeroRun() {
+  fromVersusEnd = false; versusCorrect = 0; versusScore = 0;
+  try { if (window.KampaiJuice) KampaiJuice.reset(); } catch (e) {}
+  try { if (KAMPAI.beginRound) KAMPAI.beginRound(); } catch (e) {}
+  try { KAMPAI.sound.unlock(); KAMPAI.sound.defaultBgm('adventure'); if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0); KAMPAI.sound.bgmStart(); } catch (e) {}
+  show('s-class');
+}
+function restartHeroRun() {
+  try { if (window.KampaiJuice) KampaiJuice.reset(); } catch (e) {}
+  try { if (KAMPAI.beginRound) KAMPAI.beginRound(); } catch (e) {}
+  try { KAMPAI.sound.unlock(); KAMPAI.sound.defaultBgm('adventure'); KAMPAI.sound.bgmStart(); } catch (e) {}
+  show('s-map');
+}
+function finishTestRun() {
+  const sc = (P.totalCorrect || 0) * 10 + (P.bossesKilled || 0) * 50 + (P.heroLevel || 1) * 20;
+  if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(sc, { correct: P.totalCorrect || 0 })) return;
+  try { KAMPAI.sound.bgmStop(); KAMPAI.sound.victory(); } catch (e) {}
+  KAMPAI.submitScore(sc, { mode:'normal', stars:1, bosses:P.bossesKilled || 0, level:P.heroLevel || 1, correct:P.totalCorrect || 0 });
+  if (!G) G = { sessionCorrect:0, wrong:0, coins:0, maxCombo:0, cardsUsed:0, perfect:false };
+  showResult(true, 10, [], 1);
+}
 KAMPAI.onReady(function(){
+  try { KAMPAI.sound.defaultBgm('adventure'); KAMPAI.sound.mountToggles(); } catch (e) {}
   const s = KAMPAI.student, chip = document.getElementById('kampai-player');
   if(s && chip){
     const av = s.photoUrl ? `<img src="${s.photoUrl}" style="width:26px;height:26px;border-radius:50%;object-fit:cover">` : '<span>🧑‍🎓</span>';
     chip.innerHTML = av + `<span>${s.displayName||'ผู้เล่น'}</span>`;
     chip.style.display = 'flex';
   }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+  else if (typeof G !== 'undefined' && G) { try { KAMPAI.sound.bgmStart(); } catch (e) {} }
 });
 
 // ======================================================
@@ -1416,8 +1466,10 @@ function winBattle(){
     // Achievements
     const newAchs = checkAchievements();
     saveProgress(P);
+    const powerScore = P.totalCorrect*10 + P.bossesKilled*50 + P.heroLevel*20;
+    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(powerScore, { correct: P.totalCorrect })) return;
     // [KAMPAI] ส่งคะแนนความก้าวหน้า (power score) ทุกครั้งที่ชนะบอส → leaderboard
-    KAMPAI.submitScore(P.totalCorrect*10 + P.bossesKilled*50 + P.heroLevel*20, { mode:'normal', allowResubmit:true, stars, bosses:P.bossesKilled, level:P.heroLevel, correct:P.totalCorrect });
+    KAMPAI.submitScore(powerScore, { mode:'normal', allowResubmit:true, stars, bosses:P.bossesKilled, level:P.heroLevel, correct:P.totalCorrect });
     showResult(true, xpGain, newAchs, stars);
     if(lvUp) setTimeout(()=>showLvUp(),500);
   });
@@ -1425,7 +1477,13 @@ function winBattle(){
 
 function endBattle(win){
   stopTimer(); if(G.feverTimer) clearInterval(G.feverTimer);
-  if(!win){ showBossDialogue(G.nodeI,'hurt',()=>{ showResult(false,0,[]); }); }
+  try { KAMPAI.sound.bgmStop(); } catch (e) {}
+  if(!win){ showBossDialogue(G.nodeI,'hurt',()=>{
+    const powerScore = P.totalCorrect*10 + P.bossesKilled*50 + P.heroLevel*20;
+    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(powerScore, { correct: P.totalCorrect })) return;
+    try { KAMPAI.sound.gameOver(); } catch (e) {}
+    showResult(false,0,[]);
+  }); }
 }
 
 function checkDailyQuests(){
@@ -1471,6 +1529,12 @@ function showResult(win, xp, newAchs, stars=0){
   document.getElementById('res-achs').innerHTML = newAchs.map(a=>`
     <div class="res-ach"><span class="res-ach-icon">${a.icon}</span>
     <div class="res-ach-info"><div class="res-ach-name">🏅 ${a.nm}</div><div class="res-ach-desc">${a.desc}</div></div></div>`).join('');
+  try {
+    KAMPAI.sound.bgmStop();
+    if (win) KAMPAI.sound.victory(); else KAMPAI.sound.gameOver();
+    if (window.KampaiJuice) KampaiJuice.feedback(win ? 'large' : 'small', { x: window.innerWidth/2, y: window.innerHeight/2, text: win ? 'ชนะ!' : 'สู้ใหม่!' });
+    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0);
+  } catch (e) {}
   show('s-result');
 }
 

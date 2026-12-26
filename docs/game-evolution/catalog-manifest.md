@@ -1,12 +1,12 @@
 # Kampai Games Catalog Manifest
 
-- **Generated:** 2026-12-25T18:26:41.072Z
+- **Generated:** 2026-12-26T04:21:06.728Z
 - **Total entries:** 170 (eligible: 137, duplicates: 6, media: 27)
-- **Gaps (eligible only):** NO-SDK=0, NO-SND=13, NO-VERSUS=41, SOLO-ONLY=27, MATCH-ONLY=14, NO-JUICE=79
-- **Covers (eligible only):** MISSING-COVER=5, BAD-COVER-RATIO=0
+- **Gaps (eligible only):** NO-SDK=0, NO-SND=0, NO-VERSUS=9, SOLO-ONLY=4, MATCH-ONLY=5, NO-JUICE=33
+- **Covers (eligible only):** MISSING-COVER=0, BAD-COVER-RATIO=0
 - **Godot .wasm payload:** 0 bytes across 0 file(s)
-- **Total catalog payload:** 210,293,212 bytes
-- **Strict catalog violations:** 79
+- **Total catalog payload:** 210,721,784 bytes
+- **Strict catalog violations:** 33
 
 ## By Tier
 
@@ -26,14 +26,14 @@
 | arts | 6 | 6 | 0 | 0 | 0 | 4 | 6 |
 | career | 4 | 4 | 0 | 0 | 0 | 0 | 3 |
 | demo | 1 | 1 | 0 | 0 | 1 | 0 | 1 |
-| english | 19 | 13 | 0 | 0 | 4 | 3 | 12 |
+| english | 19 | 13 | 0 | 0 | 0 | 0 | 0 |
 | general | 1 | 1 | 0 | 0 | 0 | 0 | 1 |
 | health | 4 | 4 | 0 | 0 | 0 | 0 | 4 |
 | math | 49 | 40 | 0 | 0 | 0 | 0 | 0 |
 | science | 18 | 14 | 0 | 0 | 3 | 1 | 13 |
 | social | 7 | 4 | 0 | 0 | 0 | 0 | 4 |
 | tech | 13 | 13 | 0 | 0 | 0 | 0 | 0 |
-| thai | 48 | 37 | 0 | 13 | 19 | 6 | 35 |
+| thai | 48 | 37 | 0 | 0 | 0 | 0 | 1 |
 
 ## Tier A (Godot) & Tier B (Web Flagship)
 
@@ -67,25 +67,25 @@
 | `career/veggie-garden#folder` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 2,354,007 B | - |
 | `career/waste-sort#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 571,624 B | - |
 | `demo/ar-zone-quiz#folder` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 1,902,872 B | - |
-| `english/english-ar-quiz#folder` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 1,734,040 B | - |
+| `english/english-ar-quiz#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 1,744,919 B | - |
 | `english/english-grammar-p45-hub#folder` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 1,723,412 B | - |
-| `english/follow-instructions-lab#single` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 15,068 B | - |
+| `english/follow-instructions-lab#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 21,890 B | - |
 | `english/follow-instructions#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 525 B | - |
 | `english/grammar-mini#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 497 B | - |
-| `english/hands-up-quiz#folder` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 2,154,260 B | - |
-| `english/listen-spell#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 349,472 B | - |
-| `english/past-tense-run#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 12,685 B | - |
+| `english/hands-up-quiz#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,164,599 B | - |
+| `english/listen-spell#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 421,218 B | - |
+| `english/past-tense-run#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 19,436 B | - |
 | `english/phonics-chart#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 477 B | - |
-| `english/phonics-pop#folder` | `tier-c-engine-candidate` | Y | N | Y | Y | N | ok | 0 | 176,347 B | - |
-| `english/reading-quest#folder` | `tier-c-engine-candidate` | Y | N | Y | Y | N | ok | 0 | 145,958 B | - |
-| `english/room-3d#single` | `tier-c-retrofit` | Y | N | N | Y | N | ok | 0 | 25,336 B | - |
-| `english/sentence-builder#folder` | `tier-c-retrofit` | Y | N | Y | Y | N | ok | 0 | 229,704 B | - |
+| `english/phonics-pop#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 180,685 B | - |
+| `english/reading-quest#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 152,448 B | - |
+| `english/room-3d#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 36,625 B | - |
+| `english/sentence-builder#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 236,055 B | - |
 | `english/sight-words-p4#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 493 B | - |
-| `english/snake-3d#folder` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 2,238,749 B | - |
+| `english/snake-3d#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,231,030 B | - |
 | `english/vocab-hub#single` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 284,539 B | - |
-| `english/vocab-move#single` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 42,205 B | - |
+| `english/vocab-move#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 46,078 B | - |
 | `english/vocab-race#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 1,990,086 B | - |
-| `english/voxel-quiz-adventure#folder` | `tier-c-retrofit` | Y | Y | N | Y | N | ok | 0 | 2,158,805 B | - |
+| `english/voxel-quiz-adventure#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,168,295 B | - |
 | `general/pixel-forest-explorer#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 603,840 B | - |
 | `health/bone-muscle-quest#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 12,083 B | - |
 | `health/first-aid-rush#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 16,237 B | - |
@@ -179,50 +179,50 @@
 | `tech/typing#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 17,849 B | - |
 | `tech/word-shield#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 61,355 B | - |
 | `thai/ตกปลามาตรา ตัวสะกด2#single` | `archive-duplicate` | Y | N | N | N | N | missing | 0 | 44,461 B | `thai/ppp#single` |
-| `thai/ai-hand-gesture-game#single` | `tier-c-engine-candidate` | Y | N | N | N | N | ok | 0 | 125,660 B | - |
-| `thai/archery-verb#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 1,639,792 B | - |
+| `thai/ai-hand-gesture-game#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 129,864 B | - |
+| `thai/archery-verb#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 1,646,464 B | - |
 | `thai/attack-noun#single` | `archive-duplicate` | Y | N | N | N | N | missing | 0 | 14,340 B | `thai/attack-on-noun#folder` |
-| `thai/attack-on-noun#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 2,206,150 B | - |
+| `thai/attack-on-noun#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,212,050 B | - |
 | `thai/attack-on-noun#single` | `archive-duplicate` | Y | N | N | N | N | ok | 0 | 80,669 B | `thai/attack-on-noun#folder` |
 | `thai/attnoun#single` | `archive-duplicate` | Y | N | N | N | N | missing | 0 | 54,243 B | `thai/attack-on-noun#folder` |
-| `thai/balloon-burst#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 5,361,263 B | - |
-| `thai/balloon-fighter#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 2,209,180 B | - |
-| `thai/battle-city#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 2,039,416 B | - |
-| `thai/fact-opinion-duel#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 11,396 B | - |
+| `thai/balloon-burst#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 5,368,051 B | - |
+| `thai/balloon-fighter#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,217,081 B | - |
+| `thai/battle-city#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,043,916 B | - |
+| `thai/fact-opinion-duel#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 19,879 B | - |
 | `thai/fact-opinion#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 483 B | - |
-| `thai/fishing#folder` | `tier-c-retrofit` | Y | N | N | Y | N | ok | 0 | 2,352,487 B | - |
-| `thai/flappy-bird#single` | `tier-c-retrofit` | Y | N | N | N | N | missing | 0 | 10,288 B | - |
-| `thai/kingdom#single` | `tier-c-retrofit` | Y | N | N | N | N | missing | 0 | 28,026 B | - |
-| `thai/nitro-arena#single` | `tier-c-engine-candidate` | Y | N | N | N | N | ok | 0 | 56,707 B | - |
+| `thai/fishing#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,358,704 B | - |
+| `thai/flappy-bird#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 22,555 B | - |
+| `thai/kingdom#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 39,151 B | - |
+| `thai/nitro-arena#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 42,628 B | - |
 | `thai/pizza-master-chef#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 365,270 B | - |
-| `thai/ppp#single` | `tier-c-retrofit` | Y | N | N | N | N | missing | 0 | 44,459 B | - |
-| `thai/reading-game#folder` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 2,445,275 B | - |
-| `thai/sentence-craft#folder` | `tier-c-retrofit` | Y | N | Y | Y | N | ok | 0 | 199,314 B | - |
+| `thai/ppp#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 49,811 B | - |
+| `thai/reading-game#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,449,238 B | - |
+| `thai/sentence-craft#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 203,203 B | - |
 | `thai/sentence-structure#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 507 B | - |
-| `thai/sonnum#single` | `tier-c-retrofit` | Y | N | N | N | N | missing | 0 | 63,029 B | - |
+| `thai/sonnum#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 67,380 B | - |
 | `thai/spelling#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 2,308,311 B | - |
-| `thai/spelling-moto#single` | `tier-c-engine-candidate` | Y | N | N | N | N | ok | 0 | 35,357 B | - |
-| `thai/thai-edu-rpg#single` | `tier-c-retrofit` | Y | N | N | N | N | ok | 0 | 126,909 B | - |
-| `thai/thai-grammar-hub#folder` | `tier-c-retrofit` | Y | N | N | Y | N | ok | 0 | 4,485,840 B | - |
+| `thai/spelling-moto#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 40,357 B | - |
+| `thai/thai-edu-rpg#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 131,462 B | - |
+| `thai/thai-grammar-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 4,492,006 B | - |
 | `thai/thai-idiom-hub#folder` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 5,465,961 B | - |
-| `thai/thai-literature-hub#folder` | `tier-c-retrofit` | Y | N | Y | Y | N | ok | 0 | 5,853,446 B | - |
+| `thai/thai-literature-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 5,856,362 B | - |
 | `thai/thai-mario-vocab#folder` | `tier-a-godot` | Y | Y | N | Y | N | ok | 0 | 2,001,906 B | - |
 | `thai/thai-matra-chart#single` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 21,074 B | - |
-| `thai/thai-poetry-hub#folder` | `tier-c-retrofit` | Y | N | Y | Y | N | ok | 0 | 5,466,779 B | - |
-| `thai/thai-punctuation-hub#folder` | `tier-c-retrofit` | Y | N | N | Y | N | ok | 0 | 2,390,524 B | - |
-| `thai/thai-reading-hub#folder` | `tier-c-retrofit` | Y | N | N | Y | N | ok | 0 | 4,651,447 B | - |
+| `thai/thai-poetry-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 5,469,766 B | - |
+| `thai/thai-punctuation-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,506,438 B | - |
+| `thai/thai-reading-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 4,657,663 B | - |
 | `thai/thai-sara-chart#single` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 16,740 B | - |
-| `thai/thai-sara-run#single` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 62,771 B | - |
-| `thai/thai-script-hub#folder` | `tier-c-retrofit` | Y | N | Y | Y | N | ok | 0 | 2,342,199 B | - |
-| `thai/thai-sentence-hub#folder` | `tier-c-retrofit` | Y | N | Y | Y | N | ok | 0 | 4,030,806 B | - |
-| `thai/thai-spelling#single` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 116,780 B | - |
-| `thai/thai-story#folder` | `tier-c-retrofit` | Y | N | Y | Y | N | ok | 0 | 217,191 B | - |
-| `thai/thai-vocab-arena#folder` | `tier-c-engine-candidate` | Y | N | N | Y | N | ok | 0 | 2,324,007 B | - |
-| `thai/thai-vocab-hub#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | N | ok | 0 | 14,957,333 B | - |
+| `thai/thai-sara-run#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 65,881 B | - |
+| `thai/thai-script-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,348,191 B | - |
+| `thai/thai-sentence-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 4,036,799 B | - |
+| `thai/thai-spelling#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 120,581 B | - |
+| `thai/thai-story#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 223,160 B | - |
+| `thai/thai-vocab-arena#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,329,063 B | - |
+| `thai/thai-vocab-hub#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 14,958,387 B | - |
 | `thai/thai-word-types#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 495 B | - |
-| `thai/thai-writing-hub#folder` | `tier-c-retrofit` | Y | N | N | N | N | ok | 0 | 1,779,471 B | - |
-| `thai/tug-of-war#single` | `tier-c-retrofit` | Y | N | N | N | N | ok | 0 | 36,846 B | - |
+| `thai/thai-writing-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 1,789,586 B | - |
+| `thai/tug-of-war#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 43,996 B | - |
 | `thai/waipot#single` | `archive-duplicate` | Y | N | N | N | N | missing | 0 | 57,803 B | `thai/wipod#single` |
-| `thai/wipod#single` | `tier-c-retrofit` | Y | N | N | N | N | ok | 0 | 57,803 B | - |
-| `thai/wizard-thai#single` | `tier-c-retrofit` | Y | N | N | N | N | missing | 0 | 89,565 B | - |
-| `thai/word-ninja-noun#folder` | `tier-c-engine-candidate` | Y | Y | N | N | N | ok | 0 | 2,393,984 B | - |
+| `thai/wipod#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 63,686 B | - |
+| `thai/wizard-thai#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 97,675 B | - |
+| `thai/word-ninja-noun#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,398,389 B | - |

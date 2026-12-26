@@ -21,8 +21,9 @@
         }
     </style>
 </head>
-<body class="flex flex-col items-center justify-center min-h-screen p-2 text-slate-800 bg-slate-50">
+<body class="flex flex-col items-center justify-center min-h-screen p-2 pb-24 text-slate-800 bg-slate-50">
 
+    <div id="rival-strip" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:80;display:none;gap:8px;background:rgba(15,23,42,.9);color:#fde68a;border:1px solid rgba(250,204,21,.5);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none" aria-live="polite"></div>
     <!-- Top Navigation Bar -->
     <div class="w-full max-w-[780px] flex items-center justify-between mb-2 px-1">
         <button id="btn-back" type="button" class="min-w-[44px] min-h-[44px] px-4 py-2 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 shadow-sm transition flex items-center justify-center gap-1 font-sans" onclick="if(window.KAMPAI) KAMPAI.goHome(); else location.href='/h/nattapong';">← กลับ</button>
@@ -165,16 +166,23 @@
             wrong: function() {},
             timeUp: function() {},
             gameOver: function() {},
+            victory: function() {},
+            hit: function() {},
+            powerup: function() {},
             speak: function() {},
             stopSpeak: function() {},
-            fxFlash: function() {},
             mountToggles: function() {},
             defaultBgm: function() {},
+            setBgmIntensity: function() {},
             bgmStart: function() {},
             bgmStop: function() {},
             unlock: function() {}
         }
     };
+    </script>
+    <script src="/games/kampai-juice.js"></script>
+    <script>
+    window.KampaiJuice = window.KampaiJuice || { version:'stub', addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, feedback:function(){}, reset:function(){} };
     </script>
     <script src="/games/kampai-match.js"></script>
     <script src="/games/kampai-versus.js"></script>

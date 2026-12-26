@@ -769,6 +769,9 @@ function selectCategory(slug) {
   document.getElementById('topic-view').style.display = 'flex';
 
   // รีเซ็ตค่าด่าน
+  if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+  if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
+  if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.bgmStart === 'function') window.KAMPAI.sound.bgmStart();
   currentScore = 0;
   currentLives = CONFIG.LIVES;
   currentWordIndex = 0;
@@ -798,6 +801,8 @@ function switchMode(mode) {
   const scoredModes = ['dictation', 'choice', 'match', 'listen', 'class'];
   if (sd) sd.style.display = (mode === 'auto' || mode === 'flash') ? 'none' : 'flex';
   if (scoredModes.includes(mode)) {
+    if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+    if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
     currentScore = 0;
     currentLives = CONFIG.LIVES;
     resetSession();
@@ -1876,18 +1881,38 @@ function recordAnswer(wordItem, correct) {
   sessionTotal++;
   if (correct) {
     sessionCorrect++;
-  } else if (wordItem && !missedWords.some(w => w.word === wordItem.word)) {
-    missedWords.push(wordItem);
+    if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+      window.KampaiJuice.feedback('small', { text: '✓', color: '#4ade80', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
+    }
+    if (wordItem && wordItem.word && window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.speak === 'function') {
+      window.KAMPAI.sound.speak(wordItem.word, 'th-TH');
+    }
+  } else {
+    if (wordItem && !missedWords.some(w => w.word === wordItem.word)) {
+      missedWords.push(wordItem);
+    }
+    if (window.KampaiJuice && typeof window.KampaiJuice.shakeElement === 'function') {
+      window.KampaiJuice.shakeElement(document.getElementById('play-area') || document.getElementById('topic-view'), 0.25);
+    }
   }
+  if (vs && vs.mode) vs.report(currentScore, { correct: sessionCorrect });
 }
 
-// สรุปจบรอบฝึก (คลังสื่อ — ไม่ส่งคะแนนขึ้นระบบ)
-function endGame() {
+// สรุปจบรอบฝึก
+function endGame(fromVersusEnd) {
   stopAllMediaAndTimers();
+  if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.bgmStop === 'function') {
+    window.KAMPAI.sound.bgmStop();
+  }
 
   const total = sessionTotal;
   const correct = sessionCorrect;
   const pct = total > 0 ? correct / total : 0;
+  const finalScore = total > 0 ? Math.round((correct / total) * 100) : currentScore;
+
+  if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(finalScore, { correct })) {
+    return;
+  }
 
   let stars = 0;
   if (total > 0) {
@@ -1904,8 +1929,12 @@ function endGame() {
     starDisplay.style.display = 'block';
   }
 
-  if (total > 0 && window.KAMPAI && typeof window.KAMPAI.submitScore === 'function') {
-    window.KAMPAI.submitScore(Math.round((correct / total) * 100), { mode: 'practice' });
+  if (window.KAMPAI && typeof window.KAMPAI.submitScore === 'function') {
+    window.KAMPAI.submitScore(finalScore, { mode: total > 0 ? 'practice' : 'normal', stars });
+  }
+  if (window.KAMPAI && window.KAMPAI.sound) {
+    if (currentLives > 0 && stars >= 2 && typeof window.KAMPAI.sound.victory === 'function') window.KAMPAI.sound.victory();
+    else if (typeof window.KAMPAI.sound.gameOver === 'function') window.KAMPAI.sound.gameOver();
   }
 
   const titleEl = document.getElementById('go-title');
@@ -1940,6 +1969,9 @@ function endGame() {
 
   if (stars >= 2) {
     initConfetti();
+    if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+      window.KampaiJuice.feedback('large', { color: '#facc15', x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 });
+    }
   }
 }
 
@@ -2344,6 +2376,74 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-if (typeof KampaiMatch !== 'undefined' && KampaiMatch.create) {
-  KampaiMatch.create({ slug: (CONFIG && CONFIG.SLUG) || 'thai-script-hub' });
+let vs = null;
+let versusRng = Math.random;
+
+function startQuickRound() {
+  const firstSlug = activeCategorySlug || (CATEGORIES[0] && CATEGORIES[0].slug);
+  if (!firstSlug) return;
+  loadAndSelectCategory(firstSlug);
 }
+
+function restartSession() {
+  if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+  if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
+  if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.bgmStart === 'function') window.KAMPAI.sound.bgmStart();
+  const endEl = document.getElementById('gameover-screen');
+  if (endEl) endEl.style.display = 'none';
+  if (!activeCategorySlug && CATEGORIES[0]) {
+    startQuickRound();
+    return;
+  }
+  currentScore = 0;
+  currentLives = CONFIG.LIVES;
+  resetSession();
+  updateHUD();
+  document.getElementById('topic-view').style.display = 'flex';
+  switchMode(currentMode || 'choice');
+}
+
+function openVersusMenu() {
+  if (vs && typeof vs.openMenu === 'function') vs.openMenu();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    pauseAutoplay(false);
+    cancelSpeech();
+  }
+});
+
+if (typeof KampaiVersus !== 'undefined' && KampaiVersus.create) {
+  vs = KampaiVersus.create({
+    duration: 60,
+    title: 'คลังอักษรไทย ป.1-4',
+    rankBy: 'score',
+    onPlay: ({ rng }) => {
+      versusRng = rng || Math.random;
+      if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+      if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
+      const firstSlug = activeCategorySlug || (CATEGORIES[0] && CATEGORIES[0].slug);
+      if (firstSlug) {
+        selectCategory(firstSlug);
+        switchMode('choice');
+      }
+    },
+    onEnd: () => {
+      endGame(true);
+    },
+    onOpponent: (list) => {
+      const rivals = (list || []).filter((o) => o && !o.me);
+      if (!rivals.length) return;
+      const top = rivals[0];
+      const val = top.v != null ? top.v : (top.score || 0);
+      if (document.getElementById('score-val')) {
+        document.getElementById('score-val').title = `คู่แข่ง: ${top.name || ''} (${val})`;
+      }
+    },
+  });
+}
+
+window.startQuickRound = startQuickRound;
+window.restartSession = restartSession;
+window.openVersusMenu = openVersusMenu;

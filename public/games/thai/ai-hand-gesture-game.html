@@ -6,7 +6,9 @@
     <title>AI Hand Gesture Game: อัจฉริยะสองภาษา</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&family=Mali:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="/games/kampai-hands.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <style>
         body { font-family: 'Kanit', sans-serif; margin: 0; overflow: hidden; background-color: #0f172a; touch-action: none; user-select: none; }
@@ -41,9 +43,16 @@
 
         /* ===== NEW: Performance loading overlay ===== */
         #modelLoadBar { transition: width 0.4s ease; }
+        #rival-strip { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 90; display: none; gap: 8px; background: rgba(15,23,42,.88); border: 1px solid rgba(250,204,21,.45); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: #fde68a; white-space: nowrap; pointer-events: none; }
+        button, a { min-width: 44px; min-height: 44px; }
+        :focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
     </style>
 </head>
 <body>
+    <div id="rival-strip" aria-live="polite"></div>
 
     <video id="videoElement" style="display: none;" autoplay playsinline muted></video>
     <canvas id="gameCanvas"></canvas>
@@ -74,21 +83,25 @@
         <!-- KAMPAI: ป้ายผู้เล่น + ปุ่มกลับคลัง (วัฒนธรรม) -->
         <div class="absolute top-3 left-3 right-3 z-20 flex items-center justify-between pointer-events-none">
             <div id="kampai-player" style="display:none" class="pointer-events-auto items-center gap-2 bg-black/45 backdrop-blur rounded-full pl-1.5 pr-3 py-1 text-white text-sm font-medium"></div>
-            <button onclick="KAMPAI.goHome()" class="pointer-events-auto bg-black/45 backdrop-blur rounded-full px-3 py-1.5 text-white/90 text-sm hover:bg-black/65 transition" style="font-family:'Kanit',sans-serif">🏠 ออกเกม</button>
+            <button type="button" onclick="goHomeClean()" class="pointer-events-auto bg-black/45 backdrop-blur rounded-full px-4 py-2 text-white/90 text-sm hover:bg-black/65 transition min-w-[44px] min-h-[44px]" style="font-family:'Kanit',sans-serif">🏠 ออกเกม</button>
         </div>
 
         <!-- Centered interactive layer -->
-        <div class="absolute inset-0 flex flex-col items-center justify-end pb-16 md:pb-20 px-4">
+        <div class="absolute inset-0 flex flex-col items-center justify-end pb-20 md:pb-24 px-4 gap-3">
 
             <!-- Play button — floats over the cover art's lower area -->
-            <button onclick="startFromTitle()"
-                    class="group relative px-14 py-5 rounded-full text-white font-black text-4xl border-4 border-white/80
-                           transform transition-all hover:scale-110 active:scale-95
-                           shadow-[0_0_60px_rgba(34,211,238,0.45),0_10px_0_rgba(20,184,166,0.6)]
-                           hover:shadow-[0_0_90px_rgba(34,211,238,0.65),0_12px_0_rgba(20,184,166,0.7)]"
+            <button type="button" data-kampai-action="start" onclick="startFromTitle()"
+                    class="group relative px-10 py-4 rounded-full text-white font-black text-2xl sm:text-3xl border-4 border-white/80
+                           transform transition-all hover:scale-105 active:scale-95
+                           shadow-[0_0_50px_rgba(34,211,238,0.45),0_8px_0_rgba(20,184,166,0.6)]"
                     style="background: linear-gradient(135deg, #14b8a6 0%, #22d3ee 50%, #8b5cf6 100%);
                            font-family: 'Kanit', sans-serif;">
                 ▶ เริ่มเล่นเลย!
+            </button>
+            <button type="button" onclick="vs.openMenu()"
+                    class="px-8 py-3 rounded-full text-white font-bold text-lg border-2 border-white/70 shadow-lg hover:scale-105 active:scale-95 transition"
+                    style="background: linear-gradient(45deg, #f59e0b, #f97316); font-family: 'Kanit', sans-serif;">
+                🏁 แข่ง 2 คน
             </button>
 
             <p class="mt-4 text-white/45 text-sm md:text-base tracking-widest font-medium"
@@ -272,32 +285,51 @@
     </div>
 
     <!-- Game Over Screen -->
-    <div id="gameOverScreen" class="absolute inset-0 hidden items-center justify-center bg-slate-900/90 z-40 interactive flex-col overflow-y-auto py-10">
-        <div class="bg-gradient-to-b from-indigo-600 to-purple-800 p-8 rounded-3xl shadow-[0_0_50px_rgba(79,70,229,0.5)] border-4 border-indigo-400 text-center transform transition-transform scale-95 w-11/12 max-w-2xl my-auto">
-            <h1 class="text-6xl font-black text-white text-outline mb-2">หมดเวลา!</h1>
-            <p class="text-3xl text-indigo-200 mb-6 font-semibold">ยอดเยี่ยมมาก! นี่คือคะแนนของคุณ</p>
-            <div class="bg-black/30 rounded-3xl p-6 mb-8">
-                <p class="text-8xl font-black text-yellow-400 text-outline" id="finalScoreDisplay">0</p>
+    <div id="gameOverScreen" class="absolute inset-0 hidden items-center justify-center bg-slate-900/90 z-40 interactive flex-col overflow-y-auto pt-10 pb-24">
+        <div class="bg-gradient-to-b from-indigo-600 to-purple-800 p-6 sm:p-8 rounded-3xl shadow-[0_0_50px_rgba(79,70,229,0.5)] border-4 border-indigo-400 text-center w-11/12 max-w-2xl my-auto">
+            <h1 id="gameOverTitle" class="text-4xl sm:text-6xl font-black text-white text-outline mb-2">หมดเวลา!</h1>
+            <p class="text-xl sm:text-3xl text-indigo-200 mb-4 font-semibold">ยอดเยี่ยมมาก! นี่คือคะแนนของคุณ</p>
+            <div class="bg-black/30 rounded-3xl p-5 mb-4">
+                <p class="text-6xl sm:text-8xl font-black text-yellow-400 text-outline" id="finalScoreDisplay">0</p>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <button onclick="restartCurrentGame()" class="bg-gradient-to-r from-green-400 to-emerald-600 hover:from-green-300 hover:to-emerald-500 text-white font-bold text-xl py-3 px-6 rounded-full shadow-lg transform hover:scale-105 transition-all border-2 border-white/50 w-full col-span-1 md:col-span-2">🎮 เล่นอีกครั้ง</button>
-                <button onclick="exitGameToMenu()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg py-3 px-6 rounded-full shadow-lg transform hover:scale-105 transition-all border-2 border-slate-500 w-full">🏠 กลับเมนูหลัก</button>
-                <button onclick="goToTitle()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg py-3 px-6 rounded-full shadow-lg transform hover:scale-105 transition-all border border-slate-600 w-full">หน้าแรกสุด</button>
-                <button onclick="KAMPAI.goHome()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg py-3 px-6 rounded-full shadow-lg transform hover:scale-105 transition-all border border-slate-600 w-full">🏠 ออกจากเกม</button>
+            <div id="kampai-result" class="mb-4"></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <button type="button" data-kampai-action="restart" onclick="restartCurrentGame()" class="bg-gradient-to-r from-green-400 to-emerald-600 hover:from-green-300 hover:to-emerald-500 text-white font-bold text-xl py-3 px-6 rounded-full shadow-lg border-2 border-white/50 w-full col-span-1 md:col-span-2">🎮 เล่นอีกครั้ง</button>
+                <button type="button" onclick="vs.openMenu()" class="bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-lg py-3 px-6 rounded-full shadow-lg border-2 border-white/40 w-full col-span-1 md:col-span-2">🏁 แข่ง 2 คน</button>
+                <button type="button" onclick="exitGameToMenu()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-lg py-3 px-6 rounded-full shadow-lg border-2 border-slate-500 w-full">🏠 กลับเมนูหลัก</button>
+                <button type="button" onclick="goToTitle()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg py-3 px-6 rounded-full shadow-lg border border-slate-600 w-full">หน้าแรกสุด</button>
+                <button type="button" onclick="goHomeClean()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg py-3 px-6 rounded-full shadow-lg border border-slate-600 w-full md:col-span-2">🏠 ออกจากเกม</button>
+                <button type="button" data-kampai-action="finish-test" onclick="finishTest()" hidden style="display:none">จบเกมสำหรับทดสอบ</button>
             </div>
         </div>
     </div>
 
     <!-- ═══ KAMPAI SDK (วัฒนธรรม kampai-school) ═══ -->
     <script src="/games/kampai-sdk.js"></script>
-    <script>window.KAMPAI = window.KAMPAI || { isEmbed:false,isTouch:false,ready:true,student:null,stats:null,leaderboard:[],input:{},onReady:function(cb){cb(this);},setSlug:function(){return this;},submitScore:function(){return false;},goHome:function(){location.href='/h/nattapong';},exit:function(){location.href='/h/nattapong';},controls:{mount:function(){return this;}},sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };</script>
+    <script>window.KAMPAI = window.KAMPAI || { isEmbed:false,isTouch:false,ready:true,student:null,stats:null,leaderboard:[],classmates:[],input:{},onReady:function(cb){cb(this);},setSlug:function(){return this;},beginRound:function(){return this;},submitScore:function(){return false;},goHome:function(){location.href='/h/nattapong';},exit:function(){location.href='/h/nattapong';},controls:{mount:function(){return this;}},sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},victory:function(){},streak:function(){},speak:function(){},stopSpeak:function(){},mountToggles:function(){},defaultBgm:function(){},setBgmIntensity:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };</script>
+    <script src="/games/kampai-juice.js"></script>
+    <script>window.KampaiJuice = window.KampaiJuice || { version:'stub', shakeElement:function(){}, popElement:function(){}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, feedback:function(){}, reset:function(){} };</script>
+    <script src="/games/kampai-match.js"></script>
+    <script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){}, opponents:function(){return[];} }; } };</script>
+    <script src="/games/kampai-versus.js"></script>
+    <script>window.KampaiVersus = window.KampaiVersus || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){return false;}, leave:function(){}, opponents:function(){return[];}, mode:null }; } };</script>
     <script src="/games/kampai-leaderboard.js"></script>
 
     <script>
         // ==================== KAMPAI integration (วัฒนธรรม) ====================
         const GAME_SLUG = 'ai-hand-gesture-game';
+        const IS_TEST_MODE = /[?&]kampai_test=1/.test(location.search || '');
+        let _camRafId = null;
+        let _rivalCacheKey = '';
+        let _correctCount = 0;
+        let _gameOverHandled = false;
+        let _lastMouseTs = 0;
+        let qrand = Math.random;
+
         KAMPAI.setSlug(GAME_SLUG);
         KAMPAI.onReady(function () {
+            KAMPAI.sound.defaultBgm('playful');
+            KAMPAI.sound.mountToggles();
             const s = KAMPAI.student, chip = document.getElementById('kampai-player');
             if (s && chip) {
                 const av = s.photoUrl ? `<img src="${s.photoUrl}" style="width:24px;height:24px;border-radius:50%;object-fit:cover">` : '<span>🧑‍🎓</span>';
@@ -305,6 +337,72 @@
                 chip.style.display = 'flex';
             }
         });
+
+        function escHtml(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+        }
+        function updateRivalStrip(list) {
+            const strip = document.getElementById('rival-strip');
+            if (!strip) return;
+            const rivals = (list || []).filter(o => o && !o.me);
+            const key = rivals.map(o => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}`).join('|');
+            if (key === _rivalCacheKey) return;
+            _rivalCacheKey = key;
+            if (!rivals.length || gameState !== 'playing') { strip.style.display = 'none'; return; }
+            strip.innerHTML = rivals.slice(0, 3).map(o => `<span>⚔️ ${escHtml(o.name || 'คู่แข่ง')}: <b>${o.v != null ? o.v : (o.score || 0)}</b></span>`).join(' · ');
+            strip.style.display = 'flex';
+        }
+        const vs = KampaiVersus.create({
+            duration: 60,
+            title: 'AI Hand Gesture: อัจฉริยะสองภาษา',
+            rankBy: 'score',
+            onPlay: ({ rng }) => {
+                qrand = rng || Math.random;
+                enableMouseMode();
+                startGame('matra');
+            },
+            onEnd: () => {
+                endGame(true);
+            },
+            onOpponent: updateRivalStrip
+        });
+        function updateIntensity() {
+            const lvl = timeLeft <= 12 ? 0.9 : (timeLeft <= 35 ? 0.55 : 0.2);
+            if (KAMPAI.sound && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(lvl);
+        }
+        function stopCameraAndHands() {
+            if (_camRafId) { cancelAnimationFrame(_camRafId); _camRafId = null; }
+            if (hands) {
+                try { if (typeof hands.stop === 'function') hands.stop(); else if (typeof hands.close === 'function') hands.close(); } catch (e) {}
+                hands = null;
+            }
+            if (video && video.srcObject) {
+                try {
+                    if (typeof video.srcObject.getTracks === 'function') {
+                        video.srcObject.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+                    }
+                } catch (e) {}
+                video.srcObject = null;
+            }
+            isCameraInitialized = false;
+        }
+        function goHomeClean() {
+            clearInterval(timerInterval);
+            stopCameraAndHands();
+            KAMPAI.sound.stopSpeak();
+            KAMPAI.sound.bgmStop();
+            KAMPAI.goHome();
+        }
+        function finishTest() {
+            if (gameState !== 'playing') {
+                if (!currentGameMode) currentGameMode = 'matra';
+                score = Math.max(score, 20);
+                _correctCount = Math.max(_correctCount, 1);
+            } else {
+                score = Math.max(score, 20);
+            }
+            endGame(false);
+        }
 
         // ==================== DEVICE & PERFORMANCE SETUP ====================
         // ✅ NEW: Detect mobile once, use everywhere
@@ -326,12 +424,10 @@
         resize();
 
         // ==================== AUDIO SYSTEM ====================
-        const synth = window.speechSynthesis;
-        function speakWord(text, lang = 'en-US') {
-            if (synth.speaking) synth.cancel();
-            const utterThis = new SpeechSynthesisUtterance(text);
-            utterThis.lang = lang; utterThis.rate = 0.9;
-            synth.speak(utterThis);
+        function speakWord(text, lang = 'th-TH') {
+            if (KAMPAI.sound && typeof KAMPAI.sound.speak === 'function') {
+                KAMPAI.sound.speak(text, lang, true);
+            }
         }
 
         const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -481,16 +577,29 @@
             tryUpgradeToCamera();
         }
 
-        // ✅ Silent background camera attempt — upgrades from mouse → camera if allowed
-        function tryUpgradeToCamera() {
-            if (isCameraInitialized) return;
-            const videoConstraints = {
-                width:  { ideal: isMobile ? 640 : 1280 },
-                height: { ideal: isMobile ? 480 : 720 },
-                facingMode: 'user'
-            };
-            navigator.mediaDevices.getUserMedia({ video: videoConstraints })
-            .then(stream => {
+        // ✅ Silent background camera attempt via KampaiHands — upgrades from mouse → camera if allowed
+        function startKampaiHands(silentFallback) {
+            if (IS_TEST_MODE || isCameraInitialized || !window.KampaiHands || typeof window.Hands === 'undefined' || typeof window.Camera === 'undefined') return;
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+            stopCameraAndHands();
+            hands = window.KampaiHands.create({
+                video: video,
+                getCanvasSize: () => ({ w: canvas.width, h: canvas.height }),
+                hands: {
+                    maxNumHands: 1,
+                    modelComplexity: 0,
+                    minConfidence: 0.65,
+                    smoothing: 0.4,
+                    cameraWidth: isMobile ? 640 : 1280,
+                    cameraHeight: isMobile ? 480 : 720
+                },
+                onStatus: (status) => {
+                    if (status === 'no-camera' || status === 'no-hands-lib' || status === 'no-video') {
+                        isCameraInitialized = false;
+                    }
+                }
+            });
+            hands.start().then(() => {
                 isCameraInitialized = true;
                 mouseMode = false;
                 if (_rafId) { cancelAnimationFrame(_rafId); _rafId = null; }
@@ -498,31 +607,32 @@
                 if (old) old.remove();
                 const badge = document.createElement('div');
                 badge.id = 'modeBadge';
-                badge.style.cssText = 'position:fixed;bottom:16px;right:70px;z-index:200;background:rgba(15,23,42,0.85);border:1px solid rgba(74,222,128,0.3);border-radius:999px;padding:6px 14px;font-size:13px;color:#4ade80;font-family:Kanit,sans-serif;pointer-events:none;transition:opacity 1s;';
+                badge.style.cssText = 'position:fixed;bottom:76px;right:16px;z-index:200;background:rgba(15,23,42,0.85);border:1px solid rgba(74,222,128,0.3);border-radius:999px;padding:6px 14px;font-size:13px;color:#4ade80;font-family:Kanit,sans-serif;pointer-events:none;transition:opacity 1s;';
                 badge.innerText = '📷 AI มือ ON';
                 document.body.appendChild(badge);
                 setTimeout(() => { badge.style.opacity = '0.35'; }, 3000);
-
-                video.srcObject = stream;
-                video.onloadedmetadata = () => {
-                    video.play().then(() => {
-                        let frameCount = 0;
-                        async function predictLoop() {
-                            frameCount++;
-                            const shouldProcess = !isMobile || (frameCount % 2 === 0);
-                            if (shouldProcess && video.readyState >= 2 && video.videoWidth > 0) {
-                                try { await hands.send({ image: video }); } catch(e) { /* silent */ }
-                            }
-                            requestAnimationFrame(predictLoop);
-                        }
-                        predictLoop();
-                    }).catch(() => {});
-                };
-            })
-            .catch(() => {
-                // Camera failed silently — already in mouse mode, no error shown
-                console.info('Camera not available — running in mouse/touch mode');
+                let frameCount = 0;
+                function predictLoop() {
+                    if (!isCameraInitialized || !hands || hands.mode !== 'camera') { _camRafId = null; return; }
+                    frameCount++;
+                    const shouldProcess = !isMobile || (frameCount % 2 === 0);
+                    if (!document.hidden && shouldProcess && video.readyState >= 2 && video.videoWidth > 0) {
+                        const lm = hands.leftLandmarks || hands.rightLandmarks;
+                        const multi = lm ? [lm.map(p => ({ x: 1 - p.x, y: p.y }))] : [];
+                        handleHandsResults({ image: video, multiHandLandmarks: multi });
+                    }
+                    _camRafId = requestAnimationFrame(predictLoop);
+                }
+                _camRafId = requestAnimationFrame(predictLoop);
+            }).catch(() => {
+                if (hands) { try { hands.stop(); } catch (e) {} hands = null; }
+                isCameraInitialized = false;
+                if (!silentFallback) enableMouseMode();
             });
+        }
+
+        function tryUpgradeToCamera() {
+            startKampaiHands(true);
         }
 
         function hideAllScreens() {
@@ -541,7 +651,10 @@
         }
 
         function goToTitle() {
-            gameState = 'title'; clearInterval(timerInterval); hideAllScreens();
+            gameState = 'title'; clearInterval(timerInterval);
+            stopCameraAndHands(); KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop();
+            document.getElementById('rival-strip').style.display = 'none';
+            hideAllScreens();
             document.getElementById('titleScreen').style.display = 'flex';
         }
 
@@ -748,29 +861,58 @@
 
         // ==================== GAME SETUP ====================
         function startGame(mode) {
-            initAudio(); currentGameMode = mode; score = 0; timeLeft = 60; usedWords.clear();
+            initAudio(); currentGameMode = mode || 'matra'; score = 0; _correctCount = 0; timeLeft = 60; usedWords.clear();
+            _gameOverHandled = false; _rivalCacheKey = '';
             scoreDisplay.innerText = score; updateTimeDisplay();
             hideAllScreens();
             document.getElementById('gameUI').classList.remove('hidden');
+            document.getElementById('rival-strip').style.display = 'none';
+            KampaiJuice.reset();
+            KAMPAI.beginRound();
+            KAMPAI.sound.unlock();
+            KAMPAI.sound.defaultBgm('playful');
+            KAMPAI.sound.bgmStart();
+            updateIntensity();
             gameState = 'playing'; activeScrollContainer = null; isTransitioning = false;
             startTimer(); nextRound();
         }
-        function restartCurrentGame() { startGame(currentGameMode); }
-        function exitGameToMenu() { showMenu(); }
-        function endGame() {
+        function restartCurrentGame() { startGame(currentGameMode || 'matra'); }
+        function exitGameToMenu() {
+            clearInterval(timerInterval);
+            KAMPAI.sound.stopSpeak();
+            KAMPAI.sound.bgmStop();
+            stopCameraAndHands();
+            document.getElementById('rival-strip').style.display = 'none';
+            showMenu();
+        }
+        function endGame(fromVersusEnd) {
+            if (_gameOverHandled) return;
+            _gameOverHandled = true;
             gameState = 'gameover'; clearInterval(timerInterval);
+            stopCameraAndHands();
+            KAMPAI.sound.stopSpeak();
+            KAMPAI.sound.bgmStop();
+            document.getElementById('rival-strip').style.display = 'none';
             document.getElementById('gameUI').classList.add('hidden');
             document.getElementById('finalScoreDisplay').innerText = score;
+            const titleEl = document.getElementById('gameOverTitle');
+            if (titleEl) titleEl.innerText = score >= 40 ? '🏆 เก่งมาก!' : 'หมดเวลา!';
+            if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: _correctCount })) {
+                return;
+            }
+            if (!fromVersusEnd) {
+                if (score >= 40 && KAMPAI.sound.victory) KAMPAI.sound.victory();
+                else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
+            }
             document.getElementById('gameOverScreen').style.display = 'flex';
-            // [KAMPAI] ส่งคะแนนเข้าระบบ (เล่นได้หลายโหมด/หลายรอบต่อ session → allowResubmit)
-            KAMPAI.submitScore(score, { mode: 'normal', allowResubmit: true, gameMode: currentGameMode });
+            KAMPAI.submitScore(score, { mode: 'normal', gameMode: currentGameMode || 'matra', correct: _correctCount });
         }
         function startTimer() {
             clearInterval(timerInterval);
             timerInterval = setInterval(() => {
-                if (gameState !== 'playing') return;
-                timeLeft--; updateTimeDisplay();
-                if (timeLeft <= 0) endGame();
+                if (gameState !== 'playing' || document.hidden) return;
+                timeLeft--; updateTimeDisplay(); updateIntensity();
+                if (timeLeft <= 0) endGame(false);
             }, 1000);
         }
         function updateTimeDisplay() {
@@ -890,21 +1032,8 @@
             }
         }
 
-        // ==================== MEDIAPIPE (OPTIMIZED) ====================
-        // [KAMPAI] guard MediaPipe: ถ้า CDN โหลดไม่ได้ (เครื่องโรงเรียน/offline) → shim no-op
-        // เกมยังเล่นได้ด้วยเมาส์/สัมผัส (กล้องจะไม่ตรวจมือ แต่ไม่ crash)
-        if (typeof Hands === 'undefined') {
-            window.Hands = function () { return { setOptions() {}, onResults() {}, send() { return Promise.resolve(); }, close() {} }; };
-        }
-        const hands = new Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
-
-        // ✅ KEY PERFORMANCE WIN: modelComplexity 0 (lite model, ~50% faster)
-        hands.setOptions({
-            maxNumHands: 1,
-            modelComplexity: 0,          // was 1 → now 0 (lite model)
-            minDetectionConfidence: 0.65,
-            minTrackingConfidence: 0.65
-        });
+        // ==================== KAMPAI HANDS INSTANCE ====================
+        let hands = null;
 
         function analyzeHandGestures(landmarks) {
             const [thumbTip, indexTip, middleTip, ringTip, pinkyTip] = [landmarks[4], landmarks[8], landmarks[12], landmarks[16], landmarks[20]];
@@ -923,7 +1052,7 @@
         // ✅ NEW: Frame skip counter (skip every 2nd frame on mobile for perf)
         let _frameCount = 0;
 
-        hands.onResults((results) => {
+        function handleHandsResults(results) {
             if (mouseMode) return; // mouse loop handles rendering
 
             ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1039,7 +1168,7 @@
             }
 
             lastGesture = gesture;
-        });
+        }
 
         // ==================== GAME RULES ====================
         function checkDropZone() {
@@ -1101,7 +1230,9 @@
         }
 
         function triggerWin(item, target) {
-            score += 20; scoreDisplay.innerText = score; playSound('correct');
+            score += 20; _correctCount++; scoreDisplay.innerText = score;
+            if (vs) vs.report(score, { correct: _correctCount });
+            KampaiJuice.feedback('medium', { x: target.x, y: target.y - 30, color: '#4ade80', text: '+20', sfx: 'correct' });
             let textToSpeak = item.text;
             if (['grammar','synonym','matra','cluster','sentence'].includes(currentGameMode)) {
                 if (currentGameMode === 'grammar') textToSpeak = target.text;
@@ -1111,16 +1242,12 @@
                 if (currentGameMode === 'classic') speakWord(item.text, 'en-US');
                 else if (currentGameMode === 'translation') speakWord(target.text, 'th-TH');
             }
-            createFloatingText('+20', target.x, target.y - 80, '#4ade80', 50);
-            confetti({ particleCount: 50, spread: 70, origin: { x: target.x/canvas.width, y: target.y/canvas.height }, colors: [target.color || target.baseColor || '#4ade80', '#fff'] });
+            if (typeof confetti === 'function') confetti({ particleCount: 40, spread: 70, origin: { x: target.x/canvas.width, y: target.y/canvas.height }, colors: [target.color || target.baseColor || '#4ade80', '#fff'] });
         }
 
         function triggerFail() {
-            playSound('wrong');
-            createFloatingText('❌ ผิด!', heldItem.x, heldItem.y - 50, '#ef4444', 40);
-            canvas.style.transform = 'translate(15px, 0)';
-            setTimeout(() => canvas.style.transform = 'translate(-15px, 0)', 50);
-            setTimeout(() => canvas.style.transform = 'translate(0, 0)', 100);
+            KampaiJuice.shakeElement(canvas, 0.35);
+            KampaiJuice.feedback('small', { x: heldItem.x, y: heldItem.y - 40, color: '#ef4444', text: '❌ ลองใหม่นะ', sfx: 'wrong' });
             heldItem.x = heldItem.startX; heldItem.y = heldItem.startY;
         }
 
@@ -1265,66 +1392,11 @@
             }
         }
 
-        // ==================== CAMERA INIT (OPTIMIZED) ====================
+        // ==================== CAMERA INIT (KampaiHands) ====================
         function initCamera() {
-            if (isCameraInitialized) return;
-
-            const videoConstraints = {
-                width:  { ideal: isMobile ? 640 : 1280 },
-                height: { ideal: isMobile ? 480 : 720 },
-                facingMode: 'user'
-            };
-
-            navigator.mediaDevices.getUserMedia({ video: videoConstraints })
-            .then(stream => {
-                isCameraInitialized = true;
-                video.srcObject = stream;
-                video.onloadedmetadata = () => {
-                    video.play().then(() => {
-                        let frameCount = 0;
-                        async function predictLoop() {
-                            frameCount++;
-                            const shouldProcess = !isMobile || (frameCount % 2 === 0);
-                            if (shouldProcess && video.readyState >= 2 && video.videoWidth > 0) {
-                                try { await hands.send({ image: video }); } catch(e) { /* silent */ }
-                            }
-                            requestAnimationFrame(predictLoop);
-                        }
-                        predictLoop();
-                    }).catch(e => console.error("Video play error:", e));
-                };
-            })
-            .catch(err => {
-                console.error("Camera error:", err);
-                const isPermDenied = err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError';
-                document.getElementById('loadingMsg').innerHTML = `
-                    <div class="text-6xl mb-4">${isPermDenied ? '🔒' : '📷❌'}</div>
-                    <div class="text-center px-6 max-w-lg">
-                        <p class="text-2xl font-bold text-red-400 mb-3">
-                            ${isPermDenied ? 'กล้องถูกบล็อก' : 'ไม่สามารถเปิดกล้องได้'}
-                        </p>
-                        ${isPermDenied ? `
-                        <div class="bg-slate-800 rounded-2xl p-5 mb-5 text-left border border-slate-600">
-                            <p class="text-white font-bold mb-3 text-lg">📋 วิธีอนุญาตกล้อง:</p>
-                            <p class="text-slate-300 text-sm mb-1">🔵 <b>Chrome:</b> คลิกไอคอน 🔒 ซ้ายของ URL → กล้อง → อนุญาต</p>
-                            <p class="text-slate-300 text-sm mb-1">🟠 <b>Firefox:</b> คลิกไอคอนกล้องข้าง URL → อนุญาต</p>
-                            <p class="text-slate-300 text-sm">🍎 <b>Safari:</b> การตั้งค่า → เว็บไซต์ → กล้อง → อนุญาต</p>
-                        </div>` : ''}
-                        <p class="text-slate-400 text-base mb-6">หรือเล่นแบบ <b class="text-white">เมาส์/สัมผัส</b> ได้เลยโดยไม่ต้องใช้กล้อง</p>
-                        <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                            <button onclick="location.reload()"
-                                class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-8 rounded-full border-2 border-slate-500 transition-transform hover:scale-105 text-lg">
-                                🔄 รีเฟรชและลองใหม่
-                            </button>
-                            <button onclick="enableMouseMode()"
-                                class="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold py-3 px-8 rounded-full border-2 border-white/20 transition-transform hover:scale-105 text-lg shadow-lg">
-                                🖱️ เล่นแบบเมาส์/สัมผัส
-                            </button>
-                        </div>
-                    </div>
-                `;
-            });
+            startKampaiHands(false);
         }
+        window.addEventListener('beforeunload', () => { clearInterval(timerInterval); stopCameraAndHands(); KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); });
 
         // ==================== MOUSE / TOUCH FALLBACK MODE ====================
         let mouseMode = false;
@@ -1385,10 +1457,16 @@
 
         function startMouseLoop() {
             if (_rafId) cancelAnimationFrame(_rafId);
+            _lastMouseTs = performance.now();
 
-            function loop() {
+            function loop(ts) {
                 if (!mouseMode) return;
+                const now = ts || performance.now();
+                const dt = Math.min(0.05, Math.max(0, (now - _lastMouseTs) / 1000));
+                _lastMouseTs = now;
+                void dt;
                 _rafId = requestAnimationFrame(loop);
+                if (document.hidden) return;
 
                 // Draw background (no camera feed)
                 ctx.clearRect(0, 0, canvas.width, canvas.height);

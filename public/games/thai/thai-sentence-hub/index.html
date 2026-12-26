@@ -12,6 +12,21 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap"></noscript>
 <link rel="stylesheet" href="style.css">
+<style>
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  :focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+  button, [role="button"], a.hub-dash-link { min-height: 44px; min-width: 44px; }
+  a.hub-dash-link { display: inline-flex; align-items: center; justify-content: center; }
+  #confetti-canvas { display: block !important; position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90; }
+  #kampai-snd { bottom: 76px !important; right: 12px !important; }
+</style>
 </head>
 <body>
 <div id="bar-wrap"><div id="bar" style="width:0"></div></div>
@@ -33,6 +48,8 @@
     <div id="hub-title">คลังประโยคไทย ป.4-5</div>
     <div id="hub-sub">ประธาน · กริยา · กรรม · ส่วนขยาย · ประโยคคู่ · ประเด็น · คำย่อย</div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px">
+        <button type="button" class="btn btn-primary" id="btn-start-hub" data-kampai-action="start" onclick="startQuickRound()">🚀 เริ่มฝึก</button>
+        <button type="button" class="btn btn-blue" id="btn-vs-hub" onclick="openVersusMenu()">⚔️ แข่ง 2 คน</button>
         <a class="cbtn hub-dash-link" href="/games/thai/thai-grammar-hub/index.html" target="_top" onclick="if(typeof disposeGameSession==='function')disposeGameSession()">📐 คลังไวยากรณ์</a>
         <a class="cbtn hub-dash-link" href="/games/thai/thai-script-hub/index.html" target="_top" onclick="if(typeof disposeGameSession==='function')disposeGameSession()">🔤 คลังอักษรไทย</a>
     </div>
@@ -194,10 +211,14 @@
         <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
     </div>
 
+    <div id="kampai-result"></div>
     <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:4px;">
-        <button class="btn btn-primary" onclick="location.reload()">🔄 ฝึกซ้อมใหม่</button>
-        <button class="btn btn-blue" onclick="returnToHub()">← กลับหน้าสารบัญ</button>
+        <button type="button" class="btn btn-primary" id="btn-restart" data-kampai-action="restart" onclick="restartSession()">🔄 ฝึกซ้อมใหม่</button>
+        <button type="button" class="btn btn-blue" onclick="returnToHub()">← กลับหน้าสารบัญ</button>
     </div>
+</div>
+<div hidden aria-hidden="true" style="display:none;">
+    <button type="button" id="btn-finish-test" data-kampai-action="finish-test" onclick="endGame()">จบทดสอบ</button>
 </div>
 
 <!-- Confetti canvas -->
@@ -211,9 +232,14 @@
 <script>
 window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
 </script>
+<script src="/games/kampai-juice.js"></script>
 <script src="/games/kampai-match.js"></script>
 <script>
-window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น');},report:function(){},finish:function(){},leave:function(){}};} };
+window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){},leave:function(){},opponents:function(){return[];}};} };
+</script>
+<script src="/games/kampai-versus.js"></script>
+<script>
+window.KampaiVersus = window.KampaiVersus || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){return false;},leave:function(){},opponents:function(){return[];},mode:null};} };
 </script>
 
 <!-- ═══ เกม (5 ไฟล์): config → data → game ═══ -->

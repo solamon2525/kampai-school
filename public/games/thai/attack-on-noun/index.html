@@ -7,8 +7,18 @@
     <title>ผู้พิทักษ์ลักษณะนาม: ปะทะ 3 ขุนพลไททัน</title>
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        button, a { min-width: 44px; min-height: 44px; }
+        #blocker, #gameover-screen { padding-bottom: 84px; overflow-y: auto; }
+        #rival-strip { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 200; display: none; gap: 8px; background: rgba(15,23,42,.9); color: #fde68a; border: 1px solid rgba(250,204,21,.5); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+        :focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
+    </style>
 </head>
 <body>
+    <div id="rival-strip" aria-live="polite"></div>
 
     <div id="crosshair"></div>
     <div id="ui-layer">
@@ -73,9 +83,9 @@
             </div>
             
             <div class="row" style="margin-top: 10px;">
-                <button class="btn-start" id="startBtn">⚔️ เริ่มภารกิจ</button>
-                <button class="btn-start vs-btn" id="vsBtn" style="background: linear-gradient(45deg, #FF9800, #F57C00);">🏁 แข่ง 2 คน</button>
-                <button class="btn-start" id="practice-btn" style="background: linear-gradient(45deg, #2196F3, #1976D2);">โหมดฝึกซ้อม</button>
+                <button type="button" class="btn-start" id="startBtn" data-kampai-action="start">⚔️ เริ่มภารกิจ</button>
+                <button type="button" class="btn-start vs-btn" id="vsBtn" style="background: linear-gradient(45deg, #FF9800, #F57C00);">🏁 แข่ง 2 คน</button>
+                <button type="button" class="btn-start" id="practice-btn" style="background: linear-gradient(45deg, #2196F3, #1976D2);">โหมดฝึกซ้อม</button>
             </div>
             <div class="row" style="margin-top: 10px;">
                 <button class="secondary" id="collection-btn">📖 สมุดสะสม</button>
@@ -102,9 +112,11 @@
         </div>
         
         <div class="row">
-            <button class="btn-start" id="nextPlayerBtn">👤 ผู้เล่นคนต่อไป</button>
-            <button class="secondary" id="show-word-report-btn">📋 รายงานคำศัพท์</button>
-            <button class="secondary" id="showLbFromEnd">🏆 กระดานผู้นำ</button>
+            <button type="button" class="btn-start" id="nextPlayerBtn" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+            <button type="button" class="secondary" id="show-word-report-btn">📋 รายงานคำศัพท์</button>
+            <button type="button" class="secondary" id="showLbFromEnd">🏆 กระดานผู้นำ</button>
+            <button type="button" class="secondary" onclick="if(window.KAMPAI) KAMPAI.goHome();">🏠 กลับหน้าหลัก</button>
+            <button type="button" id="finishTestBtn" data-kampai-action="finish-test" hidden style="display:none">จบเกมสำหรับทดสอบ</button>
         </div>
     </div>
 
@@ -199,13 +211,18 @@
       // Stub SDK fallback to support standalone play
       window.KAMPAI = window.KAMPAI || {
         isEmbed: false, ready: true, student: null, stats: null, leaderboard: [], classmates: [],
-        onReady: function(cb){ cb(this); }, setSlug: function(){ return this; }, submitScore: function(){ return false; },
-        goHome: function(){ location.reload(); },
+        onReady: function(cb){ cb(this); }, setSlug: function(){ return this; }, beginRound: function(){ return this; }, submitScore: function(){ return false; },
+        goHome: function(){ location.href = '/h/nattapong'; },
         sound: {
-          correct: function(){}, wrong: function(){}, timeUp: function(){}, gameOver: function(){},
+          correct: function(){}, wrong: function(){}, timeUp: function(){}, gameOver: function(){}, victory: function(){}, streak: function(){}, hit: function(){}, powerup: function(){},
+          speak: function(){}, stopSpeak: function(){}, mountToggles: function(){}, defaultBgm: function(){}, setBgmIntensity: function(){},
           bgmStart: function(){}, bgmStop: function(){}, unlock: function(){}
         }
       };
+    </script>
+    <script src="/games/kampai-juice.js"></script>
+    <script>
+      window.KampaiJuice = window.KampaiJuice || { version:'stub', addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, popElement:function(){}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, feedback:function(){}, reset:function(){} };
     </script>
     <script src="/games/kampai-match.js"></script>
     <script>
@@ -229,7 +246,7 @@
             openMenu: function(){ if(m) m.openMenu(); },
             report: function(s,i){ if(m) m.report(s,i); },
             finish: function(s,i){ if(m){ m.finish(s,i); return true; } return false; },
-            leave: function(){}, mode: null
+            leave: function(){}, opponents: function(){ return []; }, mode: null
           };
         }
       };

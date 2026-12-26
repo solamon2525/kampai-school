@@ -198,6 +198,11 @@
             margin-bottom: 8px;
         }
         .ranking-item.highlight { background: #fef3c7; border-left-color: #fbbf24; transform: scale(1.02); }
+        #kampai-snd { bottom: max(76px, env(safe-area-inset-bottom)) !important; right: max(12px, env(safe-area-inset-right)) !important; }
+        :focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        }
     </style>
 </head>
 <body id="body">
@@ -267,20 +272,26 @@
             <h2 class="text-4xl font-black text-sky-900 mb-6">เริ่มภารกิจใหม่!</h2>
             <input type="text" id="playerNameInput" maxlength="10" placeholder="ชื่อเล่นกัปตัน" class="w-full px-6 py-5 mb-6 rounded-2xl border-4 border-sky-100 outline-none text-center text-2xl font-bold text-sky-800">
             <p class="text-sky-600 mb-8 text-sm font-bold">ความยากพุ่งขึ้นทุก 30, 60, 90 วินาที! ⏳<br>ปราบฉลามยักษ์เพื่อรักษาความปลอดภัย!</p>
-            <button id="finalStartBtn" class="w-full bg-yellow-400 text-sky-900 font-black py-5 px-10 rounded-3xl text-3xl shadow-[0_12px_0_#ca8a04] active:translate-y-2 active:shadow-none transition-all">เริ่มภารกิจ</button>
+            <button id="finalStartBtn" type="button" data-kampai-action="start" class="w-full bg-yellow-400 text-sky-900 font-black py-4 px-8 min-h-[56px] rounded-3xl text-2xl shadow-[0_10px_0_#ca8a04] active:translate-y-2 active:shadow-none transition-all">เริ่มภารกิจ</button>
+            <button id="versusBtn" type="button" class="w-full mt-4 bg-sky-500 text-white font-black py-3 px-8 min-h-[48px] rounded-3xl text-lg shadow-[0_6px_0_#0369a1] active:translate-y-1 transition-all">🏁 แข่ง 2 คน</button>
+            <button id="homeStartBtn" type="button" onclick="KAMPAI.goHome()" class="w-full mt-3 bg-slate-200 text-slate-700 font-bold py-3 px-6 min-h-[44px] rounded-2xl text-base">← กลับหน้าหลัก</button>
         </div>
     </div>
+
+    <div hidden aria-hidden="true" style="display:none"><button type="button" id="btnFinishTest" data-kampai-action="finish-test">จบทดสอบ</button></div>
 
     <div id="gameOverScreen" class="hidden absolute inset-0 z-[60] flex items-center justify-center bg-sky-950/85 backdrop-blur-2xl">
         <div class="bg-white p-8 rounded-[3.5rem] text-center shadow-2xl border-8 border-yellow-400 max-w-md w-full mx-4 overflow-y-auto max-h-[90vh]">
             <div class="text-7xl mb-4" id="endIcon">🏁</div>
             <h2 class="text-4xl font-black text-sky-900 mb-2" id="endMessage">จบภารกิจ!</h2>
             <div class="text-sky-600 font-bold text-xl mb-4"><span id="endPlayerName">...</span> ได้ <span class="text-sky-800 font-black text-5xl" id="finalScore">0</span> คะแนน</div>
-            <div class="bg-sky-50 rounded-3xl p-6 mb-8 border-2 border-sky-100">
+            <div id="kampai-result" class="mb-4"></div>
+            <div class="bg-sky-50 rounded-3xl p-6 mb-6 border-2 border-sky-100">
                 <h3 class="text-sky-800 font-black text-2xl mb-4 border-b-2 border-sky-200 pb-2">🎖️ อันดับสูงสุด</h3>
                 <div id="leaderboardList" class="space-y-3"></div>
             </div>
-            <button id="retryBtn" class="w-full bg-orange-500 text-white font-black py-5 px-10 rounded-3xl text-2xl shadow-[0_10px_0_#9a3412] active:translate-y-2 transition-all">เล่นอีกครั้ง</button>
+            <button id="retryBtn" type="button" data-kampai-action="restart" class="w-full bg-orange-500 text-white font-black py-4 px-8 min-h-[54px] rounded-3xl text-2xl shadow-[0_8px_0_#9a3412] active:translate-y-2 transition-all">เล่นอีกครั้ง</button>
+            <button id="homeOverBtn" type="button" onclick="KAMPAI.goHome()" class="w-full mt-3 bg-sky-600 text-white font-bold py-3 px-6 min-h-[48px] rounded-2xl text-lg">🏠 กลับหน้าหลัก</button>
         </div>
     </div>
 
@@ -310,8 +321,11 @@
 <!-- ═══ KAMPAI SDK + Online framework (single source) ═══ -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},victory:function(){},hit:function(){},jump:function(){},coin:function(){},streak:function(){},setBgmIntensity:function(){return this;},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
 </script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script src="/games/kampai-versus.js"></script>
 <script>
 // --- postMessage tracking boilerplate ---
 const GAME_SLUG = 'ppp';
@@ -321,22 +335,14 @@ window.gameStartedAt = Date.now();
 
 KAMPAI.onReady((sdk) => {
   window.studentCode = sdk.student?.code || '';
+  const nameInput = document.getElementById('playerNameInput');
+  if (nameInput && !nameInput.value && sdk.student?.displayName) nameInput.value = sdk.student.displayName.slice(0, 10);
+  try { KAMPAI.sound.defaultBgm('adventure'); KAMPAI.sound.mountToggles(); } catch (e) {}
   console.log('[PPP Fishing] Student initialized:', window.studentCode);
-});
-
-document.addEventListener('DOMContentLoaded', () => {
-  const backBtns = document.querySelectorAll('.back, a[href*="educational-hub"], a[href*="index.html"]');
-  backBtns.forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      KAMPAI.goHome();
-    });
-  });
 });
 
 window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
   const duration = Math.round((Date.now() - window.gameStartedAt) / 1000);
-  console.log('[PPP Fishing] Reporting score:', score, 'Duration:', duration);
   let stars = 0;
   if (score >= 100) stars = 3;
   else if (score >= 60) stars = 2;
@@ -346,17 +352,7 @@ window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
 // --- end boilerplate ---
 </script>
 
-<script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    const firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : (__firebase_config || {});
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'sub-fishing-v116';
-
+<script>
     // --- DOM REFERENCES (DECLARE AT TOP) ---
     const countdownEl = document.getElementById('countdown'), playerEl = document.getElementById('player'), cooldownFill = document.getElementById('cooldownFill'), scoreEl = document.getElementById('score'), timerEl = document.getElementById('timer'), livesContainer = document.getElementById('livesContainer');
     const fishTank = document.getElementById('fishTank'), netTank = document.getElementById('netTank'), enemyTank = document.getElementById('enemyTank'), enemyProjectileTank = document.getElementById('enemyProjectileTank'), obstacleTank = document.getElementById('obstacleTank'), mineTank = document.getElementById('mineTank'), oxygenTank = document.getElementById('oxygenTank');
@@ -364,15 +360,15 @@ window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
     const modalScoreText = document.getElementById('modalScoreText'), modalTimer = document.getElementById('modalTimer'), targetWordEl = document.getElementById('targetWord'), qTimerBar = document.getElementById('qTimerBar');
 
     // --- GLOBAL STATE ---
-    let score = 0, timeLeft = 100, lives = 5, gameActive = false, paused = false, stunTime = 0, isInvincible = false, gameDifficultyLevel = 0;
-    let timeToNextDifficulty = 30, currentDifficultyInterval = 30; // Adaptive Interval
-    let playerName = "กัปตัน", currentUser = null;
+    let score = 0, correctCount = 0, streak = 0, timeLeft = 100, lives = 5, gameActive = false, paused = false, pausedByVis = false, stunTime = 0, isInvincible = false, gameDifficultyLevel = 0;
+    let timeToNextDifficulty = 30, currentDifficultyInterval = 30;
+    let playerName = "กัปตัน", gameRng = Math.random, rafId = 0, lastFrameTs = 0, qTimer = null, fromVersusEnd = false, bubbleInterval = null;
     let fishList = [], netList = [], obstacleList = [], trashList = [], mineList = [], oxygenList = [], octopusList = [], enemySharkList = [], enemyProjectileList = [];
     const player = { x: 0, y: 0, speed: 8.5, w: 140, h: 100, dir: 1 };
     const keyState = {};
     let lastShootTime = 0;
     const SHOOT_COOLDOWN = 4000;
-    let spawnIntervals = [], mainTimerInterval;
+    let spawnIntervals = [], mainTimerInterval = null;
 
     const rawWordBank = [
         { word: 'ปลา', cat: 'แม่ กกา' }, { word: 'เสือ', cat: 'แม่ กกา' }, { word: 'นก', cat: 'แม่ กก' }, { word: 'รถ', cat: 'แม่ กด' },
@@ -382,17 +378,57 @@ window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
     const categories = ['แม่ กกา', 'แม่ กก', 'แม่ กด', 'แม่ กบ', 'แม่ กง', 'แม่ กน', 'แม่ กม', 'แม่ เกย', 'แม่ เกอว'];
     const colors = ['#f87171', '#fb923c', '#fbbf24', '#4ade80', '#2dd4bf', '#818cf8', '#f472b6', '#a78bfa'];
 
-    // --- Audio System ---
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // --- Audio System (KAMPAI Audio v2) ---
     function playSfx(f, t, d, v) {
-        try { if(audioCtx.state === 'suspended') audioCtx.resume(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime); g.gain.setValueAtTime(v, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + d); } catch(e) {}
+        try { if (KAMPAI.sound && KAMPAI.sound.play) KAMPAI.sound.play(f >= 600 ? 'coin' : 'hit', { volume: Math.min(1, v || 0.7) }); } catch(e) {}
     }
     const sfx = {
-        shoot: () => playSfx(300, 'square', 0.1, 0.2), hitFish: () => { playSfx(600, 'sine', 0.1, 0.2); setTimeout(() => playSfx(900, 'sine', 0.1, 0.2), 100); },
-        hitRock: () => playSfx(100, 'sawtooth', 0.4, 0.3), hitMine: () => { playSfx(60, 'sawtooth', 0.8, 0.5); playSfx(120, 'square', 0.4, 0.3); },
-        explode: () => { playSfx(45, 'sawtooth', 1.5, 0.8); playSfx(85, 'sawtooth', 1.0, 0.5); }, hitOxygen: () => { playSfx(500, 'sine', 0.1, 0.3); playSfx(800, 'sine', 0.1, 0.2); },
-        correct: () => playSfx(800, 'triangle', 0.4, 0.2), wrong: () => playSfx(150, 'sawtooth', 0.5, 0.3), countdown: (f) => playSfx(f, 'sine', 0.2, 0.3)
+        shoot: () => { try { KAMPAI.sound.play('dash'); } catch(e) {} },
+        hitFish: () => { try { KAMPAI.sound.play('coin'); } catch(e) {} },
+        hitRock: () => { try { KAMPAI.sound.play('hit'); } catch(e) {} },
+        hitMine: () => { try { KAMPAI.sound.play('hit'); } catch(e) {} },
+        explode: () => { try { KAMPAI.sound.gameOver(); } catch(e) {} },
+        hitOxygen: () => { try { KAMPAI.sound.play('powerup'); } catch(e) {} },
+        correct: () => { try { KAMPAI.sound.correct(); } catch(e) {} },
+        wrong: () => { try { KAMPAI.sound.wrong(); } catch(e) {} },
+        countdown: (f) => { try { KAMPAI.sound.countdown(f >= 700 ? 0 : Math.max(1, Math.round((f - 300) / 100))); } catch(e) {} }
     };
+
+    const vs = (window.KampaiVersus && KampaiVersus.create) ? KampaiVersus.create({
+        duration: 90,
+        title: 'เรือดำน้ำล่ามาตรา',
+        rankBy: 'score',
+        onPlay: ({ rng }) => {
+            gameRng = rng || Math.random;
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            startGame(gameRng);
+        },
+        onEnd: () => {
+            fromVersusEnd = true;
+            gameActive = false;
+            clearTimers();
+            try { KAMPAI.sound.bgmStop(); } catch(e) {}
+        }
+    }) : null;
+
+    function clearTimers() {
+        spawnIntervals.forEach(i => clearInterval(i)); spawnIntervals = [];
+        if (mainTimerInterval) { clearInterval(mainTimerInterval); mainTimerInterval = null; }
+        if (qTimer) { clearInterval(qTimer); qTimer = null; }
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    }
+
+    function renderKampaiLeaderboard() {
+        const listEl = document.getElementById('leaderboardList');
+        if (!listEl) return;
+        const lb = (window.KAMPAI && KAMPAI.leaderboard) || [];
+        if (!lb.length) {
+            listEl.innerHTML = `<div class="ranking-item highlight"><span class="font-bold text-sky-800">1. ${playerName}</span><b class="text-sky-600 text-xl">${score}</b></div>`;
+            return;
+        }
+        listEl.innerHTML = lb.slice(0, 5).map((e, i) => `<div class="ranking-item ${e.isMe ? 'highlight' : ''}"><span class="font-bold text-sky-800">${i+1}. ${e.displayName || e.name || 'ผู้เล่น'}</span><b class="text-sky-600 text-xl">${e.personalBest ?? e.score ?? 0}</b></div>`).join('');
+    }
 
     // --- CORE MECHANICS FUNCTIONS (TOP-LEVEL) ---
 
@@ -409,60 +445,65 @@ window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
     }
 
     function endGame(reason = "") {
-        if(!gameActive) return; gameActive = false; sfx.explode();
-        if (window.reportScore) window.reportScore(score, 'normal', { reason });
-        spawnIntervals.forEach(i => clearInterval(i)); 
-        if(mainTimerInterval) clearInterval(mainTimerInterval); 
-        document.getElementById('gameOverScreen').classList.remove('hidden'); 
-        document.getElementById('finalScore').textContent = score; document.getElementById('endPlayerName').textContent = playerName;
-        document.getElementById('endMessage').textContent = reason;
-        if(currentUser) {
-            try {
-                const lb = collection(db, 'artifacts', appId, 'public', 'data', 'leaderboard');
-                addDoc(lb, { name: playerName, score: score, ts: Date.now() }).then(() => {
-                    getDocs(lb).then(snap => {
-                        let data = []; snap.forEach(d => data.push(d.data()));
-                        data.sort((a,b) => b.score - a.score);
-                        document.getElementById('leaderboardList').innerHTML = data.slice(0,5).map((e,i) => `<div class="ranking-item ${e.name === playerName && e.score === score ? 'highlight' : ''}"><span class="font-bold text-sky-800">${i+1}. ${e.name}</span><b class="text-sky-600 text-xl">${e.score}</b></div>`).join('');
-                    });
-                });
-            } catch(e) {}
-        }
+        if (!gameActive) return;
+        gameActive = false; paused = false;
+        clearTimers();
+        catchModal.style.display = 'none';
+        try { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); } catch (e) {}
+        if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: correctCount })) return;
+        try { if (score >= 30 && KAMPAI.sound.victory) KAMPAI.sound.victory(); else KAMPAI.sound.gameOver(); } catch (e) {}
+        if (window.KampaiJuice) KampaiJuice.feedback(score >= 30 ? 'large' : 'small', { x: window.innerWidth/2, y: window.innerHeight/2, text: score >= 30 ? 'เยี่ยม!' : 'จบเกม' });
+        if (window.reportScore) window.reportScore(score, 'normal', { reason, correct: correctCount });
+        document.getElementById('gameOverScreen').classList.remove('hidden');
+        document.getElementById('finalScore').textContent = score;
+        document.getElementById('endPlayerName').textContent = playerName;
+        document.getElementById('endMessage').textContent = reason || 'จบภารกิจ!';
+        renderKampaiLeaderboard();
     }
 
     function takeDamage(p = 1, t = 10) {
         if(isInvincible || !gameActive) return;
-        lives--; score = Math.max(0, score - p); timeLeft = Math.max(0, timeLeft - t);
+        lives--; streak = 0; score = Math.max(0, score - p); timeLeft = Math.max(0, timeLeft - t);
         scoreEl.textContent = score; timerEl.textContent = timeLeft; updateLivesUI();
+        if (window.KampaiJuice) { KampaiJuice.shakeElement(document.getElementById('gameArea'), 0.45); KampaiJuice.addTrauma(0.35); }
+        try { if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0); } catch (e) {}
         isInvincible = true; playerEl.classList.add('invincible');
         setTimeout(() => { if(gameActive) { isInvincible = false; playerEl.classList.remove('invincible'); } }, 2000);
         if(lives <= 0) endGame("เรืออับปาง!");
     }
 
-    function checkAnswer(selected) { 
-        if(feedbackEl.classList.contains('opacity-100') || !gameActive) return; 
-        feedbackEl.classList.add('opacity-100'); 
-        const currentWord = targetWordEl.textContent; 
+    function checkAnswer(selected) {
+        if(feedbackEl.classList.contains('opacity-100') || !gameActive) return;
+        feedbackEl.classList.add('opacity-100');
+        const currentWord = targetWordEl.textContent;
         const wordObj = rawWordBank.find(w => w.word === currentWord);
-        const currentCat = wordObj ? wordObj.cat : ""; 
-        if(selected === currentCat) { 
-            score += 10; timeLeft += 1; scoreEl.textContent = score; timerEl.textContent = timeLeft; sfx.correct(); 
+        const currentCat = wordObj ? wordObj.cat : "";
+        if(selected === currentCat) {
+            score += 10; correctCount++; streak++; timeLeft += 1; scoreEl.textContent = score; timerEl.textContent = timeLeft;
+            sfx.correct();
+            if (vs) vs.report(score, { correct: correctCount });
+            try { if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(1, streak / 5)); } catch (e) {}
+            if (window.KampaiJuice) KampaiJuice.feedback(streak >= 3 ? 'large' : 'medium', { targetEl: document.getElementById('modalBox'), x: window.innerWidth/2, y: window.innerHeight/2 - 60, color: '#22c55e', text: streak >= 2 ? `+10 · x${streak}` : '+10' });
             showPopup("+1วิ", window.innerWidth/2, window.innerHeight/2 - 80, "#22c55e");
-            feedbackEl.textContent = 'ถูกต้อง 🎉'; feedbackEl.className = 'mt-8 font-black text-2xl py-3 rounded-2xl bg-green-100 text-green-700 opacity-100 shadow-sm'; 
-            setTimeout(() => { catchModal.style.display = 'none'; paused = false; }, 800); 
-        } else { 
-            sfx.wrong(); score = Math.max(0, score-1); scoreEl.textContent = score;
-            feedbackEl.textContent = 'เป้าหมายพลาด! ❌'; feedbackEl.className = 'mt-8 font-black text-2xl py-3 rounded-2xl bg-red-100 text-red-700 opacity-100 shadow-sm'; 
-            document.getElementById('modalBox').classList.add('shake-hard'); 
-            setTimeout(() => { if(catchModal.style.display !== 'none'){ document.getElementById('modalBox').classList.remove('shake-hard'); catchModal.style.display = 'none'; paused = false; } }, 1800); 
-        } 
+            feedbackEl.textContent = 'ถูกต้อง 🎉'; feedbackEl.className = 'mt-8 font-black text-2xl py-3 rounded-2xl bg-green-100 text-green-700 opacity-100 shadow-sm';
+            setTimeout(() => { catchModal.style.display = 'none'; paused = false; }, 800);
+        } else {
+            streak = 0; sfx.wrong(); score = Math.max(0, score-1); scoreEl.textContent = score;
+            try { if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0); } catch (e) {}
+            if (window.KampaiJuice) KampaiJuice.shakeElement(document.getElementById('modalBox'), 0.4);
+            feedbackEl.textContent = 'เป้าหมายพลาด! ❌'; feedbackEl.className = 'mt-8 font-black text-2xl py-3 rounded-2xl bg-red-100 text-red-700 opacity-100 shadow-sm';
+            document.getElementById('modalBox').classList.add('shake-hard');
+            setTimeout(() => { if(catchModal.style.display !== 'none'){ document.getElementById('modalBox').classList.remove('shake-hard'); catchModal.style.display = 'none'; paused = false; } }, 1800);
+        }
     }
 
-    function catchFish(f, idx) { 
-        paused = true; sfx.hitFish(); targetWordEl.textContent = f.word.word; modalScoreText.textContent = score; catchModal.style.display = 'flex'; feedbackEl.style.opacity = '0'; feedbackEl.classList.remove('opacity-100'); 
-        let qt = 5.0; 
-        const qTimer = setInterval(() => { if(!gameActive || !paused){ clearInterval(qTimer); return; } qt -= 0.1; qTimerBar.style.width = (qt/5)*100+'%'; modalTimer.textContent = qt.toFixed(1); if(qt <= 0){ clearInterval(qTimer); if(gameActive) checkAnswer("MISS"); } }, 100); 
-        f.el.remove(); fishList.splice(idx, 1); 
+    function catchFish(f, idx) {
+        paused = true; sfx.hitFish(); targetWordEl.textContent = f.word.word; modalScoreText.textContent = score; catchModal.style.display = 'flex'; feedbackEl.style.opacity = '0'; feedbackEl.classList.remove('opacity-100');
+        try { KAMPAI.sound.speak(f.word.word, 'th-TH', true); } catch (e) {}
+        if (qTimer) clearInterval(qTimer);
+        let qt = 5.0;
+        qTimer = setInterval(() => { if(!gameActive || !paused || pausedByVis){ if(!gameActive || !paused){ clearInterval(qTimer); qTimer = null; } return; } qt -= 0.1; qTimerBar.style.width = (qt/5)*100+'%'; modalTimer.textContent = qt.toFixed(1); if(qt <= 0){ clearInterval(qTimer); qTimer = null; if(gameActive) checkAnswer("MISS"); } }, 100);
+        f.el.remove(); fishList.splice(idx, 1);
     }
 
     function spawnProjectile(x, y, vx, vy, color, type) { const p = { x, y, vx, vy, el: document.createElement('div') }; p.el.className = 'projectile'; p.el.innerHTML = type === 'ink' ? `<svg width="24" height="24"><circle cx="12" cy="12" r="10" fill="${color}" stroke="#000" stroke-width="2"/></svg>` : `<svg width="40" height="20"><path d="M0,10 Q20,0 40,10 Q20,20 0,10" fill="none" stroke="${color}" stroke-width="4"/></svg>`; enemyProjectileTank.appendChild(p.el); enemyProjectileList.push(p); }
@@ -513,19 +554,23 @@ window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
 
     // --- GAME ENGINE ---
 
-    function gameLoop() {
-        if(!gameActive) return;
-        if(!paused) {
+    function gameLoop(ts) {
+        if(!gameActive) { rafId = 0; return; }
+        const now = ts || performance.now();
+        const dt = Math.min(0.05, Math.max(0.001, (now - (lastFrameTs || now)) / 1000));
+        lastFrameTs = now;
+        const step = dt * 60;
+        if(!paused && !pausedByVis) {
             const cd = Math.min((Date.now() - lastShootTime) / SHOOT_COOLDOWN, 1);
             cooldownFill.style.strokeDashoffset = 100 - (cd * 100);
             shootBtn.disabled = cd < 1;
 
-            if(stunTime > 0) stunTime--;
+            if(stunTime > 0) stunTime -= step;
             else {
                 let nx = player.x, ny = player.y;
-                if(keyState['arrowup'] || keyState['w']) ny -= player.speed; if(keyState['arrowdown'] || keyState['s']) ny += player.speed;
-                if(keyState['arrowleft'] || keyState['a']){ nx -= player.speed; player.dir = -1; }
-                if(keyState['arrowright'] || keyState['d']){ nx += player.speed; player.dir = 1; }
+                if(keyState['arrowup'] || keyState['w']) ny -= player.speed * step; if(keyState['arrowdown'] || keyState['s']) ny += player.speed * step;
+                if(keyState['arrowleft'] || keyState['a']){ nx -= player.speed * step; player.dir = -1; }
+                if(keyState['arrowright'] || keyState['d']){ nx += player.speed * step; player.dir = 1; }
                 player.x = Math.max(0, Math.min(window.innerWidth-player.w, nx));
                 player.y = Math.max(0, Math.min(window.innerHeight-player.h, ny));
             }
@@ -533,15 +578,15 @@ window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
             document.getElementById('subSvg').style.transform = `scaleX(${player.dir})`;
 
             // Physics Objects Logic
-            for(let i=mineList.length-1; i>=0; i--){ const m=mineList[i]; m.x += m.vx; m.y += m.vy; m.el.style.left=m.x+'px'; m.el.style.top=m.y+'px'; if(!isInvincible && player.x<m.x+40 && player.x+player.w>m.x+10 && player.y<m.y+40 && player.y+player.h>m.y+10){ takeDamage(1,10); sfx.hitMine(); showPopup("-10วิ",m.x,m.y,"#ef4444"); m.el.remove(); mineList.splice(i,1); } else if(m.y>window.innerHeight+150 || m.x<-200 || m.x>window.innerWidth+200) { m.el.remove(); mineList.splice(i,1); } }
-            enemySharkList.forEach((s, i) => { const scale = s.isMega ? 2 : 1; s.x += s.vx * (1 + gameDifficultyLevel * 0.1); s.el.style.left = s.x+'px'; s.el.style.top = s.y+'px'; if(s.shootTimer-- <= 0){ if(s.isMega){ for(let d=0; d<360; d+=45){ const r = d*(Math.PI/180); spawnProjectile(s.x + 80*scale, s.y + 40*scale, Math.cos(r)*5, Math.sin(r)*5, "#ef4444", 'wave'); } } else { spawnProjectile(s.x + (s.vx > 0 ? 160 : 0), s.y + 40, s.vx * 1.8, 0, "#38bdf8", 'wave'); } s.shootTimer = 130; } if(s.x < -400 || s.x > window.innerWidth + 400){ s.el.remove(); enemySharkList.splice(i,1); } });
-            octopusList.forEach((o, i) => { o.x += o.vx; o.el.style.left = o.x+'px'; o.el.style.top = o.y+'px'; o.shootTimer -= (1 + gameDifficultyLevel * 0.2); if(o.shootTimer <= 0) { spawnProjectile(o.x + 40, o.y + 80, 0, 5, "#000", 'ink'); o.shootTimer = 150; } if(o.x < -200 || o.x > window.innerWidth + 200){ o.el.remove(); octopusList.splice(i,1); } });
-            for(let i=enemyProjectileList.length-1; i>=0; i--){ const p=enemyProjectileList[i]; p.x+=p.vx; p.y+=p.vy; p.el.style.left=p.x+'px'; p.el.style.top=p.y+'px'; if(!isInvincible && player.x<p.x+20 && player.x+player.w>p.x && player.y<p.y+20 && player.y+player.h>p.y){ takeDamage(1,5); p.el.remove(); enemyProjectileList.splice(i,1); } else if(p.y>window.innerHeight+100 || p.x<-150 || p.x>window.innerWidth+150){ p.el.remove(); enemyProjectileList.splice(i,1); } }
-            for(let i=fishList.length-1; i>=0; i--){ const f=fishList[i]; f.x+=f.vx; f.y+=f.vy; f.el.style.left=f.x+'px'; f.el.style.top=f.y+'px'; if(!isInvincible && player.x<f.x+80 && player.x+player.w>f.x+10 && player.y<f.y+50 && player.y+player.h>f.y+10){ takeDamage(1,0); showPopup("-1 ❤️", f.x, f.y, "#ef4444"); f.el.remove(); fishList.splice(i,1); } else if(f.x < -300 || f.x > window.innerWidth + 300) { f.el.remove(); fishList.splice(i,1); } }
+            for(let i=mineList.length-1; i>=0; i--){ const m=mineList[i]; m.x += m.vx*step; m.y += m.vy*step; m.el.style.left=m.x+'px'; m.el.style.top=m.y+'px'; if(!isInvincible && player.x<m.x+40 && player.x+player.w>m.x+10 && player.y<m.y+40 && player.y+player.h>m.y+10){ takeDamage(1,10); sfx.hitMine(); showPopup("-10วิ",m.x,m.y,"#ef4444"); m.el.remove(); mineList.splice(i,1); } else if(m.y>window.innerHeight+150 || m.x<-200 || m.x>window.innerWidth+200) { m.el.remove(); mineList.splice(i,1); } }
+            enemySharkList.forEach((s, i) => { const scale = s.isMega ? 2 : 1; s.x += s.vx * (1 + gameDifficultyLevel * 0.1) * step; s.el.style.left = s.x+'px'; s.el.style.top = s.y+'px'; if((s.shootTimer-=step) <= 0){ if(s.isMega){ for(let d=0; d<360; d+=45){ const r = d*(Math.PI/180); spawnProjectile(s.x + 80*scale, s.y + 40*scale, Math.cos(r)*5, Math.sin(r)*5, "#ef4444", 'wave'); } } else { spawnProjectile(s.x + (s.vx > 0 ? 160 : 0), s.y + 40, s.vx * 1.8, 0, "#38bdf8", 'wave'); } s.shootTimer = 130; } if(s.x < -400 || s.x > window.innerWidth + 400){ s.el.remove(); enemySharkList.splice(i,1); } });
+            octopusList.forEach((o, i) => { o.x += o.vx*step; o.el.style.left = o.x+'px'; o.el.style.top = o.y+'px'; o.shootTimer -= (1 + gameDifficultyLevel * 0.2)*step; if(o.shootTimer <= 0) { spawnProjectile(o.x + 40, o.y + 80, 0, 5, "#000", 'ink'); o.shootTimer = 150; } if(o.x < -200 || o.x > window.innerWidth + 200){ o.el.remove(); octopusList.splice(i,1); } });
+            for(let i=enemyProjectileList.length-1; i>=0; i--){ const p=enemyProjectileList[i]; p.x+=p.vx*step; p.y+=p.vy*step; p.el.style.left=p.x+'px'; p.el.style.top=p.y+'px'; if(!isInvincible && player.x<p.x+20 && player.x+player.w>p.x && player.y<p.y+20 && player.y+player.h>p.y){ takeDamage(1,5); p.el.remove(); enemyProjectileList.splice(i,1); } else if(p.y>window.innerHeight+100 || p.x<-150 || p.x>window.innerWidth+150){ p.el.remove(); enemyProjectileList.splice(i,1); } }
+            for(let i=fishList.length-1; i>=0; i--){ const f=fishList[i]; f.x+=f.vx*step; f.y+=f.vy*step; f.el.style.left=f.x+'px'; f.el.style.top=f.y+'px'; if(!isInvincible && player.x<f.x+80 && player.x+player.w>f.x+10 && player.y<f.y+50 && player.y+player.h>f.y+10){ takeDamage(1,0); showPopup("-1 ❤️", f.x, f.y, "#ef4444"); f.el.remove(); fishList.splice(i,1); } else if(f.x < -300 || f.x > window.innerWidth + 300) { f.el.remove(); fishList.splice(i,1); } }
             
             // Collision Nets
             for(let ni=netList.length-1; ni>=0; ni--) {
-                const n=netList[ni]; n.x+=n.vx; n.el.style.left=n.x+'px'; n.el.style.top=n.y+'px';
+                const n=netList[ni]; n.x+=n.vx*step; n.el.style.left=n.x+'px'; n.el.style.top=n.y+'px';
                 let removedNet = false;
                 obstacleList.forEach(r => { if(n.x < r.x+r.w && n.x+50 > r.x && n.y < r.y+r.h && n.y+50 > r.y) { n.el.remove(); netList.splice(ni, 1); removedNet = true; } });
                 if(removedNet) continue;
@@ -555,14 +600,21 @@ window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
             }
             obstacleList.forEach(r => { if(player.x+15<r.x+r.w && player.x+player.w-15>r.x && player.y+15<r.y+r.h && player.y+player.h-15>r.y){ stunTime=40; takeDamage(0,5); player.x-=player.dir*30; sfx.hitRock(); } });
         }
-        requestAnimationFrame(gameLoop);
+        rafId = requestAnimationFrame(gameLoop);
     }
 
     function initObstacles() {
         obstacleTank.innerHTML = ''; obstacleList = [];
+        const minDist = Math.min(220, window.innerWidth * 0.25);
         for(let i=0; i<4; i++) {
-            let rx, ry, tooClose = true;
-            while(tooClose) { rx = Math.random()*(window.innerWidth-120); ry = Math.random()*(window.innerHeight-300)+150; const dx = rx - (window.innerWidth/2); if(Math.sqrt(dx*dx) > 220) tooClose = false; }
+            let rx = 20, ry = 200, tooClose = true, tries = 0;
+            while(tooClose && tries++ < 40) {
+                rx = Math.random()*Math.max(40, window.innerWidth-120);
+                ry = Math.random()*Math.max(120, window.innerHeight-300)+150;
+                const dx = rx - (window.innerWidth/2);
+                const dy = ry - (window.innerHeight/2);
+                if(Math.hypot(dx, dy) > minDist) tooClose = false;
+            }
             const rock = { x: rx, y: ry, w: 120, h: 100 };
             const el = document.createElement('div'); el.className = 'rock'; el.style.left = rock.x+'px'; el.style.top = rock.y+'px';
             el.innerHTML = `<svg viewBox="0 0 120 100" width="120"><path d="M10,90 Q20,10 60,30 Q100,10 110,90 Z" fill="#334155" stroke="#0f172a" stroke-width="3"/><path d="M30,30 L20,5 L45,25 M75,25 L100,5 L90,30" fill="#1e293b" stroke="#0f172a" stroke-width="2"/></svg>`;
@@ -570,18 +622,25 @@ window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
         }
     }
 
-    function startGame() {
+    function startGame(rng) {
+        clearTimers();
+        fromVersusEnd = false; pausedByVis = false; lastFrameTs = 0; gameRng = rng || Math.random;
+        try { if (window.KampaiJuice) KampaiJuice.reset(); } catch (e) {}
+        try { if (KAMPAI.beginRound) KAMPAI.beginRound(); } catch (e) {}
+        try { KAMPAI.sound.unlock(); KAMPAI.sound.defaultBgm('adventure'); if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0); KAMPAI.sound.bgmStart(); } catch (e) {}
         window.gameStartedAt = Date.now();
-        gameActive = true; paused = false; lives = 5; score = 0; timeLeft = 100; gameDifficultyLevel = 0;
-        timeToNextDifficulty = 30; currentDifficultyInterval = 30; // Reset difficulty state
+        gameActive = true; paused = false; lives = 5; score = 0; correctCount = 0; streak = 0; timeLeft = 100; gameDifficultyLevel = 0;
+        scoreEl.textContent = score; timerEl.textContent = timeLeft;
+        timeToNextDifficulty = 30; currentDifficultyInterval = 30;
         document.getElementById('difficultyLabel').textContent = `ความยากถัดไป: ${timeToNextDifficulty} วิ`;
         player.x = window.innerWidth / 2 - 70; player.y = window.innerHeight / 2 - 50;
         updateLivesUI(); initObstacles();
+        fishList = []; netList = []; mineList = []; enemySharkList = []; enemyProjectileList = []; octopusList = []; oxygenList = [];
         fishTank.innerHTML = ''; netTank.innerHTML = ''; enemyTank.innerHTML = ''; enemyProjectileTank.innerHTML = ''; oxygenTank.innerHTML = ''; mineTank.innerHTML = '';
-        requestAnimationFrame(gameLoop);
+        rafId = requestAnimationFrame(gameLoop);
         
         mainTimerInterval = setInterval(() => { 
-            if(gameActive && !paused) { 
+            if(gameActive && !paused && !pausedByVis) { 
                 timeLeft--; 
                 timerEl.textContent = timeLeft; 
                 
@@ -589,10 +648,10 @@ window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
                 timeToNextDifficulty--;
                 if(timeToNextDifficulty <= 0) {
                     gameDifficultyLevel++;
-                    currentDifficultyInterval += 30; // Interval grows: 30 -> 60 -> 90...
+                    currentDifficultyInterval += 30;
                     timeToNextDifficulty = currentDifficultyInterval;
                     showPopup("ระดับความยากเพิ่มขึ้น! ⚠️", window.innerWidth/2, window.innerHeight/2, "#f87171");
-                    playSfx(400, 'sawtooth', 0.5, 0.4);
+                    try { KAMPAI.sound.play('bossWarn'); } catch (e) {}
                 }
                 document.getElementById('difficultyLabel').textContent = `ความยากถัดไป: ${timeToNextDifficulty} วิ`;
 
@@ -600,8 +659,8 @@ window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
             } 
         }, 1000);
 
-        spawnIntervals.push(setInterval(() => { if(gameActive && !paused) spawnFish(); }, 2500));
-        spawnIntervals.push(setInterval(() => { if(gameActive && !paused) {
+        spawnIntervals.push(setInterval(() => { if(gameActive && !paused && !pausedByVis) spawnFish(); }, 2500));
+        spawnIntervals.push(setInterval(() => { if(gameActive && !paused && !pausedByVis) {
             const side = Math.floor(Math.random() * 3); 
             let mx, my, mvx, mvy;
             if (side === 0) { mx = Math.random() * (window.innerWidth - 60); my = -100; mvx = 0; mvy = 2 + Math.random() * 2; } 
@@ -612,7 +671,7 @@ window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
             mine.el.innerHTML = `<svg viewBox="0 0 80 80"><g stroke="#000" stroke-width="4"><path d="M40,0 L40,80 M0,40 L80,40 M12,12 L68,68 M12,68 L68,12"/></g><circle cx="40" cy="40" r="25" fill="#1f2937" stroke="#000" stroke-width="2"/><circle class="mine-light" cx="40" cy="40" r="6" fill="#ef4444"/></svg>`;
             mineTank.appendChild(mine.el); mineList.push(mine);
         } }, 5000));
-        spawnIntervals.push(setInterval(() => { if(gameActive && !paused) spawnEnemyShark(); }, 6000));
+        spawnIntervals.push(setInterval(() => { if(gameActive && !paused && !pausedByVis) spawnEnemyShark(); }, 6000));
     }
 
     // --- Init UI ---
@@ -632,13 +691,26 @@ window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
     finalStartBtn.addEventListener('click', () => {
         playerName = document.getElementById('playerNameInput').value.trim() || "กัปตัน";
         document.getElementById('startScreen').classList.add('hidden');
-        countdownEl.style.display = 'block';
-        let count = 3;
-        const cl = () => { countdownEl.textContent = count; sfx.countdown(300 + (count * 100)); if(count > 0){ count--; setTimeout(cl, 1000); } else { countdownEl.textContent = "ลุย!"; sfx.countdown(800); setTimeout(() => { countdownEl.style.display = 'none'; startGame(); }, 800); } };
-        cl();
+        document.getElementById('gameOverScreen').classList.add('hidden');
+        startGame(Math.random);
     });
-
-    retryBtn.addEventListener('click', () => location.reload());
+    document.getElementById('versusBtn').addEventListener('click', () => {
+        playerName = document.getElementById('playerNameInput').value.trim() || "กัปตัน";
+        if (vs) vs.openMenu();
+    });
+    document.getElementById('btnFinishTest').addEventListener('click', () => {
+        fromVersusEnd = false;
+        endGame('จบรอบทดสอบ');
+    });
+    retryBtn.addEventListener('click', () => {
+        document.getElementById('gameOverScreen').classList.add('hidden');
+        startGame(Math.random);
+    });
+    document.addEventListener('visibilitychange', () => {
+        pausedByVis = document.hidden;
+        if (document.hidden) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+        else if (gameActive) { lastFrameTs = 0; try { KAMPAI.sound.bgmStart(); } catch (e) {} }
+    });
     window.addEventListener('keydown', e => { 
         const k = e.key.toLowerCase(); keyState[k] = true; 
         if(k === ' ') { e.preventDefault(); attemptShoot(); } 

@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="ศึกจอมเวทแห่งภาษา">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="48%" stop-color="#2e1065"/>
+      <stop offset="100%" stop-color="#4c1d95"/>
+    </linearGradient>
+    <radialGradient id="aura" cx="50%" cy="56%" r="48%">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.58"/>
+      <stop offset="55%" stop-color="#6366f1" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="moon" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="65%" stop-color="#f59e0b" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="50%" stop-color="#f9a8d4"/>
+      <stop offset="100%" stop-color="#93c5fd"/>
+    </linearGradient>
+    <linearGradient id="robe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#312e81"/>
+    </linearGradient>
+    <linearGradient id="book" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Night sky & arcane backdrop -->
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <circle cx="640" cy="400" r="390" fill="url(#aura)"/>
+  <circle cx="1010" cy="215" r="108" fill="url(#moon)" opacity="0.5"/>
+  <circle cx="1010" cy="215" r="64" fill="#fef9c3" opacity="0.9"/>
+
+  <!-- Arcane floor & magic circle -->
+  <ellipse cx="640" cy="610" rx="490" ry="90" fill="#1e1b4b" opacity="0.88"/>
+  <ellipse cx="640" cy="605" rx="410" ry="62" fill="none" stroke="#c084fc" stroke-width="4" opacity="0.55"/>
+  <ellipse cx="640" cy="605" rx="310" ry="44" fill="none" stroke="#fde047" stroke-width="2.5" stroke-dasharray="14 10" opacity="0.65"/>
+
+  <!-- Twinkling stars & runic sparkles -->
+  <g fill="#fef08a">
+    <circle cx="140" cy="180" r="3.5" opacity="0.8"/>
+    <circle cx="230" cy="290" r="2.5" opacity="0.6"/>
+    <circle cx="310" cy="160" r="4" opacity="0.9"/>
+    <circle cx="940" cy="150" r="3" opacity="0.7"/>
+    <circle cx="1140" cy="295" r="4" opacity="0.85"/>
+    <circle cx="1080" cy="410" r="2.8" opacity="0.6"/>
+    <circle cx="190" cy="470" r="3" opacity="0.75"/>
+    <circle cx="850" cy="360" r="3.5" opacity="0.8"/>
+  </g>
+  <g fill="#e9d5ff" font-family="Kanit, Sarabun, sans-serif" font-weight="800" opacity="0.32" text-anchor="middle">
+    <text x="165" y="340" font-size="68">ก</text>
+    <text x="275" y="455" font-size="54">ข</text>
+    <text x="1095" y="370" font-size="66">ค</text>
+    <text x="1010" y="510" font-size="58">ฒ</text>
+    <text x="385" y="330" font-size="44">ษ</text>
+    <text x="895" y="310" font-size="46">ฤ</text>
+  </g>
+
+  <!-- Silhouette hills / castle spires -->
+  <path d="M0 640 L120 530 L170 530 L170 470 L205 420 L240 470 L240 535 L330 560 L440 595 L860 595 L980 545 L1060 510 L1060 445 L1095 390 L1130 445 L1130 515 L1280 570 L1280 720 L0 720 Z" fill="#0b1120" opacity="0.75"/>
+
+  <!-- Left: Wizard hero -->
+  <g transform="translate(360,315)">
+    <!-- Magic orb glow -->
+    <circle cx="170" cy="95" r="56" fill="#38bdf8" opacity="0.28" filter="url(#glow)"/>
+    <!-- Staff -->
+    <line x1="145" y1="265" x2="170" y2="95" stroke="#b45309" stroke-width="11" stroke-linecap="round"/>
+    <polygon points="170,62 184,92 170,122 156,92" fill="#7dd3fc" stroke="#fef08a" stroke-width="3"/>
+    <!-- Cloak -->
+    <path d="M35 280 Q50 140 95 120 Q135 140 148 280 Z" fill="url(#robe)" stroke="#a78bfa" stroke-width="3"/>
+    <!-- Head -->
+    <circle cx="92" cy="96" r="32" fill="#fde68a"/>
+    <circle cx="82" cy="94" r="4" fill="#1e293b"/>
+    <circle cx="102" cy="94" r="4" fill="#1e293b"/>
+    <path d="M84 109 Q92 117 100 109" fill="none" stroke="#92400e" stroke-width="3" stroke-linecap="round"/>
+    <!-- Wizard hat -->
+    <ellipse cx="92" cy="70" rx="58" ry="14" fill="#312e81" stroke="#fbbf24" stroke-width="3"/>
+    <path d="M54 68 L96 -14 L132 68 Z" fill="#4338ca" stroke="#fbbf24" stroke-width="3"/>
+    <polygon points="94,18 99,31 112,31 101,39 105,52 94,44 83,52 87,39 76,31 89,31" fill="#fde047"/>
+  </g>
+
+  <!-- Center: Floating Thai spellbook -->
+  <g transform="translate(640,455)" filter="url(#glow)">
+    <path d="M-84 -18 Q-42 -42 0 -22 Q42 -42 84 -18 L76 48 Q38 30 0 46 Q-38 30 -76 48 Z" fill="url(#book)" stroke="#b45309" stroke-width="4"/>
+    <line x1="0" y1="-22" x2="0" y2="46" stroke="#b45309" stroke-width="3"/>
+    <text x="-42" y="18" font-family="Kanit, Sarabun, sans-serif" font-size="30" font-weight="800" fill="#581c87" text-anchor="middle">ภาษา</text>
+    <text x="42" y="18" font-family="Kanit, Sarabun, sans-serif" font-size="30" font-weight="800" fill="#9a3412" text-anchor="middle">เวท</text>
+  </g>
+
+  <!-- Right: Shadow dragon -->
+  <g transform="translate(880,340)">
+    <path d="M0 165 Q25 65 95 55 Q155 55 180 125 L195 235 Q125 265 55 245 Z" fill="#991b1b" stroke="#f97316" stroke-width="4"/>
+    <path d="M120 75 Q175 15 230 50 Q180 95 160 130 Z" fill="#7f1d1d" stroke="#fb923c" stroke-width="3"/>
+    <circle cx="80" cy="118" r="10" fill="#fef08a"/>
+    <circle cx="77" cy="118" r="4" fill="#1e293b"/>
+    <circle cx="115" cy="115" r="9" fill="#fef08a"/>
+    <circle cx="112" cy="115" r="4" fill="#1e293b"/>
+    <path d="M55 148 Q75 170 105 158" fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+    <!-- Fire spark -->
+    <path d="M-28 148 Q-6 112 22 140 Q-4 150 18 176 Q-18 172 -28 148 Z" fill="#f97316" opacity="0.9"/>
+    <circle cx="-12" cy="150" r="12" fill="#fef08a" opacity="0.9"/>
+  </g>
+
+  <!-- Element Badges -->
+  <g transform="translate(640,345)" font-family="Kanit, Sarabun, sans-serif" font-weight="700" font-size="22" text-anchor="middle">
+    <rect x="-150" y="-22" width="88" height="40" rx="20" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2.5"/>
+    <text x="-106" y="6" fill="#bfdbfe">น้ำ</text>
+    <rect x="-44" y="-22" width="88" height="40" rx="20" fill="#7f1d1d" stroke="#fb923c" stroke-width="2.5"/>
+    <text x="0" y="6" fill="#fed7aa">ไฟ</text>
+    <rect x="62" y="-22" width="88" height="40" rx="20" fill="#14532d" stroke="#4ade80" stroke-width="2.5"/>
+    <text x="106" y="6" fill="#bbf7d0">พืช</text>
+  </g>
+
+  <!-- Title well below safe-top margin (y >= 120) -->
+  <g text-anchor="middle" font-family="Kanit, Sarabun, sans-serif">
+    <rect x="280" y="138" width="720" height="148" rx="32" fill="#0f172a" fill-opacity="0.72" stroke="#c084fc" stroke-width="3"/>
+    <text x="640" y="218" font-size="68" font-weight="900" fill="url(#titleGrad)" filter="url(#glow)">ศึกจอมเวทแห่งภาษา</text>
+    <text x="640" y="264" font-size="28" font-weight="700" fill="#e9d5ff" letter-spacing="2">WIZARD THAI · RPG คำศัพท์ภาษาไทย</text>
+  </g>
+</svg>

@@ -6,9 +6,24 @@
 <title>ตัดคำนามนินจา</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-<!-- MediaPipe Hands SDK -->
+<!-- MediaPipe Hands SDK + KampaiHands -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="/games/kampai-hands.js"></script>
 <link rel="stylesheet" href="style.css">
+<style>
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  :focus-visible { outline: 3px solid #f6d98a; outline-offset: 2px; }
+  button, [role="button"] { min-height: 44px; min-width: 44px; }
+  #kampai-snd { bottom: 72px !important; right: 12px !important; }
+</style>
 </head>
 <body>
 <div id="app">
@@ -50,9 +65,10 @@
       </div>
     </div>
     <div class="row">
-      <button id="camBtn">📷 ขออนุญาตใช้กล้อง</button>
-      <button id="startBtn">⚔️ เริ่มเกม</button>
-      <button id="vsBtn" class="vs-btn">🏁 แข่ง 2 คน</button>
+      <button type="button" id="camBtn">📷 ขออนุญาตใช้กล้อง</button>
+      <button type="button" id="startBtn" data-kampai-action="start">⚔️ เริ่มเกม</button>
+      <button type="button" id="vsBtn" class="vs-btn">🏁 แข่ง 2 คน</button>
+      <button type="button" class="secondary" onclick="if(window.__wnStopCamera)window.__wnStopCamera();KAMPAI.goHome()">🏠 กลับหน้าหลัก</button>
     </div>
     <div id="camStatus"></div>
     <button class="secondary" id="showLbFromStart">🏆 กระดานผู้นำ</button>
@@ -63,10 +79,15 @@
     <h1 class="title" style="font-size:36px;">หมดเวลา!</h1>
     <div class="final-score" id="finalScore">0</div>
     <div class="subtitle" id="finalCombo"></div>
+    <div id="kampai-result"></div>
     <div class="row">
-      <button id="nextPlayerBtn">👤 ผู้เล่นคนต่อไป</button>
-      <button class="secondary" id="showLbFromEnd">🏆 กระดานผู้นำ</button>
+      <button type="button" id="nextPlayerBtn" data-kampai-action="restart">👤 เล่นอีกครั้ง</button>
+      <button type="button" class="secondary" id="showLbFromEnd">🏆 กระดานผู้นำ</button>
+      <button type="button" class="secondary" onclick="if(window.__wnStopCamera)window.__wnStopCamera();KAMPAI.goHome()">🏠 กลับหน้าหลัก</button>
     </div>
+  </div>
+  <div hidden aria-hidden="true" style="display:none;">
+    <button type="button" id="btnFinishTest" data-kampai-action="finish-test">จบทดสอบ</button>
   </div>
 
   <!-- Leaderboard Screen -->
@@ -87,14 +108,15 @@
   // Stub SDK fallback
   window.KAMPAI = window.KAMPAI || {
     isEmbed: false, ready: true, student: null, stats: null, leaderboard: [], classmates: [],
-    onReady: function(cb){ cb(this); }, setSlug: function(){ return this; }, submitScore: function(){ return false; },
-    goHome: function(){ location.reload(); },
+    onReady: function(cb){ cb(this); }, setSlug: function(){ return this; }, beginRound: function(){}, submitScore: function(){ return false; },
+    goHome: function(){ history.back(); },
     sound: {
-      correct: function(){}, wrong: function(){}, timeUp: function(){}, gameOver: function(){},
-      bgmStart: function(){}, bgmStop: function(){}, unlock: function(){}
+      correct: function(){}, wrong: function(){}, timeUp: function(){}, victory: function(){}, gameOver: function(){},
+      speak: function(){}, stopSpeak: function(){}, defaultBgm: function(){}, bgmStart: function(){}, bgmStop: function(){}, mountToggles: function(){}, unlock: function(){}
     }
   };
 </script>
+<script src="/games/kampai-juice.js"></script>
 <script src="/games/kampai-match.js"></script>
 <script>
   window.KampaiMatch = window.KampaiMatch || {

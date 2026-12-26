@@ -156,16 +156,45 @@ function updateConfetti() {
   }
 }
 
-function drawLoop() {
-  if (isOver) return;
-  updateConfetti();
-  requestAnimationFrame(drawLoop);
+let lastDrawTs = 0, drawRafId = 0, pausedByVis = false, fromVersusEnd = false, correctCount = 0;
+function drawLoop(ts) {
+  if (isOver) { drawRafId = 0; return; }
+  const now = ts || performance.now();
+  const dt = Math.min(0.05, Math.max(0.001, (now - (lastDrawTs || now)) / 1000));
+  lastDrawTs = now;
+  if (!pausedByVis && dt >= 0) updateConfetti();
+  drawRafId = requestAnimationFrame(drawLoop);
 }
 
 // ═══ Game Lifecycle ═══
-function startGame(mode) {
+window.scVs = (window.KampaiVersus && KampaiVersus.create) ? KampaiVersus.create({
+  duration: CFG.TIME_SECONDS || 90,
+  title: 'แต่งประโยค',
+  rankBy: 'score',
+  onPlay: ({ rng }) => { startGame('timed', rng); },
+  onEnd: () => { fromVersusEnd = true; isOver = true; if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+}) : null;
+KAMPAI.onReady(() => {
+  try { KAMPAI.sound.defaultBgm(CFG.BGM || 'warm'); KAMPAI.sound.mountToggles(); } catch (e) {}
+  renderPlayer(); renderMyStats(); renderLeaderboard('score-list');
+});
+document.addEventListener('visibilitychange', () => {
+  pausedByVis = document.hidden;
+  if (document.hidden) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+  else if (!isOver && document.getElementById('hud').style.display === 'flex') { try { KAMPAI.sound.bgmStart(); } catch (e) {} }
+});
+function restartSentenceGame() {
+  document.getElementById('gameover-screen').style.display = 'none';
+  startGame(currentMode || 'timed');
+}
+function startGame(mode, rng) {
+  if (drawRafId) { cancelAnimationFrame(drawRafId); drawRafId = 0; }
+  fromVersusEnd = false; pausedByVis = false; lastDrawTs = 0;
+  try { if (window.KampaiJuice) KampaiJuice.reset(); } catch (e) {}
+  try { if (KAMPAI.beginRound) KAMPAI.beginRound(); } catch (e) {}
   currentMode = mode;
   score = 0;
+  correctCount = 0;
   combo = 1;
   comboStreak = 0;
   sentenceIndex = 0;
@@ -174,11 +203,13 @@ function startGame(mode) {
   // Resolve sentences for selected category
   const cat = DATA.CATEGORIES.find(c => c.id === selectedCatId);
   const rawSentences = cat ? cat.sentences : DATA.CATEGORIES[0].sentences;
+  const rand = rng || Math.random;
   
   // Shuffle and pick 8 sentences
-  currentSentences = [...rawSentences].sort(() => Math.random() - 0.5).slice(0, CFG.SENTENCES_PER_ROUND);
+  currentSentences = [...rawSentences].sort(() => rand() - 0.5).slice(0, CFG.SENTENCES_PER_ROUND);
 
   document.getElementById('blocker').style.display = 'none';
+  document.getElementById('gameover-screen').style.display = 'none';
   document.getElementById('hud').style.display = 'flex';
   document.getElementById('score-value').innerText = score;
 
@@ -192,6 +223,7 @@ function startGame(mode) {
     
     if (timerInterval) clearInterval(timerInterval);
     timerInterval = setInterval(() => {
+      if (pausedByVis) return;
       timerVal--;
       document.getElementById('timer-value').innerText = timerVal;
       
@@ -210,9 +242,9 @@ function startGame(mode) {
   // Cost for hint display
   document.getElementById('hint-cost').innerText = `(-${CFG.HINT_PENALTY} คะแนน)`;
 
-  KAMPAI.sound.bgmStart();
+  try { KAMPAI.sound.unlock(); if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0); KAMPAI.sound.bgmStart(); } catch (e) {}
   loadSentence(0);
-  drawLoop();
+  drawRafId = requestAnimationFrame(drawLoop);
 }
 
 function loadSentence(index) {
@@ -310,7 +342,7 @@ function checkSentenceComplete() {
     zone.classList.add('correct-glow');
     
     // Play TTS in Thai
-    KAMPAI.sound.speak(correct, 'th-TH');
+    try { KAMPAI.sound.speak(correct, 'th-TH', true); } catch (e) {}
     
     // Confetti
     const rect = zone.getBoundingClientRect();
@@ -322,6 +354,7 @@ function checkSentenceComplete() {
     const speedBonus = Math.max(0, Math.min(CFG.SPEED_BONUS_MAX, Math.round(CFG.SPEED_BONUS_MAX - duration)));
     
     // Combo
+    correctCount++;
     comboStreak++;
     if (comboStreak >= CFG.COMBO_STEP) {
       combo = Math.min(combo + 1, CFG.COMBO_MAX);
@@ -330,6 +363,11 @@ function checkSentenceComplete() {
 
     const earned = CFG.BASE_SCORE + speedBonus + (combo * 5);
     score += earned;
+    if (window.scVs) window.scVs.report(score, { correct: correctCount });
+    try {
+      if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(1, comboStreak / 5));
+      if (window.KampaiJuice) KampaiJuice.feedback(combo >= 2 ? 'large' : 'medium', { targetEl: zone, x: rect.left + rect.width / 2, y: rect.top, color: '#22c55e', text: `+${earned}` });
+    } catch (e) {}
     document.getElementById('score-value').innerText = score;
     const scoreContainer = document.getElementById('score-container');
     scoreContainer.classList.add('pop');
@@ -347,6 +385,10 @@ function checkSentenceComplete() {
     // WRONG
     zone.classList.add('wrong-shake');
     KAMPAI.sound.wrong();
+    try {
+      if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0);
+      if (window.KampaiJuice) KampaiJuice.shakeElement(zone, 0.35);
+    } catch (e) {}
     
     // Reset combo
     combo = 1;
@@ -423,16 +465,15 @@ function endGame() {
     timerInterval = null;
   }
 
-  try {
-    window.speechSynthesis && window.speechSynthesis.cancel();
-  } catch(e){}
-
-  KAMPAI.sound.gameOver();
+  try { KAMPAI.sound.stopSpeak(); } catch(e){}
+  if (drawRafId) { cancelAnimationFrame(drawRafId); drawRafId = 0; }
   KAMPAI.sound.bgmStop();
+  if (!fromVersusEnd && window.scVs && typeof window.scVs.finish === 'function' && window.scVs.finish(score, { correct: correctCount })) return;
+  try { if (score >= CFG.STAR_THRESHOLDS[0] && KAMPAI.sound.victory) KAMPAI.sound.victory(); else KAMPAI.sound.gameOver(); } catch (e) {}
 
   // Submit to SDK
   const subCat = DATA.CATEGORIES.find(c => c.id === selectedCatId);
-  const metadata = { mode: currentMode, category: subCat ? subCat.label : 'General' };
+  const metadata = { mode: currentMode, correct: correctCount, category: subCat ? subCat.label : 'General' };
   KAMPAI.submitScore(score, metadata);
 
   // Calculate Stars

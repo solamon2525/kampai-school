@@ -269,6 +269,29 @@ const keys = {};
 let gs = 'menu', pCount = 1, gMode = 'coop', cat = 'raja', monsters = [], players = [], score = [0, 0], lives = [3, 3], level = 1, prevLevel = 1;
 let parts = [], ftexts = [], used = [], curQ = null, spikes = [], clouds = [], lightnings = [], items = [], itemTimer = 360;
 let screenFlashA = 0, screenFlashCol = '#fff', weather = 'normal', windSpeed = 0, boss = null, onlineRng = null, match = null;
+let gameOverHandled = false, paused = false, lastLoopTs = 0, rivalCacheKey = '';
+const juicePool = (window.KampaiJuice && typeof KampaiJuice.createParticlePool === 'function') ? KampaiJuice.createParticlePool(90) : null;
+
+function escHtml(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function updateRivalStrip(list) {
+  const strip = document.getElementById('rival-strip');
+  if (!strip) return;
+  const rivals = (list || []).filter(o => o && !o.me);
+  const key = rivals.map(o => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}`).join('|');
+  if (key === rivalCacheKey) return;
+  rivalCacheKey = key;
+  if (!rivals.length || gs !== 'playing') { strip.style.display = 'none'; return; }
+  strip.innerHTML = rivals.slice(0, 3).map(o => `<span>⚔️ ${escHtml(o.name || 'คู่แข่ง')}: <b>${o.v != null ? o.v : (o.score || 0)}</b></span>`).join(' · ');
+  strip.style.display = 'flex';
+}
+function updateBgmIntensity() {
+  if (window.KAMPAI && KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') {
+    const lvl = boss || level >= 5 ? 0.9 : (level >= 3 ? 0.55 : 0.2);
+    KAMPAI.sound.setBgmIntensity(lvl);
+  }
+}
 
 // Key Listeners
 document.addEventListener('keydown', e => {
@@ -342,6 +365,14 @@ cv.addEventListener('click', e => {
 
 function setGs(s) {
   gs = s;
+  const menuBar = document.getElementById('bf-menu-bar');
+  const endOv = document.getElementById('bf-end-overlay');
+  if (menuBar) menuBar.style.display = (s === 'menu') ? 'flex' : 'none';
+  if (endOv) endOv.classList.toggle('on', s === 'gameover');
+  if (s !== 'playing') {
+    const strip = document.getElementById('rival-strip');
+    if (strip) strip.style.display = 'none';
+  }
   if (['menu', 'modeSelect', 'catSelect', 'shop'].includes(s)) playBGM('menu');
   else if (s === 'playing') playBGM('play');
   else if (s === 'gameover') stopBGM();
@@ -1051,10 +1082,56 @@ function addFText(x, y, txt, col) { ftexts.push({ x, y, txt, col, vy: -2, life: 
 
 function start() {
   monsters = []; parts = []; ftexts = []; score = [0, 0]; lives = [3, 3]; level = 1; used = []; items = []; spikes = []; clouds = []; lightnings = []; boss = null;
-  curVocab = VOCAB[cat];
+  gameOverHandled = false; paused = false; rivalCacheKey = '';
+  if (juicePool) juicePool.clear();
+  if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
+  if (window.KAMPAI && typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
+  if (window.KAMPAI && KAMPAI.sound && KAMPAI.sound.defaultBgm) KAMPAI.sound.defaultBgm('arcade');
+  curVocab = VOCAB[cat] || VOCAB.raja;
   players = [new Player(0, cv.width * .3)]; if (pCount === 2) players.push(new Player(1, cv.width * .7));
-  spawnMonsters(newQ()); spawnHazards(); setGs('playing');
+  spawnMonsters(newQ()); spawnHazards(); updateBgmIntensity(); setGs('playing');
 }
+
+function endGameNow(fromVersusEnd) {
+  if (gameOverHandled) return;
+  gameOverHandled = true;
+  saved.coins += Math.floor((score[0] + score[1]) / 10);
+  const finalScore = Math.max(score[0], score[1]);
+  if (finalScore > saved.hs) saved.hs = finalScore;
+  saveData();
+  if (window.KAMPAI && KAMPAI.sound && KAMPAI.sound.stopSpeak) KAMPAI.sound.stopSpeak();
+  stopBGM();
+  const won = level >= 3 || finalScore >= 300;
+  const tEl = document.getElementById('bf-end-title');
+  const sEl = document.getElementById('bf-end-score');
+  if (tEl) tEl.textContent = won ? '🏆 เก่งมาก!' : 'จบเกม!';
+  if (sEl) sEl.textContent = String(finalScore);
+  setGs('gameover');
+  if (!fromVersusEnd && match && typeof match.finish === 'function' && match.finish(finalScore, { correct: Math.max(0, level - 1) })) {
+    return;
+  }
+  if (!fromVersusEnd) {
+    if (won && window.KAMPAI && KAMPAI.sound && KAMPAI.sound.victory) KAMPAI.sound.victory();
+    else if (window.KAMPAI && KAMPAI.sound && KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
+    else sfxGameover();
+  }
+  if (!fromVersusEnd && window.KAMPAI) {
+    window.KAMPAI.submitScore(finalScore, {
+      mode: gMode === 'versus' ? 'versus' : 'normal',
+      level_reached: level,
+      is_success: won
+    });
+  }
+}
+
+window.__bfStart = function () { initAudio(); onlineRng = null; pCount = 1; gMode = 'coop'; cat = 'raja'; start(); };
+window.__bfRestart = function () { initAudio(); onlineRng = null; start(); };
+window.__bfFinishTest = function () {
+  if (gs !== 'playing') window.__bfStart();
+  score[0] = Math.max(score[0], 150);
+  level = Math.max(level, 2);
+  endGameNow(false);
+};
 
 function playerHit(p, msg) {
   if (p.inv > 0 || p.eff.sh > 0) return;
@@ -1071,24 +1148,7 @@ function playerHit(p, msg) {
   if (msg) addFText(p.x, p.y, msg, '#f44');
   
   if ((pCount === 1 && lives[0] <= 0) || (pCount === 2 && lives[0] <= 0 && lives[1] <= 0)) {
-    saved.coins += Math.floor((score[0] + score[1]) / 10);
-    const finalScore = Math.max(score[0], score[1]);
-    if (finalScore > saved.hs) saved.hs = finalScore;
-    saveData();
-    
-    sfxGameover();
-    
-    // ส่งแต้มเข้าระบบโรงเรียน
-    if (window.KAMPAI) {
-      window.KAMPAI.submitScore(finalScore, {
-        mode: 'normal',
-        allowResubmit: true,
-        level_reached: level,
-        is_success: false
-      });
-    }
-    
-    setTimeout(() => setGs('gameover'), 3000);
+    endGameNow(false);
   }
 }
 
@@ -1106,22 +1166,7 @@ function playerTakeDamage(p, msg, col) {
   if (msg) addFText(p.x, p.y, msg, col);
   
   if ((pCount === 1 && lives[0] <= 0) || (pCount === 2 && lives[0] <= 0 && lives[1] <= 0)) {
-    saved.coins += Math.floor((score[0] + score[1]) / 10);
-    const finalScore = Math.max(score[0], score[1]);
-    if (finalScore > saved.hs) saved.hs = finalScore;
-    saveData();
-    
-    sfxGameover();
-    
-    if (window.parent && window.KAMPAI) {
-      window.parent.window.KAMPAI.submitScore(finalScore, {
-        mode: 'normal',
-        allowResubmit: true,
-        level_reached: level,
-        is_success: false
-      });
-    }
-    setTimeout(() => setGs('gameover'), 3000);
+    endGameNow(false);
   }
 }
 
@@ -1175,8 +1220,14 @@ function drawBtn(y, txt, col1, col2) {
 }
 
 // ============================================================ MAIN LOOP
-function loop() {
+function loop(ts) {
   if (!ctx) return;
+  const now = ts || performance.now();
+  const rawDt = (now - lastLoopTs) / 1000;
+  lastLoopTs = now;
+  const dt = Math.min(0.05, Math.max(0, rawDt || 0.016)) * (window.KampaiJuice && KampaiJuice.getTimeScale ? KampaiJuice.getTimeScale() : 1);
+  if (paused) { requestAnimationFrame(loop); return; }
+  if (juicePool) juicePool.update(dt);
   ctx.clearRect(0, 0, cv.width, cv.height);
   
   if (gs === 'menu') {
@@ -1283,8 +1334,13 @@ function loop() {
                 let pts = (100 + level * 50) * p.combo;
                 if (p.eff.db > 0) { pts *= 2; }
                 score[p.id] += pts;
-                sfxCorrect();
-                if (gMode === 'online' && match) {
+                if (window.KampaiJuice && KampaiJuice.feedback) {
+                  KampaiJuice.feedback('medium', { x: m.x, y: m.y, pool: juicePool, color: '#6bcb77', text: `+${pts}`, sfx: p.combo >= 2 ? 'streak' : 'correct' });
+                } else {
+                  sfxCorrect();
+                }
+                updateBgmIntensity();
+                if (match) {
                   match.report(score[p.id], { correct: level - 1 });
                 }
                 addFText(m.x, m.y, `+${pts} (${p.combo}x)${p.eff.db > 0 ? ' 🔥x2' : ''}`, `#6bcb77`);
@@ -1344,34 +1400,36 @@ function loop() {
     ftexts = ftexts.filter(t => t.life > 0); ftexts.forEach(t => { t.y += t.vy; ctx.globalAlpha = t.life / 60; ctx.fillStyle = t.col; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(t.txt, t.x, t.y); t.life--; }); ctx.globalAlpha = 1;
 
     drawHUD();
+    if (juicePool) juicePool.draw(ctx);
     if (screenFlashA > 0) { ctx.fillStyle = screenFlashCol; ctx.globalAlpha = screenFlashA; ctx.fillRect(0, 0, cv.width, cv.height); ctx.globalAlpha = 1; screenFlashA -= 0.05; }
   }
   requestAnimationFrame(loop);
 }
 
 // --- เริ่มต้นการรัน loop ---
-window.onload = loop;
+document.addEventListener('visibilitychange', () => {
+  paused = document.hidden;
+  if (!document.hidden) lastLoopTs = performance.now();
+});
+window.addEventListener('beforeunload', () => {
+  stopBGM();
+  if (window.KAMPAI && KAMPAI.sound && KAMPAI.sound.stopSpeak) KAMPAI.sound.stopSpeak();
+});
+window.onload = function () { lastLoopTs = performance.now(); loop(lastLoopTs); };
 
 // ============================================================ KAMPAI SDK BINDINGS
 if (window.KAMPAI) {
   window.KAMPAI.setSlug(config.SLUG);
   window.KAMPAI.onReady(function (k) {
     if (k.sound) {
+      k.sound.defaultBgm && k.sound.defaultBgm('arcade');
       k.sound.mountToggles();
-      
-      // Override BGM play actions to sync with KAMPAI 🎵 toggle
-      k.sound.bgmStart = function () {
-        playBGM(gs === 'playing' ? 'play' : 'menu');
-      };
-      k.sound.bgmStop = function () {
-        stopBGM();
-      };
     }
   });
 }
 
 // ============================================================ KAMPAI ONLINE MATCHMAKING
-if (config.ENABLE_ONLINE && window.KampaiMatch) {
+if (window.KampaiVersus) {
   match = KampaiVersus.create({ rankBy: 'correct',
     duration: config.ONLINE_DURATION || 60,
     title: 'แข่งสะกดคำบอลลูน',
@@ -1379,16 +1437,14 @@ if (config.ENABLE_ONLINE && window.KampaiMatch) {
       onlineRng = rng;
       pCount = 1;
       gMode = 'online';
-      
-      // สุ่มเลือกหมวดคำศัพท์ด้วย rng เพื่อให้ตรงกันทุกเครื่อง
       const cats = ['raja', 'idiom', 'eng'];
       cat = cats[Math.floor(rng() * cats.length)];
-      
       start();
     },
     onEnd: function () {
-      setGs('gameover');
-    }
+      endGameNow(true);
+    },
+    onOpponent: updateRivalStrip
   });
 }
 

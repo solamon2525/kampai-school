@@ -101,7 +101,30 @@ let spawnTimer = 0;
 let itemSpawnTimer = 0;
 let shovelTimer = 0; 
 let hiScore = 0;
-let shakeTime = 0; 
+let shakeTime = 0;
+let paused = false;
+let gameOverHandled = false;
+let lastFrameTs = 0;
+let rivalCacheKey = '';
+const juicePool = (window.KampaiJuice && typeof KampaiJuice.createParticlePool === 'function') ? KampaiJuice.createParticlePool(100) : null;
+
+function updateRivalStrip(list) {
+    const strip = document.getElementById('rival-strip');
+    if (!strip) return;
+    const rivals = (list || []).filter(o => o && !o.me);
+    const key = rivals.map(o => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}`).join('|');
+    if (key === rivalCacheKey) return;
+    rivalCacheKey = key;
+    if (!rivals.length || gameState !== 'PLAYING') { strip.style.display = 'none'; return; }
+    strip.innerHTML = rivals.slice(0, 3).map(o => `<span>⚔️ ${escapeHTML(o.name || 'คู่แข่ง')}: <b>${o.v != null ? o.v : (o.score || 0)}</b></span>`).join(' · ');
+    strip.style.display = 'flex';
+}
+function updateBgmIntensity() {
+    if (window.KAMPAI && KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') {
+        const lvl = currentStage >= 4 ? 0.9 : (currentStage >= 2 ? 0.55 : 0.2);
+        KAMPAI.sound.setBgmIntensity(lvl);
+    }
+} 
 
 // Item type definitions (buffs & debuffs)
 const ITEM_TYPES = {
@@ -657,8 +680,11 @@ class Tank {
                     if (it.type === 'letter') { 
                         collectedLetters[it.letterInfo.index] = true; 
                         it.active = false; 
-                        if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.correct === 'function') {
-                            window.KAMPAI.sound.correct();
+                        if (window.KAMPAI && window.KAMPAI.sound) {
+                            if (typeof window.KAMPAI.sound.speak === 'function') window.KAMPAI.sound.speak(it.letterInfo.char, 'th-TH', true);
+                        }
+                        if (window.KampaiJuice && KampaiJuice.feedback) {
+                            KampaiJuice.feedback('medium', { x: it.x + 22, y: it.y + 22, pool: juicePool, color: '#facc15', text: it.letterInfo.char, sfx: 'correct' });
                         } else {
                             Sound.pickup();
                         }
@@ -856,6 +882,10 @@ function initLevel() {
 
     p1 = new Tank(4 * TILE_SIZE, 12 * TILE_SIZE, "#edc21a", 1, 1, false, false, 'normal');
     p2 = (playerCount === 2) ? new Tank(8 * TILE_SIZE, 12 * TILE_SIZE, "#16a34a", 2, 1, false, false, 'normal') : null;
+    updateBgmIntensity();
+    if (window.KAMPAI && KAMPAI.sound && typeof KAMPAI.sound.speak === 'function') {
+        KAMPAI.sound.speak(targetWord, 'th-TH', true);
+    }
     
     updateSpellingUI();
     updateUI();
@@ -966,7 +996,17 @@ function handleStart(count) {
 function resetGame() { 
     currentStage = 1; 
     difficultyLevel = 1; 
-    gameState = 'PLAYING'; 
+    gameState = 'PLAYING';
+    gameOverHandled = false;
+    paused = false;
+    rivalCacheKey = '';
+    if (juicePool) juicePool.clear();
+    if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
+    if (window.KAMPAI && KAMPAI.sound) {
+        if (typeof KAMPAI.sound.unlock === 'function') KAMPAI.sound.unlock();
+        if (typeof KAMPAI.sound.defaultBgm === 'function') KAMPAI.sound.defaultBgm('arcade');
+        if (typeof KAMPAI.sound.bgmStart === 'function') KAMPAI.sound.bgmStart();
+    } 
     
     const overlay = document.getElementById('start-screen');
     if (overlay) overlay.classList.add('hidden');
@@ -987,8 +1027,24 @@ function resetGame() {
     initLevel(); 
 }
 
-function endGame(win) { 
-    gameState = win ? 'VICTORY' : 'GAME_OVER'; 
+function endGame(win, fromVersusEnd) {
+    if (gameOverHandled) return;
+    gameOverHandled = true;
+    gameState = win ? 'VICTORY' : 'GAME_OVER';
+    const strip = document.getElementById('rival-strip');
+    if (strip) strip.style.display = 'none';
+    if (window.KAMPAI && KAMPAI.sound) {
+        if (typeof KAMPAI.sound.stopSpeak === 'function') KAMPAI.sound.stopSpeak();
+        if (typeof KAMPAI.sound.bgmStop === 'function') KAMPAI.sound.bgmStop();
+    }
+    let finalScore = p1 ? p1.score : 0;
+    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(finalScore, { correct: win ? 1 : 0 })) {
+        return;
+    }
+    if (!fromVersusEnd && window.KAMPAI && KAMPAI.sound) {
+        if (win && typeof KAMPAI.sound.victory === 'function') KAMPAI.sound.victory();
+        else if (typeof KAMPAI.sound.gameOver === 'function') KAMPAI.sound.gameOver();
+    }
     const goScreen = document.getElementById('game-over-screen');
     if (goScreen) goScreen.classList.remove('hidden');
     
@@ -1007,7 +1063,6 @@ function endGame(win) {
         if (f2Line) f2Line.style.display = 'none';
     }
 
-    let finalScore = p1 ? p1.score : 0;
     let winnerText = "";
     if (playerCount === 2 && p2) {
         if (p1.score > p2.score) {
@@ -1023,11 +1078,9 @@ function endGame(win) {
     const winText = document.getElementById('winner-text');
     if (winText) winText.innerText = winnerText;
 
-    if (playerCount === 2 && window.vs && typeof window.vs.finish === 'function') {
-        window.vs.finish(finalScore, { correct: win ? 1 : 0 });
-    } else if (window.KAMPAI && typeof window.KAMPAI.submitScore === 'function') {
+    if (!fromVersusEnd && window.KAMPAI && typeof window.KAMPAI.submitScore === 'function') {
         window.KAMPAI.submitScore(finalScore, {
-            mode: 'solo'
+            mode: playerCount === 2 ? 'versus' : 'solo'
         });
     }
 
@@ -1189,10 +1242,18 @@ function draw() {
     ctx.restore();
 }
 
-function loop() { 
-    update(); 
-    draw(); 
-    requestAnimationFrame(loop); 
+function loop(ts) {
+    const now = ts || performance.now();
+    const rawDt = (now - lastFrameTs) / 1000;
+    lastFrameTs = now;
+    const dt = Math.min(0.05, Math.max(0, rawDt || 0.016)) * (window.KampaiJuice && KampaiJuice.getTimeScale ? KampaiJuice.getTimeScale() : 1);
+    if (!paused) {
+        update();
+        if (juicePool) juicePool.update(dt);
+    }
+    draw();
+    if (juicePool && ctx) juicePool.draw(ctx);
+    requestAnimationFrame(loop);
 }
 
 // Initialize Versus framework for Battle City
@@ -1207,8 +1268,15 @@ if (typeof window !== 'undefined' && window.KampaiVersus && typeof window.Kampai
             handleStart(2);
         },
         onEnd: () => {
-            endGame(false);
-        }
+            endGame(false, true);
+        },
+        onOpponent: updateRivalStrip
+    });
+}
+if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+        paused = document.hidden;
+        if (!document.hidden) lastFrameTs = performance.now();
     });
 }
 
@@ -1294,5 +1362,6 @@ if (window.KAMPAI && typeof window.KAMPAI.onReady === 'function') {
 
 // Kickstart animation loop
 if (canvas) {
-    loop();
+    lastFrameTs = performance.now();
+    loop(lastFrameTs);
 }

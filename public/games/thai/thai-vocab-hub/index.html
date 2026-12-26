@@ -26,6 +26,7 @@
     outline: 2px solid #fbbf24;
     outline-offset: 2px;
   }
+  #confetti-canvas { display: block !important; position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90; }
 </style>
 </head>
 <body>
@@ -706,6 +707,8 @@
 <script>
 window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
 </script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-match.js"></script>
 <script src="/games/kampai-versus.js"></script>
 <script>
 window.KampaiVersus = window.KampaiVersus || { create:function(){return{available:false,openMenu:function(){alert('โหมดแข่งขันเล่นผ่านระบบเท่านั้น');},report:function(){},finish:function(){},leave:function(){}};} };

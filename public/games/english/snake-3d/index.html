@@ -5,63 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>งูกินคำศัพท์ 3 มิติ (Spelling Snake 3D)</title>
   <link rel="stylesheet" href="style.css">
-  
-  <!-- UMD Three.js Library -->
+  <style>
+    button, a, [role="button"], .pixel-btn, .topic-btn, .dbtn { min-height: 44px; min-width: 44px; }
+    #spell-overlay { bottom: 72px; pointer-events: auto; }
+    #dpad { bottom: 76px; }
+    #quit-btn { pointer-events: auto; background: rgba(16,20,16,.82); border: 3px solid #4a554a; border-radius: 8px; color: #fff; font-weight: 700; padding: 6px 12px; cursor: pointer; }
+    #listen-btn { pointer-events: auto; background: #1e3a8a; border: 3px solid #60a5fa; border-radius: 8px; color: #fff; font-weight: 700; padding: 4px 12px; cursor: pointer; }
+    #rival-strip { display: none; position: absolute; top: 82px; left: 50%; transform: translateX(-50%); z-index: 25; gap: 6px; flex-wrap: wrap; justify-content: center; background: rgba(16,20,16,.86); border: 2px solid #fbbf24; border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+    #rival-strip.on { display: flex; }
+    .rv-chip { background: rgba(255,255,255,.1); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    #kampai-result { width: 100%; margin: 6px 0; }
+    #kampai-snd { bottom: 12px; right: 12px; }
+    :focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  
   <script>
-    // Mock window.THREE สำหรับสภาพแวดล้อม JSDOM CLI Test (verify:game)
     if (!window.THREE) {
       const noop = () => {};
-      const vec3 = {
-        set: function() { return this; },
-        copy: function() { return this; },
-        distanceTo: () => 0,
-        add: function() { return this; },
-        multiplyScalar: function() { return this; },
-        x: 0, y: 0, z: 0
-      };
+      const mkVec = () => ({ set: function(x,y,z){this.x=x||0;this.y=y||0;this.z=z||0;return this;}, copy: function(v){if(v){this.x=v.x;this.y=v.y;this.z=v.z;}return this;}, clone: function(){return mkVec();}, distanceTo: () => 0, add: function(){return this;}, multiplyScalar: function(){return this;}, x: 0, y: 0, z: 0 });
       window.THREE = {
-        Clock: function() {
-          return { getDelta: () => 0.016, getElapsedTime: () => 0 };
-        },
-        Scene: function() {
-          return { add: noop, remove: noop, background: {}, fog: {} };
-        },
-        PerspectiveCamera: function() {
-          return { position: vec3, lookAt: noop, aspect: 1 };
-        },
-        WebGLRenderer: function() {
-          return {
-            setSize: noop,
-            render: noop,
-            domElement: document.createElement('canvas'),
-            shadowMap: { enabled: false }
-          };
-        },
-        AmbientLight: function() { return { position: vec3 }; },
-        DirectionalLight: function() {
-          return {
-            position: vec3,
-            castShadow: false,
-            shadow: {
-              mapSize: { set: noop },
-              camera: { near: 0, far: 0, left: 0, right: 0, top: 0, bottom: 0 }
-            }
-          };
-        },
-        BoxGeometry: function() { return {}; },
-        MeshPhongMaterial: function() { return {}; },
-        MeshBasicMaterial: function() { return {}; },
-        Mesh: function() {
-          return { position: vec3, rotation: vec3, scale: vec3, castShadow: false, receiveShadow: false };
-        },
-        Group: function() {
-          return { add: noop, remove: noop, position: vec3, rotation: vec3 };
-        },
+        Clock: function() { return { getDelta: () => 0.016, getElapsedTime: () => 0 }; },
+        Scene: function() { return { add: noop, remove: noop, traverse: noop, children: [], background: {}, fog: {} }; },
+        PerspectiveCamera: function() { return { position: mkVec(), rotation: mkVec(), lookAt: noop, aspect: 1, updateProjectionMatrix: noop }; },
+        WebGLRenderer: function() { return { setSize: noop, render: noop, domElement: document.createElement('canvas'), shadowMap: { enabled: false } }; },
+        AmbientLight: function() { return { position: mkVec() }; },
+        DirectionalLight: function() { return { position: mkVec(), castShadow: false, shadow: { mapSize: { set: noop }, camera: { near: 0, far: 0, left: 0, right: 0, top: 0, bottom: 0 } } }; },
+        BoxGeometry: function() { return { dispose: noop }; },
+        MeshPhongMaterial: function() { return { color: { setHex: noop }, dispose: noop }; },
+        MeshBasicMaterial: function() { return { color: { setHex: noop }, dispose: noop }; },
+        Mesh: function() { return { position: mkVec(), rotation: mkVec(), scale: mkVec(), children: [], add: noop, remove: noop, castShadow: false, receiveShadow: false, clone: function(){ return new window.THREE.Mesh(); }, material: { color: { setHex: noop }, dispose: noop }, geometry: { dispose: noop } }; },
+        Group: function() { return { add: noop, remove: noop, traverse: noop, children: [], position: mkVec(), rotation: mkVec(), scale: mkVec() }; },
         Color: function() { return {}; },
-        Vector3: function() { return vec3; },
-        CanvasTexture: function() { return { repeat: { set: noop } }; },
+        Vector3: mkVec,
+        CanvasTexture: function() { return { repeat: { set: noop }, dispose: noop }; },
         FogExp2: function() { return {}; },
         PCFSoftShadowMap: 1
       };
@@ -71,117 +50,99 @@
 <body>
   <div id="app-container">
     <div id="canvas-container"></div>
-    
-    <!-- Player chip (SDK) -->
     <div id="player-chip"></div>
-    
+
     <!-- Stats HUD -->
     <div id="hud-overlay">
-      <div class="hud-panel" id="score-panel">
-        <div class="pixel-title">SCORE</div>
-        <div class="pixel-value" id="score-val">0000</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" id="quit-btn">🏠 ออก</button>
+        <div class="hud-panel" id="score-panel">
+          <div class="pixel-title">SCORE</div>
+          <div class="pixel-value" id="score-val">0000</div>
+        </div>
       </div>
-      
       <div id="lives-panel">
         <span class="heart" id="h-1">❤️</span>
         <span class="heart" id="h-2">❤️</span>
         <span class="heart" id="h-3">❤️</span>
       </div>
-      
       <div class="hud-panel" id="timer-panel" style="display:none;">
         <div class="pixel-title">TIME</div>
         <div class="pixel-value" id="timer-val">60</div>
       </div>
     </div>
-    
+    <div id="rival-strip" aria-live="polite"></div>
+
     <!-- Spelling Deck (Bottom Center) -->
     <div id="spell-overlay">
-      <div id="target-meaning">คำแปลไทย</div>
+      <div style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;">
+        <div id="target-meaning">คำแปลไทย</div>
+        <button type="button" id="listen-btn" aria-label="ฟังเสียงคำศัพท์">🔊</button>
+      </div>
       <div class="spelling-box" id="spelling-slots"></div>
     </div>
-    
+
     <!-- Mobile D-pad controls -->
     <div id="dpad">
-      <div class="dbtn d-up" id="dp-up">▲</div>
-      <div class="dbtn d-left" id="dp-left">◀</div>
-      <div class="dbtn d-right" id="dp-right">▶</div>
-      <div class="dbtn d-down" id="dp-down">▼</div>
+      <button type="button" class="dbtn d-up" id="dp-up" aria-label="ขึ้น">▲</button>
+      <button type="button" class="dbtn d-left" id="dp-left" aria-label="ซ้าย">◀</button>
+      <button type="button" class="dbtn d-right" id="dp-right" aria-label="ขวา">▶</button>
+      <button type="button" class="dbtn d-down" id="dp-down" aria-label="ลง">▼</button>
     </div>
-    
+
     <!-- Start Menu overlay -->
     <div class="screen-overlay" id="menu-screen">
       <div class="minecraft-panel">
         <div class="panel-title">Spelling Snake 3D</div>
         <div class="panel-desc">เลือกหมวดคำศัพท์ภาษาอังกฤษเพื่อเริ่มเลื้อยดักสะกดคำ</div>
-        <div style="margin-bottom: 20px; display: flex; justify-content: center;">
-          <button class="pixel-btn" id="btn-versus" style="width: 100%; max-width: 280px; font-size: 2.2vh;">🏁 แข่ง 2 คน</button>
+        <div style="width:100%; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button type="button" class="pixel-btn" id="btn-start" data-kampai-action="start">▶️ เริ่มเล่น</button>
+          <button type="button" class="pixel-btn" id="btn-versus">🏁 แข่ง 2 คน</button>
         </div>
         <div class="topic-grid" id="topics-list"></div>
       </div>
     </div>
-    
+
     <!-- GameOver overlay -->
     <div class="screen-overlay" id="gameover-screen" style="display:none">
       <div class="minecraft-panel">
         <div class="panel-title" id="go-title">ภารกิจสิ้นสุด!</div>
         <div class="panel-desc" id="go-desc">สะกดคำผิดหรือพลังชีวิตหมดแล้ว</div>
         <div class="pixel-value" id="go-score">คะแนน: 0</div>
-        <button class="pixel-btn" id="btn-restart">เล่นอีกครั้ง</button>
-        <button class="pixel-btn" id="btn-exit" style="background:#555; border-color:#777; box-shadow: 0 6px 0 #333;">กลับหน้าหลัก</button>
+        <div id="kampai-result"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+          <button type="button" class="pixel-btn" id="btn-restart" data-kampai-action="restart">เล่นอีกครั้ง</button>
+          <button type="button" class="pixel-btn" id="btn-exit" style="background:#555; border-color:#777; box-shadow: 0 6px 0 #333;">กลับหน้าหลัก</button>
+        </div>
       </div>
     </div>
   </div>
+  <button type="button" id="finishTestBtn" data-kampai-action="finish-test" style="display:none">finish</button>
 
-  <!-- KAMPAI SDK & Match integration -->
+  <!-- KAMPAI SDK + Juice + 3D + Versus -->
   <script src="/games/kampai-sdk.js"></script>
+  <script src="/games/kampai-juice.js"></script>
   <script src="/games/kampai-match.js"></script>
   <script src="/games/kampai-versus.js"></script>
+  <script src="/games/kampai-3d.js"></script>
   <script>
-    // SDK fallback stub — กัน standalone play ไม่ crash
     window.KAMPAI = window.KAMPAI || {
-      isEmbed:false, ready:true, student:null, stats:null, leaderboard:[],
-      onReady:function(cb){cb(this);}, setSlug:function(){return this;},
+      isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[],
+      onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;},
       submitScore:function(){return false;}, goHome:function(){history.back();},
-      sound:{correct:function(){},wrong:function(){},gameOver:function(){},timeUp:function(){},
-             speak:function(){},stopSpeak:function(){},mountToggles:function(){},
-             defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},
-             unlock:function(){},fxFlash:function(){}}
+      sound:{correct:function(){},wrong:function(){},streak:function(){},victory:function(){},gameOver:function(){},timeUp:function(){},
+             speak:function(){},speakBilingual:function(){},stopSpeak:function(){},setBgmIntensity:function(){},mountToggles:function(){},
+             defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}},
+      online:{available:false}
     };
-    
-    // KampaiMatch fallback stub
-    window.KampaiMatch = window.KampaiMatch || {
-      create: function() {
-        return {
-          available: false,
-          openMenu: function() { alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); },
-          report: function() {},
-          finish: function() {},
-          leave: function() {}
-        };
-      }
-    };
-    
-    // KampaiVersus fallback stub
-    window.KampaiVersus = window.KampaiVersus || {
-      create: function(o) {
-        var m = (window.KampaiMatch && window.KampaiMatch.create) ? window.KampaiMatch.create(o) : null;
-        return {
-          available: false,
-          openMenu: function() { if (m) m.openMenu(); },
-          report: function(s, i) { if (m) m.report(s, i); },
-          finish: function(s, i) { if (m) { return m.finish(s, i); } return false; },
-          leave: function() {},
-          mode: null
-        };
-      }
-    };
-    
-    // ประกาศ GAME_SLUG เพื่อให้ผ่าน verify Check 1
+    window.KampaiJuice = window.KampaiJuice || { feedback:function(){}, popElement:function(){}, shakeElement:function(){}, reset:function(){}, spawnFloatingText:function(){}, addTrauma:function(){}, flash:function(){}, settings:{get:function(){return{};},set:function(){}} };
+    window.KampaiMatch = window.KampaiMatch || { create: function() { return { available: false, openMenu: function() {}, report: function() {}, finish: function() {}, leave: function() {} }; } };
+    window.KampaiVersus = window.KampaiVersus || { create: function(o) { var m = (window.KampaiMatch && window.KampaiMatch.create) ? window.KampaiMatch.create(o) : null; return { available: false, openMenu: function() { if (m) m.openMenu(); }, report: function(s, i) { if (m) m.report(s, i); }, finish: function(s, i) { if (m) { return m.finish(s, i); } return false; }, leave: function() {}, mode: null }; } };
+    window.Kampai3D = window.Kampai3D || { isMock:true, clearGroup:function(){}, addCameraTrauma:function(){}, updateJuice:function(){}, spawnBurst3D:function(){return 0;} };
     const GAME_SLUG = 'snake-3d';
     KAMPAI.setSlug(GAME_SLUG);
   </script>
-  
-  <!-- Game Scripts -->
+
   <script src="config.js"></script>
   <script src="data.js"></script>
   <script src="game.js"></script>

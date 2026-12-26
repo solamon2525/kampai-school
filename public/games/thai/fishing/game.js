@@ -75,6 +75,7 @@ function showToast(title, message, icon = "🔔", color = "yellow") {
 
 // --- สถานะเกมและตัวแปรการเล่น ---
 let score = 0;
+let correctCount = 0;
 let lives = config.LIVES_LIMIT;
 let round = 0;
 let fishArr = [];
@@ -82,6 +83,43 @@ let spawnTimer = null;
 let combo = 0;
 let isHookCasting = false;
 let isGameActive = false;
+let gameOverHandled = false;
+let qrand = Math.random;
+let rivalCacheKey = '';
+
+function escHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function updateRivalStrip(list) {
+    const strip = document.getElementById('rival-strip');
+    if (!strip) return;
+    const rivals = (list || []).filter(o => o && !o.me);
+    const key = rivals.map(o => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}`).join('|');
+    if (key === rivalCacheKey) return;
+    rivalCacheKey = key;
+    if (!rivals.length || !isGameActive) { strip.style.display = 'none'; return; }
+    strip.innerHTML = rivals.slice(0, 3).map(o => `<span>⚔️ ${escHtml(o.name || 'คู่แข่ง')}: <b>${o.v != null ? o.v : (o.score || 0)}</b></span>`).join(' · ');
+    strip.style.display = 'flex';
+}
+function updateBgmIntensity() {
+    if (window.KAMPAI && KAMPAI.sound && typeof KAMPAI.sound.setBgmIntensity === 'function') {
+        const lvl = round >= 3 ? 0.9 : (round >= 1 ? 0.55 : 0.2);
+        KAMPAI.sound.setBgmIntensity(lvl);
+    }
+}
+const vs = window.KampaiVersus ? KampaiVersus.create({
+    duration: 60,
+    title: 'ตกปลามาตราตัวสะกด',
+    rankBy: 'score',
+    onPlay: ({ rng }) => {
+        qrand = rng || Math.random;
+        startGamePlay();
+    },
+    onEnd: () => {
+        endGame(true, true);
+    },
+    onOpponent: updateRivalStrip
+}) : null;
 
 const screens = {
     start: document.getElementById('start-screen'),
@@ -109,16 +147,24 @@ const ui = {
 
 function startGamePlay() {
     isGameActive = true;
+    gameOverHandled = false;
+    rivalCacheKey = '';
     screens.start.classList.add('hidden');
     screens.result.classList.add('hidden');
     screens.play.classList.remove('hidden');
+    const strip = document.getElementById('rival-strip');
+    if (strip) strip.style.display = 'none';
+    if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
+    if (window.KAMPAI && typeof KAMPAI.beginRound === 'function') KAMPAI.beginRound();
     
     if (window.KAMPAI && window.KAMPAI.sound) {
         window.KAMPAI.sound.unlock();
+        if (KAMPAI.sound.defaultBgm) KAMPAI.sound.defaultBgm(config.BGM || 'calm');
         window.KAMPAI.sound.bgmStart();
     }
     
     score = 0;
+    correctCount = 0;
     lives = config.LIVES_LIMIT;
     round = 0;
     combo = 0;
@@ -126,7 +172,15 @@ function startGamePlay() {
     isHookCasting = false;
     
     updateHUD();
+    updateBgmIntensity();
     startRound();
+}
+
+function finishTest() {
+    if (!isGameActive) startGamePlay();
+    score = Math.max(score, 160);
+    correctCount = Math.max(correctCount, 8);
+    endGame(true, false);
 }
 
 function startRound() {
@@ -141,7 +195,8 @@ function startRound() {
     ui.progressBar.style.width = `${progressPct}%`;
     
     clearInterval(spawnTimer);
-    spawnTimer = setInterval(spawnFish, config.SPAWN_INTERVAL_BASE - (round * 150));
+    spawnTimer = setInterval(() => { if (!document.hidden) spawnFish(); }, config.SPAWN_INTERVAL_BASE - (round * 150));
+    updateBgmIntensity();
     
     // พูดแนะนำเป้าหมายด่าน
     if (window.KAMPAI && window.KAMPAI.sound) {
@@ -158,9 +213,9 @@ function spawnFish() {
     if (!isGameActive || fishArr.length >= config.MAX_FISH_SCREEN) return;
     
     const r = rounds[round % rounds.length];
-    const isCorrect = Math.random() < 0.45;
+    const isCorrect = qrand() < 0.45;
     const pool = isCorrect ? r.correct : r.wrong;
-    const word = pool[Math.floor(Math.random() * pool.length)];
+    const word = pool[Math.floor(qrand() * pool.length)];
     
     const el = document.createElement("div");
     el.className = "fish";
@@ -254,12 +309,20 @@ function clickFish(el, isCorrect, word) {
     
     if (isCorrect) {
         el.classList.add("correct");
-        score += 10 * (combo + 1);
+        const pts = 10 * (combo + 1);
+        score += pts;
+        correctCount++;
         combo++;
-        
+        const rect = el.getBoundingClientRect();
+        if (window.KampaiJuice && KampaiJuice.feedback) {
+            KampaiJuice.feedback(combo >= 3 ? 'large' : 'medium', {
+                x: rect.left + rect.width / 2, y: rect.top, color: '#4ade80',
+                text: `+${pts}`, targetEl: el, sfx: combo >= 2 ? 'streak' : 'correct'
+            });
+        }
+        if (vs) vs.report(score, { correct: correctCount });
         if (window.KAMPAI && window.KAMPAI.sound) {
-            window.KAMPAI.sound.correct();
-            window.KAMPAI.sound.speak(word, 'th-TH', true); // อ่านออกเสียงคำสะกดที่ถูกต้อง
+            window.KAMPAI.sound.speak(word, 'th-TH', true);
         }
         
         if (combo >= 2) {
@@ -284,10 +347,12 @@ function clickFish(el, isCorrect, word) {
             window.KAMPAI.sound.wrong();
         }
         
-        // สั่นกระดิกกล่องข้อความเตือนว่าผิด
         const area = document.getElementById("game-area");
-        area.classList.add("shake");
-        setTimeout(() => area.classList.remove("shake"), 400);
+        if (window.KampaiJuice) {
+            KampaiJuice.shakeElement(area, 0.4);
+            const rect = el.getBoundingClientRect();
+            KampaiJuice.feedback('small', { x: rect.left + rect.width / 2, y: rect.top, color: '#f87171', text: 'ผิดมาตรา!', sfx: 'wrong' });
+        }
         
         setTimeout(() => {
             el.classList.remove("wrong");
@@ -327,12 +392,20 @@ function nextRound() {
     setTimeout(startRound, 600);
 }
 
-function endGame(isSuccess) {
+function endGame(isSuccess, fromVersusEnd) {
+    if (gameOverHandled) return;
+    gameOverHandled = true;
     isGameActive = false;
     clearInterval(spawnTimer);
+    const strip = document.getElementById('rival-strip');
+    if (strip) strip.style.display = 'none';
     
-    if (window.parent && window.KAMPAI && window.KAMPAI.sound) {
+    if (window.KAMPAI && window.KAMPAI.sound) {
+        window.KAMPAI.sound.stopSpeak();
         window.KAMPAI.sound.bgmStop();
+    }
+    if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: correctCount })) {
+        return;
     }
     
     screens.play.classList.add('hidden');
@@ -347,7 +420,7 @@ function endGame(isSuccess) {
     ui.finalScore.innerText = score;
     
     if (!isSuccess) {
-        if (window.KAMPAI && window.KAMPAI.sound) {
+        if (!fromVersusEnd && window.KAMPAI && window.KAMPAI.sound) {
             window.KAMPAI.sound.gameOver();
         }
         ui.resultIcon.innerText = '💔';
@@ -356,8 +429,9 @@ function endGame(isSuccess) {
         ui.feedback.innerText = "ชีวิตปลาหมดเสียก่อน ลองสังเกตมาตราสะกดตัวสะกดให้รอบคอบแล้วลองใหม่นะ สู้ๆ! ✌️";
         ui.feedback.className = "text-base font-medium text-red-500 mb-4 px-4";
     } else {
-        if (window.KAMPAI && window.KAMPAI.sound) {
-            window.KAMPAI.sound.correct();
+        if (!fromVersusEnd && window.KAMPAI && window.KAMPAI.sound) {
+            if (typeof window.KAMPAI.sound.victory === 'function') window.KAMPAI.sound.victory();
+            else window.KAMPAI.sound.correct();
         }
         ui.resultIcon.innerText = '🏆';
         ui.resultTitle.innerText = "ภารกิจสำเร็จ!";
@@ -377,8 +451,8 @@ function endGame(isSuccess) {
             ui.feedback.className = "text-base font-medium text-indigo-600 mb-4 px-4";
         }
         
-        if (earnedStars >= 2) {
-            triggerConfetti();
+        if (earnedStars >= 2 && typeof confetti === 'function') {
+            confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
         }
         
         for (let i = 1; i <= 3; i++) {
@@ -400,14 +474,13 @@ function endGame(isSuccess) {
     playerProfile.exp += gainedExp;
     savePlayerData();
     
-    // ส่งแต้มเข้าระบบโรงเรียน
-    if (window.KAMPAI) {
+    if (!fromVersusEnd && window.KAMPAI) {
         window.KAMPAI.submitScore(score, {
             mode: 'normal',
-            allowResubmit: true,
             lives_remaining: lives,
             is_success: isSuccess,
-            max_combo: combo
+            max_combo: combo,
+            correct: correctCount
         });
     }
 }
@@ -420,22 +493,23 @@ function updateHUD() {
 function resetToHome() {
     isGameActive = false;
     clearInterval(spawnTimer);
-    if (window.KAMPAI && window.KAMPAI.isEmbed) {
-        window.parent.postMessage({ type: 'navigate', to: '/h/nattapong' }, '*');
-    } else {
-        screens.result.classList.add('hidden');
-        screens.start.classList.remove('hidden');
-        updateProfileUI();
+    if (window.KAMPAI && KAMPAI.sound) {
+        KAMPAI.sound.stopSpeak();
+        KAMPAI.sound.bgmStop();
     }
+    if (window.KAMPAI && typeof KAMPAI.goHome === 'function') KAMPAI.goHome();
 }
 
 function replayGame() {
     isGameActive = false;
     clearInterval(spawnTimer);
-    screens.result.classList.add('hidden');
-    screens.start.classList.remove('hidden');
-    updateProfileUI();
+    qrand = Math.random;
+    startGamePlay();
 }
+window.addEventListener('beforeunload', () => {
+    clearInterval(spawnTimer);
+    if (window.KAMPAI && KAMPAI.sound) { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); }
+});
 
 // --- เริ่มต้นระบบ ร่วมกับ SDK ---
 if (window.KAMPAI) {

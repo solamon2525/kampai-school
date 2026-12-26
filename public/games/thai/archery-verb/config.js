@@ -36,7 +36,7 @@ window.GAME_CONFIG = {
     TARGET_HIT_R: 0.055,         // รัศมีชนเป้า (normalized)
 
     // ── เสียง / ออนไลน์ ──
-    BGM: 'epic',
+    BGM: 'adventure',
     ENABLE_ONLINE: true,
     ONLINE_DURATION: 120
 };

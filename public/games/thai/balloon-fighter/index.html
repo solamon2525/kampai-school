@@ -8,9 +8,45 @@
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <link rel="stylesheet" href="style.css">
+    <style>
+        html, body { margin: 0; padding: 0; overflow: hidden; }
+        canvas { display: block; width: 100vw; height: 100vh; }
+        button, a { min-width: 44px; min-height: 44px; }
+        #rival-strip { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 60; display: none; gap: 8px; background: rgba(15,23,42,.9); color: #fde68a; border: 1px solid rgba(250,204,21,.5); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+        #bf-menu-bar { position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(94vw, 440px); }
+        #bf-end-overlay { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px 16px 84px; background: rgba(4,4,26,.82); }
+        #bf-end-overlay.on { display: flex; }
+        .bf-card { background: #1e293b; border: 2px solid #facc15; border-radius: 20px; padding: 20px; text-align: center; color: #fff; width: min(92vw, 380px); }
+        .bf-btn { font-family: 'Prompt', sans-serif; font-weight: 700; font-size: 15px; padding: 10px 18px; border: none; border-radius: 999px; cursor: pointer; min-height: 46px; min-width: 44px; }
+        :focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
+    </style>
 </head>
 <body>
+    <div id="rival-strip" aria-live="polite"></div>
     <canvas id="c"></canvas>
+
+    <div id="bf-menu-bar">
+        <button type="button" class="bf-btn" data-kampai-action="start" style="background:linear-gradient(45deg,#22c55e,#16a34a);color:#fff" onclick="window.__bfStart && window.__bfStart()">▶ เริ่มเล่นด่วน</button>
+        <button type="button" class="bf-btn" style="background:linear-gradient(45deg,#f59e0b,#f97316);color:#fff" onclick="openOnline()">🏁 แข่ง 2 คน</button>
+        <button type="button" class="bf-btn" style="background:rgba(255,255,255,.16);color:#fff" onclick="KAMPAI.goHome()">🏠 กลับ</button>
+    </div>
+
+    <div id="bf-end-overlay">
+        <div class="bf-card">
+            <h2 id="bf-end-title" style="font-size:26px;font-weight:800;color:#fde047;margin:0 0 8px">จบเกม!</h2>
+            <div id="bf-end-score" style="font-size:38px;font-weight:800;color:#fff;margin-bottom:8px">0</div>
+            <div id="kampai-result" style="margin-bottom:12px"></div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+                <button type="button" class="bf-btn" data-kampai-action="restart" style="background:linear-gradient(45deg,#22c55e,#16a34a);color:#fff" onclick="window.__bfRestart && window.__bfRestart()">🔄 เล่นอีกครั้ง</button>
+                <button type="button" class="bf-btn" style="background:linear-gradient(45deg,#f59e0b,#f97316);color:#fff" onclick="openOnline()">🏁 แข่ง 2 คน</button>
+                <button type="button" class="bf-btn" style="background:#334155;color:#fff" onclick="KAMPAI.goHome()">🏠 กลับหน้าหลัก</button>
+                <button type="button" data-kampai-action="finish-test" hidden style="display:none" onclick="window.__bfFinishTest && window.__bfFinishTest()">จบเกมสำหรับทดสอบ</button>
+            </div>
+        </div>
+    </div>
 
     <!-- KAMPAI Game SDK & Leaderboard Integration -->
     <script src="/games/kampai-sdk.js"></script>
@@ -25,6 +61,7 @@
             input: { up: false, down: false, left: false, right: false, a: false, b: false },
             onReady: function(cb) { cb(this); },
             setSlug: function() { return this; },
+            beginRound: function() { return this; },
             submitScore: function() { return false; },
             goHome: function() { location.href = '/h/nattapong'; },
             exit: function() { location.href = '/h/nattapong'; },
@@ -35,24 +72,30 @@
                 wrong: function() {},
                 timeUp: function() {},
                 gameOver: function() {},
+                victory: function() {},
+                streak: function() {},
+                hit: function() {},
+                levelUp: function() {},
                 speak: function() {},
                 stopSpeak: function() {},
-                fxFlash: function() {},
                 setBgm: function() { return this; },
                 defaultBgm: function() { return this; },
+                setBgmIntensity: function() {},
                 bgmStart: function() {},
                 bgmStop: function() {},
                 mountToggles: function() { return this; }
             }
         };
     </script>
+    <script src="/games/kampai-juice.js"></script>
+    <script>window.KampaiJuice = window.KampaiJuice || { version:'stub', addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, feedback:function(){}, reset:function(){} };</script>
     <script src="/games/kampai-leaderboard.js"></script>
     <script src="/games/kampai-match.js"></script>
-    <script src="/games/kampai-versus.js"></script>
-    <script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, mode:null }; } };</script>
     <script>
-        window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){} }; } };
+        window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){}, opponents:function(){return[];} }; } };
     </script>
+    <script src="/games/kampai-versus.js"></script>
+    <script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, opponents:function(){return[];}, mode:null }; } };</script>
     <script src="config.js"></script>
     <script src="data.js"></script>
     <script src="game.js"></script>

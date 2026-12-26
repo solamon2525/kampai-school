@@ -2,6 +2,9 @@
 <html lang="th">
 <head>
   <script src="/games/kampai-sdk.js"></script>
+  <script src="/games/kampai-juice.js"></script>
+  <script src="/games/kampai-match.js"></script>
+  <script src="/games/kampai-versus.js"></script>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>คลังเครื่องหมายวรรคตอนไทย ป.3–ป.5 (Thai Punctuation Studio) — โรงเรียนบ้านคำไผ่</title>
@@ -627,6 +630,15 @@
     #blocker, #player-chip, #my-stats, #ms-best, #ms-plays {
       display: none;
     }
+    button, .toolbar-btn, .mode-btn, .choice-btn, .btn { min-height: 44px; min-width: 44px; }
+    .studio-result-ov { position:fixed; inset:0; z-index:9000; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(15,23,42,.82); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+    .studio-result-ov.on { display:flex; }
+    .studio-result-card { width:100%; max-width:420px; background:#fff; color:var(--navy); border-radius:24px; padding:26px 22px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.35); border:4px solid var(--gold); }
+    #kampai-snd { bottom: max(76px, env(safe-area-inset-bottom)) !important; right: max(12px, env(safe-area-inset-right)) !important; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
@@ -639,13 +651,14 @@
     <!-- HEADER -->
     <header>
       <div class="header-left">
-        <button type="button" class="toolbar-btn" onclick="location.href='/games/thai/index.html'" title="กลับหมวดภาษาไทย">
-          ← หมวดภาษาไทย
+        <button type="button" class="toolbar-btn" onclick="KAMPAI.goHome()" title="กลับหน้าหลัก">
+          ← กลับหน้าหลัก
         </button>
         <h1>✒️ คลังเครื่องหมายวรรคตอนไทย ป.3–ป.5</h1>
         <span class="badge-grade">ท 4.1 & ท 2.1</span>
       </div>
       <div class="header-right">
+        <button type="button" class="toolbar-btn" id="btnVersusOpen" title="แข่ง 2 คน">🏁 แข่ง 2 คน</button>
         <button type="button" class="toolbar-btn" id="btnTtsToggle" title="เปิด/ปิดเสียงอ่านสังเคราะห์">
           <span id="ttsIcon">🔊</span> <span id="ttsLabel">เสียงอ่าน: เปิด</span>
         </button>
@@ -666,7 +679,7 @@
       <button type="button" class="mode-btn" data-mode="fixer">
         <span>🧩</span> 3. ห้องแล็บซ่อมประโยค (Fixer Lab)
       </button>
-      <button type="button" class="mode-btn" data-mode="quiz">
+      <button type="button" class="mode-btn" data-mode="quiz" data-kampai-action="start">
         <span>✏️</span> 4. แบบทดสอบท้าทาย (Quiz Challenge)
       </button>
     </nav>
@@ -878,9 +891,60 @@
       let quizScore = 0;
       let quizStreak = 0;
       let quizAnswered = false;
+      let fromVersusEnd = false;
+      const GAME_SLUG = 'thai-punctuation-hub';
+      if (window.KAMPAI && KAMPAI.setSlug) KAMPAI.setSlug(GAME_SLUG);
+      const studioVs = (window.KampaiVersus && KampaiVersus.create) ? KampaiVersus.create({
+        duration: 90,
+        title: 'คลังเครื่องหมายวรรคตอนไทย',
+        rankBy: 'score',
+        onPlay: () => { startStudioRound(); switchMode('quiz'); },
+        onEnd: () => { fromVersusEnd = true; try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+      }) : null;
+      window.studioVs = studioVs;
+
+      function startStudioRound() {
+        fromVersusEnd = false; quizIndex = 0; quizScore = 0; quizStreak = 0; quizAnswered = false;
+        try { if (window.KampaiJuice) KampaiJuice.reset(); } catch (e) {}
+        try { if (window.KAMPAI && KAMPAI.beginRound) KAMPAI.beginRound(); } catch (e) {}
+        try { KAMPAI.sound.unlock(); KAMPAI.sound.defaultBgm('calm'); if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0); KAMPAI.sound.bgmStart(); } catch (e) {}
+        const ov = document.getElementById('studioResultOverlay');
+        if (ov) ov.classList.remove('on');
+        renderQuizQuestion();
+      }
+      function finishStudioRound() {
+        try { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); } catch (e) {}
+        const correct = Math.round(quizScore / 10);
+        if (!fromVersusEnd && studioVs && typeof studioVs.finish === 'function' && studioVs.finish(quizScore, { correct })) return;
+        try { if (quizScore >= 20 && KAMPAI.sound.victory) KAMPAI.sound.victory(); else KAMPAI.sound.gameOver(); } catch (e) {}
+        if (window.KAMPAI && KAMPAI.submitScore) KAMPAI.submitScore(quizScore, { mode: 'normal', correct });
+        const scEl = document.getElementById('studioResultScore');
+        if (scEl) scEl.textContent = quizScore;
+        const ov = document.getElementById('studioResultOverlay');
+        if (ov) ov.classList.add('on');
+      }
 
       // 2. INITIALIZATION
       function init() {
+        if (window.KAMPAI && KAMPAI.onReady) {
+          KAMPAI.onReady(() => {
+            try { KAMPAI.sound.defaultBgm('calm'); KAMPAI.sound.mountToggles(); } catch (e) {}
+          });
+        }
+        const btnVs = document.getElementById('btnVersusOpen');
+        if (btnVs) btnVs.onclick = () => { if (studioVs) studioVs.openMenu(); };
+        window.finishStudioRound = finishStudioRound;
+        window.startStudioRound = startStudioRound;
+        document.addEventListener('click', (ev) => {
+          const t = ev.target && ev.target.closest ? ev.target.closest('#btnFinishTest, #btnStudioRestart, #btnStudioClose') : null;
+          if (!t) return;
+          if (t.id === 'btnFinishTest') finishStudioRound();
+          else if (t.id === 'btnStudioRestart') { startStudioRound(); switchMode('quiz'); }
+          else if (t.id === 'btnStudioClose') { const ov = document.getElementById('studioResultOverlay'); if (ov) ov.classList.remove('on'); }
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+        });
         if (!window.PUNCTUATION_HUB_DATA) {
           console.error("PUNCTUATION_HUB_DATA not found!");
           return;
@@ -1104,10 +1168,19 @@
         if (isCorrect) {
           quizScore += 10;
           quizStreak += 1;
-          if (window.KAMPAI?.sound?.correct) window.KAMPAI.sound.correct();
+          if (studioVs) studioVs.report(quizScore, { correct: Math.round(quizScore / 10) });
+          try {
+            if (window.KAMPAI?.sound?.correct) window.KAMPAI.sound.correct();
+            if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(1, quizStreak / 5));
+            if (window.KampaiJuice) KampaiJuice.feedback(quizStreak >= 3 ? 'large' : 'medium', { x: window.innerWidth/2, y: window.innerHeight/2, color: '#059669', text: quizStreak >= 2 ? `+10 x${quizStreak}` : '+10' });
+          } catch (e) {}
         } else {
           quizStreak = 0;
-          if (window.KAMPAI?.sound?.wrong) window.KAMPAI.sound.wrong();
+          try {
+            if (window.KAMPAI?.sound?.wrong) window.KAMPAI.sound.wrong();
+            if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0);
+            if (window.KampaiJuice) KampaiJuice.shakeElement(document.getElementById('secQuiz'), 0.3);
+          } catch (e) {}
         }
 
         document.getElementById('quizStreakText').textContent = `🔥 ต่อเนื่อง: ${quizStreak}`;
@@ -1270,7 +1343,10 @@
         if (mode === 'explorer') selectPunc(currentPuncId);
         if (mode === 'inspector') loadScannerSentence(scanIndex);
         if (mode === 'fixer') loadFixerChallenge(fixerIndex);
-        if (mode === 'quiz') renderQuizQuestion();
+        if (mode === 'quiz') {
+          try { if (window.KAMPAI && KAMPAI.beginRound && quizScore === 0 && quizIndex === 0) KAMPAI.beginRound(); KAMPAI.sound.unlock(); KAMPAI.sound.bgmStart(); } catch (e) {}
+          renderQuizQuestion();
+        }
       }
 
       // 9. AUTOMATION STATE HOOK
@@ -1294,5 +1370,17 @@
       init();
     })();
   </script>
+  <div hidden aria-hidden="true" style="display:none"><button type="button" id="btnFinishTest" data-kampai-action="finish-test">จบทดสอบ</button></div>
+  <div id="studioResultOverlay" class="studio-result-ov">
+    <div class="studio-result-card">
+      <h2 style="font-size:28px;margin-bottom:8px;">🎉 สรุปผลแบบทดสอบ</h2>
+      <div style="font-size:46px;font-weight:900;color:var(--indigo);margin:8px 0;" id="studioResultScore">0</div>
+      <div id="kampai-result"></div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px;">
+        <button type="button" class="btn btn-primary" id="btnStudioRestart" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+        <button type="button" class="btn" id="btnStudioClose" style="background:#e2e8f0;color:#0f172a;">ปิด</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

@@ -5,7 +5,7 @@ window.GAME_CONFIG = {
     GAME_DURATION: 120,     // เวลาเล่นสูงสุด (วินาที)
     LIVES_START: 5,         // จำนวนหัวใจเริ่มต้น
     INITIAL_AMMO: 20,       // จำนวนกระสุนเริ่มต้น
-    BGM_PRESET: 'battle',    // เสียงดนตรีพื้นหลัง
+    BGM_PRESET: 'boss',    // เสียงดนตรีพื้นหลัง
     DIFFICULTY: {
         easy:   { duration: 150, lives: 7, ammo: 30, titanSpeed: 0.7, maxEnemies: 5,  waveCount: 5,  distractors: 1 },
         medium: { duration: 120, lives: 5, ammo: 20, titanSpeed: 1.0, maxEnemies: 8,  waveCount: 8,  distractors: 2 },

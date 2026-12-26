@@ -5,8 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ผจญภัยอ่านสนุก</title>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700;800;900&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 <link rel="stylesheet" href="style.css">
+<style>
+  button { min-height: 44px; min-width: 44px; }
+  .btn-home-nav { display:inline-flex; align-items:center; gap:6px; padding:10px 16px; border:none; border-radius:999px; background:rgba(132,94,194,0.12); color:var(--purple); font-family:inherit; font-size:0.9rem; font-weight:700; cursor:pointer; }
+  #kampai-snd { bottom: max(76px, env(safe-area-inset-bottom)) !important; right: max(12px, env(safe-area-inset-right)) !important; }
+  :focus-visible { outline: 3px solid var(--purple); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+</style>
 </head>
 <body>
 
@@ -14,9 +22,9 @@
 <div id="menuScreen" class="screen active">
   <!-- ปุ่มกลับหน้าหลักครู -->
   <div style="width: 100%; max-width: 600px; display: flex; justify-content: flex-start; margin-bottom: 10px;">
-    <a href="/h/nattapong" target="_top" style="display: inline-flex; align-items: center; font-size: 0.8rem; font-weight: 600; color: var(--purple); text-decoration: none;">
+    <button type="button" class="btn-home-nav" onclick="KAMPAI.goHome()">
       ⬅️ กลับคลังสื่อครูณัฐพงศ์
-    </a>
+    </button>
   </div>
   
   <div class="game-title">🌟 ผจญภัยอ่านสนุก 🌟</div>
@@ -27,8 +35,10 @@
   </div>
   <div class="levels-grid" id="levelsGrid"></div>
   <div class="btn-group">
-    <button class="btn btn-secondary" onclick="showInstructions()">📖 วิธีเล่น</button>
-    <button class="btn btn-primary" onclick="resetGame()">🔄 เริ่มใหม่</button>
+    <button type="button" class="btn btn-primary" data-kampai-action="start" onclick="startLevel(0)">▶️ เริ่มด่าน 1</button>
+    <button type="button" class="btn btn-secondary" onclick="if(window.readingVs)window.readingVs.openMenu()">🏁 แข่ง 2 คน</button>
+    <button type="button" class="btn btn-secondary" onclick="showInstructions()">📖 วิธีเล่น</button>
+    <button type="button" class="btn btn-primary" onclick="resetGame()">🔄 เริ่มใหม่</button>
   </div>
   
   <!-- ตารางอันดับ (Leaderboard) -->
@@ -73,11 +83,18 @@
 </div>
 
 <!-- ============ FEEDBACK OVERLAY ============ -->
+<div hidden aria-hidden="true" style="display:none">
+  <button type="button" id="btnFinishTest" data-kampai-action="finish-test" onclick="showLevelComplete()">จบทดสอบ</button>
+</div>
 <div class="feedback-overlay" id="feedbackOverlay">
   <div class="feedback-card" id="feedbackCard"></div>
+  <div id="kampai-result"></div>
+</div>
+<div id="levelRestartHookWrap" style="display:none">
+  <button type="button" id="btnRestartHook" data-kampai-action="restart" onclick="hideFeedback();startLevel(state.currentLevel||0)">เล่นอีกครั้ง</button>
 </div>
 
-<!-- KAMPAI Game SDK & Leaderboard Integration -->
+<!-- KAMPAI Game SDK, Juice, Versus & Leaderboard Integration -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
     window.KAMPAI = window.KAMPAI || {
@@ -87,9 +104,11 @@
         student: null,
         stats: null,
         leaderboard: [],
+        classmates: [],
         input: { up: false, down: false, left: false, right: false, a: false, b: false },
         onReady: function(cb) { cb(this); },
         setSlug: function() { return this; },
+        beginRound: function() { return this; },
         submitScore: function() { return false; },
         goHome: function() { location.href = '/h/nattapong'; },
         exit: function() { location.href = '/h/nattapong'; },
@@ -100,6 +119,9 @@
             wrong: function() {},
             timeUp: function() {},
             gameOver: function() {},
+            victory: function() {},
+            streak: function() {},
+            setBgmIntensity: function() { return this; },
             speak: function() {},
             stopSpeak: function() {},
             fxFlash: function() {},
@@ -111,6 +133,9 @@
         }
     };
 </script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script src="/games/kampai-versus.js"></script>
 <script src="/games/kampai-leaderboard.js"></script>
 <script src="config.js"></script>
 <script src="data.js"></script>

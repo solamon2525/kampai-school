@@ -2,6 +2,18 @@
 <html lang="th">
 <head>
   <script src="/games/kampai-sdk.js"></script>
+  <script>
+    window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},victory:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+  </script>
+  <script src="/games/kampai-juice.js"></script>
+  <script src="/games/kampai-match.js"></script>
+  <script>
+    window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){},leave:function(){},opponents:function(){return[];}};} };
+  </script>
+  <script src="/games/kampai-versus.js"></script>
+  <script>
+    window.KampaiVersus = window.KampaiVersus || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){return false;},leave:function(){},opponents:function(){return[];},mode:null};} };
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>คลังแต่งข้อความ ป.4-5 — ภาษาไทย</title>
@@ -39,6 +51,25 @@
     textarea { width: 100%; min-height: 140px; font-family: inherit; font-size: 1rem; padding: 12px; border: 2px solid var(--line); border-radius: 12px; resize: vertical; line-height: 1.6; }
     .hint { font-size: .85rem; color: var(--muted); margin-top: 8px; font-weight: 600; }
     .footer { padding: 10px; text-align: center; font-size: .8rem; color: var(--muted); border-top: 1px solid var(--line); }
+    .actions-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; background: #faf5ff; border-bottom: 1px solid var(--line); align-items: center; }
+    .btn-primary { background: #6d28d9; color: #fff; }
+    .btn-speak { background: #ede9fe; color: #4c1d95; border: 2px solid #c4b5fd; }
+    .btn-vs { background: #f59e0b; color: #fff; }
+    .result-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.82); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200; }
+    .result-overlay.on { display: flex; }
+    .result-card { background: #fff; border-radius: 20px; padding: 24px; max-width: 440px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+    .result-score { font-size: 2.5rem; font-weight: 800; color: var(--navy); margin: 8px 0; }
+    button, [role="button"] { min-height: 44px; min-width: 44px; }
+    :focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+    #kampai-snd { bottom: 72px !important; right: 12px !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -48,6 +79,12 @@
       <h1>✍️ คลังแต่งข้อความ ป.4-5</h1>
       <span class="badge">ท 2.1 · ท 4.1</span>
     </header>
+    <div class="actions-bar">
+      <button type="button" class="btn btn-primary" id="btnStart" data-kampai-action="start" onclick="startPractice()">🚀 เริ่มฝึกเขียน</button>
+      <button type="button" class="btn btn-speak" id="btnSpeak" onclick="speakCurrentPrompt()">🔊 ฟังโจทย์และตัวอย่าง</button>
+      <button type="button" class="btn btn-vs" id="btnVs" onclick="openVersusMenu()">⚔️ แข่ง 2 คน</button>
+      <button type="button" class="btn btn-primary" id="btnDone" onclick="endGame()">✅ ส่งเช็กลิสต์</button>
+    </div>
     <div class="tabs" id="tabs">
       <button type="button" data-tab="summary" class="on">📝 สรุปความ</button>
       <button type="button" data-tab="diary">📔 บันทึก</button>
@@ -128,24 +165,166 @@
     </div>
     <div class="footer">สื่อฝึกเขียน — ไม่บันทึกข้อความ · ใช้เช็กลิสต์ตรวจตัวเองในห้องเรียน</div>
   </div>
+  <div class="result-overlay" id="resultOverlay">
+    <div class="result-card">
+      <h2 style="color:var(--navy);margin-bottom:6px">🎉 สรุปผลการฝึกเขียน</h2>
+      <div class="result-score" id="resultScore">0</div>
+      <p id="resultSummary" style="color:var(--muted);margin-bottom:14px">เช็กตัวเองครบเรียบร้อย</p>
+      <div id="kampai-result"></div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">
+        <button type="button" class="btn btn-primary" id="btnRestart" data-kampai-action="restart" onclick="restartSession()">🔄 ฝึกอีกรอบ</button>
+        <button type="button" class="btn btn-speak" onclick="KAMPAI.goHome()">🏠 กลับหน้าหลัก</button>
+      </div>
+    </div>
+  </div>
+  <div hidden aria-hidden="true" style="display:none">
+    <button type="button" id="btnFinishTest" data-kampai-action="finish-test" onclick="endGame()">จบทดสอบ</button>
+  </div>
   <script>
     const GAME_SLUG = 'thai-writing-hub';
-    if (window.KAMPAI) window.KAMPAI.setSlug(GAME_SLUG);
+    const TAB_ORDER = ['summary', 'diary', 'letter', 'slogan'];
+    let activeTab = 'summary';
+    let sessionScore = 0;
+    let checkedCount = 0;
+    let vs = null;
+    let versusRng = Math.random;
+
+    if (window.KAMPAI) {
+      window.KAMPAI.setSlug(GAME_SLUG);
+      window.KAMPAI.onReady(function (k) {
+        if (k.sound) {
+          k.sound.defaultBgm('calm');
+          k.sound.mountToggles();
+        }
+      });
+    }
+
     document.getElementById('btnBack').onclick = function () {
       if (window.KAMPAI && KAMPAI.goHome) KAMPAI.goHome();
-      else location.href = '/h/nattapong';
+      else history.back();
     };
+
+    function activateTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tabId));
+      document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === 'panel-' + tabId));
+    }
+
+    function speakCurrentPrompt() {
+      const panel = document.getElementById('panel-' + activeTab);
+      if (!panel) return;
+      const promptText = (panel.querySelector('.prompt') || {}).textContent || '';
+      const goodText = (panel.querySelector('.card.good p') || {}).textContent || '';
+      if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.speak === 'function') {
+        window.KAMPAI.sound.speak(promptText + ' ตัวอย่างที่ดี ' + goodText, 'th-TH');
+      }
+    }
+
+    function startPractice() {
+      sessionScore = 0;
+      checkedCount = 0;
+      document.getElementById('resultOverlay').classList.remove('on');
+      if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+      if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
+      if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.bgmStart === 'function') window.KAMPAI.sound.bgmStart();
+      if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.correct === 'function') window.KAMPAI.sound.correct();
+      speakCurrentPrompt();
+    }
+
+    function calcScore() {
+      const boxes = Array.from(document.querySelectorAll('.checklist input[type="checkbox"]'));
+      checkedCount = boxes.filter((b) => b.checked).length;
+      const textLen = Array.from(document.querySelectorAll('textarea')).reduce((s, t) => s + t.value.trim().length, 0);
+      sessionScore = Math.min(100, checkedCount * 10 + Math.min(40, Math.floor(textLen / 5)));
+      return sessionScore;
+    }
+
+    function endGame(fromVersusEnd) {
+      calcScore();
+      if (window.KAMPAI && window.KAMPAI.sound) {
+        if (typeof window.KAMPAI.sound.stopSpeak === 'function') window.KAMPAI.sound.stopSpeak();
+        if (typeof window.KAMPAI.sound.bgmStop === 'function') window.KAMPAI.sound.bgmStop();
+      }
+      if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(sessionScore, { correct: checkedCount })) {
+        return;
+      }
+      if (window.KAMPAI && typeof window.KAMPAI.submitScore === 'function') {
+        window.KAMPAI.submitScore(sessionScore, { mode: 'practice', checked: checkedCount, tab: activeTab });
+      }
+      if (window.KAMPAI && window.KAMPAI.sound) {
+        if (sessionScore >= 40 && typeof window.KAMPAI.sound.victory === 'function') window.KAMPAI.sound.victory();
+        else if (typeof window.KAMPAI.sound.gameOver === 'function') window.KAMPAI.sound.gameOver();
+      }
+      if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+        window.KampaiJuice.feedback('medium', { x: window.innerWidth * 0.5, y: window.innerHeight * 0.35, color: '#7c3aed' });
+      }
+      document.getElementById('resultScore').textContent = sessionScore;
+      document.getElementById('resultSummary').textContent = 'เช็กลิสต์ที่ติ๊ก: ' + checkedCount + ' ข้อ · หมวด ' + activeTab;
+      document.getElementById('resultOverlay').classList.add('on');
+    }
+
+    function restartSession() {
+      document.querySelectorAll('.checklist input[type="checkbox"]').forEach((b) => { b.checked = false; });
+      document.querySelectorAll('textarea').forEach((t) => { t.value = ''; });
+      activateTab('summary');
+      startPractice();
+    }
+
+    function openVersusMenu() {
+      if (vs && typeof vs.openMenu === 'function') vs.openMenu();
+    }
+
     document.getElementById('tabs').addEventListener('click', function (e) {
       const btn = e.target.closest('button[data-tab]');
       if (!btn) return;
-      document.querySelectorAll('.tabs button').forEach((b) => b.classList.remove('on'));
-      document.querySelectorAll('.panel').forEach((p) => p.classList.remove('on'));
-      btn.classList.add('on');
-      document.getElementById('panel-' + btn.dataset.tab).classList.add('on');
-      if (window.KAMPAI && typeof window.KAMPAI.submitScore === 'function') {
-        window.KAMPAI.submitScore(100, { mode: 'practice' });
+      activateTab(btn.dataset.tab);
+      if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+        const r = btn.getBoundingClientRect();
+        window.KampaiJuice.feedback('small', { x: r.left + r.width / 2, y: r.top, color: '#7c3aed', targetEl: btn });
+      }
+      speakCurrentPrompt();
+    });
+
+    document.addEventListener('change', function (e) {
+      if (e.target && e.target.matches('.checklist input[type="checkbox"]')) {
+        calcScore();
+        if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.correct === 'function' && e.target.checked) {
+          window.KAMPAI.sound.correct();
+        }
+        if (vs && vs.mode) vs.report(sessionScore, { correct: checkedCount });
       }
     });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.stopSpeak === 'function') {
+        window.KAMPAI.sound.stopSpeak();
+      }
+    });
+
+    if (typeof KampaiVersus !== 'undefined' && KampaiVersus.create) {
+      vs = KampaiVersus.create({
+        duration: 60,
+        title: 'คลังแต่งข้อความ ป.4-5',
+        rankBy: 'score',
+        onPlay: ({ rng }) => {
+          versusRng = rng || Math.random;
+          const pick = TAB_ORDER[Math.floor(versusRng() * TAB_ORDER.length)];
+          activateTab(pick);
+          startPractice();
+        },
+        onEnd: () => {
+          endGame(true);
+        },
+        onOpponent: (list) => {
+          const rivals = (list || []).filter((o) => o && !o.me);
+          if (!rivals.length) return;
+          const top = rivals[0];
+          const val = top.v != null ? top.v : (top.score || 0);
+          const btn = document.getElementById('btnDone');
+          if (btn) btn.title = 'คู่แข่ง: ' + (top.name || '') + ' (' + val + ')';
+        }
+      });
+    }
   </script>
 </body>
 </html>

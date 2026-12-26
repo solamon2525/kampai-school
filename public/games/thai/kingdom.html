@@ -1,9 +1,8 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <script src="/games/kampai-sdk.js"></script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Kingdom Duel: ศึกจอมปราชญ์กับบิ๊กกี้</title>
     <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
@@ -11,136 +10,137 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        body { 
-            font-family: 'Mali', cursive; 
-            background-color: #fdf4ff; 
-            overflow-x: hidden; 
-            user-select: none; 
+        body {
+            font-family: 'Mali', cursive, system-ui, sans-serif;
+            background-color: #fdf4ff;
+            overflow-x: hidden;
+            user-select: none;
+            margin: 0;
+            padding-bottom: 84px;
         }
-        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px); border: 4px solid #fff; }
-        .btn-bounce { transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        .btn-bounce:active { transform: scale(0.92); }
-        .hp-bar-transition { transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .glass-panel { background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px); border: 4px solid #fff; }
+        .btn-bounce { transition: transform 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275); min-height: 44px; min-width: 44px; }
+        .btn-bounce:active { transform: scale(0.95); }
+        .hp-bar-transition { transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
         .bg-royal-pattern {
             background-image: radial-gradient(#fbbf24 1px, transparent 1px);
             background-size: 25px 25px;
         }
         @keyframes floating {
             0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-10px); }
+            50% { transform: translateY(-8px); }
         }
         .animate-floating { animation: floating 3s ease-in-out infinite; }
         @keyframes pulse-red {
             0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-            50% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
         }
         .timer-danger { animation: pulse-red 1s infinite; }
+        #rival-strip {
+            position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 45;
+            display: none; gap: 8px; background: rgba(30, 27, 75, 0.9); color: #fde68a;
+            border: 1px solid rgba(250, 204, 21, 0.5); border-radius: 999px;
+            padding: 4px 14px; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none;
+        }
+        #kampai-result-host {
+            position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%);
+            z-index: 38; width: min(92vw, 420px); display: none; pointer-events: auto;
+        }
+        #kampai-result-host.on { display: block; }
+        :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-indigo-50 bg-royal-pattern min-h-screen">
+    <div id="rival-strip" aria-live="polite"></div>
     <div id="root"></div>
+
+    <!-- External host outside #root so React re-renders never clobber Kampai overlays/hooks -->
+    <div id="kampai-result-host">
+        <div id="kampai-result"></div>
+    </div>
+    <div id="kampai-ext-hooks" hidden style="display:none">
+        <button type="button" data-kampai-action="restart" onclick="window.__kingdomRestart && window.__kingdomRestart()">🔄 เล่นอีกครั้ง</button>
+        <button type="button" data-kampai-action="finish-test" onclick="window.__kingdomFinishTest && window.__kingdomFinishTest()">จบเกมสำหรับทดสอบ</button>
+    </div>
+
+    <script src="/games/kampai-sdk.js"></script>
+    <script>window.KAMPAI = window.KAMPAI || { isEmbed:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{ correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},victory:function(){},streak:function(){},powerup:function(){},click:function(){},speak:function(){},stopSpeak:function(){},mountToggles:function(){},defaultBgm:function(){},setBgmIntensity:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){} }, online:{available:false} };</script>
+    <script src="/games/kampai-juice.js"></script>
+    <script>window.KampaiJuice = window.KampaiJuice || { version:'stub', shakeElement:function(){}, popElement:function(){}, feedback:function(){}, reset:function(){} };</script>
+    <script src="/games/kampai-match.js"></script>
+    <script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){ alert('โหมดออนไลน์เล่นผ่านระบบ /play เท่านั้น'); }, report:function(){}, finish:function(){}, leave:function(){}, opponents:function(){return [];} }; } };</script>
+    <script src="/games/kampai-versus.js"></script>
+    <script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ if(m){m.finish(s,i);return true;} return false; }, leave:function(){}, opponents:function(){return [];}, mode:null }; } };</script>
 
     <script>
     const GAME_SLUG = 'kingdom';
     window.gameStartedAt = Date.now();
+    KAMPAI.setSlug(GAME_SLUG);
 
-    window.__kampaiInit = null;   // payload เต็มจาก wrapper (student/stats/leaderboard)
-    window.addEventListener('message', (e) => {
-      if (e.data && e.data.type === 'init') {
-        window.studentCode = e.data.studentCode;
-        window.__kampaiInit = e.data;
-        console.log('[Kingdom Duel] Student initialized:', window.studentCode);
-      }
+    function escHtml(v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    var _rivalCacheKey = '';
+    function updateRivalStrip(list, show) {
+        var el = document.getElementById('rival-strip');
+        if (!el) return;
+        var rivals = (list || []).filter(function (o) { return o && !o.me; });
+        var key = (show ? '1' : '0') + '|' + rivals.map(function (o) {
+            return (o.id || o.name) + ':' + (o.v != null ? o.v : (o.score || 0));
+        }).join('|');
+        if (key === _rivalCacheKey) return;
+        _rivalCacheKey = key;
+        if (!show || !rivals.length) { el.style.display = 'none'; return; }
+        el.innerHTML = rivals.slice(0, 3).map(function (o) {
+            return '<span>⚔️ ' + escHtml(o.name || 'คู่แข่ง') + ': <b>' + (o.v != null ? o.v : (o.score || 0)) + '</b></span>';
+        }).join(' · ');
+        el.style.display = 'flex';
+    }
+
+    window.__kingdomBattleActive = false;
+    window.__kingdomVersus = KampaiVersus.create({
+        duration: 90,
+        title: 'Kingdom Duel ราชาศัพท์',
+        rankBy: 'score',
+        onPlay: function (info) {
+            if (window.__kingdomApi && window.__kingdomApi.startFromVersus) {
+                window.__kingdomApi.startFromVersus(info.rng, info.player);
+            }
+        },
+        onEnd: function () {
+            if (window.__kingdomApi && window.__kingdomApi.endFromVersus) {
+                window.__kingdomApi.endFromVersus();
+            }
+        },
+        onOpponent: function (list) {
+            updateRivalStrip(list, window.__kingdomBattleActive);
+        }
     });
 
-    window.reportScore = function(score, mode = 'normal', additionalMetadata = {}) {
-      const duration = Math.round((Date.now() - window.gameStartedAt) / 1000);
-      console.log('[Kingdom Duel] Reporting score:', score, 'Duration:', duration);
-      if (window.KAMPAI) {
-        window.KAMPAI.submitScore(score, {
-          mode: mode,
-          duration: duration,
-          ...additionalMetadata
-        });
-      } else {
-        window.parent.postMessage({
-          type: 'gameEnd',
-          gameSlug: GAME_SLUG,
-          score: score,
-          mode: mode,
-          metadata: {
-            duration: duration,
-            ...additionalMetadata
-          }
-        }, '*');
-      }
-    };
-    // --- end boilerplate ---
+    window.addEventListener('beforeunload', function () {
+        KAMPAI.sound.stopSpeak();
+        KAMPAI.sound.bgmStop();
+    });
+
+    KAMPAI.onReady(function () {
+        KAMPAI.sound.defaultBgm('warm');
+        KAMPAI.sound.mountToggles();
+    });
     </script>
 
     <script type="text/babel">
         const { useState, useEffect, useRef } = React;
-
-        // --- Leaderboard (อ่านจาก init ที่ wrapper ส่งมา) ---
-        function useKampaiBoard() {
-            const [board, setBoard] = useState([]);
-            useEffect(() => {
-                const apply = (d) => { if (d && Array.isArray(d.leaderboard)) setBoard(d.leaderboard); };
-                apply(window.__kampaiInit);
-                const onMsg = (e) => { if (e?.data?.type === 'init') apply(e.data); };
-                window.addEventListener('message', onMsg);
-                return () => window.removeEventListener('message', onMsg);
-            }, []);
-            return board;
-        }
-        const LeaderboardPanel = ({ board }) => {
-            if (!board || board.length === 0) return null;
-            return (
-                <div className="bg-white/80 border-2 border-indigo-100 rounded-3xl p-4 mt-6 text-left">
-                    <div className="font-black text-indigo-900 mb-2 text-center">🏆 อันดับนักเรียน</div>
-                    <div className="space-y-1 max-h-60 overflow-y-auto">
-                        {board.slice(0, 10).map((r) => (
-                            <div key={r.rank} className={`flex items-center gap-2 px-2 py-1.5 rounded-xl ${r.isMe ? 'bg-yellow-100' : ''}`}>
-                                <span className="w-6 text-center font-black text-amber-500">{r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank}</span>
-                                {r.photoUrl
-                                    ? <img src={r.photoUrl} alt="" className="w-7 h-7 rounded-full object-cover border border-indigo-200" />
-                                    : <span className="w-7 h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">{(r.displayName || '?').charAt(0)}</span>}
-                                <div className="flex-1 min-w-0">
-                                    <div className="text-sm font-bold text-indigo-900 truncate">{r.displayName}{r.isMe ? ' (คุณ)' : ''}</div>
-                                    {r.classLabel && <div className="text-[10px] text-indigo-400 truncate">{r.classLabel}</div>}
-                                </div>
-                                <span className="font-black text-indigo-700">{(r.personalBest || 0).toLocaleString()}</span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            );
-        };
-
-        // --- Web Audio API SFX ---
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const playSound = (type) => {
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            if (type === 'correct') {
-                osc.type = 'sine'; osc.frequency.setValueAtTime(523, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1);
-                gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
-                osc.start(); osc.stop(audioCtx.currentTime + 0.4);
-            } else if (type === 'wrong') {
-                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.2);
-                gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-                osc.start(); osc.stop(audioCtx.currentTime + 0.3);
-            } else if (type === 'item') {
-                osc.type = 'triangle'; osc.frequency.setValueAtTime(440, audioCtx.currentTime);
-                osc.frequency.linearRampToValueAtTime(1200, audioCtx.currentTime + 0.2);
-                gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
-                osc.start(); osc.stop(audioCtx.currentTime + 0.4);
-            }
-        };
 
         const vocabulary = {
             body: [
@@ -167,81 +167,208 @@
             ]
         };
 
+        const ALL_ITEMS = Object.values(vocabulary).flat();
+        const ALL_ANSWERS = ALL_ITEMS.map(v => v.a);
+
+        function useKampaiBoard() {
+            const [board, setBoard] = useState([]);
+            useEffect(() => {
+                KAMPAI.onReady((k) => {
+                    if (k && Array.isArray(k.leaderboard)) setBoard(k.leaderboard);
+                });
+            }, []);
+            return board;
+        }
+
+        const LeaderboardPanel = ({ board }) => {
+            if (!board || board.length === 0) return null;
+            return (
+                <div className="bg-white/80 border-2 border-indigo-100 rounded-3xl p-4 mt-5 text-left">
+                    <div className="font-black text-indigo-900 mb-2 text-center">🏆 อันดับนักเรียน</div>
+                    <div className="space-y-1 max-h-52 overflow-y-auto">
+                        {board.slice(0, 10).map((r) => (
+                            <div key={r.rank} className={`flex items-center gap-2 px-2 py-1.5 rounded-xl ${r.isMe ? 'bg-yellow-100' : ''}`}>
+                                <span className="w-6 text-center font-black text-amber-500">{r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank}</span>
+                                {r.photoUrl
+                                    ? <img src={r.photoUrl} alt="" className="w-7 h-7 rounded-full object-cover border border-indigo-200" />
+                                    : <span className="w-7 h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm font-bold">{(r.displayName || '?').charAt(0)}</span>}
+                                <div className="flex-1 min-w-0">
+                                    <div className="text-sm font-bold text-indigo-900 truncate">{r.displayName}{r.isMe ? ' (คุณ)' : ''}</div>
+                                    {r.classLabel && <div className="text-[10px] text-indigo-400 truncate">{r.classLabel}</div>}
+                                </div>
+                                <span className="font-black text-indigo-700">{(r.personalBest || 0).toLocaleString()}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
         const App = () => {
-            const [scene, setScene] = useState('menu'); // menu, battle, result
+            const [scene, setScene] = useState('menu');
             const board = useKampaiBoard();
             const [mode, setMode] = useState('1p');
             const [p1, setP1] = useState({ hp: 100, inv: { magnifier: 1, shield: 1, power: 1 } });
             const [p2, setP2] = useState({ hp: 100, inv: { magnifier: 1, shield: 1, power: 1 } });
+            const [score, setScore] = useState(0);
+            const [correctCount, setCorrectCount] = useState(0);
+            const [streak, setStreak] = useState(0);
             const [turn, setTurn] = useState(1);
             const [timer, setTimer] = useState(30);
             const [question, setQuestion] = useState(null);
             const [options, setOptions] = useState([]);
             const [aiMsg, setAiMsg] = useState("สวัสดีครับ! ผมบิ๊กกี้ พร้อมช่วยน้องๆ ดวลความรู้แล้ว!");
-            const [aiMood, setAiMood] = useState('happy'); // happy, thinking, sad, wow
-            const [status, setStatus] = useState('waiting'); // waiting, processing
+            const [aiMood, setAiMood] = useState('happy');
+            const [status, setStatus] = useState('waiting');
             const [activeBuffs, setActiveBuffs] = useState({ shield: false, double: false });
 
-            // Timer logic
-            useEffect(() => {
-                let interval;
-                if (scene === 'battle' && status === 'waiting' && timer > 0) {
-                    interval = setInterval(() => setTimer(t => t - 1), 1000);
-                } else if (timer === 0 && status === 'waiting') {
-                    handleAnswer(null, true);
-                }
-                return () => clearInterval(interval);
-            }, [scene, status, timer]);
+            const rngRef = useRef(Math.random);
+            const submittedRef = useRef(false);
+            const nextTurnTimerRef = useRef(null);
+            const scoreRef = useRef(0);
+            const correctRef = useRef(0);
+            const p1Ref = useRef(p1);
+            const p2Ref = useRef(p2);
+            const cardRef = useRef(null);
+            const modeRef = useRef('1p');
 
-            // Game End Tracking Logic
+            useEffect(() => { p1Ref.current = p1; }, [p1]);
+            useEffect(() => { p2Ref.current = p2; }, [p2]);
+            useEffect(() => { scoreRef.current = score; }, [score]);
+            useEffect(() => { correctRef.current = correctCount; }, [correctCount]);
+            useEffect(() => { modeRef.current = mode; }, [mode]);
+
             useEffect(() => {
-                if (scene === 'result') {
-                    const finalScore = p1.hp > p2.hp ? p1.hp : 0;
-                    if (window.reportScore) {
-                        window.reportScore(finalScore, 'normal', { p1_hp: p1.hp, p2_hp: p2.hp });
-                    }
-                }
+                window.__kingdomBattleActive = (scene === 'battle');
+                const host = document.getElementById('kampai-result-host');
+                if (host) host.classList.toggle('on', scene === 'result');
+                if (scene !== 'battle') updateRivalStrip([], false);
             }, [scene]);
 
-            const generateQuestion = () => {
-                const cats = Object.keys(vocabulary);
-                const cat = cats[Math.floor(Math.random() * cats.length)];
-                const pool = vocabulary[cat];
-                const item = pool[Math.floor(Math.random() * pool.length)];
-                
-                let wrongs = [];
-                const allWords = Object.values(vocabulary).flat().map(v => v.a);
-                while (wrongs.length < 3) {
-                    const w = allWords[Math.floor(Math.random() * allWords.length)];
+            useEffect(() => {
+                if (scene !== 'battle' || status !== 'waiting') return;
+                const interval = setInterval(() => {
+                    if (document.hidden) return;
+                    setTimer(t => {
+                        if (t <= 1) {
+                            handleAnswer(null, true);
+                            return 0;
+                        }
+                        return t - 1;
+                    });
+                }, 1000);
+                return () => clearInterval(interval);
+            }, [scene, status, turn, question]);
+
+            useEffect(() => {
+                return () => {
+                    if (nextTurnTimerRef.current) clearTimeout(nextTurnTimerRef.current);
+                };
+            }, []);
+
+            const speakWord = (txt) => {
+                if (txt && KAMPAI.sound && KAMPAI.sound.speak) {
+                    KAMPAI.sound.speak(txt, 'th-TH', true);
+                }
+            };
+
+            const updateIntensity = (p1hp, p2hp) => {
+                const minHp = Math.min(p1hp, p2hp);
+                const lvl = minHp <= 40 ? 0.9 : (minHp <= 70 ? 0.55 : 0.2);
+                if (KAMPAI.sound && KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(lvl);
+            };
+
+            const generateQuestion = (customRng) => {
+                const rnd = customRng || rngRef.current || Math.random;
+                const item = ALL_ITEMS[Math.floor(rnd() * ALL_ITEMS.length)];
+                const wrongs = [];
+                let guard = 0;
+                while (wrongs.length < 3 && guard < 100) {
+                    guard++;
+                    const w = ALL_ANSWERS[Math.floor(rnd() * ALL_ANSWERS.length)];
                     if (w !== item.a && !wrongs.includes(w)) wrongs.push(w);
                 }
-                
                 const opts = [{ text: item.a, correct: true, hidden: false }, ...wrongs.map(w => ({ text: w, correct: false, hidden: false }))];
+                opts.sort(() => rnd() - 0.5);
                 setQuestion(item);
-                setOptions(opts.sort(() => Math.random() - 0.5));
+                setOptions(opts);
                 setTimer(30);
                 setStatus('waiting');
                 setActiveBuffs({ shield: false, double: false });
+                speakWord('คำราชาศัพท์ของคำว่า ' + item.q);
             };
 
-            const startGame = (m) => {
-                window.gameStartedAt = Date.now();
-                setMode(m);
-                setP1({ hp: 100, inv: { magnifier: 1, shield: 1, power: 1 } });
-                setP2({ hp: 100, inv: { magnifier: 1, shield: 1, power: 1 } });
-                setTurn(1);
-                setScene('battle');
-                generateQuestion();
+            const finishBattle = (fromVersusEnd, finalP1Hp, finalP2Hp) => {
+                if (nextTurnTimerRef.current) { clearTimeout(nextTurnTimerRef.current); nextTurnTimerRef.current = null; }
+                if (submittedRef.current) return;
+                submittedRef.current = true;
+                KAMPAI.sound.stopSpeak();
+                KAMPAI.sound.bgmStop();
+                const finalScore = Math.max(0, scoreRef.current + (finalP1Hp > finalP2Hp ? finalP1Hp : 0));
+                const won = finalP1Hp >= finalP2Hp;
+                setScene('result');
+                if (!fromVersusEnd) {
+                    const vs = window.__kingdomVersus;
+                    if (vs && typeof vs.finish === 'function' && vs.finish(finalScore, { correct: correctRef.current })) {
+                        return;
+                    }
+                    if (won && KAMPAI.sound.victory) KAMPAI.sound.victory();
+                    else if (KAMPAI.sound.gameOver) KAMPAI.sound.gameOver();
+                    KAMPAI.submitScore(finalScore, { mode: modeRef.current === '2p' ? 'versus' : 'normal', correct: correctRef.current, p1_hp: finalP1Hp, p2_hp: finalP2Hp });
+                }
             };
+
+            const startGame = (m, customRng) => {
+                if (nextTurnTimerRef.current) { clearTimeout(nextTurnTimerRef.current); nextTurnTimerRef.current = null; }
+                window.gameStartedAt = Date.now();
+                submittedRef.current = false;
+                rngRef.current = customRng || Math.random;
+                const initP = { hp: 100, inv: { magnifier: 1, shield: 1, power: 1 } };
+                p1Ref.current = initP; p2Ref.current = initP;
+                scoreRef.current = 0; correctRef.current = 0;
+                setMode(m);
+                setP1(initP);
+                setP2(initP);
+                setScore(0);
+                setCorrectCount(0);
+                setStreak(0);
+                setTurn(1);
+                setAiMsg(m === '1p' ? "สวัสดีครับ! ผมบิ๊กกี้ พร้อมดวลความรู้แล้ว!" : "โหมดดวล 2 คน ผลัดกันตอบคำราชาศัพท์!");
+                setAiMood('happy');
+                setScene('battle');
+                KampaiJuice.reset();
+                KAMPAI.beginRound();
+                KAMPAI.sound.unlock();
+                KAMPAI.sound.defaultBgm('warm');
+                KAMPAI.sound.bgmStart();
+                updateIntensity(100, 100);
+                generateQuestion(rngRef.current);
+            };
+
+            useEffect(() => {
+                window.__kingdomApi = {
+                    startFromVersus: (rng) => startGame('1p', rng),
+                    endFromVersus: () => finishBattle(true, p1Ref.current.hp, p2Ref.current.hp)
+                };
+                window.__kingdomRestart = () => startGame(modeRef.current || '1p');
+                window.__kingdomFinishTest = () => {
+                    if (scene !== 'battle') {
+                        scoreRef.current = 40;
+                        correctRef.current = 2;
+                    }
+                    finishBattle(false, Math.max(20, p1Ref.current.hp), 0);
+                };
+            });
 
             const usePowerUp = (type) => {
                 if (status !== 'waiting') return;
-                const cur = turn === 1 ? p1 : p2;
+                const cur = turn === 1 ? p1Ref.current : p2Ref.current;
                 if (cur.inv[type] <= 0) return;
 
-                playSound('item');
+                KAMPAI.sound.powerup && KAMPAI.sound.powerup();
                 const updateInv = (p) => ({ ...p, inv: { ...p.inv, [type]: p.inv[type] - 1 } });
-                if (turn === 1) setP1(updateInv); else setP2(updateInv);
+                if (turn === 1) { const np = updateInv(p1Ref.current); p1Ref.current = np; setP1(np); }
+                else { const np = updateInv(p2Ref.current); p2Ref.current = np; setP2(np); }
 
                 if (type === 'magnifier') {
                     let count = 0;
@@ -253,83 +380,108 @@
                     setAiMood('wow');
                 } else if (type === 'shield') {
                     setActiveBuffs(prev => ({ ...prev, shield: true }));
-                    setAiMsg("กางโล่แก้ววชิระ! ข้อนี้ถ้าตอบผิด เลือดจะไม่ลดแน่นอนครับ!");
+                    setAiMsg("กางโล่แก้ววชิระ! ข้อนี้ถ้าตอบผิด พลังไม่ลดแน่นอนครับ!");
                     setAiMood('happy');
                 } else if (type === 'power') {
                     setActiveBuffs(prev => ({ ...prev, double: true }));
-                    setAiMsg("กินลูกกวาดพละกำลัง! ดาเมจในข้อนี้จะแรงเป็น 2 เท่าเลยนะ ลุย!!");
+                    setAiMsg("กินลูกกวาดพละกำลัง! ดาเมจในข้อนี้จะแรงเป็น 2 เท่า!");
                     setAiMood('wow');
                 }
             };
 
             const handleAnswer = (opt, isTimeout = false) => {
-                if (status !== 'waiting') return;
+                if (status !== 'waiting' || !question) return;
                 setStatus('processing');
-                const isCorrect = opt?.correct;
+                const isCorrect = !!(opt && opt.correct);
+                let nextP1Hp = p1Ref.current.hp;
+                let nextP2Hp = p2Ref.current.hp;
 
                 if (isCorrect) {
-                    playSound('correct');
                     const dmg = activeBuffs.double ? 40 : 20;
-                    if (turn === 1) setP2(p => ({ ...p, hp: Math.max(0, p.hp - dmg) }));
-                    else setP1(p => ({ ...p, hp: Math.max(0, p.hp - dmg) }));
-                    
+                    if (turn === 1) {
+                        nextP2Hp = Math.max(0, nextP2Hp - dmg);
+                        const newStreak = streak + 1;
+                        const pts = 20 + (newStreak >= 2 ? 10 : 0);
+                        setStreak(newStreak);
+                        const ns = scoreRef.current + pts; scoreRef.current = ns; setScore(ns);
+                        const nc = correctRef.current + 1; correctRef.current = nc; setCorrectCount(nc);
+                        if (window.__kingdomVersus) window.__kingdomVersus.report(ns, { correct: nc });
+                        KampaiJuice.feedback(activeBuffs.double ? 'large' : 'medium', {
+                            x: window.innerWidth / 2, y: window.innerHeight * 0.35, color: '#4ade80',
+                            text: `+${pts} ${question.a}`, targetEl: cardRef.current, sfx: newStreak >= 2 ? 'streak' : 'correct'
+                        });
+                    } else {
+                        nextP1Hp = Math.max(0, nextP1Hp - dmg);
+                        KampaiJuice.feedback('small', {
+                            x: window.innerWidth / 2, y: window.innerHeight * 0.35, color: '#fb923c',
+                            text: `-${dmg} HP`, targetEl: cardRef.current, sfx: 'hit'
+                        });
+                    }
+                    p1Ref.current = { ...p1Ref.current, hp: nextP1Hp };
+                    p2Ref.current = { ...p2Ref.current, hp: nextP2Hp };
+                    setP1(p1Ref.current); setP2(p2Ref.current);
                     setAiMsg(`ยอดเยี่ยม! "${question.a}" คือคำตอบที่ถูกต้อง!\n${activeBuffs.double ? "ดาเมจคูณสองสะใจไปเลย!" : "เก่งมากครับปราชญ์น้อย"}`);
                     setAiMood('wow');
+                    speakWord(question.a);
                 } else {
-                    playSound('wrong');
+                    if (turn === 1) setStreak(0);
                     if (activeBuffs.shield && !isTimeout) {
                         setAiMsg(`โอ๊ะ! เกือบถูกแล้วเชียว... แต่ดีนะที่มีโล่ป้องกันไว้!\nเฉลยคือ "${question.a}" ครับ`);
                         setAiMood('happy');
                     } else {
-                        const dmg = 20;
-                        if (turn === 1) setP1(p => ({ ...p, hp: Math.max(0, p.hp - dmg) }));
-                        else setP2(p => ({ ...p, hp: Math.max(0, p.hp - dmg) }));
-                        
-                        setAiMsg(isTimeout ? "หมดเวลาซะแล้ว! ไม่เป็นไรนะ" : `ไม่เป็นไรนะ! คำนี้ยากไปนิด\nจำไว้นะ "${question.a}" คือ ${question.q}\n💡 ${question.hint}`);
+                        if (turn === 1) nextP1Hp = Math.max(0, nextP1Hp - 20);
+                        else nextP2Hp = Math.max(0, nextP2Hp - 20);
+                        p1Ref.current = { ...p1Ref.current, hp: nextP1Hp };
+                        p2Ref.current = { ...p2Ref.current, hp: nextP2Hp };
+                        setP1(p1Ref.current); setP2(p2Ref.current);
+                        setAiMsg(isTimeout ? "หมดเวลาซะแล้ว! ไม่เป็นไรนะ" : `จำไว้นะ "${question.a}" คือ ${question.q}\n💡 ${question.hint}`);
                         setAiMood('sad');
                     }
+                    KampaiJuice.shakeElement(cardRef.current, 0.4);
+                    KampaiJuice.feedback('small', { x: window.innerWidth / 2, y: window.innerHeight * 0.35, color: '#f87171', sfx: 'wrong' });
                 }
 
-                setTimeout(() => {
-                    const nextP1 = turn === 1 ? (activeBuffs.shield || isCorrect ? p1.hp : p1.hp - 20) : (isCorrect ? p1.hp - (activeBuffs.double ? 40 : 20) : p1.hp);
-                    const nextP2 = turn === 1 ? (isCorrect ? p2.hp - (activeBuffs.double ? 40 : 20) : p2.hp) : (activeBuffs.shield || isCorrect ? p2.hp : p2.hp - 20);
+                updateIntensity(nextP1Hp, nextP2Hp);
 
-                    if (nextP1 <= 0 || nextP2 <= 0) {
-                        setScene('result');
+                nextTurnTimerRef.current = setTimeout(() => {
+                    if (nextP1Hp <= 0 || nextP2Hp <= 0) {
+                        finishBattle(false, nextP1Hp, nextP2Hp);
                     } else {
-                        setTurn(turn === 1 ? 2 : 1);
+                        setTurn(prev => prev === 1 ? 2 : 1);
                         generateQuestion();
                         setAiMood('happy');
                     }
-                }, 4000);
+                }, 1600);
             };
 
             const renderBackpack = (player, pNum) => (
-                <div className={`p-4 rounded-3xl border-4 transition-all duration-500 ${turn === pNum ? 'bg-white shadow-xl scale-105 border-yellow-400' : 'bg-gray-100 opacity-60 border-transparent'}`}>
-                    <div className="text-center font-bold text-gray-700 text-sm mb-3">🎒 กระเป๋าผู้เล่นที่ {pNum}</div>
-                    <div className="flex justify-center gap-3">
-                        <button onClick={() => usePowerUp('magnifier')} disabled={player.inv.magnifier <= 0 || turn !== pNum} className={`w-14 h-14 rounded-2xl text-2xl shadow-md border-b-4 flex items-center justify-center btn-bounce ${player.inv.magnifier > 0 ? 'bg-blue-50 border-blue-300' : 'bg-gray-200 grayscale opacity-40'}`}>
-                            👓 {player.inv.magnifier > 0 && <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">{player.inv.magnifier}</span>}
+                <div className={`p-3 sm:p-4 rounded-3xl border-4 transition-all duration-300 ${turn === pNum ? 'bg-white shadow-xl border-yellow-400' : 'bg-gray-100 opacity-65 border-transparent'}`}>
+                    <div className="text-center font-bold text-gray-700 text-xs sm:text-sm mb-2">🎒 กระเป๋าผู้เล่นที่ {pNum}</div>
+                    <div className="flex justify-center gap-2 sm:gap-3">
+                        <button type="button" onClick={() => usePowerUp('magnifier')} disabled={player.inv.magnifier <= 0 || turn !== pNum} aria-label="ใช้เนตรทิพย์ตัดตัวเลือก" className={`relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl text-2xl shadow-md border-b-4 flex items-center justify-center btn-bounce ${player.inv.magnifier > 0 ? 'bg-blue-50 border-blue-300' : 'bg-gray-200 grayscale opacity-40'}`}>
+                            👓{player.inv.magnifier > 0 && <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">{player.inv.magnifier}</span>}
                         </button>
-                        <button onClick={() => usePowerUp('shield')} disabled={player.inv.shield <= 0 || turn !== pNum} className={`w-14 h-14 rounded-2xl text-2xl shadow-md border-b-4 flex items-center justify-center btn-bounce ${player.inv.shield > 0 ? 'bg-green-50 border-green-300' : 'bg-gray-200 grayscale opacity-40'}`}>
-                            🛡️ {player.inv.shield > 0 && <span className="absolute -top-1 -right-1 bg-green-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">{player.inv.shield}</span>}
+                        <button type="button" onClick={() => usePowerUp('shield')} disabled={player.inv.shield <= 0 || turn !== pNum} aria-label="ใช้โล่ป้องกัน" className={`relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl text-2xl shadow-md border-b-4 flex items-center justify-center btn-bounce ${player.inv.shield > 0 ? 'bg-green-50 border-green-300' : 'bg-gray-200 grayscale opacity-40'}`}>
+                            🛡️{player.inv.shield > 0 && <span className="absolute -top-1 -right-1 bg-green-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">{player.inv.shield}</span>}
                         </button>
-                        <button onClick={() => usePowerUp('power')} disabled={player.inv.power <= 0 || turn !== pNum} className={`w-14 h-14 rounded-2xl text-2xl shadow-md border-b-4 flex items-center justify-center btn-bounce ${player.inv.power > 0 ? 'bg-pink-50 border-pink-300' : 'bg-gray-200 grayscale opacity-40'}`}>
-                            🍭 {player.inv.power > 0 && <span className="absolute -top-1 -right-1 bg-pink-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">{player.inv.power}</span>}
+                        <button type="button" onClick={() => usePowerUp('power')} disabled={player.inv.power <= 0 || turn !== pNum} aria-label="ใช้พลังคูณสอง" className={`relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl text-2xl shadow-md border-b-4 flex items-center justify-center btn-bounce ${player.inv.power > 0 ? 'bg-pink-50 border-pink-300' : 'bg-gray-200 grayscale opacity-40'}`}>
+                            🍭{player.inv.power > 0 && <span className="absolute -top-1 -right-1 bg-pink-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">{player.inv.power}</span>}
                         </button>
                     </div>
                 </div>
             );
 
             if (scene === 'menu') return (
-                <div className="flex flex-col items-center justify-center min-h-screen p-6">
-                    <div className="glass-panel p-10 rounded-[3rem] shadow-2xl text-center max-w-lg w-full">
-                        <div className="text-8xl mb-6 animate-floating">👑</div>
-                        <h1 className="text-5xl font-black text-indigo-900 mb-2 drop-shadow-sm">Kingdom Duel</h1>
-                        <p className="text-orange-500 font-bold text-xl mb-10">ศึกคำราชาศัพท์ฉบับบิ๊กกี้</p>
-                        <div className="space-y-4">
-                            <button onClick={() => startGame('1p')} className="w-full bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-5 rounded-2xl text-2xl shadow-lg hover:shadow-xl transition-all btn-bounce border-b-8 border-blue-800">👤 เล่นกับบิ๊กกี้</button>
-                            <button onClick={() => startGame('2p')} className="w-full bg-gradient-to-r from-orange-500 to-orange-600 text-white font-bold py-5 rounded-2xl text-2xl shadow-lg hover:shadow-xl transition-all btn-bounce border-b-8 border-orange-800">👥 ดวลกับเพื่อน</button>
+                <div className="flex flex-col items-center justify-center min-h-screen p-4 sm:p-6">
+                    <div className="glass-panel p-6 sm:p-10 rounded-[2.5rem] shadow-2xl text-center max-w-lg w-full">
+                        <div className="text-7xl sm:text-8xl mb-4 animate-floating">👑</div>
+                        <h1 className="text-4xl sm:text-5xl font-black text-indigo-900 mb-2 drop-shadow-sm">Kingdom Duel</h1>
+                        <p className="text-orange-500 font-bold text-lg sm:text-xl mb-6">ศึกคำราชาศัพท์ฉบับบิ๊กกี้</p>
+                        <div className="space-y-3">
+                            <button type="button" data-kampai-action="start" onClick={() => startGame('1p')} className="w-full bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-4 rounded-2xl text-xl shadow-lg btn-bounce border-b-4 border-blue-800">👤 เล่นกับบิ๊กกี้ (เดี่ยว)</button>
+                            <button type="button" onClick={() => startGame('2p')} className="w-full bg-gradient-to-r from-orange-500 to-orange-600 text-white font-bold py-4 rounded-2xl text-xl shadow-lg btn-bounce border-b-4 border-orange-800">👥 ดวลเครื่องเดียวกัน</button>
+                            <button type="button" onClick={() => window.__kingdomVersus && window.__kingdomVersus.openMenu()} className="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold py-4 rounded-2xl text-xl shadow-lg btn-bounce border-b-4 border-amber-700">🏁 แข่ง 2 คน (ห้อง/ออนไลน์)</button>
+                            <button type="button" onClick={() => KAMPAI.goHome()} className="w-full bg-slate-200 text-slate-800 font-bold py-3 rounded-2xl text-base btn-bounce">🏠 กลับหน้าหลัก</button>
                         </div>
                         <LeaderboardPanel board={board} />
                     </div>
@@ -337,71 +489,71 @@
             );
 
             if (scene === 'result') return (
-                <div className="flex flex-col items-center justify-center min-h-screen p-6">
-                    <div className="glass-panel p-10 rounded-[3rem] shadow-2xl text-center max-w-lg w-full">
-                        <div className="text-9xl mb-6">{p1.hp > p2.hp ? '🏆' : '💀'}</div>
-                        <h2 className="text-4xl font-bold text-indigo-900 mb-6">{p1.hp > p2.hp ? 'ผู้เล่นที่ 1 ชนะ!' : (mode === '1p' ? 'บิ๊กกี้ชนะแล้ว!' : 'ผู้เล่นที่ 2 ชนะ!')}</h2>
-                        <div className="bg-indigo-50 p-6 rounded-3xl border-2 border-indigo-200 mb-8">
-                            <p className="text-indigo-800 text-lg">"{aiMsg}"</p>
+                <div className="flex flex-col items-center justify-center min-h-screen p-4 sm:p-6 pb-48">
+                    <div className="glass-panel p-6 sm:p-10 rounded-[2.5rem] shadow-2xl text-center max-w-lg w-full">
+                        <div className="text-7xl sm:text-8xl mb-4">{p1.hp >= p2.hp ? '🏆' : '💪'}</div>
+                        <h2 className="text-3xl sm:text-4xl font-bold text-indigo-900 mb-3">{p1.hp > p2.hp ? 'ผู้เล่นที่ 1 ชนะ!' : p1.hp === p2.hp ? 'เสมอกัน!' : (mode === '1p' ? 'บิ๊กกี้ชนะแล้ว!' : 'ผู้เล่นที่ 2 ชนะ!')}</h2>
+                        <div className="text-2xl font-black text-amber-600 mb-4">⭐ {score + (p1.hp > p2.hp ? p1.hp : 0)} คะแนน</div>
+                        <div className="bg-indigo-50 p-4 rounded-2xl border-2 border-indigo-200 mb-5">
+                            <p className="text-indigo-800 text-base whitespace-pre-line">{aiMsg}</p>
                         </div>
-                        <button onClick={() => setScene('menu')} className="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl text-xl shadow-md btn-bounce">กลับหน้าหลัก</button>
+                        <div className="space-y-3">
+                            <button type="button" onClick={() => startGame(mode)} className="w-full bg-emerald-600 text-white font-bold py-4 rounded-2xl text-xl shadow-md btn-bounce">🔄 เล่นอีกครั้ง</button>
+                            <button type="button" onClick={() => window.__kingdomVersus && window.__kingdomVersus.openMenu()} className="w-full bg-amber-500 text-white font-bold py-3 rounded-2xl text-lg btn-bounce">🏁 แข่ง 2 คน</button>
+                            <button type="button" onClick={() => KAMPAI.goHome()} className="w-full bg-indigo-600 text-white font-bold py-3 rounded-2xl text-lg btn-bounce">🏠 กลับหน้าหลัก</button>
+                        </div>
                     </div>
                 </div>
             );
 
             return (
-                <div className="max-w-4xl mx-auto p-4 flex flex-col min-h-screen">
-                    {/* Status Bars */}
-                    <div className="flex justify-between items-center bg-white p-4 rounded-3xl shadow-md mb-6 border-4 border-indigo-100">
-                        <div className="w-1/3">
-                            <div className="text-xs font-bold text-blue-800 mb-1">P1 HP {activeBuffs.shield && turn === 1 && '🛡️'}</div>
-                            <div className="h-6 bg-gray-200 rounded-full overflow-hidden border-2 border-white shadow-inner">
+                <div className="max-w-4xl mx-auto p-3 sm:p-4 flex flex-col min-h-screen">
+                    <div className="flex justify-between items-center bg-white p-3 sm:p-4 rounded-3xl shadow-md mb-4 border-4 border-indigo-100 gap-2">
+                        <div className="flex-1 min-w-0">
+                            <div className="text-xs font-bold text-blue-800 mb-1">P1 HP {activeBuffs.shield && turn === 1 && '🛡️'} · ⭐{score}</div>
+                            <div className="h-5 bg-gray-200 rounded-full overflow-hidden border-2 border-white shadow-inner">
                                 <div className={`h-full hp-bar-transition ${p1.hp > 30 ? 'bg-green-500' : 'bg-red-500'}`} style={{ width: `${p1.hp}%` }}></div>
                             </div>
                         </div>
-                        <div className={`w-16 h-16 flex items-center justify-center rounded-full border-4 text-3xl font-black ${timer <= 5 ? 'bg-red-50 border-red-500 text-red-500 timer-danger' : 'bg-white border-indigo-200 text-indigo-900 shadow-sm'}`}>
+                        <div className={`w-14 h-14 flex-shrink-0 flex items-center justify-center rounded-full border-4 text-2xl font-black ${timer <= 5 ? 'bg-red-50 border-red-500 text-red-500 timer-danger' : 'bg-white border-indigo-200 text-indigo-900 shadow-sm'}`}>
                             {timer}
                         </div>
-                        <div className="w-1/3">
+                        <div className="flex-1 min-w-0">
                             <div className="text-xs font-bold text-red-800 mb-1 text-right">{mode === '2p' ? 'P2' : 'BIGGIE'} HP {activeBuffs.shield && turn === 2 && '🛡️'}</div>
-                            <div className="h-6 bg-gray-200 rounded-full overflow-hidden border-2 border-white shadow-inner">
-                                <div className={`h-full bg-purple-500 hp-bar-transition`} style={{ width: `${p2.hp}%` }}></div>
+                            <div className="h-5 bg-gray-200 rounded-full overflow-hidden border-2 border-white shadow-inner">
+                                <div className="h-full bg-purple-500 hp-bar-transition" style={{ width: `${p2.hp}%` }}></div>
                             </div>
                         </div>
                     </div>
 
-                    {/* AI Coach Bubble */}
-                    <div className="flex items-start gap-4 mb-8">
-                        <div className="text-7xl bg-white p-2 rounded-full border-4 border-yellow-300 shadow-lg animate-floating">
+                    <div className="flex items-start gap-3 mb-4">
+                        <div className="text-5xl sm:text-6xl bg-white p-2 rounded-full border-4 border-yellow-300 shadow-lg flex-shrink-0">
                             {{ happy: '🤓', thinking: '🤔', sad: '🥹', wow: '🤩' }[aiMood]}
                         </div>
-                        <div className="flex-1 bg-white p-6 rounded-3xl rounded-tl-none border-4 border-white shadow-lg relative">
-                            <div className="absolute top-0 left-[-16px] border-[12px] border-transparent border-r-white border-t-white"></div>
-                            <p className="text-indigo-900 font-bold text-lg leading-relaxed whitespace-pre-line">{aiMsg}</p>
+                        <div className="flex-1 bg-white p-4 rounded-3xl rounded-tl-none border-4 border-white shadow-lg min-w-0">
+                            <p className="text-indigo-900 font-bold text-sm sm:text-base leading-relaxed whitespace-pre-line">{aiMsg}</p>
                         </div>
                     </div>
 
-                    {/* Question Card */}
-                    <div className="bg-gradient-to-br from-yellow-300 to-orange-400 p-8 rounded-[3rem] shadow-xl border-8 border-white mb-8 text-center">
-                        <p className="text-orange-900 font-bold text-xl mb-2">คำราชาศัพท์ของคำว่า</p>
-                        <h2 className="text-6xl font-black text-white drop-shadow-md">"{question?.q}"</h2>
-                        <p className="text-orange-100 font-bold mt-4">คือข้อไหนนะ?</p>
+                    <div ref={cardRef} className="bg-gradient-to-br from-yellow-300 to-orange-400 p-5 sm:p-8 rounded-[2.2rem] shadow-xl border-8 border-white mb-5 text-center relative">
+                        <button type="button" onClick={() => question && speakWord('คำราชาศัพท์ของคำว่า ' + question.q)} aria-label="ฟังเสียงโจทย์" className="absolute top-3 right-3 w-11 h-11 rounded-full bg-white/80 text-indigo-900 font-bold text-lg shadow btn-bounce flex items-center justify-center">🔊</button>
+                        <p className="text-orange-900 font-bold text-base sm:text-lg mb-1">ตาผู้เล่นที่ {turn} · คำราชาศัพท์ของคำว่า</p>
+                        <h2 className="text-4xl sm:text-6xl font-black text-white drop-shadow-md">"{question?.q}"</h2>
+                        <p className="text-orange-100 font-bold mt-2 text-sm sm:text-base">คือข้อไหนนะ?</p>
                     </div>
 
-                    {/* Options Grid */}
-                    <div className="grid grid-cols-2 gap-4 mb-10">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
                         {options.map((opt, i) => (
-                            opt.hidden ? <div key={i} className="bg-gray-200 rounded-2xl opacity-20 border-2 border-dashed border-gray-400"></div> :
-                            <button key={i} disabled={status !== 'waiting'} onClick={() => handleAnswer(opt)} className={`p-6 rounded-3xl text-2xl font-bold shadow-md btn-bounce border-b-8 transition-all duration-300 
-                                ${status === 'waiting' ? 'bg-white text-indigo-900 border-indigo-200 hover:border-indigo-400' : 
-                                (opt.correct ? 'bg-green-500 text-white border-green-700 scale-105' : 'bg-red-400 text-white border-red-600 opacity-50')}`}>
+                            opt.hidden ? <div key={i} className="min-h-[60px] bg-gray-200 rounded-2xl opacity-20 border-2 border-dashed border-gray-400"></div> :
+                            <button type="button" key={i} disabled={status !== 'waiting'} onClick={() => handleAnswer(opt)} className={`p-4 sm:p-5 rounded-3xl text-xl sm:text-2xl font-bold shadow-md btn-bounce border-b-4 transition-all duration-200
+                                ${status === 'waiting' ? 'bg-white text-indigo-900 border-indigo-200 hover:border-indigo-400' :
+                                (opt.correct ? 'bg-green-500 text-white border-green-700 scale-[1.02]' : 'bg-red-400 text-white border-red-600 opacity-60')}`}>
                                 {opt.text}
                             </button>
                         ))}
                     </div>
 
-                    {/* Inventory/Backpacks */}
-                    <div className="grid grid-cols-2 gap-6 mt-auto">
+                    <div className="grid grid-cols-2 gap-3 mt-auto">
                         {renderBackpack(p1, 1)}
                         {renderBackpack(p2, 2)}
                     </div>

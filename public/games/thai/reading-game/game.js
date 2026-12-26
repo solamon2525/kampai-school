@@ -214,7 +214,18 @@ function onTimeUp() {
 }
 
 // ====== LEVEL & ROUND MANAGEMENT ======
+let fromVersusEnd = false;
+let readingStreak = 0;
 function startLevel(lvl) {
+  fromVersusEnd = false; readingStreak = 0;
+  try { if (window.KampaiJuice) KampaiJuice.reset(); } catch (e) {}
+  try { if (window.KAMPAI && KAMPAI.beginRound) KAMPAI.beginRound(); } catch (e) {}
+  try {
+    KAMPAI.sound.unlock();
+    KAMPAI.sound.defaultBgm('bright');
+    if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0);
+    KAMPAI.sound.bgmStart();
+  } catch (e) {}
   state.currentLevel = lvl;
   state.currentRound = 0;
   state.totalLevelScore = 0;
@@ -225,6 +236,7 @@ function startLevel(lvl) {
 
 function exitLevel() {
   clearTimer();
+  try { KAMPAI.sound.stopSpeak(); KAMPAI.sound.bgmStop(); } catch (e) {}
   showMenu();
 }
 
@@ -271,14 +283,26 @@ function showRoundResult() {
   document.getElementById('scoreInfo').textContent = state.totalLevelScore;
   
   if (score >= 60) {
-    AudioFX.play('correct');
+    readingStreak++;
+    try {
+      KAMPAI.sound.correct();
+      if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(Math.min(1, readingStreak / 5));
+      if (window.KampaiJuice) KampaiJuice.feedback(readingStreak >= 3 ? 'large' : 'medium', { x: window.innerWidth/2, y: window.innerHeight/2, color: '#2ecc71', text: `+${score}` });
+    } catch (e) {}
     showFeedback('correct', pick(CORRECT_MSG), `+${score} คะแนน`, () => nextRound());
   } else {
+    readingStreak = 0;
+    try {
+      KAMPAI.sound.wrong();
+      if (KAMPAI.sound.setBgmIntensity) KAMPAI.sound.setBgmIntensity(0);
+      if (window.KampaiJuice) KampaiJuice.shakeElement(document.getElementById('puzzleArea'), 0.35);
+    } catch (e) {}
     showFeedback('partial', 'ไม่เป็นไร!', `+${score} คะแนน`, () => nextRound());
   }
 }
 
 function showLevelComplete() {
+  clearTimer();
   const config = LEVEL_CONFIG[state.currentLevel];
   const maxScore = config.rounds * 100;
   const pct = state.totalLevelScore / maxScore;
@@ -290,25 +314,25 @@ function showLevelComplete() {
   state.levelStars[state.currentLevel] = Math.max(state.levelStars[state.currentLevel], stars);
   saveData();
   
-  AudioFX.play('star');
-  spawnConfetti();
+  try {
+    KAMPAI.sound.stopSpeak();
+    KAMPAI.sound.bgmStop();
+    if (stars >= 1 && KAMPAI.sound.victory) KAMPAI.sound.victory();
+    else KAMPAI.sound.gameOver();
+    if (window.KampaiJuice) KampaiJuice.feedback(stars >= 2 ? 'large' : 'small', { x: window.innerWidth/2, y: window.innerHeight/2, text: stars >= 2 ? 'ยอดเยี่ยม!' : 'จบด่าน!' });
+  } catch (e) {}
+  try { spawnConfetti(); } catch (e) {}
+  if (window.readingVs && !fromVersusEnd && typeof window.readingVs.finish === 'function' && window.readingVs.finish(state.totalLevelScore, { correct: Math.round(state.totalLevelScore / 100) })) return;
   
   const starHTML = [0, 1, 2].map((i) =>
     `<span class="${i < stars ? 'star-earned' : 'star-empty'}" style="animation-delay:${i * 0.2}s">⭐</span>`
   ).join('');
   
   // Submit Score to KAMPAI SDK
-  if (window.parent && window.parent.window.KAMPAI) {
-    window.parent.window.KAMPAI.submitScore(state.totalLevelScore, {
-      mode: 'normal',
-      allowResubmit: true,
-      level_reached: state.currentLevel + 1,
-      is_success: stars >= 2
-    });
-  } else if (window.KAMPAI) {
+  if (window.KAMPAI) {
     window.KAMPAI.submitScore(state.totalLevelScore, {
       mode: 'normal',
-      allowResubmit: true,
+      stars,
       level_reached: state.currentLevel + 1,
       is_success: stars >= 2
     });
@@ -748,6 +772,9 @@ window.onload = function() {
   // Connect to KAMPAI Sound SDK BGM override if exists
   if (window.KAMPAI) {
     window.KAMPAI.setSlug(config.SLUG);
+    window.KAMPAI.onReady(() => {
+      try { KAMPAI.sound.defaultBgm('bright'); KAMPAI.sound.mountToggles(); } catch (e) {}
+    });
     
     // Update profile interface if user name is available
     if (window.KAMPAI.student) {
@@ -756,6 +783,21 @@ window.onload = function() {
       if (subtitle) subtitle.textContent = `ยินดีต้อนรับคุณ ${studentName}! มาฝึกทักษะภาษาไทย ป.4 กันเถอะ`;
     }
   }
+  if (window.KampaiVersus && KampaiVersus.create) {
+    window.readingVs = KampaiVersus.create({
+      duration: 90,
+      title: 'ผจญภัยอ่านสนุก',
+      rankBy: 'score',
+      onPlay: () => { fromVersusEnd = false; startLevel(0); },
+      onEnd: () => { fromVersusEnd = true; clearTimer(); try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+    });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { try { KAMPAI.sound.bgmStop(); } catch (e) {} }
+    else if (document.getElementById('gameScreen').classList.contains('active')) {
+      try { KAMPAI.sound.bgmStart(); } catch (e) {}
+    }
+  });
 
   showMenu();
 };

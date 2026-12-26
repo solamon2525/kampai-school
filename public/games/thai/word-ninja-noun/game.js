@@ -83,9 +83,8 @@
     }
     function sfxWrong() {
         beep(180, 60, 0.35, 'square', 0.18);
-        if (ksdk && ksdk.sound) {
-            if (typeof ksdk.sound.wrong === 'function') ksdk.sound.wrong();
-            if (typeof ksdk.sound.fxFlash === 'function') ksdk.sound.fxFlash();
+        if (ksdk && ksdk.sound && typeof ksdk.sound.wrong === 'function') {
+            ksdk.sound.wrong();
         }
     }
     function sfxMiss() {
@@ -103,9 +102,13 @@
 
     /* ================= GAME STATE ================= */
     let state = 'idle'; // idle | playing | over
+    let isPaused = false;
     let score = 0, lives = LIVES_START, combo = 0, timeLeft = GAME_DURATION;
     let words = []; // {text,isNoun,x,y,vx,vy,r,color,sliced,age}
     let particles = [];
+    let juicePool = (window.KampaiJuice && typeof window.KampaiJuice.createParticlePool === 'function')
+        ? window.KampaiJuice.createParticlePool(120)
+        : null;
     let spawnTimer = 0, spawnInterval = CFG.SPAWN_INTERVAL;
     let elapsed = 0;
     let playerName = '';
@@ -155,6 +158,9 @@
         flashColor = 'rgba(232, 182, 76, 0.2)';
         flashTime = 0.35;
         spawnTextParticle(canvas.width / 2, canvas.height / 2, `เป้าหมายใหม่: ฟัน ${CATEGORY_NAMES_TH[targetCategory]}!`, '#ff9f43');
+        if (ksdk && ksdk.sound && typeof ksdk.sound.speak === 'function') {
+            ksdk.sound.speak(`ฟันเฉพาะ ${CATEGORY_NAMES_TH[targetCategory]}`, 'th-TH');
+        }
     }
 
     /* ================= SDK / VERSUS INTEGRATION ================= */
@@ -181,16 +187,30 @@
         window.KAMPAI.onReady((k) => {
             ksdk = k;
             renderPlayer();
+            if (window.KAMPAI.sound) {
+                if (typeof window.KAMPAI.sound.defaultBgm === 'function') window.KAMPAI.sound.defaultBgm(CFG.BGM_PRESET || 'arcade');
+                if (typeof window.KAMPAI.sound.mountToggles === 'function') window.KAMPAI.sound.mountToggles();
+            }
             
             // Setup Versus mode (Check 11 requirement)
             vs = window.KampaiVersus.create({
+                duration: GAME_DURATION,
+                title: CFG.TITLE || 'ตัดคำนามนินจา',
+                rankBy: 'score',
                 onPlay: ({ rng, player }) => {
                     qrand = rng || Math.random;
                     playerName = (player && player.name) ? player.name : (ksdk.student ? (ksdk.student.displayName || ksdk.student.name) : 'ผู้เล่น');
                     startGame();
                 },
                 onEnd: () => {
-                    endGame();
+                    endGame(true);
+                },
+                onOpponent: (list) => {
+                    const rivals = (list || []).filter((o) => o && !o.me);
+                    if (!rivals.length) return;
+                    const top = rivals[0];
+                    const val = top.v != null ? top.v : (top.score || 0);
+                    if (scoreBox) scoreBox.title = `คู่แข่ง: ${top.name || ''} (${val})`;
                 }
             });
         });
@@ -202,6 +222,7 @@
         timeLeft = GAME_DURATION;
         words = [];
         particles = [];
+        if (juicePool) juicePool.clear();
         cutMarks = [];
         spawnTimer = 0;
         spawnInterval = CFG.SPAWN_INTERVAL;
@@ -331,10 +352,16 @@
         }
 
         sfxSlice();
+        if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+            window.KampaiJuice.feedback(combo >= 5 ? 'medium' : 'small', { pool: juicePool, x: w.x, y: w.y, color: w.color });
+        }
+        if (ksdk && ksdk.sound && typeof ksdk.sound.speak === 'function') {
+            ksdk.sound.speak(w.text, 'th-TH');
+        }
         if (combo > 0 && combo % 5 === 0) sfxCombo();
         flashColor = 'rgba(127,191,138,0.18)';
         flashTime = 0.15;
-        if (vs) {
+        if (vs && vs.mode) {
             vs.report(score, { correct: score });
         }
     }
@@ -344,6 +371,9 @@
         scoreBox.textContent = score;
         comboText.textContent = 'คอมโบ x0';
         spawnParticles(w.x, w.y, '#c1442d', 18);
+        if (window.KampaiJuice && typeof window.KampaiJuice.shakeElement === 'function') {
+            window.KampaiJuice.shakeElement(canvas, 0.25);
+        }
         
         // Time penalty
         timeLeft = Math.max(0, timeLeft - 4);
@@ -352,108 +382,78 @@
         sfxWrong();
         flashColor = 'rgba(193,68,45,0.22)';
         flashTime = 0.2;
-        if (vs) {
+        if (vs && vs.mode) {
             vs.report(score, { correct: score });
         }
     }
 
-    /* ================= HAND TRACKING (MediaPipe) ================= */
+    /* ================= HAND TRACKING (KampaiHands) ================= */
     let hands = null;
-    let camStream = null;
     let handsReady = false;
 
-    function initHands() {
-        hands = new Hands({
-            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-        });
-        hands.setOptions({
-            maxNumHands: 1,
-            modelComplexity: 1,
-            minDetectionConfidence: 0.6,
-            minTrackingConfidence: 0.5
-        });
-        hands.onResults(onHandResults);
-    }
-
-    function onHandResults(results) {
-        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-            const lm = results.multiHandLandmarks[0][8]; // index fingertip
-            
-            // Map relative video coordinates to canvas layout (cover fit alignment)
-            const { dw, dh, dx, dy } = videoLayout;
-            const targetX = dx + (1 - lm.x) * dw;
-            const targetY = dy + lm.y * dh;
-            
-            // Apply exponential moving average filter for jitter reduction
-            const filterFactor = 0.55; // higher = smoother, lower = faster but jittery
-            if (smoothX === null || smoothY === null) {
-                smoothX = targetX;
-                smoothY = targetY;
-            } else {
-                smoothX = smoothX + (targetX - smoothX) * filterFactor;
-                smoothY = smoothY + (targetY - smoothY) * filterFactor;
+    function createHandsEngine() {
+        if (!window.KampaiHands || typeof window.KampaiHands.create !== 'function') return null;
+        return window.KampaiHands.create({
+            video: videoEl,
+            getCanvasSize: () => ({ w: canvas.width, h: canvas.height }),
+            hands: {
+                maxNumHands: 1,
+                modelComplexity: 1,
+                minConfidence: 0.6,
+                cameraWidth: 1280,
+                cameraHeight: 720
+            },
+            onStatus: (status) => {
+                if (status === 'camera-on') {
+                    handsReady = true;
+                    camStatus.textContent = '✅ กล้องพร้อมแล้ว! กดเริ่มเกมได้เลย';
+                    camBtn.disabled = true;
+                } else if (status === 'no-camera' || status === 'no-hands-lib' || status === 'no-video') {
+                    handsReady = false;
+                    camStatus.textContent = '👆 โหมดแตะ/ลากนิ้วบนจอพร้อมเล่นแล้ว!';
+                    camBtn.disabled = false;
+                }
             }
-            
-            fingertip = { x: smoothX, y: smoothY };
-            handTrail.push({ x: smoothX, y: smoothY, t: performance.now() });
-            if (handTrail.length > 8) handTrail.shift();
-        } else {
-            fingertip = null;
-            handTrail = [];
-            smoothX = null;
-            smoothY = null;
-        }
+        });
     }
 
     async function requestCamera() {
         camStatus.textContent = 'กำลังขอสิทธิ์กล้อง...';
+        stopCamera();
         try {
-            camStream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: 'user', width: 1280, height: 720 },
-                audio: false
-            });
-            videoEl.srcObject = camStream;
-            await videoEl.play();
-            initHands();
-            handsReady = true;
+            hands = createHandsEngine();
+            if (!hands) throw new Error('KampaiHands unavailable');
+            await hands.start();
             startBtn.disabled = false;
-            camStatus.textContent = '✅ กล้องพร้อมแล้ว! กดเริ่มเกมได้เลย';
-            camBtn.disabled = true;
-            pumpFrames();
         } catch (err) {
-            camStatus.textContent = '❌ ไม่สามารถเข้าถึงกล้องได้: ' + err.message;
-        }
-    }
-
-    let animFrameId = null;
-    async function pumpFrames() {
-        if (videoEl.readyState >= 2 && hands) {
-            await hands.send({ image: videoEl });
-        }
-        if (camStream) {
-            animFrameId = requestAnimationFrame(pumpFrames);
+            hands = null;
+            handsReady = false;
+            camBtn.disabled = false;
+            camStatus.textContent = '👆 ไม่พบกล้อง — ใช้เมาส์หรือแตะลากบนจอเล่นได้เลย';
         }
     }
 
     function stopCamera() {
-        if (camStream) {
-            try {
-                camStream.getTracks().forEach(track => track.stop());
-            } catch (e) { console.warn(e); }
-            camStream = null;
+        if (hands && typeof hands.stop === 'function') {
+            try { hands.stop(); } catch (e) { console.warn(e); }
         }
-        if (animFrameId) {
-            cancelAnimationFrame(animFrameId);
-            animFrameId = null;
+        hands = null;
+        if (videoEl && videoEl.srcObject && typeof videoEl.srcObject.getTracks === 'function') {
+            try {
+                videoEl.srcObject.getTracks().forEach(track => track.stop());
+            } catch (e) { console.warn(e); }
+            videoEl.srcObject = null;
         }
         handsReady = false;
-        hands = null;
-        camBtn.disabled = false;
-        camStatus.textContent = '';
+        smoothX = null;
+        smoothY = null;
+        if (camBtn) camBtn.disabled = false;
+        if (camStatus) camStatus.textContent = '';
         if (targetInstructionBanner) {
             targetInstructionBanner.classList.add('hidden');
         }
     }
+    window.__wnStopCamera = stopCamera;
 
     /* ================= SLICE DETECTION ================= */
     function pointSegDist(px, py, x1, y1, x2, y2) {
@@ -666,7 +666,13 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         drawVideoMirrored();
 
-        if (state === 'playing') {
+        if (state === 'playing' && !isPaused) {
+            if (hands && hands.mode === 'camera') {
+                const ptr = hands.leftPointer && hands.leftPointer.active
+                    ? hands.leftPointer
+                    : (hands.rightPointer && hands.rightPointer.active ? hands.rightPointer : null);
+                if (ptr) updateTrailPos(ptr.x, ptr.y);
+            }
             elapsed += dt;
             spawnTimer += dt;
             
@@ -689,6 +695,7 @@
             updateWords(dt);
             checkSlices();
             updateParticles(dt);
+            if (juicePool) juicePool.update(dt);
 
             timeLeft -= dt;
             if (timeLeft <= 0) {
@@ -700,6 +707,7 @@
 
         drawWords();
         drawParticles();
+        if (juicePool) juicePool.draw(ctx);
         drawCutMarks();
         drawTrail();
 
@@ -724,7 +732,10 @@
 
     function startGame() {
         playerName = (ksdk && ksdk.student) ? (ksdk.student.displayName || ksdk.student.name) : 'ผู้เล่น';
+        isPaused = false;
         ensureAudio();
+        if (window.KampaiJuice && typeof window.KampaiJuice.reset === 'function') window.KampaiJuice.reset();
+        if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
         resetGame();
         scoreBox.textContent = '0';
         comboText.textContent = 'คอมโบ x0';
@@ -742,39 +753,46 @@
         }
         updateTargetBanner();
 
-        if (ksdk && ksdk.sound && typeof ksdk.sound.bgmStart === 'function') {
-            ksdk.sound.defaultBgm ? ksdk.sound.defaultBgm(CFG.BGM_PRESET) : ksdk.sound.bgmStart();
+        if (ksdk && ksdk.sound) {
+            if (typeof ksdk.sound.defaultBgm === 'function') ksdk.sound.defaultBgm(CFG.BGM_PRESET || 'arcade');
+            if (typeof ksdk.sound.bgmStart === 'function') ksdk.sound.bgmStart();
+            if (typeof ksdk.sound.speak === 'function') ksdk.sound.speak(`ฟันเฉพาะ ${CATEGORY_NAMES_TH[targetCategory]}`, 'th-TH');
         }
         
         state = 'playing';
     }
 
-    function endGame() {
+    function endGame(fromVersusEnd) {
         if (state === 'over') return;
         state = 'over';
+        stopCamera();
         hud.classList.add('hidden');
         playerNameTag.classList.add('hidden');
         if (targetInstructionBanner) {
             targetInstructionBanner.classList.add('hidden');
         }
         
-        if (ksdk && ksdk.sound && typeof ksdk.sound.bgmStop === 'function') {
-            ksdk.sound.bgmStop();
-        }
-        if (ksdk && ksdk.sound && typeof ksdk.sound.gameOver === 'function') {
-            ksdk.sound.gameOver();
+        if (ksdk && ksdk.sound) {
+            if (typeof ksdk.sound.stopSpeak === 'function') ksdk.sound.stopSpeak();
+            if (typeof ksdk.sound.bgmStop === 'function') ksdk.sound.bgmStop();
         }
         
         saveScore(playerName, score);
         
-        if (vs) {
-            if (vs.finish(score, { correct: score })) {
-                return;
-            }
+        if (!fromVersusEnd && vs && typeof vs.finish === 'function' && vs.finish(score, { correct: score })) {
+            return;
+        }
+        
+        if (ksdk && ksdk.sound) {
+            if (score > 0 && typeof ksdk.sound.victory === 'function') ksdk.sound.victory();
+            else if (typeof ksdk.sound.gameOver === 'function') ksdk.sound.gameOver();
+        }
+        if (window.KampaiJuice && typeof window.KampaiJuice.feedback === 'function') {
+            window.KampaiJuice.feedback(score > 0 ? 'large' : 'small', { x: canvas.width / 2, y: canvas.height / 3, color: '#f6d98a' });
         }
         
         if (window.KAMPAI) {
-            KAMPAI.submitScore(score, { mode: vs ? vs.mode : 'solo' });
+            KAMPAI.submitScore(score, { mode: (vs && vs.mode) || 'solo' });
         }
         
         document.getElementById('finalScore').textContent = score;
@@ -828,6 +846,7 @@
     camBtn.addEventListener('click', requestCamera);
     startBtn.addEventListener('click', startGame);
     vsBtn.addEventListener('click', () => {
+        stopCamera();
         if (vs) {
             vs.openMenu();
         } else {
@@ -837,8 +856,19 @@
     
     document.getElementById('nextPlayerBtn').addEventListener('click', () => {
         stopCamera();
-        showScreen(startScreen);
+        startGame();
     });
+    const finishTestBtn = document.getElementById('btnFinishTest');
+    if (finishTestBtn) {
+        finishTestBtn.addEventListener('click', () => endGame());
+    }
+    document.addEventListener('visibilitychange', () => {
+        isPaused = !!document.hidden;
+        if (isPaused && ksdk && ksdk.sound && typeof ksdk.sound.stopSpeak === 'function') {
+            ksdk.sound.stopSpeak();
+        }
+    });
+    window.addEventListener('beforeunload', stopCamera);
     document.getElementById('showLbFromStart').addEventListener('click', () => {
         renderLB();
         showScreen(leaderboardScreen);

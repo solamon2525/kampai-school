@@ -8,6 +8,19 @@
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <link rel="stylesheet" href="style.css">
+    <style>
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+      :focus-visible { outline: 3px solid #4f46e5; outline-offset: 2px; }
+      button, [role="button"], .category-card { min-height: 44px; min-width: 44px; }
+      #kampai-snd { bottom: 72px !important; right: 12px !important; }
+    </style>
 </head>
 <body class="flex items-center justify-center p-4">
 
@@ -67,10 +80,14 @@
         <!-- หน้าเริ่มเกม -->
         <div id="start-screen" class="fade-in">
             <!-- ปุ่มกลับหน้าหลักครู -->
-            <div class="flex justify-start mb-4">
-                <a href="/h/nattapong" target="_top" class="inline-flex items-center text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition">
+            <div class="flex justify-between items-center gap-2 mb-4 flex-wrap">
+                <button type="button" onclick="KAMPAI.goHome()" class="inline-flex items-center px-3 py-2 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
                     ⬅️ กลับคลังสื่อครูณัฐพงศ์
-                </a>
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" id="btn-start-arena" data-kampai-action="start" onclick="startGame('all')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-xl text-xs shadow">🚀 เริ่มสุ่ม</button>
+                    <button type="button" id="btn-vs-arena" onclick="openVersusMenu()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-xl text-xs shadow">⚔️ แข่ง 2 คน</button>
+                </div>
             </div>
 
             <!-- ข้อมูลผู้เล่น (Profile) -->
@@ -213,14 +230,18 @@
             <div id="star-display" class="flex justify-center space-x-2 mb-4 min-h-[5rem]"></div>
             <p id="feedback-message" class="text-base font-medium text-blue-600 mb-4 px-4"></p>
 
+            <div id="kampai-result"></div>
             <div class="flex flex-col sm:flex-row gap-3 justify-center mt-6">
-                <button onclick="replayGame()" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3 px-6 rounded-full shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition duration-200 flex-1">
+                <button type="button" id="btn-restart-arena" data-kampai-action="restart" onclick="replayGame()" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3 px-6 rounded-full shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition duration-200 flex-1">
                     เล่นอีกรอบ 🔄
                 </button>
-                <button onclick="resetToHome()" class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-3 px-6 rounded-full shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition duration-200 flex-1">
+                <button type="button" onclick="resetToHome()" class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-3 px-6 rounded-full shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition duration-200 flex-1">
                     รับรางวัล & กลับหน้าหลัก 🏠
                 </button>
             </div>
+        </div>
+        <div hidden aria-hidden="true" style="display:none;">
+            <button type="button" id="btn-finish-test" data-kampai-action="finish-test" onclick="endGame(true)">จบทดสอบ</button>
         </div>
 
     </div>
@@ -258,6 +279,15 @@
                 mountToggles: function() { return this; }
             }
         };
+    </script>
+    <script src="/games/kampai-juice.js"></script>
+    <script src="/games/kampai-match.js"></script>
+    <script>
+        window.KampaiMatch = window.KampaiMatch || { create: function() { return { available: false, openMenu: function(){}, report: function(){}, finish: function(){}, leave: function(){}, opponents: function(){ return []; } }; } };
+    </script>
+    <script src="/games/kampai-versus.js"></script>
+    <script>
+        window.KampaiVersus = window.KampaiVersus || { create: function() { return { available: false, openMenu: function(){}, report: function(){}, finish: function(){ return false; }, leave: function(){}, opponents: function(){ return []; }, mode: null }; } };
     </script>
     <script src="/games/kampai-leaderboard.js"></script>
     <script src="config.js"></script>

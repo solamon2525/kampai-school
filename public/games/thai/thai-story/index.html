@@ -9,6 +9,20 @@
   อ่านนิทานสอนใจ ตอบคำถามจับใจความ เลือกทางตัดสินใจดำเนินเนื้อเรื่องที่แตกแขนง
 -->
 <link rel="stylesheet" href="style.css">
+<style>
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  :focus-visible { outline: 3px solid #d97706; outline-offset: 2px; }
+  button, [role="button"], a { min-height: 44px; min-width: 44px; }
+  #confetti-canvas { display: block !important; position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90; }
+  #kampai-snd { bottom: 72px !important; right: 12px !important; }
+</style>
 </head>
 <body>
 
@@ -79,6 +93,12 @@
         <ul id="score-list" class="leaderboard-list"><li class="lb-loading">กำลังโหลด...</li></ul>
     </div>
 
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:14px">
+        <button type="button" class="btn btn-primary" id="btn-start-story" data-kampai-action="start" onclick="startQuickStory()">📖 เริ่มอ่านเลย</button>
+        <button type="button" class="btn btn-blue" id="btn-vs-story" onclick="openVersusMenu()">⚔️ แข่ง 2 คน</button>
+        <button type="button" class="btn" style="background:#fef3c7;color:#78350f;border:2px solid #d97706" onclick="KAMPAI.goHome()">🏠 กลับหน้าหลัก</button>
+    </div>
+
     <div class="story-label">เลือกนิทานที่จะอ่าน</div>
     <div id="story-grid" class="story-grid"></div>
 </div>
@@ -103,10 +123,14 @@
         <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
     </div>
     
+    <div id="kampai-result"></div>
     <div class="go-buttons">
-        <button class="btn btn-primary" onclick="location.reload()">🔄 เล่นใหม่</button>
-        <button class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
+        <button type="button" class="btn btn-primary" id="btn-restart" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นใหม่</button>
+        <button type="button" class="btn btn-blue" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
     </div>
+</div>
+<div hidden aria-hidden="true" style="display:none;">
+    <button type="button" id="btn-finish-test" data-kampai-action="finish-test" onclick="endGame()">จบทดสอบ</button>
 </div>
 
 <!-- Confetti canvas -->
@@ -117,9 +141,14 @@
 <script>
 window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
 </script>
+<script src="/games/kampai-juice.js"></script>
 <script src="/games/kampai-match.js"></script>
 <script>
-window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น');},report:function(){},finish:function(){},leave:function(){}};} };
+window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){},leave:function(){},opponents:function(){return[];}};} };
+</script>
+<script src="/games/kampai-versus.js"></script>
+<script>
+window.KampaiVersus = window.KampaiVersus || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){return false;},leave:function(){},opponents:function(){return[];},mode:null};} };
 </script>
 
 <!-- ═══ เกม (5 ไฟล์): config → data → game ═══ -->

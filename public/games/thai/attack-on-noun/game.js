@@ -184,35 +184,58 @@
     let ksdk = null;
     let vs = null;
     let qrand = Math.random;
+    let lastAnimTs = 0;
+    let paused = false;
+    let rivalCacheKey = '';
+
+    function escHtml(v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+    function updateRivalStrip(list) {
+        const strip = document.getElementById('rival-strip');
+        if (!strip) return;
+        const rivals = (list || []).filter(o => o && !o.me);
+        const key = rivals.map(o => `${o.id || o.name}:${o.v != null ? o.v : (o.score || 0)}`).join('|');
+        if (key === rivalCacheKey) return;
+        rivalCacheKey = key;
+        if (!rivals.length || state !== 'playing') { strip.style.display = 'none'; return; }
+        strip.innerHTML = rivals.slice(0, 3).map(o => `<span>⚔️ ${escHtml(o.name || 'คู่แข่ง')}: <b>${o.v != null ? o.v : (o.score || 0)}</b></span>`).join(' · ');
+        strip.style.display = 'flex';
+    }
+    function updateBgmIntensity() {
+        if (ksdk && ksdk.sound && typeof ksdk.sound.setBgmIntensity === 'function') {
+            const lvl = currentWave >= 4 || isFever ? 0.9 : (currentWave >= 2 ? 0.55 : 0.2);
+            ksdk.sound.setBgmIntensity(lvl);
+        }
+    }
 
     if (window.KAMPAI) {
         if (typeof window.KAMPAI.setSlug === 'function') window.KAMPAI.setSlug('attack-on-noun');
         window.KAMPAI.onReady((k) => {
             ksdk = k;
             renderPlayer();
-            if (ksdk.sound && ksdk.sound.mountToggles) {
-                ksdk.sound.mountToggles();
+            if (ksdk.sound) {
+                if (ksdk.sound.defaultBgm) ksdk.sound.defaultBgm(CFG.BGM_PRESET || 'boss');
+                if (ksdk.sound.mountToggles) ksdk.sound.mountToggles();
             }
-            if (ksdk.sound && ksdk.sound.unlock) {
-                // unlock on first click done manually below
+            if (!vs && window.KampaiVersus) {
+                vs = window.KampaiVersus.create({
+                    duration: CFG.GAME_DURATION || 120,
+                    title: CFG.TITLE || 'ผู้พิทักษ์ลักษณะนาม',
+                    rankBy: 'score',
+                    onPlay: (room) => {
+                        if (room && room.rng) qrand = room.rng;
+                        startGame(false);
+                    },
+                    onEnd: () => {
+                        endGame(false, true);
+                    },
+                    onOpponent: updateRivalStrip
+                });
             }
-            vs = window.KampaiVersus ? window.KampaiVersus.create({
-                duration: CFG.GAME_DURATION || 120,
-                title: CFG.TITLE || 'Attack on Noun',
-                onPlay: (room) => {
-                    if (room && room.rng) {
-                        qrand = room.rng;
-                    }
-                    startGame(false); // start multiplayer, not practice
-                },
-                onEnd: () => {
-                    stopCameraAndReset();
-                }
-            }) : null;
-            if (vs && vs.available && vsBtn) {
+            if (vsBtn) {
                 vsBtn.style.display = 'inline-block';
-            } else if (vsBtn) {
-                vsBtn.style.display = 'none';
+                vsBtn.onclick = () => { if (vs) vs.openMenu(); };
             }
         });
     }
@@ -432,12 +455,17 @@
 
         camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
         
-        renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        document.body.appendChild(renderer.domElement);
+        try {
+            renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.body.appendChild(renderer.domElement);
+        } catch (e) {
+            console.warn('[attack-on-noun] WebGL unavailable:', e);
+            renderer = null;
+        }
 
         const ambient = new THREE.AmbientLight(0xffffff, 0.6);
         scene.add(ambient);
@@ -828,14 +856,25 @@
                 if(isFever) pts *= CFG.FEVER_MULTIPLIER;
                 score += pts;
                 
-                if(ksdk && ksdk.sound && ksdk.sound.correct) ksdk.sound.correct();
+                if (window.KampaiJuice && KampaiJuice.feedback) {
+                    KampaiJuice.feedback(isFever ? 'large' : 'medium', { x: window.innerWidth / 2, y: window.innerHeight * 0.4, color: '#4ade80', text: `+${pts}`, sfx: combo >= 2 ? 'streak' : 'correct' });
+                } else if (ksdk && ksdk.sound && ksdk.sound.correct) {
+                    ksdk.sound.correct();
+                }
+                if (ksdk && ksdk.sound && typeof ksdk.sound.speak === 'function') {
+                    ksdk.sound.speak(`${enemy.data.n} ${enemy.data.c}`, 'th-TH', true);
+                }
                 flashMessage("ถูกต้อง!", "#2ecc71");
                 enemy.takeHit();
 
             } else {
                 combo = 0;
                 wrongWords.push(`${enemy.data.n} (ตอบ ${hit.userData.txt})`);
-                if(ksdk && ksdk.sound && ksdk.sound.wrong) ksdk.sound.wrong();
+                if (window.KampaiJuice && KampaiJuice.feedback) {
+                    KampaiJuice.feedback('small', { x: window.innerWidth / 2, y: window.innerHeight * 0.4, color: '#ff7675', text: 'ผิด!', sfx: 'wrong' });
+                } else if (ksdk && ksdk.sound && ksdk.sound.wrong) {
+                    ksdk.sound.wrong();
+                }
                 
                 if (practiceMode) {
                     showPracticeExplanation(enemy.data);
@@ -1202,9 +1241,15 @@
     }
 
     // ═══════ GAME LOOP ═══════
-    function animate() {
+    function animate(ts) {
         animFrameId = requestAnimationFrame(animate);
-        const time = performance.now() / 1000;
+        const nowMs = ts || performance.now();
+        const rawDt = (nowMs - lastAnimTs) / 1000;
+        lastAnimTs = nowMs;
+        const dt = Math.min(0.05, Math.max(0, rawDt || 0.016)) * (window.KampaiJuice && KampaiJuice.getTimeScale ? KampaiJuice.getTimeScale() : 1);
+        void dt;
+        if (paused) return;
+        const time = nowMs / 1000;
         frameCount++;
 
         if (landscapeWarning && IS_TOUCH) {
@@ -1413,7 +1458,11 @@
 
         initAudio();
         resetGame();
+        paused = false;
+        rivalCacheKey = '';
+        if (window.KampaiJuice && KampaiJuice.reset) KampaiJuice.reset();
         updateUI();
+        updateBgmIntensity();
 
         if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') {
             window.KAMPAI.beginRound();
@@ -1441,17 +1490,19 @@
         }
     }
 
-    function endGame(win = false) {
+    function endGame(win = false, fromVersusEnd = false) {
         if (state === 'over') return;
         state = 'over';
         isGameOver = true;
         isLocked = false;
+        const strip = document.getElementById('rival-strip');
+        if (strip) strip.style.display = 'none';
         
         try { document.exitPointerLock(); } catch (e) {}
 
         if (ksdk && ksdk.sound) {
-            if(ksdk.sound.bgmStop) ksdk.sound.bgmStop();
-            if(ksdk.sound.gameOver) ksdk.sound.gameOver();
+            if (ksdk.sound.stopSpeak) ksdk.sound.stopSpeak();
+            if (ksdk.sound.bgmStop) ksdk.sound.bgmStop();
         }
 
         if (statsKills) statsKills.innerText = kills;
@@ -1469,7 +1520,6 @@
             if (!cData.stages[currentStageId] || cData.stages[currentStageId].stars < stars) {
                 cData.stages[currentStageId] = { stars, completed: true };
             }
-            // Unlocks
             let p = getProgression();
             if (currentStageId >= 3 && !p.unlockedSkins.includes('wall_guard')) p.unlockedSkins.push('wall_guard');
             if (currentStageId >= 5 && !p.unlockedSkins.includes('armor_guard')) p.unlockedSkins.push('armor_guard');
@@ -1487,10 +1537,14 @@
             statsWrongWords.innerText = uniqueWrong.length > 0 ? uniqueWrong.join(", ") : "-";
         }
 
-        if (!practiceMode) {
+        if (!practiceMode && !fromVersusEnd) {
             saveScore(score);
-            if (vs) vs.finish(score, { correct: score });
-            else if (window.KAMPAI) window.KAMPAI.submitScore(score, { mode: 'solo' });
+            if (vs && typeof vs.finish === 'function' && vs.finish(score, { correct: shotsHit })) return;
+            if (window.KAMPAI) window.KAMPAI.submitScore(score, { mode: 'normal', correct: shotsHit });
+        }
+        if (!fromVersusEnd && ksdk && ksdk.sound) {
+            if (win && typeof ksdk.sound.victory === 'function') ksdk.sound.victory();
+            else if (typeof ksdk.sound.gameOver === 'function') ksdk.sound.gameOver();
         }
 
         if(document.getElementById('final-score')) document.getElementById('final-score').innerText = score;
@@ -1541,7 +1595,7 @@
         if (blocker) {
             blocker.style.display = 'flex';
             const box = document.getElementById('instructions') || blocker;
-            box.innerHTML = '<h1 style="margin:0 0 12px;">โหลดเกมไม่สำเร็จ</h1><p style="font-size:16px;line-height:1.5;">ไลบรารี 3D (Three.js) โหลดไม่ครบ กรุณารีเฟรชหน้า หรือเปิดผ่าน /play/attack-on-noun อีกครั้ง</p><button class="btn-start" type="button" onclick="location.reload()">รีเฟรช</button>';
+            box.innerHTML = '<h1 style="margin:0 0 12px;">โหลดเกมไม่สำเร็จ</h1><p style="font-size:16px;line-height:1.5;">ไลบรารี 3D (Three.js) โหลดไม่ครบ กรุณาเปิดผ่าน /play/attack-on-noun อีกครั้ง</p><button class="btn-start" type="button" onclick="if(window.KAMPAI) KAMPAI.goHome();">กลับหน้าหลัก</button>';
         }
         return;
     }
@@ -1557,7 +1611,12 @@
     createPlayerMesh();
     bindControls();
     resetGame();
-    animate();
+    lastAnimTs = performance.now();
+    animate(lastAnimTs);
+    document.addEventListener('visibilitychange', () => {
+        paused = document.hidden;
+        if (!document.hidden) lastAnimTs = performance.now();
+    });
 
     // ═══════ UI LISTENERS ═══════
     
@@ -1710,10 +1769,17 @@
     if(collectionClose) collectionClose.addEventListener('click', () => showScreen(blocker));
 
     if(nextPlayerBtn) nextPlayerBtn.addEventListener('click', () => {
-        stopCameraAndReset();
-        showScreen(blocker);
-        renderPlayer();
+        startGame(false);
     });
+    const finishTestBtn = document.getElementById('finishTestBtn');
+    if (finishTestBtn) {
+        finishTestBtn.addEventListener('click', () => {
+            if (state !== 'playing') startGame(false);
+            score = Math.max(score, 100);
+            shotsHit = Math.max(shotsHit, 1);
+            endGame(true, false);
+        });
+    }
 
     if(showLbFromStart) showLbFromStart.addEventListener('click', () => { renderLB(); showScreen(leaderboardScreen); });
     if(showLbFromEnd) showLbFromEnd.addEventListener('click', () => { renderLB(); showScreen(leaderboardScreen); });

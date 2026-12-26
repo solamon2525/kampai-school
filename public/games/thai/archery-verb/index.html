@@ -18,8 +18,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+  :focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+  .btn, .back-btn { min-width: 44px; min-height: 44px; }
+  .screen { padding-bottom: 84px !important; }
+  #rival-strip { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 30; display: none; gap: 8px; background: rgba(15,23,42,.88); border: 1px solid rgba(250,204,21,.45); border-radius: 999px; padding: 4px 12px; font-size: 12px; color: #fde68a; white-space: nowrap; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+</style>
 </head>
 <body>
+<div id="rival-strip" aria-live="polite"></div>
 
 <!-- ── วิดีโอกล้อง + Canvas (AR) ── -->
 <video id="arVideo" autoplay playsinline muted></video>
@@ -51,8 +61,9 @@
             <ul class="lb-list" id="lbList"></ul>
         </div>
         <div class="mode-row">
-            <button class="btn btn-primary" id="startBtn">▶️ เริ่มเล่น</button>
-            <button class="btn btn-ghost" id="onlineBtn" style="display:none">🌐 ออนไลน์</button>
+            <button type="button" class="btn btn-primary" id="startBtn" data-kampai-action="start">▶️ เริ่มเล่น</button>
+            <button type="button" class="btn btn-ghost" id="onlineBtn" style="display:none">🏁 แข่ง 2 คน</button>
+            <button type="button" class="btn btn-ghost" onclick="KAMPAI.goHome()">🏠 กลับหน้าหลัก</button>
         </div>
     </div>
 </div>
@@ -95,8 +106,9 @@
             <ul class="lb-list" id="lbListEnd"></ul>
         </div>
         <div class="row">
-            <button class="btn btn-primary" id="restartBtn">🔄 เล่นอีกครั้ง</button>
-            <button class="btn ghost" id="homeBtn">🏠 หน้าหลัก</button>
+            <button type="button" class="btn btn-primary" id="restartBtn" data-kampai-action="restart">🔄 เล่นอีกครั้ง</button>
+            <button type="button" class="btn ghost" id="homeBtn">🏠 หน้าหลัก</button>
+            <button type="button" id="finishTestBtn" data-kampai-action="finish-test" hidden style="display:none">จบเกมสำหรับทดสอบ</button>
         </div>
     </div>
 </div>
@@ -104,7 +116,11 @@
 <!-- ═══ SDK + KampaiHands + Online + Versus ═══ -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
-window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{ correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},speak:function(){},stopSpeak:function(){},fxFlash:function(){},mountToggles:function(){},defaultBgm:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){}} };
+window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], classmates:[], input:{up:false,down:false,left:false,right:false,a:false,b:false}, onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, exit:function(){location.href='/h/nattapong';}, controls:{mount:function(){return this;}}, sound:{ correct:function(){},wrong:function(){},timeUp:function(){},gameOver:function(){},victory:function(){},streak:function(){},hit:function(){},timeUp:function(){},speak:function(){},stopSpeak:function(){},mountToggles:function(){},defaultBgm:function(){},setBgmIntensity:function(){},bgmStart:function(){},bgmStop:function(){},unlock:function(){} } };
+</script>
+<script src="/games/kampai-juice.js"></script>
+<script>
+window.KampaiJuice = window.KampaiJuice || { version:'stub', addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, popElement:function(){}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){},activeCount:function(){return 0;}};}, feedback:function(){}, reset:function(){} };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
@@ -114,11 +130,11 @@ window.KampaiHands = window.KampaiHands || { VERSION:'stub', DEFAULT_HANDS:{}, H
 </script>
 <script src="/games/kampai-match.js"></script>
 <script>
-window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น');},report:function(){},finish:function(){},leave:function(){}};} };
+window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){alert('โหมดออนไลน์เล่นผ่านระบบเท่านั้น');},report:function(){},finish:function(){},leave:function(){},opponents:function(){return[];}};} };
 </script>
 <script src="/games/kampai-versus.js"></script>
 <script>
-window.KampaiVersus = window.KampaiVersus || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){},leave:function(){}};} };
+window.KampaiVersus = window.KampaiVersus || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){return false;},leave:function(){},opponents:function(){return[];}};} };
 </script>
 
 <!-- ═══ เกม (config → data → game · โหลดตามลำดับ แชร์ global scope · ไม่ใช้ import/export) ═══ -->
