@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "relics": [
+    { "id": "golden_abacus_charm", "name": "ลูกคิดทองคำจิ๋ว", "icon": "🧮", "rarity": "common", "stat_mods": { "xp_mult": 0.18 }, "desc": "รับ EXP เพิ่มขึ้น +18%" },
+    { "id": "pi_compass", "name": "วงเวียนพาย", "icon": "🧭", "rarity": "common", "stat_mods": { "area_mult": 0.18 }, "desc": "ขยายรัศมีสกิลและระเบิด +18%" },
+    { "id": "frost_hourglass", "name": "นาฬิกาทรายน้ำแข็ง", "icon": "⏳", "rarity": "rare", "stat_mods": { "dash_freeze": 1.0 }, "desc": "ทุกครั้งที่ Dash ปล่อยวงแช่แข็งศัตรูรอบจุดออกตัว" },
+    { "id": "combo_grimoire", "name": "ตำราคอมโบสมการ", "icon": "📖", "rarity": "rare", "stat_mods": { "streak_barrier": 12.0 }, "desc": "เมื่อสตรีคคณิต ≥ 3 รับเกราะ Barrier +12 ทุกข้อที่ตอบถูก" },
+    { "id": "prism_lens", "name": "เลนส์ปริซึมหักเห", "icon": "💎", "rarity": "rare", "stat_mods": { "extra_pierce": 1.0 }, "desc": "กระสุนและลูกธนูทุกชนิดเจาะทะลุเพิ่ม +1 เป้าหมาย" },
+    { "id": "lucky_dice", "name": "ลูกเต๋าความน่าจะเป็น", "icon": "🎲", "rarity": "common", "stat_mods": { "bonus_reroll": 1.0, "crit_chance": 0.08 }, "desc": "รับ +1 สิทธิ์ Reroll และคริติคอล +8%" },
+    { "id": "vampire_fang", "name": "เขี้ยวดูดสมการ", "icon": "🩸", "rarity": "rare", "stat_mods": { "kill_heal_every": 12.0 }, "desc": "ฟื้นฟู +2 HP ทุก 12 ตัวที่กำจัดได้" },
+    { "id": "scholar_lantern", "name": "ตะเกียงนักปราชญ์", "icon": "🏮", "rarity": "epic", "stat_mods": { "math_score_mult": 0.25 }, "desc": "คะแนนจากลูกแก้วคณิตและหีบบอสเพิ่มขึ้น +25%" },
+    { "id": "titanium_ruler", "name": "ไม้บรรทัดไทเทเนียม", "icon": "📏", "rarity": "common", "stat_mods": { "defense_flat": 12.0 }, "desc": "เพิ่มพลังป้องกัน +12 ทันที" },
+    { "id": "lightning_capacitor", "name": "ตัวเก็บประจุเทสลา", "icon": "🔋", "rarity": "rare", "stat_mods": { "cd_reduction": 0.10 }, "desc": "ลดคูลดาวน์ท่าและอาวุธทั้งหมด -10%" },
+    { "id": "emerald_boots", "name": "เกือกมรกตลมกรด", "icon": "🥾", "rarity": "common", "stat_mods": { "move_mult": 0.12 }, "desc": "วิ่งเร็วขึ้น +12% ตลอดรอบ" },
+    { "id": "mirror_shield", "name": "โล่สมมาตร", "icon": "🪞", "rarity": "epic", "stat_mods": { "thorns_dmg": 36.0 }, "desc": "เมื่อถูกโจมตี ปล่อยคลื่นสะท้อน 36 ดาเมจผลักศัตรูรอบตัว" },
+    { "id": "prime_crystal", "name": "ผลึกจำนวนเฉพาะ", "icon": "🔮", "rarity": "epic", "stat_mods": { "dmg_mult": 0.16 }, "desc": "พลังโจมตีทุกชนิดแรงขึ้น +16%" },
+    { "id": "magnet_ring", "name": "แหวนสนามแม่เหล็ก", "icon": "🧲", "rarity": "common", "stat_mods": { "pickup_mult": 0.35 }, "desc": "ระยะดูดเพชร EXP กว้างขึ้น +35%" },
+    { "id": "phoenix_feather", "name": "ขนนกฟีนิกซ์คณิต", "icon": "🪶", "rarity": "legendary", "stat_mods": { "second_wind": 1.0 }, "desc": "รอดตายครั้งเดียวด้วย 50% HP พร้อมระเบิดผลักศัตรูเมื่อเลือดหมด!" }
+  ]
+}

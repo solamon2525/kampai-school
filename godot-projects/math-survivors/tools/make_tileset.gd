@@ -1,24 +1,25 @@
 # tools/make_tileset.gd
-# Generates a rich 12x3 multi-biome pixel-art TileSet (arcane_temple, crystal_forest, lava_citadel)
+# Generates a rich 12x4 multi-biome pixel-art TileSet
+# (arcane_temple, crystal_forest, lava_citadel, clockwork_glacier)
 # Columns per biome row:
-#  0: Primary seamless ground (brick/grass/basalt)
+#  0: Primary seamless ground (brick/grass/basalt/glacier)
 #  1: Secondary ground variation (soft value shift)
 #  2: Grand avenue stone walkway
 #  3: Sanctuary plaza ornate floor
 #  4: Solid perimeter wall (physics collider)
 #  5: Soft wall drop shadow (DecoLayer, transparent)
-#  6: Biome feature floor (grate / Crystal Speed Pad [speed_boost=true] / ember grate)
+#  6: Biome feature floor (grate / Crystal Speed Pad [speed_boost=true] / ember grate / Frost Gear Pad [ice_slide=true])
 #  7: Avenue border trim (DecoLayer, subtle edge)
-#  8: Scenic water / crystal pond / molten lava pool (physics collider)
+#  8: Scenic water / crystal pond / molten lava / frozen mirror pool (physics collider)
 #  9: Pool stone rim / bank (DecoLayer frame)
-# 10: Subtle floor wear / soft fern patch (low-contrast DecoLayer)
+# 10: Subtle floor wear / soft fern / frost crystal patch (low-contrast DecoLayer)
 # 11: Stone pedestal plinth for torches & pillars (DecoLayer)
 # Run: godot --headless --path . --script res://tools/make_tileset.gd
 extends SceneTree
 
 const TILE_PX: int = 24
 const COLS: int = 12
-const ROWS: int = 3
+const ROWS: int = 4
 
 func _initialize() -> void:
 	var img := Image.create_empty(TILE_PX * COLS, TILE_PX * ROWS, false, Image.FORMAT_RGBA8)
@@ -66,6 +67,20 @@ func _initialize() -> void:
 	_paint_soft_moss(img, 10, 2, Color("#331b22"), Color("#45232c"))
 	_paint_plinth(img, 11, 2, Color("#45222b"), Color("#66343f"), Color("#170b10"))
 
+	# ── Row 3: Clockwork Glacier (Sapphire Ice Flagstones, Frost Gear Plaza, Mirror Ice Pools) ──
+	_paint_flagstone(img, 0, 3, Color("#12263f"), Color("#1b385c"), Color("#0a1626"), false)
+	_paint_flagstone(img, 1, 3, Color("#102238"), Color("#183252"), Color("#081321"), true)
+	_paint_avenue(img, 2, 3, Color("#1d3b5e"), Color("#295280"), Color("#0d1e33"))
+	_paint_plaza(img, 3, 3, Color("#1a3e63"), Color("#265687"), Color("#56a3d9"))
+	_paint_wall(img, 4, 3, Color("#183454"), Color("#386ea1"), Color("#0b192b"), Color("#7dd3fc"))
+	_paint_shadow(img, 5, 3)
+	_paint_frost_gear_pad(img, 6, 3)
+	_paint_trim(img, 7, 3, Color("#38bdf8"), Color("#12263f"))
+	_paint_pool(img, 8, 3, Color("#0c4a6e"), Color("#0284c7"), Color("#bae6fd"))
+	_paint_pool_rim(img, 9, 3, Color("#3b6e9c"), Color("#0b192b"))
+	_paint_soft_moss(img, 10, 3, Color("#1d456b"), Color("#2b5e8f"))
+	_paint_plinth(img, 11, 3, Color("#244c75"), Color("#3e74a8"), Color("#0b192b"))
+
 	var atlas_path := "res://tiles/arena_atlas.png"
 	var err_img := img.save_png(atlas_path)
 	if err_img != OK:
@@ -86,6 +101,9 @@ func _initialize() -> void:
 	ts.add_custom_data_layer()
 	ts.set_custom_data_layer_name(1, "speed_boost")
 	ts.set_custom_data_layer_type(1, TYPE_BOOL)
+	ts.add_custom_data_layer()
+	ts.set_custom_data_layer_name(2, "ice_slide")
+	ts.set_custom_data_layer_type(2, TYPE_BOOL)
 
 	var source := TileSetAtlasSource.new()
 	source.texture = atlas_tex
@@ -111,6 +129,9 @@ func _initialize() -> void:
 			elif tx == 6 and ry == 1:
 				td.set_custom_data("tile_kind", "speed_pad")
 				td.set_custom_data("speed_boost", true)
+			elif tx == 6 and ry == 3:
+				td.set_custom_data("tile_kind", "ice_pad")
+				td.set_custom_data("ice_slide", true)
 			elif tx == 2:
 				td.set_custom_data("tile_kind", "avenue")
 			elif tx == 3:
@@ -119,7 +140,7 @@ func _initialize() -> void:
 				td.set_custom_data("tile_kind", "floor")
 
 	var err_res := ResourceSaver.save(ts, "res://tiles/arena_tileset.tres")
-	print("Saved rich 12x3 multi-biome arena_tileset.tres: ", error_string(err_res))
+	print("Saved rich 12x4 multi-biome arena_tileset.tres: ", error_string(err_res))
 	quit(0 if err_res == OK else 1)
 
 # Seamless running-bond temple/citadel flagstones (zero grid-box feel, zero item-like dots)
@@ -260,6 +281,22 @@ func _paint_speed_pad(img: Image, cx: int, cy: int) -> void:
 				img.set_pixel(ox + x, oy + y, Color("#2dd4bf"))
 			elif dx <= 5 and (y == 10 - dx or y == 11 - dx or y == 15 - dx or y == 16 - dx):
 				img.set_pixel(ox + x, oy + y, Color("#99f6e4"))
+
+# Clockwork Glacier frosted gear pad (ice_slide = true)
+func _paint_frost_gear_pad(img: Image, cx: int, cy: int) -> void:
+	_paint_avenue(img, cx, cy, Color("#153c61"), Color("#22588a"), Color("#0a2138"))
+	var ox: int = cx * TILE_PX
+	var oy: int = cy * TILE_PX
+	for y: int in range(3, 21):
+		for x: int in range(3, 21):
+			var dx: int = abs(x - 11)
+			var dy: int = abs(y - 11)
+			var dist: int = dx + dy
+			if dist == 8 or dist == 7:
+				img.set_pixel(ox + x, oy + y, Color("#38bdf8"))
+			elif dx == 0 or dy == 0 or dx == dy:
+				if dist <= 7:
+					img.set_pixel(ox + x, oy + y, Color("#e0f2fe"))
 
 # Subtle road trim overlay on DecoLayer
 func _paint_trim(img: Image, cx: int, cy: int, trim: Color, _bg: Color) -> void:

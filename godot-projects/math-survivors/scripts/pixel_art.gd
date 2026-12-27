@@ -338,4 +338,7 @@ static func _build(key: String) -> ImageTexture:
 						sh.set_pixel(x, y, Color(0, 0, 0, 0.42))
 			return ImageTexture.create_from_image(sh)
 		_:
+			var m_tex: ImageTexture = MonsterSprites.build_texture(key)
+			if m_tex != null:
+				return m_tex
 			return get_tex("spark")

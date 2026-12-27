@@ -19,6 +19,12 @@ const SFX_THROTTLE_MS: Dictionary = {
 	"gem": 45,
 	"wall_bump": 260,
 	"nova": 140,
+	"beam_fire": 110,
+	"mine_set": 140,
+	"charge_warn": 180,
+	"sniper_warn": 180,
+	"priest_heal": 260,
+	"imp_boom": 120,
 }
 
 var master_enabled: bool = true:
@@ -228,11 +234,11 @@ func play_sfx(key: String, pitch_var: float = 0.06) -> void:
 
 func _pick_channel(key: String) -> AudioStreamPlayer:
 	match key:
-		"wand", "shoot", "sword_slash", "greatsword", "bow_shot", "flask_break", "chrono_tick", "boomerang", "lightning", "tesla", "nova", "orb_clang":
+		"wand", "shoot", "sword_slash", "greatsword", "bow_shot", "flask_break", "chrono_tick", "boomerang", "lightning", "tesla", "nova", "orb_clang", "beam_fire", "mine_set":
 			return _sfx_weapon
-		"gem", "speed_pad", "revive", "item_pickup":
+		"gem", "speed_pad", "revive", "item_pickup", "relic_pickup", "shrine_done":
 			return _sfx_pickup
-		"math_ok", "math_bad", "levelup", "chest", "fever", "victory", "gameover", "ui_click", "draft_pick", "mastery_up":
+		"math_ok", "math_bad", "levelup", "chest", "fever", "victory", "gameover", "ui_click", "draft_pick", "mastery_up", "phase_shift", "shield_break":
 			return _sfx_ui
 		_:
 			return _sfx_combat
@@ -373,6 +379,18 @@ func _build_all_sfx() -> void:
 	_streams["ui_click"] = _synth_bell(780.0, 1040.0, 0.04, 0.24)
 	_streams["draft_pick"] = _synth_notes([659.25, 987.77], 0.06, "triangle", 0.36)
 
+	# v5.0 New Monsters, Boss Phase, Weapons, Relics & Arena Shrines
+	_streams["charge_warn"] = _synth_notes([293.66, 369.99, 440.0], 0.06, "sawtooth", 0.30)
+	_streams["sniper_warn"] = _synth_bell(1174.66, 1760.0, 0.14, 0.28)
+	_streams["priest_heal"] = _synth_notes([523.25, 659.25, 783.99], 0.055, "sine", 0.30)
+	_streams["imp_boom"] = _synth_boom(160.0, 40.0, 0.28, 0.44, 0.42)
+	_streams["phase_shift"] = _synth_notes([220.0, 261.63, 329.63, 440.0, 523.25], 0.09, "sawtooth", 0.48)
+	_streams["shield_break"] = _synth_notes([1046.50, 1318.51, 1567.98, 2093.0], 0.065, "triangle", 0.50)
+	_streams["relic_pickup"] = _synth_notes([587.33, 880.0, 1174.66, 1479.98], 0.07, "sine", 0.48)
+	_streams["beam_fire"] = _synth_zap(1880.0, 620.0, 0.11, 0.30)
+	_streams["mine_set"] = _synth_bell(440.0, 660.0, 0.06, 0.26)
+	_streams["shrine_done"] = _synth_notes([523.25, 659.25, 783.99, 1046.50, 1567.98], 0.075, "sine", 0.48)
+
 # ── 4-Channel 64-Step Musical Biome BGM Synthesizer ──
 func _midi(note: int) -> float:
 	if note <= 0:
@@ -425,6 +443,24 @@ func _build_bgm(theme: String) -> void:
 				53,57,60,65, 50,53,57,62, 52,55,59,64, 59,55,52,55
 			]
 			bass_m = [40,40,40,40, 41,41,41,41, 40,40,43,43, 38,38,38,38, 45,45,45,45, 43,43,40,40, 41,41,38,38, 40,40,35,38]
+		"glacier":
+			# Clockwork Glacier — Crystalline F#-Minor / D-Lydian Chimes (142 BPM)
+			bpm = 142.0
+			duty = 0.38
+			drum_intensity = 0.72
+			lead_m = [
+				78,0,81,0, 85,0,81,78, 76,0,78,0, 81,0,0,0,
+				74,0,78,0, 81,0,85,88, 85,0,81,78, 76,0,0,0,
+				78,0,81,83, 85,0,88,0, 86,0,85,81, 78,0,76,0,
+				74,0,76,78, 81,0,78,76, 73,0,78,0, 0,0,0,0
+			]
+			arp_m = [
+				54,57,61,66, 54,57,61,66, 52,56,59,64, 52,56,59,64,
+				50,54,57,62, 50,54,57,62, 49,52,57,61, 49,53,56,61,
+				54,57,61,66, 50,54,57,62, 52,56,59,64, 54,57,61,66,
+				50,54,57,62, 52,56,59,64, 49,54,57,61, 61,57,54,57
+			]
+			bass_m = [42,42,42,42, 40,40,40,40, 38,38,38,38, 37,37,37,37, 42,42,38,38, 40,40,42,42, 38,38,40,40, 37,37,42,42]
 		"boss":
 			# Boss Battle — Urgent A-Minor Symphonic Chiptune (164 BPM)
 			bpm = 164.0

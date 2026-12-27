@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "biomes": [
+    {
+      "id": "arcane_temple",
+      "name": "วิหารรูนโบราณ",
+      "row": 0,
+      "bgm": "arena",
+      "score_mult": 1.0,
+      "pillar": "pillar",
+      "hazard": "none",
+      "torch_glow": "#ffb840",
+      "desc": "ลานกว้าง เสาหินหลบทาง สมดุลเหมาะฝึกทุกอาชีพ"
+    },
+    {
+      "id": "crystal_forest",
+      "name": "ป่าคริสตัลคณิต",
+      "row": 1,
+      "bgm": "forest",
+      "score_mult": 1.1,
+      "pillar": "crystal_pillar",
+      "hazard": "speed_pad",
+      "torch_glow": "#2ee6c7",
+      "desc": "แท่นคริสตัลเร่งความเร็ว +45% ทั่ว 4 ทิศ"
+    },
+    {
+      "id": "lava_citadel",
+      "name": "ปราสาทลาวาสมการ",
+      "row": 2,
+      "bgm": "lava",
+      "score_mult": 1.25,
+      "pillar": "lava_pillar",
+      "hazard": "lava_vent",
+      "torch_glow": "#ff7a29",
+      "desc": "วงเตือนลาวาปะทุเป็นระยะ โบนัสคะแนน ×1.25"
+    },
+    {
+      "id": "clockwork_glacier",
+      "name": "ป้อมนาฬิกาน้ำแข็ง",
+      "row": 3,
+      "bgm": "glacier",
+      "score_mult": 1.35,
+      "pillar": "ice_pillar",
+      "hazard": "frost_pulse",
+      "torch_glow": "#7dd3fc",
+      "desc": "ลานเฟืองน้ำแข็ง+คลื่นหิมะหน่วงเวลา โบนัสสูงสุด ×1.35"
+    }
+  ]
+}

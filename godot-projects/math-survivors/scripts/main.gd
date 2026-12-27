@@ -1,7 +1,10 @@
 extends Node2D
+## Math Survivors v5.0 Arena Coordinator.
+## Coordinates BiomeBuilder, ArenaObjectPool, WaveDirector, CombatSystem, WeaponSystem,
+## 18 Monsters, 6 Elite Affixes, 4 Multi-Phase Bosses (with Equation Shield),
+## Dynamic Arena Shrines, Operator Synergies, Endless & Boss Rush modes.
 
 const ARENA_TILESET: TileSet = preload("res://tiles/arena_tileset.tres")
-const THAI_FONT: Font = preload("res://assets/fonts/thai_bold.ttf")
 const HERO_SCENE: PackedScene = preload("res://scenes/player.tscn")
 
 @onready var floor_layer: TileMapLayer = $FloorLayer
@@ -13,29 +16,25 @@ const HERO_SCENE: PackedScene = preload("res://scenes/player.tscn")
 @onready var cam: Camera2D = $SharedCamera
 @onready var radar_layer: CanvasLayer = $RadarLayer
 
+var _pool: ArenaObjectPool = null
+var _wave_dir := WaveDirector.new()
+var _weapons := WeaponSystem.new()
+
 var _heroes: Array[MathHero] = []
-var _spawn_acc: float = 0.0
 var _math_cd: float = 1.1
-var _lava_cd: float = 5.5
+var _hazard_cd: float = 5.5
 var _active_q: Dictionary = {}
 var _orbs: Array[MathOrb] = []
 var _enemies: Array[ArenaEnemy] = []
 var _gems: Array[XpGem] = []
-var _projectiles: Array[Dictionary] = []
 var _enemy_shots: Array[Dictionary] = []
-var _turrets: Array[Dictionary] = []
-var _flasks: Array[Dictionary] = []
-var _acid_pools: Array[Dictionary] = []
+var _frost_patches: Array[Dictionary] = []
 var _field_items: Array[FieldItem] = []
-var _speed_pads: Array[Vector2] = []
 var _active_chest: BossChest = null
-
-var _pi_orbs_by_p: Array = []
-var _orb_angles: Array[float] = []
-var _orb_hits: Array[int] = []
-var _lightning_casts: Array[int] = []
-var _cds: Array = []
+var _active_shrine: Dictionary = {}
 var _bosses_spawned: Dictionary = {}
+var _twin_seq: int = 1
+var _boss_rush_cd: float = 3.0
 
 var _flash_rect: ColorRect = null
 var _flash_border: Panel = null
@@ -51,15 +50,23 @@ func _ready() -> void:
 	cam.limit_right = int(GameState.ARENA_PX)
 	cam.limit_bottom = int(GameState.ARENA_PX)
 
+	_pool = ArenaObjectPool.new()
+	_pool.name = "ArenaObjectPool"
+	add_child(_pool)
+	_weapons.setup(world_root, _pool, Callable(self, "_find_walkable_pos"))
+
 	KampaiBridge.external_start_requested.connect(_on_external_start)
 	KampaiBridge.external_draft_picked.connect(_on_external_draft)
+	KampaiBridge.external_draft_reroll_requested.connect(_on_external_reroll)
+	KampaiBridge.external_draft_banish_requested.connect(_on_external_banish)
 	KampaiBridge.external_chest_answered.connect(_on_external_chest_answered)
 	KampaiBridge.external_dash_requested.connect(_on_external_dash)
 	KampaiBridge.external_pause_changed.connect(_on_external_pause)
 	KampaiJuice.flash_requested.connect(_on_juice_flash)
 	_setup_juice_flash_overlay()
 
-	_build_arena_map("arcane_temple")
+	BiomeBuilder.build_arena("arcane_temple", floor_layer, deco_layer, wall_layer, props_root)
+	_pool.attach_world(world_root)
 
 	if not OS.has_feature("web") and not GameState.is_active:
 		_start_round(1337, "normal", "arcane_temple", "mage", "knight")
@@ -70,211 +77,14 @@ func _ready() -> void:
 		for h: MathHero in _heroes:
 			h.controls_locked = true
 
-func _build_arena_map(map_id: String) -> void:
-	floor_layer.clear()
-	deco_layer.clear()
-	wall_layer.clear()
-	_speed_pads.clear()
-	for child: Node in props_root.get_children():
-		child.queue_free()
-
-	var mcfg: Dictionary = GameState.MAPS.get(map_id, GameState.MAPS["arcane_temple"])
-	var row_y: int = int(mcfg["row"])
-	var pillar_key: String = str(mcfg["pillar"])
-	var n: int = GameState.ARENA_TILES
-	var mid: int = n / 2 # 40
-	var map_rng := RandomNumberGenerator.new()
-	map_rng.seed = GameState.hash_seed(20261201, map_id)
-
-	var torch_glow_col: Color = Color(1.0, 0.72, 0.25, 0.14) if map_id != "crystal_forest" else Color(0.18, 0.90, 0.78, 0.14)
-
-	# 1. Base seamless organic terrain + 2-tile thick fortress walls + cast shadows
-	for y: int in range(n):
-		for x: int in range(n):
-			if x <= 1 or y <= 1 or x >= n - 2 or y >= n - 2:
-				wall_layer.set_cell(Vector2i(x, y), 0, Vector2i(4, row_y))
-				continue
-			# Smooth multi-tile organic ground variation (no harsh 1x1 checkerboard)
-			var patch: int = ((x / 2) * 3 + (y / 2) * 5) % 4
-			var base_col: int = 0 if (patch == 0 or patch == 2 or map_rng.randf() < 0.55) else 1
-			floor_layer.set_cell(Vector2i(x, y), 0, Vector2i(base_col, row_y))
-			if y == 2:
-				deco_layer.set_cell(Vector2i(x, y), 0, Vector2i(5, row_y)) # Wall cast shadow
-			elif map_rng.randf() < 0.045:
-				deco_layer.set_cell(Vector2i(x, y), 0, Vector2i(10, row_y)) # Soft low-contrast moss/wear
-
-	# 2. Outer Ring Road (kiting boulevard at dist 22..24 from center)
-	for y: int in range(mid - 24, mid + 25):
-		for x: int in range(mid - 24, mid + 25):
-			var dx: int = abs(x - mid)
-			var dy: int = abs(y - mid)
-			var ring_d: int = maxi(dx, dy)
-			if ring_d >= 22 and ring_d <= 24:
-				floor_layer.set_cell(Vector2i(x, y), 0, Vector2i(2, row_y))
-				if ring_d == 22 or ring_d == 24:
-					deco_layer.set_cell(Vector2i(x, y), 0, Vector2i(7, row_y))
-
-	# 3. Grand Cross Avenues (N-S & E-W 4-tile wide stone boulevards)
-	for i: int in range(3, n - 3):
-		for w: int in range(-2, 2):
-			# Horizontal avenue
-			floor_layer.set_cell(Vector2i(i, mid + w), 0, Vector2i(2, row_y))
-			if w == -2 or w == 1:
-				deco_layer.set_cell(Vector2i(i, mid + w), 0, Vector2i(7, row_y))
-			else:
-				deco_layer.erase_cell(Vector2i(i, mid + w))
-			# Vertical avenue
-			floor_layer.set_cell(Vector2i(mid + w, i), 0, Vector2i(2, row_y))
-			if w == -2 or w == 1:
-				deco_layer.set_cell(Vector2i(mid + w, i), 0, Vector2i(7, row_y))
-			else:
-				deco_layer.erase_cell(Vector2i(mid + w, i))
-
-	# 4. Central Octagonal Sanctuary Plaza (spacious boss/combat stage around center)
-	for y: int in range(mid - 8, mid + 8):
-		for x: int in range(mid - 8, mid + 8):
-			var dx: int = abs(x - mid)
-			var dy: int = abs(y - mid)
-			var oct: int = dx + dy
-			if dx <= 7 and dy <= 7 and oct <= 11:
-				deco_layer.erase_cell(Vector2i(x, y))
-				if dx == 7 or dy == 7 or oct == 11:
-					floor_layer.set_cell(Vector2i(x, y), 0, Vector2i(2, row_y))
-					deco_layer.set_cell(Vector2i(x, y), 0, Vector2i(7, row_y))
-				else:
-					floor_layer.set_cell(Vector2i(x, y), 0, Vector2i(3, row_y))
-
-	# Subtle biome floor grates around the plaza cardinal gates (temple & lava)
-	if map_id != "crystal_forest":
-		for g_cell: Vector2i in [
-			Vector2i(mid - 1, mid - 5), Vector2i(mid, mid - 5),
-			Vector2i(mid - 1, mid + 4), Vector2i(mid, mid + 4),
-			Vector2i(mid - 5, mid - 1), Vector2i(mid - 5, mid),
-			Vector2i(mid + 4, mid - 1), Vector2i(mid + 4, mid),
-		]:
-			floor_layer.set_cell(g_cell, 0, Vector2i(6, row_y))
-
-	# 5. Four Scenic Biome Reflection / Crystal / Molten Pools in outer quadrants
-	var pool_centers: Array[Vector2i] = [
-		Vector2i(mid - 14, mid - 14), Vector2i(mid + 13, mid - 14),
-		Vector2i(mid - 14, mid + 13), Vector2i(mid + 13, mid + 13),
-	]
-	for pc: Vector2i in pool_centers:
-		# Ornate courtyard apron around pool
-		for py: int in range(pc.y - 3, pc.y + 5):
-			for px: int in range(pc.x - 3, pc.x + 5):
-				floor_layer.set_cell(Vector2i(px, py), 0, Vector2i(3, row_y))
-				deco_layer.erase_cell(Vector2i(px, py))
-		# 4x4 Collidable scenic pool + stone rim
-		for py: int in range(pc.y - 1, pc.y + 3):
-			for px: int in range(pc.x - 1, pc.x + 3):
-				wall_layer.set_cell(Vector2i(px, py), 0, Vector2i(8, row_y))
-				deco_layer.set_cell(Vector2i(px, py), 0, Vector2i(9, row_y))
-		# Cast shadow south of pool
-		for px: int in range(pc.x - 1, pc.x + 3):
-			deco_layer.set_cell(Vector2i(px, pc.y + 3), 0, Vector2i(5, row_y))
-		# Corner braziers framing each courtyard
-		_place_torch_at(Vector2i(pc.x - 3, pc.y - 3), row_y, torch_glow_col)
-		_place_torch_at(Vector2i(pc.x + 4, pc.y - 3), row_y, torch_glow_col)
-		_place_torch_at(Vector2i(pc.x - 3, pc.y + 4), row_y, torch_glow_col)
-		_place_torch_at(Vector2i(pc.x + 4, pc.y + 4), row_y, torch_glow_col)
-
-	# 6. Central Plaza Sanctuary Torches + Avenue Landmark Pillars
-	for tc: Vector2i in [
-		Vector2i(mid - 6, mid - 6), Vector2i(mid + 5, mid - 6),
-		Vector2i(mid - 6, mid + 5), Vector2i(mid + 5, mid + 5),
-		Vector2i(mid - 3, mid - 12), Vector2i(mid + 2, mid - 12),
-		Vector2i(mid - 3, mid + 11), Vector2i(mid + 2, mid + 11),
-		Vector2i(mid - 12, mid - 3), Vector2i(mid - 12, mid + 2),
-		Vector2i(mid + 11, mid - 3), Vector2i(mid + 11, mid + 2),
-	]:
-		_place_torch_at(tc, row_y, torch_glow_col)
-
-	for pil_cell: Vector2i in [
-		Vector2i(mid - 3, mid - 19), Vector2i(mid + 2, mid - 19),
-		Vector2i(mid - 3, mid + 18), Vector2i(mid + 2, mid + 18),
-		Vector2i(mid - 19, mid - 3), Vector2i(mid - 19, mid + 2),
-		Vector2i(mid + 18, mid - 3), Vector2i(mid + 18, mid + 2),
-		Vector2i(mid - 26, mid - 26), Vector2i(mid + 25, mid - 26),
-		Vector2i(mid - 26, mid + 25), Vector2i(mid + 25, mid + 25),
-	]:
-		_place_pillar_at(pil_cell, row_y, pillar_key)
-
-	# 7. Crystal Forest Speed Pads (col 6, row 1 — custom data speed_boost = true)
-	if map_id == "crystal_forest":
-		for pad_cell: Vector2i in [
-			Vector2i(mid - 1, mid - 10), Vector2i(mid, mid - 10),
-			Vector2i(mid - 1, mid + 9), Vector2i(mid, mid + 9),
-			Vector2i(mid - 10, mid - 1), Vector2i(mid - 10, mid),
-			Vector2i(mid + 9, mid - 1), Vector2i(mid + 9, mid),
-			Vector2i(mid - 23, mid - 1), Vector2i(mid + 23, mid - 1),
-			Vector2i(mid - 1, mid - 23), Vector2i(mid - 1, mid + 23),
-		]:
-			floor_layer.set_cell(pad_cell, 0, Vector2i(6, row_y))
-			deco_layer.erase_cell(pad_cell)
-			_speed_pads.append(floor_layer.map_to_local(pad_cell))
-
-var _torch_glow_tex: ImageTexture = null
-
-func _get_torch_glow_tex() -> ImageTexture:
-	if _torch_glow_tex != null:
-		return _torch_glow_tex
-	var sz: int = 84
-	var half: float = float(sz) * 0.5
-	var img := Image.create_empty(sz, sz, false, Image.FORMAT_RGBA8)
-	for y: int in range(sz):
-		for x: int in range(sz):
-			var d: float = Vector2(float(x) - half + 0.5, float(y) - half + 0.5).length() / half
-			var a: float = pow(clampf(1.0 - d, 0.0, 1.0), 2.2) * 0.34
-			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
-	_torch_glow_tex = ImageTexture.create_from_image(img)
-	return _torch_glow_tex
-
-func _place_torch_at(cell: Vector2i, row_y: int, glow_col: Color) -> void:
-	deco_layer.set_cell(cell, 0, Vector2i(11, row_y))
-	var world_p: Vector2 = floor_layer.map_to_local(cell)
-	var glow := Sprite2D.new()
-	glow.texture = _get_torch_glow_tex()
-	glow.modulate = Color(glow_col.r, glow_col.g, glow_col.b, 1.0)
-	glow.position = world_p
-	glow.z_index = -1
-	props_root.add_child(glow)
-	var torch := AnimatedSprite2D.new()
-	torch.sprite_frames = PixelArt.make_frames({"burn": ["torch_0", "torch_1"]}, 6.0)
-	torch.play("burn")
-	torch.position = world_p + Vector2(0, -3)
-	props_root.add_child(torch)
-
-func _place_pillar_at(cell: Vector2i, row_y: int, pillar_key: String) -> void:
-	deco_layer.set_cell(cell, 0, Vector2i(11, row_y))
-	var world_p: Vector2 = floor_layer.map_to_local(cell)
-	var pil_body := StaticBody2D.new()
-	pil_body.collision_layer = 1
-	pil_body.collision_mask = 0
-	pil_body.position = world_p
-	var psp := Sprite2D.new()
-	psp.texture = PixelArt.get_tex(pillar_key)
-	psp.position = Vector2(0, -3)
-	pil_body.add_child(psp)
-	var pcol := CollisionShape2D.new()
-	var prect := RectangleShape2D.new()
-	prect.size = Vector2(16, 16)
-	pcol.shape = prect
-	pil_body.add_child(pcol)
-	props_root.add_child(pil_body)
-
 func _spawn_heroes(p1_hero: String, p2_hero: String) -> void:
 	for c: Node in heroes_root.get_children():
 		c.queue_free()
 	_heroes.clear()
-	_pi_orbs_by_p.clear()
-	_orb_angles.clear()
-	_orb_hits.clear()
-	_lightning_casts.clear()
-	_cds.clear()
 
 	var center := Vector2(GameState.ARENA_PX * 0.5, GameState.ARENA_PX * 0.5)
 	var count: int = GameState.players.size()
+	_weapons.init_player_slots(count)
 	for idx: int in range(count):
 		var h: MathHero = HERO_SCENE.instantiate() as MathHero
 		var hid: String = p1_hero if idx == 0 else p2_hero
@@ -285,11 +95,6 @@ func _spawn_heroes(p1_hero: String, p2_hero: String) -> void:
 		h.hit_by_enemy.connect(_on_hero_hurt)
 		h.dashed.connect(_on_hero_dashed)
 		_heroes.append(h)
-		_pi_orbs_by_p.append([])
-		_orb_angles.append(float(idx) * PI)
-		_orb_hits.append(0)
-		_lightning_casts.append(0)
-		_cds.append({"sig": 0.22, "wand": 0.25, "lightning": 0.7, "boomerang": 0.9, "nova": 1.4})
 
 	cam.position = center
 	cam.zoom = Vector2.ONE
@@ -300,13 +105,21 @@ func _on_external_start(seed_val: int, mode_name: String, map_id: String, p1_her
 func _on_external_draft(player_idx: int, card_idx: int) -> void:
 	var all_done: bool = GameState.pick_draft(player_idx, card_idx)
 	AudioSynth.play_sfx("draft_pick")
-	_sync_all_pi_orbs()
+	_weapons.sync_orbitals()
 	if all_done:
 		AudioSynth.set_music_duck(false)
 		get_tree().paused = false
 		for h: MathHero in _heroes:
 			if is_instance_valid(h):
 				h.controls_locked = false
+
+func _on_external_reroll(player_idx: int) -> void:
+	if GameState.reroll_draft(player_idx):
+		AudioSynth.play_sfx("ui_click")
+
+func _on_external_banish(player_idx: int, card_idx: int) -> void:
+	if GameState.banish_draft(player_idx, card_idx):
+		AudioSynth.play_sfx("ui_click")
 
 func _on_external_chest_answered(answer_val: int) -> void:
 	var res: Dictionary = GameState.resolve_boss_chest(answer_val)
@@ -315,7 +128,7 @@ func _on_external_chest_answered(answer_val: int) -> void:
 	for h: MathHero in _heroes:
 		if is_instance_valid(h):
 			h.controls_locked = false
-	_sync_all_pi_orbs()
+	_weapons.sync_orbitals()
 	var rewards: Array = res.get("rewards", [])
 	var r_txt: String = ", ".join(rewards) if not rewards.is_empty() else "โบนัสพิเศษ"
 	if bool(res.get("correct", false)):
@@ -351,58 +164,40 @@ func _start_round(seed_val: int, mode_name: String, map_id: String, p1_hero: Str
 		_flash_border.visible = false
 	_clear_dynamic_world()
 	GameState.start_new_round(seed_val, mode_name, map_id, p1_hero, p2_hero)
-	_build_arena_map(GameState.map_id)
+	BiomeBuilder.build_arena(GameState.map_id, floor_layer, deco_layer, wall_layer, props_root)
+	_pool.attach_world(world_root)
 	_spawn_heroes(p1_hero, p2_hero)
 
-	_spawn_acc = 0.0
+	_wave_dir.reset()
 	_math_cd = 1.0
-	_lava_cd = 4.5
+	_hazard_cd = 4.8
+	_boss_rush_cd = 2.5
 	_active_q = {}
 	_active_chest = null
+	_active_shrine = {}
 	_bosses_spawned.clear()
+	_twin_seq = 1
 	floor_layer.modulate = Color("#ffffff")
 
-	_sync_all_pi_orbs()
+	_weapons.sync_orbitals()
 	AudioSynth.start_bgm(str(GameState.get_map_cfg()["bgm"]))
 
 func _clear_dynamic_world() -> void:
+	if _pool != null:
+		_pool.clear_pool_nodes()
 	for c: Node in world_root.get_children():
 		c.queue_free()
 	for r: Node in radar_layer.get_children():
 		r.queue_free()
-	_pi_orbs_by_p.clear()
+	_weapons.clear_all()
 	_orbs.clear()
 	_enemies.clear()
 	_gems.clear()
-	_projectiles.clear()
 	_enemy_shots.clear()
-	_turrets.clear()
-	_flasks.clear()
-	_acid_pools.clear()
+	_frost_patches.clear()
 	_field_items.clear()
 	_active_chest = null
-
-func _sync_all_pi_orbs() -> void:
-	for idx: int in range(GameState.players.size()):
-		if idx >= _pi_orbs_by_p.size():
-			continue
-		var arr: Array = _pi_orbs_by_p[idx]
-		for o: Variant in arr:
-			if is_instance_valid(o):
-				(o as Node).queue_free()
-		arr.clear()
-		var p: Dictionary = GameState.players[idx]
-		var lv: int = int(p["weapons"].get("orbs", 0))
-		if lv <= 0:
-			continue
-		var cnt: int = 6 if lv >= 6 else (5 if lv >= 5 else (4 if lv >= 4 else (3 if lv >= 2 else 2)))
-		var tex_key: String = "evo_orb" if lv >= 6 else "pi_orb"
-		for _i: int in range(cnt):
-			var sp := Sprite2D.new()
-			sp.texture = PixelArt.get_tex(tex_key)
-			sp.z_index = 9
-			world_root.add_child(sp)
-			arr.append(sp)
+	_active_shrine = {}
 
 func _get_focus_center() -> Vector2:
 	var sum := Vector2.ZERO
@@ -422,7 +217,6 @@ func _update_shared_camera(delta: float) -> void:
 		return
 	var target_pos: Vector2 = _get_focus_center()
 	var target_zoom: float = 1.0
-
 	if GameState.is_two_player() and _heroes.size() >= 2 and is_instance_valid(_heroes[0]) and is_instance_valid(_heroes[1]):
 		var h0: MathHero = _heroes[0]
 		var h1: MathHero = _heroes[1]
@@ -437,7 +231,6 @@ func _update_shared_camera(delta: float) -> void:
 			sep = 540.0
 		target_pos = (h0.global_position + h1.global_position) * 0.5
 		target_zoom = clampf(1.0 - maxf(0.0, sep - 190.0) / 980.0, 0.72, 1.0)
-
 	var follow_a: float = 1.0 - exp(-8.5 * delta)
 	var zoom_a: float = 1.0 - exp(-6.0 * delta)
 	cam.position = cam.position.lerp(target_pos, follow_a)
@@ -447,40 +240,35 @@ func _update_shared_camera(delta: float) -> void:
 func _process(delta: float) -> void:
 	var real_dt: float = delta / maxf(Engine.time_scale, 0.0001)
 	cam.offset = KampaiJuice.sample_camera_offset(delta)
-
 	_update_shared_camera(real_dt)
+	if _pool != null:
+		_pool.step(delta)
 
 	if not GameState.is_active or GameState.is_ended or GameState.is_levelup or GameState.is_chest_open:
 		return
 
 	GameState.elapsed += delta
+	if _wave_dir.curse_timer > 0.0:
+		_wave_dir.curse_timer = maxf(0.0, _wave_dir.curse_timer - delta)
+
 	for i: int in range(GameState.players.size()):
 		var p: Dictionary = GameState.players[i]
-		if float(p["fever_timer"]) > 0.0:
-			p["fever_timer"] = maxf(0.0, float(p["fever_timer"]) - delta)
-		if float(p["fury_timer"]) > 0.0:
-			p["fury_timer"] = maxf(0.0, float(p["fury_timer"]) - delta)
-		if float(p["aegis_timer"]) > 0.0:
-			p["aegis_timer"] = maxf(0.0, float(p["aegis_timer"]) - delta)
-		if float(p["speed_boost_timer"]) > 0.0:
-			p["speed_boost_timer"] = maxf(0.0, float(p["speed_boost_timer"]) - delta)
-		if float(p["slow_debuff_timer"]) > 0.0:
-			p["slow_debuff_timer"] = maxf(0.0, float(p["slow_debuff_timer"]) - delta)
-		if float(p["rapid_buff_timer"]) > 0.0:
-			p["rapid_buff_timer"] = maxf(0.0, float(p["rapid_buff_timer"]) - delta)
+		for tk: String in ["fever_timer", "fury_timer", "aegis_timer", "speed_boost_timer", "slow_debuff_timer", "rapid_buff_timer", "op_buff_timer"]:
+			if float(p[tk]) > 0.0:
+				p[tk] = maxf(0.0, float(p[tk]) - delta)
 		if float(p["respawn_timer"]) > 0.0:
 			p["respawn_timer"] = maxf(0.0, float(p["respawn_timer"]) - delta)
 			if float(p["respawn_timer"]) <= 0.0 and i < _heroes.size() and is_instance_valid(_heroes[i]):
 				p["hp"] = float(p["max_hp"])
 				_heroes[i].invuln_timer = 1.8
-				_spawn_burst(_heroes[i].global_position, Color("#38bdf8") if i == 0 else Color("#fb923c"), 14)
-				_spawn_popup(_heroes[i].global_position + Vector2(0, -24), "⚡ P%d เกิดใหม่!" % [i + 1], Color("#4ade80"))
+				_pool.spawn_burst(_heroes[i].global_position, Color("#38bdf8") if i == 0 else Color("#fb923c"), 14)
+				_pool.spawn_popup(_heroes[i].global_position + Vector2(0, -24), "⚡ P%d เกิดใหม่!" % [i + 1], Color("#4ade80"))
 
-	# Co-op Team Revive Ring logic
 	if GameState.mode == "coop_team" and _heroes.size() >= 2:
 		_update_coop_revive(delta)
 
-	if GameState.elapsed >= GameState.run_duration:
+	# Victory check (non-Endless runs)
+	if not GameState.is_endless_mode() and GameState.elapsed >= GameState.run_duration:
 		AudioSynth.stop_bgm(0.4)
 		AudioSynth.play_sfx("victory", 0.0)
 		if GameState.mode == "coop_rival" and GameState.players.size() >= 2:
@@ -488,11 +276,32 @@ func _process(delta: float) -> void:
 			var s2: int = int(GameState.players[1]["score"])
 			var msg: String = "🏆 P1 ชนะขาด (%d vs %d)!" % [s1, s2] if s1 > s2 else ("🏆 P2 ชนะขาด (%d vs %d)!" % [s2, s1] if s2 > s1 else "🤝 เสมอกันสุดมันส์ (%d vs %d)!" % [s1, s2])
 			GameState.finish_round(true, msg)
+		elif GameState.is_boss_rush_mode():
+			GameState.finish_round(false, "หมดเวลาบอสรัช (%d/4 บอส)" % GameState.boss_rush_stage)
 		else:
 			GameState.finish_round(true, "เอาชีวิตรอดครบ 3 องก์!")
 		return
 
-	# Crystal Forest Speed Pads (read TileSet custom_data "speed_boost" via local_to_map)
+	_update_biome_mechanics(delta)
+	_update_wave_and_boss_pacing(delta)
+	_update_arena_shrine(delta)
+	_update_frost_patches(delta)
+
+	if _active_q.is_empty():
+		_math_cd -= delta
+		if _math_cd <= 0.0:
+			_spawn_math_challenge()
+
+	_weapons.step_all(_heroes, _enemies, _enemy_shots, _gems, delta)
+	_update_enemy_shots(delta)
+
+	_hud_acc += delta
+	if _hud_acc >= 0.20:
+		_hud_acc = 0.0
+		_sync_boss_and_minimap()
+		GameState.hud_updated.emit()
+
+func _update_biome_mechanics(delta: float) -> void:
 	if GameState.map_id == "crystal_forest":
 		for i: int in range(_heroes.size()):
 			var h: MathHero = _heroes[i]
@@ -504,20 +313,65 @@ func _process(delta: float) -> void:
 				if td != null and bool(td.get_custom_data("speed_boost")):
 					GameState.players[i]["speed_boost_timer"] = 2.2
 					AudioSynth.play_sfx("speed_pad")
-					_spawn_burst(h.global_position, Color("#22d3ee"), 8)
-					_spawn_popup(h.global_position + Vector2(0, -18), "💨 SPEED +45%!", Color("#22d3ee"))
-
-	# Lava Citadel Telegraphed Lava Vents
-	if GameState.map_id == "lava_citadel":
-		_lava_cd -= delta
-		if _lava_cd <= 0.0:
-			_lava_cd = 5.2
+					_pool.spawn_burst(h.global_position, Color("#22d3ee"), 8)
+					_pool.spawn_popup(h.global_position + Vector2(0, -18), "💨 SPEED +45%!", Color("#22d3ee"))
+	elif GameState.map_id == "clockwork_glacier":
+		for i2: int in range(_heroes.size()):
+			var h2: MathHero = _heroes[i2]
+			if not is_instance_valid(h2) or not h2.is_alive_active():
+				continue
+			if float(GameState.players[i2]["speed_boost_timer"]) <= 0.2:
+				var cell2: Vector2i = floor_layer.local_to_map(floor_layer.to_local(h2.global_position))
+				var td2: TileData = floor_layer.get_cell_tile_data(cell2)
+				if td2 != null and bool(td2.get_custom_data("ice_slide")):
+					GameState.players[i2]["speed_boost_timer"] = 1.6
+					AudioSynth.play_sfx("speed_pad", 0.14)
+					_pool.spawn_popup(h2.global_position + Vector2(0, -18), "❄️ ICE GLIDE!", Color("#7dd3fc"))
+		_hazard_cd -= delta
+		if _hazard_cd <= 0.0:
+			_hazard_cd = 6.2
+			var base_g: Vector2 = _get_focus_center()
+			var p_g := base_g + Vector2(GameState.wave_rng.randf_range(-110.0, 110.0), GameState.wave_rng.randf_range(-110.0, 110.0))
+			p_g = _find_walkable_pos(p_g, base_g)
+			_trigger_telegraphed_hazard(p_g, 46.0, 1.05, 10.0, "คลื่นน้ำแข็งนาฬิกา", true)
+	elif GameState.map_id == "lava_citadel":
+		_hazard_cd -= delta
+		if _hazard_cd <= 0.0:
+			_hazard_cd = 5.2
 			var base_p: Vector2 = _get_focus_center()
 			var vent_pos := base_p + Vector2(GameState.wave_rng.randf_range(-100.0, 100.0), GameState.wave_rng.randf_range(-100.0, 100.0))
-			vent_pos.x = clampf(vent_pos.x, 60.0, GameState.ARENA_PX - 60.0)
-			vent_pos.y = clampf(vent_pos.y, 60.0, GameState.ARENA_PX - 60.0)
-			_trigger_telegraphed_hazard(vent_pos, 42.0, 1.0, 12.0, "ลาวาปะทุ")
+			vent_pos = _find_walkable_pos(vent_pos, base_p)
+			_trigger_telegraphed_hazard(vent_pos, 42.0, 1.0, 12.0, "ลาวาปะทุ", false)
 
+func _update_wave_and_boss_pacing(delta: float) -> void:
+	# Boss Rush Mode: sequential 4-boss gauntlet with light escort waves!
+	if GameState.is_boss_rush_mode():
+		var has_boss: bool = false
+		for e: ArenaEnemy in _enemies:
+			if is_instance_valid(e) and e.alive and e.is_boss:
+				has_boss = true
+				break
+		if not has_boss:
+			_boss_rush_cd -= delta
+			if _boss_rush_cd <= 0.0:
+				var boss_ids: Array[String] = ["boss_slime_king", "boss_divisor_warlord", "boss_equation_dragon", "boss_infinity_warden"]
+				if GameState.boss_rush_stage < boss_ids.size():
+					var bid: String = boss_ids[GameState.boss_rush_stage]
+					var bcfg: Dictionary = ContentRegistry.get_boss(bid)
+					GameState.act_index = mini(2, GameState.boss_rush_stage)
+					AudioSynth.play_sfx("boss")
+					AudioSynth.start_bgm("boss")
+					GameState.toast_requested.emit("⚔️ บอสรัช %d/4: %s ปรากฏตัว!" % [GameState.boss_rush_stage + 1, str(bcfg.get("name", bid))], "bad", "")
+					_spawn_boss(bid, GameState.boss_rush_stage, 0.85)
+					_boss_rush_cd = 3.5
+		_wave_dir.spawn_acc += delta
+		if _wave_dir.spawn_acc >= 2.2 and _enemies.size() < 18:
+			_wave_dir.spawn_acc = 0.0
+			var mid_br: String = _wave_dir.pick_monster_id(GameState.act_index + 1, GameState.wave_rng)
+			_spawn_enemy_at(mid_br, _find_ring_pos(270.0), 0.9, 1.0, "")
+		return
+
+	# Normal / Coop / Online / Endless act advancement
 	for a: int in range(GameState.ACTS.size() - 1, -1, -1):
 		var act_d: Dictionary = GameState.ACTS[a]
 		if GameState.elapsed >= float(act_d["start"]):
@@ -532,46 +386,181 @@ func _process(delta: float) -> void:
 		AudioSynth.play_sfx("boss")
 		AudioSynth.start_bgm("boss")
 		GameState.toast_requested.emit("⚠️ " + str(cur_act["boss_name"]) + " ปรากฏตัว!", "bad", "")
-		_spawn_enemy("boss", true, str(cur_act["boss_name"]))
+		_spawn_boss(str(cur_act["boss_id"]), GameState.act_index, 1.0)
 
-	_spawn_acc += delta
-	if _spawn_acc >= float(cur_act["spawn_rate"]):
-		_spawn_acc = 0.0
-		var max_mobs: int = 96 if GameState.mode == "coop_team" else 68
+	# Endless Mode recurring Infinity Warden every 60s after 180s
+	if GameState.is_endless_mode() and GameState.elapsed >= _wave_dir.next_endless_boss_at:
+		_wave_dir.endless_loop += 1
+		GameState.endless_loop = _wave_dir.endless_loop
+		_wave_dir.next_endless_boss_at += 60.0
+		AudioSynth.play_sfx("boss")
+		AudioSynth.start_bgm("boss")
+		var b_name: String = "∞ มหาเทพอนันต์ (รอบ %d)" % _wave_dir.endless_loop
+		GameState.toast_requested.emit("🌌 " + b_name + " ปรากฏตัว!", "bad", "")
+		_spawn_boss("boss_infinity_warden", 3, pow(1.28, float(_wave_dir.endless_loop - 1)), b_name)
+
+	# Dynamic Arena Events (Shrines / Golden Abacus / Swarm Eclipse)
+	_wave_dir.event_acc -= delta
+	if _wave_dir.event_acc <= 0.0 and _active_shrine.is_empty():
+		_wave_dir.event_acc = 32.0
+		var ev: Dictionary = _wave_dir.pick_next_event(GameState.elapsed, GameState.wave_rng)
+		if not ev.is_empty():
+			_trigger_arena_event(ev)
+
+	# Formation-based 18-monster Wave Spawner
+	var sc: Dictionary = _wave_dir.get_scaling_multipliers(GameState.elapsed, GameState.act_index, GameState.mode)
+	_wave_dir.spawn_acc += delta
+	if _wave_dir.spawn_acc >= float(sc["spawn_rate"]):
+		_wave_dir.spawn_acc = 0.0
+		_wave_dir.wave_count += 1
+		var max_mobs: int = 96 if GameState.mode == "coop_team" else 72
 		var burst: int = (2 if GameState.act_index == 0 else 3) + (1 if GameState.mode == "coop_team" else 0)
-		for _k: int in range(burst):
+		var formation: String = WaveDirector.FORMATIONS[_wave_dir.wave_count % WaveDirector.FORMATIONS.size()]
+		var positions: Array[Vector2] = _wave_dir.build_formation_positions(formation, _get_focus_center(), burst, GameState.ARENA_PX, GameState.wave_rng)
+		var hp_m: float = float(sc["hp_mult"])
+		var spd_m: float = float(sc["spd_mult"])
+		for pos: Vector2 in positions:
 			if _enemies.size() >= max_mobs:
 				break
-			var r: float = GameState.wave_rng.randf()
-			var t: String = "slime"
-			if GameState.act_index == 0:
-				t = "slime" if r < 0.72 else "bat"
-			elif GameState.act_index == 1:
-				t = "slime" if r < 0.36 else ("bat" if r < 0.74 else "golem")
+			var mid: String = _wave_dir.pick_monster_id(GameState.act_index + 1, GameState.wave_rng)
+			var aff: String = _wave_dir.pick_affix_id(GameState.elapsed, GameState.wave_rng)
+			if mid == "polarity_twin":
+				_twin_seq += 1
+				var e_a: ArenaEnemy = _spawn_enemy_at(mid, pos, hp_m, spd_m, aff)
+				var e_b: ArenaEnemy = _spawn_enemy_at(mid, _find_walkable_pos(pos + Vector2(24, 0), _get_focus_center()), hp_m, spd_m, "")
+				e_a.twin_group_id = _twin_seq
+				e_b.twin_group_id = _twin_seq
 			else:
-				t = "bat" if r < 0.25 else ("golem" if r < 0.65 else "knight")
-			_spawn_enemy(t, false, "")
+				_spawn_enemy_at(mid, pos, hp_m, spd_m, aff)
 
-	if _active_q.is_empty():
-		_math_cd -= delta
-		if _math_cd <= 0.0:
-			_spawn_math_challenge()
+func _trigger_arena_event(ev: Dictionary) -> void:
+	var eid: String = str(ev.get("id", ""))
+	var center: Vector2 = _get_focus_center()
+	match eid:
+		"treasure_sprint":
+			var pos: Vector2 = _find_ring_pos(220.0)
+			_spawn_enemy_at("golden_abacus", pos, 1.0 + float(GameState.act_index) * 0.4, 1.0, "")
+			AudioSynth.play_sfx("relic_pickup")
+			GameState.toast_requested.emit("🧮 ลูกคิดทองคำปรากฏตัว! ไล่ตีให้ทันภายใน 15 วิเพื่อรับ Relic!", "info", "")
+		"swarm_eclipse":
+			var pts: Array[Vector2] = _wave_dir.build_formation_positions("ring_surround", center, 10, GameState.ARENA_PX, GameState.wave_rng)
+			var sc: Dictionary = _wave_dir.get_scaling_multipliers(GameState.elapsed, GameState.act_index, GameState.mode)
+			for p_pt: Vector2 in pts:
+				if _enemies.size() < 86:
+					_spawn_enemy_at("swarm_wasp" if GameState.act_index == 0 else "bat", p_pt, float(sc["hp_mult"]), float(sc["spd_mult"]), "")
+			AudioSynth.play_sfx("lava_warn")
+			GameState.toast_requested.emit("🦇 คลื่นฝูงมืดล้อมวง! เตรียมชนลูกแก้วคณิตล้างกระดาน!", "bad", "")
+		"wisdom_obelisk", "cursed_altar":
+			var ang: float = GameState.wave_rng.randf() * TAU
+			var s_pos: Vector2 = _find_walkable_pos(center + Vector2(cos(ang), sin(ang)) * 165.0, center)
+			var rad: float = float(ev.get("radius", 60.0))
+			var sp := Sprite2D.new()
+			sp.texture = PixelArt.get_tex("shrine_obelisk" if eid == "wisdom_obelisk" else "shrine_altar")
+			sp.position = s_pos
+			sp.z_index = 5
+			world_root.add_child(sp)
+			var ring := Polygon2D.new()
+			var rpts := PackedVector2Array()
+			for k: int in range(24):
+				var a: float = float(k) * (TAU / 24.0)
+				rpts.append(Vector2(cos(a), sin(a)) * rad)
+			ring.polygon = rpts
+			ring.color = Color(0.22, 0.74, 0.97, 0.24) if eid == "wisdom_obelisk" else Color(0.96, 0.25, 0.25, 0.26)
+			ring.position = s_pos
+			ring.z_index = 2
+			world_root.add_child(ring)
+			_active_shrine = {
+				"id": eid, "name": str(ev.get("name", "เสาศิลา")), "icon": str(ev.get("icon", "🏛️")),
+				"node": sp, "ring": ring, "pos": s_pos, "rad": rad,
+				"prog": 0.0, "need": float(ev.get("duration_sec", 6.0)), "life": 28.0,
+				"score": int(ev.get("reward_score", 220))
+			}
+			GameState.toast_requested.emit("%s %s ปรากฏในสนาม! %s" % [str(ev.get("icon", "")), str(ev.get("name", "")), str(ev.get("desc", ""))], "info", "")
 
+func _update_arena_shrine(delta: float) -> void:
+	if _active_shrine.is_empty():
+		GameState.shrine_info = {}
+		return
+	var sp: Sprite2D = _active_shrine["node"] as Sprite2D
+	var ring: Polygon2D = _active_shrine["ring"] as Polygon2D
+	_active_shrine["life"] = float(_active_shrine["life"]) - delta
+	var s_pos: Vector2 = _active_shrine["pos"] as Vector2
+	var rad: float = float(_active_shrine["rad"])
+	var eid: String = str(_active_shrine["id"])
+
+	var inside_idx: int = -1
 	for i: int in range(_heroes.size()):
-		if is_instance_valid(_heroes[i]) and _heroes[i].is_alive_active():
-			_update_signature_action(i, _heroes[i], delta)
-			_update_weapons_for(i, _heroes[i], delta)
-	_update_turrets(delta)
-	_update_flasks(delta)
-	_update_acid_pools(delta)
-	_update_projectiles(delta)
-	_update_enemy_shots(delta)
+		var h: MathHero = _heroes[i]
+		if is_instance_valid(h) and h.is_alive_active() and h.global_position.distance_to(s_pos) <= rad:
+			inside_idx = i
+			break
 
-	_hud_acc += delta
-	if _hud_acc >= 0.20:
-		_hud_acc = 0.0
-		_sync_boss_and_minimap()
-		GameState.hud_updated.emit()
+	if inside_idx >= 0:
+		if eid == "cursed_altar":
+			_wave_dir.curse_timer = 20.0
+			var rel: Dictionary = GameState.grant_relic(inside_idx)
+			var ms: Dictionary = GameState.grant_mastery_shard(inside_idx)
+			GameState.add_score(inside_idx, int(_active_shrine["score"]))
+			AudioSynth.play_sfx("shrine_done")
+			_pool.spawn_ring(s_pos, 110.0, Color("#f43f5e"))
+			GameState.toast_requested.emit("🔥 รับคำสาปสำเร็จ! ได้ %s %s + %s (+400)" % [str(rel.get("icon", "💎")), str(rel.get("name", "")), str(ms.get("label", ""))], "good", "")
+			_clear_active_shrine()
+			return
+		else:
+			_active_shrine["prog"] = float(_active_shrine["prog"]) + delta
+			if float(_active_shrine["prog"]) >= float(_active_shrine["need"]):
+				var rel2: Dictionary = GameState.grant_relic(inside_idx)
+				GameState.add_score(inside_idx, int(_active_shrine["score"]))
+				AudioSynth.play_sfx("shrine_done")
+				_pool.spawn_ring(s_pos, 110.0, Color("#38bdf8"))
+				GameState.toast_requested.emit("🏛️ ปลดผนึกเสาปัญญา! ได้ %s %s (+220)" % [str(rel2.get("icon", "💎")), str(rel2.get("name", ""))], "good", "")
+				_clear_active_shrine()
+				return
+
+	if float(_active_shrine["life"]) <= 0.0:
+		_clear_active_shrine()
+		return
+
+	if is_instance_valid(sp):
+		sp.position.y = s_pos.y + sin(GameState.elapsed * 4.0) * 2.5
+	if is_instance_valid(ring):
+		ring.modulate.a = 0.75 + sin(GameState.elapsed * 6.0) * 0.25
+	GameState.shrine_info = {
+		"id": eid,
+		"name": str(_active_shrine["name"]),
+		"icon": str(_active_shrine["icon"]),
+		"progress": clampf(float(_active_shrine["prog"]) / maxf(0.1, float(_active_shrine["need"])), 0.0, 1.0),
+		"x": s_pos.x,
+		"y": s_pos.y,
+	}
+
+func _clear_active_shrine() -> void:
+	if _active_shrine.has("node") and is_instance_valid(_active_shrine["node"]):
+		(_active_shrine["node"] as Node).queue_free()
+	if _active_shrine.has("ring") and is_instance_valid(_active_shrine["ring"]):
+		(_active_shrine["ring"] as Node).queue_free()
+	_active_shrine = {}
+	GameState.shrine_info = {}
+
+func _update_frost_patches(delta: float) -> void:
+	for i: int in range(_frost_patches.size() - 1, -1, -1):
+		var fp: Dictionary = _frost_patches[i]
+		var poly: Polygon2D = fp["node"] as Polygon2D
+		if not is_instance_valid(poly):
+			_frost_patches.remove_at(i)
+			continue
+		fp["life"] = float(fp["life"]) - delta
+		var pos: Vector2 = fp["pos"] as Vector2
+		var rad: float = float(fp["rad"])
+		for h_idx: int in range(_heroes.size()):
+			var h: MathHero = _heroes[h_idx]
+			if is_instance_valid(h) and h.is_alive_active() and h.global_position.distance_to(pos) <= rad:
+				GameState.players[h_idx]["slow_debuff_timer"] = maxf(float(GameState.players[h_idx]["slow_debuff_timer"]), 0.35)
+		if float(fp["life"]) <= 0.6:
+			poly.modulate.a = clampf(float(fp["life"]) / 0.6, 0.0, 1.0)
+		if float(fp["life"]) <= 0.0:
+			poly.queue_free()
+			_frost_patches.remove_at(i)
 
 func _update_coop_revive(delta: float) -> void:
 	for downed_idx: int in range(2):
@@ -598,31 +587,31 @@ func _revive_player(idx: int) -> void:
 	p["hp"] = float(p["max_hp"]) * 0.5
 	if idx < _heroes.size() and is_instance_valid(_heroes[idx]):
 		_heroes[idx].invuln_timer = 2.0
-		_spawn_ring(_heroes[idx].global_position, 72.0, Color("#4ade80"))
-		_spawn_popup(_heroes[idx].global_position + Vector2(0, -24), "💚 ชุบชีวิต P%d!" % [idx + 1], Color("#4ade80"))
+		_pool.spawn_ring(_heroes[idx].global_position, 72.0, Color("#4ade80"))
+		_pool.spawn_popup(_heroes[idx].global_position + Vector2(0, -24), "💚 ชุบชีวิต P%d!" % [idx + 1], Color("#4ade80"))
 	AudioSynth.play_sfx("revive", 0.02)
 	GameState.toast_requested.emit("💚 ชุบชีวิต P%d กลับมาลุยต่อ (50%% HP)!" % [idx + 1], "good", "")
 
 func _on_hero_dashed(player_idx: int, from_pos: Vector2) -> void:
 	var p: Dictionary = GameState.get_player(player_idx)
 	var hid: String = str(p["hero_id"])
-	if hid == "chronomancer":
+	if hid == "chronomancer" or GameState.has_relic(player_idx, "frost_hourglass"):
 		var df_lv: int = GameState.get_mastery_node_lv(player_idx, "deep_freeze")
 		var slow_mult: float = 0.35 if df_lv >= 1 else 0.50
 		var slow_dur: float = 3.5 if df_lv >= 1 else 2.5
 		AudioSynth.play_sfx("time_slow")
-		_spawn_ring(from_pos, 145.0, Color("#818cf8"))
+		_pool.spawn_ring(from_pos, 145.0, Color("#818cf8"))
 		for e: ArenaEnemy in _enemies:
 			if is_instance_valid(e) and e.alive and e.global_position.distance_to(from_pos) <= 145.0:
 				e.apply_slow(slow_dur, slow_mult)
-		_spawn_popup(from_pos + Vector2(0, -20), "⏳ TIME SLOW!", Color("#a5b4fc"))
-	elif hid == "ranger":
+		_pool.spawn_popup(from_pos + Vector2(0, -20), "⏳ TIME SLOW!", Color("#a5b4fc"))
+	if hid == "ranger":
 		var dv_lv: int = GameState.get_mastery_node_lv(player_idx, "dash_volley")
 		if dv_lv >= 1:
 			var count: int = 4 + dv_lv * 2
 			var dmg: float = 28.0 * GameState.get_damage_mult(player_idx, "signature")
 			for i: int in range(count):
-				_spawn_arrow(player_idx, from_pos, float(i) * (TAU / float(count)), dmg, 2, false)
+				_weapons.spawn_arrow(player_idx, from_pos, float(i) * (TAU / float(count)), dmg, 2, false)
 			AudioSynth.play_sfx("bow_shot")
 
 func _sync_boss_and_minimap() -> void:
@@ -632,7 +621,14 @@ func _sync_boss_and_minimap() -> void:
 			active_boss = e
 			break
 	if active_boss:
-		GameState.boss_info = {"name": active_boss.display_name, "hp": int(ceil(active_boss.hp)), "maxHp": int(ceil(active_boss.max_hp))}
+		GameState.boss_info = {
+			"id": active_boss.enemy_type,
+			"name": active_boss.display_name,
+			"hp": int(ceil(active_boss.hp)),
+			"maxHp": int(ceil(active_boss.max_hp)),
+			"phase": active_boss.boss_phase,
+			"shield": active_boss.boss_shield_active,
+		}
 	else:
 		GameState.boss_info = {}
 
@@ -650,9 +646,10 @@ func _sync_boss_and_minimap() -> void:
 		"orbs": orb_pts,
 		"boss": {"x": active_boss.global_position.x, "y": active_boss.global_position.y} if active_boss else null,
 		"chest": {"x": _active_chest.global_position.x, "y": _active_chest.global_position.y} if is_instance_valid(_active_chest) else null,
+		"shrine": {"x": float(GameState.shrine_info["x"]), "y": float(GameState.shrine_info["y"])} if not GameState.shrine_info.is_empty() else null,
 	}
 
-func _trigger_telegraphed_hazard(at: Vector2, rad: float, warn_sec: float, dmg: float, label: String) -> void:
+func _trigger_telegraphed_hazard(at: Vector2, rad: float, warn_sec: float, dmg: float, label: String, is_frost: bool = false) -> void:
 	AudioSynth.play_sfx("lava_warn")
 	var warn := Polygon2D.new()
 	var pts := PackedVector2Array()
@@ -660,7 +657,7 @@ func _trigger_telegraphed_hazard(at: Vector2, rad: float, warn_sec: float, dmg: 
 		var a: float = float(k) * (TAU / 20.0)
 		pts.append(Vector2(cos(a), sin(a)) * rad)
 	warn.polygon = pts
-	warn.color = Color(0.94, 0.27, 0.27, 0.30)
+	warn.color = Color(0.22, 0.74, 0.97, 0.30) if is_frost else Color(0.94, 0.27, 0.27, 0.30)
 	warn.position = at
 	warn.z_index = 3
 	world_root.add_child(warn)
@@ -672,30 +669,143 @@ func _trigger_telegraphed_hazard(at: Vector2, rad: float, warn_sec: float, dmg: 
 		if not GameState.is_active or GameState.is_ended:
 			return
 		AudioSynth.play_sfx("lava_boom")
-		_spawn_ring(at, rad, Color("#f97316"))
-		_spawn_burst(at, Color("#fb923c"), 10)
-		for h: MathHero in _heroes:
+		_pool.spawn_ring(at, rad, Color("#38bdf8") if is_frost else Color("#f97316"))
+		_pool.spawn_burst(at, Color("#7dd3fc") if is_frost else Color("#fb923c"), 10)
+		for i: int in range(_heroes.size()):
+			var h: MathHero = _heroes[i]
 			if is_instance_valid(h) and h.is_alive_active() and h.global_position.distance_to(at) <= rad + 8.0:
 				h.trigger_hurt(dmg, label)
+				if is_frost:
+					GameState.players[i]["slow_debuff_timer"] = maxf(float(GameState.players[i]["slow_debuff_timer"]), 1.8)
 	)
 
-func _on_boss_attack(boss: ArenaEnemy, target_pos: Vector2) -> void:
+func _spawn_enemy_shot(origin: Vector2, dir: Vector2, speed: float, dmg: float, col: Color, src_name: String) -> void:
+	var sp := Sprite2D.new()
+	sp.texture = PixelArt.get_tex("boss_shot")
+	sp.modulate = col
+	sp.position = origin
+	sp.z_index = 10
+	world_root.add_child(sp)
+	_enemy_shots.append({"node": sp, "vel": dir.normalized() * speed, "life": 2.6, "dmg": dmg, "src": src_name})
+
+func _on_boss_phase_shifted(boss: ArenaEnemy) -> void:
+	AudioSynth.play_sfx("phase_shift")
+	KampaiJuice.add_trauma(0.45)
+	KampaiJuice.request_flash(Color("#38bdf8"), 0.14)
+	_pool.spawn_ring(boss.global_position, 140.0, Color("#38bdf8"))
+	_pool.spawn_popup(boss.global_position + Vector2(0, -30), "🛡️ PHASE 2 · เกราะสมการ!", Color("#38bdf8"))
+	GameState.toast_requested.emit("🛡️ %s เข้าสู่เฟส 2 กางเกราะสมการ! ชนลูกแก้วคำตอบถูกเพื่อทำลายโล่!" % boss.display_name, "bad", "")
+	# Ensure a math challenge spawns quickly so player can shatter the Equation Shield!
+	if _active_q.is_empty():
+		_math_cd = minf(_math_cd, 0.35)
+
+func _on_boss_attack(boss: ArenaEnemy, target_pos: Vector2, pattern: String) -> void:
 	if not is_instance_valid(boss) or not boss.alive:
 		return
-	if boss.boss_act == 0:
-		_trigger_telegraphed_hazard(target_pos, 52.0, 0.85, 14.0, boss.display_name)
-	else:
-		var count: int = 4 if boss.boss_act == 1 else 8
-		var base_a: float = (target_pos - boss.global_position).angle()
-		_spawn_ring(boss.global_position, 44.0, Color("#ef4444"))
-		for i: int in range(count):
-			var ang: float = base_a + float(i) * (TAU / float(count))
-			var sp := Sprite2D.new()
-			sp.texture = PixelArt.get_tex("boss_shot")
-			sp.position = boss.global_position
-			sp.z_index = 10
-			world_root.add_child(sp)
-			_enemy_shots.append({"node": sp, "vel": Vector2.RIGHT.rotated(ang) * 145.0, "life": 2.4, "dmg": 13.0, "src": boss.display_name})
+	var base_a: float = (target_pos - boss.global_position).angle()
+	match pattern:
+		"slam_ring":
+			_trigger_telegraphed_hazard(target_pos, 54.0, 0.85, 14.0, boss.display_name)
+		"triple_slam":
+			for k: int in range(3):
+				var off := Vector2.ZERO if k == 0 else Vector2(GameState.wave_rng.randf_range(-65.0, 65.0), GameState.wave_rng.randf_range(-65.0, 65.0))
+				_trigger_telegraphed_hazard(_find_walkable_pos(target_pos + off, boss.global_position), 46.0, 0.90 + float(k) * 0.15, 14.0, boss.display_name)
+		"summon_mitosis":
+			_on_enemy_summon(boss, "mitosis_slime", 2, boss.global_position, 0.75)
+		"summon_knights":
+			_on_enemy_summon(boss, "knight", 2, boss.global_position, 0.65)
+		"lance_charge":
+			for i: int in range(3):
+				var sp_a: float = base_a + (float(i) - 1.0) * 0.16
+				_spawn_enemy_shot(boss.global_position, Vector2.RIGHT.rotated(sp_a), 215.0, 14.0, Color("#fb7185"), boss.display_name)
+		"flame_cone":
+			for i2: int in range(5):
+				var sp_a2: float = base_a + (float(i2) - 2.0) * 0.22
+				_spawn_enemy_shot(boss.global_position, Vector2.RIGHT.rotated(sp_a2), 175.0, 14.0, Color("#fb923c"), boss.display_name)
+		"cross_laser":
+			for i3: int in range(4):
+				var a3: float = float(i3) * (PI * 0.5)
+				for step_s: int in range(2):
+					_spawn_enemy_shot(boss.global_position, Vector2.RIGHT.rotated(a3), 165.0 + float(step_s) * 55.0, 14.0, Color("#22d3ee"), boss.display_name)
+		"mortar_rain":
+			for _m: int in range(3):
+				var m_off := Vector2(GameState.wave_rng.randf_range(-90.0, 90.0), GameState.wave_rng.randf_range(-90.0, 90.0))
+				_trigger_telegraphed_hazard(_find_walkable_pos(target_pos + m_off, boss.global_position), 42.0, 0.95, 13.0, boss.display_name)
+		_:
+			var count: int = 8 if (pattern == "spiral_8") else (6 if pattern == "radial_6" else 4)
+			_pool.spawn_ring(boss.global_position, 44.0, Color("#ef4444"))
+			for i4: int in range(count):
+				var ang: float = base_a + float(i4) * (TAU / float(count))
+				_spawn_enemy_shot(boss.global_position, Vector2.RIGHT.rotated(ang), 150.0, 13.0, Color("#ef4444"), boss.display_name)
+
+func _on_enemy_shot(en: ArenaEnemy, origin: Vector2, dir: Vector2, speed: float, dmg: float, col: Color) -> void:
+	_spawn_enemy_shot(origin, dir, speed, dmg, col, en.display_name if is_instance_valid(en) else "มอนสเตอร์")
+
+func _on_enemy_hazard(en: ArenaEnemy, pos: Vector2, rad: float, warn_sec: float, dmg: float, kind: String) -> void:
+	if kind == "blink_fx":
+		_pool.spawn_ring(pos, 32.0, Color("#e879f9"))
+		return
+	if kind == "frost_patch":
+		if _frost_patches.size() >= 14:
+			return
+		var poly := Polygon2D.new()
+		var pts := PackedVector2Array()
+		for k: int in range(14):
+			var a: float = float(k) * (TAU / 14.0)
+			pts.append(Vector2(cos(a), sin(a)) * rad)
+		poly.polygon = pts
+		poly.color = Color(0.40, 0.90, 0.98, 0.28)
+		poly.position = pos
+		poly.z_index = 2
+		world_root.add_child(poly)
+		_frost_patches.append({"node": poly, "pos": pos, "rad": rad, "life": warn_sec})
+		return
+	_trigger_telegraphed_hazard(pos, rad, warn_sec, dmg, en.display_name if is_instance_valid(en) else "มอนสเตอร์", false)
+
+func _on_enemy_summon(_en: ArenaEnemy, monster_id: String, count: int, origin: Vector2, hp_scale: float) -> void:
+	var sc: Dictionary = _wave_dir.get_scaling_multipliers(GameState.elapsed, GameState.act_index, GameState.mode)
+	for i: int in range(count):
+		if _enemies.size() >= 92:
+			break
+		var ang: float = float(i) * (TAU / float(maxi(1, count)))
+		var p_pos: Vector2 = _find_walkable_pos(origin + Vector2(cos(ang), sin(ang)) * 22.0, origin)
+		_spawn_enemy_at(monster_id, p_pos, float(sc["hp_mult"]) * hp_scale, float(sc["spd_mult"]), "")
+
+func _on_enemy_heal_pulse(_en: ArenaEnemy, origin: Vector2, rad: float, pct: float) -> void:
+	AudioSynth.play_sfx("priest_heal")
+	_pool.spawn_ring(origin, rad, Color("#4ade80"))
+	for other: ArenaEnemy in _enemies:
+		if is_instance_valid(other) and other.alive and not other.is_boss and other.global_position.distance_to(origin) <= rad:
+			var amt: float = other.heal_percent(pct)
+			if amt > 0.0:
+				_pool.spawn_popup(other.global_position + Vector2(0, -14), "+%d" % int(amt), Color("#4ade80"))
+
+func _on_bomber_exploded(en: ArenaEnemy, origin: Vector2, rad: float, hero_dmg: float, friendly_dmg: float) -> void:
+	_enemies.erase(en)
+	AudioSynth.play_sfx("imp_boom")
+	KampaiJuice.add_trauma(0.28)
+	_pool.spawn_ring(origin, rad, Color("#fb923c"))
+	_pool.spawn_burst(origin, Color("#facc15"), 12)
+	for h: MathHero in _heroes:
+		if is_instance_valid(h) and h.is_alive_active() and h.global_position.distance_to(origin) <= rad + 8.0:
+			h.trigger_hurt(hero_dmg, "อิมพ์ระเบิดศูนย์")
+	for other: ArenaEnemy in _enemies.duplicate():
+		if is_instance_valid(other) and other.alive and other.global_position.distance_to(origin) <= rad + other.hit_radius:
+			_weapons.deal_hit(0, "math_bomb", other, friendly_dmg, origin, Color("#fb923c"), {"ignores_shield": true})
+
+func _on_vortex_pulse(_en: ArenaEnemy, origin: Vector2, rad: float) -> void:
+	_pool.spawn_ring(origin, rad, Color("#a855f7"))
+	for h: MathHero in _heroes:
+		if is_instance_valid(h) and h.is_alive_active():
+			var d: Vector2 = origin - h.global_position
+			var dist: float = d.length()
+			if dist > 18.0 and dist <= rad:
+				h.global_position += (d / dist) * 26.0
+
+func _on_enemy_fled(en: ArenaEnemy) -> void:
+	_enemies.erase(en)
+	_pool.spawn_burst(en.global_position, Color("#facc15"), 10)
+	GameState.toast_requested.emit("💨 ลูกคิดทองคำหนีไปแล้ว! รอบหน้าไล่ให้ทันนะ", "info", "")
 
 func _update_enemy_shots(delta: float) -> void:
 	for i: int in range(_enemy_shots.size() - 1, -1, -1):
@@ -715,32 +825,62 @@ func _update_enemy_shots(delta: float) -> void:
 			sp.queue_free()
 			_enemy_shots.remove_at(i)
 
-func _spawn_enemy(p_type: String, p_boss: bool, p_name: String) -> void:
-	var act_d: Dictionary = GameState.ACTS[GameState.act_index]
+func _find_ring_pos(dist: float) -> Vector2:
 	var center: Vector2 = _get_focus_center()
 	var ang: float = GameState.wave_rng.randf() * TAU
-	var dist: float = GameState.wave_rng.randf_range(240.0, 380.0)
-	var pos := Vector2(
-		clampf(center.x + cos(ang) * dist, 50.0, GameState.ARENA_PX - 50.0),
-		clampf(center.y + sin(ang) * dist, 50.0, GameState.ARENA_PX - 50.0)
-	)
+	var raw := Vector2(center.x + cos(ang) * dist, center.y + sin(ang) * dist)
+	return _find_walkable_pos(raw, center)
+
+func _wire_enemy_signals(en: ArenaEnemy) -> void:
+	en.defeated.connect(_on_enemy_defeated)
+	en.enemy_shot_requested.connect(_on_enemy_shot)
+	en.hazard_requested.connect(_on_enemy_hazard)
+	en.summon_requested.connect(_on_enemy_summon)
+	en.heal_pulse_requested.connect(_on_enemy_heal_pulse)
+	en.bomber_exploded.connect(_on_bomber_exploded)
+	en.vortex_pulse_requested.connect(_on_vortex_pulse)
+	en.fled_away.connect(_on_enemy_fled)
+	if en.is_boss:
+		en.boss_attack_requested.connect(_on_boss_attack)
+		en.boss_phase_shifted.connect(_on_boss_phase_shifted)
+
+func _spawn_enemy_at(monster_id: String, pos: Vector2, hp_mult: float, spd_mult: float, affix_id: String) -> ArenaEnemy:
 	var en := ArenaEnemy.new()
-	en.setup(p_type, float(act_d["hp_mult"]), float(act_d["spd_mult"]), p_boss, p_name, GameState.act_index)
+	en.setup(monster_id, hp_mult, spd_mult, false, "", GameState.act_index, affix_id)
 	en.target_heroes = _heroes
 	en.position = pos
-	en.defeated.connect(_on_enemy_defeated)
-	if p_boss:
-		en.boss_attack_requested.connect(_on_boss_attack)
+	_wire_enemy_signals(en)
 	world_root.add_child(en)
 	_enemies.append(en)
+	return en
+
+func _spawn_boss(boss_id: String, act_idx: int, hp_scale: float = 1.0, custom_name: String = "") -> ArenaEnemy:
+	var sc: Dictionary = _wave_dir.get_scaling_multipliers(GameState.elapsed, mini(2, act_idx), GameState.mode)
+	var en := ArenaEnemy.new()
+	en.setup(boss_id, float(sc["hp_mult"]), float(sc["spd_mult"]), true, custom_name, act_idx, "", hp_scale)
+	en.target_heroes = _heroes
+	en.position = _find_ring_pos(270.0)
+	_wire_enemy_signals(en)
+	world_root.add_child(en)
+	_enemies.append(en)
+	return en
 
 func _on_enemy_defeated(en: ArenaEnemy, killer_idx: int) -> void:
 	_enemies.erase(en)
 	var k_idx: int = clampi(killer_idx, 0, GameState.players.size() - 1)
 	var kp: Dictionary = GameState.players[k_idx]
 	kp["kills"] = int(kp["kills"]) + 1
+	GameState.record_enemy_kill(en.enemy_type)
 	GameState.add_score(k_idx, en.score_reward)
-	# Berserker Blood Math + Blood Thirst mastery lifesteal
+
+	# Polarity Twin enrage on partner death
+	if en.twin_group_id > 0:
+		for other: ArenaEnemy in _enemies:
+			if is_instance_valid(other) and other.alive and other.twin_group_id == en.twin_group_id:
+				other.trigger_twin_enrage()
+				_pool.spawn_popup(other.global_position + Vector2(0, -18), "⚡ TWIN ENRAGE!", Color("#fb7185"))
+
+	# Berserker Blood Thirst + Vampire Fang relic lifesteal
 	if str(kp["hero_id"]) == "berserker" and not bool(kp["downed"]):
 		var bt_lv: int = GameState.get_mastery_node_lv(k_idx, "blood_thirst")
 		var step_kills: int = 8 if bt_lv >= 1 else 15
@@ -748,15 +888,18 @@ func _on_enemy_defeated(en: ArenaEnemy, killer_idx: int) -> void:
 			var heal_v: float = 3.0 if bt_lv >= 1 else 2.0
 			kp["hp"] = minf(float(kp["max_hp"]), float(kp["hp"]) + heal_v)
 			if k_idx < _heroes.size() and is_instance_valid(_heroes[k_idx]):
-				_spawn_popup(_heroes[k_idx].global_position + Vector2(0, -18), "+%d HP 🩸" % int(heal_v), Color("#fb7185"))
+				_pool.spawn_popup(_heroes[k_idx].global_position + Vector2(0, -18), "+%d HP 🩸" % int(heal_v), Color("#fb7185"))
+	if GameState.has_relic(k_idx, "vampire_fang") and int(kp["kills"]) % 12 == 0:
+		var vf_heal: float = 2.0 * float(GameState.get_relic_count(k_idx, "vampire_fang"))
+		kp["hp"] = minf(float(kp["max_hp"]), float(kp["hp"]) + vf_heal)
 
 	AudioSynth.play_sfx("boss_die" if en.is_boss else "enemy_die")
 	if en.is_boss:
 		AudioSynth.duck_pulse(-6.5, 0.5)
-	_spawn_burst(en.global_position, en.burst_color, 18 if en.is_boss else 7)
+	_pool.spawn_burst(en.global_position, en.burst_color, 18 if en.is_boss else 7)
 	_maybe_drop_field_item(en)
 
-	var gems_n: int = 7 if en.is_boss else 1
+	var gems_n: int = 7 if en.is_boss else (5 if en.behavior == "treasure_flee" else 1)
 	for _i: int in range(gems_n):
 		var g := XpGem.new()
 		var offset := Vector2((GameState.wave_rng.randf() - 0.5) * 32.0, (GameState.wave_rng.randf() - 0.5) * 32.0) if gems_n > 1 else Vector2.ZERO
@@ -772,6 +915,13 @@ func _on_enemy_defeated(en: ArenaEnemy, killer_idx: int) -> void:
 		KampaiJuice.hit_stop(0.08, 0.08)
 		KampaiJuice.request_flash(Color("#facc15"), 0.14)
 		AudioSynth.start_bgm(str(GameState.get_map_cfg()["bgm"]))
+		if GameState.is_boss_rush_mode():
+			GameState.boss_rush_stage += 1
+			if GameState.boss_rush_stage >= 4:
+				AudioSynth.stop_bgm(0.4)
+				AudioSynth.play_sfx("victory", 0.0)
+				GameState.finish_round(true, "🏆 พิชิตบอสรัชครบทั้ง 4 บอส!")
+				return
 		var chest := BossChest.new()
 		chest.position = en.global_position
 		chest.opened.connect(_on_boss_chest_opened)
@@ -802,24 +952,51 @@ func _on_gem_collected(amt: int, collector_idx: int) -> void:
 func _on_hero_hurt(player_idx: int, source_name: String, raw_dmg: float) -> void:
 	var actual: float = GameState.apply_damage_to_player(player_idx, raw_dmg)
 	var h: MathHero = _heroes[player_idx] if player_idx < _heroes.size() else null
-	if actual < 0.0:
-		# Aegis (-2) or Knight Fortress Guard (-1) blocked!
+	if actual == -3.0:
+		# Phoenix Feather Second Wind!
 		if is_instance_valid(h):
-			_spawn_ring(h.global_position, 56.0, Color("#22d3ee") if actual < -1.5 else Color("#38bdf8"))
-			_spawn_popup(h.global_position + Vector2(0, -24), "🛡️ AEGIS!" if actual < -1.5 else "🛡️ BLOCKED!", Color("#38bdf8"))
-			for e: ArenaEnemy in _enemies:
-				if is_instance_valid(e) and e.alive and e.global_position.distance_to(h.global_position) < 72.0:
-					e.global_position += (e.global_position - h.global_position).normalized() * 38.0
+			_pool.spawn_ring(h.global_position, 140.0, Color("#facc15"))
+			_pool.spawn_burst(h.global_position, Color("#fb923c"), 18)
+			_pool.spawn_popup(h.global_position + Vector2(0, -28), "🪶 PHOENIX REVIVE!", Color("#fde047"))
+			for e: ArenaEnemy in _enemies.duplicate():
+				if is_instance_valid(e) and e.alive and e.global_position.distance_to(h.global_position) < 140.0:
+					e.apply_knockback(e.global_position - h.global_position, 64.0)
+		AudioSynth.play_sfx("revive")
+		KampaiJuice.request_flash(Color("#facc15"), 0.16)
+		GameState.toast_requested.emit("🪶 ขนนกฟีนิกซ์ช่วยชีวิต! ฟื้นฟู 50% HP + ผลักศัตรู!", "good", "")
+		return
+	if actual == -4.0:
+		if is_instance_valid(h):
+			_pool.spawn_ring(h.global_position, 50.0, Color("#4ade80"))
+			_pool.spawn_popup(h.global_position + Vector2(0, -24), "⚡ BARRIER!", Color("#4ade80"))
+		AudioSynth.play_sfx("shield_block")
+		return
+	if actual < 0.0:
+		if is_instance_valid(h):
+			_pool.spawn_ring(h.global_position, 56.0, Color("#22d3ee") if actual < -1.5 else Color("#38bdf8"))
+			_pool.spawn_popup(h.global_position + Vector2(0, -24), "🛡️ AEGIS!" if actual < -1.5 else "🛡️ BLOCKED!", Color("#38bdf8"))
+			for e2: ArenaEnemy in _enemies:
+				if is_instance_valid(e2) and e2.alive and e2.global_position.distance_to(h.global_position) < 72.0:
+					e2.apply_knockback(e2.global_position - h.global_position, 38.0)
 		AudioSynth.play_sfx("shield_block")
 		return
 	if actual <= 0.0:
 		return
 
+	# Mirror Shield Relic counter-shockwave
+	if is_instance_valid(h) and GameState.has_relic(player_idx, "mirror_shield"):
+		var t_dmg: float = 36.0 * float(GameState.get_relic_count(player_idx, "mirror_shield"))
+		_pool.spawn_ring(h.global_position, 96.0, Color("#c084fc"))
+		for e3: ArenaEnemy in _enemies.duplicate():
+			if is_instance_valid(e3) and e3.alive and e3.global_position.distance_to(h.global_position) <= 96.0:
+				e3.apply_knockback(e3.global_position - h.global_position, 36.0)
+				_weapons.deal_hit(player_idx, "signature", e3, t_dmg, h.global_position, Color("#c084fc"), {"ignores_shield": true})
+
 	KampaiJuice.add_trauma(0.36)
 	KampaiJuice.request_flash(Color("#ef4444"), 0.12)
 	AudioSynth.play_sfx("hurt")
 	if is_instance_valid(h):
-		_spawn_popup(h.global_position + Vector2(0, -22), "-%d HP" % int(actual), Color("#f87171"))
+		_pool.spawn_popup(h.global_position + Vector2(0, -22), "-%d HP" % int(actual), Color("#f87171"))
 	_handle_player_hp_check(player_idx, "ถูก " + source_name + " โจมตี")
 
 func _handle_player_hp_check(player_idx: int, cause: String) -> void:
@@ -830,7 +1007,7 @@ func _handle_player_hp_check(player_idx: int, cause: String) -> void:
 		p["score"] = maxi(0, int(p["score"]) - 80)
 		p["respawn_timer"] = 2.5
 		if player_idx < _heroes.size() and is_instance_valid(_heroes[player_idx]):
-			_spawn_popup(_heroes[player_idx].global_position + Vector2(0, -24), "-80 · เกิดใหม่ 2.5วิ", Color("#f87171"))
+			_pool.spawn_popup(_heroes[player_idx].global_position + Vector2(0, -24), "-80 · เกิดใหม่ 2.5วิ", Color("#f87171"))
 		GameState.toast_requested.emit("💥 P%d พลาดท่า! หัก -80 คะแนน (เกิดใหม่ใน 2.5 วิ)" % [player_idx + 1], "bad", "")
 		GameState.hud_updated.emit()
 		return
@@ -893,7 +1070,7 @@ func _spawn_math_challenge() -> void:
 func _on_math_orb_picked(orb: MathOrb, picker_idx: int) -> void:
 	if _active_q.is_empty():
 		return
-	var q := _active_q.duplicate()
+	var q := _active_q.duplicate(true)
 	_active_q = {}
 	for o: MathOrb in _orbs:
 		if is_instance_valid(o):
@@ -905,6 +1082,9 @@ func _on_math_orb_picked(orb: MathOrb, picker_idx: int) -> void:
 	var p: Dictionary = GameState.players[p_idx]
 	var h: MathHero = _heroes[p_idx]
 	var tag: String = ("P%d " % [p_idx + 1]) if GameState.is_two_player() else ""
+	var op_key: String = str(q.get("op", "add"))
+
+	GameState.record_math_outcome(op_key, orb.is_correct, q, orb.value)
 
 	if orb.is_correct:
 		p["correct"] = int(p["correct"]) + 1
@@ -918,8 +1098,10 @@ func _on_math_orb_picked(orb: MathOrb, picker_idx: int) -> void:
 			else:
 				p["fever_timer"] = maxf(float(p["fever_timer"]), f_dur)
 
+		var syn: Dictionary = GameState.activate_operator_synergy(p_idx, op_key)
 		var base_pts: int = 200 if GameState.mode == "coop_rival" else 150
-		var bonus: int = base_pts + mini(4, GameState.team_streak - 1) * 25
+		var bonus_raw: float = float(base_pts + mini(4, GameState.team_streak - 1) * 25)
+		var bonus: int = int(round(bonus_raw * (1.0 + float(GameState.get_relic_count(p_idx, "scholar_lantern")) * 0.25)))
 		GameState.add_score(p_idx, bonus)
 
 		var heal_amt: float = 25.0 if (str(p["hero_id"]) == "alchemist" and GameState.mode == "coop_team") else 15.0
@@ -933,22 +1115,19 @@ func _on_math_orb_picked(orb: MathOrb, picker_idx: int) -> void:
 		else:
 			p["hp"] = minf(float(p["max_hp"]), float(p["hp"]) + heal_amt)
 
-		# Rival mode: slow rival for 2.0s!
 		if GameState.mode == "coop_rival" and GameState.players.size() >= 2:
 			var rival_idx: int = 1 - p_idx
 			GameState.players[rival_idx]["slow_debuff_timer"] = 2.0
 			if rival_idx < _heroes.size() and is_instance_valid(_heroes[rival_idx]):
-				_spawn_popup(_heroes[rival_idx].global_position + Vector2(0, -24), "❄️ โดนหน่วง 2 วิ!", Color("#38bdf8"))
+				_pool.spawn_popup(_heroes[rival_idx].global_position + Vector2(0, -24), "❄️ โดนหน่วง 2 วิ!", Color("#38bdf8"))
 
 		KampaiJuice.add_trauma(0.45)
 		KampaiJuice.hit_stop(0.06, 0.08)
 		KampaiJuice.request_flash(Color("#38bdf8"), 0.14)
 		AudioSynth.duck_pulse(-6.5, 0.45)
 		AudioSynth.play_sfx("fever" if GameState.team_streak == 3 else "math_ok", 0.02)
-		var fever_tag: String = " 🔥 FEVER!" if float(p["fever_timer"]) > 0.0 else ""
-		GameState.toast_requested.emit("✅ %sตอบถูก! %s (+%d & ฮีล +%d HP)%s" % [tag, str(q["explain"]), bonus, int(heal_amt), fever_tag], "good", str(q["answer"]))
 
-		var blast_rad: float = 240.0 * (1.3 if str(p["hero_id"]) == "mage" else 1.0)
+		var blast_rad: float = 240.0 * (1.3 if str(p["hero_id"]) == "mage" else 1.0) * GameState.get_area_mult(p_idx)
 		var blast_centers: Array[Vector2] = []
 		if GameState.mode == "coop_team":
 			for hh: MathHero in _heroes:
@@ -958,37 +1137,33 @@ func _on_math_orb_picked(orb: MathOrb, picker_idx: int) -> void:
 			blast_centers.append(h.global_position)
 
 		for c_pos: Vector2 in blast_centers:
-			_spawn_ring(c_pos, blast_rad, Color("#38bdf8"))
-		_spawn_popup(h.global_position + Vector2(0, -28), "%sSUPER MATH +%d!" % [tag, bonus], Color("#4ade80"))
+			_pool.spawn_ring(c_pos, blast_rad, Color("#38bdf8"))
+		_pool.spawn_popup(h.global_position + Vector2(0, -28), "%sSUPER MATH +%d!" % [tag, bonus], Color("#4ade80"))
 
+		var broke_boss_shield: bool = false
 		for e: ArenaEnemy in _enemies.duplicate():
 			if not is_instance_valid(e) or not e.alive:
 				continue
-			for c_pos: Vector2 in blast_centers:
-				if e.global_position.distance_to(c_pos) < blast_rad + 10.0:
-					var dmg: float = 150.0 if e.is_boss else 9999.0
-					_spawn_popup(e.global_position, str(int(dmg)), Color("#38bdf8"))
-					e.take_damage(dmg, p_idx)
-					break
+			# Boss Equation Shield shatters anywhere on the map when solving a Math Orb!
+			var in_range: bool = e.is_boss and e.boss_shield_active
+			if not in_range:
+				for c_pos2: Vector2 in blast_centers:
+					if e.global_position.distance_to(c_pos2) < blast_rad + 12.0:
+						in_range = true
+						break
+			if in_range:
+				var dmg: float = 165.0 if e.is_boss else 9999.0
+				var hit_res: Dictionary = _weapons.deal_hit(p_idx, "super_math", e, dmg, h.global_position, Color("#38bdf8"), {"is_super_math": true})
+				if bool(hit_res["shattered"]) and is_instance_valid(e) and e.is_boss:
+					broke_boss_shield = true
+					AudioSynth.play_sfx("shield_break")
 
-		# Mage Arcane Echo + Arcane Nova mastery: extra piercing star bolts!
+		var fever_tag: String = " 🔥 FEVER!" if float(p["fever_timer"]) > 0.0 else ""
+		var shield_note: String = " 💥 ทำลายเกราะสมการบอส!" if broke_boss_shield else ""
+		GameState.toast_requested.emit("✅ %sตอบถูก! %s (+%d · %s)%s%s" % [tag, str(q["explain"]), bonus, str(syn.get("name", "")), fever_tag, shield_note], "good", str(q["answer"]))
+
 		if str(p["hero_id"]) == "mage":
-			var an_lv: int = GameState.get_mastery_node_lv(p_idx, "arcane_nova")
-			var bolt_n: int = 2 + an_lv * 2
-			var near_e: ArenaEnemy = _find_nearest_from(h.global_position, 440.0)
-			var b_ang: float = (near_e.global_position - h.global_position).angle() if near_e else 0.0
-			for s_i: int in range(bolt_n):
-				var sp := Sprite2D.new()
-				sp.texture = PixelArt.get_tex("evo_bolt")
-				sp.position = h.global_position
-				sp.z_index = 8
-				world_root.add_child(sp)
-				var spread: float = (float(s_i) - float(bolt_n - 1) * 0.5) * 0.16
-				_projectiles.append({
-					"kind": "bolt", "owner": p_idx, "node": sp,
-					"vel": Vector2.RIGHT.rotated(b_ang + spread) * 395.0,
-					"dmg": 55.0 * GameState.get_damage_mult(p_idx, "signature"), "pierce": 3, "hit": [], "life": 1.3, "evo": true, "homing": true
-				})
+			_weapons.spawn_mage_echo_bolts(p_idx, h.global_position, _enemies)
 		_math_cd = 1.8
 	else:
 		p["wrong"] = int(p["wrong"]) + 1
@@ -1004,403 +1179,49 @@ func _on_math_orb_picked(orb: MathOrb, picker_idx: int) -> void:
 		KampaiJuice.add_trauma(0.35)
 		KampaiJuice.request_flash(Color("#fb7185"), 0.12)
 		GameState.toast_requested.emit("❌ %sชน %d (ที่ถูก: %s · %s) 💡 คำใบ้: %s%s" % [tag, orb.value, str(q["answer"]), str(q["explain"]), hint_txt, requeue_note], "bad", "")
-		_spawn_popup(h.global_position + Vector2(0, -22), "-12 HP", Color("#f87171"))
+		_pool.spawn_popup(h.global_position + Vector2(0, -22), "-12 HP", Color("#f87171"))
 		_handle_player_hp_check(p_idx, "ชนลูกแก้วคำตอบผิด (%d)" % orb.value)
 		_math_cd = 2.4
 	GameState.hud_updated.emit()
 
-func _find_nearest_from(origin: Vector2, max_dist: float) -> ArenaEnemy:
-	var best: ArenaEnemy = null
-	var bd: float = max_dist
-	for e: ArenaEnemy in _enemies:
-		if not is_instance_valid(e) or not e.alive:
-			continue
-		var d: float = e.global_position.distance_to(origin)
-		if d < bd:
-			bd = d
-			best = e
-	return best
-
-# ── 7 Distinct Class Signature Actions (v4.0) ──
-func _spawn_arrow(idx: int, origin: Vector2, ang: float, dmg: float, pierce: int, is_crit: bool) -> void:
-	var sp := Sprite2D.new()
-	sp.texture = PixelArt.get_tex("arrow_bolt")
-	sp.position = origin
-	sp.rotation = ang
-	sp.z_index = 9
-	if is_crit:
-		sp.modulate = Color("#fde047")
-		sp.scale = Vector2(1.25, 1.25)
-	world_root.add_child(sp)
-	_projectiles.append({
-		"kind": "bolt", "owner": idx, "node": sp, "vel": Vector2.RIGHT.rotated(ang) * 470.0,
-		"dmg": dmg, "pierce": pierce, "hit": [], "life": 1.1, "evo": false, "crit": is_crit, "rotate_vel": true
-	})
-
-func _spawn_slash_arc(origin: Vector2, aim_ang: float, arc_rad: float, radius: float, col: Color) -> void:
-	var poly := Polygon2D.new()
-	var pts := PackedVector2Array()
-	var segs: int = 16
-	var half: float = arc_rad * 0.5
-	var inner_r: float = radius * 0.42
-	for i: int in range(segs + 1):
-		var a: float = aim_ang - half + (arc_rad * float(i) / float(segs))
-		pts.append(Vector2(cos(a), sin(a)) * radius)
-	for i: int in range(segs, -1, -1):
-		var a: float = aim_ang - half + (arc_rad * float(i) / float(segs))
-		pts.append(Vector2(cos(a), sin(a)) * inner_r)
-	poly.polygon = pts
-	poly.color = col
-	poly.position = origin
-	poly.z_index = 11
-	world_root.add_child(poly)
-	var tw: Tween = poly.create_tween().set_parallel(true)
-	poly.scale = Vector2(0.75, 0.75)
-	tw.tween_property(poly, "scale", Vector2(1.08, 1.08), 0.16).set_ease(Tween.EASE_OUT)
-	tw.tween_property(poly, "modulate:a", 0.0, 0.19)
-	tw.chain().tween_callback(poly.queue_free)
-
-func _update_signature_action(idx: int, hero: MathHero, delta: float) -> void:
-	var p: Dictionary = GameState.players[idx]
-	var cd_map: Dictionary = _cds[idx]
-	var cd_mult: float = GameState.get_cooldown_mult(idx)
-	var area_mult: float = float(p["area_mult"])
-	var dmg_mult: float = GameState.get_damage_mult(idx, "signature")
-	var action: String = str(p["sig_action"])
-
-	cd_map["sig"] = float(cd_map["sig"]) - delta
-	if float(cd_map["sig"]) > 0.0:
-		return
-
-	match action:
-		"arcane_bolt":
-			# Mage: Homing Magic Star Bolts + Split Star mastery
-			var target: ArenaEnemy = _find_nearest_from(hero.global_position, 420.0)
-			if target == null:
-				cd_map["sig"] = 0.14
-				return
-			var hs_lv: int = GameState.get_mastery_node_lv(idx, "homing_surge")
-			var split_lv: int = GameState.get_mastery_node_lv(idx, "split_star")
-			var shots: int = 1 + hs_lv
-			var base_a: float = (target.global_position - hero.global_position).angle()
-			var dmg: float = 28.0 * dmg_mult
-			hero.play_attack_lunge(Vector2.RIGHT.rotated(base_a))
-			for s: int in range(shots):
-				var spread: float = 0.0 if shots == 1 else (float(s) - float(shots - 1) * 0.5) * 0.22
-				var sp := Sprite2D.new()
-				sp.texture = PixelArt.get_tex("evo_bolt" if split_lv > 0 else "wand_bolt")
-				sp.position = hero.global_position
-				sp.z_index = 8
-				world_root.add_child(sp)
-				_projectiles.append({
-					"kind": "bolt", "owner": idx, "node": sp, "vel": Vector2.RIGHT.rotated(base_a + spread) * 355.0,
-					"dmg": dmg, "pierce": 1 + (1 if hs_lv >= 2 else 0), "hit": [], "life": 1.35, "evo": split_lv > 0,
-					"homing": true, "homing_str": 4.2 + float(hs_lv) * 2.2, "split_lv": split_lv
-				})
-			AudioSynth.play_sfx("wand")
-			cd_map["sig"] = 0.56 * cd_mult
-
-		"sword_slash":
-			# Knight: Sweeping Golden-Cyan Sword Slash Arc + Knockback + Parry Boss Shots
-			var target: ArenaEnemy = _find_nearest_from(hero.global_position, 130.0)
-			var wide_lv: int = GameState.get_mastery_node_lv(idx, "wide_arc")
-			var parry_lv: int = GameState.get_mastery_node_lv(idx, "parry_slash")
-			var aim_dir: Vector2 = (target.global_position - hero.global_position).normalized() if target else hero.get_facing_dir()
-			var aim_ang: float = aim_dir.angle()
-			var arc_rad: float = deg_to_rad(135.0 + float(wide_lv) * 24.0)
-			var reach: float = (70.0 + float(wide_lv) * 14.0) * clampf(area_mult, 0.95, 1.25)
-			var dmg: float = (34.0 + float(wide_lv) * 10.0) * dmg_mult
-			hero.play_attack_lunge(aim_dir)
-			_spawn_slash_arc(hero.global_position, aim_ang, arc_rad, reach, Color(0.98, 0.85, 0.22, 0.65))
-			_spawn_slash_arc(hero.global_position, aim_ang, arc_rad * 0.82, reach * 0.82, Color(0.38, 0.85, 1.0, 0.55))
-			AudioSynth.play_sfx("sword_slash")
-			var hit_any: bool = false
-			for e: ArenaEnemy in _enemies.duplicate():
-				if not is_instance_valid(e) or not e.alive:
-					continue
-				var dv: Vector2 = e.global_position - hero.global_position
-				if dv.length() <= reach + e.hit_radius:
-					var diff: float = absf(wrapf(dv.angle() - aim_ang, -PI, PI))
-					if diff <= arc_rad * 0.55:
-						hit_any = true
-						var kb: float = 32.0 + float(parry_lv) * 14.0
-						e.global_position += dv.normalized() * kb
-						_spawn_popup(e.global_position, str(int(dmg)), Color("#fde047"))
-						e.take_damage(dmg, idx)
-			if hit_any:
-				AudioSynth.play_sfx("enemy_hit")
-			# Vanguard Parry mastery: slash destroys enemy projectiles!
-			if parry_lv > 0:
-				for j: int in range(_enemy_shots.size() - 1, -1, -1):
-					var sh: Dictionary = _enemy_shots[j]
-					var shp: Sprite2D = sh["node"]
-					if is_instance_valid(shp) and shp.global_position.distance_to(hero.global_position) <= reach + 16.0:
-						_spawn_burst(shp.global_position, Color("#38bdf8"), 5)
-						_spawn_popup(shp.global_position, "⚔️ PARRY!", Color("#38bdf8"))
-						shp.queue_free()
-						_enemy_shots.remove_at(j)
-			cd_map["sig"] = 0.68 * cd_mult
-
-		"bow_volley":
-			# Ranger: Rapid Piercing Emerald Arrow Volley + Crit Eye mastery
-			var target: ArenaEnemy = _find_nearest_from(hero.global_position, 440.0)
-			if target == null:
-				cd_map["sig"] = 0.14
-				return
-			var ma_lv: int = GameState.get_mastery_node_lv(idx, "multi_arrow")
-			var crit_lv: int = GameState.get_mastery_node_lv(idx, "crit_eye")
-			var arrows: int = 2 + ma_lv + (1 if ma_lv >= 2 else 0)
-			var base_a: float = (target.global_position - hero.global_position).angle()
-			hero.play_attack_lunge(Vector2.RIGHT.rotated(base_a))
-			for i: int in range(arrows):
-				var spread: float = (float(i) - float(arrows - 1) * 0.5) * 0.11
-				var is_crit: bool = crit_lv > 0 and GameState.wave_rng.randf() < (0.25 * float(crit_lv))
-				var dmg: float = 22.0 * dmg_mult * (1.8 if is_crit else 1.0)
-				_spawn_arrow(idx, hero.global_position, base_a + spread, dmg, 2 + (1 if ma_lv >= 1 else 0), is_crit)
-			AudioSynth.play_sfx("bow_shot")
-			cd_map["sig"] = 0.54 * cd_mult
-
-		"arc_cannon":
-			# Inventor: Chain Lightning Arc Cannon + Dual Tesla Coil Turrets
-			var first: ArenaEnemy = _find_nearest_from(hero.global_position, 360.0)
-			if first == null:
-				cd_map["sig"] = 0.18
-				return
-			var chain_lv: int = GameState.get_mastery_node_lv(idx, "arc_chain")
-			var dual_lv: int = GameState.get_mastery_node_lv(idx, "dual_coil")
-			var chains: int = 3 + chain_lv * 2
-			var dmg: float = (28.0 + float(chain_lv) * 7.0) * dmg_mult
-			hero.play_attack_lunge((first.global_position - hero.global_position).normalized())
-			var line := Line2D.new()
-			line.width = 3.5
-			line.default_color = Color("#38bdf8")
-			line.z_index = 11
-			line.add_point(hero.global_position)
-			var hit_list: Array[ArenaEnemy] = []
-			var cur: ArenaEnemy = first
-			for _c: int in range(chains):
-				if cur == null or not is_instance_valid(cur):
-					break
-				hit_list.append(cur)
-				line.add_point(cur.global_position)
-				_spawn_popup(cur.global_position, str(int(dmg)), Color("#38bdf8"))
-				var next_e: ArenaEnemy = null
-				var nd: float = 185.0
-				for cand: ArenaEnemy in _enemies:
-					if is_instance_valid(cand) and cand.alive and not hit_list.has(cand):
-						var d: float = cand.global_position.distance_to(cur.global_position)
-						if d < nd:
-							nd = d
-							next_e = cand
-				cur.take_damage(dmg, idx)
-				cur = next_e
-			world_root.add_child(line)
-			var ltw: Tween = line.create_tween()
-			ltw.tween_property(line, "modulate:a", 0.0, 0.22)
-			ltw.chain().tween_callback(line.queue_free)
-			AudioSynth.play_sfx("lightning")
-			_lightning_casts[idx] += 1
-			if _lightning_casts[idx] >= 3:
-				_lightning_casts[idx] = 0
-				_spawn_tesla_turret(idx, hero.global_position, 26.0 * dmg_mult, 5.0 + float(dual_lv) * 1.5, 1 + dual_lv)
-			cd_map["sig"] = 1.05 * cd_mult
-
-		"potion_flask":
-			# Alchemist: Lobbed Parabolic Potion Flasks -> Acid/Healing Ground Pools
-			var target: ArenaEnemy = _find_nearest_from(hero.global_position, 320.0)
-			var mf_lv: int = GameState.get_mastery_node_lv(idx, "multi_flask")
-			var wp_lv: int = GameState.get_mastery_node_lv(idx, "wide_pool")
-			var hp_lv: int = GameState.get_mastery_node_lv(idx, "heal_pool")
-			var count: int = 1 + mf_lv
-			var base_pos: Vector2 = target.global_position if target else (hero.global_position + hero.get_facing_dir() * 90.0)
-			hero.play_attack_lunge((base_pos - hero.global_position).normalized())
-			for i: int in range(count):
-				var off := Vector2.ZERO if i == 0 else Vector2(GameState.wave_rng.randf_range(-65.0, 65.0), GameState.wave_rng.randf_range(-65.0, 65.0))
-				var dest: Vector2 = _find_walkable_pos(base_pos + off, hero.global_position)
-				var sp := Sprite2D.new()
-				sp.texture = PixelArt.get_tex("potion_flask")
-				sp.position = hero.global_position
-				sp.z_index = 10
-				world_root.add_child(sp)
-				_flasks.append({
-					"owner": idx, "node": sp, "start": hero.global_position, "dest": dest,
-					"t": 0.0, "dur": 0.42,
-					"rad": (48.0 + float(wp_lv) * 14.0) * clampf(area_mult, 0.9, 1.35),
-					"pool_dur": 3.2 + float(wp_lv) * 0.8,
-					"dmg": 18.0 * dmg_mult, "heal_lv": hp_lv
-				})
-			AudioSynth.play_sfx("boomerang", 0.08)
-			cd_map["sig"] = 1.15 * cd_mult
-
-		"greatsword_cleave":
-			# Berserker: Massive Fiery Greatsword Cleave (210° -> 360° Whirlwind) + Flame Wave
-			var target: ArenaEnemy = _find_nearest_from(hero.global_position, 145.0)
-			var ww_lv: int = GameState.get_mastery_node_lv(idx, "whirlwind")
-			var fw_lv: int = GameState.get_mastery_node_lv(idx, "flame_wave")
-			var aim_dir: Vector2 = (target.global_position - hero.global_position).normalized() if target else hero.get_facing_dir()
-			var aim_ang: float = aim_dir.angle()
-			var arc_rad: float = TAU if ww_lv >= 1 else deg_to_rad(210.0)
-			var reach: float = 78.0 + float(ww_lv) * 14.0
-			var dmg: float = 42.0 * dmg_mult
-			hero.play_attack_lunge(aim_dir)
-			_spawn_slash_arc(hero.global_position, aim_ang, arc_rad, reach, Color(0.96, 0.25, 0.25, 0.68))
-			_spawn_slash_arc(hero.global_position, aim_ang, arc_rad * 0.85, reach * 0.78, Color(0.98, 0.60, 0.15, 0.58))
-			AudioSynth.play_sfx("greatsword")
-			var hit_any: bool = false
-			for e: ArenaEnemy in _enemies.duplicate():
-				if not is_instance_valid(e) or not e.alive:
-					continue
-				var dv: Vector2 = e.global_position - hero.global_position
-				if dv.length() <= reach + e.hit_radius:
-					var diff: float = absf(wrapf(dv.angle() - aim_ang, -PI, PI))
-					if ww_lv >= 1 or diff <= arc_rad * 0.55:
-						hit_any = true
-						e.global_position += dv.normalized() * 20.0
-						_spawn_popup(e.global_position, str(int(dmg)), Color("#fb7185"))
-						e.take_damage(dmg, idx)
-			if hit_any:
-				AudioSynth.play_sfx("enemy_hit")
-			if fw_lv > 0:
-				for f_i: int in range(fw_lv):
-					var sp := Sprite2D.new()
-					sp.texture = PixelArt.get_tex("boss_shot")
-					sp.modulate = Color("#fb923c")
-					sp.position = hero.global_position
-					sp.z_index = 9
-					world_root.add_child(sp)
-					var spr: float = (float(f_i) - float(fw_lv - 1) * 0.5) * 0.22
-					_projectiles.append({
-						"kind": "bolt", "owner": idx, "node": sp, "vel": Vector2.RIGHT.rotated(aim_ang + spr) * 330.0,
-						"dmg": 28.0 * dmg_mult, "pierce": 3, "hit": [], "life": 0.9, "evo": true
-					})
-			cd_map["sig"] = 0.78 * cd_mult
-
-		"chrono_pulse":
-			# Chronomancer: Expanding Violet Clockwork Ring + Slow + Double Echo mastery
-			var df_lv: int = GameState.get_mastery_node_lv(idx, "deep_freeze")
-			var de_lv: int = GameState.get_mastery_node_lv(idx, "double_echo")
-			var rad: float = 115.0 * area_mult
-			var dmg: float = 30.0 * dmg_mult
-			var slow_mult: float = 0.35 if df_lv >= 1 else 0.55
-			var slow_dur: float = 3.5 if df_lv >= 1 else 2.5
-			var center_p: Vector2 = hero.global_position
-			hero.play_attack_lunge(hero.get_facing_dir())
-			AudioSynth.play_sfx("chrono_tick")
-			_detonate_chrono_ring(idx, center_p, rad, dmg, slow_dur, slow_mult, Color("#a855f7"))
-			if de_lv > 0:
-				var echo_tw: Tween = hero.create_tween()
-				echo_tw.tween_interval(0.42)
-				echo_tw.tween_callback(func() -> void:
-					if GameState.is_active and not GameState.is_ended:
-						AudioSynth.play_sfx("chrono_tick", 0.12)
-						_detonate_chrono_ring(idx, center_p, rad * 1.15, dmg * (0.65 + float(de_lv) * 0.2), slow_dur, slow_mult, Color("#38bdf8"))
-				)
-			cd_map["sig"] = 1.12 * cd_mult
-
-func _detonate_chrono_ring(idx: int, at: Vector2, rad: float, dmg: float, slow_dur: float, slow_mult: float, col: Color) -> void:
-	_spawn_ring(at, rad, col)
-	for e: ArenaEnemy in _enemies.duplicate():
-		if is_instance_valid(e) and e.alive and e.global_position.distance_to(at) <= rad + e.hit_radius:
-			e.apply_slow(slow_dur, slow_mult)
-			_spawn_popup(e.global_position, str(int(dmg)), col)
-			e.take_damage(dmg, idx)
-
-func _update_flasks(delta: float) -> void:
-	for i: int in range(_flasks.size() - 1, -1, -1):
-		var f: Dictionary = _flasks[i]
-		var sp: Sprite2D = f["node"]
-		if not is_instance_valid(sp):
-			_flasks.remove_at(i)
-			continue
-		f["t"] = float(f["t"]) + delta
-		var prog: float = clampf(float(f["t"]) / maxf(0.05, float(f["dur"])), 0.0, 1.0)
-		var base_p: Vector2 = (f["start"] as Vector2).lerp(f["dest"] as Vector2, prog)
-		sp.position = base_p + Vector2(0.0, -sin(prog * PI) * 34.0)
-		sp.rotation += 11.0 * delta
-		if prog >= 1.0:
-			AudioSynth.play_sfx("flask_break")
-			_spawn_burst(f["dest"], Color("#4ade80"), 9)
-			_create_acid_pool(int(f["owner"]), f["dest"], float(f["rad"]), float(f["pool_dur"]), float(f["dmg"]), int(f["heal_lv"]))
-			sp.queue_free()
-			_flasks.remove_at(i)
-
-func _create_acid_pool(owner_idx: int, pos: Vector2, rad: float, dur: float, dmg: float, heal_lv: int) -> void:
-	var poly := Polygon2D.new()
-	var pts := PackedVector2Array()
-	for k: int in range(20):
-		var a: float = float(k) * (TAU / 20.0)
-		pts.append(Vector2(cos(a), sin(a)) * rad)
-	poly.polygon = pts
-	poly.color = Color(0.20, 0.83, 0.45, 0.30)
-	poly.position = pos
-	poly.z_index = 2
-	world_root.add_child(poly)
-	_acid_pools.append({"owner": owner_idx, "node": poly, "pos": pos, "rad": rad, "life": dur, "tick": 0.1, "dmg": dmg, "heal_lv": heal_lv})
-
-func _update_acid_pools(delta: float) -> void:
-	for i: int in range(_acid_pools.size() - 1, -1, -1):
-		var pool: Dictionary = _acid_pools[i]
-		var poly: Polygon2D = pool["node"]
-		if not is_instance_valid(poly):
-			_acid_pools.remove_at(i)
-			continue
-		pool["life"] = float(pool["life"]) - delta
-		pool["tick"] = float(pool["tick"]) - delta
-		if float(pool["tick"]) <= 0.0:
-			pool["tick"] = 0.45
-			var pos: Vector2 = pool["pos"]
-			var rad: float = float(pool["rad"])
-			for e: ArenaEnemy in _enemies.duplicate():
-				if is_instance_valid(e) and e.alive and e.global_position.distance_to(pos) <= rad + e.hit_radius:
-					_spawn_popup(e.global_position, str(int(pool["dmg"])), Color("#4ade80"))
-					e.take_damage(float(pool["dmg"]), int(pool["owner"]))
-			# Botany Heal Pool: heals allies stepping inside!
-			var h_lv: int = int(pool["heal_lv"])
-			if h_lv > 0 or GameState.mode == "coop_team":
-				for h_idx: int in range(_heroes.size()):
-					var hh: MathHero = _heroes[h_idx]
-					if is_instance_valid(hh) and hh.is_alive_active() and hh.global_position.distance_to(pos) <= rad:
-						var pl: Dictionary = GameState.players[h_idx]
-						if float(pl["hp"]) < float(pl["max_hp"]):
-							var h_amt: float = 2.0 + float(h_lv) * 2.0
-							pl["hp"] = minf(float(pl["max_hp"]), float(pl["hp"]) + h_amt)
-		if float(pool["life"]) <= 0.5:
-			poly.modulate.a = clampf(float(pool["life"]) / 0.5, 0.0, 1.0)
-		if float(pool["life"]) <= 0.0:
-			poly.queue_free()
-			_acid_pools.remove_at(i)
-
-# ── Real-Time Field Loot Drops (No Waiting for Level Up!) ──
 func _maybe_drop_field_item(en: ArenaEnemy) -> void:
 	if en.is_boss:
 		_spawn_field_item("mastery_shard", en.global_position + Vector2(-18, 0))
 		_spawn_field_item("potion_hp", en.global_position + Vector2(18, 0))
 		return
+	if en.behavior == "treasure_flee" or en.affix_id == "scholar":
+		_spawn_field_item("relic_chest", en.global_position)
+		return
+	if en.behavior == "prime_armor":
+		_spawn_field_item("mastery_shard", en.global_position)
+		return
 	var active_count: int = 0
 	for it: FieldItem in _field_items:
 		if is_instance_valid(it):
 			active_count += 1
-	if active_count >= 10:
+	if active_count >= 12:
 		return
-	var is_elite: bool = en.enemy_type == "golem" or en.enemy_type == "knight"
-	var drop_chance: float = 0.28 if is_elite else 0.14
+	var is_elite: bool = not en.affix_id.is_empty() or en.enemy_type == "golem" or en.enemy_type == "knight"
+	var luck_bonus: float = float(GameState.get_talent_lv("relic_luck")) * 0.03
+	var drop_chance: float = (0.30 if is_elite else 0.14) + luck_bonus
 	if GameState.wave_rng.randf() > drop_chance:
 		return
 	var r: float = GameState.wave_rng.randf()
 	var kind: String = "potion_hp"
 	if is_elite:
-		if r < 0.34: kind = "mastery_shard"
-		elif r < 0.56: kind = "potion_hp"
-		elif r < 0.72: kind = "fury_orb"
-		elif r < 0.84: kind = "magnet_all"
-		elif r < 0.93: kind = "aegis_orb"
+		if r < 0.16: kind = "relic_chest"
+		elif r < 0.42: kind = "mastery_shard"
+		elif r < 0.62: kind = "potion_hp"
+		elif r < 0.76: kind = "fury_orb"
+		elif r < 0.86: kind = "magnet_all"
+		elif r < 0.94: kind = "aegis_orb"
 		else: kind = "math_bomb"
 	else:
 		if r < 0.32: kind = "potion_hp"
-		elif r < 0.52: kind = "mastery_shard"
-		elif r < 0.68: kind = "fury_orb"
-		elif r < 0.82: kind = "magnet_all"
-		elif r < 0.92: kind = "aegis_orb"
+		elif r < 0.50: kind = "mastery_shard"
+		elif r < 0.66: kind = "fury_orb"
+		elif r < 0.80: kind = "magnet_all"
+		elif r < 0.91: kind = "aegis_orb"
 		else: kind = "math_bomb"
 	_spawn_field_item(kind, en.global_position)
 
@@ -1428,15 +1249,15 @@ func _on_field_item_picked(item: FieldItem, picker_idx: int) -> void:
 					if idx2 != p_idx and not bool(GameState.players[idx2]["downed"]):
 						GameState.players[idx2]["hp"] = minf(float(GameState.players[idx2]["max_hp"]), float(GameState.players[idx2]["hp"]) + 10.0)
 			AudioSynth.play_sfx("item_pickup")
-			_spawn_burst(h.global_position, Color("#fb7185"), 10)
-			_spawn_popup(h.global_position + Vector2(0, -24), "🍖 +25 HP!", Color("#fb7185"))
+			_pool.spawn_burst(h.global_position, Color("#fb7185"), 10)
+			_pool.spawn_popup(h.global_position + Vector2(0, -24), "🍖 +25 HP!", Color("#fb7185"))
 		"magnet_all":
 			AudioSynth.play_sfx("item_pickup")
-			_spawn_ring(h.global_position, 140.0, Color("#38bdf8"))
+			_pool.spawn_ring(h.global_position, 140.0, Color("#38bdf8"))
 			for g: XpGem in _gems:
 				if is_instance_valid(g):
 					g.global_position = g.global_position.lerp(h.global_position, 0.85)
-			_spawn_popup(h.global_position + Vector2(0, -24), "🧲 ดูดเพชรทั้งจอ!", Color("#38bdf8"))
+			_pool.spawn_popup(h.global_position + Vector2(0, -24), "🧲 ดูดเพชรทั้งจอ!", Color("#38bdf8"))
 			GameState.toast_requested.emit("🧲 %sเก็บแม่เหล็ก! ดูดเพชร EXP ทั้งสนาม!" % tag, "info", "")
 		"math_bomb":
 			AudioSynth.duck_pulse(-6.0, 0.4)
@@ -1444,378 +1265,38 @@ func _on_field_item_picked(item: FieldItem, picker_idx: int) -> void:
 			KampaiJuice.add_trauma(0.50)
 			KampaiJuice.hit_stop(0.06, 0.08)
 			KampaiJuice.request_flash(Color("#facc15"), 0.14)
-			_spawn_ring(h.global_position, 290.0, Color("#facc15"))
+			_pool.spawn_ring(h.global_position, 290.0, Color("#facc15"))
 			for e: ArenaEnemy in _enemies.duplicate():
 				if is_instance_valid(e) and e.alive and e.global_position.distance_to(h.global_position) <= 300.0:
 					var dmg: float = 160.0 if e.is_boss else 9999.0
-					_spawn_popup(e.global_position, str(int(dmg)), Color("#facc15"))
-					e.take_damage(dmg, p_idx)
-			_spawn_popup(h.global_position + Vector2(0, -24), "💣 BOOM!", Color("#facc15"))
+					_weapons.deal_hit(p_idx, "math_bomb", e, dmg, h.global_position, Color("#facc15"), {"ignores_shield": true})
+			_pool.spawn_popup(h.global_position + Vector2(0, -24), "💣 BOOM!", Color("#facc15"))
 			GameState.toast_requested.emit("💣 %sเก็บระเบิดสมการ ล้างฝูงศัตรู!" % tag, "good", "")
 		"fury_orb":
 			p["fury_timer"] = maxf(float(p["fury_timer"]), 7.0)
 			AudioSynth.play_sfx("item_pickup")
-			_spawn_burst(h.global_position, Color("#fb923c"), 12)
-			_spawn_popup(h.global_position + Vector2(0, -24), "⚡ FURY +40% 7วิ!", Color("#fb923c"))
+			_pool.spawn_burst(h.global_position, Color("#fb923c"), 12)
+			_pool.spawn_popup(h.global_position + Vector2(0, -24), "⚡ FURY +40% 7วิ!", Color("#fb923c"))
 		"aegis_orb":
 			p["aegis_timer"] = maxf(float(p["aegis_timer"]), 4.0)
 			AudioSynth.play_sfx("shield_block")
-			_spawn_ring(h.global_position, 64.0, Color("#22d3ee"))
-			_spawn_popup(h.global_position + Vector2(0, -24), "🛡️ AEGIS อมตะ 4วิ!", Color("#67e8f9"))
+			_pool.spawn_ring(h.global_position, 64.0, Color("#22d3ee"))
+			_pool.spawn_popup(h.global_position + Vector2(0, -24), "🛡️ AEGIS อมตะ 4วิ!", Color("#67e8f9"))
 		"mastery_shard":
 			var res: Dictionary = GameState.grant_mastery_shard(p_idx)
 			AudioSynth.duck_pulse(-5.0, 0.4)
 			AudioSynth.play_sfx("mastery_up", 0.02)
-			_spawn_ring(h.global_position, 96.0, Color("#c084fc"))
-			_spawn_popup(h.global_position + Vector2(0, -26), "🔮 " + str(res["label"]), Color("#e879f9"))
+			_pool.spawn_ring(h.global_position, 96.0, Color("#c084fc"))
+			_pool.spawn_popup(h.global_position + Vector2(0, -26), "🔮 " + str(res["label"]), Color("#e879f9"))
 			GameState.toast_requested.emit("🔮 %sอัปมาสเตอรี่กลางสนาม: %s!" % [tag, str(res["label"])], "good", "")
+		"relic_chest":
+			var rel: Dictionary = GameState.grant_relic(p_idx)
+			AudioSynth.duck_pulse(-5.0, 0.4)
+			AudioSynth.play_sfx("relic_pickup", 0.02)
+			_pool.spawn_ring(h.global_position, 104.0, Color("#facc15"))
+			_pool.spawn_popup(h.global_position + Vector2(0, -26), "%s %s" % [str(rel["icon"]), str(rel["name"])], Color("#fde047"))
+			GameState.toast_requested.emit("💎 %sได้รับ Relic: %s %s — %s" % [tag, str(rel["icon"]), str(rel["name"]), str(rel["desc"])], "good", "")
 	GameState.hud_updated.emit()
-
-func _update_weapons_for(idx: int, hero: MathHero, delta: float) -> void:
-	var p: Dictionary = GameState.players[idx]
-	var cd_map: Dictionary = _cds[idx]
-	var cd_mult: float = GameState.get_cooldown_mult(idx)
-	var area_mult: float = float(p["area_mult"])
-
-	# 1. Star Wand / Cosmic Barrage
-	var w_lv: int = int(p["weapons"].get("wand", 0))
-	if w_lv > 0:
-		cd_map["wand"] = float(cd_map["wand"]) - delta
-		if float(cd_map["wand"]) <= 0.0:
-			var target: ArenaEnemy = _find_nearest_from(hero.global_position, 390.0)
-			if target:
-				var evo: bool = w_lv >= 6
-				var base_ang: float = (target.global_position - hero.global_position).angle()
-				var shots: int = 5 if evo else (4 if w_lv >= 5 else (3 if w_lv >= 4 else (2 if w_lv >= 2 else 1)))
-				var dmg: float = (64.0 if evo else (16.0 + float(w_lv) * 7.0)) * GameState.get_damage_mult(idx, "wand")
-				for s: int in range(shots):
-					var spread: float = 0.0 if shots == 1 else (float(s) - float(shots - 1) * 0.5) * 0.14
-					var ang: float = base_ang + spread
-					var sp := Sprite2D.new()
-					sp.texture = PixelArt.get_tex("evo_bolt" if evo else "wand_bolt")
-					sp.position = hero.global_position
-					sp.z_index = 8
-					world_root.add_child(sp)
-					_projectiles.append({
-						"kind": "bolt", "owner": idx, "node": sp, "vel": Vector2.RIGHT.rotated(ang) * (410.0 if evo else 340.0),
-						"dmg": dmg, "pierce": 4 if evo else (2 if w_lv >= 4 else 1), "hit": [], "life": 1.3, "evo": evo
-					})
-				AudioSynth.play_sfx("wand")
-				cd_map["wand"] = (0.34 if evo else (0.50 if w_lv >= 3 else 0.64)) * cd_mult
-			else:
-				cd_map["wand"] = 0.14
-
-	# 2. Orbiting Pi Orbs / Solar Halo
-	var orb_lv: int = int(p["weapons"].get("orbs", 0))
-	var pi_orbs: Array = _pi_orbs_by_p[idx]
-	if orb_lv > 0 and not pi_orbs.is_empty():
-		var evo2: bool = orb_lv >= 6
-		var radius: float = (64.0 if evo2 else (46.0 if orb_lv < 3 else 56.0)) * clampf(area_mult, 0.9, 1.3)
-		_orb_angles[idx] = fmod(_orb_angles[idx] + (5.2 if evo2 else (3.1 + float(orb_lv) * 0.35)) * delta, TAU)
-		var dmg2: float = (48.0 if evo2 else (13.0 + float(orb_lv) * 5.0)) * GameState.get_damage_mult(idx, "orbs")
-		for i: int in range(pi_orbs.size()):
-			var sp2: Sprite2D = pi_orbs[i]
-			if not is_instance_valid(sp2):
-				continue
-			var ang2: float = _orb_angles[idx] + float(i) * (TAU / float(pi_orbs.size()))
-			sp2.position = hero.global_position + Vector2(cos(ang2), sin(ang2)) * radius
-			for e: ArenaEnemy in _enemies.duplicate():
-				if is_instance_valid(e) and e.alive and e.orb_cd <= 0.0:
-					if e.global_position.distance_to(sp2.position) < e.hit_radius + (13.0 if evo2 else 10.0):
-						e.orb_cd = 0.28 if evo2 else 0.36
-						AudioSynth.play_sfx("orb_clang")
-						_spawn_popup(e.global_position, str(int(dmg2)), Color("#fb923c") if evo2 else Color("#fde047"))
-						e.take_damage(dmg2, idx)
-						if evo2:
-							_orb_hits[idx] += 1
-							if _orb_hits[idx] >= 10:
-								_orb_hits[idx] = 0
-								p["hp"] = minf(float(p["max_hp"]), float(p["hp"]) + 1.0)
-
-	# 3. Chain Lightning / Tesla Storm (+ Inventor Tesla Coil Turret)
-	var l_lv: int = int(p["weapons"].get("lightning", 0))
-	if l_lv > 0:
-		cd_map["lightning"] = float(cd_map["lightning"]) - delta
-		if float(cd_map["lightning"]) <= 0.0:
-			var first: ArenaEnemy = _find_nearest_from(hero.global_position, 340.0)
-			if first:
-				var evo3: bool = l_lv >= 6
-				var chains: int = 8 if evo3 else (6 if l_lv >= 5 else (4 if l_lv >= 4 else (3 if l_lv >= 2 else 2)))
-				var dmg3: float = (82.0 if evo3 else (22.0 + float(l_lv) * 9.0)) * GameState.get_damage_mult(idx, "lightning")
-				var line := Line2D.new()
-				line.width = 4.0 if evo3 else 3.0
-				line.default_color = Color("#38bdf8") if evo3 else Color("#fde047")
-				line.z_index = 11
-				line.add_point(hero.global_position)
-				var hit_list: Array[ArenaEnemy] = []
-				var cur: ArenaEnemy = first
-				for _c: int in range(chains):
-					if cur == null or not is_instance_valid(cur):
-						break
-					hit_list.append(cur)
-					line.add_point(cur.global_position)
-					_spawn_popup(cur.global_position, str(int(dmg3)), Color("#38bdf8") if evo3 else Color("#fde047"))
-					if evo3:
-						for g: XpGem in _gems:
-							if is_instance_valid(g) and g.global_position.distance_to(cur.global_position) < 90.0:
-								g.global_position = g.global_position.lerp(hero.global_position, 0.55)
-					var next_e: ArenaEnemy = null
-					var nd: float = 175.0
-					for cand: ArenaEnemy in _enemies:
-						if is_instance_valid(cand) and cand.alive and not hit_list.has(cand):
-							var d: float = cand.global_position.distance_to(cur.global_position)
-							if d < nd:
-								nd = d
-								next_e = cand
-					cur.take_damage(dmg3, idx)
-					cur = next_e
-				world_root.add_child(line)
-				var ltw: Tween = line.create_tween()
-				ltw.tween_property(line, "modulate:a", 0.0, 0.24)
-				ltw.chain().tween_callback(line.queue_free)
-				AudioSynth.play_sfx("lightning")
-
-				if str(p["hero_id"]) == "inventor":
-					_lightning_casts[idx] += 1
-					if _lightning_casts[idx] >= 4:
-						_lightning_casts[idx] = 0
-						_spawn_tesla_turret(idx, hero.global_position, 24.0 * GameState.get_damage_mult(idx, "lightning"))
-
-				cd_map["lightning"] = (1.15 if evo3 else (1.5 if l_lv >= 2 else 1.9)) * cd_mult
-			else:
-				cd_map["lightning"] = 0.24
-
-	# 4. Boomerang Disc / Chrono Discs
-	var b_lv: int = int(p["weapons"].get("boomerang", 0))
-	if b_lv > 0:
-		cd_map["boomerang"] = float(cd_map["boomerang"]) - delta
-		if float(cd_map["boomerang"]) <= 0.0:
-			var evo4: bool = b_lv >= 6
-			var blades: int = 6 if evo4 else (4 if b_lv >= 5 else (3 if b_lv >= 4 else (2 if b_lv >= 2 else 1)))
-			var near: ArenaEnemy = _find_nearest_from(hero.global_position, 360.0)
-			var base_a: float = (near.global_position - hero.global_position).angle() if near else 0.0
-			var dmg4: float = (72.0 if evo4 else (20.0 + float(b_lv) * 8.0)) * GameState.get_damage_mult(idx, "boomerang")
-			for b: int in range(blades):
-				var ang4: float = base_a + float(b) * (TAU / float(blades))
-				var sp4 := Sprite2D.new()
-				sp4.texture = PixelArt.get_tex("evo_disc" if evo4 else "boomerang")
-				sp4.position = hero.global_position
-				sp4.z_index = 9
-				world_root.add_child(sp4)
-				_projectiles.append({
-					"kind": "boomerang", "owner": idx, "node": sp4, "dir": Vector2.RIGHT.rotated(ang4),
-					"speed": 310.0 if evo4 else (250.0 + float(b_lv) * 20.0), "age": 0.0, "max_age": 1.6, "dmg": dmg4, "cd_map": {}, "evo": evo4
-				})
-			AudioSynth.play_sfx("boomerang")
-			cd_map["boomerang"] = (1.55 if evo4 else 2.0) * cd_mult
-
-	# 5. Nova Burst / Omega Nova
-	var n_lv: int = int(p["weapons"].get("nova", 0))
-	if n_lv > 0:
-		cd_map["nova"] = float(cd_map["nova"]) - delta
-		if float(cd_map["nova"]) <= 0.0:
-			var evo5: bool = n_lv >= 6
-			var rad: float = (230.0 if evo5 else (95.0 + float(n_lv) * 20.0)) * area_mult
-			var dmg5: float = (95.0 if evo5 else (24.0 + float(n_lv) * 12.0)) * GameState.get_damage_mult(idx, "nova")
-			AudioSynth.play_sfx("nova")
-			_spawn_ring(hero.global_position, rad, Color("#f43f5e") if evo5 else Color("#fb923c"))
-			if evo5:
-				_spawn_ring(hero.global_position, rad * 0.65, Color("#fde047"))
-			for e: ArenaEnemy in _enemies.duplicate():
-				if is_instance_valid(e) and e.alive and e.global_position.distance_to(hero.global_position) <= rad + e.hit_radius:
-					e.global_position += (e.global_position - hero.global_position).normalized() * (28.0 if evo5 else 18.0)
-					_spawn_popup(e.global_position, str(int(dmg5)), Color("#f43f5e") if evo5 else Color("#fb923c"))
-					e.take_damage(dmg5, idx)
-			cd_map["nova"] = (1.85 if evo5 else (2.3 if n_lv >= 3 else 2.9)) * cd_mult
-
-func _spawn_tesla_turret(owner_idx: int, pos: Vector2, dmg: float, life_sec: float = 5.0, max_count: int = 1) -> void:
-	var owned: Array = []
-	for t: Dictionary in _turrets:
-		if int(t["owner"]) == owner_idx and is_instance_valid(t["node"]):
-			owned.append(t)
-	while owned.size() >= max_count:
-		var old_t: Dictionary = owned.pop_front()
-		if is_instance_valid(old_t["node"]):
-			(old_t["node"] as Node).queue_free()
-		_turrets.erase(old_t)
-	var sp := Sprite2D.new()
-	sp.texture = PixelArt.get_tex("tesla_coil")
-	sp.position = pos
-	sp.z_index = 5
-	world_root.add_child(sp)
-	_turrets.append({"owner": owner_idx, "node": sp, "life": life_sec, "cd": 0.25, "dmg": dmg})
-	_spawn_popup(pos + Vector2(0, -18), "⚡ เสาเทสลา!", Color("#38bdf8"))
-
-func _update_turrets(delta: float) -> void:
-	for i: int in range(_turrets.size() - 1, -1, -1):
-		var t: Dictionary = _turrets[i]
-		var sp: Sprite2D = t["node"]
-		if not is_instance_valid(sp):
-			_turrets.remove_at(i)
-			continue
-		t["life"] = float(t["life"]) - delta
-		t["cd"] = float(t["cd"]) - delta
-		if float(t["cd"]) <= 0.0:
-			var target: ArenaEnemy = _find_nearest_from(sp.global_position, 175.0)
-			if target:
-				t["cd"] = 0.62
-				var owner_i: int = int(t["owner"])
-				var line := Line2D.new()
-				line.width = 2.5
-				line.default_color = Color("#38bdf8")
-				line.z_index = 11
-				line.add_point(sp.global_position + Vector2(0, -6))
-				line.add_point(target.global_position)
-				world_root.add_child(line)
-				var ltw: Tween = line.create_tween()
-				ltw.tween_property(line, "modulate:a", 0.0, 0.18)
-				ltw.chain().tween_callback(line.queue_free)
-				AudioSynth.play_sfx("tesla")
-				_spawn_popup(target.global_position, str(int(t["dmg"])), Color("#38bdf8"))
-				target.take_damage(float(t["dmg"]), owner_i)
-				if GameState.get_mastery_node_lv(owner_i, "coil_nova") >= 1:
-					_spawn_ring(sp.global_position, 68.0, Color("#38bdf8"))
-					for ne: ArenaEnemy in _enemies.duplicate():
-						if is_instance_valid(ne) and ne.alive and ne != target and ne.global_position.distance_to(sp.global_position) <= 68.0:
-							ne.take_damage(float(t["dmg"]) * 0.6, owner_i)
-			else:
-				t["cd"] = 0.2
-		if float(t["life"]) <= 0.0:
-			sp.queue_free()
-			_turrets.remove_at(i)
-
-func _update_projectiles(delta: float) -> void:
-	for i: int in range(_projectiles.size() - 1, -1, -1):
-		var p: Dictionary = _projectiles[i]
-		var sp: Sprite2D = p["node"]
-		var owner_idx: int = int(p.get("owner", 0))
-		if not is_instance_valid(sp):
-			_projectiles.remove_at(i)
-			continue
-		if p["kind"] == "bolt":
-			var vel: Vector2 = p["vel"]
-			if bool(p.get("homing", false)):
-				var near_t: ArenaEnemy = _find_nearest_from(sp.position, 220.0)
-				if near_t:
-					var spd: float = vel.length()
-					var desired: Vector2 = (near_t.global_position - sp.position).normalized() * spd
-					vel = vel.lerp(desired, clampf(float(p.get("homing_str", 4.5)) * delta, 0.0, 0.35))
-					p["vel"] = vel
-			sp.position += vel * delta
-			if bool(p.get("rotate_vel", false)):
-				sp.rotation = vel.angle()
-			p["life"] = float(p["life"]) - delta
-			var hit_arr: Array = p["hit"]
-			for e: ArenaEnemy in _enemies.duplicate():
-				if is_instance_valid(e) and e.alive and not hit_arr.has(e):
-					if e.global_position.distance_to(sp.position) < e.hit_radius + 8.0:
-						hit_arr.append(e)
-						AudioSynth.play_sfx("enemy_hit")
-						var is_crit: bool = bool(p.get("crit", false))
-						var pop_txt: String = ("💥 " + str(int(p["dmg"]))) if is_crit else str(int(p["dmg"]))
-						var pop_col: Color = Color("#fde047") if is_crit else (Color("#f472b6") if bool(p.get("evo", false)) else Color("#38bdf8"))
-						_spawn_popup(e.global_position, pop_txt, pop_col)
-						e.take_damage(float(p["dmg"]), owner_idx)
-						if bool(p.get("evo", false)) or is_crit:
-							_spawn_burst(sp.position, pop_col, 5)
-						# Mage Split Star mastery: spawn mini star shards on impact!
-						var sp_lv: int = int(p.get("split_lv", 0))
-						if sp_lv > 0:
-							p["split_lv"] = 0
-							var shard_n: int = 1 + sp_lv
-							var base_a: float = vel.angle()
-							for k: int in range(shard_n):
-								var sh_sp := Sprite2D.new()
-								sh_sp.texture = PixelArt.get_tex("wand_bolt")
-								sh_sp.scale = Vector2(0.75, 0.75)
-								sh_sp.position = sp.position
-								sh_sp.z_index = 8
-								world_root.add_child(sh_sp)
-								var ang_off: float = (float(k) - float(shard_n - 1) * 0.5) * 0.65 + 0.35
-								_projectiles.append({
-									"kind": "bolt", "owner": owner_idx, "node": sh_sp,
-									"vel": Vector2.RIGHT.rotated(base_a + ang_off) * 320.0,
-									"dmg": float(p["dmg"]) * 0.55, "pierce": 1, "hit": [e], "life": 0.45, "evo": false
-								})
-						p["pierce"] = int(p["pierce"]) - 1
-						if int(p["pierce"]) <= 0:
-							p["life"] = 0.0
-							break
-			if float(p["life"]) <= 0.0:
-				sp.queue_free()
-				_projectiles.remove_at(i)
-		else:
-			p["age"] = float(p["age"]) + delta
-			sp.rotation += 15.0 * delta
-			var factor: float = 1.0 if float(p["age"]) < float(p["max_age"]) * 0.48 else -1.15
-			sp.position += (p["dir"] as Vector2) * float(p["speed"]) * factor * delta
-			var cd_map: Dictionary = p["cd_map"]
-			for e: ArenaEnemy in _enemies.duplicate():
-				if is_instance_valid(e) and e.alive:
-					var eid: int = e.get_instance_id()
-					var prev_t: float = float(cd_map.get(eid, -1.0))
-					if float(p["age"]) - prev_t > 0.35 and e.global_position.distance_to(sp.position) < e.hit_radius + 14.0:
-						cd_map[eid] = float(p["age"])
-						AudioSynth.play_sfx("enemy_hit")
-						_spawn_popup(e.global_position, str(int(p["dmg"])), Color("#22d3ee") if bool(p.get("evo", false)) else Color("#c084fc"))
-						if bool(p.get("evo", false)):
-							e.apply_slow(2.0)
-						e.take_damage(float(p["dmg"]), owner_idx)
-			if float(p["age"]) >= float(p["max_age"]):
-				sp.queue_free()
-				_projectiles.remove_at(i)
-
-func _spawn_burst(at: Vector2, col: Color, amt: int) -> void:
-	var p := CPUParticles2D.new()
-	p.position = at
-	p.texture = PixelArt.get_tex("spark")
-	p.amount = amt
-	p.one_shot = true
-	p.explosiveness = 1.0
-	p.lifetime = 0.42
-	p.spread = 180.0
-	p.initial_velocity_min = 40.0
-	p.initial_velocity_max = 115.0
-	p.color = col
-	p.z_index = 10
-	world_root.add_child(p)
-	p.emitting = true
-	var ptw: Tween = p.create_tween()
-	ptw.tween_interval(0.55)
-	ptw.tween_callback(p.queue_free)
-
-func _spawn_ring(at: Vector2, max_rad: float, col: Color) -> void:
-	var poly := Polygon2D.new()
-	var pts := PackedVector2Array()
-	for k: int in range(24):
-		var a: float = float(k) * (TAU / 24.0)
-		pts.append(Vector2(cos(a), sin(a)) * 12.0)
-	poly.polygon = pts
-	poly.color = Color(col.r, col.g, col.b, 0.38)
-	poly.position = at
-	poly.z_index = 7
-	world_root.add_child(poly)
-	var tw: Tween = poly.create_tween().set_parallel(true)
-	var target_sc: float = max_rad / 12.0
-	tw.tween_property(poly, "scale", Vector2(target_sc, target_sc), 0.36).set_ease(Tween.EASE_OUT)
-	tw.tween_property(poly, "modulate:a", 0.0, 0.36)
-	tw.chain().tween_callback(poly.queue_free)
-
-func _spawn_popup(at: Vector2, text: String, col: Color) -> void:
-	var lbl := Label.new()
-	lbl.text = text
-	lbl.position = at + Vector2(-16.0, -10.0)
-	lbl.z_index = 14
-	lbl.add_theme_font_override("font", THAI_FONT)
-	lbl.add_theme_font_size_override("font_size", 11)
-	lbl.add_theme_color_override("font_color", col)
-	lbl.add_theme_color_override("font_outline_color", Color("#0f172a"))
-	lbl.add_theme_constant_override("outline_size", 3)
-	world_root.add_child(lbl)
-	var tw: Tween = lbl.create_tween()
-	tw.tween_property(lbl, "position:y", lbl.position.y - 18.0, 0.5)
-	tw.parallel().tween_property(lbl, "modulate:a", 0.0, 0.3).set_delay(0.2)
-	tw.chain().tween_callback(lbl.queue_free)
 
 func _setup_juice_flash_overlay() -> void:
 	var layer := CanvasLayer.new()
@@ -1851,7 +1332,6 @@ func _on_juice_flash(color: Color, duration: float, degraded: bool) -> void:
 		_flash_tw.kill()
 	var safe_dur: float = clampf(duration, 0.04, 0.4)
 	if degraded:
-		# WCAG 2.3.1 / reduce_flash: static gentle border tint, no full-screen strobe
 		_flash_rect.visible = false
 		var sb: StyleBoxFlat = _flash_border.get_theme_stylebox("panel") as StyleBoxFlat
 		if sb != null:

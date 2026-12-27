@@ -1,4 +1,6 @@
 extends Node
+## Core State, Progression, Roguelite Relics, Operator Synergies, Curriculum Filters,
+## PvP-Safe Meta-Talents, and Telemetry Store for Math Survivors v5.0.
 
 signal hud_updated
 signal toast_requested(message: String, tone: String, speak_word: String)
@@ -9,6 +11,7 @@ signal round_ended(won: bool, cause: String)
 
 const RUN_DURATION_SOLO: float = 180.0
 const RUN_DURATION_RIVAL: float = 120.0
+const RUN_DURATION_BOSS_RUSH: float = 210.0
 const ARENA_TILES: int = 80
 const TILE_PX: float = 24.0
 const ARENA_PX: float = ARENA_TILES * TILE_PX
@@ -17,6 +20,7 @@ const MAPS: Dictionary = {
 	"arcane_temple": {"id": "arcane_temple", "name": "วิหารรูนโบราณ", "row": 0, "bgm": "arena", "score_mult": 1.0, "pillar": "pillar"},
 	"crystal_forest": {"id": "crystal_forest", "name": "ป่าคริสตัลคณิต", "row": 1, "bgm": "forest", "score_mult": 1.1, "pillar": "crystal_pillar"},
 	"lava_citadel": {"id": "lava_citadel", "name": "ปราสาทลาวาสมการ", "row": 2, "bgm": "lava", "score_mult": 1.25, "pillar": "lava_pillar"},
+	"clockwork_glacier": {"id": "clockwork_glacier", "name": "ป้อมนาฬิกาน้ำแข็ง", "row": 3, "bgm": "glacier", "score_mult": 1.35, "pillar": "ice_pillar"},
 }
 
 # 7 Balanced Classes — Every class totals EXACTLY 25 stat points AND owns a unique signature action + exclusive Mastery tree
@@ -30,7 +34,6 @@ const HEROES: Dictionary = {
 	"chronomancer": {"id": "chronomancer", "name": "ปราชญ์กาลเวลา", "icon": "🌌", "starter": false, "sig_action": "chrono_pulse", "sig_stat": "mag", "sig_name": "คลื่นวงแหวนเวลา", "weapon": "wand", "vit": 4, "spd": 5, "atk": 2, "mag": 8, "agi": 6, "trait": "ปล่อยวงแหวนหน่วงเวลาศัตรู · Chrono Mastery: ระเบิด 2 ชั้น & แช่แข็ง -65%"},
 }
 
-# Dedicated 3-Node Class Mastery per Hero (100% exclusive to each class — never leaks across classes!)
 const CLASS_MASTERIES: Dictionary = {
 	"mage": {
 		"title": "Arcane Mastery", "icon": "🌟",
@@ -91,18 +94,20 @@ const CLASS_MASTERIES: Dictionary = {
 }
 
 const ACTS: Array = [
-	{"id": 1, "name": "องก์ 1 · ป.4 บวกลบคูณหาร", "start": 0.0, "spawn_rate": 0.72, "hp_mult": 1.0, "spd_mult": 1.0, "boss_at": 52.0, "boss_name": "👑 ราชาสไลม์บวกลบ"},
-	{"id": 2, "name": "องก์ 2 · ป.5 คูณหารระคน", "start": 60.0, "spawn_rate": 0.56, "hp_mult": 1.55, "spd_mult": 1.15, "boss_at": 112.0, "boss_name": "🛡️ อัศวินคูณหาร"},
-	{"id": 3, "name": "องก์ 3 · ป.6 สมการมังกร", "start": 120.0, "spawn_rate": 0.42, "hp_mult": 2.25, "spd_mult": 1.28, "boss_at": 168.0, "boss_name": "🐉 มังกรสมการป.6"},
+	{"id": 1, "name": "องก์ 1 · ป.4 บวกลบคูณหาร", "start": 0.0, "spawn_rate": 0.72, "hp_mult": 1.0, "spd_mult": 1.0, "boss_at": 52.0, "boss_id": "boss_slime_king", "boss_name": "👑 ราชาสไลม์บวกลบ"},
+	{"id": 2, "name": "องก์ 2 · ป.5 คูณหารระคน", "start": 60.0, "spawn_rate": 0.56, "hp_mult": 1.55, "spd_mult": 1.15, "boss_at": 112.0, "boss_id": "boss_divisor_warlord", "boss_name": "🛡️ แม่ทัพอัศวินคูณหาร"},
+	{"id": 3, "name": "องก์ 3 · ป.6 สมการมังกร", "start": 120.0, "spawn_rate": 0.42, "hp_mult": 2.25, "spd_mult": 1.28, "boss_at": 168.0, "boss_id": "boss_equation_dragon", "boss_name": "🐉 จักรพรรดิมังกรสมการ"},
 ]
 
-# Secondary Roguelite Weapons (supplemental to each hero's unique Signature Action)
 const WEAPONS: Dictionary = {
 	"wand": {"name": "คทาประกายดาวเสริม", "icon": "✨", "stat": "mag", "max": 5, "pair": "haste", "evo_name": "ฝนดาวตกจักรวาล", "evo_icon": "🌟", "evo_desc": "วิวัฒนาการ! ยิงดาวตก 5 นัดรัวเจาะทะลุ", "desc": ["ยิงลำแสงดาวเสริมอัตโนมัติ", "ยิงเพิ่ม 2 นัดต่อชุด", "ความเสียหาย +35% ยิงไวขึ้น", "ยิงกระจาย 3 นัด เจาะทะลุ", "ดาวตก 4 นัด (พร้อมวิวัฒนาการคู่ ⏱️)"]},
 	"orbs": {"name": "วงแหวนพาย (π)", "icon": "🛡️", "stat": "atk", "max": 5, "pair": "vitality", "evo_name": "โล่สุริยะอมตะ", "evo_icon": "☀️", "evo_desc": "วิวัฒนาการ! วงแหวนสุริยะ 6 ดวง + ดูดเลือด", "desc": ["ลูกแก้วโล่ 2 ดวงหมุนป้องกันรอบตัว", "เพิ่มเป็น 3 ดวง หมุนไวขึ้น", "ขยายรัศมี + ความเสียหาย +30%", "เพิ่มเป็น 4 ดวง กวาดรอบทิศ", "วงแหวน 5 ดวง (พร้อมวิวัฒนาการคู่ ❤️)"]},
 	"lightning": {"name": "สายฟ้าเสริมสมการ", "icon": "⚡", "stat": "mag", "max": 5, "pair": "magnet", "evo_name": "พายุแม่เหล็กไฟฟ้า", "evo_icon": "🌩️", "evo_desc": "วิวัฒนาการ! สายฟ้าชิ่ง 8 ตัว + ดูดเพชร", "desc": ["ฟาดสายฟ้าเสริมชิ่งศัตรู 2 ตัว", "ชิ่ง 3 ตัว + คูลดาวน์ไวขึ้น", "พลังโจมตี +40% ระยะกว้างขึ้น", "ชิ่ง 4 ตัว พร้อมประกายไฟ", "สายฟ้าชิ่ง 6 ตัว (พร้อมวิวัฒนาการคู่ 🧲)"]},
 	"boomerang": {"name": "จักรเศษส่วน", "icon": "🌀", "stat": "atk", "max": 5, "pair": "boots", "evo_name": "กงจักรเวลา", "evo_icon": "💫", "evo_desc": "วิวัฒนาการ! จักรยักษ์ 6 ทิศลดความเร็วศัตรู 40%", "desc": ["ขว้างจักรเวทพุ่งทะลุแล้วย้อนกลับ", "เพิ่มขนาด + ขว้าง 2 ทิศทาง", "ความเร็วหมุนและพลังทำลาย +35%", "ขว้าง 3 แฉก กวาดหน้า-หลัง", "จักรสุริยะ 4 ทิศ (พร้อมวิวัฒนาการคู่ 👟)"]},
 	"nova": {"name": "คลื่นระเบิดคูณสิบ", "icon": "💥", "stat": "mag", "max": 5, "pair": "haste", "evo_name": "คลื่นซูเปอร์โนวา", "evo_icon": "☄️", "evo_desc": "วิวัฒนาการ! ระเบิดวงเวท 2 จังหวะทั้งจอ", "desc": ["คลื่นวงเวทรอบตัวผลักศัตรู", "รัศมีระเบิดกว้างขึ้น +25%", "คูลดาวน์สั้นลง 20% ผลักแรงขึ้น", "ความเสียหาย +45% รัศมีกว้างมาก", "คลื่นคูณร้อย (พร้อมวิวัฒนาการคู่ ⏱️)"]},
+	"fraction_beam": {"name": "เลเซอร์เศษส่วน", "icon": "🔦", "stat": "mag", "max": 5, "pair": "haste", "evo_name": "ลำแสงอนันต์", "evo_icon": "🌈", "evo_desc": "วิวัฒนาการ! ยิงลำแสงคู่เจาะทะลุทั้งแถว + ทะลุโล่ 100%", "desc": ["ยิงลำแสงเจาะทะลุแนวตรงใส่มอนสเตอร์", "ลำแสงกว้างและแรงขึ้น +30%", "เจาะทะลุโล่อัศวิน + ลดคูลดาวน์", "ยิงลำแสงคู่แนวหน้า-หลัง", "ลำแสงเข้มข้นสูง (พร้อมวิวัฒนาการคู่ ⏱️)"]},
+	"matrix_mine": {"name": "กับดักเมทริกซ์", "icon": "💣", "stat": "atk", "max": 5, "pair": "vitality", "evo_name": "สนามทุ่นระเบิดสมการ", "evo_icon": "🌋", "evo_desc": "วิวัฒนาการ! วางระเบิดคลัสเตอร์ 3 ลูก + เผาไหม้ศัตรู", "desc": ["วางกับดักสมการตามทางเดิน ระเบิดเมื่อศัตรูเหยียบ", "วางทีละ 2 ลูก + รัศมีกว้างขึ้น", "แรงขึ้น +40% และทำให้ศัตรูติดมึนสั้นๆ", "วางได้พร้อมกันสูงสุด 5 ลูก", "ระเบิดแรงสูง (พร้อมวิวัฒนาการคู่ ❤️)"]},
+	"prism_turret": {"name": "ปริซึมสะท้อนแสง", "icon": "🔺", "stat": "mag", "max": 5, "pair": "magnet", "evo_name": "ดาวเทียมเรขาคณิต", "evo_icon": "🛰️", "evo_desc": "วิวัฒนาการ! โดรนปริซึมคู่ยิงลำแสงชิ่ง 3 เป้าหมาย", "desc": ["เรียกปริซึมลอยตามตัว ยิงเลเซอร์ชิ่งใกล้ตัว", "ยิงไวขึ้น + ชิ่งเพิ่มเป็น 2 เป้าหมาย", "ความเสียหาย +35% ระยะไกลขึ้น", "เพิ่มเป็น 2 ปริซึมรอบตัว", "ปริซึมกำลังสูง (พร้อมวิวัฒนาการคู่ 🧲)"]},
 }
 
 const PASSIVES: Dictionary = {
@@ -112,16 +117,38 @@ const PASSIVES: Dictionary = {
 	"vitality": {"name": "หัวใจศิลา", "icon": "❤️", "max": 4, "desc": "Max HP +25 และฮีลทันที +30 HP"},
 }
 
+const TALENT_CAPS: Dictionary = {
+	"max_hp": 5,
+	"move_spd": 5,
+	"xp_gain": 5,
+	"atk_power": 5,
+	"crit_rate": 5,
+	"cd_haste": 5,
+	"reroll_slot": 3,
+	"start_barrier": 3,
+	"shard_bonus": 5,
+	"relic_luck": 3,
+}
+
 var is_active: bool = false
 var is_ended: bool = false
 var is_levelup: bool = false
 var is_chest_open: bool = false
 var mode: String = "normal"
 var map_id: String = "arcane_temple"
+var grade_filter: String = "auto"
+var topic_filter: String = "all"
+var meta_talents: Dictionary = {}
+var _pending_grade_filter: String = "auto"
+var _pending_topic_filter: String = "all"
+var _pending_talents: Dictionary = {}
+
 var run_seed: int = 1337
 var run_duration: float = RUN_DURATION_SOLO
 var elapsed: float = 0.0
 var act_index: int = 0
+var endless_loop: int = 0
+var boss_rush_stage: int = 0
 var reduce_shake: bool = false
 var reduce_flash: bool = false
 var mistake_queue: Array[Dictionary] = []
@@ -141,6 +168,14 @@ var active_chest_q: Dictionary = {}
 var chest_opener_idx: int = 0
 var boss_info: Dictionary = {}
 var minimap_info: Dictionary = {}
+var shrine_info: Dictionary = {}
+
+# Analytics & Codex Telemetry
+var damage_by_weapon: Dictionary = {}
+var topic_stats: Dictionary = {}
+var missed_log: Array[Dictionary] = []
+var bestiary_kills: Dictionary = {}
+var shards_earned: int = 0
 
 var wave_rng := RandomNumberGenerator.new()
 var math_rng := RandomNumberGenerator.new()
@@ -192,6 +227,28 @@ static func compute_class_metrics(hid: String) -> Dictionary:
 func is_two_player() -> bool:
 	return mode == "coop_team" or mode == "coop_rival"
 
+func is_competitive_mode() -> bool:
+	return mode == "online" or mode == "coop_rival"
+
+func is_endless_mode() -> bool:
+	return mode == "endless"
+
+func is_boss_rush_mode() -> bool:
+	return mode == "boss_rush"
+
+func configure_run_options(p_grade: String, p_topic: String, p_talents: Dictionary) -> void:
+	_pending_grade_filter = p_grade if ["auto", "p4", "p5", "p6"].has(p_grade) else "auto"
+	_pending_topic_filter = p_topic if ["all", "add_sub", "mul_div", "mix_eq", "pct_frac", "geometry"].has(p_topic) else "all"
+	_pending_talents = {}
+	for k: String in TALENT_CAPS.keys():
+		if p_talents.has(k):
+			_pending_talents[k] = clampi(int(p_talents[k]), 0, int(TALENT_CAPS[k]))
+
+func get_talent_lv(talent_id: String) -> int:
+	if is_competitive_mode():
+		return 0
+	return clampi(int(meta_talents.get(talent_id, 0)), 0, int(TALENT_CAPS.get(talent_id, 0)))
+
 func get_map_cfg() -> Dictionary:
 	return MAPS.get(map_id, MAPS["arcane_temple"])
 
@@ -199,6 +256,9 @@ func _make_player_state(idx: int, hid: String) -> Dictionary:
 	var hcfg: Dictionary = get_hero_cfg(hid)
 	var m: Dictionary = compute_class_metrics(hid)
 	var mcfg: Dictionary = get_mastery_cfg(hid)
+	var bonus_hp: float = float(get_talent_lv("max_hp")) * 12.0
+	var start_bar: float = float(get_talent_lv("start_barrier")) * 12.0
+	var start_rerolls: int = 2 + get_talent_lv("reroll_slot")
 	return {
 		"idx": idx,
 		"hero_id": str(hcfg["id"]),
@@ -210,8 +270,10 @@ func _make_player_state(idx: int, hid: String) -> Dictionary:
 		"mastery_title": str(mcfg["title"]),
 		"mastery_lv": 1,
 		"mastery_nodes": {},
-		"hp": float(m["max_hp"]),
-		"max_hp": float(m["max_hp"]),
+		"hp": float(m["max_hp"]) + bonus_hp,
+		"max_hp": float(m["max_hp"]) + bonus_hp,
+		"barrier": start_bar,
+		"max_barrier": 60.0,
 		"defense": float(m["defense"]),
 		"base_spd": float(m["move_spd"]),
 		"phys_mult": float(m["phys_mult"]),
@@ -220,6 +282,14 @@ func _make_player_state(idx: int, hid: String) -> Dictionary:
 		"base_cd_mult": float(m["cd_mult"]),
 		"weapons": {},
 		"passives": {},
+		"relics": [],
+		"banished_ids": [],
+		"rerolls_left": start_rerolls,
+		"banishes_left": 1,
+		"second_wind_used": false,
+		"op_buff_id": "",
+		"op_buff_name": "",
+		"op_buff_timer": 0.0,
 		"score": 0,
 		"kills": 0,
 		"correct": 0,
@@ -242,10 +312,28 @@ func _make_player_state(idx: int, hid: String) -> Dictionary:
 	}
 
 func start_new_round(p_seed: int, p_mode: String = "normal", p_map: String = "arcane_temple", p1_hero: String = "mage", p2_hero: String = "knight") -> void:
+	ContentRegistry.ensure_loaded()
 	run_seed = maxi(1, p_seed)
 	mode = p_mode
 	map_id = p_map if MAPS.has(p_map) else "arcane_temple"
-	run_duration = RUN_DURATION_RIVAL if mode == "coop_rival" else RUN_DURATION_SOLO
+	if mode == "coop_rival":
+		run_duration = RUN_DURATION_RIVAL
+	elif mode == "endless":
+		run_duration = 999999.0
+	elif mode == "boss_rush":
+		run_duration = RUN_DURATION_BOSS_RUSH
+	else:
+		run_duration = RUN_DURATION_SOLO
+
+	# Enforce competitive fairness: Online & Coop Rival lock curriculum & disable Meta-Talents!
+	if is_competitive_mode():
+		grade_filter = "auto"
+		topic_filter = "all"
+		meta_talents = {}
+	else:
+		grade_filter = _pending_grade_filter
+		topic_filter = _pending_topic_filter
+		meta_talents = _pending_talents.duplicate(true)
 
 	is_active = true
 	is_ended = false
@@ -253,6 +341,8 @@ func start_new_round(p_seed: int, p_mode: String = "normal", p_map: String = "ar
 	is_chest_open = false
 	elapsed = 0.0
 	act_index = 0
+	endless_loop = 0
+	boss_rush_stage = 0
 
 	team_xp = 0
 	team_xp_need = 75 if is_two_player() else 60
@@ -268,11 +358,23 @@ func start_new_round(p_seed: int, p_mode: String = "normal", p_map: String = "ar
 	if is_two_player():
 		players.append(_make_player_state(1, p2_hero))
 
+	# Boss Rush grants starter lv.2 secondary weapon + 1 starter Relic for brisk pacing!
+	if is_boss_rush_mode():
+		for i: int in range(players.size()):
+			var starter_w: String = str(get_hero_cfg(str(players[i]["hero_id"]))["weapon"])
+			players[i]["weapons"][starter_w] = 2
+
 	active_chest_q = {}
 	boss_info = {}
 	minimap_info = {}
+	shrine_info = {}
 	mistake_queue.clear()
 	_questions_since_requeue = 0
+	damage_by_weapon.clear()
+	topic_stats.clear()
+	missed_log.clear()
+	bestiary_kills.clear()
+	shards_earned = 0
 
 	wave_rng.seed = hash_seed(run_seed, "wave")
 	math_rng.seed = hash_seed(run_seed, "math")
@@ -286,11 +388,98 @@ func get_mastery_node_lv(idx: int, node_id: String) -> int:
 	var p: Dictionary = get_player(idx)
 	return int((p["mastery_nodes"] as Dictionary).get(node_id, 0))
 
+func get_relic_count(idx: int, relic_id: String) -> int:
+	var p: Dictionary = get_player(idx)
+	var arr: Array = p.get("relics", []) as Array
+	var cnt: int = 0
+	for r_v: Variant in arr:
+		if str(r_v) == relic_id:
+			cnt += 1
+	return cnt
+
+func has_relic(idx: int, relic_id: String) -> bool:
+	return get_relic_count(idx, relic_id) > 0
+
+func grant_relic(idx: int, relic_id: String = "") -> Dictionary:
+	ContentRegistry.ensure_loaded()
+	var p: Dictionary = get_player(idx)
+	var chosen_id: String = relic_id
+	if chosen_id.is_empty():
+		var unowned: Array[String] = []
+		for rid: String in ContentRegistry.relic_order:
+			if not has_relic(idx, rid):
+				unowned.append(rid)
+		var pool: Array[String] = unowned if not unowned.is_empty() else ContentRegistry.relic_order
+		if pool.is_empty():
+			return {"ok": false, "id": "", "name": "", "icon": "💎", "desc": ""}
+		chosen_id = pool[draft_rng.randi() % pool.size()]
+	var cfg: Dictionary = ContentRegistry.get_relic(chosen_id)
+	if cfg.is_empty():
+		return {"ok": false, "id": "", "name": "", "icon": "💎", "desc": ""}
+
+	(p["relics"] as Array).append(chosen_id)
+	var mods: Dictionary = cfg.get("stat_mods", {}) as Dictionary
+	if mods.has("defense_flat"):
+		p["defense"] = float(p["defense"]) + float(mods["defense_flat"])
+	if mods.has("bonus_reroll"):
+		p["rerolls_left"] = int(p["rerolls_left"]) + int(mods["bonus_reroll"])
+	add_score(idx, 140)
+	hud_updated.emit()
+	return {
+		"ok": true,
+		"id": chosen_id,
+		"name": str(cfg.get("name", chosen_id)),
+		"icon": str(cfg.get("icon", "💎")),
+		"desc": str(cfg.get("desc", "")),
+	}
+
+func activate_operator_synergy(idx: int, op: String) -> Dictionary:
+	var syn: Dictionary = MathDirector.get_synergy_for_op(op)
+	var p: Dictionary = get_player(idx)
+	var sid: String = str(syn["id"])
+	p["op_buff_id"] = sid
+	p["op_buff_name"] = str(syn["name"])
+	p["op_buff_timer"] = float(syn.get("dur", 6.0))
+	if sid == "overcharge":
+		var gain: float = 18.0 if op == "geo" else 15.0
+		p["barrier"] = minf(float(p["max_barrier"]), float(p["barrier"]) + gain)
+	if team_streak >= 3 and has_relic(idx, "combo_grimoire"):
+		var b_gain: float = 12.0 * float(get_relic_count(idx, "combo_grimoire"))
+		p["barrier"] = minf(float(p["max_barrier"]), float(p["barrier"]) + b_gain)
+	hud_updated.emit()
+	return syn
+
+func get_active_operator_buff(idx: int) -> String:
+	var p: Dictionary = get_player(idx)
+	if float(p.get("op_buff_timer", 0.0)) > 0.0:
+		return str(p.get("op_buff_id", ""))
+	return ""
+
+func get_crit_chance(idx: int) -> float:
+	var base_c: float = float(get_talent_lv("crit_rate")) * 0.03
+	base_c += float(get_relic_count(idx, "lucky_dice")) * 0.08
+	return clampf(base_c, 0.0, 0.75)
+
+func get_extra_pierce(idx: int) -> int:
+	return get_relic_count(idx, "prism_lens")
+
+func get_global_damage_bonus(idx: int) -> float:
+	var mult: float = 1.0 + float(get_talent_lv("atk_power")) * 0.05
+	mult += float(get_relic_count(idx, "prime_crystal")) * 0.16
+	return mult
+
+func get_area_mult(idx: int) -> float:
+	var p: Dictionary = get_player(idx)
+	var base_a: float = float(p["area_mult"])
+	base_a *= (1.0 + float(get_relic_count(idx, "pi_compass")) * 0.18)
+	return clampf(base_a, 0.85, 2.2)
+
 func get_cooldown_mult(idx: int) -> float:
 	var p: Dictionary = get_player(idx)
 	var h: int = int(p["passives"].get("haste", 0))
 	var mult: float = float(p["base_cd_mult"]) * pow(0.88, float(h))
-	# Chronomancer team Chrono Haste mastery
+	mult *= (1.0 - float(get_talent_lv("cd_haste")) * 0.03)
+	mult *= pow(0.90, float(get_relic_count(idx, "lightning_capacitor")))
 	for pl: Dictionary in players:
 		var ch_lv: int = int((pl["mastery_nodes"] as Dictionary).get("chrono_haste", 0))
 		if ch_lv > 0:
@@ -301,12 +490,12 @@ func get_cooldown_mult(idx: int) -> float:
 		mult *= 0.65
 	if float(p["fury_timer"]) > 0.0:
 		mult *= 0.60
-	return clampf(mult, 0.30, 1.5)
+	return clampf(mult, 0.28, 1.5)
 
 func get_move_speed(idx: int) -> float:
 	var p: Dictionary = get_player(idx)
 	var b: int = int(p["passives"].get("boots", 0))
-	var spd: float = float(p["base_spd"]) * (1.0 + float(b) * 0.14)
+	var spd: float = float(p["base_spd"]) * (1.0 + float(b) * 0.14 + float(get_talent_lv("move_spd")) * 0.03 + float(get_relic_count(idx, "emerald_boots")) * 0.12)
 	if float(p["speed_boost_timer"]) > 0.0:
 		spd *= 1.45
 	if float(p["slow_debuff_timer"]) > 0.0:
@@ -318,18 +507,17 @@ func get_pickup_radius(idx: int) -> float:
 	if float(p["fever_timer"]) > 0.0:
 		return 1400.0
 	var m: int = int(p["passives"].get("magnet", 0))
-	return 82.0 * (1.0 + float(m) * 0.45)
+	var r_mult: float = 1.0 + float(m) * 0.45 + float(get_relic_count(idx, "magnet_ring")) * 0.35
+	return 82.0 * r_mult
 
 func get_damage_mult(idx: int, weapon_id: String) -> float:
 	var p: Dictionary = get_player(idx)
 	var stat_kind: String = str(p["sig_stat"]) if weapon_id == "signature" else str(WEAPONS.get(weapon_id, {"stat": "mag"})["stat"])
 	var mult: float = float(p["phys_mult"]) if stat_kind == "atk" else float(p["mag_mult"])
-	# Mastery scaling (+12% per mastery level above 1 on signature action)
 	if weapon_id == "signature":
 		mult *= (1.0 + float(int(p["mastery_lv"]) - 1) * 0.14)
 	if float(p["fury_timer"]) > 0.0:
 		mult *= 1.30
-	# Berserker Blood Math + Blood Thirst mastery
 	if str(p["hero_id"]) == "berserker":
 		var ratio: float = clampf(float(p["hp"]) / maxf(1.0, float(p["max_hp"])), 0.0, 1.0)
 		var missing: float = clampf(1.0 - ratio, 0.0, 0.6) / 0.6
@@ -341,23 +529,38 @@ func apply_damage_to_player(idx: int, raw_dmg: float) -> float:
 	if bool(p["downed"]) or float(p["respawn_timer"]) > 0.0:
 		return 0.0
 	if float(p["aegis_timer"]) > 0.0:
-		return -2.0 # Aegis invulnerable shield!
+		return -2.0
 	if str(p["hero_id"]) == "knight" and bool(p["guard_ready"]):
 		p["guard_ready"] = false
 		var f_lv: int = get_mastery_node_lv(idx, "fortress_cd")
 		p["guard_cd"] = 4.0 if f_lv >= 1 else 6.0
 		if f_lv >= 1:
 			p["hp"] = minf(float(p["max_hp"]), float(p["hp"]) + 5.0 * float(f_lv))
-		return -1.0 # Fortress Guard blocked!
+		return -1.0
 	var def_val: float = float(p["defense"])
 	var mitigated: float = maxf(1.0, round(raw_dmg * 100.0 / (100.0 + def_val)))
+	# Barrier absorbs damage first!
+	var bar: float = float(p.get("barrier", 0.0))
+	if bar > 0.0:
+		var absorbed: float = minf(bar, mitigated)
+		p["barrier"] = bar - absorbed
+		mitigated -= absorbed
+		if mitigated <= 0.0:
+			hud_updated.emit()
+			return -4.0 # Absorbed by Barrier!
 	p["hp"] = maxf(0.0, float(p["hp"]) - mitigated)
+	# Phoenix Feather Second Wind!
+	if float(p["hp"]) <= 0.0 and has_relic(idx, "phoenix_feather") and not bool(p.get("second_wind_used", false)):
+		p["second_wind_used"] = true
+		p["hp"] = float(p["max_hp"]) * 0.50
+		p["aegis_timer"] = maxf(float(p["aegis_timer"]), 2.5)
+		hud_updated.emit()
+		return -3.0 # Phoenix Revive!
 	if act_index == 0:
 		min_hp_ratio_act1 = minf(min_hp_ratio_act1, float(p["hp"]) / maxf(1.0, float(p["max_hp"])))
 	hud_updated.emit()
 	return mitigated
 
-# Instant Class Mastery upgrade from picking up a Field Mastery Shard (no waiting for Level Up!)
 func grant_mastery_shard(idx: int) -> Dictionary:
 	var p: Dictionary = get_player(idx)
 	var hid: String = str(p["hero_id"])
@@ -405,7 +608,9 @@ func can_evolve(idx: int, weapon_id: String) -> bool:
 	return int(p["passives"].get(pair_id, 0)) >= 1
 
 func add_xp(idx: int, amount: int) -> bool:
-	team_xp += amount
+	var xp_mult: float = 1.0 + float(get_talent_lv("xp_gain")) * 0.06 + float(get_relic_count(idx, "golden_abacus_charm")) * 0.18
+	var eff_amt: int = maxi(1, int(round(float(amount) * xp_mult)))
+	team_xp += eff_amt
 	add_score(idx, 3)
 	if team_xp >= team_xp_need:
 		team_xp -= team_xp_need
@@ -420,10 +625,13 @@ func _build_draft_for(idx: int) -> Array:
 	var p: Dictionary = get_player(idx)
 	var hid: String = str(p["hero_id"])
 	var mcfg: Dictionary = get_mastery_cfg(hid)
+	var banished: Array = p.get("banished_ids", []) as Array
 
 	var mastery_pool: Array = []
 	for nd: Dictionary in (mcfg["nodes"] as Array):
 		var nid: String = str(nd["id"])
+		if banished.has("mastery:" + nid):
+			continue
 		var cur_m: int = int((p["mastery_nodes"] as Dictionary).get(nid, 0))
 		if cur_m < int(nd["max"]):
 			mastery_pool.append({
@@ -440,11 +648,13 @@ func _build_draft_for(idx: int) -> Array:
 		var cur: int = int(p["weapons"].get(id, 0))
 		if can_evolve(idx, id):
 			evo_pool.append({"kind": "evolution", "id": id, "icon": w["evo_icon"], "name": w["evo_name"], "nextLv": 6, "isNew": false, "isEvo": true, "isMastery": false, "desc": str(w["evo_desc"]), "synergy": "🌟 วิวัฒนาการขั้นสุดยอด!"})
-		elif cur < int(w["max"]):
+		elif cur < int(w["max"]) and not banished.has("weapon:" + id):
 			var descs: Array = w["desc"]
 			var p_info: Dictionary = PASSIVES[str(w["pair"])]
 			pool.append({"kind": "weapon", "id": id, "icon": w["icon"], "name": w["name"], "nextLv": cur + 1, "isNew": cur == 0, "isEvo": false, "isMastery": false, "desc": str(descs[mini(cur, descs.size() - 1)]), "synergy": "คู่ผสม: %s %s → %s" % [str(p_info["icon"]), str(p_info["name"]), str(w["evo_name"])]})
 	for id: String in PASSIVES.keys():
+		if banished.has("passive:" + id):
+			continue
 		var pv: Dictionary = PASSIVES[id]
 		var cur2: int = int(p["passives"].get(id, 0))
 		if cur2 < int(pv["max"]):
@@ -452,7 +662,6 @@ func _build_draft_for(idx: int) -> Array:
 	_shuffle_with(draft_rng, pool)
 
 	var chosen: Array = []
-	# Guarantee 1 Class Mastery card first (if available) + ready Evolution + 2 general upgrades
 	if not mastery_pool.is_empty():
 		chosen.append(mastery_pool[0])
 	for e: Variant in evo_pool:
@@ -465,15 +674,64 @@ func _build_draft_for(idx: int) -> Array:
 		chosen = [{"kind": "heal", "id": "heal", "icon": "💖", "name": "ฟื้นฟูพลัง & โบนัส", "nextLv": 1, "isNew": false, "isEvo": false, "isMastery": false, "desc": "ฟื้นฟู +35 HP และรับ +120", "synergy": ""}]
 	return chosen
 
-func _prepare_drafts() -> void:
+func _emit_levelup_payload() -> void:
 	var all_opts: Array = []
+	var rerolls: Array = []
+	var banishes: Array = []
+	for i: int in range(players.size()):
+		all_opts.append(players[i]["draft_options"])
+		rerolls.append(int(players[i]["rerolls_left"]))
+		banishes.append(int(players[i]["banishes_left"]))
+	levelup_opened.emit({
+		"twoPlayer": is_two_player(),
+		"playerOptions": all_opts,
+		"rerollsLeft": rerolls,
+		"banishesLeft": banishes,
+	})
+
+func _prepare_drafts() -> void:
 	for i: int in range(players.size()):
 		players[i]["draft_options"] = _build_draft_for(i)
 		players[i]["draft_picked"] = false
-		all_opts.append(players[i]["draft_options"])
 	is_levelup = true
-	levelup_opened.emit({"twoPlayer": is_two_player(), "playerOptions": all_opts})
+	_emit_levelup_payload()
 	hud_updated.emit()
+
+func reroll_draft(player_idx: int) -> bool:
+	if not is_levelup:
+		return false
+	var p: Dictionary = get_player(player_idx)
+	if bool(p["draft_picked"]) or int(p["rerolls_left"]) <= 0:
+		return false
+	p["rerolls_left"] = int(p["rerolls_left"]) - 1
+	p["draft_options"] = _build_draft_for(player_idx)
+	_emit_levelup_payload()
+	hud_updated.emit()
+	return true
+
+func banish_draft(player_idx: int, card_idx: int) -> bool:
+	if not is_levelup:
+		return false
+	var p: Dictionary = get_player(player_idx)
+	if bool(p["draft_picked"]) or int(p["banishes_left"]) <= 0:
+		return false
+	var opts: Array = p["draft_options"] as Array
+	if card_idx < 0 or card_idx >= opts.size():
+		return false
+	var card: Dictionary = opts[card_idx] as Dictionary
+	var kind: String = str(card.get("kind", ""))
+	var cid: String = str(card.get("id", ""))
+	if kind == "heal" or kind == "evolution" or cid.is_empty():
+		return false
+	var bkey: String = kind + ":" + cid
+	var banished: Array = p["banished_ids"] as Array
+	if not banished.has(bkey):
+		banished.append(bkey)
+	p["banishes_left"] = int(p["banishes_left"]) - 1
+	p["draft_options"] = _build_draft_for(player_idx)
+	_emit_levelup_payload()
+	hud_updated.emit()
+	return true
 
 func pick_draft(player_idx: int, card_idx: int) -> bool:
 	if not is_levelup:
@@ -528,11 +786,14 @@ func open_boss_chest(opener_idx: int) -> void:
 func resolve_boss_chest(picked_answer: int) -> Dictionary:
 	if not is_chest_open or active_chest_q.is_empty():
 		return {"correct": false, "rewards": []}
+	var q_copy: Dictionary = active_chest_q.duplicate(true)
 	var ans: int = int(active_chest_q["answer"])
 	var ok: bool = picked_answer == ans
 	var exp_txt: String = str(active_chest_q["explain"])
 	is_chest_open = false
 	active_chest_q = {}
+
+	record_math_outcome(str(q_copy.get("op", "add")), ok, q_copy, picked_answer)
 
 	var rewards: Array[String] = []
 	var targets: Array = [0, 1] if mode == "coop_team" else [chest_opener_idx]
@@ -541,7 +802,8 @@ func resolve_boss_chest(picked_answer: int) -> Dictionary:
 		var p: Dictionary = get_player(idx)
 		if ok:
 			p["correct"] = int(p["correct"]) + 1
-			add_score(idx, 300)
+			var score_bonus: int = int(round(300.0 * (1.0 + float(get_relic_count(idx, "scholar_lantern")) * 0.25)))
+			add_score(idx, score_bonus)
 			p["hp"] = minf(float(p["max_hp"]), float(p["hp"]) + 30.0)
 			var evolved: bool = false
 			for wid: String in WEAPONS.keys():
@@ -554,7 +816,9 @@ func resolve_boss_chest(picked_answer: int) -> Dictionary:
 			if not evolved:
 				var ms: Dictionary = grant_mastery_shard(idx)
 				rewards.append("P%d: %s" % [idx + 1, str(ms["label"])])
-				rewards.append("P%d: %s" % [idx + 1, _grant_random_upgrade(idx)])
+			var rel: Dictionary = grant_relic(idx)
+			if bool(rel.get("ok", false)):
+				rewards.append("P%d: %s %s" % [idx + 1, str(rel["icon"]), str(rel["name"])])
 		else:
 			p["wrong"] = int(p["wrong"]) + 1
 			rewards.append("P%d: %s" % [idx + 1, _grant_random_upgrade(idx)])
@@ -585,6 +849,50 @@ func _grant_random_upgrade(idx: int) -> String:
 	_apply_upgrade_item(idx, pick)
 	return str(pick["label"])
 
+# ── Telemetry & Meta-Progression Shards ──
+func record_weapon_damage(idx: int, weapon_id: String, dmg: float) -> void:
+	if dmg <= 0.0:
+		return
+	var key: String = weapon_id
+	if key == "signature" and idx >= 0 and idx < players.size():
+		key = "sig:" + str(players[idx]["hero_id"])
+	damage_by_weapon[key] = float(damage_by_weapon.get(key, 0.0)) + dmg
+
+func record_math_outcome(op: String, ok: bool, q_data: Dictionary = {}, picked_val: int = 0) -> void:
+	var key: String = op if not op.is_empty() else "add"
+	if not topic_stats.has(key):
+		topic_stats[key] = {"correct": 0, "wrong": 0}
+	var st: Dictionary = topic_stats[key] as Dictionary
+	if ok:
+		st["correct"] = int(st["correct"]) + 1
+	else:
+		st["wrong"] = int(st["wrong"]) + 1
+		if missed_log.size() < 12 and not q_data.is_empty():
+			missed_log.append({
+				"prompt": str(q_data.get("prompt", "")),
+				"answer": int(q_data.get("answer", 0)),
+				"picked": picked_val,
+				"explain": str(q_data.get("explain", "")),
+				"op": key,
+			})
+
+func record_enemy_kill(monster_id: String) -> void:
+	if monster_id.is_empty():
+		return
+	bestiary_kills[monster_id] = int(bestiary_kills.get(monster_id, 0)) + 1
+
+func compute_shards_earned(won: bool) -> int:
+	var tot_c: int = 0
+	var tot_k: int = 0
+	for p: Dictionary in players:
+		tot_c += int(p["correct"])
+		tot_k += int(p["kills"])
+	var base: float = 8.0 + float(tot_c) * 3.0 + float(boss_kills) * 14.0 + float(tot_k) * 0.12 + (20.0 if won else 0.0)
+	if is_endless_mode():
+		base += float(endless_loop) * 18.0
+	var bonus_mult: float = 1.0 + float(get_talent_lv("shard_bonus")) * 0.10
+	return maxi(5, int(round(base * bonus_mult)))
+
 func finish_round(won: bool, cause: String) -> void:
 	if is_ended:
 		return
@@ -592,31 +900,12 @@ func finish_round(won: bool, cause: String) -> void:
 	is_active = false
 	is_levelup = false
 	is_chest_open = false
+	shards_earned = compute_shards_earned(won)
 	hud_updated.emit()
 	round_ended.emit(won, cause)
 
-func is_competitive_mode() -> bool:
-	return mode == "online" or mode == "coop_rival"
-
 func build_math_hint(q_data: Dictionary) -> String:
-	var op: String = str(q_data.get("op", "add"))
-	match op:
-		"add":
-			return "แยกบวกหลักร้อย หลักสิบ และหลักหน่วยทีละขั้น"
-		"sub":
-			return "ลองตรวจคำตอบด้วยการนำคำตอบไปบวกกับตัวลบ"
-		"mul":
-			return "แยกตัวคูณเป็นหลักสิบกับหลักหน่วยแล้วค่อยนำมารวมกัน"
-		"div":
-			return "คิดว่าตัวหารคูณอะไรได้เท่ากับตัวตั้ง"
-		"mix":
-			return "ทำในวงเล็บก่อน จากนั้นคูณหรือหารก่อนบวกและลบ"
-		"eq":
-			return "ย้ายข้างตัวเลขไปทำเครื่องหมายตรงข้าม (คูณเปลี่ยนเป็นหาร)"
-		"pct":
-			return "หา 10% หรือ 25% ของจำนวนนั้นก่อนแล้วค่อยปรับสัดส่วน"
-		_:
-			return "ตรวจสอบลำดับการคำนวณทีละขั้นอีกครั้ง"
+	return MathDirector.build_hint(q_data)
 
 func queue_mistake(q_data: Dictionary) -> void:
 	if is_competitive_mode() or q_data.is_empty():
@@ -653,79 +942,9 @@ func pop_next_question(act: int, rng: RandomNumberGenerator = null) -> Dictionar
 
 func generate_question(act: int, rng: RandomNumberGenerator = null) -> Dictionary:
 	var r := rng if rng != null else math_rng
-	var pick: float = r.randf()
-	var prompt: String = ""
-	var answer: int = 0
-	var op: String = "add"
-	var explain: String = ""
-	var grade: String = "ป.4"
-
-	if act <= 1:
-		grade = "ป.4"
-		if pick < 0.28:
-			var a: int = r.randi_range(12, 68) * 10 + r.randi_range(1, 9)
-			var b: int = r.randi_range(11, 45) * 10 + r.randi_range(1, 9)
-			answer = a + b; op = "add"; prompt = "%d + %d = ?" % [a, b]; explain = "%d + %d = %d" % [a, b, answer]
-		elif pick < 0.56:
-			var b2: int = r.randi_range(120, 480); var ans2: int = r.randi_range(130, 520); var a2: int = b2 + ans2
-			answer = ans2; op = "sub"; prompt = "%d − %d = ?" % [a2, b2]; explain = "%d − %d = %d" % [a2, b2, answer]
-		elif pick < 0.80:
-			var a3: int = r.randi_range(12, 36); var b3: int = r.randi_range(4, 9)
-			answer = a3 * b3; op = "mul"; prompt = "%d × %d = ?" % [a3, b3]; explain = "%d × %d = %d" % [a3, b3, answer]
-		else:
-			var b4: int = r.randi_range(4, 12); var ans4: int = r.randi_range(6, 18); var a4: int = b4 * ans4
-			answer = ans4; op = "div"; prompt = "%d ÷ %d = ?" % [a4, b4]; explain = "%d × %d = %d ดังนั้นตอบ %d" % [b4, ans4, a4, ans4]
-	elif act == 2:
-		grade = "ป.5"
-		if pick < 0.30:
-			var a5: int = r.randi_range(14, 38); var b5: int = r.randi_range(11, 19)
-			answer = a5 * b5; op = "mul"; prompt = "%d × %d = ?" % [a5, b5]; explain = "%d × %d = %d" % [a5, b5, answer]
-		elif pick < 0.58:
-			var b6: int = r.randi_range(11, 25); var ans6: int = r.randi_range(8, 24); var a6: int = b6 * ans6
-			answer = ans6; op = "div"; prompt = "%d ÷ %d = ?" % [a6, b6]; explain = "%d ÷ %d = %d" % [a6, b6, ans6]
-		elif pick < 0.80:
-			var a7: int = r.randi_range(18, 52); var b7: int = r.randi_range(12, 38); var c7: int = r.randi_range(3, 7)
-			answer = (a7 + b7) * c7; op = "mix"; prompt = "(%d + %d) × %d = ?" % [a7, b7, c7]; explain = "ในวงเล็บก่อน: %d × %d = %d" % [a7 + b7, c7, answer]
-		else:
-			var a8: int = r.randi_range(8, 16); var b8: int = r.randi_range(5, 9); var c8: int = r.randi_range(25, 95)
-			answer = a8 * b8 + c8; op = "mix"; prompt = "%d × %d + %d = ?" % [a8, b8, c8]; explain = "คูณก่อนบวก: %d + %d = %d" % [a8 * b8, c8, answer]
-	else:
-		grade = "ป.6"
-		if pick < 0.28:
-			var x9: int = r.randi_range(9, 26); var k9: int = r.randi_range(8, 16); var rhs: int = x9 * k9
-			answer = x9; op = "eq"; prompt = "□ × %d = %d (หา □)" % [k9, rhs]; explain = "%d ÷ %d = %d" % [rhs, k9, x9]
-		elif pick < 0.56:
-			var a10: int = r.randi_range(150, 320); var b10: int = r.randi_range(6, 15); var c10: int = r.randi_range(4, 12); var prod: int = b10 * c10
-			if a10 > prod:
-				answer = a10 - prod; op = "mix"; prompt = "%d − %d × %d = ?" % [a10, b10, c10]; explain = "คูณก่อนลบ: %d − %d = %d" % [a10, prod, answer]
-			else:
-				answer = prod + a10; op = "mix"; prompt = "%d × %d + %d = ?" % [b10, c10, a10]; explain = "%d + %d = %d" % [prod, a10, answer]
-		elif pick < 0.80:
-			var p11: int = r.randi_range(4, 15); var q11: int = r.randi_range(3, 12); var ans11: int = r.randi_range(5, 18); var total11: int = (p11 + q11) * ans11
-			answer = ans11; op = "div"; prompt = "%d ÷ (%d + %d) = ?" % [total11, p11, q11]; explain = "%d ÷ %d = %d" % [total11, p11 + q11, ans11]
-		else:
-			var pct_list: Array = [10, 20, 25, 50]; var pct: int = int(pct_list[r.randi() % pct_list.size()]); var base: int = r.randi_range(2, 16) * 20
-			answer = int(round(float(pct * base) / 100.0)); op = "pct"; prompt = "%d%% ของ %d = ?" % [pct, base]; explain = "(%d × %d) ÷ 100 = %d" % [pct, base, answer]
-
-	var choices: Array[int] = _build_choices(r, answer, op)
-	return {"grade": grade, "op": op, "prompt": prompt, "answer": answer, "choices": choices, "explain": explain}
-
-func _build_choices(r: RandomNumberGenerator, ans: int, op: String) -> Array[int]:
-	var out: Array[int] = [ans]
-	var deltas: Array = [1, -1, 2, -2, 10, -10, 5, -5, 4, -4, 12, -12] if (op == "mul" or op == "div") else [10, -10, 1, -1, 20, -20, 2, -2, 100, -100, 5, -5]
-	var guard: int = 0
-	while out.size() < 3 and guard < 40:
-		guard += 1
-		var cand: int = ans + int(deltas[r.randi() % deltas.size()])
-		if cand > 0 and not out.has(cand):
-			out.append(cand)
-	while out.size() < 3:
-		out.append(ans + out.size() * 3)
-	_shuffle_with(r, out)
-	var typed: Array[int] = []
-	for v: Variant in out:
-		typed.append(int(v))
-	return typed
+	var gf: String = "auto" if is_competitive_mode() else grade_filter
+	var tf: String = "all" if is_competitive_mode() else topic_filter
+	return MathDirector.generate_question(act, r, gf, tf)
 
 func _shuffle_with(r: RandomNumberGenerator, arr: Array) -> void:
 	for i: int in range(arr.size() - 1, 0, -1):
@@ -734,9 +953,10 @@ func _shuffle_with(r: RandomNumberGenerator, arr: Array) -> void:
 
 func _serialize_weapons(p: Dictionary) -> Array:
 	var w_list: Array = []
-	# Signature class action + Mastery Lv first!
 	w_list.append({"icon": str(p["icon"]), "name": str(p["sig_name"]), "lv": "M" + str(int(p["mastery_lv"])), "evo": int(p["mastery_lv"]) >= 6, "mastery": true})
 	for id: String in p["weapons"].keys():
+		if not WEAPONS.has(id):
+			continue
 		var w: Dictionary = WEAPONS[id]
 		var lv: int = int(p["weapons"][id])
 		if lv >= 6:
@@ -747,6 +967,47 @@ func _serialize_weapons(p: Dictionary) -> Array:
 		var pv: Dictionary = PASSIVES[id]
 		w_list.append({"icon": pv["icon"], "name": pv["name"], "lv": p["passives"][id], "evo": false, "mastery": false})
 	return w_list
+
+func _serialize_relics(p: Dictionary) -> Array:
+	var out: Array = []
+	var counts: Dictionary = {}
+	for rid_v: Variant in (p.get("relics", []) as Array):
+		var rid: String = str(rid_v)
+		counts[rid] = int(counts.get(rid, 0)) + 1
+	for rid2: String in counts.keys():
+		var cfg: Dictionary = ContentRegistry.get_relic(rid2)
+		out.append({
+			"id": rid2,
+			"icon": str(cfg.get("icon", "💎")),
+			"name": str(cfg.get("name", rid2)),
+			"count": int(counts[rid2]),
+		})
+	return out
+
+func _serialize_dps() -> Array:
+	var rows: Array = []
+	var dur: float = maxf(1.0, elapsed)
+	for k: String in damage_by_weapon.keys():
+		var total_d: float = float(damage_by_weapon[k])
+		var label: String = k
+		var icon: String = "⚔️"
+		if k.begins_with("sig:"):
+			var hid: String = k.substr(4)
+			var hc: Dictionary = get_hero_cfg(hid)
+			label = str(hc["sig_name"])
+			icon = str(hc["icon"])
+		elif k == "super_math":
+			label = "Super Math คลื่นคำตอบ"
+			icon = "✨"
+		elif k == "math_bomb":
+			label = "ระเบิดสมการ"
+			icon = "💣"
+		elif WEAPONS.has(k):
+			label = str(WEAPONS[k]["name"])
+			icon = str(WEAPONS[k]["icon"])
+		rows.append({"id": k, "icon": icon, "name": label, "total": int(round(total_d)), "dps": int(round(total_d / dur))})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["total"]) > int(b["total"]))
+	return rows
 
 func build_hud_payload() -> Dictionary:
 	var act: Dictionary = ACTS[clampi(act_index, 0, ACTS.size() - 1)]
@@ -772,6 +1033,7 @@ func build_hud_payload() -> Dictionary:
 			"masteryLv": int(p["mastery_lv"]),
 			"hp": int(ceil(maxf(0.0, float(p["hp"])))),
 			"maxHp": int(ceil(float(p["max_hp"]))),
+			"barrier": int(ceil(maxf(0.0, float(p.get("barrier", 0.0))))),
 			"score": int(p["score"]),
 			"correct": int(p["correct"]),
 			"wrong": int(p["wrong"]),
@@ -780,10 +1042,21 @@ func build_hud_payload() -> Dictionary:
 			"respawnSec": maxf(0.0, float(p["respawn_timer"])),
 			"furySec": maxf(0.0, float(p["fury_timer"])),
 			"aegisSec": maxf(0.0, float(p["aegis_timer"])),
+			"opBuff": str(p.get("op_buff_name", "")) if float(p.get("op_buff_timer", 0.0)) > 0.0 else "",
+			"opBuffSec": maxf(0.0, float(p.get("op_buff_timer", 0.0))),
+			"rerollsLeft": int(p.get("rerolls_left", 0)),
+			"banishesLeft": int(p.get("banishes_left", 0)),
 			"dashRatio": float(p["dash_ratio"]),
 			"guardReady": bool(p["guard_ready"]),
 			"weapons": _serialize_weapons(p),
+			"relics": _serialize_relics(p),
 		})
+
+	var act_label: String = str(mcfg["name"]) + " · " + (
+		("โหมดไร้สิ้นสุด รอบ %d" % [endless_loop + 1]) if is_endless_mode() and endless_loop > 0
+		else (("บอสรัช %d/4" % [mini(4, boss_rush_stage + 1)]) if is_boss_rush_mode() else str(act["name"]))
+	)
+
 	return {
 		"mode": mode,
 		"twoPlayer": is_two_player(),
@@ -791,12 +1064,18 @@ func build_hud_payload() -> Dictionary:
 		"p1Score": int(p1["score"]),
 		"p2Score": int(players[1]["score"]) if players.size() > 1 else 0,
 		"elapsed": elapsed,
-		"remaining": maxf(0.0, run_duration - elapsed),
+		"remaining": 0.0 if is_endless_mode() else maxf(0.0, run_duration - elapsed),
+		"endless": is_endless_mode(),
+		"endlessLoop": endless_loop,
+		"bossRushStage": boss_rush_stage,
 		"actIndex": act_index,
-		"actName": str(mcfg["name"]) + " · " + str(act["name"]),
+		"actName": act_label,
 		"mapId": map_id,
+		"gradeFilter": grade_filter,
+		"topicFilter": topic_filter,
 		"hp": int(ceil(maxf(0.0, float(p1["hp"])))),
 		"maxHp": int(ceil(float(p1["max_hp"]))),
+		"barrier": int(ceil(maxf(0.0, float(p1.get("barrier", 0.0))))),
 		"level": team_level,
 		"xp": team_xp,
 		"xpNeed": team_xp_need,
@@ -812,13 +1091,24 @@ func build_hud_payload() -> Dictionary:
 		"masteryTitle": str(p1["mastery_title"]),
 		"furySec": maxf(0.0, float(p1["fury_timer"])),
 		"aegisSec": maxf(0.0, float(p1["aegis_timer"])),
+		"opBuff": str(p1.get("op_buff_name", "")) if float(p1.get("op_buff_timer", 0.0)) > 0.0 else "",
+		"opBuffSec": maxf(0.0, float(p1.get("op_buff_timer", 0.0))),
+		"rerollsLeft": int(p1.get("rerolls_left", 0)),
+		"banishesLeft": int(p1.get("banishes_left", 0)),
 		"alchemistUnlockEligible": elapsed >= 60.0 and min_hp_ratio_act1 >= 0.5,
 		"feverSec": maxf(0.0, float(p1["fever_timer"])),
 		"dashRatio": float(p1["dash_ratio"]),
 		"boss": boss_info,
+		"shrine": shrine_info,
 		"minimap": minimap_info,
 		"seed": run_seed,
 		"mistakeQueueSize": mistake_queue.size(),
 		"weapons": _serialize_weapons(p1),
+		"relics": _serialize_relics(p1),
+		"dpsByWeapon": _serialize_dps(),
+		"topicStats": topic_stats.duplicate(true),
+		"missedLog": missed_log.duplicate(true),
+		"bestiaryDelta": bestiary_kills.duplicate(true),
+		"shardsEarned": shards_earned,
 		"players": p_arr,
 	}

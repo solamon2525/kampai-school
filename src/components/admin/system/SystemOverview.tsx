@@ -290,6 +290,18 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.9.20',
+        date: '27 ธ.ค. 2569',
+        badge: 'bg-amber-600',
+        title: 'Math Survivors v5.0 — Production Studio Overhaul & Live-Ops Architecture',
+        items: [
+            'ยกเครื่องสถาปัตยกรรม `math-survivors` เป็น Data-Driven Godot 4.4 (`ContentRegistry` + 8 JSON Registries + `ArenaObjectPool`, `CombatSystem`, `WaveDirector`, `WeaponSystem`, `BiomeBuilder`, `MathDirector`) รองรับการอัปเดตระยะยาวผ่าน `pnpm validate:math-survivors` และ `docs/game-evolution/math-survivors-content-guide.md`',
+            'ขยายคลังศัตรูจาก 4 เป็น `18` มอนสเตอร์ 6 ตระกูล + `6` Elite Affixes (`elite_aura.gdshader`) + `4` บอสหลายเฟสมีเกราะสมการ Phase 2 (ทำลายด้วย Super Math)',
+            'เพิ่ม Operator Math Synergies (`+ − × ÷ eq/frac/geo`), `15` Roguelite Relics, `3` อาวุธใหม่ (`fraction_beam`, `matrix_mine`, `prism_turret` รวม 8 วิวัฒนาการ), Draft Reroll/Banish, `4` Arena Events, ชีวนิเวศที่ 4 (`clockwork_glacier` 12×4 TileSet + เพลง `bgm_glacier`), โหมด Endless & Boss Rush และตัวกรองบทเรียน ป.4–ป.6',
+            'เพิ่ม Bestiary Codex, 10-Node Meta-Talent Tree (ปิดอัตโนมัติในโหมดออนไลน์/แข่ง 2P เพื่อความยุติธรรม 100%), Post-Run Weapon DPS & Math Mastery Analytics และระบบ Supabase Cloud Save (`math_survivors_profiles` + `SECURITY DEFINER` RPCs ผ่าน `PlayGame.tsx`)',
+        ],
+    },
+    {
         version: 'v2.9.19',
         date: '27 ธ.ค. 2569',
         badge: 'bg-purple-600',

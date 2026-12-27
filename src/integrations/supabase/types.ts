@@ -11682,6 +11682,19 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_math_survivors_profile: {
+        Args: { p_student_code: string }
+        Returns: Json
+      }
+      save_math_survivors_profile: {
+        Args: {
+          p_expected_version: number
+          p_idempotency_key: string
+          p_state: Json
+          p_student_code: string
+        }
+        Returns: Json
+      }
       get_pixel_forest_rpg_state: {
         Args: { p_student_code: string }
         Returns: Json

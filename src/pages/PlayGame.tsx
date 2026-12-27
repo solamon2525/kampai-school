@@ -81,6 +81,11 @@ import {
   type PixelForestBalanceEvent,
   type PixelForestSaveState,
 } from '@/services/pixel-forest-rpg.service';
+import {
+  mathSurvivorsProfileQueryKey,
+  mathSurvivorsProfileService,
+  type MathSurvivorsSaveState,
+} from '@/services/math-survivors-profile.service';
 import { studentPetQueryKey, studentPetService } from '@/services/student-pet.service';
 import { PetVisual } from '@/components/games/PetVisual';
 
@@ -308,6 +313,14 @@ const PlayGame = () => {
     queryFn: () => pixelForestRpgService.getState(trimmedCode),
     enabled: !!student && resolvedSlug === 'pixel-forest-explorer' && trimmedCode.length > 0,
     staleTime: 15_000,
+  });
+
+  const mathSurvivorsQuery = useQuery({
+    queryKey: mathSurvivorsProfileQueryKey(trimmedCode),
+    queryFn: () => mathSurvivorsProfileService.getState(trimmedCode),
+    enabled: !!student && resolvedSlug === 'math-survivors' && trimmedCode.length > 0,
+    staleTime: 15_000,
+    retry: false,
   });
 
   // Phase 2: per-table mastery สำหรับ multiply-race (adaptive + badges)
@@ -616,6 +629,8 @@ const PlayGame = () => {
           : null,
         gameData: resolvedSlug === 'pixel-forest-explorer'
           ? { rpg: pixelForestRpgQuery.data ?? null }
+          : resolvedSlug === 'math-survivors'
+          ? { rpg: mathSurvivorsQuery.data ?? null }
           : resolvedSlug === 'thai-vocab-hub'
           ? {
               vocab: thaiVocabCatalogQuery.data ?? null,
@@ -637,7 +652,7 @@ const PlayGame = () => {
       },
       '*',
     );
-  }, [student, codeInput, statsQuery.data, leaderboardQuery.data, classmatesQuery.data, pixelForestRpgQuery.data, gameQuery.data, resolvedSlug, gameSlug, masteryQuery.data, researchEntryQuery.data, dailyStatusQuery.data, dailyLeaderboardQuery.data, thaiVocabCatalogQuery.data, thaiVocabMissedQuery.data, petQuery.data]);
+  }, [student, codeInput, statsQuery.data, leaderboardQuery.data, classmatesQuery.data, pixelForestRpgQuery.data, mathSurvivorsQuery.data, gameQuery.data, resolvedSlug, gameSlug, masteryQuery.data, researchEntryQuery.data, dailyStatusQuery.data, dailyLeaderboardQuery.data, thaiVocabCatalogQuery.data, thaiVocabMissedQuery.data, petQuery.data]);
 
   // ─── send init to iframe once loaded ───────────────────────────────────────
   // ส่งทั้ง studentCode (เดิม — เกมเก่าใช้ได้) + student/stats/leaderboard (ใหม่ — KAMPAI SDK
@@ -746,6 +761,44 @@ const PlayGame = () => {
         console.warn('[PlayGame] pixel forest save failed', error);
         const latest = await pixelForestRpgService.getState(codeInput.trim()).catch(() => null);
         if (latest) queryClient.setQueryData(pixelForestRpgQueryKey(codeInput.trim()), latest);
+        (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: false, rpg: latest }, '*');
+      }
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, [phase, resolvedSlug, student, codeInput, queryClient]);
+
+  // Math Survivors v5.0 — Cloud Save persistence (Bestiary, Shards, Meta-Talents) via validated RPC.
+  useEffect(() => {
+    if (phase !== 'playing' || resolvedSlug !== 'math-survivors' || !student) return;
+    const handler = async (e: MessageEvent) => {
+      const cw = iframeRef.current?.contentWindow;
+      if (cw && e.source !== cw) return;
+      const d = e.data as {
+        type?: string;
+        expectedVersion?: number;
+        idempotencyKey?: string;
+        state?: MathSurvivorsSaveState;
+      } | undefined;
+      if (d?.type !== 'rpgSave') return;
+      if (
+        typeof d.expectedVersion !== 'number'
+        || typeof d.idempotencyKey !== 'string'
+        || !d.state
+      ) return;
+      try {
+        const saved = await mathSurvivorsProfileService.saveState({
+          studentCode: codeInput.trim(),
+          expectedVersion: d.expectedVersion,
+          idempotencyKey: d.idempotencyKey,
+          state: d.state,
+        });
+        queryClient.setQueryData(mathSurvivorsProfileQueryKey(codeInput.trim()), saved);
+        (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: true, rpg: saved }, '*');
+      } catch (error) {
+        console.warn('[PlayGame] math-survivors save failed', error);
+        const latest = await mathSurvivorsProfileService.getState(codeInput.trim()).catch(() => null);
+        if (latest) queryClient.setQueryData(mathSurvivorsProfileQueryKey(codeInput.trim()), latest);
         (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: false, rpg: latest }, '*');
       }
     };

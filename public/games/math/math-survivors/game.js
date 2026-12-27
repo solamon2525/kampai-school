@@ -1,10 +1,11 @@
-/* game.js — Math Survivors v4.1 (Godot 4.4.1 WASM + _shared v2 bridge, reduceFlash, KampaiVersus live onScoreReport & #rival-strip) */
+/* game.js — Math Survivors v5.0 (Godot 4.4.1 WASM + _shared v2 bridge, Codex, Meta-Talents, Cloud Save, Curriculum Filters, Reroll/Banish, Post-Run Analytics) */
 (function () {
   'use strict';
 
   const CFG = window.GAME_CONFIG;
   const DATA = window.GAME_DATA;
   const GEN = window.MathGen;
+  const CODEX = window.MathSurvivorsCodex;
 
   KAMPAI.setSlug(CFG.SLUG);
   KAMPAI.sound.defaultBgm(CFG.BGM);
@@ -38,47 +39,156 @@
     try { localStorage.setItem(key, val ? '1' : '0'); } catch (_) {}
   }
 
-  // ── Persistent Profile State ──
-  const PROFILE_KEY = 'math_survivors_profile_v1';
-  function loadProfile() {
+  // ── Persistent Profile State (v1 -> v2 Migration + Supabase Cloud Save via KAMPAI.rpg) ──
+  const PROFILE_KEY_V1 = 'math_survivors_profile_v1';
+  const PROFILE_KEY = 'math_survivors_profile_v2';
+  let cloudStateVersion = 1;
+  let cloudSavePending = false;
+
+  function defaultProfile() {
     const rm = prefersReducedMotion();
-    const def = { bestScore: 0, bestWave: 1, runs: 0, wins: 0, totalSolved: 0, totalBossKills: 0, alchemistUnlocked: false, unlocks: [], reduceShake: rm, reduceFlash: rm, bgmVol: 80, sfxVol: 100 };
     const storedShake = readStoredBool('kampai_reduce_shake');
     const storedFlash = readStoredBool('kampai_reduce_flash');
+    return {
+      schema_version: 2,
+      bestScore: 0,
+      bestWave: 1,
+      runs: 0,
+      wins: 0,
+      totalSolved: 0,
+      totalBossKills: 0,
+      alchemistUnlocked: false,
+      unlocks: [],
+      shards: 0,
+      talents: {},
+      bestiary: {},
+      relicsSeen: [],
+      topicMastery: {},
+      endlessBestSec: 0,
+      bossRushClears: 0,
+      gradeFilter: 'auto',
+      topicFilter: 'all',
+      reduceShake: storedShake !== null ? storedShake : rm,
+      reduceFlash: storedFlash !== null ? storedFlash : rm,
+      bgmVol: 80,
+      sfxVol: 100
+    };
+  }
+
+  function normalizeProfile(raw) {
+    const base = defaultProfile();
+    if (!raw || typeof raw !== 'object') return base;
+    const storedShake = readStoredBool('kampai_reduce_shake');
+    const storedFlash = readStoredBool('kampai_reduce_flash');
+    return {
+      schema_version: 2,
+      bestScore: Number(raw.bestScore) || 0,
+      bestWave: Number(raw.bestWave) || 1,
+      runs: Number(raw.runs) || 0,
+      wins: Number(raw.wins) || 0,
+      totalSolved: Number(raw.totalSolved) || 0,
+      totalBossKills: Number(raw.totalBossKills) || 0,
+      alchemistUnlocked: !!raw.alchemistUnlocked,
+      unlocks: Array.isArray(raw.unlocks) ? raw.unlocks.slice(0, 32) : [],
+      shards: Math.max(0, Number(raw.shards) || 0),
+      talents: raw.talents && typeof raw.talents === 'object' ? Object.assign({}, raw.talents) : {},
+      bestiary: raw.bestiary && typeof raw.bestiary === 'object' ? Object.assign({}, raw.bestiary) : {},
+      relicsSeen: Array.isArray(raw.relicsSeen) ? raw.relicsSeen.slice(0, 32) : [],
+      topicMastery: raw.topicMastery && typeof raw.topicMastery === 'object' ? Object.assign({}, raw.topicMastery) : {},
+      endlessBestSec: Math.max(0, Number(raw.endlessBestSec) || 0),
+      bossRushClears: Math.max(0, Number(raw.bossRushClears) || 0),
+      gradeFilter: typeof raw.gradeFilter === 'string' ? raw.gradeFilter : 'auto',
+      topicFilter: typeof raw.topicFilter === 'string' ? raw.topicFilter : 'all',
+      reduceShake: storedShake !== null ? storedShake : (typeof raw.reduceShake === 'boolean' ? raw.reduceShake : base.reduceShake),
+      reduceFlash: storedFlash !== null ? storedFlash : (typeof raw.reduceFlash === 'boolean' ? raw.reduceFlash : base.reduceFlash),
+      bgmVol: typeof raw.bgmVol === 'number' ? raw.bgmVol : 80,
+      sfxVol: typeof raw.sfxVol === 'number' ? raw.sfxVol : 100
+    };
+  }
+
+  function loadProfile() {
     try {
-      const raw = localStorage.getItem(PROFILE_KEY);
-      if (!raw) {
-        if (storedShake !== null) def.reduceShake = storedShake;
-        if (storedFlash !== null) def.reduceFlash = storedFlash;
-        return def;
+      const v2 = localStorage.getItem(PROFILE_KEY);
+      if (v2) return normalizeProfile(JSON.parse(v2));
+      const v1 = localStorage.getItem(PROFILE_KEY_V1);
+      if (v1) {
+        const migrated = normalizeProfile(JSON.parse(v1));
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(migrated));
+        return migrated;
       }
-      const p = JSON.parse(raw);
-      return {
-        bestScore: Number(p.bestScore) || 0,
-        bestWave: Number(p.bestWave) || 1,
-        runs: Number(p.runs) || 0,
-        wins: Number(p.wins) || 0,
-        totalSolved: Number(p.totalSolved) || 0,
-        totalBossKills: Number(p.totalBossKills) || 0,
-        alchemistUnlocked: !!p.alchemistUnlocked,
-        unlocks: Array.isArray(p.unlocks) ? p.unlocks : [],
-        reduceShake: storedShake !== null ? storedShake : (typeof p.reduceShake === 'boolean' ? p.reduceShake : rm),
-        reduceFlash: storedFlash !== null ? storedFlash : (typeof p.reduceFlash === 'boolean' ? p.reduceFlash : rm),
-        bgmVol: typeof p.bgmVol === 'number' ? p.bgmVol : 80,
-        sfxVol: typeof p.sfxVol === 'number' ? p.sfxVol : 100
-      };
-    } catch (_) {
-      return def;
+    } catch (_) {}
+    return defaultProfile();
+  }
+
+  function mergeProfiles(localP, cloudP) {
+    const c = normalizeProfile(cloudP);
+    const out = normalizeProfile(localP);
+    out.bestScore = Math.max(out.bestScore, c.bestScore);
+    out.bestWave = Math.max(out.bestWave, c.bestWave);
+    out.runs = Math.max(out.runs, c.runs);
+    out.wins = Math.max(out.wins, c.wins);
+    out.totalSolved = Math.max(out.totalSolved, c.totalSolved);
+    out.totalBossKills = Math.max(out.totalBossKills, c.totalBossKills);
+    out.alchemistUnlocked = out.alchemistUnlocked || c.alchemistUnlocked;
+    out.shards = Math.max(out.shards, c.shards);
+    out.endlessBestSec = Math.max(out.endlessBestSec, c.endlessBestSec);
+    out.bossRushClears = Math.max(out.bossRushClears, c.bossRushClears);
+    c.unlocks.forEach(function (u) { if (out.unlocks.indexOf(u) === -1) out.unlocks.push(u); });
+    c.relicsSeen.forEach(function (r) { if (out.relicsSeen.indexOf(r) === -1) out.relicsSeen.push(r); });
+    Object.keys(c.talents).forEach(function (k) { out.talents[k] = Math.max(Number(out.talents[k]) || 0, Number(c.talents[k]) || 0); });
+    Object.keys(c.bestiary).forEach(function (k) { out.bestiary[k] = Math.max(Number(out.bestiary[k]) || 0, Number(c.bestiary[k]) || 0); });
+    return out;
+  }
+
+  function saveProfile(p, syncCloud) {
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (_) {}
+    if (syncCloud && KAMPAI && KAMPAI.rpg && typeof KAMPAI.rpg.save === 'function' && KAMPAI.isEmbed && !cloudSavePending) {
+      cloudSavePending = true;
+      const key = 'msv5_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+      KAMPAI.rpg.save({
+        schema_version: 2,
+        bestScore: p.bestScore,
+        bestWave: p.bestWave,
+        runs: p.runs,
+        wins: p.wins,
+        totalSolved: p.totalSolved,
+        totalBossKills: p.totalBossKills,
+        alchemistUnlocked: p.alchemistUnlocked,
+        unlocks: p.unlocks,
+        shards: p.shards,
+        talents: p.talents,
+        bestiary: p.bestiary,
+        relicsSeen: p.relicsSeen,
+        endlessBestSec: p.endlessBestSec,
+        bossRushClears: p.bossRushClears
+      }, cloudStateVersion, key, []);
+      setTimeout(function () { cloudSavePending = false; }, 1200);
     }
   }
-  function saveProfile(p) { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (_) {} }
+
   let profile = loadProfile();
 
-  let selectedPlayMode = 'normal'; // normal | coop_team | coop_rival
+  if (KAMPAI && KAMPAI.rpg && typeof KAMPAI.rpg.onSaved === 'function') {
+    KAMPAI.rpg.onSaved(function (ok, payload) {
+      cloudSavePending = false;
+      if (payload && typeof payload.state_version === 'number') {
+        cloudStateVersion = payload.state_version;
+      }
+      if (!ok && payload && payload.save_state) {
+        profile = mergeProfiles(profile, payload.save_state);
+        saveProfile(profile, false);
+        renderMyStats();
+      }
+    });
+  }
+
+  let selectedPlayMode = 'normal'; // normal | endless | boss_rush | coop_team | coop_rival
   let selectedMap = 'arcane_temple';
+  let selectedGrade = profile.gradeFilter || 'auto';
+  let selectedTopic = profile.topicFilter || 'all';
   let p1Hero = 'mage';
   let p2Hero = 'knight';
-  let activeSlot = 0; // 0 = P1, 1 = P2
+  let activeSlot = 0;
   let seedMode = 'random';
 
   let gameActive = false;
@@ -87,6 +197,8 @@
   let levelUpOpen = false;
   let levelUpTwoP = false;
   let draftPicked = [false, false];
+  let draftRerolls = [2, 2];
+  let draftBanishes = [1, 1];
   let chestOpen = false;
   let pauseOpen = false;
   let chestChoices = [];
@@ -94,7 +206,12 @@
   let rivalSyncTimer = null;
   let lastReportedScore = -1;
   let lastReportedCorrect = -1;
-  let lastSnapshot = { score: 0, p1Score: 0, p2Score: 0, twoPlayer: false, correct: 0, wrong: 0, level: 1, kills: 0, actIndex: 0, bestStreak: 0, bossKills: 0, evolutions: 0, alchemistUnlockEligible: false, seed: 1337, weapons: [], players: [] };
+  let lastSnapshot = {
+    score: 0, p1Score: 0, p2Score: 0, twoPlayer: false, correct: 0, wrong: 0, level: 1,
+    kills: 0, actIndex: 0, elapsed: 0, bestStreak: 0, bossKills: 0, evolutions: 0,
+    alchemistUnlockEligible: false, seed: 1337, weapons: [], relics: [], players: [],
+    dpsByWeapon: [], topicStats: {}, missedLog: [], bestiaryDelta: {}, shardsEarned: 0
+  };
 
   // ── KAMPAI Bridge Input State (synced with KampaiGodot.createBridgeState v2) ──
   window.KAMPAI_GODOT_READY = false;
@@ -103,11 +220,16 @@
     draftSeq: 0, draftPlayerIdx: 0, draftIdx: 0,
     p1DraftSeq: 0, p1DraftIdx: 0,
     p2DraftSeq: 0, p2DraftIdx: 0,
+    rerollSeq: 0, rerollPlayerIdx: 0,
+    banishSeq: 0, banishPlayerIdx: 0, banishCardIdx: 0,
     chestSeq: 0, chestAnswer: 0,
     dashSeq: 0, dash2Seq: 0,
     seed: 1337,
     mode: 'normal',
     mapId: 'arcane_temple',
+    gradeFilter: selectedGrade,
+    topicFilter: selectedTopic,
+    talents: profile.talents || {},
     heroId: 'mage',
     p1Hero: 'mage',
     p2Hero: 'knight',
@@ -138,6 +260,8 @@
   if ($('vol-sfx')) $('vol-sfx').value = String(profile.sfxVol);
   if ($('chk-reduce-shake')) $('chk-reduce-shake').checked = !!profile.reduceShake;
   if ($('chk-reduce-flash')) $('chk-reduce-flash').checked = !!profile.reduceFlash;
+  if ($('sel-grade')) $('sel-grade').value = selectedGrade;
+  if ($('sel-topic')) $('sel-topic').value = selectedTopic;
 
   document.addEventListener('click', function (e) {
     if (e.target && (e.target.id === 'kbtn-sfx' || e.target.id === 'kbtn-bgm')) {
@@ -147,6 +271,40 @@
       }, 20);
     }
   });
+
+  // ── Codex & Meta-Talent Modal Hooks ──
+  window.openCodexModal = function () { if (CODEX) CODEX.openCodex(profile); };
+  window.closeCodexModal = function () { if (CODEX) CODEX.closeCodex(); };
+  window.switchCodexTab = function (tab) { if (CODEX) CODEX.switchCodexTab(tab, profile); };
+  window.openTalentsModal = function () { if (CODEX) CODEX.openTalents(profile); };
+  window.closeTalentsModal = function () { if (CODEX) CODEX.closeTalents(); };
+
+  window.__buyTalent = function (talentId) {
+    const def = (DATA.TALENTS || []).find(function (t) { return t.id === talentId; });
+    if (!def || !CODEX) return;
+    const cur = Number((profile.talents && profile.talents[talentId]) || 0);
+    if (cur >= def.max) return;
+    const cost = CODEX.getTalentCost(def, cur);
+    if ((profile.shards || 0) < cost) {
+      showToast('💎 ผลึกไม่พอ (ต้องใช้ ' + cost + ' Shards)', 'bad');
+      return;
+    }
+    profile.shards -= cost;
+    profile.talents = profile.talents || {};
+    profile.talents[talentId] = cur + 1;
+    saveProfile(profile, true);
+    CODEX.renderTalents(profile);
+    renderMyStats();
+    showToast('✨ อัปเกรด ' + def.name + ' Lv.' + (cur + 1) + ' สำเร็จ!', 'good');
+  };
+
+  window.onCurriculumChange = function () {
+    selectedGrade = $('sel-grade') ? $('sel-grade').value : 'auto';
+    selectedTopic = $('sel-topic') ? $('sel-topic').value : 'all';
+    profile.gradeFilter = selectedGrade;
+    profile.topicFilter = selectedTopic;
+    saveProfile(profile, false);
+  };
 
   // ── 7 Balanced Classes Logic ──
   function getHeroDef(id) {
@@ -230,17 +388,23 @@
   }
 
   window.selectPlayMode = function (m) {
-    selectedPlayMode = (m === 'coop_team' || m === 'coop_rival') ? m : 'normal';
-    const is2P = selectedPlayMode !== 'normal';
+    const valid = ['normal', 'endless', 'boss_rush', 'coop_team', 'coop_rival'];
+    selectedPlayMode = valid.indexOf(m) !== -1 ? m : 'normal';
+    const is2P = selectedPlayMode === 'coop_team' || selectedPlayMode === 'coop_rival';
+    const isComp = selectedPlayMode === 'coop_rival';
     if (!is2P) activeSlot = 0;
     document.querySelectorAll('.mode-tab').forEach(function (el) {
       el.classList.toggle('active', el.getAttribute('data-mode') === selectedPlayMode);
     });
     if ($('slot-switcher')) $('slot-switcher').classList.toggle('hidden', !is2P);
+    if ($('sel-grade')) $('sel-grade').disabled = isComp;
+    if ($('sel-topic')) $('sel-topic').disabled = isComp;
     const startBtn = $('btn-start-main');
     if (startBtn) {
       if (selectedPlayMode === 'coop_team') startBtn.textContent = '🤝 เริ่ม 2P ช่วยกัน';
       else if (selectedPlayMode === 'coop_rival') startBtn.textContent = '⚔️ เริ่ม 2P แข่งกัน';
+      else if (selectedPlayMode === 'endless') startBtn.textContent = '♾️ เริ่มโหมดไร้สิ้นสุด';
+      else if (selectedPlayMode === 'boss_rush') startBtn.textContent = '👑 เริ่มบอสรัช 4 บอส';
       else startBtn.textContent = '▶ เริ่มอารีนา 1P';
     }
     window.setActiveSlot(activeSlot);
@@ -262,7 +426,7 @@
   };
 
   window.selectHero = function (heroId) {
-    const is2P = selectedPlayMode !== 'normal';
+    const is2P = selectedPlayMode === 'coop_team' || selectedPlayMode === 'coop_rival';
     if (is2P && activeSlot === 1) p2Hero = heroId;
     else p1Hero = heroId;
     renderHeroPicker();
@@ -296,7 +460,7 @@
     try { localStorage.setItem('mr_bgm_vol', String(bv / 100)); localStorage.setItem('mr_sfx_vol', String(sv / 100)); } catch (_) {}
     if (KAMPAI.sound && typeof KAMPAI.sound.setBgmVolume === 'function') KAMPAI.sound.setBgmVolume(bv / 100);
     if (KAMPAI.sound && typeof KAMPAI.sound.setSfxVolume === 'function') KAMPAI.sound.setSfxVolume(sv / 100);
-    saveProfile(profile);
+    saveProfile(profile, false);
   };
 
   window.onSettingsChange = function () {
@@ -311,7 +475,7 @@
     if (window.KampaiJuice && KampaiJuice.settings && typeof KampaiJuice.settings.set === 'function') {
       KampaiJuice.settings.set({ reduceShake: rs, reduceFlash: rf });
     }
-    saveProfile(profile);
+    saveProfile(profile, false);
   };
 
   window.togglePause = function (forceState) {
@@ -324,9 +488,13 @@
     if (pauseOpen) {
       const pb = $('pause-build');
       if (pb) {
-        pb.innerHTML = (lastSnapshot.weapons || []).map(function (w) {
-          return '<div class="w-badge' + (w.evo ? ' evo' : '') + '">' + w.icon + ' <span>' + w.name + '</span> <b>' + (w.lv === 'MAX' ? 'MAX' : 'Lv.' + w.lv) + '</b></div>';
+        const wHtml = (lastSnapshot.weapons || []).map(function (w) {
+          return '<div class="w-badge' + (w.evo ? ' evo' : '') + '">' + w.icon + ' <span>' + w.name + '</span> <b>' + (w.lv === 'MAX' ? 'MAX' : (typeof w.lv === 'string' ? w.lv : 'Lv.' + w.lv)) + '</b></div>';
         }).join('');
+        const rHtml = (lastSnapshot.relics || []).map(function (r) {
+          return '<div class="w-badge relic">' + r.icon + ' <span>' + r.name + '</span>' + (r.count > 1 ? ' <b>×' + r.count + '</b>' : '') + '</div>';
+        }).join('');
+        pb.innerHTML = wHtml + rHtml;
       }
     } else if (godotCanvas) {
       godotCanvas.focus();
@@ -386,7 +554,7 @@
     window.KAMPAI_BRIDGE_IN.paused = true;
     window.KAMPAI_BRIDGE_IN.opponents = [];
     if (vs && typeof vs.leave === 'function') vs.leave();
-    ['gameover-screen', 'pause-modal', 'levelup-modal', 'chest-modal', 'boss-bar', 'math-banner', 'fever-badge', 'buff-bar', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud', 'rival-strip'].forEach(function (id) {
+    ['gameover-screen', 'pause-modal', 'levelup-modal', 'chest-modal', 'boss-bar', 'shrine-bar', 'math-banner', 'fever-badge', 'buff-bar', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud', 'rival-strip'].forEach(function (id) {
       if ($(id)) $(id).classList.add('hidden');
     });
     $('blocker').classList.remove('hidden');
@@ -407,11 +575,10 @@
   function renderMyStats() {
     const st = KAMPAI.stats;
     const best = Math.max(st ? (st.personalBest || 0) : 0, profile.bestScore || 0);
-    const plays = Math.max(st ? (st.playsCount || 0) : 0, profile.runs || 0);
     if ($('ms-best')) $('ms-best').innerText = best.toLocaleString();
-    if ($('ms-plays')) $('ms-plays').innerText = plays.toLocaleString();
     if ($('ms-solved')) $('ms-solved').innerText = (profile.totalSolved || 0).toLocaleString();
     if ($('ms-unlocks')) $('ms-unlocks').innerText = countUnlockedHeroes() + '/' + DATA.HEROES.length;
+    if ($('ms-shards')) $('ms-shards').innerText = (profile.shards || 0).toLocaleString();
     if ($('my-stats')) $('my-stats').style.display = 'flex';
     renderHeroPicker();
   }
@@ -439,7 +606,18 @@
     });
   }
 
-  KAMPAI.onReady(function () { renderPlayer(); renderMyStats(); renderLeaderboard('score-list'); });
+  KAMPAI.onReady(function () {
+    // Hydrate from Supabase Cloud Save if present
+    const cloud = KAMPAI.rpg && KAMPAI.rpg.state;
+    if (cloud && cloud.save_state) {
+      if (typeof cloud.state_version === 'number') cloudStateVersion = cloud.state_version;
+      profile = mergeProfiles(profile, cloud.save_state);
+      saveProfile(profile, false);
+    }
+    renderPlayer();
+    renderMyStats();
+    renderLeaderboard('score-list');
+  });
   bootTips();
   renderMyStats();
 
@@ -464,6 +642,10 @@
       mmCtx.fillStyle = '#facc15';
       mm.orbs.forEach(function (o) { mmCtx.beginPath(); mmCtx.arc(o.x * scaleX, o.y * scaleY, 3.0, 0, Math.PI * 2); mmCtx.fill(); });
     }
+    if (mm.shrine) {
+      mmCtx.fillStyle = '#a855f7';
+      mmCtx.fillRect(mm.shrine.x * scaleX - 3, mm.shrine.y * scaleY - 3, 6, 6);
+    }
     if (mm.chest) { mmCtx.fillStyle = '#4ade80'; mmCtx.fillRect(mm.chest.x * scaleX - 3, mm.chest.y * scaleY - 3, 6, 6); }
     if (mm.boss) { mmCtx.fillStyle = '#ef4444'; mmCtx.beginPath(); mmCtx.arc(mm.boss.x * scaleX, mm.boss.y * scaleY, 4.0, 0, Math.PI * 2); mmCtx.fill(); }
     mmCtx.fillStyle = '#38bdf8';
@@ -484,6 +666,7 @@
       wrong: Number(d.wrong) || 0,
       level: Number(d.level) || 1,
       kills: Number(d.kills) || 0,
+      elapsed: Number(d.elapsed) || 0,
       itemsCollected: Number(d.itemsCollected) || 0,
       masteryLv: Number(d.masteryLv) || 1,
       actIndex: Number(d.actIndex) || 0,
@@ -493,15 +676,30 @@
       alchemistUnlockEligible: !!d.alchemistUnlockEligible,
       seed: Number(d.seed) || 1337,
       weapons: Array.isArray(d.weapons) ? d.weapons : [],
-      players: Array.isArray(d.players) ? d.players : []
+      relics: Array.isArray(d.relics) ? d.relics : [],
+      players: Array.isArray(d.players) ? d.players : [],
+      dpsByWeapon: Array.isArray(d.dpsByWeapon) ? d.dpsByWeapon : [],
+      topicStats: d.topicStats && typeof d.topicStats === 'object' ? d.topicStats : {},
+      missedLog: Array.isArray(d.missedLog) ? d.missedLog : [],
+      bestiaryDelta: d.bestiaryDelta && typeof d.bestiaryDelta === 'object' ? d.bestiaryDelta : {},
+      shardsEarned: Number(d.shardsEarned) || 0
     };
 
-    const rem = Math.max(0, Math.ceil(typeof d.remaining === 'number' ? d.remaining : CFG.RUN_DURATION_SEC));
-    const mm = String(Math.floor(rem / 60)).padStart(2, '0');
-    const ss = String(rem % 60).padStart(2, '0');
-    if ($('timer-value')) $('timer-value').textContent = mm + ':' + ss;
+    const isEndless = !!d.endless || roundMode === 'endless';
+    const secVal = isEndless
+      ? Math.max(0, Math.floor(Number(d.elapsed) || 0))
+      : Math.max(0, Math.ceil(typeof d.remaining === 'number' ? d.remaining : CFG.RUN_DURATION_SEC));
+    const mm = String(Math.floor(secVal / 60)).padStart(2, '0');
+    const ss = String(secVal % 60).padStart(2, '0');
+    if ($('timer-value')) $('timer-value').textContent = (isEndless ? '∞ ' : '') + mm + ':' + ss;
     if ($('score-value')) $('score-value').textContent = lastSnapshot.score.toLocaleString();
     if ($('hp-text')) $('hp-text').textContent = (Number(d.hp) || 0) + '/' + (Number(d.maxHp) || CFG.MAX_HP);
+    const barEl = $('barrier-badge');
+    if (barEl) {
+      const barVal = Number(d.barrier) || 0;
+      barEl.textContent = barVal > 0 ? (' +🛡️' + barVal) : '';
+      barEl.classList.toggle('hidden', barVal <= 0);
+    }
     if ($('act-label') && d.actName) $('act-label').textContent = String(d.actName);
 
     const xpNeed = Math.max(1, Number(d.xpNeed) || 60);
@@ -536,21 +734,36 @@
             if ($('rival-fill-p1')) $('rival-fill-p1').style.width = pct1 + '%';
           }
         }
-        // P2 Dash meter
         const d2 = typeof p2.dashRatio === 'number' ? p2.dashRatio : 1;
         if ($('dash-fill-p2')) $('dash-fill-p2').style.width = Math.round(d2 * 100) + '%';
         if ($('dash-btn-p2')) $('dash-btn-p2').classList.toggle('ready', d2 >= 0.99);
       }
     }
 
+    // Boss HP Bar + Phase 2 Equation Shield
     const bBar = $('boss-bar');
     if (bBar) {
       if (d.boss && d.boss.name) {
         bBar.classList.remove('hidden');
-        if ($('boss-name')) $('boss-name').textContent = d.boss.name + ' (' + d.boss.hp + '/' + d.boss.maxHp + ')';
+        const p2Tag = Number(d.boss.phase) >= 2 ? ' [P2]' : '';
+        const shieldTag = d.boss.shield ? ' 🛡️ เกราะสมการ! ชนลูกแก้วถูก!' : '';
+        if ($('boss-name')) $('boss-name').textContent = d.boss.name + p2Tag + ' (' + d.boss.hp + '/' + d.boss.maxHp + ')' + shieldTag;
+        if ($('boss-track')) $('boss-track').classList.toggle('shielded', !!d.boss.shield);
         if ($('boss-fill')) $('boss-fill').style.width = Math.max(0, Math.min(100, Math.round((d.boss.hp / Math.max(1, d.boss.maxHp)) * 100))) + '%';
       } else {
         bBar.classList.add('hidden');
+      }
+    }
+
+    // Arena Shrine objective bar
+    const sBar = $('shrine-bar');
+    if (sBar) {
+      if (gameActive && d.shrine && d.shrine.name) {
+        const pct = Math.round((Number(d.shrine.progress) || 0) * 100);
+        sBar.textContent = (d.shrine.icon || '🏛️') + ' ' + d.shrine.name + (pct > 0 ? (' ' + pct + '%') : ' · เดินเข้าหา!');
+        sBar.classList.remove('hidden');
+      } else {
+        sBar.classList.add('hidden');
       }
     }
 
@@ -559,6 +772,7 @@
     const buffBar = $('buff-bar');
     if (buffBar) {
       const chips = [];
+      if (d.opBuff && Number(d.opBuffSec) > 0.1) chips.push('<span class="buff-chip buff-op">' + d.opBuff + ' ' + Math.ceil(Number(d.opBuffSec)) + 'วิ</span>');
       if (Number(d.furySec) > 0.1) chips.push('<span class="buff-chip buff-fury">⚡ FURY ' + Math.ceil(Number(d.furySec)) + 'วิ</span>');
       if (Number(d.aegisSec) > 0.1) chips.push('<span class="buff-chip buff-aegis">🛡️ AEGIS ' + Math.ceil(Number(d.aegisSec)) + 'วิ</span>');
       buffBar.innerHTML = chips.join('');
@@ -573,35 +787,44 @@
 
     const dock = $('weapon-dock');
     if (dock) {
-      dock.innerHTML = lastSnapshot.weapons.map(function (w) {
+      const wHtml = lastSnapshot.weapons.map(function (w) {
         const cls = 'w-badge' + (w.mastery ? ' mastery' : (w.evo ? ' evo' : ''));
         const lvTxt = w.lv === 'MAX' ? 'MAX' : (typeof w.lv === 'string' ? w.lv : 'Lv.' + w.lv);
         return '<div class="' + cls + '">' + w.icon + ' <span>' + w.name + '</span> <b>' + lvTxt + '</b></div>';
       }).join('');
+      const rHtml = lastSnapshot.relics.slice(0, 6).map(function (r) {
+        return '<div class="w-badge relic">' + r.icon + (r.count > 1 ? '<b>×' + r.count + '</b>' : '') + '</div>';
+      }).join('');
+      dock.innerHTML = wHtml + rHtml;
     }
   }
 
-  function renderDraftCardsHtml(opts, playerIdx) {
+  function renderDraftCardsHtml(opts, playerIdx, allowBanish) {
+    const canBan = allowBanish && (draftBanishes[playerIdx] || 0) > 0;
     return opts.map(function (opt, i) {
       const tag = opt.isMastery ? ('🌟 มาสเตอรี่ Lv.' + opt.nextLv) : (opt.isEvo ? '🌟 EVOLUTION' : (opt.isNew ? 'ใหม่!' : 'Lv.' + opt.nextLv));
       const syn = opt.synergy ? '<div class="lu-card-syn">' + opt.synergy + '</div>' : '';
       const keyLbl = playerIdx === 1 ? ['J', 'K', 'L'][i] : String(i + 1);
       const cls = 'lu-card' + (opt.isMastery ? ' mastery-card' : (opt.isEvo ? ' evo-card' : ''));
-      return '<button type="button" class="' + cls + '" data-kampai-action="pick-' + playerIdx + '-' + i + '" onclick="window.__pickDraft(' + playerIdx + ',' + i + ')">' +
-        '<div class="lu-card-icon">' + opt.icon + '</div>' +
-        '<div>' +
-          '<div class="lu-card-tag">[' + keyLbl + '] ' + tag + '</div>' +
-          '<div class="lu-card-title">' + opt.name + '</div>' +
-          '<div class="lu-card-desc">' + opt.desc + '</div>' + syn +
-        '</div>' +
-      '</button>';
+      const banBtn = (allowBanish && !opt.isEvo && opt.kind !== 'heal')
+        ? '<button type="button" class="lu-banish-btn" ' + (canBan ? '' : 'disabled ') + 'onclick="window.__banishDraft(' + playerIdx + ',' + i + ')">🚫 ตัดออก</button>'
+        : '';
+      return '<div class="lu-card-wrap">' +
+        '<button type="button" class="' + cls + '" data-kampai-action="pick-' + playerIdx + '-' + i + '" onclick="window.__pickDraft(' + playerIdx + ',' + i + ')">' +
+          '<div class="lu-card-icon">' + opt.icon + '</div>' +
+          '<div>' +
+            '<div class="lu-card-tag">[' + keyLbl + '] ' + tag + '</div>' +
+            '<div class="lu-card-title">' + opt.name + '</div>' +
+            '<div class="lu-card-desc">' + opt.desc + '</div>' + syn +
+          '</div>' +
+        '</button>' + banBtn +
+      '</div>';
     }).join('');
   }
 
   window.KAMPAI_BRIDGE_OUT = {
     onHud: function (d) {
       updateHudDom(d);
-      // Keep onHud fallback reporting so live scores report on pre-export .pck builds too
       reportScoreToVersus(lastSnapshot.score, lastSnapshot.correct);
       syncVersusOpponents();
     },
@@ -622,27 +845,38 @@
       if (!q || !q.prompt) { banner.classList.add('hidden'); return; }
       if ($('mb-grade')) $('mb-grade').textContent = q.grade || 'ป.4';
       if ($('mb-q')) $('mb-q').textContent = q.prompt;
+      if ($('mb-hint')) $('mb-hint').textContent = q.synergyName ? q.synergyName : 'ชนลูกแก้วคำตอบ!';
       banner.classList.remove('hidden');
     },
     onLevelUp: function (d) {
       const pOpts = Array.isArray(d.playerOptions) ? d.playerOptions : [Array.isArray(d.options) ? d.options : []];
       if (!pOpts.length || !pOpts[0].length) return;
+      const isRefresh = levelUpOpen;
       levelUpOpen = true;
       levelUpTwoP = !!d.twoPlayer && pOpts.length >= 2;
-      draftPicked = [false, !levelUpTwoP];
+      if (!isRefresh) draftPicked = [false, !levelUpTwoP];
+      draftRerolls = Array.isArray(d.rerollsLeft) ? d.rerollsLeft : [2, 2];
+      draftBanishes = Array.isArray(d.banishesLeft) ? d.banishesLeft : [1, 1];
       resetJoysticks();
+
+      if ($('lu-actions-row')) $('lu-actions-row').classList.toggle('hidden', levelUpTwoP);
+      if ($('reroll-cnt-p1')) $('reroll-cnt-p1').textContent = String(draftRerolls[0] || 0);
+      if ($('btn-reroll-p1')) $('btn-reroll-p1').disabled = (draftRerolls[0] || 0) <= 0;
+      if ($('banish-cnt-p1')) $('banish-cnt-p1').textContent = String(draftBanishes[0] || 0);
 
       if (levelUpTwoP) {
         $('lu-cards').classList.add('hidden');
         $('lu-dual-wrap').classList.remove('hidden');
-        $('lu-cards-p1').innerHTML = renderDraftCardsHtml(pOpts[0], 0);
-        $('lu-cards-p2').innerHTML = renderDraftCardsHtml(pOpts[1], 1);
+        if (!draftPicked[0]) $('lu-cards-p1').innerHTML = renderDraftCardsHtml(pOpts[0], 0, false);
+        if (!draftPicked[1]) $('lu-cards-p2').innerHTML = renderDraftCardsHtml(pOpts[1], 1, false);
+        if ($('btn-reroll-2p-p1')) $('btn-reroll-2p-p1').textContent = '🎲' + (draftRerolls[0] || 0);
+        if ($('btn-reroll-2p-p2')) $('btn-reroll-2p-p2').textContent = '🎲' + (draftRerolls[1] || 0);
         if ($('lu-sub')) $('lu-sub').textContent = 'P1 กด 1/2/3 · P2 กด J/K/L หรือแตะการ์ดของตัวเอง';
       } else {
         $('lu-dual-wrap').classList.add('hidden');
         $('lu-cards').classList.remove('hidden');
-        $('lu-cards').innerHTML = renderDraftCardsHtml(pOpts[0], 0);
-        if ($('lu-sub')) $('lu-sub').textContent = 'กดปุ่มตัวเลข 1 / 2 / 3 หรือแตะการ์ดเพื่อเลือก';
+        $('lu-cards').innerHTML = renderDraftCardsHtml(pOpts[0], 0, true);
+        if ($('lu-sub')) $('lu-sub').textContent = 'กดปุ่มตัวเลข 1 / 2 / 3 หรือแตะการ์ดเพื่อเลือก · กด R เพื่อ Reroll';
       }
       $('levelup-modal').classList.remove('hidden');
     },
@@ -666,6 +900,19 @@
       updateHudDom(d);
       finishGame(!!d.won, false, d.cause || '');
     }
+  };
+
+  window.__rerollDraft = function (playerIdx) {
+    if (!levelUpOpen || draftPicked[playerIdx] || (draftRerolls[playerIdx] || 0) <= 0) return;
+    window.KAMPAI_BRIDGE_IN.rerollPlayerIdx = playerIdx;
+    window.KAMPAI_BRIDGE_IN.rerollSeq += 1;
+  };
+
+  window.__banishDraft = function (playerIdx, cardIdx) {
+    if (!levelUpOpen || draftPicked[playerIdx] || (draftBanishes[playerIdx] || 0) <= 0) return;
+    window.KAMPAI_BRIDGE_IN.banishPlayerIdx = playerIdx;
+    window.KAMPAI_BRIDGE_IN.banishCardIdx = cardIdx;
+    window.KAMPAI_BRIDGE_IN.banishSeq += 1;
   };
 
   window.__pickDraft = function (playerIdx, cardIdx) {
@@ -710,6 +957,9 @@
       if (e.key === '1' || e.key === '2' || e.key === '3') {
         e.preventDefault();
         window.__pickDraft(0, Number(e.key) - 1);
+      } else if ((e.key === 'r' || e.key === 'R') && !levelUpTwoP) {
+        e.preventDefault();
+        window.__rerollDraft(0);
       } else if (levelUpTwoP) {
         const k = e.key.toLowerCase();
         if (k === 'j' || e.key === '่') { e.preventDefault(); window.__pickDraft(1, 0); }
@@ -722,7 +972,7 @@
     }
   });
 
-  // ── Multi-Touch Dual Analog Joystick (1P full screen / 2P left=P1, right=P2) ──
+  // ── Multi-Touch Dual Analog Joystick ──
   const joys = [
     { active: false, pointerId: null, originX: 0, originY: 0, dx: 0, dy: 0, color: 'rgba(56, 189, 248, 0.78)' },
     { active: false, pointerId: null, originX: 0, originY: 0, dx: 0, dy: 0, color: 'rgba(251, 146, 60, 0.78)' }
@@ -854,15 +1104,19 @@
     grant('first_math', lastSnapshot.correct >= 3);
     grant('streak_5', lastSnapshot.bestStreak >= 5);
     grant('boss_slayer', lastSnapshot.bossKills >= 1);
-    grant('survivor_win', won);
+    grant('survivor_win', won && roundMode === 'normal');
+    grant('boss_rush_clear', won && roundMode === 'boss_rush');
+    grant('endless_5m', roundMode === 'endless' && lastSnapshot.elapsed >= 300);
     return newly;
   }
 
   window.startSelectedMode = function () { window.startGame(selectedPlayMode); };
 
   window.startGame = function (modeOpt, rngOpt) {
-    roundMode = (modeOpt === 'practice' || modeOpt === 'online' || modeOpt === 'versus_local' || modeOpt === 'coop_team' || modeOpt === 'coop_rival') ? modeOpt : 'normal';
+    const allowed = ['normal', 'endless', 'boss_rush', 'practice', 'online', 'versus_local', 'coop_team', 'coop_rival'];
+    roundMode = allowed.indexOf(modeOpt) !== -1 ? modeOpt : 'normal';
     const is2P = roundMode === 'coop_team' || roundMode === 'coop_rival';
+    const isComp = roundMode === 'online' || roundMode === 'versus_local' || roundMode === 'coop_rival';
     const effP1 = (roundMode === 'practice' || isHeroUnlocked(p1Hero)) ? p1Hero : 'mage';
     const effP2 = (roundMode === 'practice' || isHeroUnlocked(p2Hero)) ? p2Hero : 'knight';
 
@@ -888,7 +1142,7 @@
       syncVersusOpponents();
       rivalSyncTimer = setInterval(syncVersusOpponents, 500);
     }
-    ['blocker', 'gameover-screen', 'pause-modal', 'levelup-modal', 'chest-modal', 'boss-bar', 'math-banner', 'fever-badge'].forEach(function (id) {
+    ['blocker', 'gameover-screen', 'pause-modal', 'levelup-modal', 'chest-modal', 'codex-modal', 'talents-modal', 'boss-bar', 'shrine-bar', 'math-banner', 'fever-badge'].forEach(function (id) {
       if ($(id)) $(id).classList.add('hidden');
     });
     $('minimap-box').classList.remove('hidden');
@@ -903,10 +1157,10 @@
     if (is2P) initPlayers.push({ idx: 1, heroId: effP2, icon: h2.icon, hp: hp2, maxHp: hp2, score: 0, downed: false, respawnSec: 0, dashRatio: 1 });
 
     updateHudDom({
-      score: 0, p1Score: 0, p2Score: 0, twoPlayer: is2P,
-      remaining: roundMode === 'coop_rival' ? 120 : CFG.RUN_DURATION_SEC,
+      score: 0, p1Score: 0, p2Score: 0, twoPlayer: is2P, endless: roundMode === 'endless',
+      remaining: roundMode === 'coop_rival' ? 120 : (roundMode === 'boss_rush' ? CFG.BOSS_RUSH_DURATION_SEC : CFG.RUN_DURATION_SEC),
       actName: CFG.ACTS[0].name, hp: hp1, maxHp: hp1, level: 1, xp: 0, xpNeed: is2P ? 75 : 60,
-      weapons: [{ icon: h1.icon, name: h1.weapon, lv: 1 }], seed: seedVal, dashRatio: 1, players: initPlayers
+      weapons: [{ icon: h1.icon, name: h1.weapon, lv: 'M1', mastery: true }], relics: [], seed: seedVal, dashRatio: 1, players: initPlayers
     });
 
     bootGodotEngine(function () {
@@ -915,6 +1169,9 @@
       window.KAMPAI_BRIDGE_IN.seed = seedVal;
       window.KAMPAI_BRIDGE_IN.mode = roundMode === 'versus_local' ? 'online' : roundMode;
       window.KAMPAI_BRIDGE_IN.mapId = selectedMap;
+      window.KAMPAI_BRIDGE_IN.gradeFilter = isComp ? 'auto' : selectedGrade;
+      window.KAMPAI_BRIDGE_IN.topicFilter = isComp ? 'all' : selectedTopic;
+      window.KAMPAI_BRIDGE_IN.talents = isComp ? {} : Object.assign({}, profile.talents || {});
       window.KAMPAI_BRIDGE_IN.heroId = effP1;
       window.KAMPAI_BRIDGE_IN.p1Hero = effP1;
       window.KAMPAI_BRIDGE_IN.p2Hero = effP2;
@@ -933,7 +1190,7 @@
     window.KAMPAI_BRIDGE_IN.paused = true;
     window.KAMPAI_BRIDGE_IN.opponents = [];
     if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
-    ['levelup-modal', 'chest-modal', 'pause-modal', 'boss-bar', 'math-banner', 'fever-badge', 'buff-bar', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud', 'rival-strip'].forEach(function (id) {
+    ['levelup-modal', 'chest-modal', 'pause-modal', 'boss-bar', 'shrine-bar', 'math-banner', 'fever-badge', 'buff-bar', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud', 'rival-strip'].forEach(function (id) {
       if ($(id)) $(id).classList.add('hidden');
     });
     resetJoysticks();
@@ -946,15 +1203,34 @@
     profile.totalSolved = (profile.totalSolved || 0) + lastSnapshot.correct;
     profile.totalBossKills = (profile.totalBossKills || 0) + lastSnapshot.bossKills;
     if (won && roundMode !== 'practice') profile.wins = (profile.wins || 0) + 1;
+    if (won && roundMode === 'boss_rush') profile.bossRushClears = (profile.bossRushClears || 0) + 1;
+    if (roundMode === 'endless' && lastSnapshot.elapsed > (profile.endlessBestSec || 0)) {
+      profile.endlessBestSec = Math.round(lastSnapshot.elapsed);
+    }
     if (lastSnapshot.alchemistUnlockEligible) profile.alchemistUnlocked = true;
-    if (roundMode === 'normal' && lastSnapshot.score > profile.bestScore) profile.bestScore = lastSnapshot.score;
+    if ((roundMode === 'normal' || roundMode === 'endless' || roundMode === 'boss_rush') && lastSnapshot.score > profile.bestScore) {
+      profile.bestScore = lastSnapshot.score;
+    }
     if (lastSnapshot.actIndex + 1 > profile.bestWave) profile.bestWave = lastSnapshot.actIndex + 1;
+
+    // Accumulate Shards, Bestiary kills, and discovered Relics
+    const gainedShards = roundMode === 'practice' ? Math.min(10, lastSnapshot.shardsEarned || 0) : (lastSnapshot.shardsEarned || 0);
+    profile.shards = (profile.shards || 0) + gainedShards;
+    profile.bestiary = profile.bestiary || {};
+    Object.keys(lastSnapshot.bestiaryDelta || {}).forEach(function (mid) {
+      profile.bestiary[mid] = (Number(profile.bestiary[mid]) || 0) + (Number(lastSnapshot.bestiaryDelta[mid]) || 0);
+    });
+    profile.relicsSeen = Array.isArray(profile.relicsSeen) ? profile.relicsSeen : [];
+    (lastSnapshot.relics || []).forEach(function (r) {
+      if (r && r.id && profile.relicsSeen.indexOf(r.id) === -1) profile.relicsSeen.push(r.id);
+    });
+
     const newUnlocks = evaluateAchievements(won);
     const newlyUnlockedClasses = countUnlockedHeroes() - prevUnlocked;
-    saveProfile(profile);
+    saveProfile(profile, true);
     renderMyStats();
 
-    if (roundMode === 'normal' && !submittedThisRound) {
+    if ((roundMode === 'normal' || roundMode === 'endless' || roundMode === 'boss_rush') && !submittedThisRound) {
       submittedThisRound = true;
       KAMPAI.submitScore(lastSnapshot.score, { mode: roundMode, stars: calcStars(lastSnapshot.score), correct: lastSnapshot.correct, wrong: lastSnapshot.wrong });
     }
@@ -963,6 +1239,8 @@
     const stars = calcStars(displayScore);
     const badgeMap = {
       practice: '🛡️ โหมดฝึกซ้อม (ไม่บันทึกคะแนน)',
+      endless: '♾️ โหมดไร้สิ้นสุด (Endless)',
+      boss_rush: '👑 โหมดบอสรัช (4 บอสต่อเนื่อง)',
       coop_team: '🤝 โหมดโคออฟ 2P ช่วยกัน',
       coop_rival: '⚔️ โหมดแข่งกัน 2P (120 วินาที)',
       normal: '⚔️ สรุปผลอารีนา 1P'
@@ -972,15 +1250,19 @@
       $('go-title').textContent = causeText || '⚔️ จบการแข่งขัน 2P!';
       $('final-score').textContent = '🔵 ' + lastSnapshot.p1Score.toLocaleString() + '  vs  ' + lastSnapshot.p2Score.toLocaleString() + ' 🟠';
     } else {
-      $('go-title').textContent = won ? '🏆 พิชิตอารีนาคณิตศาสตร์ครบ 3 องก์!' : '⚔️ จบการผจญภัย!';
+      $('go-title').textContent = won ? (causeText || '🏆 พิชิตอารีนาคณิตศาสตร์สำเร็จ!') : '⚔️ จบการผจญภัย!';
       $('final-score').textContent = displayScore.toLocaleString();
     }
     $('go-stars').textContent = '☆☆☆'.split('').map(function (_s, i) { return i < stars ? '★' : '☆'; }).join('');
-    $('go-summary').textContent = 'กำจัด ' + lastSnapshot.kills + ' ตัว · เก็บไอเทม ' + (lastSnapshot.itemsCollected || 0) + ' ชิ้น · มาสเตอรี่ Lv.' + (lastSnapshot.masteryLv || 1) + ' · ตอบถูก ' + lastSnapshot.correct + ' ข้อ · เลเวล ' + lastSnapshot.level;
+    $('go-summary').textContent = 'กำจัด ' + lastSnapshot.kills + ' ตัว · Relic ' + (lastSnapshot.relics || []).length + ' ชิ้น · มาสเตอรี่ Lv.' + (lastSnapshot.masteryLv || 1) + ' · ตอบถูก ' + lastSnapshot.correct + ' ข้อ · เลเวล ' + lastSnapshot.level;
     $('go-meta').innerHTML =
-      '<div>🌱 <b>Seed:</b> #' + lastSnapshot.seed + ' · <b>แมพ:</b> ' + selectedMap + ' · <b>องก์ที่ถึง:</b> ' + (lastSnapshot.actIndex + 1) + '/3 · <b>ผลลัพธ์:</b> ' + (causeText || 'สิ้นสุดรอบ') + '</div>' +
+      '<div>🌱 <b>Seed:</b> #' + lastSnapshot.seed + ' · <b>แมพ:</b> ' + selectedMap + ' · <b>เวลา:</b> ' + Math.round(lastSnapshot.elapsed || 0) + ' วิ · <b>ผลลัพธ์:</b> ' + (causeText || 'สิ้นสุดรอบ') + '</div>' +
       (newlyUnlockedClasses > 0 ? '<div>🎉 <b>ปลดล็อกอาชีพใหม่ +' + newlyUnlockedClasses + ' อาชีพ!</b></div>' : '') +
       (newUnlocks.length ? '<div>🏅 <b>ปลดล็อกตราใหม่:</b> ' + newUnlocks.join(', ') + '</div>' : '');
+
+    if (CODEX && $('go-analytics')) {
+      CODEX.renderPostRunAnalytics($('go-analytics'), Object.assign({}, lastSnapshot, { shardsEarned: gainedShards }));
+    }
 
     $('gameover-screen').classList.remove('hidden');
     renderLeaderboard('score-list-gameover');

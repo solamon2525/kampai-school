@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "events": [
+    {
+      "id": "wisdom_obelisk",
+      "name": "เสาศิลาปัญญา",
+      "icon": "🏛️",
+      "duration_sec": 6.0,
+      "radius": 62.0,
+      "reward_score": 220,
+      "min_elapsed": 25.0,
+      "desc": "ยืนในวงแสง 6 วิ เพื่อปลดผนึก Relic ฟรี +220 คะแนน!"
+    },
+    {
+      "id": "cursed_altar",
+      "name": "แท่นบูชาท้าทาย",
+      "icon": "🔥",
+      "duration_sec": 20.0,
+      "radius": 44.0,
+      "reward_score": 400,
+      "min_elapsed": 45.0,
+      "desc": "เหยียบรับคำสาปศัตรูแกร่งขึ้น 20 วิ แลก Relic + ผลึกมาสเตอรี่ +400 คะแนน!"
+    },
+    {
+      "id": "treasure_sprint",
+      "name": "ไล่ล่าลูกคิดทองคำ",
+      "icon": "🧮",
+      "duration_sec": 15.0,
+      "radius": 0.0,
+      "reward_score": 250,
+      "min_elapsed": 30.0,
+      "desc": "ลูกคิดทองคำปรากฏตัว! ไล่ตีให้ทันก่อนหนีไปเพื่อรับ Relic!"
+    },
+    {
+      "id": "swarm_eclipse",
+      "name": "คลื่นฝูงมืด",
+      "icon": "🦇",
+      "duration_sec": 12.0,
+      "radius": 0.0,
+      "reward_score": 150,
+      "min_elapsed": 40.0,
+      "desc": "ฝูงมอนสเตอร์ล้อมวงเข้ามาทุกทิศ! เตรียมปล่อย Super Math!"
+    }
+  ]
+}

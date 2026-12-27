@@ -1,10 +1,12 @@
 extends Node
-## Math Survivors <-> Kampai School web bridge (synced with _shared/kampai_bridge.gd v2).
-## Preserves all Math Survivors custom signals while adding reduceFlash, opponents/versusOpponents,
-## seed tracking, null-safe typed getters, JSON caching, and push_score_report().
+## Math Survivors <-> Kampai School web bridge (v5.0, synced with _shared/kampai_bridge.gd v2).
+## Preserves all Math Survivors v2 signals & contracts while adding curriculum filters,
+## PvP-safe meta-talents, and Draft Reroll / Banish signals.
 
 signal external_start_requested(seed_val: int, mode_name: String, map_id: String, p1_hero: String, p2_hero: String)
 signal external_draft_picked(player_idx: int, card_idx: int)
+signal external_draft_reroll_requested(player_idx: int)
+signal external_draft_banish_requested(player_idx: int, card_idx: int)
 signal external_chest_answered(answer_val: int)
 signal external_dash_requested(player_idx: int)
 signal external_pause_changed(paused: bool)
@@ -27,6 +29,8 @@ var _last_start_seq: int = 0
 var _last_draft_seq: int = 0
 var _last_p1_draft_seq: int = 0
 var _last_p2_draft_seq: int = 0
+var _last_reroll_seq: int = 0
+var _last_banish_seq: int = 0
 var _last_chest_seq: int = 0
 var _last_dash_seq: int = 0
 var _last_dash2_seq: int = 0
@@ -146,6 +150,12 @@ func apply_bridge_in(d: Dictionary) -> void:
 		_last_reported_correct = -1
 		var p1_h: String = _get_str(d, "p1Hero", _get_str(d, "heroId", "mage"))
 		var p2_h: String = _get_str(d, "p2Hero", "knight")
+		var gf: String = _get_str(d, "gradeFilter", "auto")
+		var tf: String = _get_str(d, "topicFilter", "all")
+		var talents_d: Dictionary = {}
+		if d.has("talents") and typeof(d["talents"]) == TYPE_DICTIONARY:
+			talents_d = d["talents"] as Dictionary
+		GameState.configure_run_options(gf, tf, talents_d)
 		external_start_requested.emit(
 			seed_val,
 			mode_name,
@@ -168,6 +178,16 @@ func apply_bridge_in(d: Dictionary) -> void:
 	if p2_dr != _last_p2_draft_seq:
 		_last_p2_draft_seq = p2_dr
 		external_draft_picked.emit(1, _get_int(d, "p2DraftIdx", 0))
+
+	var rr_seq: int = _get_int(d, "rerollSeq", 0)
+	if rr_seq != _last_reroll_seq:
+		_last_reroll_seq = rr_seq
+		external_draft_reroll_requested.emit(_get_int(d, "rerollPlayerIdx", 0))
+
+	var bn_seq: int = _get_int(d, "banishSeq", 0)
+	if bn_seq != _last_banish_seq:
+		_last_banish_seq = bn_seq
+		external_draft_banish_requested.emit(_get_int(d, "banishPlayerIdx", 0), _get_int(d, "banishCardIdx", 0))
 
 	var ch_seq: int = _get_int(d, "chestSeq", 0)
 	if ch_seq != _last_chest_seq:

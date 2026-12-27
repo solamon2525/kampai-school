@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "affixes": [
+    {
+      "id": "swift",
+      "name": "สายลม",
+      "icon": "💨",
+      "color": "#38bdf8",
+      "hp_mult": 1.8,
+      "speed_mult": 1.32,
+      "dmg_reduction": 0.0,
+      "scale": 1.22,
+      "desc": "เคลื่อนที่เร็วขึ้น +32% พร้อมออร่าสายลม"
+    },
+    {
+      "id": "armored",
+      "name": "เกราะเหล็ก",
+      "icon": "🛡️",
+      "color": "#94a3b8",
+      "hp_mult": 2.4,
+      "speed_mult": 0.94,
+      "dmg_reduction": 0.25,
+      "scale": 1.30,
+      "desc": "HP ×2.4 และลดดาเมจที่ได้รับ 25% (แพ้บัฟหาร/ลดเกราะ)"
+    },
+    {
+      "id": "vortex",
+      "name": "แรงดูด",
+      "icon": "🌀",
+      "color": "#a855f7",
+      "hp_mult": 2.1,
+      "speed_mult": 1.0,
+      "dmg_reduction": 0.0,
+      "scale": 1.26,
+      "desc": "สร้างแรงดูดดึงผู้เล่นเบาๆ ในรัศมี 95px ทุก 3.5 วิ"
+    },
+    {
+      "id": "splitter",
+      "name": "แยกเงา",
+      "icon": "👯",
+      "color": "#2dd4bf",
+      "hp_mult": 1.9,
+      "speed_mult": 1.05,
+      "dmg_reduction": 0.0,
+      "scale": 1.24,
+      "desc": "เมื่อถูกกำจัดจะแตกร่างปกติออกมา 2 ตัว"
+    },
+    {
+      "id": "thorns",
+      "name": "หนามสะท้อน",
+      "icon": "✴️",
+      "color": "#fb7185",
+      "hp_mult": 2.0,
+      "speed_mult": 1.0,
+      "dmg_reduction": 0.10,
+      "scale": 1.25,
+      "desc": "ปล่อยหนามกระสุน 4 ทิศเมื่อถูกกำจัด"
+    },
+    {
+      "id": "scholar",
+      "name": "ปัญญาชน",
+      "icon": "📚",
+      "color": "#facc15",
+      "hp_mult": 2.2,
+      "speed_mult": 1.06,
+      "dmg_reduction": 0.0,
+      "scale": 1.28,
+      "desc": "การันตีดรอป Relic หรือผลึกมาสเตอรี่เมื่อถูกกำจัด!"
+    }
+  ]
+}

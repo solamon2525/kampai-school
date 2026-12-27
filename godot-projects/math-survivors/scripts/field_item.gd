@@ -10,6 +10,7 @@ const ITEM_META: Dictionary = {
 	"fury_orb": {"tex": "item_fury_orb", "color": Color("#fb923c"), "label": "⚡ โอเวอร์ไดรฟ์"},
 	"aegis_orb": {"tex": "item_aegis_orb", "color": Color("#67e8f9"), "label": "🛡️ เกราะอมตะ"},
 	"mastery_shard": {"tex": "item_mastery_shard", "color": Color("#c084fc"), "label": "🔮 ผลึกมาสเตอรี่"},
+	"relic_chest": {"tex": "relic_chest", "color": Color("#facc15"), "label": "💎 หีบวัตถุโบราณ"},
 }
 
 var item_kind: String = "potion_hp"

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "active_season": "default",
+  "seasons": [
+    {
+      "id": "default",
+      "name": "ฤดูกาลปกติ — อารีนาคณิตศาสตร์",
+      "badge": "⚔️ SEASON 5",
+      "bonus_shard_mult": 1.0,
+      "treasure_rate_mult": 1.0,
+      "start_mmdd": "01-01",
+      "end_mmdd": "12-31"
+    },
+    {
+      "id": "pi_day_week",
+      "name": "สัปดาห์วันพาย (Pi Day 3.14)",
+      "badge": "🥧 PI WEEK",
+      "bonus_shard_mult": 1.35,
+      "treasure_rate_mult": 1.5,
+      "start_mmdd": "03-10",
+      "end_mmdd": "03-18"
+    },
+    {
+      "id": "science_math_fair",
+      "name": "สัปดาห์วันวิทย์–คณิต",
+      "badge": "🔬 MATH FAIR",
+      "bonus_shard_mult": 1.25,
+      "treasure_rate_mult": 1.4,
+      "start_mmdd": "08-14",
+      "end_mmdd": "08-22"
+    },
+    {
+      "id": "final_exam_rush",
+      "name": "โค้งสุดท้ายพิชิตข้อสอบ",
+      "badge": "🏆 EXAM RUSH",
+      "bonus_shard_mult": 1.5,
+      "treasure_rate_mult": 1.3,
+      "start_mmdd": "02-15",
+      "end_mmdd": "03-05"
+    }
+  ]
+}
