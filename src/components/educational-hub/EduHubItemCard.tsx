@@ -117,7 +117,15 @@ export const EduHubItemCard = ({
     const resolvedExternalHref = resolveItemHref(item);
     const mediaHref = playHref || (item.item_type === 'file' ? item.file_url
         : item.item_type === 'link' ? resolvedExternalHref : null);
-    const mediaLabel = <><PlayCircle className="h-3.5 w-3.5 mr-1" />เปิดสื่อ</>;
+    const isWorksheet = isWorksheetItem(resolvedExternalHref, categoryKey);
+    const mediaLabel = <><PlayCircle className="h-3.5 w-3.5 mr-1" />{isWorksheet ? 'เปิดใบงาน' : 'เปิดสื่อ'}</>;
+
+    const openExternalSafely = (url: string) => {
+        const opened = window.open(url, '_blank', 'noopener,noreferrer');
+        if (!opened) {
+            window.location.assign(url);
+        }
+    };
 
     const handleClick = () => {
         if (playHref) {
@@ -127,12 +135,11 @@ export const EduHubItemCard = ({
         }
         if (item.item_type === 'file' && item.file_url) {
             trackDownload();
-            window.open(item.file_url, '_blank', 'noopener,noreferrer');
+            openExternalSafely(item.file_url);
         } else if (item.item_type === 'link' && resolvedExternalHref) {
             trackView();
-            // For external links, default click opens in new tab.
-            // "เล่นในหน้านี้" button (below) lets users embed without leaving.
-            window.open(resolvedExternalHref, '_blank', 'noopener,noreferrer');
+            // For external links, default click opens in new tab (with fallback if popup blocked).
+            openExternalSafely(resolvedExternalHref);
         } else if (item.item_type === 'youtube' || item.item_type === 'text') {
             trackView();
             setOpenDialog(true);
@@ -336,7 +343,10 @@ export const EduHubItemCard = ({
                                 aria-label={`เปิด ${item.title}`}
                                 title="เปิดสื่อในแท็บใหม่"
                                 className="shrink-0 text-muted-foreground hover:text-primary"
-                                onClick={() => trackView()}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    trackView();
+                                }}
                             >
                                 <ExternalLink className="h-3.5 w-3.5" />
                             </a>
@@ -400,7 +410,7 @@ export const EduHubItemCard = ({
                         </div>
                     </div>
 
-                    {(categoryKey === 'media' || teachingUnit || fallbackPair) && (
+                    {(categoryKey === 'media' || categoryKey === 'worksheets' || isWorksheet || teachingUnit || fallbackPair) && (
                         <div className="shrink-0 flex flex-wrap gap-2 py-2 border-t border-border/70 mt-2">
                             <Button
                                 asChild={Boolean(mediaHref)}
@@ -414,7 +424,7 @@ export const EduHubItemCard = ({
                                 }}
                             >
                                 {mediaHref ? (
-                                    <a href={mediaHref} target="_blank" rel="noopener noreferrer" title="เปิดสื่อในแท็บใหม่">
+                                    <a href={mediaHref} target="_blank" rel="noopener noreferrer" title={isWorksheet ? 'เปิดใบงานในแท็บใหม่' : 'เปิดสื่อในแท็บใหม่'}>
                                         {mediaLabel}
                                     </a>
                                 ) : mediaLabel}
