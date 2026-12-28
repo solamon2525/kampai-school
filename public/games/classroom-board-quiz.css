@@ -452,6 +452,104 @@
   color: var(--cbq-rose-deep);
 }
 
+/* ── Absent Student Drop Zone ────────────────────────────────────────────── */
+.cbq-absent-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: var(--cbq-radius-md);
+  background: var(--cbq-surface-subtle);
+  border: 1.5px dashed var(--cbq-border);
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cbq-absent-zone.has-absent {
+  background: var(--cbq-rose-soft);
+  border-color: var(--cbq-rose-border);
+}
+
+.cbq-absent-zone.cbq-drop-ready {
+  border-color: var(--cbq-rose);
+}
+
+.cbq-absent-zone.cbq-drop-over {
+  background: var(--cbq-rose-soft);
+  border-color: var(--cbq-rose-deep);
+  box-shadow: 0 0 0 3px var(--cbq-rose-border);
+}
+
+.cbq-absent-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cbq-absent-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--cbq-rose-deep);
+}
+
+.cbq-absent-hint {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--cbq-text-muted);
+}
+
+.cbq-absent-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.cbq-absent-empty {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--cbq-text-muted);
+}
+
+.cbq-absent-chip {
+  min-height: 44px;
+  padding: 3px 6px 3px 4px;
+  border-color: var(--cbq-rose-border);
+  background: var(--cbq-surface);
+  opacity: 0.92;
+}
+
+.cbq-absent-chip .cbq-avatar {
+  border-color: var(--cbq-rose-border);
+  filter: grayscale(0.35);
+}
+
+.cbq-absent-restore {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 4px 9px;
+  border-radius: var(--cbq-radius-pill);
+  border: 1px solid var(--cbq-navy-border);
+  background: var(--cbq-navy-soft);
+  color: var(--cbq-navy-deep);
+  font-family: var(--cbq-font);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cbq-absent-restore:hover {
+  background: var(--cbq-navy);
+  border-color: var(--cbq-navy-deep);
+  color: var(--cbq-text-inverse);
+}
+
 /* ── Student Chip & Avatar ───────────────────────────────────────────────── */
 .cbq-chip {
   display: inline-flex;

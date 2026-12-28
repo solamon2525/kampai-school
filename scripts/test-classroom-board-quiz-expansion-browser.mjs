@@ -239,14 +239,17 @@ async function verifyMediaAtViewport(browser, mediaPath, vp) {
   assert.ok(progress8.includes('8 / 8'), `[${label}] Progress after bulk-assign must show 8 / 8, got: ${progress8}`);
   assert.equal(await page.isDisabled('#cbqBtnReveal'), false, `[${label}] #cbqBtnReveal must be enabled at 8 / 8`);
 
-  // 5. Click [data-cbq-remove-id] on 1 placed student -> 7 / 8 and #cbqBtnReveal disabled
+  // 5. Click [data-cbq-remove-id] on 1 placed student -> 7 / 8 and #cbqBtnReveal stays enabled (partial reveal)
   const removeBtn = page.locator('[data-cbq-remove-id]').first();
   await removeBtn.scrollIntoViewIfNeeded();
   await removeBtn.click();
 
   const progress7 = (await page.textContent('.cbq-progress-pill')) || '';
   assert.ok(progress7.includes('7 / 8'), `[${label}] Progress after removing 1 student must show 7 / 8, got: ${progress7}`);
-  assert.equal(await page.isDisabled('#cbqBtnReveal'), true, `[${label}] #cbqBtnReveal must disable at 7 / 8`);
+  assert.equal(await page.isDisabled('#cbqBtnReveal'), false, `[${label}] #cbqBtnReveal must stay enabled at 7 / 8 (partial reveal)`);
+  const reveal7Text = (await page.textContent('#cbqBtnReveal')) || '';
+  assert.ok(reveal7Text.includes('ข้าม 1 คน'), `[${label}] #cbqBtnReveal at 7 / 8 must mention ข้าม 1 คน, got: ${reveal7Text}`);
+  assert.equal(await page.locator('#cbqAbsentZone').isVisible(), true, `[${label}] #cbqAbsentZone must be visible`);
 
   // 6. Click #cbqBtnClear -> 0 / 8
   await page.locator('#cbqBtnClear').scrollIntoViewIfNeeded();

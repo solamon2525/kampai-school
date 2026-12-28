@@ -221,17 +221,46 @@ async function runViewportSuite(browser, viewportName, viewport) {
     `[${viewportName}] Reveal button must stay disabled when 0 attending`,
   );
 
-  // Restore 7 attending (s8 absent) and close popover
+  // Restore all 8 attending and close popover
   await page.click('#cbqBtnAttAll');
-  await page.click('[data-cbq-att-id="s8"]');
   await page.click('#cbqBtnAttClose');
   await page.waitForSelector('#cbqAttendancePopover', { state: 'hidden' });
+  assert.equal(await page.locator('#cbqDock [data-cbq-student-id]').count(), 8);
+
+  // ── Absent Drop Zone (#cbqAbsentZone) drag/tap & restore flow ─────────────
+  const useDrag = viewport.width >= 768;
+  if (useDrag) {
+    const s8Chip = page.locator('#cbqDock [data-cbq-student-id="s8"]');
+    const absentZone = page.locator('#cbqAbsentZone');
+    await s8Chip.scrollIntoViewIfNeeded();
+    await absentZone.scrollIntoViewIfNeeded();
+    await s8Chip.dragTo(absentZone);
+  } else {
+    await page.locator('#cbqDock [data-cbq-student-id="s8"]').click();
+    await page.locator('#cbqAbsentZone').click();
+  }
+  assert.equal(
+    await page.locator('#cbqAbsentZone [data-cbq-student-id="s8"]').count(),
+    1,
+    `[${viewportName}] s8 must appear inside #cbqAbsentZone`,
+  );
+  assert.equal(
+    await page.locator('#cbqDock [data-cbq-student-id]').count(),
+    7,
+    `[${viewportName}] Dock must have 7 students after moving s8 to #cbqAbsentZone`,
+  );
+
+  // Restore s8 via 1-click button -> back to 8/8, then move s8 back to absent zone (7/8)
+  await page.click('[data-cbq-restore-absent-id="s8"]');
+  assert.equal(await page.locator('#cbqDock [data-cbq-student-id]').count(), 8);
+  await page.locator('#cbqDock [data-cbq-student-id="s8"]').click();
+  await page.locator('#cbqAbsentZone').click();
   assert.equal(await page.locator('#cbqDock [data-cbq-student-id]').count(), 7);
+  await assertNoHorizontalOverflow(page, `${viewportName}:absent-zone`);
 
   // ── Placement gate & Drag/Tap interaction ─────────────────────────────────
   // In time-p4-media.html, data-cbq-drop-choice="0" is always the correct choice, "1"/"2"/"3" are wrong.
   // Desktop tests a mix of HTML5 dragTo + tap-to-place; mobile (360x800) uses tap-to-place.
-  const useDrag = viewport.width >= 768;
   if (useDrag) {
     await dragPlaceStudent(page, 's1', '0'); // correct
     await dragPlaceStudent(page, 's2', '1'); // wrong
@@ -251,11 +280,16 @@ async function runViewportSuite(browser, viewportName, viewport) {
   );
   assert.equal(
     await page.isDisabled('#cbqBtnReveal'),
-    true,
-    `[${viewportName}] Reveal button must stay disabled at 6 / 7`,
+    false,
+    `[${viewportName}] Reveal button must be enabled at 6 / 7 (partial reveal skips unplaced)`,
+  );
+  const partialLabel = (await page.textContent('#cbqBtnReveal')) || '';
+  assert.ok(
+    partialLabel.includes('ตรวจ 6 คน') && partialLabel.includes('ข้าม 1 คน'),
+    `[${viewportName}] Partial reveal label must show ตรวจ 6 คน · ข้าม 1 คน, got: ${partialLabel}`,
   );
 
-  // Place 7th attending student -> Reveal becomes enabled
+  // Place 7th attending student -> Reveal stays enabled with ครบ 7/7
   await tapPlaceStudent(page, 's7', '0'); // correct
   const progress7 = await page.textContent('.cbq-progress-pill');
   assert.ok(
@@ -363,8 +397,8 @@ async function runViewportSuite(browser, viewportName, viewport) {
   await page.click('#btnNextPractice');
   await page.waitForFunction(() => document.querySelectorAll('#cbqDock [data-cbq-student-id]').length === 7);
 
-  // Place all 7 attending students on a WRONG choice ("1")
-  for (const id of ['s1', 's2', 's3', 's4', 's5', 's6', 's7']) {
+  // Place 6 of 7 attending students on a WRONG choice ("1"), leaving s7 unplaced (skipped!)
+  for (const id of ['s1', 's2', 's3', 's4', 's5', 's6']) {
     await tapPlaceStudent(page, id, '1');
   }
   await page.click('#cbqBtnReveal');
@@ -375,9 +409,19 @@ async function runViewportSuite(browser, viewportName, viewport) {
   for (const id of ['s2', 's4', 's6']) {
     assert.equal(cb2.scoreMap[id]?.total_points, -2, `[${viewportName}] ${id} must have -2 after two wrong rounds`);
   }
-  for (const id of ['s1', 's3', 's5', 's7']) {
+  for (const id of ['s1', 's3', 's5']) {
     assert.equal(cb2.scoreMap[id]?.total_points, 0, `[${viewportName}] ${id} must have 0 (+1 then -1)`);
   }
+  assert.equal(
+    cb2.scoreMap.s7?.total_points,
+    1,
+    `[${viewportName}] Unplaced s7 must be skipped in Round 2 and remain at +1`,
+  );
+  assert.equal(
+    cb2.scoreMap.s7?.questions_answered,
+    1,
+    `[${viewportName}] Unplaced s7 questions_answered must remain 1`,
+  );
 
   // Reload page and verify localStorage persistence
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -395,7 +439,7 @@ async function runViewportSuite(browser, viewportName, viewport) {
       `[${viewportName}] ${id} must preserve -2 after reload`,
     );
   }
-  for (const id of ['s1', 's3', 's5', 's7']) {
+  for (const id of ['s1', 's3', 's5']) {
     assert.equal(
       cbReload.scoreMap[id]?.total_points,
       0,
@@ -407,6 +451,11 @@ async function runViewportSuite(browser, viewportName, viewport) {
       `[${viewportName}] ${id} must preserve questions_answered=2 after reload`,
     );
   }
+  assert.equal(
+    cbReload.scoreMap.s7?.total_points,
+    1,
+    `[${viewportName}] s7 must preserve +1 after reload`,
+  );
   const s2DockText = await page.locator('#cbqDock [data-cbq-student-id="s2"]').textContent();
   assert.ok(
     s2DockText && s2DockText.includes('-2 คะแนน'),

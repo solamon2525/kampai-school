@@ -75,17 +75,21 @@ const STUDENTS_P4 = [
   assert.equal(core.getStudentInitials(''), '?');
 }
 
-// ── Suite 2: Attendance gate & skipping absent students on grade ─────────────
+// ── Suite 2: Partial reveal, absent drop helper & skipping unplaced/absent ───
 {
   let state = core.createBoardState(STUDENTS_P4, {}, []);
   assert.equal(core.getAttendingStudents(state).length, 8);
-  assert.equal(core.canRevealAnswers(state), false);
+  assert.equal(core.canRevealAnswers(state), false, '0 placed must NOT allow reveal');
 
-  // Place 7 of 8 -> still cannot reveal
-  for (let i = 0; i < 7; i += 1) {
+  // Place 1 of 8 -> partial reveal is allowed immediately (unplaced = skipped)
+  state = core.assignStudentToChoice(state, STUDENTS_P4[0].id, 'ก');
+  assert.equal(core.canRevealAnswers(state), true, '1+ placed must allow reveal');
+
+  // Place 6 more (total 7 of 8) -> can reveal
+  for (let i = 1; i < 7; i += 1) {
     state = core.assignStudentToChoice(state, STUDENTS_P4[i].id, i % 2 === 0 ? 'ก' : 'ข');
   }
-  assert.equal(core.canRevealAnswers(state), false);
+  assert.equal(core.canRevealAnswers(state), true);
 
   // Place 8th -> can reveal
   state = core.assignStudentToChoice(state, STUDENTS_P4[7].id, 'ก');
@@ -96,28 +100,36 @@ const STUDENTS_P4 = [
   assert.equal(state.placements.s8, 'ค');
   assert.equal(core.canRevealAnswers(state), true);
 
-  // Unassign s8 -> back to 7 placed -> cannot reveal
+  // Unassign s8 -> back to 7 placed -> still can reveal (s8 will be skipped)
   state = core.unassignStudent(state, 's8');
   assert.equal(state.placements.s8, undefined);
-  assert.equal(core.canRevealAnswers(state), false);
+  assert.equal(core.canRevealAnswers(state), true);
 
-  // Mark s8 absent -> denominator drops to 7, all 7 attending are placed -> can reveal!
-  state = core.toggleStudentAttendance(state, 's8');
+  // Test partial reveal with s7 unplaced & s8 absent via setStudentAbsent
+  state = core.unassignStudent(state, 's7');
+  state = core.setStudentAbsent(state, 's8', true);
   assert.equal(core.getAttendingStudents(state).length, 7);
   assert.equal(core.canRevealAnswers(state), true);
 
-  // Grade round: 'ก' is correct, 'ข' is wrong
+  // Grade round: 'ก' is correct, 'ข' is wrong; s7 unplaced (skipped), s8 absent (skipped)
   const graded = core.gradeRound(state, { ก: true, ข: false, ค: false, ง: false }, { id: 'q1' });
   assert.equal(graded.changed, true);
   assert.ok(graded.roundId, 'roundId should be generated');
-  assert.equal(graded.entries.length, 7, 'absent student must be skipped');
+  assert.equal(graded.entries.length, 6, 'both absent (s8) and unplaced (s7) must be skipped');
   assert.equal(graded.summary.absentCount, 1);
+  assert.equal(graded.summary.unplacedCount, 1);
+  assert.equal(graded.summary.answeredCount, 6);
   assert.equal(graded.summary.totalAttending, 7);
-  assert.equal(graded.summary.correctCount, 4); // s1, s3, s5, s7
+  assert.equal(graded.summary.correctCount, 3); // s1, s3, s5
   assert.equal(graded.summary.wrongCount, 3); // s2, s4, s6
+  assert.equal(graded.nextState.scoreMap.s7, undefined, 'unplaced student score must remain untouched');
   assert.equal(graded.nextState.scoreMap.s8, undefined, 'absent student score must remain untouched');
   assert.equal(graded.nextState.scoreMap.s1.total_points, 1);
   assert.equal(graded.nextState.scoreMap.s2.total_points, -1);
+
+  // Restore s8 via setStudentAbsent(false)
+  const restoredAbs = core.setStudentAbsent(graded.nextState, 's8', false);
+  assert.equal(core.getAttendingStudents(restoredAbs).length, 8);
 }
 
 // ── Suite 3: Mid-question absent toggle & 0-attending guard ──────────────────
@@ -288,15 +300,16 @@ const STUDENTS_P4 = [
   assert.equal(state.placements.s7, undefined, 'absent student s7 must not be assigned');
   assert.equal(core.canRevealAnswers(state), true);
 
-  // Individual removal after bulk assign
+  // Individual removal after bulk assign -> 5/6 placed, still canReveal (partial reveal enabled)
   state = core.unassignStudent(state, 's2');
   assert.equal(state.placements.s2, undefined);
   assert.equal(state.placements.s1, 'ค');
-  assert.equal(core.canRevealAnswers(state), false);
+  assert.equal(core.canRevealAnswers(state), true);
 
-  // Bulk clear
+  // Bulk clear -> 0/6 placed -> cannot reveal
   state = core.resetQuestionPlacements(state);
   assert.equal(Object.keys(state.placements).length, 0);
+  assert.equal(core.canRevealAnswers(state), false);
 
   // Re-bulk-assign, grade, then verify assignAllAttendingToChoice is no-op when graded
   state = core.assignAllAttendingToChoice(state, 'ก');

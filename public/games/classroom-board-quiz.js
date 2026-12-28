@@ -192,6 +192,32 @@
     });
   }
 
+  function setStudentAbsent(state, studentId, isAbsent) {
+    if (!state) return state;
+    var id = String(studentId || '');
+    if (!id) return state;
+    var exists =
+      Array.isArray(state.students) &&
+      state.students.some(function matchStudent(s) {
+        return s.id === id;
+      });
+    if (!exists) return state;
+    var nextAbsent = toAbsentSet(state.absentIds);
+    var nextPlacements = Object.assign({}, state.placements || {});
+    if (isAbsent) {
+      nextAbsent.add(id);
+      if (Object.prototype.hasOwnProperty.call(nextPlacements, id)) {
+        delete nextPlacements[id];
+      }
+    } else {
+      nextAbsent.delete(id);
+    }
+    return Object.assign({}, state, {
+      absentIds: nextAbsent,
+      placements: nextPlacements,
+    });
+  }
+
   function assignStudentToChoice(state, studentId, choiceKey) {
     if (!state || state.graded) return state;
     var id = String(studentId || '');
@@ -275,7 +301,7 @@
         placedCount += 1;
       }
     }
-    return placedCount === attending.length;
+    return placedCount > 0;
   }
 
   function gradeRound(state, choiceCorrectMap, questionMeta) {
@@ -301,10 +327,16 @@
     var entries = [];
     var correctCount = 0;
     var wrongCount = 0;
+    var unplacedCount = 0;
 
     for (var i = 0; i < attending.length; i += 1) {
       var student = attending[i];
-      var chosenKey = String(state.placements[student.id]);
+      var rawChoice = state.placements ? state.placements[student.id] : null;
+      if (rawChoice == null || rawChoice === '') {
+        unplacedCount += 1;
+        continue;
+      }
+      var chosenKey = String(rawChoice);
       var isCorrect = Boolean(choiceCorrectMap && choiceCorrectMap[chosenKey]);
       var delta = isCorrect ? 1 : -1;
       if (isCorrect) correctCount += 1;
@@ -332,6 +364,8 @@
       questionId: meta.id || null,
       correctCount: correctCount,
       wrongCount: wrongCount,
+      unplacedCount: unplacedCount,
+      answeredCount: entries.length,
       absentCount: absentCount,
       totalAttending: attending.length,
       entries: entries,
@@ -872,6 +906,11 @@
         zones[i].classList.toggle('cbq-drop-ready', active);
         if (!active) zones[i].classList.remove('cbq-drop-over');
       }
+      var absentZone = rootEl.querySelector('#cbqAbsentZone');
+      if (absentZone) {
+        absentZone.classList.toggle('cbq-drop-ready', active);
+        if (!active) absentZone.classList.remove('cbq-drop-over');
+      }
     }
 
     function renderChoiceTrays() {
@@ -1077,14 +1116,72 @@
           .join('');
       }
 
+      var absentStudents = state.students.filter(function isAbsentStu(stu) {
+        return state.absentIds.has(stu.id);
+      });
+      var unplacedCount = unplaced.length;
+
       var revealLabel = '✅ เฉลยคำตอบและบันทึกคะแนน';
       if (state.graded) {
         revealLabel = '✅ เฉลยรอบนี้แล้ว';
       } else if (attendingCount === 0) {
         revealLabel = 'กรุณาเลือกนักเรียนที่มาเรียนอย่างน้อย 1 คน';
       } else if (!ready) {
-        revealLabel = 'วางครบก่อนเฉลย (' + placedCount + '/' + attendingCount + ' คน)';
+        revealLabel = 'วางอย่างน้อย 1 คนก่อนเฉลย (0/' + attendingCount + ' คน)';
+      } else if (unplacedCount > 0) {
+        revealLabel =
+          '✅ เฉลยคำตอบ (ตรวจ ' + placedCount + ' คน · ข้าม ' + unplacedCount + ' คน)';
+      } else {
+        revealLabel =
+          '✅ เฉลยคำตอบและบันทึกคะแนน (ครบ ' + placedCount + '/' + attendingCount + ' คน)';
       }
+
+      var absentChipsHtml =
+        absentStudents.length === 0
+          ? '<span class="cbq-absent-empty">' +
+            (selectedStudentId
+              ? 'แตะที่นี่เพื่อย้ายนักเรียนที่เลือกเป็นไม่มาเรียน'
+              : 'ลากรูปนักเรียนที่ขาดเรียนมาเก็บที่นี่ได้ (หรือปล่อยไว้ไม่วางก็ได้ ระบบจะข้ามให้อัตโนมัติ)') +
+            '</span>'
+          : absentStudents
+              .map(function buildAbsentChip(stu) {
+                var shortName = escapeHtml(formatShortStudentName(stu.name));
+                return (
+                  '<div class="cbq-chip cbq-absent-chip' +
+                  (state.graded ? ' is-locked' : '') +
+                  '" draggable="' +
+                  (state.graded ? 'false' : 'true') +
+                  '" data-cbq-student-id="' +
+                  escapeHtml(stu.id) +
+                  '" data-cbq-in-absent="1">' +
+                  renderAvatarHtml(stu, 'cbq-avatar-sm', 'cbq-att-img') +
+                  '<span class="cbq-chip-name">' +
+                  shortName +
+                  '</span>' +
+                  '<button type="button" class="cbq-absent-restore" data-cbq-restore-absent-id="' +
+                  escapeHtml(stu.id) +
+                  '" aria-label="นำ ' +
+                  shortName +
+                  ' กลับมาเรียน">↩ มาเรียน</button>' +
+                  '</div>'
+                );
+              })
+              .join('');
+
+      var absentZoneHtml =
+        '<div class="cbq-absent-zone' +
+        (absentStudents.length > 0 ? ' has-absent' : '') +
+        '" id="cbqAbsentZone" data-cbq-drop-absent="1">' +
+          '<div class="cbq-absent-head">' +
+            '<span class="cbq-absent-title">🚫 ช่องเก็บนักเรียนไม่มาเรียน (' +
+              absentStudents.length +
+              ' คน)</span>' +
+            '<span class="cbq-absent-hint">ลากรูปคนไม่มามาวาง หรือแตะ ↩ เพื่อกลับมาเรียน</span>' +
+          '</div>' +
+          '<div class="cbq-absent-list">' +
+            absentChipsHtml +
+          '</div>' +
+        '</div>';
 
       var currentQuestion = typeof config.getQuestion === 'function' ? config.getQuestion() : null;
       var questionChoices =
@@ -1179,12 +1276,13 @@
         '<div class="cbq-dock-shell" id="cbqDockShell">' +
           '<div class="cbq-dock-head">' +
             '<span class="cbq-dock-title">🧑‍🎓 ถาดรูปนักเรียน (ลากไปวางในตัวเลือก ก/ข/ค/ง หรือแตะเลือกแล้วแตะคำตอบ)</span>' +
-            '<span class="cbq-dock-hint">ตอบถูก +1 · ตอบผิด -1</span>' +
+            '<span class="cbq-dock-hint">ตอบถูก +1 · ตอบผิด -1 · ไม่วาง = ข้าม</span>' +
           '</div>' +
           '<div class="cbq-dock" id="cbqDock">' +
             dockHtml +
           '</div>' +
         '</div>' +
+        absentZoneHtml +
         bulkBarHtml +
         '<div class="cbq-action-row">' +
           '<button type="button" id="cbqBtnReveal" class="cbq-btn cbq-btn-emerald"' +
@@ -1895,8 +1993,29 @@
         }
         return;
       }
+      var restoreAbsentBtn = e.target.closest('[data-cbq-restore-absent-id]');
+      if (restoreAbsentBtn) {
+        var restoreId = restoreAbsentBtn.getAttribute('data-cbq-restore-absent-id');
+        state = setStudentAbsent(state, restoreId, false);
+        renderBoard();
+        return;
+      }
+
       if (e.target.closest('#cbqBtnLeaderboard') || e.target.closest('#cbqBtnLeaderboardTop')) {
         openLeaderboard();
+        return;
+      }
+
+      var absentZoneClick = e.target.closest('#cbqAbsentZone');
+      if (
+        absentZoneClick &&
+        selectedStudentId &&
+        !state.graded &&
+        !e.target.closest('[data-cbq-student-id]')
+      ) {
+        state = setStudentAbsent(state, selectedStudentId, true);
+        selectedStudentId = null;
+        renderBoard();
         return;
       }
 
@@ -1995,6 +2114,9 @@
       var sid = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || draggingStudentId;
       draggingStudentId = null;
       if (!sid) return;
+      if (state.absentIds.has(sid)) {
+        state = setStudentAbsent(state, sid, false);
+      }
       var choiceKey = zone.getAttribute('data-cbq-drop-choice');
       state = assignStudentToChoice(state, sid, choiceKey);
       selectedStudentId = null;
@@ -2003,29 +2125,38 @@
 
     function onDockDragOver(e) {
       if (!enabled || state.graded) return;
-      var shell = e.target.closest('#cbqDockShell');
-      if (!shell) return;
+      var targetZone = e.target.closest('#cbqDockShell, #cbqAbsentZone');
+      if (!targetZone) return;
       e.preventDefault();
-      shell.classList.add('cbq-drop-over');
+      targetZone.classList.add('cbq-drop-over');
     }
 
     function onDockDragLeave(e) {
-      var shell = e.target.closest('#cbqDockShell');
-      if (!shell) return;
-      if (!shell.contains(e.relatedTarget)) {
-        shell.classList.remove('cbq-drop-over');
+      var targetZone = e.target.closest('#cbqDockShell, #cbqAbsentZone');
+      if (!targetZone) return;
+      if (!targetZone.contains(e.relatedTarget)) {
+        targetZone.classList.remove('cbq-drop-over');
       }
     }
 
     function onDockDrop(e) {
       if (!enabled || state.graded) return;
-      var shell = e.target.closest('#cbqDockShell');
-      if (!shell) return;
+      var targetZone = e.target.closest('#cbqDockShell, #cbqAbsentZone');
+      if (!targetZone) return;
       e.preventDefault();
-      shell.classList.remove('cbq-drop-over');
+      targetZone.classList.remove('cbq-drop-over');
       var sid = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || draggingStudentId;
       draggingStudentId = null;
       if (!sid) return;
+      if (targetZone.id === 'cbqAbsentZone') {
+        state = setStudentAbsent(state, sid, true);
+        if (selectedStudentId === sid) selectedStudentId = null;
+        renderBoard();
+        return;
+      }
+      if (state.absentIds.has(sid)) {
+        state = setStudentAbsent(state, sid, false);
+      }
       state = unassignStudent(state, sid);
       renderBoard();
     }
@@ -2047,7 +2178,13 @@
       if (!enabled || state.graded) return;
       if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
       var chip = e.target.closest('[data-cbq-student-id]');
-      if (!chip || e.target.closest('[data-cbq-remove-id]')) return;
+      if (
+        !chip ||
+        e.target.closest('[data-cbq-remove-id]') ||
+        e.target.closest('[data-cbq-restore-absent-id]')
+      ) {
+        return;
+      }
       var sid = chip.getAttribute('data-cbq-student-id');
       if (!sid) return;
 
@@ -2093,7 +2230,10 @@
         pointerDrag.ghost.style.top = e.clientY + 'px';
       }
       var target = document.elementFromPoint(e.clientX, e.clientY);
-      var zone = target && target.closest ? target.closest('[data-cbq-drop-choice], #cbqDockShell') : null;
+      var zone =
+        target && target.closest
+          ? target.closest('[data-cbq-drop-choice], #cbqDockShell, #cbqAbsentZone')
+          : null;
       if (pointerDrag.overEl && pointerDrag.overEl !== zone) {
         pointerDrag.overEl.classList.remove('cbq-drop-over');
       }
@@ -2111,14 +2251,27 @@
       var target = document.elementFromPoint(e.clientX, e.clientY);
       var choiceZone = target && target.closest ? target.closest('[data-cbq-drop-choice]') : null;
       if (choiceZone) {
+        if (state.absentIds.has(sid)) {
+          state = setStudentAbsent(state, sid, false);
+        }
         var key = choiceZone.getAttribute('data-cbq-drop-choice');
         state = assignStudentToChoice(state, sid, key);
         selectedStudentId = null;
         renderBoard();
         return;
       }
+      var absentZone = target && target.closest ? target.closest('#cbqAbsentZone') : null;
+      if (absentZone) {
+        state = setStudentAbsent(state, sid, true);
+        if (selectedStudentId === sid) selectedStudentId = null;
+        renderBoard();
+        return;
+      }
       var dockZone = target && target.closest ? target.closest('#cbqDockShell') : null;
       if (dockZone) {
+        if (state.absentIds.has(sid)) {
+          state = setStudentAbsent(state, sid, false);
+        }
         state = unassignStudent(state, sid);
         renderBoard();
       }
@@ -2292,6 +2445,7 @@
       getStudentInitials: getStudentInitials,
       createBoardState: createBoardState,
       toggleStudentAttendance: toggleStudentAttendance,
+      setStudentAbsent: setStudentAbsent,
       getAttendingStudents: getAttendingStudents,
       assignStudentToChoice: assignStudentToChoice,
       unassignStudent: unassignStudent,
