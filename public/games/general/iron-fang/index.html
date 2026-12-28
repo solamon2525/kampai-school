@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#091720">
+<title>IRON FANG • Operation Black Island</title>
+<link rel="preload" as="image" href="poster.webp">
+<link rel="stylesheet" href="style.css">
+<style>
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-phase="menu">
+<div id="screen">
+ <div id="stage"></div>
+ <div id="hud" hidden>
+  <button id="join">＋ P2</button><button id="pause" aria-label="พักเกม">Ⅱ</button>
+  <div id="notice" role="status"></div><div id="meter" hidden></div>
+ </div>
+</div>
+<main id="menu">
+ <div class="panel">
+  <div class="brand">
+   <div class="stripe"><i></i> OPERATION BLACK ISLAND</div>
+   <h1>IRON<br><em>FANG</em></h1>
+   <div class="mission">01 &nbsp; / &nbsp; JUNGLE ASSAULT</div>
+  </div>
+  <div class="options">
+   <button class="primary" id="start" data-kampai-action="start"><span>1P</span>ลุยเดี่ยว<b>▶</b></button>
+   <button id="coop"><span>2P</span>ลุยคู่พร้อมกัน<b>▶</b></button>
+   <div class="row"><button id="help">วิธีเล่น</button><button id="duel">แข่งคะแนน</button></div>
+   <div id="devices"></div>
+  </div>
+ </div>
+</main>
+<div id="touch" hidden>
+ <div class="pad" id="stick" aria-label="เคลื่อนที่และเล็ง"><i id="knob"></i></div>
+ <div class="buttons">
+  <button data-act="power" aria-label="ท่าประสาน">⚡</button><button data-act="swap">เปลี่ยน</button>
+  <button data-act="bomb">ระเบิด</button><button data-act="roll">กลิ้ง</button>
+  <button data-act="jump">โดด</button><button data-act="shoot">ยิง</button>
+ </div>
+</div>
+<div id="sheet" hidden>
+ <section role="dialog" aria-modal="true" aria-labelledby="title">
+  <div class="stripe"><i></i> IRON FANG &nbsp;/&nbsp; 01</div>
+  <h2 id="title"></h2>
+  <div id="manual" hidden>
+   <p>บุกเกาะ ทำลายประตูฐานทัพ แล้วโค่นแมงป่องเหล็ก เก็บอาวุธจากลัง ยิงค้างเพื่อยิงต่อเนื่อง หันเข้าหาเฮลิคอปเตอร์เพื่อช่วยเล็ง</p>
+   <table><thead><tr><th>คำสั่ง</th><th>P1</th><th>P2</th><th>จอย</th></tr></thead>
+    <tbody>
+    <tr><td>เดิน / เล็ง / ย่อ</td><td>WASD</td><td>ลูกศร</td><td>แกนซ้าย / D-pad</td></tr>
+    <tr><td>ยิง</td><td>J</td><td>,</td><td>X / RT</td></tr>
+    <tr><td>กระโดด</td><td>K</td><td>.</td><td>A</td></tr>
+    <tr><td>กลิ้งหลบ</td><td>L</td><td>/</td><td>B</td></tr>
+    <tr><td>ระเบิด</td><td>U</td><td>;</td><td>Y</td></tr>
+    <tr><td>สลับปืน</td><td>I</td><td>'</td><td>LB</td></tr>
+    <tr><td>ยืนเล็ง</td><td>O</td><td>Shift ขวา</td><td>RB</td></tr>
+    <tr><td>ท่าประสาน</td><td>H</td><td>M</td><td>LT</td></tr>
+    </tbody>
+   </table>
+   <p>กด Enter หรือ Start ของจอยที่สองเพื่อร่วมทีมระหว่างเล่น จอยเดียวในโหมดคู่จะคุม P2 เมื่อ P1 เริ่มด้วยคีย์บอร์ดหรือสัมผัส จอยสองตัวแยกตามลำดับเชื่อมต่อ</p>
+   <p>ยืนใกล้เพื่อนที่ล้มเพื่อชุบชีวิต เดินชนรถถังเพื่อขับ กด Esc หรือ Start เพื่อพัก และ F3 เพื่อดูเฟรมเรต</p>
+  </div>
+  <div id="result" hidden><div id="stats"></div><div id="kampai-result"></div></div>
+  <p id="detail"></p>
+  <div class="row">
+    <button id="resume" class="primary">เล่นต่อ</button>
+    <button id="retry" class="primary" data-kampai-action="restart">ลองอีกครั้ง</button>
+    <button id="full">เต็มจอ</button>
+    <button id="home">เมนูหลัก</button>
+    <button id="exit" hidden>ออกจากเกม</button>
+  </div>
+ </section>
+</div>
+<button hidden data-kampai-action="finish-test" id="finish">จบการทดสอบ</button>
+<script src="/games/vendor/phaser.min.js"></script>
+<script src="/games/kampai-sdk.js"></script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-phaser.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script src="/games/kampai-versus.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="input.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
