@@ -153,7 +153,10 @@
   }
   if(!KampaiPhaser.isHeadlessStub()){
     const names=['falls','fort','troops','machines','terrain'];
-    const config=KampaiPhaser.createConfig({parent:'stage',width:480,height:270,pixelArt:true,scene:{
+    // Use the display refresh directly. A second 60 Hz timer skips near-boundary frames.
+    // The mission itself still advances in fixed 1/60 s steps.
+    const config=KampaiPhaser.createConfig({parent:'stage',width:480,height:270,pixelArt:true,
+      fps:{target:60,limit:0,smoothStep:false},scene:{
       preload(){
         this.load.on('loaderror',file=>{notice('โหลดฉากไม่สำเร็จ • ลองเปิดใหม่',900);console.error(file.key);});
         names.forEach(n=>this.load.image(n,n+'.webp'));
