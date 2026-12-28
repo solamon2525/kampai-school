@@ -1,0 +1,139 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#101321;--text:#fffaf4;--dim:#c6c4cf;--warm:#ff5927;--ice:#54efff;--panel:rgba(13,17,32,.84);--glass:rgba(17,21,36,.68);--edge:rgba(255,255,255,.32);--pad:clamp(20px,5.8vw,130px)}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;touch-action:none;background:var(--ink);color:var(--text);font:600 16px/1.45 "Leelawadee UI",Tahoma,Arial,sans-serif;user-select:none}
+[hidden]{display:none!important}
+#world,#shade,#menu,#hud,#modal,#rush{position:absolute;inset:0;width:100%;height:100%}
+#shade,#rush{pointer-events:none}
+#shade{background:radial-gradient(ellipse at center,transparent 48%,rgba(5,8,26,.44) 109%)}
+[data-phase=menu] #shade{background:linear-gradient(90deg,rgba(6,10,29,.86),rgba(10,12,33,.47) 31%,transparent 66%),linear-gradient(0deg,rgba(9,11,23,.63),transparent 32%)}
+#rush{opacity:0;transition:opacity .15s;background:repeating-conic-gradient(from 8deg,transparent 0deg 5deg,rgba(187,250,255,.25) 5.08deg,transparent 5.31deg 9deg);mask-image:radial-gradient(ellipse,transparent 45%,black 90%)}
+.boost #rush{opacity:1;box-shadow:inset 0 0 10vw rgba(0,200,255,.42)}
+.crash #rush{opacity:1;background:rgba(255,83,25,.33)}
+button{border:1px solid var(--edge);background:var(--glass);color:var(--text);font:inherit;cursor:pointer;min-width:46px;min-height:46px;padding:8px 22px;transition:background .16s,transform .16s;touch-action:none}
+button:hover,button:active,button.pressed{background:var(--text);color:var(--ink)}
+button.primary,#retry.primary{background:var(--warm);color:var(--text);border-color:transparent;font-size:1.2em;min-width:174px;font-weight:900}
+button.primary:hover,#retry.primary:hover{background:var(--text);color:var(--ink)}
+button.primary span{font:bold italic 17px Arial;letter-spacing:-2px;margin-left:30px}
+.topline,.eyebrow,.hints,#best,#hud small,.location b{font:bold 13px Arial,sans-serif;letter-spacing:.17em}
+.topline,.hints{position:absolute;left:var(--pad);display:flex;align-items:center;gap:9px}
+.topline{top:6.3%;font-size:15px}
+.topline b,.eyebrow span{color:var(--warm)}
+.emblem{width:9px;height:18px;display:inline-block;transform:skewX(-28deg);background:var(--warm);box-shadow:12px 0 var(--warm),24px 0 var(--warm);margin-right:27px;margin-left:4px}
+.rule{width:34px;height:1px;background:var(--edge);margin:0 6px}
+.intro{position:absolute;left:var(--pad);top:50%;transform:translateY(-48%)}
+.eyebrow{font-size:clamp(12px,1vw,20px);letter-spacing:.27em}
+h1{font:1000 clamp(56px,8vw,180px)/.99 "Arial Black",Arial,sans-serif;letter-spacing:-.079em;transform:skewX(-12deg) scaleX(.84);transform-origin:left;margin:.05em 0 .12em -.04em;text-shadow:0 3px 18px rgba(13,13,20,.25)}
+h1 i{font-style:normal;color:var(--warm)}
+.location{display:flex;align-items:center;gap:14px;font-size:clamp(18px,1.5vw,30px)}
+.location b{color:var(--dim);border-left:1px solid var(--edge);padding-left:14px}
+.paint,.buttons{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+.paint{margin:4.6vh 0 2vh;gap:0}
+.paint button{background:none;border:0;padding:7px;transform:skewX(-12deg);width:49px}
+.paint button:before{content:"";display:block;width:100%;height:20px;background:var(--swatch)}
+.paint button[aria-pressed=true]:before,.paint button:hover:before{outline:2px solid var(--text);outline-offset:3px}
+.buttons button{transform:skewX(-7deg);min-height:54px}
+#best{margin-top:2.8vh;font:600 14px "Leelawadee UI",Tahoma,sans-serif;letter-spacing:.02em;color:var(--dim)}
+#best b{color:var(--text);font:italic 800 17px Arial;margin-left:12px}
+.hints{bottom:6%;color:var(--dim);font:600 14px "Leelawadee UI",Tahoma,sans-serif;letter-spacing:0}
+.hints span{font:bold 12px Arial;color:var(--text);padding:4px 7px;border:1px solid var(--edge);border-radius:4px;margin-left:11px}
+.hints span:first-child{margin-left:0}
+body #kampai-snd{bottom:5%;right:var(--pad);z-index:5}
+body #kampai-snd button{min-width:46px;min-height:46px;border-radius:4px;background:var(--glass);border:1px solid var(--edge);padding:0}
+body #kampai-snd #kbtn-voice,body #kampai-snd #kbtn-tts,[data-phase=race] #kampai-snd,[data-phase=count] #kampai-snd{display:none!important}
+#hud{text-shadow:0 2px 9px var(--ink);font-family:Arial,sans-serif;font-style:italic}
+#position,#progress,#map,#dial,#middle,#message,#count{position:absolute}
+#position,#progress,#middle{top:max(4%,env(safe-area-inset-top))}
+#position{left:4%;line-height:1}
+#position small{display:block;margin-bottom:3px}
+#position strong{font-size:clamp(42px,5vw,90px)}
+#position b{font-size:1.5em}
+#progress{right:4%;width:clamp(200px,20%,400px);text-align:right}
+#progress b{font-size:1.45em}
+#sector{float:left;font:700 16px/2 "Leelawadee UI",Tahoma,sans-serif}
+#progress div,.tank div{background:var(--edge);height:5px;margin:3px 0 7px;transform:skewX(-18deg)}
+#hud em{display:block;height:100%;background:var(--warm);width:0}
+time{font-size:19px;letter-spacing:.06em}
+#middle{left:50%;transform:translateX(-50%);display:flex;gap:6px}
+#hud.duel #middle{top:13%}
+@media(max-width:700px){
+ #hud.duel #position,#hud.duel #progress{top:53px}
+ #hud.duel #middle{top:58px;left:41%}
+}
+@media(min-width:701px) and (orientation:portrait){
+ .intro{top:10%;transform:none}
+ h1{font-size:11vw}
+ .paint{margin:2vh 0}
+}
+#middle button{border-radius:50%;padding:0;line-height:1;font-size:20px}
+#map{bottom:4%;left:3%;width:clamp(156px,15vw,320px);filter:drop-shadow(0 2px 4px var(--ink))}
+#dial{right:3%;width:clamp(166px,16vw,335px);aspect-ratio:200/172;bottom:5%;text-align:center;font-size:clamp(15px,1.5vw,32px)}
+#dial svg{position:absolute;inset:0;width:100%;filter:drop-shadow(0 2px 3px var(--ink))}
+#dial>div{position:absolute;width:100%;top:32%;line-height:1}
+#speed{font:900 3.35em/.95 Arial,sans-serif;font-style:italic;letter-spacing:-.076em}
+#gear{position:absolute;left:46%;top:-41%;color:var(--warm);font-size:1.3em}
+#dial small{display:block;font-size:.66em}
+#dial .tank{top:81%;display:flex;color:var(--ice);align-items:center;justify-content:center;gap:7%;font-size:.8em}
+.tank div{width:60%;height:9px;margin:0}
+#hud #charge{background:var(--ice);box-shadow:0 0 9px var(--ice)}
+#message,#count{left:50%;transform:translate(-50%,-50%);white-space:nowrap}
+#message{top:26%;color:var(--ice);font-weight:900;letter-spacing:.06em}
+#count{top:38%;font:bold italic clamp(80px,10vw,210px) Arial}
+#modal{display:grid;place-items:center;background:rgba(5,7,15,.58);backdrop-filter:blur(6px);padding:14px}
+.card{width:min(590px,100%);max-height:84vh;overflow:auto;touch-action:pan-y;background:var(--panel);padding:clamp(19px,3.4vw,46px);border-left:4px solid var(--warm)}
+h2{font-size:clamp(30px,3vw,56px);margin:16px 0}
+.card p{font-weight:500;line-height:1.6}
+.card b{color:var(--ice)}
+.card .buttons{margin-top:18px}
+#touch{display:none}
+#failure{position:absolute;inset:0;background:var(--ink);z-index:10;padding:20vh 10vw}
+@media(pointer:coarse),(max-width:950px){
+ .hints{display:none}
+ #touch{display:flex;position:absolute;left:3%;right:3%;bottom:max(3%,env(safe-area-inset-bottom));align-items:end;justify-content:space-between}
+ #touch>div{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+ #touch button{width:clamp(56px,8vw,86px);height:clamp(54px,8vw,80px);border-radius:13px;padding:0;font:700 16px "Leelawadee UI",Tahoma,sans-serif}
+ #touch button[data-key=ArrowUp]{background:var(--warm);color:var(--text)}
+ #touch button[data-key=ShiftLeft]{color:var(--ice)}
+ #touch button.pressed{box-shadow:inset 0 0 0 4px var(--text)}
+ #map{width:112px;bottom:25%}
+ #dial{width:128px;bottom:31%;font-size:12px}
+}
+@media(max-width:700px) and (orientation:portrait){
+ :root{--pad:6vw}
+ .topline{top:4%;font-size:13px}
+ .intro{inset:13% 0 4% var(--pad);transform:none;display:flex;flex-direction:column;align-items:start}
+ h1{font-size:17.4vw}
+ .location{gap:10px}
+ .location b{padding-left:10px;font-size:11px}
+ .paint{margin-top:auto}
+ .buttons button{padding:7px 11px;font-size:14px;min-height:48px}
+ .buttons button.primary{min-width:120px;font-size:16px}
+ .primary span{margin-left:12px}
+ #best{margin:20px 0 10px}
+ [data-phase=menu] #shade{background:linear-gradient(0deg,var(--ink),transparent 38%,transparent 58%,rgba(7,12,27,.65))}
+ #progress{width:148px}
+ #sector{font-size:14px}
+ #middle{top:15%}
+ #map{bottom:23%}
+ #dial{bottom:23%;width:112px;font-size:10px}
+ #message{top:29%;font-size:14px}
+ #hud small{font-size:11px}
+ #position strong{font-size:38px}
+ body #kampai-snd{bottom:3%}
+ .card{max-height:75vh}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .topline{top:4%;font-size:12px}
+ .intro{top:54%}
+ h1{font-size:15vh}
+ .paint{margin:1vh 0}
+ .buttons button{min-height:46px;padding:7px 16px}
+ #best{margin-top:2vh}
+ #map{bottom:25%;width:96px}
+ #dial{bottom:44%;width:97px;font-size:9px}
+ #progress{width:167px}
+ #sector{font-size:14px}
+ #touch button{height:48px}
+ .hints{display:none}
+ .card{max-height:74vh}
+ #message{top:24%}
+}

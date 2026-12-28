@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RAINSHIFT — อ่าวคราม</title>
+<link rel="stylesheet" href="style.css">
+<style>
+:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-phase="menu">
+<canvas id="world" aria-label="สนามแข่งรถอ่าวครามสามมิติ"></canvas>
+<div id="shade"></div><div id="rush"></div>
+<main id="menu">
+  <div class="topline"><span class="emblem" aria-hidden="true"></span> KRAIT <b>GT</b><span class="rule"></span> RS–01</div>
+  <div class="intro">
+    <div class="eyebrow">COASTAL SPRINT <span> / </span> 01</div>
+    <h1>RAIN<i>SHIFT</i></h1>
+    <div class="location">อ่าวคราม <b>4.8 KM</b><b>4 CARS</b></div>
+    <div class="paint" aria-label="เลือกสีรถ">
+      <button aria-label="ส้มทองแดง" aria-pressed="true"></button><button aria-label="ฟ้าน้ำทะเล"></button>
+      <button aria-label="ขาวมุก"></button><button aria-label="ม่วง" ></button>
+    </div>
+    <div class="buttons">
+      <button class="primary" data-kampai-action="start" id="start">เริ่มแข่ง <span>❯❯</span></button>
+      <button id="duel">แข่ง 2 คน</button><button id="guide">วิธีขับ</button>
+    </div>
+    <div id="best">สถิติสนาม <b>––:––.––</b></div>
+  </div>
+  <div class="hints"><span>WASD</span> ขับรถ <span>SPACE</span> ดริฟต์ <span>SHIFT</span> ไนตรัส <span>C</span> กล้อง</div>
+</main>
+<div id="hud" hidden>
+  <div id="position"><small>POSITION</small><strong id="place">4</strong><b> / 4</b></div>
+  <div id="progress"><span id="sector">ท่าเรือคราม</span> <b id="percent">0%</b><div><em id="bar"></em></div><time id="clock">00:00.00</time></div>
+  <div id="middle"><button id="pause" aria-label="พักเกม">Ⅱ</button><button id="camera" aria-label="เปลี่ยนกล้อง"><svg viewBox="0 0 26 20" width="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5h5l3-3h6l3 3h5v13H2Z"/><circle cx="13" cy="11" r="4"/></svg></button></div>
+  <canvas id="map" width="360" height="340" aria-label="เส้นทางข้างหน้า"></canvas>
+  <div id="dial">
+    <svg viewBox="0 0 200 172" fill="none" stroke-width="6"><path stroke="currentColor" opacity=".22" d="M15 130 A92 92 0 1 1 185 130"/><path id="rpm" pathLength="100" stroke="currentColor" d="M15 130 A92 92 0 1 1 185 130"/></svg>
+    <div><b id="gear">1</b><strong id="speed">000</strong><small>KM/H</small></div>
+    <div class="tank">N₂O <div><em id="charge"></em></div></div>
+  </div>
+  <div id="message" aria-live="polite"></div><div id="count"></div>
+  <div id="touch">
+    <div><button data-key="ArrowLeft" aria-label="เลี้ยวซ้าย">❮</button><button data-key="ArrowRight" aria-label="เลี้ยวขวา">❯</button></div>
+    <div><button data-key="Space">ดริฟต์</button><button data-key="ShiftLeft">N₂O</button>
+    <button data-key="ArrowDown">เบรก</button><button data-key="ArrowUp">เร่ง</button></div>
+  </div>
+</div>
+<section id="modal" hidden>
+  <div class="card">
+    <div class="eyebrow">RAINSHIFT <span> / </span> KRAIT GT</div>
+    <h2 id="heading"></h2>
+    <div id="instructions" hidden>
+      <p>เข้าเส้นชัย 4.8 กม. ภายใน 3 นาที แซงคู่แข่งทั้ง 3 คันเพื่อคว้าอันดับหนึ่ง</p>
+      <p>ใช้ <b>W A S D</b> หรือปุ่มลูกศรเพื่อเร่ง เลี้ยว และเบรก กด <b>Space</b> หรือเบรกพร้อมเลี้ยวเมื่อเร็วกว่า 76 กม./ชม. เพื่อดริฟต์ แล้วผ่อนพวงมาลัยให้รถตั้งตรง</p>
+      <p>ดริฟต์จนจบโค้งหรือขับจี้ท้ายคู่แข่งเพื่อเติมไนตรัส กด <b>Shift</b> ค้างเพื่อเร่งแซง ถนนเปียกจะลื่นขึ้น</p>
+      <p>กด <b>C</b> สลับกล้อง และ <b>Esc</b> พักเกมเดี่ยว มือถือใช้ปุ่มบนจอ จอยใช้คันบังคับซ้าย RT / LT · A ดริฟต์ · X ไนตรัส</p>
+    </div>
+    <div id="summary" hidden><p id="stats"></p><div id="kampai-result"></div></div>
+    <div class="buttons">
+      <button id="resume" class="primary">ขับต่อ</button>
+      <button id="retry" data-kampai-action="restart">แข่งใหม่</button>
+      <button id="home">กลับเมนู</button>
+      <button id="leave" hidden>ออกจากเกม</button>
+    </div>
+  </div>
+</section>
+<div id="failure" hidden>เบราว์เซอร์นี้เปิดภาพ 3D ไม่ได้ กรุณาเปิดการเร่งกราฟิกใน Chrome หรือ Edge แล้วโหลดใหม่</div>
+<button hidden id="finish" data-kampai-action="finish-test">ทดสอบจบรอบ</button>
+<script src="/games/kampai-sdk.js"></script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script src="/games/kampai-versus.js"></script>
+<script src="/games/vendor/three-r160.min.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="car.js"></script>
+<script src="world.js"></script>
+<script src="motor.js"></script>
+<script src="game.js"></script>
+</body></html>
