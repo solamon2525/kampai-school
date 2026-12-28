@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SKYBOUND • อาณาจักรเหนือเมฆ</title>
+<link rel="stylesheet" href="style.css">
+<style>
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-phase="menu">
+<div id="stage"></div>
+<main id="menu">
+ <div class="splash">
+  <div class="crest"><svg viewBox="0 0 210 46" width="190" fill="currentColor"><path d="M94 27Q52 11 8 10Q36 20 46 20L36 23L81 28L65 30L98 35ZM116 27Q158 11 202 10Q174 20 164 20L174 23L129 28L145 30L112 35ZM105 0L115 23L105 43L95 23Z"/><path d="M105 12L110 23L105 32L100 23Z" fill="#458fca"/></svg></div>
+  <h1>SKYBOUND</h1>
+  <div class="subtitle"><i></i>อาณาจักรเหนือเมฆ<i></i></div>
+  <div class="choices">
+    <button class="primary" id="start" data-kampai-action="start">เริ่มผจญภัย</button>
+    <div class="row"><button id="duel">แข่ง 2 คน</button><button id="help">วิธีเล่น</button></div>
+    <button id="new" hidden>เริ่มเกมใหม่</button>
+  </div>
+ </div>
+ <div class="chapter"><span>CHAPTER 01</span> ระฆังที่หายไป</div>
+</main>
+<div id="hud" hidden>
+ <div id="status">
+  <div class="face"></div>
+  <div class="status-data">
+   <div class="player"><b id="level">Lv.1</b> SKYBLADE <span id="cash">◆ 0</span></div>
+   <div class="bar health"><i id="hp"></i><span id="health"></span></div>
+   <div class="bar xp"><i id="xp"></i></div>
+  </div>
+ </div>
+ <div id="tools"><button id="bag" aria-label="อุปกรณ์และเสริมพลัง"><svg viewBox="0 0 32 32" width="25" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="6" y="7" rx="5" width="20" height="22"/><path d="M12 7V3H20V7M6 17H26M13 16V21H19V16"/></svg></button><button id="pause" aria-label="พักเกม">Ⅱ</button></div>
+ <div id="task"><b id="area"></b><span id="quest"></span></div>
+ <div id="boss" hidden><span id="bossName"></span><div class="bar"><i id="bossHP"></i></div></div>
+ <div id="combo"></div><div id="notice" aria-live="polite"></div>
+ <div id="controls">
+   <div id="direction"><button data-input="left" aria-label="ซ้าย">◀</button><button data-input="right" aria-label="ขวา">▶</button></div>
+   <div id="skills">
+    <button data-input="0" aria-label="ดาบเสยฟ้า"><b>Q</b><span></span></button>
+    <button data-input="1" aria-label="คลื่นจันทร์"><b>E</b><span></span></button>
+    <button data-input="2" aria-label="พิฆาตปฐพี"><b>R</b><span></span></button>
+    <button data-input="3" aria-label="พายุพันดาบ"><b>F</b><span></span></button>
+    <button data-input="heal" id="heal" aria-label="ใช้ยาฟื้นพลัง"><b>H</b><span></span></button>
+   </div>
+   <div id="actions"><button data-input="dash">พุ่ง</button><button data-input="jump">กระโดด</button><button data-input="attack" aria-label="โจมตี">⚔</button></div>
+   <div id="legend">A D เดิน　 Space กระโดด　 J ฟัน　 Shift พุ่ง　 B กระเป๋า</div>
+ </div>
+</div>
+<div id="veil" hidden>
+ <section class="card">
+  <small>SKYBOUND　✦　01</small>
+  <h2 id="title"></h2>
+  <div id="guide" hidden>
+    <p>มุ่งหน้าไปทางขวา ตามหาระฆังลม 3 ใบในป่ากระซิบ แล้วปลดคำสาปที่วิหารรากฟ้า</p>
+    <p><b>A D / ← →</b> เดิน　<b>Space</b> กระโดด 2 ครั้ง กดค้างเพื่อกระโดดสูง　<b>↓ + Space</b> ลงจากแท่น</p>
+    <p><b>J</b> กดค้างฟัน 3 จังหวะ　<b>Shift</b> พุ่งหลบ เมื่อฟันโดนศัตรูกลางอากาศจะพุ่งได้อีกครั้ง</p>
+    <p><b>Q</b> ฟันเสย　<b>E</b> คลื่นดาบ　<b>R</b> ทุบพื้น　<b>F</b> พายุพันดาบ</p>
+    <p><b>H</b> ดื่มยา　<b>B</b> อัปเกรด　<b>Esc</b> พักเกม มือถือใช้ปุ่มบนจอและเล่นแนวนอนได้</p>
+    <p>เล่นเดี่ยวบันทึกอัตโนมัติในเครื่อง โหมดแข่งขันทำคะแนนจากศัตรู ระฆัง และบอสภายใน 4 นาที</p>
+  </div>
+  <div id="inventory" hidden><p id="wallet"></p><button id="blade"></button><button id="mail"></button><p>เปิดหีบบนแท่นเพื่อรับเหรียญและยาฟื้นพลัง</p></div>
+  <div id="result" hidden><p id="summary"></p><div id="kampai-result"></div></div>
+  <p id="detail"></p>
+  <div class="row"><button id="resume" class="primary">เล่นต่อ</button><button id="retry" class="primary" data-kampai-action="restart">ลองอีกครั้ง</button><button id="home">เมนูหลัก</button><button id="exit" hidden>ออกจากเกม</button></div>
+ </section>
+</div>
+<button hidden data-kampai-action="finish-test" id="finish">จบการทดสอบ</button>
+<script src="/games/vendor/phaser.min.js"></script>
+<script src="/games/kampai-sdk.js"></script>
+<script src="/games/kampai-juice.js"></script>
+<script src="/games/kampai-phaser.js"></script>
+<script src="/games/kampai-match.js"></script>
+<script src="/games/kampai-versus.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body></html>
