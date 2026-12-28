@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Art Director"
+  short_description: "Compose a world with clear gameplay signals"
+  default_prompt: "ใช้ $game-art-director ช่วยวางสี รูปทรง และองค์ประกอบฉากเกม"

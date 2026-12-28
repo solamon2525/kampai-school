@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Animation & VFX"
+  short_description: "Choreograph motion and effects around player actions"
+  default_prompt: "ใช้ $game-animation-vfx ออกแบบท่าพุ่งและเอฟเฟกต์ตอนลงพื้น"

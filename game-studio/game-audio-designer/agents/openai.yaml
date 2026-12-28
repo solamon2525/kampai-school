@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Audio Designer"
+  short_description: "Design sound cues and mixing for interactive play"
+  default_prompt: "ใช้ $game-audio-designer ออกแบบเสียงบอกอันตรายและยืนยันการเก็บของ"

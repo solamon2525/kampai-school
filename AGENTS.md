@@ -96,6 +96,7 @@ Client check = UX เท่านั้น **ความปลอดภัย�
 
 | งาน | แหล่งหลัก |
 |---|---|
+| คิดเกมใหม่ / ทดลองกลไก / Game Feel / ออกแบบด่าน / playtest | ใช้ [Game Studio](game-studio/README.md) เลือกอ่านเฉพาะ SKILL.md ที่ตรงงาน เริ่มจาก [Game Director](game-studio/game-director/SKILL.md) สำหรับโจทย์ปลายเปิด |
 | เกม / SDK / คะแนน / multiplayer / game_docs | [GAME.md](GAME.md) และ [game skill](.agents/skills/kampai-game-dev/SKILL.md); คงมาตรฐาน 3 โหมดตาม GAME.md |
 | กล้อง / มือ / ท่าทาง | [AR-GAME.md](AR-GAME.md) เฉพาะ engine และ lifecycle ที่แก้ |
 | แนวตั้ง / แนวนอน | [ORIENT-GAME.md](ORIENT-GAME.md) |

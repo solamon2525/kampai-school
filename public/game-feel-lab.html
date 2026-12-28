@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Feel Lab · ห้องทดลองการเคลื่อนไหว</title>
+<style>
+@font-face{font-family:Sarabun;src:url("./fonts/Sarabun-Regular.woff")}
+@font-face{font-family:Sarabun;font-weight:700;src:url("./fonts/Sarabun-Bold.woff")}
+:root{--ink:#202039;--muted:#635f7a;--line:#e2dfed;--paper:#fff;--bg:#f5f5fb;--soft:#f0edff;--a:#6345d7;--b:#007e73;--mint:#dbf6ed;--gold:#ffcc51;--ring:#2a68e7;--shadow:0 4px 14px #23205e08;--active:var(--a)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.45 Sarabun,Tahoma,sans-serif}
+button,select,a{font:inherit;color:inherit}
+button,select{cursor:pointer;border:1px solid var(--line);border-radius:12px;background:var(--paper);min-height:44px;padding:7px 13px;font-weight:700;touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background .1s;white-space:nowrap}
+button:hover,select:hover{background:var(--soft)}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+button:active,button.down{transform:translateY(2px);background:var(--soft)}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2;flex:none}
+h1,h2,p{margin:0}
+h1{font:900 clamp(23px,2.2vw,34px)/1.2 "Segoe UI",sans-serif;letter-spacing:-1.2px}
+h2{font-size:19px}
+header,.row,.tools,.brand,.inputs,.formHead{display:flex;align-items:center;gap:10px}
+header,.row,.inputs,.formHead{justify-content:space-between}
+header{padding:20px 0}
+.brand>svg{width:46px;height:46px}
+.layout{width:min(96%,1600px);margin:auto;padding:0 10px 24px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(325px,27vw,410px);gap:20px;align-items:start}
+.left{display:grid;gap:16px;min-width:0}
+.box{background:var(--paper);border-radius:21px;border:1px solid var(--line);box-shadow:var(--shadow);min-width:0}
+.stage{padding:14px}
+.stage .row{padding-bottom:12px;flex-wrap:wrap}
+#mission{font-size:16px;font-weight:700}
+#progress{border-radius:10px;background:var(--soft);padding:6px 12px;font-weight:700;font-variant-numeric:tabular-nums}
+#world{width:100%;aspect-ratio:12/5;display:block;border-radius:13px;image-rendering:pixelated;touch-action:pan-y}
+.playfield{position:relative}
+#result{position:absolute;inset:0;display:grid;place-content:center;place-items:center;gap:10px;background:#1510297a;border-radius:13px;color:var(--paper);font-weight:700;font-size:clamp(21px,3vw,36px)}
+#result[hidden]{display:none}
+#again{font-size:16px;color:var(--ink)}
+.inputs{margin-top:14px}
+.control{min-width:56px;height:48px;box-shadow:0 3px 0 var(--line);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.control>*{pointer-events:none}
+.primary,.primary:hover{background:var(--a);border-color:var(--a);color:var(--paper);box-shadow:0 3px 0 #423198}
+.primary.down{background:#4832b4}
+kbd{padding:2px 5px;border:1px solid;border-radius:5px;font:600 12px/1.1 monospace}
+.small,small{font-size:14px;color:var(--muted)}
+#hint{flex:1;text-align:center}
+.side,.readout{padding:18px 20px}
+#slots,.tabs{display:flex;background:var(--bg);border-radius:13px;padding:3px;gap:4px}
+#slots button,.tabs button{color:var(--muted);background:none;border:0;flex:1;padding:4px 11px;min-width:44px}
+#slots button[aria-pressed=true]{background:var(--active);color:var(--paper)}
+.tabs{margin:15px 0 9px}
+.tabs button{padding:6px 2px;font-size:15px}
+.tabs button[aria-pressed=true]{background:var(--paper);color:var(--active);box-shadow:var(--shadow)}
+.formHead{margin-top:12px}
+#preset{min-width:0;flex:1}
+#tuning{min-height:300px}
+.field{display:block;padding-top:8px}
+.field .row{font-weight:700;font-size:15px}
+output{font:700 14px/1.3 ui-monospace,monospace;color:var(--active)}
+input[type=range]{accent-color:var(--active);width:100%;display:block;height:29px;margin:0;cursor:ew-resize}
+#tip{min-height:46px;margin-top:5px;line-height:1.45}
+.foot{border-top:1px solid var(--line);padding-top:13px;margin-top:13px;display:flex;gap:10px}
+.foot button{flex:1;padding:8px 9px;font-size:15px}
+#note{font-size:14px;color:var(--muted);margin-top:10px;min-height:20px}
+.readout .row{flex-wrap:wrap}
+.compare{display:grid;grid-template-columns:1.2fr 2fr;gap:22px;align-items:center;margin-top:8px}
+#chart{width:100%;display:block}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:14px;font-weight:400}
+td{font-weight:700}
+td:first-child,th:first-child{text-align:left}
+td:first-child{color:var(--a)}
+tr:last-child td{color:var(--b);border:none}
+body[data-slot=B]{--active:var(--b)}
+.icon{padding:9px;width:44px}
+#sound[aria-pressed=true]{background:var(--mint);color:var(--b)}
+@media(max-width:1100px){.layout{width:98%}main{gap:12px}.side,.readout{padding:15px}.compare{gap:10px}.tools{gap:6px}#hint{font-size:13px}kbd{display:none}.control{min-width:48px}}
+@media(max-width:945px){main{grid-template-columns:1fr}.left{display:contents}.stage{order:0}.side{order:1}.readout{order:2}#tuning{min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}#tip{min-height:0}.layout{max-width:850px}header{padding:12px 0}}
+@media(max-width:640px){.layout{width:100%;padding:0 10px 20px}.brand>svg{width:35px;height:35px}.brand{gap:6px}.stage{padding:9px}.stage .row{gap:6px;padding-bottom:8px}#mode{font-size:14px;padding:4px 5px;max-width:65%}#mission{font-size:14px;order:3;width:100%}#progress{font-size:14px;padding:5px 8px}.control{padding:5px 8px;font-size:14px;min-width:46px}.inputs{gap:4px;margin:9px 0 3px}.tools{gap:5px}#hint{display:none}.compare{grid-template-columns:1fr;gap:0}#chart{max-width:310px;margin:auto}#tuning{grid-template-columns:1fr;gap:0}.side,.readout{padding:12px}.tabs{margin:9px 0 3px}.field{padding-top:5px}.box{border-radius:16px}.foot{gap:5px}.foot button{padding:5px;font-size:14px}#copy{font-size:14px}.tools .icon{padding:6px}.row{gap:4px}h1{font-size:22px}.field .row{font-size:15px}#reset span{display:none}}
+@media(max-width:370px){.control svg.action{display:none}.control{min-width:44px}.brand>svg{width:30px}.control{font-size:13px}}
+@media(min-width:946px) and (max-height:780px){
+  header{padding:9px 0}.layout{padding-bottom:6px}.side,.readout{padding:12px 16px}
+  .stage{padding:10px}.stage .row{padding-bottom:8px}.inputs{margin-top:8px}.left{gap:10px}
+  .tabs,.formHead,.foot{margin-top:8px}.foot{padding-top:8px}#note{margin-top:5px}
+  .compare{margin-top:3px}.field{padding-top:6px}#tuning{min-height:282px}
+  #chart{max-height:90px}#world{max-height:46vh;object-fit:contain;background:#242955}
+  .playfield{background:#242955;border-radius:13px}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:active,button.down{transform:none}}
+</style>
+</head>
+<body data-slot="A">
+<div class="layout">
+<header>
+<div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true" style="stroke:none"><rect width="40" height="40" rx="12" fill="var(--a)"/><path fill="var(--paper)" d="M7 14h4v-3h18v3h4v15h-6v-4H13v4H7z"/><path fill="var(--a)" d="M13 15h3v3h3v3h-3v3h-3v-3h-3v-3h3zM24 19h3v3h-3zm3-4h3v3h-3z"/></svg><h1>Game Feel Lab</h1></div>
+<div class="tools">
+<button class="icon" id="sound" aria-pressed="false" aria-label="เปิดเสียง" title="เปิดเสียง"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="m16 9 6 6m0-6-6 6"/></svg></button>
+<button id="reset" title="เริ่มด่านใหม่ (R)" aria-label="เริ่มด่านใหม่"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 2 8"/></svg><span>เริ่มใหม่</span></button>
+</div>
+</header>
+<main>
+<div class="left">
+<section class="box stage" aria-label="สนามทดลอง">
+<div class="row">
+<select id="mode" aria-label="เลือกสนาม"><option value="ridge">สันเขาเก็บดาว</option><option value="wave">หลบคลื่นพลัง</option><option value="lights">ปริศนาแผ่นไฟ</option></select>
+<p id="mission"></p><span id="progress" role="status"></span>
+</div>
+<div class="playfield">
+<canvas tabindex="0" id="world" width="960" height="400" aria-label="สนามทดลอง ใช้ลูกศรซ้ายขวา Space กระโดด Shift พุ่ง และ R เริ่มใหม่"></canvas>
+<div id="result" hidden><span id="summary" role="status"></span><button id="again">ลองอีกครั้ง</button></div>
+</div>
+<div class="inputs">
+<div class="tools">
+<button class="control" data-move="left" aria-label="ซ้าย" title="ซ้าย (A หรือ ←)"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+<button class="control" data-move="right" aria-label="ขวา" title="ขวา (D หรือ →)"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+</div>
+<span class="small" id="hint">กดค้างเพื่อกระโดดสูง</span>
+<div class="tools">
+<button class="control" data-move="dash"><svg class="action" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9-14 7 7-7 7"/></svg>พุ่ง <kbd>Shift</kbd></button>
+<button class="control primary" data-move="jump"><svg class="action" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg>กระโดด <kbd>Space</kbd></button>
+</div>
+</div>
+</section>
+<section class="box readout">
+<div class="row"><h2>เปรียบเทียบ A / B</h2><span class="small">คำนวณเมื่อกดค้างบนพื้นราบ</span></div>
+<div class="compare">
+<canvas id="chart" width="580" height="210" aria-label="กราฟความสูงตามเวลา เส้นทึบ A เส้นประ B"></canvas>
+<table aria-label="ผลคำนวณ"><thead><tr><th>ชุด</th><th>ความสูง</th><th>เวลาลอย</th><th>ระยะพุ่ง</th></tr></thead><tbody id="numbers"></tbody></table>
+</div>
+</section>
+</div>
+<aside class="box side">
+<div class="row"><h2>ปรับการเคลื่อนไหว</h2><div id="slots" aria-label="ชุดที่ใช้งาน"><button data-slot="A" aria-pressed="true">A</button><button data-slot="B" aria-pressed="false">B</button></div></div>
+<div class="formHead"><select id="preset" aria-label="รูปแบบการเคลื่อนไหว"><option>สมดุล</option><option>คล่องตัว</option><option>ลอยนาน</option><option>หนักแน่น</option><option disabled>กำหนดเอง</option></select><button id="copy"></button></div>
+<div class="tabs"><button data-tab="0" aria-pressed="true">กระโดด</button><button data-tab="1" aria-pressed="false">วิ่ง / พุ่ง</button><button data-tab="2" aria-pressed="false">เอฟเฟกต์</button></div>
+<div id="tuning"></div>
+<p class="small" id="tip"></p>
+<div class="foot"><button id="download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>บันทึก JSON</button><button id="upload">นำเข้า JSON</button></div>
+<input id="file" type="file" accept="application/json,.json" hidden>
+<p role="status" id="note">เก็บค่าทั้งสองชุดไว้ในเบราว์เซอร์นี้</p>
+</aside>
+</main>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+// Physics uses world pixels and seconds. Windows in the controls use milliseconds.
+const step = 1 / 120, floor = 338;
+const shelves = [[202,368,276],[439,595,208],[671,859,141]];
+const pads = [196,388,580,772];
+const settings = [
+  ['jump','แรงกระโดด',440,740,10,'px/s',0,'เพิ่มแรงส่งให้ตัวละครขึ้นสูงขึ้น ลองแตะสั้น ๆ แล้วเทียบกับกดค้าง'],
+  ['gravity','แรงโน้มถ่วง',1300,2800,50,'px/s²',0,'เพิ่มค่านี้เพื่อลดเวลาขึ้นถึงจุดสูงสุดและลดความสูง'],
+  ['fall','แรงดึงตอนตก',1,3,0.1,'×',0,'ลองเปลี่ยนเฉพาะค่านี้แล้วดูเวลาลอยตัว ความสูงตอนกดค้างจะคงเดิม'],
+  ['grace','เวลากระโดดหลังพ้นขอบ',0,200,10,'ms',0,'เดินพ้นขอบแท่นแล้วกดกระโดดภายในเวลานี้ (Coyote time)'],
+  ['buffer','เวลารับคำสั่งล่วงหน้า',0,200,10,'ms',0,'กดกระโดดก่อนลงพื้นเล็กน้อยเพื่อให้เด้งต่อทันที (Jump buffer)'],
+  ['speed','ความเร็วสูงสุด',150,530,10,'px/s',1,'ความเร็วเต็มที่เมื่อวิ่งทางตรง กดซ้ายหรือขวาค้างไว้เพื่อทดสอบ'],
+  ['accel','อัตราเร่ง',700,5000,100,'px/s²',1,'ลดค่านี้เพื่อให้ค่อย ๆ ออกตัวและใช้เวลาเปลี่ยนทิศนานขึ้น'],
+  ['brake','แรงเบรก',600,5500,100,'px/s²',1,'ปล่อยปุ่มวิ่งแล้วสังเกตระยะไถลก่อนหยุด'],
+  ['dash','ระยะพุ่ง',60,220,10,'px',1,'ระยะบนทางโล่ง พุ่งได้ทั้งบนพื้นและกลางอากาศ'],
+  ['duration','เวลาพุ่ง',80,240,10,'ms',1,'ระยะพุ่งเดิมในเวลาที่สั้นลงจะรู้สึกฉับไวขึ้น'],
+  ['squash','การยุบตัวตอนลงพื้น',0,35,1,'%',2,'บีบเฉพาะรูปตัวละครโดยยึดเท้าไว้ที่เดิม'],
+  ['dust','ฝุ่นตอนลงพื้น',0,24,1,'จุด',2,'เปลี่ยนจำนวนฝุ่นโดยไม่เปลี่ยนตำแหน่งลงพื้น'],
+  ['trail','เงาตามหลังตอนพุ่ง',0,8,1,'เงา',2,'เพิ่มเงาเพื่อให้เห็นทิศทางและระยะทางขณะพุ่ง'],
+  ['shake','การสั่นตอนลงพื้น',0,9,1,'px',2,'ภาพจะกลับสู่จุดเดิมหลังลงพื้น ปรับเป็น 0 เพื่อปิดการสั่น']
+];
+const presets = [
+  [650,1800,1.6,90,100,320,2600,3200,130,140,19,10,4,1],
+  [660,2000,2.3,80,90,390,4100,4700,150,110,23,13,6,2],
+  [610,1400,1,130,150,270,1500,1800,110,190,13,7,3,0],
+  [720,2350,2.5,60,70,290,1900,2700,100,160,28,18,2,3]
+].map(values => Object.fromEntries(settings.map(([key], i) => [key,values[i]])));
+function spawn(){
+  return {x:86,y:floor,vx:0,vy:0,dir:1,ground:true,late:0,early:0,burst:0,cool:0,shield:0,run:0};
+}
+function vertical(p,c){
+  const g = c.gravity * (p.vy > 0 ? c.fall : 1);
+  p.vy += g * step;
+  p.y += p.vy * step;
+}
+function advance(p,c,input,platforms){
+  const events = [];
+  const move = Number(input.right) - Number(input.left);
+  if(move && !p.burst) p.dir = move;
+  p.cool = Math.max(0,p.cool-step);
+  p.shield = Math.max(0,p.shield-step);
+  if(input.dash && !p.cool){
+    p.burst = c.duration/1000;
+    p.dashSpeed = c.dash / p.burst * p.dir;
+    p.cool = p.burst + .26;
+    p.shield = p.burst + .045;
+    events.push('dash');
+  }
+  const dx = p.x, oldY = p.y;
+  if(p.burst>0){
+    p.x += p.dashSpeed * Math.min(p.burst,step);
+    p.burst = Math.max(0,p.burst-step);
+    p.vx = 0;
+  } else {
+    const delta = (move ? c.accel : c.brake) * step * (p.ground ? 1 : .58);
+    p.vx += Math.max(-delta,Math.min(delta,move*c.speed-p.vx));
+    p.x += p.vx * step;
+  }
+  p.x = Math.max(20,Math.min(940,p.x));
+  p.run += Math.abs(p.x-dx);
+  if(input.jump) p.early = c.buffer/1000;
+  if((input.jump || p.early>0) && (p.ground || p.late>0)){
+    p.vy = -c.jump;
+    p.early = p.late = 0;
+    p.ground = false;
+    p.cut = false;
+    events.push('jump');
+  }
+  if(!input.held && p.vy<0 && !p.cut){
+    p.vy *= .62;
+    p.cut = true;
+  }
+  const wasGround = p.ground;
+  vertical(p,c);
+  let support = floor;
+  for(const [l,r,y] of platforms){
+    if(p.x >= l-9 && p.x <= r+9 && oldY<=y && p.y>=y) support = Math.min(support,y);
+  }
+  p.ground = p.y >= support;
+  if(p.ground){
+    p.y = support;
+    p.vy = 0;
+    if(!wasGround) events.push('land');
+  }
+  p.late = wasGround && !p.ground ? c.grace/1000 : Math.max(0,p.late-step);
+  p.early = Math.max(0,p.early-step);
+  return events;
+}
+function trajectory(c){
+  const point = {vy:-c.jump,y:0}, path = [0];
+  do {
+    vertical(point,c);
+    path.push(Math.max(0,-point.y));
+  } while (point.y<0);
+  return {height:Math.max(...path),ms:(path.length-1)*step*1000,path};
+}
+function togglePad(lamps,i){
+  return lamps.map((lit,j)=>Math.abs(j-i)<=1 ? !lit : lit);
+}
+// End physics
+const saveKey = 'game-feel-lab.v1';
+let profiles = {A:{...presets[0]},B:{...presets[1]}}, slot='A', category=0;
+const current = () => profiles[slot];
+const other = () => slot==='A'?'B':'A';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function parseProfiles(data){
+  if(data?.version!==1) throw Error();
+  const result={};
+  for(const name of ['A','B']){
+    result[name]={};
+    for(const [key,,min,max,inc] of settings){
+      const value=data[name]?.[key], index=(value-min)/inc;
+      if(!Number.isFinite(value)||value<min||value>max||Math.abs(index-Math.round(index))>1e-6) throw Error();
+      result[name][key]=value;
+    }
+  }
+  return result;
+}
+function serialize(){return JSON.stringify({version:1,...profiles},null,2)}
+function save(msg){
+  try{localStorage.setItem(saveKey,serialize());$('note').textContent=msg}
+  catch{$('note').textContent='เก็บได้เฉพาะรอบนี้ ใช้บันทึก JSON เพื่อเก็บถาวร'}
+}
+try{
+  const prev=localStorage.getItem(saveKey);
+  if(prev) profiles=parseProfiles(JSON.parse(prev));
+}catch{$('note').textContent='เริ่มจากค่าโรงงาน สามารถนำเข้า JSON ได้'}
+function compare(){
+  const stats = ['A','B'].map(k=>trajectory(profiles[k]));
+  const chart = $('chart').getContext('2d'), colors=['#6345d7','#007e73'];
+  const high = Math.max(...stats.map(s=>s.height)), width = Math.max(...stats.map(s=>s.path.length));
+  chart.clearRect(0,0,580,210);
+  chart.lineWidth=2;chart.strokeStyle='#e2dfed';
+  for(let i=0;i<=4;i++){
+    chart.beginPath();chart.moveTo(10,22+i*42);chart.lineTo(569,22+i*42);chart.stroke();
+  }
+  $('numbers').replaceChildren();
+  stats.forEach(({height,ms,path},i)=>{
+    const key=i?'B':'A', tr=$('numbers').insertRow();
+    for(const val of [key,Math.round(height)+' px',Math.round(ms)+' ms',profiles[key].dash+' px'])tr.insertCell().textContent=val;
+    chart.strokeStyle=colors[i];chart.lineWidth=i?5:7;chart.setLineDash(i?[13,10]:[]);
+    chart.beginPath();path.forEach((h,j)=>chart.lineTo(10+j*558/(width-1),190-h*166/high));chart.stroke();
+    chart.setLineDash([]);chart.fillStyle=colors[i];chart.font='bold 25px sans-serif';chart.fillText(key,i?536:26,46);
+  });
+  $('preset').selectedIndex=presets.findIndex(c=>settings.every(([key])=>c[key]===current()[key]));
+  if($('preset').selectedIndex<0)$('preset').selectedIndex=presets.length;
+}
+function renderControls(){
+  document.body.dataset.slot=slot;
+  $('copy').textContent='คัดลอก '+slot+' → '+other();
+  document.querySelectorAll('button[data-slot]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.slot===slot)));
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.tab===category)));
+  $('tuning').replaceChildren();
+  const fields=settings.filter(s=>s[6]===category);
+  for(const [key,name,min,max,inc,unit,,tip] of fields){
+    const label=document.createElement('label');
+    label.className='field';
+    label.innerHTML='<span class="row"><span>'+name+'</span><output></output></span><input type="range">';
+    const slider=label.querySelector('input'), value=label.querySelector('output');
+    Object.assign(slider,{min,max,step:inc,value:current()[key],id:key});
+    const update=()=>{value.textContent=Number(slider.value)+(unit==='×'||unit==='%'?'':' ')+unit;slider.setAttribute('aria-valuetext',value.textContent)};
+    slider.setAttribute('aria-label',name);
+    function explain(){$('tip').textContent=category===2&&reduced.matches?'อุปกรณ์ตั้งลดการเคลื่อนไหว เอฟเฟกต์ถูกพักไว้':tip}
+    slider.onfocus=explain;
+    slider.oninput=()=>{
+      current()[key]=Number(slider.value);update();explain();compare();save('ปรับชุด '+slot+' แล้ว');
+    };
+    $('tuning').append(label);
+    update();
+  }
+  $('tip').textContent=category===2&&reduced.matches?'อุปกรณ์ตั้งลดการเคลื่อนไหว เอฟเฟกต์ถูกพักไว้':fields[category===0?2:0][7];
+  compare();
+}
+$('slots').onclick=e=>{
+  if(!e.target.dataset.slot||e.target.dataset.slot===slot)return;
+  slot=e.target.dataset.slot;renderControls();reset();
+  $('note').textContent='กำลังทดลองชุด '+slot;
+  if(e.detail)$('world').focus({preventScroll:true});
+};
+document.querySelector('.tabs').onclick=e=>{
+  if(e.target.dataset.tab===undefined)return;
+  category=+e.target.dataset.tab;renderControls();
+};
+$('preset').onchange=()=>{
+  profiles[slot]={...presets[$('preset').selectedIndex]};
+  renderControls();reset();save('ใช้รูปแบบ'+$('preset').value+' ในชุด '+slot);
+};
+$('copy').onclick=()=>{
+  profiles[other()]={...current()};compare();save('คัดลอกไปยัง '+other()+' แล้ว ปรับแต่ละชุดแยกกันได้');
+};
+$('download').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([serialize()],{type:'application/json'}));
+  a.download='game-feel-ab.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('upload').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const file=$('file').files[0];if(!file)return;
+  try{
+    if(file.size>32768)throw Error();
+    profiles=parseProfiles(JSON.parse(await file.text()));
+    renderControls();reset();save('นำเข้าทั้งสองชุดแล้ว');
+  }catch{$('note').textContent='รูปแบบไฟล์หรือค่าไม่ถูกต้อง เก็บชุดเดิมไว้'}
+  $('file').value='';
+};
+// Interaction and trials
+const trials={
+  ridge:['เก็บดาว 3 ดวง แล้วไปที่ธง',3],
+  wave:['กระโดดข้ามหรือพุ่งทะลุคลื่น 5 ลูก',5],
+  lights:['โดดลงแผ่นเพื่อสลับไฟตัวเองและแผ่นข้าง ๆ ให้ติดครบ',4]
+};
+const held=new Map();
+function has(move){for(const value of held.values())if(value===move)return true;return false}
+let player,mode,stars,lamps,points,wave,done,started,clock,landTime,trail,dust,flash;
+let jumpEdge=false,dashEdge=false,mixer=null,voice=null,sound=false;
+const pressed={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:'jump',KeyW:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyX:'dash'};
+function paintKeys(){
+  for(const b of document.querySelectorAll('[data-move]'))b.classList.toggle('down',has(b.dataset.move));
+}
+function cancelInput(){
+  held.clear();jumpEdge=dashEdge=false;
+  if(player){player.early=0;player.late=0}
+  paintKeys();
+}
+function press(id,action){
+  if(done||held.has(id))return;
+  if(!has(action)){
+    if(action==='jump')jumpEdge=true;
+    if(action==='dash')dashEdge=true;
+  }
+  if(!started)$('hint').textContent=mode==='wave'?'พุ่งให้ตรงจังหวะ':'A D เดิน · กดค้างเพื่อกระโดดสูง';
+  started=true;held.set(id,action);paintKeys();
+}
+function release(id){held.delete(id);paintKeys()}
+window.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.code==='KeyR'){if(!e.repeat)reset();return}
+  const move=pressed[e.code];
+  if(!move)return;
+  if(e.target.matches('input,select') && e.code.startsWith('Arrow'))return;
+  if(e.target.matches('select') && e.code==='Space')return;
+  if(e.target.matches('button') && e.code==='Space')return;
+  e.preventDefault();
+  if(!e.repeat)press(e.code,move);
+});
+window.addEventListener('keyup',e=>release(e.code));
+for(const b of document.querySelectorAll('[data-move]')){
+  b.onpointerdown=e=>{
+    if(e.button!==0)return;
+    e.preventDefault();b.setPointerCapture(e.pointerId);press(e.pointerId,b.dataset.move);
+  };
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>release(e.pointerId);
+  b.oncontextmenu=e=>e.preventDefault();
+  b.onkeydown=e=>{
+    if(['Enter','Space'].includes(e.code)){e.preventDefault();e.stopPropagation();if(!e.repeat)press(e.code,b.dataset.move)}
+  };
+}
+$('world').onpointerdown=()=>$('world').focus({preventScroll:true});
+function cue(freq,to,seconds){
+  if(!sound||!mixer||mixer.state!=='running')return;
+  voice?.stop();
+  const t=mixer.currentTime, gain=mixer.createGain();
+  voice=mixer.createOscillator();
+  voice.type='triangle';voice.frequency.setValueAtTime(freq,t);
+  voice.frequency.exponentialRampToValueAtTime(to,t+seconds);
+  gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.12,t+.006);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+seconds);
+  voice.connect(gain).connect(mixer.destination);voice.start();voice.stop(t+seconds);
+}
+$('sound').onclick=async()=>{
+  try{
+    if(!sound){
+      mixer??=new AudioContext();
+      await mixer.resume();
+    }
+    sound=!sound;
+    if(!sound)voice?.stop();
+    const label=sound?'ปิดเสียง':'เปิดเสียง';
+    $('sound').setAttribute('aria-pressed',String(sound));$('sound').title=label;$('sound').setAttribute('aria-label',label);
+    $('waves').setAttribute('d',sound?'M16 8q4 4 0 8M19 5q7 7 0 14':'m16 9 6 6m0-6-6 6');
+    if(sound)cue(400,640,.1);
+  }catch{$('note').textContent='อุปกรณ์นี้ไม่พร้อมเล่นเสียง เล่นต่อโดยปิดเสียงได้'}
+};
+function status(){
+  $('progress').textContent=points+' / '+trials[mode][1];
+}
+function reset(){
+  cancelInput();voice?.stop();
+  player=spawn();mode=$('mode').value;
+  points=0;clock=0;started=done=false;wave=1030;
+  landTime=-1;trail=[];dust=[];flash=0;
+  stars=[[280,237],[518,170],[717,104]];lamps=pads.map(()=>false);
+  $('mission').textContent=trials[mode][0];$('result').hidden=true;
+  $('hint').textContent=mode==='wave'?'เริ่มขยับเพื่อปล่อยคลื่น':'A D เดิน · กดค้างเพื่อกระโดดสูง';
+  status();draw();
+}
+function finish(win){
+  done=true;cancelInput();
+  $('result').hidden=false;
+  $('summary').textContent=win?'ผ่านแล้ว! '+points+' / '+trials[mode][1]:'โดนคลื่นแล้ว · หลบได้ '+points+' ลูก';
+  cue(win?530:190,win?1050:65,.22);
+}
+for(const id of ['reset','again'])$(id).onclick=()=>{reset();$('world').focus({preventScroll:true})};
+$('mode').onchange=()=>{reset();$('world').focus({preventScroll:true})};
+function particles(x,y,n,gold){
+  if(reduced.matches)return;
+  for(let i=0;i<n&&dust.length<70;i++){
+    dust.push({x,y,vx:(Math.random()-.5)*240,vy:-40-Math.random()*(gold?190:80),ttl:.18+Math.random()*.16,gold});
+  }
+}
+function tick(){
+  clock+=step;
+  const p=player,c=current(),input={left:has('left'),right:has('right'),jump:jumpEdge,held:has('jump'),dash:dashEdge};
+  const before=p.x;
+  const events=advance(p,c,input,mode==='ridge'?shelves:[]);
+  jumpEdge=dashEdge=false;
+  const dashing=events.includes('dash')||p.burst>0;
+  if(events.includes('jump'))cue(240,520,.105);
+  if(events.includes('dash'))cue(530,110,.09);
+  if(events.includes('land')){
+    landTime=clock;particles(p.x,p.y,c.dust,false);cue(135,62,.075);
+    if(mode==='lights'){
+      const i=pads.findIndex(x=>Math.abs(p.x-x)<62);
+      if(i>=0){
+        lamps=togglePad(lamps,i);points=lamps.filter(Boolean).length;status();cue(310,480,.13);
+        if(points===4)finish(true);
+      }
+    }
+  }
+  if(dashing&&!reduced.matches){
+    trail.unshift({x:p.x,y:p.y,dir:p.dir,t:clock});
+    if(trail.length>18)trail.pop();
+  }
+  if(mode==='ridge'){
+    for(const star of stars){
+      if(!star[2] && Math.abs(p.x-star[0])<33 && Math.abs(p.y-22-star[1])<36){
+        star[2]=true;points++;status();particles(...star.slice(0,2),16,true);cue(620,970,.12);
+      }
+    }
+    if(p.x>791 && p.x<868 && p.ground && p.y===141 && points===3)finish(true);
+  }else if(mode==='wave'){
+    const last=wave;
+    wave-=step*(260+points*36);
+    if(!flash && wave-p.x<=32 && last-before>=-32 && p.y>floor-51){
+      if(p.shield>0){flash=1;particles(p.x,p.y-20,12,true)}
+      else {finish(false);return}
+    }
+    if(wave<-24){
+      points++;status();wave=1030;flash=0;
+      if(points===5)finish(true);else cue(400,780,.1);
+    }
+  }
+  for(const d of dust){d.x+=d.vx*step;d.y+=d.vy*step;d.vy+=460*step;d.ttl-=step}
+  dust=dust.filter(d=>d.ttl>0);
+}
+reduced.onchange=()=>{dust=[];trail=[];renderControls();draw()};
+// Layered pixel landscape. Coordinates below are in the same world as physics.
+const ctx=$('world').getContext('2d');
+const backdrop=document.createElement('canvas');
+backdrop.width=960;backdrop.height=400;
+let g=backdrop.getContext('2d');
+const px=n=>Math.round(n/2)*2;
+function rect(x,y,w,h,tint){
+  g.fillStyle=tint;g.fillRect(px(x),px(y),Math.ceil(w/2)*2,Math.ceil(h/2)*2);
+}
+function disc(x,y,r,color){
+  for(let dy=-r;dy<=r;dy+=4){
+    const half=px(Math.sqrt(Math.max(0,r*r-dy*dy)));
+    rect(x-half,y+dy,half*2,4,color);
+  }
+}
+let seed=187;
+function random(){
+  seed=seed*16807%2147483647;
+  return seed/2147483647;
+}
+function pine(x,y,h,shade,light){
+  rect(x-4,y-h,8,h,shade);
+  for(let tier=0;tier<4;tier++){
+    const start=y-h+tier*h*.16, span=h*(.12+.033*tier);
+    for(let n=0;n<7;n++){
+      const w=2+n*span/6, size=h*.044;
+      rect(x-w,start+size*n,w*2,size+1,shade);
+      rect(x-w,start+size*n,w*.78,size+1,light);
+    }
+  }
+}
+function landscape(){
+  const sky=g.createLinearGradient(0,0,0,338);
+  sky.addColorStop(0,'#7e81e5');sky.addColorStop(.35,'#e89fc1');sky.addColorStop(.7,'#ffc794');sky.addColorStop(1,'#ffe593');
+  rect(0,0,960,400,sky);
+  for(let i=0;i<46;i++){
+    const x=random()*950,y=random()*112;
+    rect(x,y,2,2,'#fffce5');
+    if(i%8===0){rect(x-2,y,6,2,'#fffce5');rect(x,y-2,2,6,'#fffce5')}
+  }
+  disc(376,133,82,'#fff1ae33');disc(376,133,65,'#fff0b444');disc(376,133,49,'#fff5bf');
+  for(const [x,y,s] of [[-45,75,1],[100,115,.62],[245,107,.55],[465,67,.83],[620,119,.44],[814,56,1],[315,163,.62]]){
+    for(let i=0;i<5;i++){
+      const h=[8,20,32,18,10][i]*s;
+      rect(x+i*33*s,y-h,43*s,h,'#ffe1cd');
+    }
+    rect(x-18*s,y,219*s,6*s,'#ffd7ce');rect(x+48*s,y+12*s,104*s,4*s,'#ffd1c1');
+  }
+  const layers=[
+    [[0,165],[90,127],[171,206],[239,154],[303,213],[430,176],[498,223],[600,112],[692,181],[805,92],[900,170],[960,116]],
+    [[0,170],[108,237],[173,211],[252,268],[453,199],[538,263],[690,184],[775,235],[888,150],[960,183]],
+    [[0,195],[129,274],[242,250],[363,312],[525,274],[611,319],[749,243],[843,262],[960,184]]
+  ];
+  for(const [i,knots] of layers.entries()){
+    for(let k=1;k<knots.length;k++){
+      const [x0,y0]=knots[k-1], [x1,y1]=knots[k];
+      for(let x=x0;x<x1;x+=6){
+        const y=y0+(y1-y0)*(x-x0)/(x1-x0)+Math.sin(x*.08)*4+random()*5;
+        rect(x,y,8,400-y,['#b37bb2','#8267aa','#4a508d'][i]);
+        if(y1<y0)rect(x,y,8,9+random()*16,['#da91ae','#a475ae','#695893'][i]);
+      }
+    }
+  }
+  for(let x=0;x<960;x+=12+random()*22){
+    const near=Math.abs(x-480)/480;
+    pine(x,348,24+near**3*130+random()*52,'#333e77','#46528b');
+  }
+  for(const [x,h] of [[4,242],[55,171],[909,180],[960,260],[145,87],[663,70]]){
+    pine(x,358,h,'#242955','#2c3967');
+  }
+  for(let i=0;i<42;i++){
+    const x=random()*960;
+    disc(x,344,12+random()*20,'#173956');
+    rect(x,315+random()*26,5,9,'#437878');
+  }
+}
+function platform(x,y,w,base=false){
+  const thickness=base?80:32;
+  rect(x,y,w,thickness,'#222044');
+  for(let i=4;i<w-6;i+=14){
+    const h=base?60:12+Math.sin(i*3)*6;
+    rect(x+i,y+12,12,h,i%3?'#584062':'#6b4966');
+    if(!base&&i%3===0)rect(x+i,y+29,10,10,'#29264b');
+    if(base)rect(x+i,y+20+(i%21),10,8,'#362b50');
+  }
+  rect(x,y,w,12,'#1f705b');rect(x,y,w,8,'#6dc85e');rect(x,y,w,4,'#c9f47b');
+  for(let i=2;i<w-6;i+=22){
+    rect(x+i,y+8,8,6+i%7,'#29865e');
+    if(i%4===0)rect(x+i,y-4,4,4,'#abdf67');
+    if(i%9===0){rect(x+i,y-10,4,10,'#54ad73');rect(x+i-2,y-14,8,6,'#fff4b5')}
+  }
+}
+function star(x,y){
+  const art=['....o....','...oyo...','...oyo...','oooyyyooo','oyywyyyyo','.oyyyyyo.','..oyyyo..','.oyyoyyo.','.oyo.oyo.','.oo...oo.'];
+  disc(x,y,24,'#fff5a52b');
+  sprite(art,{o:'#9d4b26',y:'#ffd43d',w:'#fffec7'},x-18,y-20,4,1);
+  rect(x-4,y-10,6,6,'#fffed5');
+}
+function sprite(lines,palette,x,y,size,dir){
+  lines.forEach((row,j)=>{
+    for(let i=0;i<row.length;i++){
+      if(row[i]!=='.')g.fillStyle=palette[row[i]];
+      if(row[i]!=='.')g.fillRect(Math.round(x+i*size*dir),Math.round(y+j*size),size*dir,size);
+    }
+  });
+}
+const fox=[
+  '.....kk.....kk..',
+  '.....kak...kak..',
+  '.....kwwkkkwwk..',
+  '....kkoooooookk.',
+  '....koooaoaaook.',
+  '....kooooookook.',
+  '....koooowwkoowk',
+  '.....koowwwwwwkk',
+  '...bbkbbbbbbbk..',
+  '..blbkcooowwk...',
+  '.....kcooowwk...',
+  '.....kccoaook...',
+  '......kkkkkk....'
+];
+const fur={k:'#2a203b',o:'#ff873c',a:'#ffc463',c:'#d85130',w:'#fff5d6',b:'#08bac3',l:'#83ffe3'};
+function character(p){
+  const c=current(), motion=!reduced.matches;
+  const land=motion?Math.max(0,1-(clock-landTime)/.145):0;
+  const squash=land*land*c.squash/100;
+  const run=p.ground&&Math.abs(p.vx)>10;
+  const stride=run?Math.sin(p.run*.086)*5:0;
+  g.save();g.translate(Math.round(p.x),Math.round(p.y));
+  g.scale(p.dir*(1+squash*.45),1-squash+(p.vy<0 && motion ? .055 : 0));
+  if(p.burst&&motion)g.transform(1,0,-.22,1,0,0);
+  const tailY=-33+(run?Math.round(stride):0);
+  sprite(['wwwk....','wwwok...','.kaook..','..koook.','...kcckk','....kkk.'],fur,-35,tailY,3,1);
+  rect(-12-stride,-8,10,8,fur.k);rect(4+stride,-8,10,8,fur.k);
+  sprite(fox,fur,-26,-44-(motion?Math.abs(stride)*.42:0),3,1);
+  g.restore();
+}
+function draw(){
+  const c=current();
+  g=ctx;g.save();
+  const kick=reduced.matches?0:Math.max(0,1-(clock-landTime)/.12)*c.shake;
+  if(kick)rect(0,0,960,400,'#29264b');
+  if(kick)g.translate(0,Math.round(Math.sin(clock*164)*kick));
+  g.drawImage(backdrop,0,0);
+  // Keep the ears visible even at maximum jump strength on the top shelf.
+  g.translate(0,Math.round(Math.max(0,62-player.y)));
+  platform(0,floor,960,true);
+  if(mode==='ridge'){
+    for(const [l,r,y] of shelves)platform(l,y,r-l);
+    rect(822,63,6,78,'#382949');rect(824,62,2,76,'#fff9cd');
+    rect(818,56,14,10,'#ffd14a');
+    for(let i=0;i<8;i++)rect(828+i*6,68+i*2,6,34-4*i,points===3?'#02a186':'#e53f60');
+    for(const [x,y,taken] of stars)if(!taken)star(x,y+(reduced.matches?0:Math.sin(clock*3+x)*3));
+  }
+  if(mode==='lights'){
+    pads.forEach((x,i)=>{
+      const lit=lamps[i];
+      rect(x-62,floor-10,124,14,'#272141');rect(x-58,floor-8,116,10,lit?'#fff397':'#9aa1c2');
+      const y=251;
+      disc(x,y,28,lit?'#fff8bc55':'#28234f66');disc(x,y,20,lit?'#ffe063':'#3d3866');
+      if(lit){rect(x-10,y,6,6,'#442846');rect(x-4,y+6,6,6,'#442846');rect(x+2,y,6,6,'#442846');rect(x+8,y-6,6,6,'#442846')}
+      else rect(x-9,y,18,4,'#eae4fa');
+    });
+  }
+  if(mode==='wave'&&!flash){
+    const x=Math.min(923,wave);
+    for(let i=0;i<5;i++)rect(x-17+i*4,floor-11*(i+1),36-i*8,12,'#ff4264');
+    rect(x-3,floor-37,6,20,'#fff5cc');rect(x-3,floor-12,6,6,'#fff5cc');
+    rect(x+21,floor-11,18,4,'#ffc0aa');rect(x+25,floor-26,26,4,'#fc837f');
+  }
+  if(!reduced.matches){
+    for(let i=0;i<c.trail;i++){
+      const ghost=trail[2*i+1];if(!ghost||clock-ghost.t>.16)continue;
+      g.globalAlpha=.33*(1-i/c.trail);character(ghost);
+    }
+    g.globalAlpha=1;
+    for(const d of dust)rect(d.x,d.y,4,4,d.gold?'#fff8aa':'#fff3db');
+  }
+  character(player);
+  g.restore();
+}
+landscape();
+renderControls();reset();
+let previous=0,pending=0;
+function frame(now){
+  if(started&&!done&&!document.hidden){
+    pending+=Math.min(.08,(now-previous)/1000);
+    while(pending>=step&&!done){tick();pending-=step}
+    draw();
+  }else pending=0;
+  previous=now;
+  requestAnimationFrame(frame);
+}
+function pause(){
+  if(started&&!done)$('hint').textContent='ขยับเพื่อเล่นต่อ';
+  cancelInput();started=false;voice?.stop();pending=0;
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+window.addEventListener('blur',pause);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

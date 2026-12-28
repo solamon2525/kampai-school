@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Director"
+  short_description: "Choose a player experience and a prototype test"
+  default_prompt: "ใช้ $game-director เสนอแนวเกมใหม่แล้วกำหนดการทดลองต้นแบบ"

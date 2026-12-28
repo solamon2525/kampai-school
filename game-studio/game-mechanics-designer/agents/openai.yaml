@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Mechanics Designer"
+  short_description: "Design decisions, tradeoffs and replayable rules"
+  default_prompt: "ใช้ $game-mechanics-designer ออกแบบเกมปุ่มเดียวที่กดรัวแล้วเสียเปรียบ"

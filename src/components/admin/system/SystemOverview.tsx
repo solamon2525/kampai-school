@@ -290,6 +290,15 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.9.21',
+        date: '28 ธ.ค. 2569',
+        title: 'Game Feel Lab และชุดทักษะออกแบบเกม',
+        items: [
+            'ทดลองปรับการวิ่ง กระโดด พุ่ง และเอฟเฟกต์ใน 3 สนาม เปรียบเทียบสองชุดค่าและเก็บเป็น JSON ได้',
+            'เพิ่มคู่มือ Game Studio 8 สาขาสำหรับออกแบบและทดสอบต้นแบบเกม',
+        ],
+    },
+    {
         version: 'v2.9.20',
         date: '27 ธ.ค. 2569',
         badge: 'bg-amber-600',

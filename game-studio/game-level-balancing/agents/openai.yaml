@@ -1,0 +1,4 @@
+interface:
+  display_name: "Level Design & Balance"
+  short_description: "Build fair challenges and test difficulty curves"
+  default_prompt: "ใช้ $game-level-balancing ออกแบบด่านฝึกและทดสอบความยาก"

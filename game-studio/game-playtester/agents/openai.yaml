@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Playtester"
+  short_description: "Observe play, reproduce issues and guide retests"
+  default_prompt: "ใช้ $game-playtester ทดสอบเกมก่อนและหลังปรับการควบคุม"

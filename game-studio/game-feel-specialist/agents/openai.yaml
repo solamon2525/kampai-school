@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Feel Specialist"
+  short_description: "Diagnose controls and compare motion and impact"
+  default_prompt: "ใช้ $game-feel-specialist ปรับการกระโดดที่รู้สึกลอยแล้วเทียบกับค่าเดิม"
