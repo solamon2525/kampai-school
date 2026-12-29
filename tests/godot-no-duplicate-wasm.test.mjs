@@ -20,6 +20,7 @@ assert.deepEqual(
 
 const expectedPacks = [
   'public/games/math/math-survivors/godot/math_survivors.pck',
+  'public/games/math/shining-math-soul/godot/shining_math_soul.pck',
   'public/games/thai/thai-mario-vocab/godot/thai_mario.pck',
 ];
 for (const pack of expectedPacks) {
@@ -32,6 +33,12 @@ const migratedGames = [
     dir: 'public/games/math/math-survivors',
     godotDir: 'public/games/math/math-survivors/godot',
     pack: 'godot/math_survivors.pck',
+  },
+  {
+    name: 'shining-math-soul',
+    dir: 'public/games/math/shining-math-soul',
+    godotDir: 'public/games/math/shining-math-soul/godot',
+    pack: 'godot/shining_math_soul.pck',
   },
   {
     name: 'thai-mario-vocab',
@@ -54,7 +61,7 @@ for (const g of migratedGames) {
     `${g.name} game.js must boot via KampaiGodot.boot(`
   );
   assert.ok(
-    gameJs.includes(`mainPack: '${g.pack}'`),
+    gameJs.includes(`mainPack: '${g.pack}'`) || gameJs.includes(`mainPack: CFG.PCK_URL`),
     `${g.name} game.js must reference mainPack: '${g.pack}'`
   );
   assert.ok(

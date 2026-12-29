@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "dungeons": [
+    {
+      "id": "goblin_fort",
+      "name": "ป้อมก๊อบลิน",
+      "en_name": "Goblin Fort",
+      "icon": "🏰",
+      "grade_level": "ป.4",
+      "difficulty": 1,
+      "score_mult": 1.0,
+      "floor_a": "#3f4a3c",
+      "floor_b": "#343e31",
+      "wall_col": "#5c4a38",
+      "accent_col": "#f59e0b",
+      "hazard": "none",
+      "boss_id": "boss_gobovich",
+      "ore_pool": ["bone", "scale", "mithril"],
+      "unlock_req": "none",
+      "rooms": [
+        { "room": 1, "name": "ลานหน้าป้อม", "goal_kills": 10, "props": 6, "elites": 0 },
+        { "room": 2, "name": "คลังเสบียงก๊อบลิน", "goal_kills": 14, "props": 8, "elites": 2 },
+        { "room": 3, "name": "ห้องโถงผู้พันก๊อบโควิช", "goal_kills": 1, "props": 4, "is_boss": true }
+      ],
+      "desc": "ดันเจี้ยนเริ่มต้น ป.4 บวกลบคูณหาร ฝึกชาร์จและตีถังเก็บแร่"
+    },
+    {
+      "id": "giants_graveyard",
+      "name": "สุสานยักษ์โบราณ",
+      "en_name": "Giant's Graveyard",
+      "icon": "💀",
+      "grade_level": "ป.4–ป.5",
+      "difficulty": 2,
+      "score_mult": 1.15,
+      "floor_a": "#2c3448",
+      "floor_b": "#22293a",
+      "wall_col": "#475569",
+      "accent_col": "#38bdf8",
+      "hazard": "poison_mist",
+      "boss_id": "boss_stone_golem",
+      "ore_pool": ["scale", "mithril"],
+      "unlock_req": "none",
+      "rooms": [
+        { "room": 1, "name": "ทางเดินศิลาจารึก", "goal_kills": 12, "props": 6, "elites": 1 },
+        { "room": 2, "name": "โถงมัมมี่และหีบต้องสาป", "goal_kills": 16, "props": 9, "elites": 2 },
+        { "room": 3, "name": "แท่นบูชาโกเลมศิลา", "goal_kills": 1, "props": 4, "is_boss": true }
+      ],
+      "desc": "มอนอันเดดแพ้ธาตุแสง ระวังหมอกพิษและดรอปแร่ Mithril!"
+    },
+    {
+      "id": "pirate_ship",
+      "name": "เรือโจรสลัดเงา",
+      "en_name": "Phantom Pirate Ship",
+      "icon": "🏴‍☠️",
+      "grade_level": "ป.5",
+      "difficulty": 3,
+      "score_mult": 1.3,
+      "floor_a": "#4a3728",
+      "floor_b": "#3b2b1e",
+      "wall_col": "#6b4c35",
+      "accent_col": "#2dd4bf",
+      "hazard": "cannon_warning",
+      "boss_id": "boss_spectral_captain",
+      "ore_pool": ["scale", "mithril", "dark_matter"],
+      "unlock_req": "none",
+      "rooms": [
+        { "room": 1, "name": "ดาดฟ้าเรือผีสิง", "goal_kills": 14, "props": 7, "elites": 1 },
+        { "room": 2, "name": "ห้องสมบัติกัปตัน", "goal_kills": 18, "props": 10, "elites": 3 },
+        { "room": 3, "name": "สะพานเดินเรือกัปตันเงา", "goal_kills": 1, "props": 5, "is_boss": true }
+      ],
+      "desc": "เศษส่วน & คูณหารระคน ป.5 ระวังวงกระสุนปืนใหญ่บนดาดฟ้า"
+    },
+    {
+      "id": "chaos_citadel",
+      "name": "ปราสาทเคออส",
+      "en_name": "Chaos Citadel",
+      "icon": "🌋",
+      "grade_level": "ป.6",
+      "difficulty": 4,
+      "score_mult": 1.5,
+      "floor_a": "#361e3d",
+      "floor_b": "#291530",
+      "wall_col": "#581c87",
+      "accent_col": "#f43f5e",
+      "hazard": "chaos_rift",
+      "boss_id": "boss_chaos_lord",
+      "ore_pool": ["mithril", "dark_matter", "orihalcon"],
+      "unlock_req": "none",
+      "rooms": [
+        { "room": 1, "name": "สะพานเพลิงเคออส", "goal_kills": 16, "props": 7, "elites": 2 },
+        { "room": 2, "name": "หอคอยการ์กอยล์", "goal_kills": 20, "props": 9, "elites": 3 },
+        { "room": 3, "name": "บัลลังก์จักรพรรดิเคออส", "goal_kills": 1, "props": 5, "is_boss": true }
+      ],
+      "desc": "สมการและเรขาคณิต ป.6 เคลียร์สำเร็จปลดล็อก Advance Mode (NG+)!"
+    },
+    {
+      "id": "forgotten_vault",
+      "name": "หอคอยสมการสาบสูญ",
+      "en_name": "Forgotten Equation Vault",
+      "icon": "🗝️",
+      "grade_level": "ป.5–ป.6",
+      "difficulty": 5,
+      "score_mult": 1.7,
+      "floor_a": "#1e3a5f",
+      "floor_b": "#162c49",
+      "wall_col": "#0284c7",
+      "accent_col": "#facc15",
+      "hazard": "frost_pulse",
+      "boss_id": "boss_orihalcon_dragon",
+      "ore_pool": ["mithril", "dark_matter", "orihalcon"],
+      "unlock_req": "colosseum_8",
+      "rooms": [
+        { "room": 1, "name": "คลังกลไกปริซึม", "goal_kills": 18, "props": 8, "elites": 3 },
+        { "room": 2, "name": "ห้องผนึกออร์ริฮัลคอน", "goal_kills": 22, "props": 10, "elites": 4 },
+        { "room": 3, "name": "ยอดหอคอยมังกรทอง", "goal_kills": 1, "props": 6, "is_boss": true }
+      ],
+      "desc": "ดันเจี้ยนลับปลดที่ Colosseum Rank 8! แหล่งฟาร์ม Orihalcon"
+    },
+    {
+      "id": "chaos_domain",
+      "name": "มิติแห่งเคออส",
+      "en_name": "Chaos' Math Domain",
+      "icon": "🌌",
+      "grade_level": "ป.6 ท้าทาย",
+      "difficulty": 6,
+      "score_mult": 2.0,
+      "floor_a": "#1f1135",
+      "floor_b": "#130922",
+      "wall_col": "#7c3aed",
+      "accent_col": "#fbbf24",
+      "hazard": "chaos_rift",
+      "boss_id": "boss_eternal_chaos",
+      "ore_pool": ["dark_matter", "orihalcon"],
+      "unlock_req": "colosseum_10",
+      "rooms": [
+        { "room": 1, "name": "รอยแยกห้วงมิติ", "goal_kills": 20, "props": 8, "elites": 4 },
+        { "room": 2, "name": "ลานพิพากษาวิญญาณ", "goal_kills": 24, "props": 10, "elites": 5 },
+        { "room": 3, "name": "แกนกลางจอมมารเคออส", "goal_kills": 1, "props": 6, "is_boss": true }
+      ],
+      "desc": "ดันเจี้ยนสูงสุดปลดที่ Colosseum Rank 10! ดรอป Soul Set & Orihalcon"
+    }
+  ]
+}

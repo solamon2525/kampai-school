@@ -25,6 +25,10 @@ assert.ok(
   pcks.includes('public/games/thai/thai-mario-vocab/godot/thai_mario.pck'),
   'missing thai_mario.pck'
 );
+assert.ok(
+  pcks.includes('public/games/math/shining-math-soul/godot/shining_math_soul.pck'),
+  'missing shining_math_soul.pck'
+);
 
 for (const pck of pcks) {
   const bytes = statSync(pck).size;
@@ -654,4 +658,19 @@ for (const [name, rawSql, expectedSubjects] of [
 assert.doesNotMatch(mig633, /<\s*0\.5\s*MB/, 'migration 633 must not claim < 0.5 MB');
 assert.ok(mig633.includes('เป้าหมายขนาด .pck <= 2 MB (รอ export ด้วย Godot 4.4.1)'), 'migration 633 must state <= 2 MB PCK target');
 
-console.log(`✅ godot .pck budget, math-survivors v2, thai-mario-vocab v2 & 4 Phase 5 cross-subject contracts passed (${pcks.length} packs checked)`);
+// 10. Shining Math Soul v1.0 standalone Godot 4.4.1 flagship contract
+const smsProject = readFileSync('godot-projects/shining-math-soul/project.godot', 'utf8');
+assert.ok(
+  smsProject.indexOf('KampaiJuice=') < smsProject.indexOf('KampaiBridge='),
+  'shining-math-soul/project.godot must register KampaiJuice before KampaiBridge'
+);
+const smsHtml = readFileSync('public/games/math/shining-math-soul/index.html', 'utf8');
+for (const id of ['vol-bgm', 'vol-sfx', 'chk-reduce-shake', 'chk-reduce-flash', 'rival-strip', 'charge-btn', 'soul-btn']) {
+  assert.ok(smsHtml.includes(`id="${id}"`), `shining-math-soul/index.html missing #${id}`);
+}
+assert.doesNotMatch(smsHtml, /fonts\.googleapis\.com/i, 'shining-math-soul/index.html must not load external Google Fonts');
+const smsJs = readFileSync('public/games/math/shining-math-soul/game.js', 'utf8');
+assert.match(smsJs, /autoPause\s*:\s*false/, 'shining-math-soul/game.js must pass autoPause: false');
+assert.match(smsJs, /vs\.leave\s*\(/, 'shining-math-soul/game.js must call vs.leave()');
+
+console.log(`✅ godot .pck budget, math-survivors v2, shining-math-soul v1, thai-mario-vocab v2 & 4 Phase 5 cross-subject contracts passed (${pcks.length} packs checked)`);

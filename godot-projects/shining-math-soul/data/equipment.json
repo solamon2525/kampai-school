@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "slots": [
+    { "id": "weapon", "name": "อาวุธเสริม", "icon": "⚔️" },
+    { "id": "armor", "name": "เกราะธาตุ", "icon": "🛡️" },
+    { "id": "accessory", "name": "แหวนวิญญาณ", "icon": "💍" }
+  ],
+  "rarities": [
+    { "id": "common", "name": "ธรรมดา", "color": "#e2e8f0", "mult": 1.0 },
+    { "id": "magic", "name": "เวทมนตร์", "color": "#38bdf8", "mult": 1.25 },
+    { "id": "rare", "name": "หายาก", "color": "#facc15", "mult": 1.55 },
+    { "id": "chaos", "name": "เคออส", "color": "#c084fc", "mult": 1.9 },
+    { "id": "soul_set", "name": "เซ็ตวิญญาณ", "color": "#34d399", "mult": 2.3 }
+  ],
+  "prefixes": [
+    { "id": "fire", "name": "แห่งเพลิง", "icon": "🔥", "element": "fire", "stat": "dmg_pct", "val": 0.08 },
+    { "id": "ice", "name": "แห่งเหมันต์", "icon": "❄️", "element": "ice", "stat": "armor", "val": 6 },
+    { "id": "thunder", "name": "แห่งสายฟ้า", "icon": "⚡", "element": "thunder", "stat": "crit", "val": 0.06 },
+    { "id": "poison", "name": "แห่งพิษ", "icon": "🧪", "element": "poison", "stat": "dmg_pct", "val": 0.07 },
+    { "id": "light", "name": "แห่งแสง", "icon": "✨", "element": "light", "stat": "hp", "val": 20 },
+    { "id": "dark", "name": "แห่งจันทรา", "icon": "🌑", "element": "dark", "stat": "leech", "val": 1 }
+  ],
+  "suffixes": [
+    { "id": "might", "name": "of Might", "th": "จอมพลัง", "stat": "atk_pct", "val": 0.10 },
+    { "id": "reflex", "name": "of Reflex", "th": "ว่องไว", "stat": "spd_pct", "val": 0.08 },
+    { "id": "wisdom", "name": "of Wisdom", "th": "นักปราชญ์", "stat": "mag_pct", "val": 0.10 },
+    { "id": "earth", "name": "of Earth", "th": "ศิลาแข็งแกร่ง", "stat": "hp", "val": 26 },
+    { "id": "leech", "name": "of Leech", "th": "ดูดวิญญาณ", "stat": "leech", "val": 2 },
+    { "id": "bane", "name": "of Bane", "th": "คริติคอล", "stat": "crit", "val": 0.10 },
+    { "id": "storms", "name": "of Storms", "th": "พายุคลั่ง", "stat": "cd_pct", "val": 0.09 },
+    { "id": "soul", "name": "of Soul", "th": "เร่งเกจวิญญาณ", "stat": "soul_gain", "val": 0.20 },
+    { "id": "aegis", "name": "of Aegis", "th": "เกราะศักดิ์สิทธิ์", "stat": "armor", "val": 10 },
+    { "id": "chaos", "name": "of Chaos", "th": "เคออสไร้พ่าย", "stat": "dmg_pct", "val": 0.14 }
+  ],
+  "base_items": {
+    "weapon": [
+      { "tier": 0, "name": "มีดฝึกหัดคลานทอล" },
+      { "tier": 1, "name": "ดาบเหล็กกล้า" },
+      { "tier": 2, "name": "ดาบมิธริลเรืองแสง" },
+      { "tier": 3, "name": "ศาสตราออร์ริฮัลคอน" }
+    ],
+    "armor": [
+      { "tier": 0, "name": "เสื้อคลุมนักผจญภัย" },
+      { "tier": 1, "name": "เกราะเกล็ดมังกร" },
+      { "tier": 2, "name": "เกราะมิธริล" },
+      { "tier": 3, "name": "เกราะเซ็ตวิญญาณ" }
+    ],
+    "accessory": [
+      { "tier": 0, "name": "แหวนทองแดง" },
+      { "tier": 1, "name": "จี้คริสตัลคณิต" },
+      { "tier": 2, "name": "แหวนรูนมิธริล" },
+      { "tier": 3, "name": "สร้อยวิญญาณเทวะ" }
+    ]
+  },
+  "legendary_rewards": {
+    "angels_abacus_necklace": {
+      "id": "angels_abacus_necklace",
+      "name": "สร้อยลูกคิดเทวทูต (ครบ 24 การ์ด)",
+      "slot": "accessory",
+      "rarity": "soul_set",
+      "element": "light",
+      "plus": 5,
+      "stats": { "hp": 45, "dmg_pct": 0.18, "soul_gain": 0.30, "armor": 12 }
+    }
+  }
+}

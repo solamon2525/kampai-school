@@ -26,6 +26,8 @@
     "verify:godot:live": "node scripts/verify-game-browser.mjs --godot-live",
     "validate:math-survivors": "node scripts/validate-math-survivors-content.mjs",
     "export:math-survivors": "node scripts/export-godot-pck.mjs --project godot-projects/math-survivors --out public/games/math/math-survivors/godot/math_survivors.pck --preset Web",
+    "validate:shining-math-soul": "node scripts/validate-shining-math-soul-content.mjs",
+    "export:shining-math-soul": "node scripts/export-godot-pck.mjs --project godot-projects/shining-math-soul --out public/games/math/shining-math-soul/godot/shining_math_soul.pck --preset Web",
     "verify:game:all": "node scripts/verify-game-all.mjs",
     "verify:wave": "node scripts/verify-wave.mjs",
     "test:game-tooling": "node scripts/test-game-tooling.mjs",

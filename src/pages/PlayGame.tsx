@@ -86,6 +86,11 @@ import {
   mathSurvivorsProfileService,
   type MathSurvivorsSaveState,
 } from '@/services/math-survivors-profile.service';
+import {
+  shiningMathSoulProfileQueryKey,
+  shiningMathSoulProfileService,
+  type ShiningMathSoulSaveState,
+} from '@/services/shining-math-soul-profile.service';
 import { studentPetQueryKey, studentPetService } from '@/services/student-pet.service';
 import { PetVisual } from '@/components/games/PetVisual';
 
@@ -319,6 +324,14 @@ const PlayGame = () => {
     queryKey: mathSurvivorsProfileQueryKey(trimmedCode),
     queryFn: () => mathSurvivorsProfileService.getState(trimmedCode),
     enabled: !!student && resolvedSlug === 'math-survivors' && trimmedCode.length > 0,
+    staleTime: 15_000,
+    retry: false,
+  });
+
+  const shiningMathSoulQuery = useQuery({
+    queryKey: shiningMathSoulProfileQueryKey(trimmedCode),
+    queryFn: () => shiningMathSoulProfileService.getState(trimmedCode),
+    enabled: !!student && resolvedSlug === 'shining-math-soul' && trimmedCode.length > 0,
     staleTime: 15_000,
     retry: false,
   });
@@ -631,6 +644,8 @@ const PlayGame = () => {
           ? { rpg: pixelForestRpgQuery.data ?? null }
           : resolvedSlug === 'math-survivors'
           ? { rpg: mathSurvivorsQuery.data ?? null }
+          : resolvedSlug === 'shining-math-soul'
+          ? { rpg: shiningMathSoulQuery.data ?? null }
           : resolvedSlug === 'thai-vocab-hub'
           ? {
               vocab: thaiVocabCatalogQuery.data ?? null,
@@ -652,7 +667,7 @@ const PlayGame = () => {
       },
       '*',
     );
-  }, [student, codeInput, statsQuery.data, leaderboardQuery.data, classmatesQuery.data, pixelForestRpgQuery.data, mathSurvivorsQuery.data, gameQuery.data, resolvedSlug, gameSlug, masteryQuery.data, researchEntryQuery.data, dailyStatusQuery.data, dailyLeaderboardQuery.data, thaiVocabCatalogQuery.data, thaiVocabMissedQuery.data, petQuery.data]);
+  }, [student, codeInput, statsQuery.data, leaderboardQuery.data, classmatesQuery.data, pixelForestRpgQuery.data, mathSurvivorsQuery.data, shiningMathSoulQuery.data, gameQuery.data, resolvedSlug, gameSlug, masteryQuery.data, researchEntryQuery.data, dailyStatusQuery.data, dailyLeaderboardQuery.data, thaiVocabCatalogQuery.data, thaiVocabMissedQuery.data, petQuery.data]);
 
   // ─── send init to iframe once loaded ───────────────────────────────────────
   // ส่งทั้ง studentCode (เดิม — เกมเก่าใช้ได้) + student/stats/leaderboard (ใหม่ — KAMPAI SDK
@@ -799,6 +814,44 @@ const PlayGame = () => {
         console.warn('[PlayGame] math-survivors save failed', error);
         const latest = await mathSurvivorsProfileService.getState(codeInput.trim()).catch(() => null);
         if (latest) queryClient.setQueryData(mathSurvivorsProfileQueryKey(codeInput.trim()), latest);
+        (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: false, rpg: latest }, '*');
+      }
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, [phase, resolvedSlug, student, codeInput, queryClient]);
+
+  // Shining Math Soul v1.0 — Cloud Save persistence (Ores, Forged Gear, Cards, Palettes, Colosseum Rank) via validated RPC.
+  useEffect(() => {
+    if (phase !== 'playing' || resolvedSlug !== 'shining-math-soul' || !student) return;
+    const handler = async (e: MessageEvent) => {
+      const cw = iframeRef.current?.contentWindow;
+      if (cw && e.source !== cw) return;
+      const d = e.data as {
+        type?: string;
+        expectedVersion?: number;
+        idempotencyKey?: string;
+        state?: ShiningMathSoulSaveState;
+      } | undefined;
+      if (d?.type !== 'rpgSave') return;
+      if (
+        typeof d.expectedVersion !== 'number'
+        || typeof d.idempotencyKey !== 'string'
+        || !d.state
+      ) return;
+      try {
+        const saved = await shiningMathSoulProfileService.saveState({
+          studentCode: codeInput.trim(),
+          expectedVersion: d.expectedVersion,
+          idempotencyKey: d.idempotencyKey,
+          state: d.state,
+        });
+        queryClient.setQueryData(shiningMathSoulProfileQueryKey(codeInput.trim()), saved);
+        (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: true, rpg: saved }, '*');
+      } catch (error) {
+        console.warn('[PlayGame] shining-math-soul save failed', error);
+        const latest = await shiningMathSoulProfileService.getState(codeInput.trim()).catch(() => null);
+        if (latest) queryClient.setQueryData(shiningMathSoulProfileQueryKey(codeInput.trim()), latest);
         (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: false, rpg: latest }, '*');
       }
     };

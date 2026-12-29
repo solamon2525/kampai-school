@@ -290,6 +290,18 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.9.26',
+        date: '29 ธ.ค. 2569',
+        badge: 'bg-amber-600',
+        title: 'Shining Math Soul — เกม Flagship Godot 4.4.1 แรงบันดาลใจจาก Shining Soul II (ครบ 3 เฟส)',
+        items: [
+            'เปิดตัวเกมแอ็กชัน RPG คณิตศาสตร์ภาคแยกใหม่ `shining-math-soul` (`/play/shining-math-soul`, Godot 4.4.1 Shared `godot44.wasm` + `shining_math_soul.pck` ขนาด `427 KB <= 2 MB`): 8 อาชีพสมดุล 25 แต้ม (Warrior, Archer, Sorceress, Priestess, Dragonute พ่นไฟ, Ninja ท่อนไม้ Decoy, Brawler หมาป่า, Dark Wizard) + 8 พาเลตต์สีผ่าน `palette_swap.gdshader`',
+            'ระบบต่อสู้ Hybrid (Auto-Attack + Hold-to-Charge 3 ขั้น + 6 แก่นวิญญาณ Soul Core Lv.I–V ที่ตอบเลขถูกชาร์จ +25% ทันที) + 6 ธาตุและสถานะผิดปกติ (`status_overlay.gdshader`) + ถังไม้/ลัง/หีบมิมิกตีแตกได้กลางห้อง + ดรอปสกิล 3 แท่นลงพื้นแบบไม่หยุดเกม',
+            'Diablo-Lite Loot & คณิตศาสตร์ประยุกต์: ไอเทมปริศนา `?` ประเมินปลดผนึกทันทีเมื่อตอบลูกแก้วคณิตถูก + **โรงตีเหล็กคณิต 3 แร่** (Bone/Scale/Mithril/Dark Matter/Orihalcon) คำนวณสูตร Grade จริงรับโบนัส +1 ถึง +3 และสูตรลับ Chaos Weapon / Soul Set + สะสมการ์ดมอน 24 ใบแลกกับ Zavi Card Master',
+            'ปราสาทคลานทอล (Klantol Hub 5 สถานี), 4+2 ดันเจี้ยน 3 ห้องเชื่อมประตูวาร์ป, โคลอสเซียม 10 แรงก์ดวลบอสคู่ปรับ *อัศวินเงาเดธาร์เต้*, โหมด Advance (NG+), ครบ 3 โหมดมาตรฐาน (`KampaiVersus` ปิดอุปกรณ์ในโหมดแข่งเพื่อความยุติธรรม 100%) และ Supabase Cloud Save (`shining_math_soul_profiles` + RPCs 641–642)',
+        ],
+    },
+    {
         version: 'v2.9.25',
         date: '29 ธ.ค. 2569',
         badge: 'bg-emerald-600',

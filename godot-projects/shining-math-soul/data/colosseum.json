@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "duration_sec": 90,
+  "ranks": [
+    { "rank": 1, "name": "Rank 1 · กองพันก๊อบลิน", "waves": 3, "boss_id": "", "hp_mult": 1.0, "reward_shards": 25, "reward_ore": "bone", "desc": "ทดสอบการชาร์จ 3 ขั้น ปราบ 3 คลื่นใน 90 วิ" },
+    { "rank": 2, "name": "Rank 2 · ลานโครงกระดูก", "waves": 3, "boss_id": "", "hp_mult": 1.15, "reward_shards": 35, "reward_ore": "scale", "desc": "ฝูงอันเดดและแมงมุมพิษ ระวังสถานะพิษ!" },
+    { "rank": 3, "name": "Rank 3 · ทดสอบผู้พันก๊อบโควิช", "waves": 2, "boss_id": "boss_gobovich", "hp_mult": 1.05, "reward_shards": 50, "reward_ore": "scale", "unlock_note": "ปลดล็อกอาชีพ Brawler!", "desc": "ดวลผู้พันก๊อบโควิชกลางสังเวียนคลานทอล" },
+    { "rank": 4, "name": "Rank 4 · เรือโจรสลัดบุกลาน", "waves": 4, "boss_id": "", "hp_mult": 1.35, "reward_shards": 60, "reward_ore": "mithril", "desc": "โจรสลัดและปืนใหญ่ระดมยิง 4 คลื่นติด" },
+    { "rank": 5, "name": "Rank 5 · ดวลอัศวินเงาเดธาร์เต้ (ครั้งที่ 1)", "waves": 1, "boss_id": "boss_deatharte", "hp_mult": 1.0, "reward_shards": 90, "reward_ore": "mithril", "unlock_note": "ดวลบอสคู่ปรับ Deatharte!", "desc": "ดวลตัวต่อตัวกับอัศวินเกราะดำขี่หมาป่าเงา หลบหอก 4 จังหวะ!" },
+    { "rank": 6, "name": "Rank 6 · ค่ายกลปริซึม", "waves": 4, "boss_id": "", "hp_mult": 1.55, "reward_shards": 100, "reward_ore": "mithril", "unlock_note": "ปลดล็อกวิญญาณไฮดราพิษ (Lv.IV)!", "desc": "เสาเกราะและศิลาแรงดึงดูดพร้อมกัน!" },
+    { "rank": 7, "name": "Rank 7 · ขุนพลสุสานและโจรสลัด", "waves": 2, "boss_id": "boss_spectral_captain", "hp_mult": 1.25, "reward_shards": 120, "reward_ore": "dark_matter", "desc": "ปะทะกัปตันเงาพร้อมลูกเรือ Elite" },
+    { "rank": 8, "name": "Rank 8 · ทดสอบหอคอยสาบสูญ", "waves": 3, "boss_id": "boss_stone_golem", "hp_mult": 1.45, "reward_shards": 150, "reward_ore": "dark_matter", "unlock_note": "รับแผนที่ปลดล็อกดันเจี้ยนลับ หอคอยสมการสาบสูญ!", "desc": "เคลียร์เพื่อปลดล็อกดันเจี้ยนลับ Forgotten Vault!" },
+    { "rank": 9, "name": "Rank 9 · กองทัพเคออส", "waves": 4, "boss_id": "boss_chaos_lord", "hp_mult": 1.2, "reward_shards": 180, "reward_ore": "orihalcon", "desc": "กองทัพเคออสเต็มกำลังก่อนรอบชิงแชมป์" },
+    { "rank": 10, "name": "Rank 10 · ศึกชิงแชมป์ เดธาร์เต้ร่างอเวค", "waves": 1, "boss_id": "boss_deatharte", "hp_mult": 1.65, "reward_shards": 260, "reward_ore": "orihalcon", "unlock_note": "ปลดล็อก มิติแห่งเคออส & วิญญาณเคออส Lv.V!", "desc": "รอบชิงแชมป์โคลอสเซียมคลานทอล! ปราบเดธาร์เต้เต็มกำลัง!" }
+  ]
+}

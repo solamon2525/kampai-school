@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Shining Math Soul — วิญญาณอัศวินคณิต</title>
+  <link rel="stylesheet" href="style.css">
+  <style>:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }</style>
+</head>
+<body>
+  <canvas id="godot-canvas"></canvas>
+
+  <div id="godot-loading" class="loading-overlay hidden">
+    <div class="loading-card">
+      <div class="loading-title">⚔️ กำลังเปิดประตูเมืองคลานทอล...</div>
+      <div class="loading-bar-bg"><div id="godot-progress" class="loading-bar-fill"></div></div>
+      <div id="godot-loading-msg" class="loading-sub">โหลด Shining Math Soul (Godot 4.4 Shared WASM)</div>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD (hidden on Hub/Gameover) -->
+  <div id="hud" class="hidden">
+    <div id="hud-top">
+      <div class="hud-left">
+        <div class="hud-pill pill-score">⭐ <span id="hud-score">0</span></div>
+        <div class="hud-pill pill-time">⏱️ <span id="hud-time">03:00</span></div>
+        <div id="player-chip" class="hud-pill hidden"></div>
+      </div>
+      <div class="hud-center">
+        <div id="hud-stage" class="hud-stage-lbl">ป้อมก๊อบลิน · ห้อง 1/3</div>
+        <div class="xp-bar-wrap">
+          <div id="hud-xp-fill" class="xp-bar-fill"></div>
+          <span id="hud-lv" class="xp-bar-txt">Lv.1 · 0/10</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-pill pill-hp">❤️ <span id="hud-hp">120/120</span><span id="hud-barrier"></span></div>
+        <button id="pause-btn" type="button" class="icon-btn" aria-label="พักเกม">⏸️</button>
+      </div>
+    </div>
+
+    <div id="hud-top-stack">
+      <div id="math-banner" class="hidden">
+        <div class="mb-row">
+          <span id="mb-grade" class="mb-badge">ป.4</span>
+          <span id="mb-prompt" class="mb-prompt">12 + 8 = ?</span>
+          <span id="mb-timer" class="mb-timer">⏳ 14s</span>
+        </div>
+        <div class="mb-bar-bg"><div id="mb-bar-fill" class="mb-bar-fill"></div></div>
+      </div>
+
+      <div id="boss-bar" class="hidden">
+        <div class="boss-row">
+          <span id="boss-name">👑 บอส</span>
+          <span id="boss-shield-pips"></span>
+          <span id="boss-hp-txt">1000/1000</span>
+        </div>
+        <div class="boss-bar-bg"><div id="boss-hp-fill" class="boss-hp-fill"></div></div>
+      </div>
+
+      <div id="penalty-bar" class="hidden"></div>
+      <div id="rival-strip" class="hidden"></div>
+      <div id="toast" class="hidden"></div>
+    </div>
+
+    <!-- Bottom-left Loot & Zero-Pause Ground Skill Strip -->
+    <div id="loot-tray">
+      <span id="lt-mystery" class="lt-chip">❓ 0/3</span>
+      <span id="lt-ores" class="lt-chip">💠 0</span>
+      <span id="lt-cards" class="lt-chip">🃏 0</span>
+    </div>
+
+    <div id="skill-drop-strip" class="hidden">
+      <span class="sd-label">✨ เดินชนเลือก 1/3 สกิลบนพื้น</span>
+      <button id="sd-reroll-btn" type="button" class="sd-reroll-btn" onclick="window.__rerollGround && window.__rerollGround()">🎲 รีสกิล (2) [R]</button>
+    </div>
+
+    <div id="weapon-dock"></div>
+
+    <!-- Touch Joystick (bottom-left on touch/narrow) -->
+    <div id="touch-joy" class="touch-joy" aria-hidden="true">
+      <div id="touch-knob" class="touch-knob"></div>
+    </div>
+
+    <!-- Bottom-right Hybrid Combat Controls (>= 74px above #kampai-snd!) -->
+    <div id="combat-controls">
+      <button id="soul-btn" type="button" class="act-btn act-soul" disabled>
+        <div id="soul-fill" class="act-fill soul-fill"></div>
+        <span id="soul-label" class="act-label">🔮 0% [Q]</span>
+      </button>
+      <button id="charge-btn" type="button" class="act-btn act-charge">
+        <div id="charge-fill" class="act-fill charge-fill"></div>
+        <span id="charge-label" class="act-label">⚡ ชาร์จค้าง</span>
+      </button>
+      <button id="dash-btn" type="button" class="act-btn act-dash">
+        <span class="act-label">💨 พุ่ง</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Klantol Math Citadel Hub (#blocker) -->
+  <div id="blocker">
+    <div class="hub-panel">
+      <div class="hub-header">
+        <div>
+          <span class="hub-badge">🏰 GODOT 4.4 FLAGSHIP · SHINING SOUL EDITION v1.0</span>
+          <h1>⚔️ Shining Math Soul — วิญญาณอัศวินคณิต</h1>
+        </div>
+        <div class="hub-header-right">
+          <div id="my-stats" class="stats-row">
+            <div class="ms-cell"><div id="ms-best" class="ms-val">0</div><div class="ms-lbl">สถิติ</div></div>
+            <div class="ms-cell"><div id="ms-plays" class="ms-val">0</div><div class="ms-lbl">รอบ</div></div>
+            <div class="ms-cell ms-shard"><div id="ms-shards" class="ms-val">0</div><div class="ms-lbl">💎 ผลึก</div></div>
+            <div class="ms-cell ms-rank"><div id="ms-rank" class="ms-val">R0</div><div class="ms-lbl">🏟️ แรงก์</div></div>
+          </div>
+          <button type="button" class="btn-ghost-sm" onclick="KAMPAI.goHome()">🏠 กลับคลัง</button>
+        </div>
+      </div>
+
+      <!-- 5 Klantol Citadel Stations -->
+      <div class="hub-nav" role="tablist">
+        <button type="button" class="hub-tab active" data-hub="dungeons">🗺️ แผนที่ดันเจี้ยน</button>
+        <button type="button" class="hub-tab" data-hub="hall">✨ อาชีพ/สี/วิญญาณ</button>
+        <button type="button" class="hub-tab" data-hub="forge">⚒️ โรงตีเหล็ก 3 แร่</button>
+        <button type="button" class="hub-tab" data-hub="cards">🃏 การ์ด Zavi (<span id="hub-card-count">0</span>/24)</button>
+        <button type="button" class="hub-tab" data-hub="colosseum">🏟️ โคลอสเซียม 10 แรงก์</button>
+      </div>
+
+      <!-- Station 1: Dungeon World Gate -->
+      <section id="tab-dungeons" class="hub-section">
+        <div class="mode-row">
+          <button type="button" class="mode-btn active" data-mode="solo">🗡️ เดี่ยว 1P</button>
+          <button type="button" class="mode-btn" data-mode="coop">🤝 2P ช่วยกัน</button>
+          <button type="button" class="mode-btn" data-mode="rival">⚔️ 2P แข่งกัน</button>
+          <button type="button" class="mode-btn" data-mode="online">🌐 ออนไลน์</button>
+        </div>
+
+        <div class="filter-row">
+          <label>🎓 ชั้น:
+            <select id="sel-grade">
+              <option value="auto">อัตโนมัติ (ป.4–ป.6)</option>
+              <option value="ป.4">ป.4</option>
+              <option value="ป.5">ป.5</option>
+              <option value="ป.6">ป.6</option>
+            </select>
+          </label>
+          <label>📐 หัวข้อ:
+            <select id="sel-topic">
+              <option value="all">ทุกหัวข้อ</option>
+              <option value="addsub">บวก-ลบ</option>
+              <option value="muldiv">คูณ-หาร</option>
+              <option value="mixed">ระคน</option>
+              <option value="fraction">เศษส่วน</option>
+              <option value="equation">สมการ</option>
+              <option value="geometry">เรขาคณิต</option>
+            </select>
+          </label>
+          <label id="ng-wrap" class="ng-toggle hidden">
+            <input id="chk-advance" type="checkbox"> 🔥 Advance Mode (NG+ · ×1.5)
+          </label>
+        </div>
+
+        <div id="dungeon-grid" class="card-grid-3"></div>
+        <div id="active-loadout-summary" class="loadout-bar"></div>
+        <div class="cta-row">
+          <button id="start-btn" type="button" class="btn-primary-cta" data-kampai-action="start">⚔️ ออกผจญภัยเข้าดันเจี้ยน!</button>
+        </div>
+        <div class="controls-hint">
+          ⌨️ เดิน: WASD / ลูกศร · ชาร์จ 3 ขั้น: กดค้าง <b>Space / J</b> · ปล่อยวิญญาณ: <b>Q / E</b> · พุ่ง (Dash): <b>Shift / K</b> · รีสกิลบนพื้น: <b>R</b>
+        </div>
+      </section>
+
+      <!-- Station 2: Class, 8 Color Palettes & 6 Soul Cores -->
+      <section id="tab-hall" class="hub-section hidden">
+        <div class="sub-head">🧙‍♂️ เลือกอาชีพ (8 อาชีพ Shining Soul II · สมดุล 25 แต้ม)</div>
+        <div id="class-grid" class="card-grid-4"></div>
+        <div class="sub-head">🎨 เปลี่ยนชุดสีตัวละคร (8 Color Palettes — Shader Swap)</div>
+        <div id="palette-grid" class="palette-row"></div>
+        <div class="sub-head">🔮 ติดตั้งแก่นวิญญาณ (Soul Core Lv.I–V · ตอบเลขถูกชาร์จ +25%!)</div>
+        <div id="soul-grid" class="card-grid-3"></div>
+      </section>
+
+      <!-- Station 3: 3-Ore Math Blacksmith Forge & Equipment -->
+      <section id="tab-forge" class="hub-section hidden">
+        <div class="forge-layout">
+          <div class="forge-box">
+            <div class="sub-head">⚒️ โรงตีเหล็กคณิต 3 แร่ (Shining Soul II Formula)</div>
+            <p class="forge-formula">สูตร: <b>Grade = (แร่₁ ÷ ตัวหาร) + (แร่₂ ÷ ตัวหาร) + (แร่₃ ÷ ตัวหาร)</b> · เป้าหมาย: Lv.1 (100+) · Lv.2 (300+) · Lv.3 (500+)<br>สูตรลับ: 💠+🔮+🌟 = <b>Chaos Weapon</b> · 🌟×3 (≥500) = <b>Soul Set!</b></p>
+            <div id="ore-inventory" class="ore-row"></div>
+            <div id="anvil-slots" class="anvil-row"></div>
+            <div class="forge-controls">
+              <label>ช่องที่จะตี:
+                <select id="forge-slot-sel">
+                  <option value="weapon">⚔️ อาวุธเสริม</option>
+                  <option value="armor">🛡️ เกราะธาตุ</option>
+                  <option value="accessory">💍 แหวนวิญญาณ</option>
+                </select>
+              </label>
+              <label>คำนวณ Grade เพื่อรับโบนัส +1 ถึง +3:
+                <input id="forge-math-input" type="number" inputmode="numeric" placeholder="ใส่ผลรวม Grade">
+              </label>
+              <button id="forge-btn" type="button" class="btn-forge">🔨 ตีเหล็กหลอมอุปกรณ์!</button>
+            </div>
+            <div id="forge-result" class="forge-result hidden"></div>
+          </div>
+          <div class="equip-box">
+            <div class="sub-head">🎒 อุปกรณ์ที่สวมใส่ (ปิดอัตโนมัติในโหมดแข่งเพื่อความยุติธรรม)</div>
+            <div id="equipped-slots" class="equip-list"></div>
+            <div class="sub-head">📦 คลังอุปกรณ์ที่ประเมินแล้ว</div>
+            <div id="bag-list" class="bag-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Station 4: Zavi Card Master & 24 Monster Codex -->
+      <section id="tab-cards" class="hub-section hidden">
+        <div class="zavi-banner">
+          <div>
+            <b>🃏 โรงเตี๊ยม Zavi นักสะสมการ์ด:</b> สะสมการ์ดมอนสเตอร์ให้ครบ 24 ชนิดรับ <b>สร้อยลูกคิดเทวทูต (Soul Set +5)</b> หรือแลกการ์ดซ้ำเป็นแร่และชุดสี!
+          </div>
+          <div class="zavi-actions">
+            <button type="button" class="btn-trade" data-trade="mithril">แลก 3 การ์ดซ้ำ → 💠 Mithril</button>
+            <button type="button" class="btn-trade" data-trade="orihalcon">แลก 6 การ์ดซ้ำ → 🌟 Orihalcon</button>
+            <button type="button" class="btn-trade" data-trade="palette">แลก 4 การ์ดซ้ำ → 🎨 ปลดสีถัดไป</button>
+            <button type="button" class="btn-trade" data-trade="soul">แลก 6 การ์ดซ้ำ → 🔮 ปลดวิญญาณ</button>
+          </div>
+        </div>
+        <div id="zavi-msg" class="forge-result hidden"></div>
+        <div id="codex-grid" class="card-grid-4"></div>
+      </section>
+
+      <!-- Station 5: Royal Colosseum 10 Ranks -->
+      <section id="tab-colosseum" class="hub-section hidden">
+        <div class="sub-head">🏟️ โคลอสเซียมราชวงศ์คลานทอล (10 แรงก์ · 90 วิ/ด่าน · ดวลอัศวินเงาเดธาร์เต้!)</div>
+        <div id="colosseum-grid" class="card-grid-2"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Pause & Accessibility Modal -->
+  <div id="pause-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2>⏸️ พักเกมชั่วคราว</h2>
+      <div class="setting-row"><label for="vol-bgm">🎵 เพลงประกอบ (BGM)</label><input id="vol-bgm" type="range" min="0" max="100" value="55"></div>
+      <div class="setting-row"><label for="vol-sfx">🔊 เสียงเอฟเฟกต์ (SFX)</label><input id="vol-sfx" type="range" min="0" max="100" value="85"></div>
+      <div class="setting-row"><label><input id="chk-reduce-shake" type="checkbox"> ลดการสั่นหน้าจอ (Reduce Shake)</label></div>
+      <div class="setting-row"><label><input id="chk-reduce-flash" type="checkbox"> ลดแสงแฟลช (Reduce Flash / WCAG)</label></div>
+      <div class="modal-actions">
+        <button id="resume-btn" type="button" class="btn-primary-cta">▶️ เล่นต่อ</button>
+        <button id="back-hub-btn" type="button" class="btn-secondary">🏰 กลับเมืองคลานทอล</button>
+        <button type="button" class="btn-ghost-sm" onclick="KAMPAI.goHome()">🏠 กลับคลังเกม</button>
+        <button type="button" data-kampai-action="finish-test" onclick="window.finishForTest && window.finishForTest()" hidden>จบเกมสำหรับทดสอบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post-Run Summary Screen -->
+  <div id="gameover-screen" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 id="go-title">🏆 เคลียร์ดันเจี้ยนสำเร็จ!</h2>
+      <div id="go-meta" class="go-meta"></div>
+      <div id="kampai-result"></div>
+      <div id="go-stats" class="go-stats-grid"></div>
+      <div id="go-loot" class="go-loot-box"></div>
+      <div class="modal-actions">
+        <button id="retry-btn" type="button" class="btn-primary-cta" data-kampai-action="restart" onclick="window.restartGame && window.restartGame()">🔄 เล่นรอบนี้อีกครั้ง</button>
+        <button id="go-hub-btn" type="button" class="btn-secondary">🏰 กลับปราสาทคลานทอล (ตีเหล็ก/แลกการ์ด)</button>
+        <button type="button" class="btn-ghost-sm" onclick="KAMPAI.goHome()">🏠 กลับคลังเกม</button>
+        <button type="button" data-kampai-action="finish-test" onclick="window.finishForTest && window.finishForTest()" hidden>จบเกมสำหรับทดสอบ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/games/kampai-sdk.js"></script>
+  <script src="/games/kampai-juice.js"></script>
+  <script src="/games/kampai-versus.js"></script>
+  <script src="/games/godot-runtime/kampai-godot-loader.js"></script>
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="hub-ui.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

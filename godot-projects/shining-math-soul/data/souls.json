@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "souls": [
+    {
+      "id": "flame_dragon",
+      "name": "วิญญาณมังกรเพลิง",
+      "tier": "I",
+      "element": "fire",
+      "color": "#f97316",
+      "gauge_cost": 100,
+      "burst_dmg": 145,
+      "radius": 185,
+      "status": "burn",
+      "passive_desc": "โจมตีธาตุไฟแรงขึ้น +12%",
+      "starter": true,
+      "desc": "ระเบิดวงแหวนเพลิงมังกรเผาไหม้ศัตรูทั่วสนาม (ชาร์จไว)"
+    },
+    {
+      "id": "frost_golem",
+      "name": "วิญญาณโกเลมน้ำแข็ง",
+      "tier": "II",
+      "element": "ice",
+      "color": "#38bdf8",
+      "gauge_cost": 115,
+      "burst_dmg": 130,
+      "radius": 205,
+      "status": "freeze",
+      "passive_desc": "เกราะป้องกัน +8 และต้านน้ำแข็ง +20%",
+      "starter": true,
+      "desc": "แช่แข็งศัตรูรอบทิศในก้อนน้ำแข็งนาน 3.2 วิ หยุดทั้งฝูง!"
+    },
+    {
+      "id": "thunder_raijin",
+      "name": "วิญญาณไรจินสายฟ้า",
+      "tier": "III",
+      "element": "thunder",
+      "color": "#facc15",
+      "gauge_cost": 130,
+      "burst_dmg": 190,
+      "radius": 225,
+      "status": "shock",
+      "passive_desc": "ความเร็วโจมตีและคริติคอล +8%",
+      "starter": false,
+      "unlock_hint": "เคลียร์เรือโจรสลัด หรือแลกการ์ด 6 ใบ",
+      "desc": "เรียกพายุสายฟ้าฟาด 10 เส้น ช็อตสตั๊นศัตรูและบอส!"
+    },
+    {
+      "id": "light_arbiter",
+      "name": "วิญญาณอาร์บิเตอร์แสง",
+      "tier": "III",
+      "element": "light",
+      "color": "#fef08a",
+      "gauge_cost": 125,
+      "burst_dmg": 175,
+      "radius": 215,
+      "status": "light",
+      "passive_desc": "ฮีล +25 HP และล้างพิษทันทีเมื่อปลดปล่อย",
+      "starter": false,
+      "unlock_hint": "เคลียร์สุสานยักษ์ หรือแลกการ์ด 6 ใบ",
+      "desc": "เสาแสงสวรรค์ทำลายอันเดด + ฟื้น HP และเกราะเต็มทันที!"
+    },
+    {
+      "id": "venom_hydra",
+      "name": "วิญญาณไฮดราพิษ",
+      "tier": "IV",
+      "element": "poison",
+      "color": "#84cc16",
+      "gauge_cost": 145,
+      "burst_dmg": 210,
+      "radius": 230,
+      "status": "poison",
+      "passive_desc": "ลดเกราะศัตรูที่ติดพิษลง -25%",
+      "starter": false,
+      "unlock_hint": "เคลียร์โคลอสเซียม Rank 6",
+      "desc": "ปล่อยคลื่นหมอกพิษกัดกร่อนเกราะทั่วห้อง สร้างความเสียหายต่อเนื่อง!"
+    },
+    {
+      "id": "chaos_equation",
+      "name": "วิญญาณเคออสสมการ",
+      "tier": "V",
+      "element": "dark",
+      "color": "#c084fc",
+      "gauge_cost": 170,
+      "burst_dmg": 295,
+      "radius": 265,
+      "status": "dark",
+      "passive_desc": "ดาเมจทุกธาตุ +15% + รีคูลดาวน์ Dash ทันที",
+      "starter": false,
+      "unlock_hint": "เคลียร์โคลอสเซียม Rank 10 หรือปราสาทเคออส",
+      "desc": "สุดยอดวิญญาณระดับ V! ระเบิดคลื่นเคออส 2 ชั้นล้างจอ + ทะลุเกราะ 100%"
+    }
+  ]
+}
