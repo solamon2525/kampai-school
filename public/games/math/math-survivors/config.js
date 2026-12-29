@@ -1,7 +1,7 @@
-/* config.js — ค่าคงที่ของเกม Math Survivors v6.0: Real-Time Ground Skill Drops & Math Stakes */
+/* config.js — ค่าคงที่ของเกม Math Survivors v7.0: Production Vampire Survivors UX/UI (Royal-Gothic Arcade) */
 window.GAME_CONFIG = {
   SLUG: 'math-survivors',
-  VERSION: '6.0.0',
+  VERSION: '7.0.0',
   TITLE_TH: 'อารีนาคณิตศาสตร์ ป.4–ป.6',
   TITLE_EN: 'Math Survivors',
   BGM: 'none',

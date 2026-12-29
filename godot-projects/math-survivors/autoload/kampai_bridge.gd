@@ -16,6 +16,7 @@ var sfx_volume: float = 1.0
 var bgm_volume: float = 0.8
 var reduce_shake: bool = false
 var reduce_flash: bool = false
+var show_damage_numbers: bool = true
 var is_paused: bool = false
 var seed_val: int = 1337
 var mode_name: String = "normal"
@@ -92,6 +93,7 @@ func apply_bridge_in(d: Dictionary) -> void:
 	bgm_volume = clampf(_get_float(d, "bgmVol", 0.8), 0.0, 1.0)
 	reduce_shake = _get_bool(d, "reduceShake", false)
 	reduce_flash = _get_bool(d, "reduceFlash", false)
+	show_damage_numbers = _get_bool(d, "showDamageNumbers", true)
 	seed_val = _get_int(d, "seed", 1337)
 	mode_name = _get_str(d, "mode", "normal")
 
@@ -103,6 +105,7 @@ func apply_bridge_in(d: Dictionary) -> void:
 
 	GameState.reduce_shake = reduce_shake
 	GameState.reduce_flash = reduce_flash
+	GameState.show_damage_numbers = show_damage_numbers
 
 	var juice_node: Node = get_node_or_null("/root/KampaiJuice")
 	if juice_node != null:

@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Math Survivors v6.0 (Godot 4.4) — 24 มอนสเตอร์ · 4 บอสสุดอึด · สกิลดรอปลงพื้น · จับเวลาตอบโจทย์</title>
+<title>Math Survivors v7.0 — Vampire Survivors Edition · อารีนาคณิตศาสตร์ ป.4–ป.6</title>
 <link rel="stylesheet" href="style.css">
 <style>
-button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
+button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
@@ -18,37 +18,68 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
   <canvas id="godot-canvas" aria-label="สนามอารีนาคณิตศาสตร์ Godot 4"></canvas>
   <canvas id="joy-overlay" aria-hidden="true"></canvas>
   <div id="godot-loading" class="hidden">
-    <div class="loading-box">
-      <div class="loading-title">✨ กำลังปลุกอารีนาคณิตศาสตร์ Godot 4 v6.0...</div>
+    <div class="loading-box vs-bevel-panel">
+      <div class="loading-title">✨ กำลังปลุกอารีนาคณิตศาสตร์ Godot 4 v7.0...</div>
       <progress id="godot-progress" max="100" value="0"></progress>
     </div>
   </div>
 </div>
 
-<!-- Top HUD Bar (shown only during active gameplay) -->
+<!-- 100vw Edge-to-Edge Top XP Bar (Vampire Survivors Signature!) -->
+<div id="vs-xp-edge" class="hidden" aria-label="แถบประสบการณ์ EXP">
+  <div id="xp-fill"></div>
+  <span id="xp-text">LV. 1</span>
+</div>
+
+<!-- Minimalist Top Perimeter HUD (opens > 85% center playfield) -->
 <header id="hud-bar" class="hidden">
+  <!-- Top-Left: 6+6 Dual-Row Bevel Slot Matrix -->
   <div class="hud-left">
-    <div id="score-container" class="hud-pill" aria-label="คะแนน">⭐ <span id="score-value">0</span></div>
-    <div id="timer-container" class="hud-pill" aria-label="เวลา">⏱️ <span id="timer-value">03:00</span></div>
-  </div>
-  <div id="hud-center">
-    <div id="act-label">วิหารรูนโบราณ · องก์ 1</div>
-    <div id="xp-wrap" aria-label="แถบ EXP">
-      <div id="xp-fill"></div>
-      <span id="xp-text">Lv.1</span>
+    <div id="vs-slot-matrix" aria-label="ช่องอาวุธและสกิล 6+6">
+      <div id="vs-weapon-row" class="vs-slot-row"></div>
+      <div id="vs-passive-row" class="vs-slot-row"></div>
     </div>
   </div>
+
+  <!-- Top-Center: Big Arcade Survival Timer + Act Subtitle -->
+  <div id="hud-center">
+    <div id="timer-container" class="vs-big-timer" aria-label="เวลา">
+      <span id="timer-value">03:00</span>
+    </div>
+    <div id="act-label">วิหารรูน · องก์ 1</div>
+  </div>
+
+  <!-- Top-Right: Kills + Score + HP + Pause -->
   <div class="hud-right">
-    <div id="hp-pill" class="hud-pill hud-hp" aria-label="พลังชีวิต">❤️ <span id="hp-text">129/129</span><span id="barrier-badge" class="hidden"></span></div>
-    <button id="pause-btn" type="button" class="hud-icon-btn" aria-label="หยุดเกมและตั้งค่า" onclick="togglePause()">⏸️</button>
+    <div class="vs-hud-ledger">
+      <div class="vs-hud-stat-row">
+        <span id="kills-container" class="vs-stat-chip vs-chip-kills" aria-label="กำจัดมอนสเตอร์">💀 <span id="kills-value">0</span></span>
+        <span id="score-container" class="vs-stat-chip vs-chip-score" aria-label="คะแนน">⭐ <span id="score-value">0</span></span>
+      </div>
+      <div id="hp-pill" class="vs-stat-chip vs-chip-hp" aria-label="พลังชีวิต">❤️ <span id="hp-text">129/129</span><span id="barrier-badge" class="hidden"></span></div>
+    </div>
+    <button id="pause-btn" type="button" class="vs-pause-btn" aria-label="หยุดเกมและตั้งค่า" onclick="togglePause()">⏸️</button>
   </div>
 </header>
 
-<!-- Player Chip (1P gameplay only, never overlaps 2P HUD or menu overlays) -->
+<!-- Player Chip (Desktop 1P gameplay only, below 6+6 matrix) -->
 <div id="player-chip" class="hidden"></div>
 
-<!-- Top-Center Flex Stack: zero hardcoded top offsets, zero overlaps! -->
+<!-- Top-Center Dynamic Flex Stack (Zero Overlaps, 100% Non-Blocking!) -->
 <div id="hud-top-stack">
+  <!-- Non-Blocking Sunburst Celebration Banner (Evo / Boss Chest / Boss Kill) -->
+  <div id="vs-celebration-banner" class="vs-cel-banner hidden" aria-live="polite">
+    <div class="vs-cel-rays" aria-hidden="true"></div>
+    <div class="vs-cel-inner">
+      <span class="vs-cel-icon" id="vs-cel-icon">🌟</span>
+      <div class="vs-cel-copy">
+        <div class="vs-cel-tag" id="vs-cel-tag">★ อาวุธวิวัฒนาการ! ★</div>
+        <div class="vs-cel-title" id="vs-cel-title">ฝนดาวตกจักรวาล</div>
+        <div class="vs-cel-sub" id="vs-cel-sub">วิวัฒนาการอาวุธขั้นสุดยอด!</div>
+      </div>
+    </div>
+  </div>
+
   <div id="rival-strip" class="hidden" aria-live="polite"></div>
 
   <div id="coop-hud" class="hidden" aria-live="polite">
@@ -65,7 +96,7 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
     <div class="boss-track" id="boss-track"><div id="boss-fill"></div></div>
   </div>
 
-  <!-- โจทย์คณิตเป้าหมายพร้อมแถบนับเวลาถอยหลัง -->
+  <!-- Target Equation Banner + Countdown Timer -->
   <div id="math-banner" class="hidden" aria-live="polite">
     <div class="mb-top-row">
       <span class="mb-grade" id="mb-grade">ป.4</span>
@@ -76,7 +107,7 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
     <div class="mb-timer-track"><div id="mb-timer-fill"></div></div>
   </div>
 
-  <!-- คำสาปตอบผิด (มอนอึดขึ้น + งดดรอปของ) -->
+  <!-- Wrong-Answer Penalty Bar (Monster Fortification + No-Drop Curse) -->
   <div id="penalty-bar" class="hidden" aria-live="polite"></div>
 
   <!-- Streak Fever Badge -->
@@ -86,7 +117,7 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
   <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 </div>
 
-<!-- Top-Right Flex Stack: Minimap + Shrine Objective (never overlap!) -->
+<!-- Top-Right Flex Stack: Minimap + Shrine Objective -->
 <div id="hud-right-stack">
   <div id="minimap-box" class="hidden" aria-hidden="true">
     <canvas id="minimap-canvas" width="76" height="76"></canvas>
@@ -94,13 +125,13 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
   <div id="shrine-bar" class="hidden" aria-live="polite"></div>
 </div>
 
-<!-- Non-blocking Ground Skill Drop Strip + Reroll Button -->
+<!-- Non-blocking Ground Skill Drop Strip + Reroll Button (Zero Pause!) -->
 <div id="skill-drop-strip" class="hidden" aria-live="polite"></div>
 
 <!-- Operator Synergy & Field Buff Indicators -->
 <div id="buff-bar" class="hidden" aria-live="polite"></div>
 
-<!-- Quick Dash Buttons (positioned with >= 74px clearance above #kampai-snd) -->
+<!-- Quick Dash Buttons (guaranteed >= 74px clearance above #kampai-snd) -->
 <button id="dash-btn" type="button" class="hidden" aria-label="P1 พุ่งหลบอมตะ" onclick="triggerDash(0)">
   <span class="dash-fill" id="dash-fill"></span>
   <span class="dash-label" id="dash-label-p1">⚡ พุ่ง</span>
@@ -110,56 +141,144 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
   <span class="dash-label">⚡ P2 พุ่ง</span>
 </button>
 
-<div id="weapon-dock" class="hidden" aria-label="อาวุธและสกิลที่ติดตั้ง"></div>
-
-<!-- หน้าแรก (Title + 5 Modes + 4 Biomes + Curriculum Filter + 7 Classes + Codex & Talents) -->
+<!-- ══════════════════════════════════════════════════════════════════
+     ARCADE SCREEN STACK (#blocker):
+     Screen 1: #screen-title (Title Hub + 1-Click Quick Start)
+     Screen 2: #screen-chars (7-Class Bevel Grid + 5-Axis Inspector)
+     Screen 3: #screen-stage (5 Modes + 4 Biomes + Curriculum + Seed)
+     ══════════════════════════════════════════════════════════════════ -->
 <div id="blocker">
-  <div class="menu-panel">
-    <div class="menu-header-row">
-      <div>
-        <div class="menu-badge">⚔️ GODOT 4.4 v6.0 · 24 มอนสเตอร์ · 4 บอสสุดอึด · สกิลดรอปลงพื้น · จับเวลาตอบ</div>
-        <h1>✨ Math Survivors</h1>
+
+  <!-- SCREEN 1: TITLE HUB -->
+  <section id="screen-title" class="vs-arcade-frame vs-bevel-panel" aria-label="หน้าแรก Math Survivors">
+    <div class="vs-title-crest">
+      <div class="vs-crest-badge">⚔️ GODOT 4.4 v7.0 · ROYAL-GOTHIC ARCADE · ZERO-PAUSE</div>
+      <h1 class="vs-logo">✨ MATH SURVIVORS</h1>
+      <p class="vs-tagline">อารีนาคณิตศาสตร์ ป.4–ป.6 · 7 อาชีพ · 24 มอนสเตอร์ · 4 บอสสุดอึด · 8 อาวุธวิวัฒนาการ</p>
+    </div>
+
+    <!-- Compact Persistent Stats Bar -->
+    <div id="my-stats" class="vs-stats-ribbon">
+      <div class="ms-cell"><div class="ms-val" id="ms-best">0</div><div class="ms-label">สถิติสูงสุด</div></div>
+      <div class="ms-cell"><div class="ms-val" id="ms-solved">0</div><div class="ms-label">ตอบถูก</div></div>
+      <div class="ms-cell"><div class="ms-val" id="ms-unlocks">3/7</div><div class="ms-label">อาชีพ</div></div>
+      <div class="ms-cell ms-shard"><div class="ms-val" id="ms-shards">0</div><div class="ms-label">💎 ผลึก</div></div>
+      <span id="ms-plays" class="hidden">0</span>
+    </div>
+
+    <!-- Active Loadout Summary Strip -->
+    <div class="vs-loadout-strip" id="title-loadout-summary">
+      <span class="vs-lo-pill" id="lo-hero">✨ จอมเวทดาวฤกษ์</span>
+      <span class="vs-lo-pill" id="lo-map">🏛️ วิหารรูน</span>
+      <span class="vs-lo-pill" id="lo-mode">👤 เดี่ยว 1P</span>
+      <span class="vs-lo-pill" id="lo-cur">🎓 อัตโนมัติ</span>
+    </div>
+
+    <!-- Primary Arcade Action Grid -->
+    <div class="vs-title-actions">
+      <button class="btn btn-start-hero" type="button" id="btn-start-main" data-kampai-action="start" onclick="startSelectedMode()">▶ เริ่มลุยด่วน (1 คลิก)</button>
+      <div class="vs-title-mid-row">
+        <button class="btn btn-gold" type="button" id="btn-open-chars" onclick="openMenuScreen('chars')">🧙 เลือกอาชีพ &amp; ด่าน</button>
+        <button class="btn btn-amethyst" type="button" id="btn-open-powerups" onclick="openTalentsModal()">💎 PowerUp (คืนแต้มฟรี)</button>
+        <button class="btn btn-cyan" type="button" id="btn-open-codex" onclick="openCodexModal()">📖 Grimoire &amp; มอน (24)</button>
       </div>
-      <div id="my-stats">
-        <div class="ms-cell"><div class="ms-val" id="ms-best">0</div><div class="ms-label">สถิติ</div></div>
-        <div class="ms-cell"><div class="ms-val" id="ms-solved">0</div><div class="ms-label">ถูก</div></div>
-        <div class="ms-cell"><div class="ms-val" id="ms-unlocks">3/7</div><div class="ms-label">อาชีพ</div></div>
-        <div class="ms-cell ms-shard"><div class="ms-val" id="ms-shards">0</div><div class="ms-label">💎 ผลึก</div></div>
+      <div class="vs-title-sub-row">
+        <button class="btn btn-slate" type="button" data-kampai-action="practice" onclick="startGame('practice')">🛡️ ฝึกซ้อม (ลองครบ 7 อาชีพ)</button>
+        <button class="btn btn-crimson" type="button" id="online-btn" onclick="openVersus()">🏁 ออนไลน์</button>
+        <button class="btn btn-slate" type="button" onclick="KAMPAI.goHome()">🏠 กลับคลัง</button>
       </div>
+    </div>
+
+    <!-- Bottom Compact Leaderboard + Tips -->
+    <div class="vs-title-bottom">
+      <div class="vs-sub-card">
+        <h3 class="vs-sub-title">🏆 อันดับนักเรียนสูงสุด (1P)</h3>
+        <ul id="score-list" class="leaderboard-list"><li class="lb-loading">กำลังโหลด...</li></ul>
+      </div>
+      <div class="vs-sub-card">
+        <h3 class="vs-sub-title">📜 เคล็ดลับอารีนา v7.0</h3>
+        <ul class="tips-list" id="tips-list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: CHARACTER SELECT -->
+  <section id="screen-chars" class="vs-arcade-frame vs-bevel-panel hidden" aria-label="เลือกอาชีพตัวละคร">
+    <div class="vs-step-header">
+      <button type="button" class="btn-back" onclick="openMenuScreen('title')">← หน้าแรก</button>
+      <div class="vs-step-titles">
+        <div class="vs-step-kicker">ขั้นตอน 1 / 2 · CHARACTER SELECTION</div>
+        <h2>🧙 เลือกอาชีพนักสู้คณิต (สมดุล 25 แต้มเท่ากัน)</h2>
+      </div>
+      <div id="slot-switcher" class="slot-switcher hidden">
+        <button type="button" class="slot-btn active p1-slot" id="btn-slot-p1" onclick="setActiveSlot(0)">🔵 P1: <span id="slot-p1-name">จอมเวท</span></button>
+        <button type="button" class="slot-btn p2-slot" id="btn-slot-p2" onclick="setActiveSlot(1)">🟠 P2: <span id="slot-p2-name">อัศวิน</span></button>
+      </div>
+    </div>
+
+    <div class="vs-char-split">
+      <div class="hero-grid-7" id="hero-picker"></div>
+      <aside class="hero-detail-bar" id="hero-detail-bar" aria-live="polite"></aside>
+    </div>
+
+    <div class="vs-step-footer">
+      <button type="button" class="btn btn-slate" onclick="openMenuScreen('title')">← ย้อนกลับ</button>
+      <button type="button" class="btn btn-gold" id="btn-next-stage" onclick="openMenuScreen('stage')">ถัดไป: เลือกด่าน &amp; โหมด →</button>
+      <button type="button" class="btn btn-start-mini" onclick="startSelectedMode()">▶ เริ่มเลย</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: STAGE, MODE & CURRICULUM SELECT -->
+  <section id="screen-stage" class="vs-arcade-frame vs-bevel-panel hidden" aria-label="เลือกด่านและโหมดการเล่น">
+    <div class="vs-step-header">
+      <button type="button" class="btn-back" onclick="openMenuScreen('chars')">← อาชีพ</button>
+      <div class="vs-step-titles">
+        <div class="vs-step-kicker">ขั้นตอน 2 / 2 · STAGE &amp; MODE SELECTION</div>
+        <h2>🗺️ เลือกด่าน ชีวนิเวศ &amp; โหมดการเล่น</h2>
+      </div>
+      <div class="vs-stage-hero-chip" id="stage-hero-summary">✨ จอมเวทดาวฤกษ์</div>
     </div>
 
     <!-- 5 Play Modes -->
-    <div class="mode-tabs mode-tabs-5" role="tablist" aria-label="เลือกโหมดการเล่น">
-      <button type="button" class="mode-tab active" data-mode="normal" onclick="selectPlayMode('normal')">👤 เดี่ยว 1P</button>
-      <button type="button" class="mode-tab" data-mode="endless" onclick="selectPlayMode('endless')">♾️ ไร้สิ้นสุด</button>
-      <button type="button" class="mode-tab" data-mode="boss_rush" onclick="selectPlayMode('boss_rush')">👑 บอสรัช</button>
-      <button type="button" class="mode-tab" data-mode="coop_team" onclick="selectPlayMode('coop_team')">🤝 2P ช่วยกัน</button>
-      <button type="button" class="mode-tab" data-mode="coop_rival" onclick="selectPlayMode('coop_rival')">⚔️ 2P แข่งกัน</button>
+    <div class="vs-section-block">
+      <div class="vs-block-label">⚔️ โหมดการเล่น (5 โหมด)</div>
+      <div class="mode-tabs mode-tabs-5" role="tablist" aria-label="เลือกโหมดการเล่น">
+        <button type="button" class="mode-tab active" data-mode="normal" onclick="selectPlayMode('normal')">👤 เดี่ยว 1P</button>
+        <button type="button" class="mode-tab" data-mode="endless" onclick="selectPlayMode('endless')">♾️ ไร้สิ้นสุด</button>
+        <button type="button" class="mode-tab" data-mode="boss_rush" onclick="selectPlayMode('boss_rush')">👑 บอสรัช</button>
+        <button type="button" class="mode-tab" data-mode="coop_team" onclick="selectPlayMode('coop_team')">🤝 2P ช่วยกัน</button>
+        <button type="button" class="mode-tab" data-mode="coop_rival" onclick="selectPlayMode('coop_rival')">⚔️ 2P แข่งกัน</button>
+      </div>
+      <div id="stage-2p-bar" class="vs-stage-2p-bar hidden">
+        <span>🎮 โหมด 2 คน: 🔵 P1 = <b id="stage-p1-lbl">จอมเวท</b> · 🟠 P2 = <b id="stage-p2-lbl">อัศวิน</b></span>
+        <button type="button" class="chip-btn" onclick="openMenuScreen('chars')">🔄 เปลี่ยนอาชีพ P1 / P2</button>
+      </div>
     </div>
 
-    <!-- 4-Biome Map Selector -->
-    <section class="selector-section">
+    <!-- 4-Biome Stage Bevel Cards -->
+    <div class="vs-section-block">
+      <div class="vs-block-label">🏛️ เลือกสนามอารีนา (4 ชีวนิเวศ)</div>
       <div class="card-grid-4" id="map-picker">
         <button type="button" class="sel-card active" data-map="arcane_temple" onclick="selectMap('arcane_temple')">
           <div class="sel-top">🏛️ วิหารรูน <span class="mult-tag">×1.0</span></div>
-          <div class="sel-desc">ลานกว้าง เสาหินสมดุล</div>
+          <div class="sel-desc">ลานกว้าง เสาหินหลบทาง สมดุลทุกอาชีพ</div>
         </button>
         <button type="button" class="sel-card" data-map="crystal_forest" onclick="selectMap('crystal_forest')">
           <div class="sel-top">💎 ป่าคริสตัล <span class="mult-tag">×1.1</span></div>
-          <div class="sel-desc">แท่นเร่งความเร็ว +45%</div>
+          <div class="sel-desc">แท่นเร่งความเร็ว +45% หนีฝูงทันใจ</div>
         </button>
         <button type="button" class="sel-card" data-map="lava_citadel" onclick="selectMap('lava_citadel')">
           <div class="sel-top">🌋 ปราสาทลาวา <span class="mult-tag">×1.25</span></div>
-          <div class="sel-desc">วงเตือนลาวาปะทุ โบนัสสูง</div>
+          <div class="sel-desc">วงเตือนลาวาปะทุ ท้าทาย โบนัสคะแนนสูง</div>
         </button>
         <button type="button" class="sel-card" data-map="clockwork_glacier" onclick="selectMap('clockwork_glacier')">
           <div class="sel-top">❄️ ป้อมน้ำแข็ง <span class="mult-tag">×1.35</span></div>
-          <div class="sel-desc">เฟืองน้ำแข็ง+คลื่นหิมะ</div>
+          <div class="sel-desc">เฟืองน้ำแข็งลื่น + คลื่นหิมะ คูณสูงสุด!</div>
         </button>
       </div>
-    </section>
+    </div>
 
-    <!-- Curriculum Filter Bar (Grade + Topic + Codex & Talent Shortcuts) -->
+    <!-- Curriculum Filter + Arena Seed -->
     <div class="curriculum-bar">
       <label class="cur-field" for="sel-grade">
         <span>🎓 ชั้น:</span>
@@ -181,55 +300,26 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
           <option value="geometry">เรขาคณิต (พื้นที่/มุม)</option>
         </select>
       </label>
-      <button type="button" class="chip-btn chip-codex" onclick="openCodexModal()">📖 สมุดมอน (24)</button>
-      <button type="button" class="chip-btn chip-talent" onclick="openTalentsModal()">💎 อัป Talent</button>
-    </div>
-
-    <!-- 7 Balanced RPG Classes Picker -->
-    <section class="selector-section">
-      <div class="hero-header-row">
-        <h3>🧙 เลือกอาชีพ (3 เริ่มต้น + 4 ปลดล็อก · งบสมดุล 25 แต้มเท่ากัน)</h3>
-        <div id="slot-switcher" class="slot-switcher hidden">
-          <button type="button" class="slot-btn active p1-slot" id="btn-slot-p1" onclick="setActiveSlot(0)">🔵 P1 (WASD): <span id="slot-p1-name">จอมเวท</span></button>
-          <button type="button" class="slot-btn p2-slot" id="btn-slot-p2" onclick="setActiveSlot(1)">🟠 P2 (ลูกศร): <span id="slot-p2-name">อัศวิน</span></button>
-        </div>
+      <div class="seed-bar">
+        <button type="button" class="chip-btn active" id="btn-seed-random" onclick="setSeedMode('random')">🎲 สุ่มอารีนา</button>
+        <button type="button" class="chip-btn" id="btn-seed-daily" onclick="setSeedMode('daily')">📅 ภารกิจวันนี้</button>
       </div>
-      <div class="hero-grid-7" id="hero-picker"></div>
-      <div class="hero-detail-bar" id="hero-detail-bar"></div>
-    </section>
-
-    <!-- Bottom Compact Info + Leaderboard + Seed -->
-    <div class="menu-grid">
-      <section class="menu-box">
-        <div class="seed-bar">
-          <button type="button" class="chip-btn active" id="btn-seed-random" onclick="setSeedMode('random')">🎲 สุ่มอารีนา</button>
-          <button type="button" class="chip-btn" id="btn-seed-daily" onclick="setSeedMode('daily')">📅 ภารกิจวันนี้</button>
-        </div>
-        <ul class="tips-list" id="tips-list"></ul>
-      </section>
-
-      <section class="menu-box">
-        <h3 class="lb-title">🏆 อันดับนักเรียน (1P)</h3>
-        <ul id="score-list" class="leaderboard-list"><li class="lb-loading">กำลังโหลด...</li></ul>
-      </section>
     </div>
 
-    <div class="btn-row">
-      <button class="btn btn-primary" type="button" id="btn-start-main" data-kampai-action="start" onclick="startSelectedMode()">▶ เริ่มอารีนา 1P</button>
-      <button class="btn btn-practice" type="button" data-kampai-action="practice" onclick="startGame('practice')">🛡️ ฝึกซ้อม (ลองครบ 7 อาชีพ)</button>
-      <button class="btn btn-orange" type="button" id="online-btn" onclick="openVersus()">🏁 ออนไลน์</button>
-      <button class="btn btn-blue" type="button" onclick="KAMPAI.goHome()">🏠 กลับ</button>
+    <div class="vs-step-footer">
+      <button type="button" class="btn btn-slate" onclick="openMenuScreen('chars')">← เปลี่ยนอาชีพ</button>
+      <button type="button" class="btn btn-start-hero" id="btn-start-stage" onclick="startSelectedMode()">▶ เริ่มลุยอารีนา!</button>
     </div>
-  </div>
+  </section>
 </div>
 
-<!-- Bestiary & Relic Codex Modal -->
+<!-- Bestiary & Grimoire Codex Modal -->
 <div id="codex-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="codex-title">
-  <div class="lu-panel codex-panel">
+  <div class="lu-panel codex-panel vs-bevel-panel">
     <div class="codex-top-row">
       <div>
-        <div class="lu-badge">📖 BESTIARY &amp; ARSENAL CODEX</div>
-        <h2 id="codex-title">สารานุกรมมอนสเตอร์ &amp; ไอเทม v6.0</h2>
+        <div class="lu-badge">📖 GRIMOIRE &amp; BESTIARY CODEX</div>
+        <h2 id="codex-title">สารานุกรมมอนสเตอร์ &amp; สูตรวิวัฒนาการ v7.0</h2>
       </div>
       <div id="codex-progress" class="codex-progress"></div>
     </div>
@@ -237,88 +327,156 @@ button:focus-visible, [role="button"]:focus-visible, a:focus-visible, input:focu
       <button type="button" class="codex-tab active" data-tab="monsters" onclick="switchCodexTab('monsters')">👾 มอนสเตอร์ (24)</button>
       <button type="button" class="codex-tab" data-tab="bosses" onclick="switchCodexTab('bosses')">👑 บอส (4) &amp; Affix (6)</button>
       <button type="button" class="codex-tab" data-tab="relics" onclick="switchCodexTab('relics')">💎 Relic (15)</button>
-      <button type="button" class="codex-tab" data-tab="weapons" onclick="switchCodexTab('weapons')">⚔️ อาวุธ &amp; Evo (8)</button>
+      <button type="button" class="codex-tab" data-tab="weapons" onclick="switchCodexTab('weapons')">🌟 สูตรผสม Evo (8)</button>
     </div>
     <div id="codex-body" class="codex-body"></div>
     <div class="btn-row" style="margin-top:10px">
-      <button class="btn btn-primary" type="button" onclick="closeCodexModal()">✅ ปิดสมุด</button>
+      <button class="btn btn-gold" type="button" onclick="closeCodexModal()">✅ ปิดสมุด</button>
     </div>
   </div>
 </div>
 
-<!-- 10-Node Meta-Talent Tree Modal -->
+<!-- PowerUp Bevel Grid + 100% Free Refund Modal -->
 <div id="talents-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="talents-title">
-  <div class="lu-panel codex-panel">
+  <div class="lu-panel codex-panel vs-bevel-panel">
     <div class="codex-top-row">
       <div>
-        <div class="lu-badge">💎 META-PROGRESSION TALENT TREE</div>
-        <h2 id="talents-title">สายพรสวรรค์ถาวร (Cloud Save)</h2>
+        <div class="lu-badge">💎 POWERUP GRID · คืนแต้มฟรี 100%</div>
+        <h2 id="talents-title">อัปเกรดพลังถาวร (Cloud Save)</h2>
       </div>
-      <div id="talents-shards" class="talents-shards">0 💎</div>
+      <div class="vs-pu-header-right">
+        <div id="talents-shards" class="talents-shards">0 💎</div>
+        <button type="button" id="btn-refund-talents" class="btn btn-crimson vs-refund-btn" onclick="window.__refundAllTalents()" disabled>🔄 คืนแต้มฟรี 100% (0 💎)</button>
+      </div>
     </div>
-    <div class="pvp-fairness-note">⚖️ เพื่อความยุติธรรม 100% โบนัส Talent จะทำงานในโหมดเดี่ยว / ไร้สิ้นสุด / บอสรัช / 2P ช่วยกัน เท่านั้น และจะปิดอัตโนมัติในโหมดออนไลน์ &amp; แข่ง 2P</div>
-    <div id="talents-grid" class="talents-grid"></div>
+    <div class="pvp-fairness-note">⚖️ โบนัส PowerUp ทำงานในโหมดเดี่ยว / ไร้สิ้นสุด / บอสรัช / 2P ช่วยกัน และปิดอัตโนมัติในโหมดออนไลน์ &amp; แข่ง 2P เพื่อความยุติธรรม 100%</div>
+    <div id="talents-grid" class="vs-pu-grid"></div>
+    <div id="talent-inspector" class="vs-talent-inspector"></div>
     <div class="btn-row" style="margin-top:10px">
-      <button class="btn btn-primary" type="button" onclick="closeTalentsModal()">✅ เสร็จสิ้น</button>
+      <button class="btn btn-gold" type="button" onclick="closeTalentsModal()">✅ เสร็จสิ้น</button>
     </div>
   </div>
 </div>
 
-<!-- Pause & Accessibility Settings Modal -->
+<!-- 3-Column Tactical Pause Modal (Stats | Grimoire + Map | Options) -->
 <div id="pause-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-  <div class="lu-panel pause-panel">
-    <div class="lu-badge">⏸️ หยุดเกมชั่วคราว</div>
-    <h2 id="pause-title">ตั้งค่า &amp; อุปกรณ์ปัจจุบัน</h2>
-    <div id="pause-build" class="pause-build"></div>
-    <div class="settings-box">
-      <label class="setting-row" for="vol-bgm">
-        <span>🎵 ระดับเสียงเพลง (BGM)</span>
-        <input type="range" id="vol-bgm" min="0" max="100" value="80" oninput="onVolumeChange()">
-      </label>
-      <label class="setting-row" for="vol-sfx">
-        <span>🔊 ระดับเสียงเอฟเฟกต์ (SFX)</span>
-        <input type="range" id="vol-sfx" min="0" max="100" value="100" oninput="onVolumeChange()">
-      </label>
-      <label class="setting-row" for="chk-reduce-shake">
-        <span>🛡️ ลดการสั่นหน้าจอ (Reduce Shake)</span>
-        <input type="checkbox" id="chk-reduce-shake" onchange="onSettingsChange()">
-      </label>
-      <label class="setting-row" for="chk-reduce-flash">
-        <span>✨ ลดแฟลชหน้าจอ (Reduce Flash)</span>
-        <input type="checkbox" id="chk-reduce-flash" onchange="onSettingsChange()">
-      </label>
+  <div class="lu-panel vs-pause-panel vs-bevel-panel">
+    <div class="vs-pause-top">
+      <div>
+        <div class="lu-badge">⏸️ PAUSE · ยุทธวิธีอารีนา</div>
+        <h2 id="pause-title">หน้าจอพักรบ &amp; คัมภีร์ผสมอาวุธ</h2>
+      </div>
+      <div id="pause-hero-chip" class="vs-pause-hero-chip">✨ จอมเวทดาวฤกษ์ · LV.1</div>
     </div>
-    <div class="btn-row">
-      <button class="btn btn-primary" type="button" onclick="togglePause(false)">▶ เล่นต่อ</button>
-      <button class="btn btn-orange" type="button" onclick="restartGame()">🔄 เริ่มใหม่</button>
-      <button class="btn btn-blue" type="button" onclick="backToMenu()">🗺️ เปลี่ยนแมพ/อาชีพ</button>
-      <button class="btn btn-blue" type="button" onclick="KAMPAI.goHome()">🏠 กลับหน้าหลัก</button>
+
+    <!-- Mobile 3-Tab Switcher (< 840px) -->
+    <div class="vs-pause-tabs" role="tablist" aria-label="สลับแท็บหน้าพักรบ">
+      <button type="button" class="vs-pause-tab active" data-ptab="stats" onclick="setPauseTab('stats')">📊 ค่าพลัง</button>
+      <button type="button" class="vs-pause-tab" data-ptab="grimoire" onclick="setPauseTab('grimoire')">📖 สูตรผสม</button>
+      <button type="button" class="vs-pause-tab" data-ptab="options" onclick="setPauseTab('options')">⚙️ ตั้งค่า</button>
+    </div>
+
+    <!-- 3-Column Tactical Grid -->
+    <div id="vs-pause-grid" class="vs-pause-grid" data-active-tab="stats">
+      <!-- Column 1: 9 Live Stats + Active Relics -->
+      <div class="vs-pcol vs-pcol-stats">
+        <div class="vs-pcol-title">📊 ค่าพลังสด (9 LIVE STATS)</div>
+        <div id="pause-live-stats" class="vs-live-stats"></div>
+        <div class="vs-pcol-sub">💎 วัตถุโบราณ (RELICS)</div>
+        <div id="pause-build" class="pause-build"></div>
+      </div>
+
+      <!-- Column 2: Grimoire Evolution Cookbook + Stage Radar Map -->
+      <div class="vs-pcol vs-pcol-grimoire">
+        <div class="vs-pcol-title">📖 สูตรผสมวิวัฒนาการ (GRIMOIRE)</div>
+        <div id="pause-grimoire" class="vs-grimoire-list"></div>
+        <div class="vs-pause-map-wrap">
+          <canvas id="pause-map-canvas" width="96" height="96"></canvas>
+          <div class="vs-map-legend">
+            <div><span class="leg-dot leg-hero"></span> ฮีโร่</div>
+            <div><span class="leg-dot leg-orb"></span> โจทย์คณิต</div>
+            <div><span class="leg-dot leg-skill"></span> สกิลบนพื้น</div>
+            <div><span class="leg-dot leg-boss"></span> บอส</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Column 3: Audio, Accessibility, Damage Numbers & Actions -->
+      <div class="vs-pcol vs-pcol-options">
+        <div class="vs-pcol-title">⚙️ ตั้งค่า &amp; ควบคุม</div>
+        <div class="settings-box">
+          <label class="setting-row" for="vol-bgm">
+            <span>🎵 เพลง (BGM) <b id="vol-bgm-pct">80%</b></span>
+            <input type="range" id="vol-bgm" min="0" max="100" value="80" oninput="onVolumeChange()">
+          </label>
+          <label class="setting-row" for="vol-sfx">
+            <span>🔊 เอฟเฟกต์ (SFX) <b id="vol-sfx-pct">100%</b></span>
+            <input type="range" id="vol-sfx" min="0" max="100" value="100" oninput="onVolumeChange()">
+          </label>
+          <label class="setting-row" for="chk-reduce-shake">
+            <span>🛡️ ลดการสั่นหน้าจอ</span>
+            <input type="checkbox" id="chk-reduce-shake" onchange="onSettingsChange()">
+          </label>
+          <label class="setting-row" for="chk-reduce-flash">
+            <span>✨ ลดแฟลชหน้าจอ</span>
+            <input type="checkbox" id="chk-reduce-flash" onchange="onSettingsChange()">
+          </label>
+          <label class="setting-row" for="chk-dmg-nums">
+            <span>🔢 แสดงตัวเลขดาเมจ</span>
+            <input type="checkbox" id="chk-dmg-nums" checked onchange="onSettingsChange()">
+          </label>
+        </div>
+        <div class="vs-keybind-box">
+          <div class="vs-kb-title">⌨️ ปุ่มควบคุมด่วน</div>
+          <div class="vs-kb-row"><span>เดินหลบ</span><b>WASD / ลูกศร / ลากจอ</b></div>
+          <div class="vs-kb-row"><span>พุ่งอมตะ (Dash)</span><b>Space / ปุ่ม ⚡ พุ่ง</b></div>
+          <div class="vs-kb-row"><span>รีสกิลบนพื้น</span><b>ปุ่ม R</b></div>
+          <div class="vs-kb-row"><span>พักรบ / ย้อนกลับ</span><b>Esc</b></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Persistent Action Footer (Always visible on all tabs: Mobile, Tablet & Desktop!) -->
+    <div class="vs-pause-footer">
+      <button class="btn btn-start-hero" type="button" onclick="togglePause(false)">▶ เล่นต่อ</button>
+      <button class="btn btn-gold" type="button" onclick="restartGame()">🔄 เริ่มรอบใหม่</button>
+      <button class="btn btn-slate" type="button" onclick="backToMenu()">🗺️ เปลี่ยนด่าน/อาชีพ</button>
+      <button class="btn btn-slate" type="button" onclick="KAMPAI.goHome()">🏠 กลับหน้าหลัก</button>
     </div>
   </div>
 </div>
 
-<!-- หน้าจบเกม (Death / Victory / Rival + DPS & Math Mastery Analytics) -->
+<!-- 2-Column Production Results DPS Ledger (#gameover-screen) -->
 <div id="gameover-screen" class="hidden">
-  <div class="menu-panel">
-    <div class="menu-badge" id="go-badge">สรุปผลอารีนา</div>
-    <h1 id="go-title">จบการผจญภัย!</h1>
-    <div id="go-stars">☆☆☆</div>
-    <div id="final-score">0</div>
-    <p id="go-summary" class="go-summary"></p>
-    <div id="go-meta" class="go-meta"></div>
-    <div id="go-analytics" class="go-analytics hidden"></div>
-    <div id="kampai-result"></div>
+  <div class="vs-results-panel vs-bevel-panel">
+    <div class="vs-results-grid">
+      <!-- Left Column: Summary, Stars, Score & Leaderboard -->
+      <div class="vs-res-left">
+        <div class="menu-badge" id="go-badge">สรุปผลอารีนา</div>
+        <h1 id="go-title">จบการผจญภัย!</h1>
+        <div id="go-stars">☆☆☆</div>
+        <div id="final-score">0</div>
+        <p id="go-summary" class="go-summary"></p>
+        <div id="go-meta" class="go-meta"></div>
+        <div id="kampai-result"></div>
 
-    <div class="leaderboard-box">
-      <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
-      <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
+        <div class="leaderboard-box">
+          <h3 class="lb-title">🏆 อันดับนักเรียนสูงสุด</h3>
+          <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
+        </div>
+      </div>
+
+      <!-- Right Column: Full Weapon DPS Table + Topic Breakdown + Missed Review -->
+      <div class="vs-res-right">
+        <div id="go-analytics" class="go-analytics"></div>
+      </div>
     </div>
 
-    <div class="btn-row">
-      <button class="btn btn-primary" type="button" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นใหม่</button>
-      <button class="btn btn-practice" type="button" onclick="openTalentsModal()">💎 อัป Talent</button>
-      <button class="btn btn-orange" type="button" onclick="backToMenu()">🗺️ เปลี่ยนแมพ/อาชีพ</button>
-      <button class="btn btn-blue" type="button" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
+    <div class="btn-row vs-res-actions">
+      <button class="btn btn-start-hero" type="button" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นใหม่</button>
+      <button class="btn btn-amethyst" type="button" onclick="openTalentsModal()">💎 PowerUp (คืนแต้มฟรี)</button>
+      <button class="btn btn-gold" type="button" onclick="backToMenu()">🗺️ เปลี่ยนด่าน/อาชีพ</button>
+      <button class="btn btn-slate" type="button" onclick="KAMPAI.goHome()">🎮 เลือกเกมใหม่</button>
       <button type="button" data-kampai-action="finish-test" onclick="finishForTest()" hidden>จบเกมสำหรับทดสอบ</button>
     </div>
   </div>
@@ -335,11 +493,12 @@ window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, stu
 window.KampaiJuice = window.KampaiJuice || { version:'2.0.0', addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, popElement:function(){}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };
 window.KampaiMatch = window.KampaiMatch || { create:function(){return{available:false,openMenu:function(){},report:function(){},finish:function(){return false;},leave:function(){},opponents:function(){return [];}};} };
 window.KampaiVersus = window.KampaiVersus || { create:function(o){var m=window.KampaiMatch&&window.KampaiMatch.create?window.KampaiMatch.create(o):null;return{available:false,mode:null,openMenu:function(){if(m)m.openMenu();},report:function(s,i){if(m)m.report(s,i);},finish:function(s,i){if(m&&m.finish(s,i))return true;return false;},leave:function(){if(m)m.leave();},opponents:function(){return m&&m.opponents?m.opponents():[];}};} };
-window.KampaiGodot = window.KampaiGodot || { RUNTIME_BASE:'/games/godot-runtime/godot44', createBridgeState:function(d){return Object.assign({startSeq:0,paused:false,sfxOn:true,bgmOn:true,sfxVol:1,bgmVol:0.8,reduceShake:false,reduceFlash:false,opponents:[]},d||{});}, boot:function(o){ var sp=new URLSearchParams(location.search); if(sp.get('kampai_test')==='1'&&sp.get('godot_live')!=='1') return Promise.resolve({ skippedForTest:true, engine:null }); var e=new Error('KampaiGodot loader unavailable'); if(o&&typeof o.onError==='function') o.onError(e); return Promise.reject(e); } };
+window.KampaiGodot = window.KampaiGodot || { RUNTIME_BASE:'/games/godot-runtime/godot44', createBridgeState:function(d){return Object.assign({startSeq:0,paused:false,sfxOn:true,bgmOn:true,sfxVol:1,bgmVol:0.8,reduceShake:false,reduceFlash:false,showDamageNumbers:true,opponents:[]},d||{});}, boot:function(o){ var sp=new URLSearchParams(location.search); if(sp.get('kampai_test')==='1'&&sp.get('godot_live')!=='1') return Promise.resolve({ skippedForTest:true, engine:null }); var e=new Error('KampaiGodot loader unavailable'); if(o&&typeof o.onError==='function') o.onError(e); return Promise.reject(e); } };
 </script>
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="codex-ui.js"></script>
+<script src="vs-ui.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

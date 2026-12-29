@@ -27,6 +27,7 @@ func _initialize() -> void:
 		"test_object_pool_and_wave_director",
 		"test_coop_team_and_rival",
 		"test_evolutions_and_boss_reward_drops",
+		"test_v7_hud_slots_live_stats_celebration_and_dmg_toggle",
 		"test_main_scene_loads_cleanly",
 	]:
 		if call(test_name) != true:
@@ -493,6 +494,55 @@ func test_evolutions_and_boss_reward_drops() -> bool:
 	_check(has_evo and has_relic, "Boss reward pedestals include ready Evolution + Roguelite Relic")
 	gs.call("apply_world_skill_pickup", 0, boss_opts[0])
 	_check(int(p0["weapons"]["orbs"]) == 6, "picking Boss Evolution pedestal evolves orbs to Lv.6")
+	return true
+
+func test_v7_hud_slots_live_stats_celebration_and_dmg_toggle() -> bool:
+	var gs: Node = root.get_node("GameState")
+	var bridge: Node = root.get_node("KampaiBridge")
+	var pool_cls: GDScript = load("res://scripts/systems/object_pool.gd") as GDScript
+
+	gs.call("configure_run_options", "auto", "all", {})
+	gs.call("start_new_round", 1337, "normal", "arcane_temple", "mage", "knight")
+	var p0: Dictionary = gs.call("get_player", 0)
+	p0["weapons"]["wand"] = 5
+	p0["passives"]["haste"] = 2
+	gs.call("grant_relic", 0, "lucky_dice")
+
+	var hud1: Dictionary = gs.call("build_hud_payload")
+	var wslots: Array = hud1["weaponSlots"] as Array
+	var pslots: Array = hud1["passiveSlots"] as Array
+	var stats: Dictionary = hud1["liveStats"] as Dictionary
+	_check(wslots.size() == 2 and bool((wslots[0] as Dictionary)["isSignature"]), "weaponSlots includes signature slot 0 + secondary wand")
+	_check(pslots.size() == 2 and str((pslots[0] as Dictionary)["kind"]) == "passive" and str((pslots[1] as Dictionary)["kind"]) == "relic", "passiveSlots packs passives + relics cleanly")
+	_check(int(stats["maxHp"]) > 0 and int(stats["moveSpeed"]) > 100 and int(stats["powerPct"]) >= 80 and int(stats["pickupRadius"]) >= 80 and int(stats["critPct"]) >= 8, "liveStats exposes full 9 combat stats for Tactical Pause")
+
+	# Evolving a weapon triggers non-blocking celebration banner telemetry
+	var evo_opts: Array = gs.call("build_boss_reward_options", 0) as Array
+	gs.call("apply_world_skill_pickup", 0, evo_opts[0])
+	var hud2: Dictionary = gs.call("build_hud_payload")
+	var cel: Dictionary = hud2["lastCelebration"] as Dictionary
+	_check(int(hud2["celebrationSeq"]) >= 1 and str(cel.get("kind", "")) == "evo", "weapon evolution emits non-blocking celebration payload")
+	var wslots2: Array = hud2["weaponSlots"] as Array
+	_check(bool((wslots2[1] as Dictionary)["evolved"]), "weaponSlots marks evolved weapon gold slot")
+
+	# Damage number toggle synced from KampaiBridge gates spawn_damage_popup without hiding status popups
+	bridge.call("apply_bridge_in", {"showDamageNumbers": false})
+	_check(not bool(gs.get("show_damage_numbers")), "KampaiBridge syncs showDamageNumbers=false to GameState")
+	var world := Node2D.new()
+	root.add_child(world)
+	var pool: Node = pool_cls.new() as Node
+	root.add_child(pool)
+	pool.call("attach_world", world)
+	pool.call("spawn_damage_popup", Vector2(20, 20), "45", Color.WHITE)
+	var c_off: Dictionary = pool.call("get_active_counts")
+	_check(int(c_off["popups"]) == 0, "spawn_damage_popup skips numeric popup when showDamageNumbers=false")
+	pool.call("spawn_popup", Vector2(20, 20), "เกราะแตก!", Color.CYAN)
+	var c_status: Dictionary = pool.call("get_active_counts")
+	_check(int(c_status["popups"]) == 1, "spawn_popup still displays tactical status text when damage numbers are off")
+	bridge.call("apply_bridge_in", {"showDamageNumbers": true})
+	_check(bool(gs.get("show_damage_numbers")), "KampaiBridge restores showDamageNumbers=true cleanly")
+	pool.queue_free()
+	world.queue_free()
 	return true
 
 func test_main_scene_loads_cleanly() -> bool:

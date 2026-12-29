@@ -152,7 +152,10 @@ func deal_hit(
 		txt = "(" + txt + ")"
 		pop_col = Color("#94a3b8")
 	if pool != null and is_instance_valid(enemy):
-		pool.spawn_popup(enemy.global_position, txt, pop_col)
+		if bool(res["shattered"]):
+			pool.spawn_popup(enemy.global_position, txt, pop_col)
+		else:
+			pool.spawn_damage_popup(enemy.global_position, txt, pop_col)
 	return res
 
 func _find_nearest_from(origin: Vector2, max_dist: float, enemies: Array[ArenaEnemy]) -> ArenaEnemy:

@@ -290,6 +290,28 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.9.28',
+        date: '29 ธ.ค. 2569',
+        badge: 'bg-amber-600',
+        title: 'Math Survivors v7.0 — Production Vampire Survivors UX/UI (Royal-Gothic Arcade)',
+        items: [
+            'ยกเครื่องหน้าตาและ UX ของ `math-survivors` สู่มาตรฐาน **Vampire Survivors ระดับโปรดักชั่น** โทน Royal-Gothic Arcade (`vs-ui.js` + `style.css` + `index.html`): แบ่งหน้าเมนูเป็น Arcade Screen Stack (`Title Hub` เริ่มลุย 1 คลิก -> `Character Select` 7 อาชีพพร้อมแผง Stat 5 แกน -> `Stage & Mode Select` 4 ชีวนิเวศ) รองรับ `Esc` ย้อนกลับและ Focus-Trap',
+            'ปรับ Live Arena HUD แบบ Minimalist Perimeter เปิดพื้นที่กลางจอ `> 85%`: แถบ EXP เต็มขอบบน `100vw`, ตาราง `6+6` Dual-Row Bevel Slot Matrix (6 อาวุธ + 6 Passive/Relic) มุมซ้ายบน, ตัวจับเวลากลางจอขนาดใหญ่, หลอด **Diegetic Micro HP + Barrier** ใต้เท้าตัวละคร (`hero.gd`) และคงระยะปลอดภัยปุ่มล่าง `>= 76px`',
+            'นโยบาย **Zero-Pause 100%**: คงสกิลดรอปลงพื้น 3 แท่น + เพิ่ม **Non-Blocking Sunburst Celebration Banner** สำหรับอาวุธวิวัฒนาการ/หีบบอส/โค่นบอส (ไม่หยุดเวลา รองรับ `Reduce Flash` WCAG 2.3.1), **3-Column Tactical Pause** (9 ค่าพลังสด + คัมภีร์ Grimoire 8 สูตรผสมแบบไฮไลต์สด + แผนที่ย่อ + สวิตช์เปิด-ปิดตัวเลขดาเมจ), **PowerUp Grid คืนแต้มฟรี 100%** ซิงก์ Cloud Save และ **2-Column Results DPS Ledger**',
+            'อัปเดต `math_survivors.pck` + `327/327` Godot headless tests, `verify:game:all`, `verify:godot:live`, ตรวจจอจริง 4 ขนาด (`360×800`, `768×1024`, `1280×720`, `1920×1080`) `19/19` PASS และอัปเดตฐานข้อมูล `644_math_survivors_v7_ui_docs.sql`',
+        ],
+    },
+    {
+        version: 'v2.9.27',
+        date: '29 ธ.ค. 2569',
+        badge: 'bg-amber-600',
+        title: 'เกมแนะนำหน้าแรกและคลังเกม 7 เกม',
+        items: [
+            'เพิ่ม RAINSHIFT, SKYBOUND, IRON FANG และ Math Quest สองภาค เปิดเกมออนไลน์ที่หน้าหลักเพื่อแยกห้องของแต่ละทีม',
+            'ปักหมุด Shining Math Soul และ Math Survivors พร้อมปก WebP 16:9 ใหม่ทั้ง 7 เกม เรียงไว้ช่วงต้นของเกมแนะนำและเก็บคะแนนเดิม',
+        ],
+    },
+    {
         version: 'v2.9.26',
         date: '29 ธ.ค. 2569',
         badge: 'bg-amber-600',

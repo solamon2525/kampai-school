@@ -114,6 +114,11 @@ func reset_all() -> void:
 			if is_instance_valid(nd):
 				nd.visible = false
 
+func spawn_damage_popup(at: Vector2, text: String, col: Color, dur: float = 0.56) -> void:
+	if not GameState.show_damage_numbers:
+		return
+	spawn_popup(at, text, col, dur)
+
 func spawn_popup(at: Vector2, text: String, col: Color, dur: float = 0.56) -> void:
 	if _popups.is_empty():
 		return

@@ -1,6 +1,6 @@
-# Math Survivors v6.0 — Live-Ops & Long-Term Content Update Guide
+# Math Survivors v7.0 — Live-Ops, UX/UI & Long-Term Content Update Guide
 
-คู่มือสำหรับทีมพัฒนาและครูผู้สอนในการเพิ่มมอนสเตอร์ บอส วัตถุโบราณ (Relic) อาวุธ ชีวนิเวศ (Biome) และกิจกรรมตามฤดูกาลให้กับ **Math Survivors** ในระยะยาว โดยไม่กระทบโครงสร้างเอนจินหลัก
+คู่มือสำหรับทีมพัฒนาและครูผู้สอนในการดูแลและต่อยอด **Math Survivors v7.0 (Vampire Survivors Edition · Royal-Gothic Arcade)** ทั้งด้านเนื้อหา Data-Driven (`res://data/*.json`) และระบบ UX/UI ระดับโปรดักชั่น (`vs-ui.js` + Godot 4.4.1 telemetry)
 
 ---
 
@@ -8,7 +8,7 @@
 
 ระบบเนื้อหาทั้งหมดถูกแยกออกจากโค้ดลอจิกหลักและโหลดผ่าน `ContentRegistry` autoload (`godot-projects/math-survivors/autoload/content_registry.gd`):
 
-| ไฟล์ JSON | เนื้อหาที่ควบคุม | จำนวนปัจจุบัน (v6.0) |
+| ไฟล์ JSON | เนื้อหาที่ควบคุม | จำนวนปัจจุบัน (v7.0) |
 |---|---|---|
 | `data/monsters.json` | สถิติ พฤติกรรม (`behavior`), `behavior_params`, น้ำหนักการเกิดแต่ละองก์, คำใบ้ Codex | **24 แบบ (6 ตระกูล × 4)** |
 | `data/bosses.json` | บอสหลายเฟส, เกณฑ์ Phase 2 (`phase2_threshold`), เกราะธรรมชาติ (`armor_reduction`), จำนวนเกราะสมการ (`shield_charges`), รูปแบบการโจมตี P1/P2 | **4 บอส** |
@@ -21,7 +21,15 @@
 
 ---
 
-## 2. กติกาเกมเพลย์หลักใน v6.0
+## 2. กติกาเกมเพลย์และสถาปัตยกรรม UX/UI ใน v7.0
+
+- **Production Royal-Gothic Arcade UI (`public/games/math/math-survivors/vs-ui.js`):**
+  - **Arcade Screen Stack (`#screen-title` → `#screen-chars` → `#screen-stage`):** แยกงานชัดเจน One Dominant Task ต่อหน้า พร้อมปุ่ม `▶ เริ่มลุยด่วน (1 คลิก)` บนหน้าแรก, Focus Memory + Focus-Trap และกด `Esc` ย้อนกลับได้ทุกหน้าจอ
+  - **Minimalist Perimeter Live HUD (เปิดกลางจอ > 85%):** แถบ EXP เต็มขอบบน `100vw` (`#vs-xp-edge`) + ป้าย `LV.X`, ตาราง `6+6` Dual-Row Bevel Slot Matrix (`#vs-slot-matrix`) มุมซ้ายบน (6 อาวุธ + 6 Passive/Relic พร้อม Level Pips & ขอบทอง Evo), ตัวจับเวลากลางจอขนาดใหญ่ และ **Diegetic Micro HP + Barrier Bar (`hero.gd`)** ใต้เท้าตัวละครโดยตรง
+  - **100% Zero-Pause Celebration Banner (`#vs-celebration-banner`):** แบนเนอร์ Sunburst แบบไม่หยุดเวลา (`pointer-events: none`, รองรับ `reduceFlash` WCAG 2.3.1) แสดงผลเมื่อเกิดอาวุธวิวัฒนาการ, เปิดหีบบอส, เก็บ Relic Chest หรือโค่นบอส
+  - **3-Column Tactical Pause (`#pause-modal`):** คอลัมน์ซ้ายแสดง `9 Live Stats` (`liveStats` จาก `game_state.gd`), คอลัมน์กลางแสดง **Grimoire Evolution Cookbook** (ไฮไลต์อาวุธ/คู่ผสมที่ถืออยู่และสถานะ `★ EVO!` / `⚡ พร้อม!`) + Stage Radar, คอลัมน์ขวาแสดงตัวปรับเสียง BGM/SFX, `Reduce Shake`, `Reduce Flash`, สวิตช์ **`แสดงตัวเลขดาเมจ`** (`showDamageNumbers` ซิงก์ `KampaiBridge` -> `ArenaObjectPool.spawn_damage_popup`) และคีย์ลัดควบคุม พร้อม persistent footer bar ให้กด `▶ เล่นต่อ` ได้จากทุกแท็บบนมือถือ
+  - **Refundable PowerUp Grid (`#talents-modal`):** ตาราง Bevel 10 โหนด + แผง Inspector + ปุ่ม **`🔄 คืนแต้มฟรี 100%`** (`__refundAllTalents`) คืน Shards ครบทุกแต้มและซิงก์ Cloud Save อัตโนมัติ (เพดานรวมสูงสุด 2,475 Shards ผ่านเกณฑ์ RPC guard <= 5,000)
+  - **2-Column Production Results DPS Ledger (`#gameover-screen`):** สรุปผลและอันดับคู่ตาราง Weapon DPS เต็มรูปแบบ + ความแม่นยำคณิตรายหัวข้อ + ทบทวนข้อที่พลาด
 
 - **Zero-Pause World-Space 3-Skill Drops (`scripts/skill_pickup.gd`):** เมื่อเลเวลอัปหรือเปิดหีบบอส เกมจะดรอปแท่นสกิล 3 แท่นลงพื้นสนามโดยไม่หยุดเวลา เดินชน 1 แท่นเพื่อรับสกิลทันทีและอีก 2 แท่นจะสลายหายไป รองรับคิวดรอปซ้อน การย้ายแท่นตามเมื่ออยู่ห่างเกิน 460px การแยกสิทธิ์เจ้าของ 2P (`P1`/`P2`) และปุ่ม/คีย์ลัด `R` เพื่อสุ่มสกิลบนพื้นใหม่โดยไม่บังหน้าจอ
 - **Math Countdown Timer (`ไม่ตอบ = ตอบผิด`):** โจทย์คณิตทุกข้อมีเวลานับถอยหลัง `14s` (องก์ 1 / ป.4), `16s` (องก์ 2 / ป.5), `18s` (องก์ 3 / ป.6) และลดลงต่ำสุด `12s` ในรอบ Endless หากหมดเวลาจะเข้าเส้นทางเดียวกับตอบผิด (`_resolve_math_wrong(..., true)`)
@@ -56,7 +64,7 @@ $env:GODOT_BIN = "C:\Users\Administrator\AppData\Local\Godot\bin\Godot_v4.4.1-st
 # 1. ตรวจสอบความสมบูรณ์ของ JSON, Sprite Keys และ Web Codex Parity
 pnpm validate:math-survivors
 
-# 2. ตรวจ Shader Compile และรัน Headless Unit & Balance Tests (318+ assertions)
+# 2. ตรวจ Shader Compile และรัน Headless Unit & Balance Tests (327+ assertions)
 & $env:GODOT_BIN --headless --path godot-projects\math-survivors --script res://shaders/compile_shaders.gd
 & $env:GODOT_BIN --headless --path godot-projects\math-survivors --script res://tests/test_runner.gd
 
@@ -74,11 +82,11 @@ pnpm build
 
 ---
 
-## 5. แผนอัปเดตระยะยาว (Roadmap v6.1+)
+## 5. แผนอัปเดตระยะยาว (Roadmap v7.1+)
 
 | เวอร์ชัน | หัวข้ออัปเดต | สิ่งที่ต่อยอดได้ทันที |
 |---|---|---|
-| **v6.1** | **Classroom Teacher Challenge** | ครูเลือกหัวข้อ/ระดับชั้นและแชร์รหัส Seed รายคาบเรียน + ดูรายงานข้อที่เด็กพลาดสูงสุด |
-| **v6.2** | **Biome 5 + Hero #8 (Geometry Architect)** | เพิ่มแถวที่ 5 ใน `make_tileset.gd` + อาชีพสร้างกำแพงเรขาคณิต & สะท้อนเลเซอร์ |
-| **v6.3** | **Weekly Mutator & Seasonal Leaderboard** | หมุนเวียนกฎพิเศษรายสัปดาห์ผ่าน `data/seasons.json` (เช่น Double Elites, Prime Storm) |
-| **v7.0** | **Online 4-Player Co-op Raid Boss** | ขยาย `KampaiVersus` สู่โหมดร่วมมือตีบอสโลก (World Raid) ใช้เอนจิน `CombatSystem` + `Boss Phase 2` เดิม |
+| **v7.1** | **Classroom Teacher Challenge** | ครูเลือกหัวข้อ/ระดับชั้นและแชร์รหัส Seed รายคาบเรียน + ดูรายงานข้อที่เด็กพลาดสูงสุด |
+| **v7.2** | **Biome 5 + Hero #8 (Geometry Architect)** | เพิ่มแถวที่ 5 ใน `make_tileset.gd` + อาชีพสร้างกำแพงเรขาคณิต & สะท้อนเลเซอร์ |
+| **v7.3** | **Weekly Mutator & Seasonal Leaderboard** | หมุนเวียนกฎพิเศษรายสัปดาห์ผ่าน `data/seasons.json` (เช่น Double Elites, Prime Storm) |
+| **v8.0** | **Online 4-Player Co-op Raid Boss** | ขยาย `KampaiVersus` สู่โหมดร่วมมือตีบอสโลก (World Raid) ใช้เอนจิน `CombatSystem` + `Boss Phase 2` เดิม |

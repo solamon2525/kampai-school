@@ -28,6 +28,10 @@ var _last_move_dir: Vector2 = Vector2.RIGHT
 var _ghost_acc: float = 0.0
 var _regen_acc: float = 0.0
 
+var _hp_frame: ColorRect
+var _hp_bg: ColorRect
+var _hp_fill: ColorRect
+var _bar_fill: ColorRect
 var _cd_bg: ColorRect
 var _cd_fill: ColorRect
 var _fever_ring: Polygon2D
@@ -94,16 +98,45 @@ func _ready() -> void:
 	_revive_fill.visible = false
 	add_child(_revive_fill)
 
+	_hp_frame = ColorRect.new()
+	_hp_frame.color = Color(0.03, 0.05, 0.11, 0.92)
+	_hp_frame.position = Vector2(-14, 12)
+	_hp_frame.size = Vector2(28, 6)
+	_hp_frame.z_index = 6
+	add_child(_hp_frame)
+
+	_hp_bg = ColorRect.new()
+	_hp_bg.color = Color(0.11, 0.15, 0.25, 0.95)
+	_hp_bg.position = Vector2(-13, 13)
+	_hp_bg.size = Vector2(26, 4)
+	_hp_bg.z_index = 7
+	add_child(_hp_bg)
+
+	_hp_fill = ColorRect.new()
+	_hp_fill.color = Color("#22c55e")
+	_hp_fill.position = Vector2(-13, 13)
+	_hp_fill.size = Vector2(26, 4)
+	_hp_fill.z_index = 8
+	add_child(_hp_fill)
+
+	_bar_fill = ColorRect.new()
+	_bar_fill.color = Color("#38bdf8")
+	_bar_fill.position = Vector2(-13, 12)
+	_bar_fill.size = Vector2(0, 2)
+	_bar_fill.z_index = 9
+	_bar_fill.visible = false
+	add_child(_bar_fill)
+
 	_cd_bg = ColorRect.new()
 	_cd_bg.color = Color(0.06, 0.09, 0.16, 0.8)
-	_cd_bg.position = Vector2(-12, 18)
+	_cd_bg.position = Vector2(-12, 20)
 	_cd_bg.size = Vector2(24, 3)
 	_cd_bg.visible = false
 	add_child(_cd_bg)
 
 	_cd_fill = ColorRect.new()
 	_cd_fill.color = Color("#38bdf8")
-	_cd_fill.position = Vector2(-12, 18)
+	_cd_fill.position = Vector2(-12, 20)
 	_cd_fill.size = Vector2(24, 3)
 	_cd_fill.visible = false
 	add_child(_cd_fill)
@@ -321,6 +354,26 @@ func _physics_process(delta: float) -> void:
 			_tag_lbl.text = "P1" if player_idx == 0 else "P2"
 
 	var cd_max: float = _get_dash_cd_max()
+	if _hp_frame and _hp_bg and _hp_fill and _bar_fill:
+		var alive_now: bool = is_alive_active()
+		var max_hp_v: float = maxf(1.0, float(p["max_hp"]))
+		var hp_r: float = clampf(float(p["hp"]) / max_hp_v, 0.0, 1.0)
+		var bar_v: float = maxf(0.0, float(p.get("barrier", 0.0)))
+		var bar_max: float = maxf(1.0, float(p.get("max_barrier", 60.0)))
+		var bar_r: float = clampf(bar_v / bar_max, 0.0, 1.0)
+		var bar_alpha: float = 0.38 if (hp_r >= 0.999 and bar_v <= 0.0) else 0.95
+		_hp_frame.visible = alive_now
+		_hp_bg.visible = alive_now
+		_hp_fill.visible = alive_now
+		_hp_frame.modulate.a = bar_alpha
+		_hp_bg.modulate.a = bar_alpha
+		_hp_fill.modulate.a = bar_alpha
+		_hp_fill.size.x = 26.0 * hp_r
+		_hp_fill.color = Color("#22c55e") if hp_r > 0.50 else (Color("#facc15") if hp_r > 0.25 else Color("#ef4444"))
+		_bar_fill.visible = alive_now and bar_v > 0.0
+		_bar_fill.size.x = 26.0 * bar_r
+		_bar_fill.modulate.a = 0.95
+
 	if _dash_cd > 0.0:
 		_dash_cd = maxf(0.0, _dash_cd - delta)
 		p["dash_ratio"] = 1.0 - (_dash_cd / cd_max)

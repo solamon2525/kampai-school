@@ -1,4 +1,4 @@
-/* game.js — Math Survivors v6.0 (Zero-Pause World-Space Skill Drops, Math Countdown Timer, Wrong-Answer Fortification & Loot Lockout, 24 Monsters, 4 Tough Bosses, Flex HUD Stack) */
+/* game.js — Math Survivors v7.0 (Vampire Survivors Edition: Royal-Gothic Arcade Screen Stack, 100vw XP Bar, 6+6 Slot Matrix, Non-Blocking Celebration Banner, 3-Column Tactical Pause, Refundable PowerUps, 2-Column DPS Ledger) */
 (function () {
   'use strict';
 
@@ -6,6 +6,7 @@
   const DATA = window.GAME_DATA;
   const GEN = window.MathGen;
   const CODEX = window.MathSurvivorsCodex;
+  const VSUI = window.MathSurvivorsVsUI;
 
   KAMPAI.setSlug(CFG.SLUG);
   KAMPAI.sound.defaultBgm(CFG.BGM);
@@ -44,9 +45,26 @@
     return found ? (found.icon + ' ' + found.name) : mapId;
   }
 
+  function getModeLabel(modeId) {
+    const labels = {
+      normal: '👤 เดี่ยว 1P',
+      endless: '♾️ ไร้สิ้นสุด',
+      boss_rush: '👑 บอสรัช',
+      coop_team: '🤝 2P ช่วยกัน',
+      coop_rival: '⚔️ 2P แข่งกัน'
+    };
+    return labels[modeId] || '👤 เดี่ยว 1P';
+  }
+
+  function getGradeLabel(g) {
+    const found = (CFG.GRADE_FILTERS || []).find(function (x) { return x.id === g; });
+    return found ? found.label : 'อัตโนมัติ';
+  }
+
   // ── Persistent Profile State (v1 -> v2 Migration + Supabase Cloud Save via KAMPAI.rpg) ──
   const PROFILE_KEY_V1 = 'math_survivors_profile_v1';
   const PROFILE_KEY = 'math_survivors_profile_v2';
+  const DMG_NUMS_KEY = 'math_survivors_dmg_nums';
   let cloudStateVersion = 1;
   let cloudSavePending = false;
 
@@ -54,6 +72,7 @@
     const rm = prefersReducedMotion();
     const storedShake = readStoredBool('kampai_reduce_shake');
     const storedFlash = readStoredBool('kampai_reduce_flash');
+    const storedDmg = readStoredBool(DMG_NUMS_KEY);
     return {
       schema_version: 2,
       bestScore: 0,
@@ -75,6 +94,7 @@
       topicFilter: 'all',
       reduceShake: storedShake !== null ? storedShake : rm,
       reduceFlash: storedFlash !== null ? storedFlash : rm,
+      showDamageNumbers: storedDmg !== null ? storedDmg : true,
       bgmVol: 80,
       sfxVol: 100
     };
@@ -85,6 +105,7 @@
     if (!raw || typeof raw !== 'object') return base;
     const storedShake = readStoredBool('kampai_reduce_shake');
     const storedFlash = readStoredBool('kampai_reduce_flash');
+    const storedDmg = readStoredBool(DMG_NUMS_KEY);
     return {
       schema_version: 2,
       bestScore: Number(raw.bestScore) || 0,
@@ -106,6 +127,7 @@
       topicFilter: typeof raw.topicFilter === 'string' ? raw.topicFilter : 'all',
       reduceShake: storedShake !== null ? storedShake : (typeof raw.reduceShake === 'boolean' ? raw.reduceShake : base.reduceShake),
       reduceFlash: storedFlash !== null ? storedFlash : (typeof raw.reduceFlash === 'boolean' ? raw.reduceFlash : base.reduceFlash),
+      showDamageNumbers: storedDmg !== null ? storedDmg : (typeof raw.showDamageNumbers === 'boolean' ? raw.showDamageNumbers : true),
       bgmVol: typeof raw.bgmVol === 'number' ? raw.bgmVol : 80,
       sfxVol: typeof raw.sfxVol === 'number' ? raw.sfxVol : 100
     };
@@ -149,7 +171,7 @@
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (_) {}
     if (syncCloud && KAMPAI && KAMPAI.rpg && typeof KAMPAI.rpg.save === 'function' && KAMPAI.isEmbed && !cloudSavePending) {
       cloudSavePending = true;
-      const key = 'msv6_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+      const key = 'msv7_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
       KAMPAI.rpg.save({
         schema_version: 2,
         bestScore: p.bestScore,
@@ -204,13 +226,15 @@
   let rivalSyncTimer = null;
   let lastReportedScore = -1;
   let lastReportedCorrect = -1;
+  let lastCelebrationSeq = 0;
   let hasActiveGroundDrops = false;
   let lastSnapshot = {
     score: 0, p1Score: 0, p2Score: 0, twoPlayer: false, correct: 0, wrong: 0, level: 1,
     kills: 0, actIndex: 0, elapsed: 0, bestStreak: 0, bossKills: 0, evolutions: 0,
-    alchemistUnlockEligible: false, seed: 1337, weapons: [], relics: [], players: [],
-    dpsByWeapon: [], topicStats: {}, missedLog: [], bestiaryDelta: {}, shardsEarned: 0,
-    activeSkillDrops: []
+    hp: 129, maxHp: 129, barrier: 0, wrongPenaltyTier: 0,
+    alchemistUnlockEligible: false, seed: 1337, weapons: [], weaponSlots: [], passiveSlots: [],
+    liveStats: {}, relics: [], players: [], dpsByWeapon: [], topicStats: {}, missedLog: [],
+    bestiaryDelta: {}, shardsEarned: 0, activeSkillDrops: []
   };
 
   // ── KAMPAI Bridge Input State (synced with KampaiGodot.createBridgeState v2) ──
@@ -235,6 +259,7 @@
     bgmVol: profile.bgmVol / 100,
     reduceShake: !!profile.reduceShake,
     reduceFlash: !!profile.reduceFlash,
+    showDamageNumbers: profile.showDamageNumbers !== false,
     opponents: [],
     joyDx: 0, joyDy: 0,
     joy2Dx: 0, joy2Dy: 0
@@ -244,6 +269,7 @@
     : bridgeDefaults;
   window.KAMPAI_BRIDGE_IN.reduceShake = !!profile.reduceShake;
   window.KAMPAI_BRIDGE_IN.reduceFlash = !!profile.reduceFlash;
+  window.KAMPAI_BRIDGE_IN.showDamageNumbers = profile.showDamageNumbers !== false;
   window.KAMPAI_BRIDGE_IN.sfxVol = profile.sfxVol / 100;
   window.KAMPAI_BRIDGE_IN.bgmVol = profile.bgmVol / 100;
   window.KAMPAI_BRIDGE_IN.opponents = [];
@@ -255,6 +281,7 @@
   if ($('vol-sfx')) $('vol-sfx').value = String(profile.sfxVol);
   if ($('chk-reduce-shake')) $('chk-reduce-shake').checked = !!profile.reduceShake;
   if ($('chk-reduce-flash')) $('chk-reduce-flash').checked = !!profile.reduceFlash;
+  if ($('chk-dmg-nums')) $('chk-dmg-nums').checked = profile.showDamageNumbers !== false;
   if ($('sel-grade')) $('sel-grade').value = selectedGrade;
   if ($('sel-topic')) $('sel-topic').value = selectedTopic;
 
@@ -267,12 +294,23 @@
     }
   });
 
-  // ── Codex & Meta-Talent Modal Hooks ──
+  // ── Arcade Screen Stack & Modal Navigation Hooks ──
+  window.openMenuScreen = function (name) {
+    if (VSUI) VSUI.showMenuScreen(name);
+    updateLoadoutSummary();
+  };
+  window.setPauseTab = function (tab) {
+    if (VSUI) VSUI.setPauseTab(tab);
+  };
   window.openCodexModal = function () { if (CODEX) CODEX.openCodex(profile); };
   window.closeCodexModal = function () { if (CODEX) CODEX.closeCodex(); };
   window.switchCodexTab = function (tab) { if (CODEX) CODEX.switchCodexTab(tab, profile); };
   window.openTalentsModal = function () { if (CODEX) CODEX.openTalents(profile); };
   window.closeTalentsModal = function () { if (CODEX) CODEX.closeTalents(); };
+
+  window.__selectTalent = function (talentId) {
+    if (VSUI) VSUI.selectTalent(talentId, profile);
+  };
 
   window.__buyTalent = function (talentId) {
     const def = (DATA.TALENTS || []).find(function (t) { return t.id === talentId; });
@@ -293,12 +331,28 @@
     showToast('✨ อัปเกรด ' + def.name + ' Lv.' + (cur + 1) + ' สำเร็จ!', 'good');
   };
 
+  window.__refundAllTalents = function () {
+    if (!VSUI) return;
+    const refundAmt = VSUI.computeTotalTalentRefund(profile);
+    if (refundAmt <= 0) {
+      showToast('ℹ️ ยังไม่มีแต้ม PowerUp ที่อัปเกรดไว้', 'info');
+      return;
+    }
+    profile.shards = (Number(profile.shards) || 0) + refundAmt;
+    profile.talents = {};
+    saveProfile(profile, true);
+    VSUI.renderRefundablePowerUps(profile);
+    renderMyStats();
+    showToast('🔄 คืนแต้ม PowerUp ฟรี 100%! ได้รับคืน +' + refundAmt.toLocaleString() + ' 💎', 'good');
+  };
+
   window.onCurriculumChange = function () {
     selectedGrade = $('sel-grade') ? $('sel-grade').value : 'auto';
     selectedTopic = $('sel-topic') ? $('sel-topic').value : 'all';
     profile.gradeFilter = selectedGrade;
     profile.topicFilter = selectedTopic;
     saveProfile(profile, false);
+    updateLoadoutSummary();
   };
 
   // ── 7 Balanced Classes Logic ──
@@ -316,7 +370,7 @@
   }
 
   function getUnlockProgressText(h) {
-    if (isHeroUnlocked(h.id)) return '✅ ปลดล็อกแล้ว';
+    if (isHeroUnlocked(h.id)) return '✅ ปลดล็อกพร้อมใช้งาน';
     if (h.id === 'inventor') return '🔒 ตอบถูกสะสม ' + (profile.totalSolved || 0) + '/15 ข้อ (ลองฟรีได้ในฝึกซ้อม)';
     if (h.id === 'alchemist') return '🔒 ผ่านองก์ 1 โดย HP ≥ 50% (ลองฟรีได้ในฝึกซ้อม)';
     if (h.id === 'berserker') return '🔒 โค่นบอส ' + (profile.totalBossKills || 0) + '/2 ตัว (ลองฟรีได้ในฝึกซ้อม)';
@@ -328,27 +382,42 @@
     return DATA.HEROES.filter(function (h) { return isHeroUnlocked(h.id); }).length;
   }
 
+  function updateLoadoutSummary() {
+    const h1 = getHeroDef(p1Hero);
+    const h2 = getHeroDef(p2Hero);
+    const is2P = selectedPlayMode === 'coop_team' || selectedPlayMode === 'coop_rival';
+    if ($('lo-hero')) $('lo-hero').textContent = is2P ? (h1.icon + ' ' + h1.name + ' & ' + h2.icon + ' ' + h2.name) : (h1.icon + ' ' + h1.name);
+    if ($('lo-map')) $('lo-map').textContent = getBiomeLabel(selectedMap);
+    if ($('lo-mode')) $('lo-mode').textContent = getModeLabel(selectedPlayMode);
+    if ($('lo-cur')) $('lo-cur').textContent = '🎓 ' + getGradeLabel(selectedGrade);
+    if ($('stage-hero-summary')) $('stage-hero-summary').textContent = is2P ? (h1.icon + ' P1 + ' + h2.icon + ' P2') : (h1.icon + ' ' + h1.name);
+    if ($('stage-p1-lbl')) $('stage-p1-lbl').textContent = h1.icon + ' ' + h1.name;
+    if ($('stage-p2-lbl')) $('stage-p2-lbl').textContent = h2.icon + ' ' + h2.name;
+    if ($('stage-2p-bar')) $('stage-2p-bar').classList.toggle('hidden', !is2P);
+  }
+
   function renderHeroDetail(heroId) {
     const box = $('hero-detail-bar');
     if (!box) return;
     const h = getHeroDef(heroId);
     const unlocked = isHeroUnlocked(h.id);
     const stats = [
-      { k: 'อึด', v: h.vit, c: '#22c55e' },
-      { k: 'เร็ว', v: h.spd, c: '#38bdf8' },
-      { k: 'แกร่ง', v: h.atk, c: '#f97316' },
-      { k: 'เวท', v: h.mag, c: '#c084fc' },
-      { k: 'รัว', v: h.agi, c: '#facc15' }
+      { k: 'อึด VIT', v: h.vit, c: '#22c55e' },
+      { k: 'เร็ว SPD', v: h.spd, c: '#38bdf8' },
+      { k: 'แกร่ง ATK', v: h.atk, c: '#f97316' },
+      { k: 'เวท MAG', v: h.mag, c: '#c084fc' },
+      { k: 'รัว AGI', v: h.agi, c: '#facc15' }
     ];
     box.innerHTML =
       '<div class="hd-info">' +
-        '<div class="hd-title">' + h.icon + ' ' + h.name + ' · ' + h.weapon + '</div>' +
+        '<div class="hd-title">' + h.icon + ' ' + h.name + '</div>' +
+        '<div class="hd-weapon">อาวุธประจำตัว: ' + h.weapon + '</div>' +
         '<div class="hd-trait">' + h.trait + '</div>' +
-        '<div class="' + (unlocked ? '' : 'hd-lock') + '">' + getUnlockProgressText(h) + '</div>' +
+        '<div class="' + (unlocked ? 'hd-unlock-ok' : 'hd-lock') + '">' + getUnlockProgressText(h) + '</div>' +
       '</div>' +
       '<div class="hd-stats">' +
         stats.map(function (st) {
-          return '<div class="st-col"><span>' + st.k + ' ' + st.v + '</span><div class="st-track"><div class="st-fill" style="width:' + Math.min(100, st.v * 10) + '%;background:' + st.c + '"></div></div></div>';
+          return '<div class="st-col"><span>' + st.k + '</span><div class="st-track"><div class="st-fill" style="width:' + Math.min(100, st.v * 10) + '%;background:' + st.c + '"></div></div><span class="st-val-num">' + st.v + '</span></div>';
         }).join('') +
       '</div>';
   }
@@ -380,6 +449,7 @@
     if ($('slot-p1-name')) $('slot-p1-name').textContent = getHeroDef(p1Hero).name;
     if ($('slot-p2-name')) $('slot-p2-name').textContent = getHeroDef(p2Hero).name;
     renderHeroDetail(activeSlot === 1 && is2P ? p2Hero : p1Hero);
+    updateLoadoutSummary();
   }
 
   window.selectPlayMode = function (m) {
@@ -394,14 +464,16 @@
     if ($('slot-switcher')) $('slot-switcher').classList.toggle('hidden', !is2P);
     if ($('sel-grade')) $('sel-grade').disabled = isComp;
     if ($('sel-topic')) $('sel-topic').disabled = isComp;
-    const startBtn = $('btn-start-main');
-    if (startBtn) {
-      if (selectedPlayMode === 'coop_team') startBtn.textContent = '🤝 เริ่ม 2P ช่วยกัน';
-      else if (selectedPlayMode === 'coop_rival') startBtn.textContent = '⚔️ เริ่ม 2P แข่งกัน';
-      else if (selectedPlayMode === 'endless') startBtn.textContent = '♾️ เริ่มโหมดไร้สิ้นสุด';
-      else if (selectedPlayMode === 'boss_rush') startBtn.textContent = '👑 เริ่มบอสรัช 4 บอส';
-      else startBtn.textContent = '▶ เริ่มอารีนา 1P';
-    }
+    const labelMap = {
+      coop_team: '🤝 เริ่ม 2P ช่วยกัน',
+      coop_rival: '⚔️ เริ่ม 2P แข่งกัน',
+      endless: '♾️ เริ่มโหมดไร้สิ้นสุด',
+      boss_rush: '👑 เริ่มบอสรัช 4 บอส',
+      normal: '▶ เริ่มลุยด่วน (1 คลิก)'
+    };
+    const txt = labelMap[selectedPlayMode] || '▶ เริ่มลุยด่วน (1 คลิก)';
+    if ($('btn-start-main')) $('btn-start-main').textContent = txt;
+    if ($('btn-start-stage')) $('btn-start-stage').textContent = txt;
     window.setActiveSlot(activeSlot);
     renderHeroPicker();
   };
@@ -418,6 +490,7 @@
     document.querySelectorAll('#map-picker .sel-card').forEach(function (el) {
       el.classList.toggle('active', el.getAttribute('data-map') === mapId);
     });
+    updateLoadoutSummary();
   };
 
   window.selectHero = function (heroId) {
@@ -439,18 +512,24 @@
   function syncSettingsUI() {
     if ($('vol-bgm')) $('vol-bgm').value = String(profile.bgmVol);
     if ($('vol-sfx')) $('vol-sfx').value = String(profile.sfxVol);
+    if ($('vol-bgm-pct')) $('vol-bgm-pct').textContent = Math.round(profile.bgmVol) + '%';
+    if ($('vol-sfx-pct')) $('vol-sfx-pct').textContent = Math.round(profile.sfxVol) + '%';
     if ($('chk-reduce-shake')) $('chk-reduce-shake').checked = !!profile.reduceShake;
     if ($('chk-reduce-flash')) $('chk-reduce-flash').checked = !!profile.reduceFlash;
+    if ($('chk-dmg-nums')) $('chk-dmg-nums').checked = profile.showDamageNumbers !== false;
     window.KAMPAI_BRIDGE_IN.bgmVol = Math.max(0, Math.min(1, profile.bgmVol / 100));
     window.KAMPAI_BRIDGE_IN.sfxVol = Math.max(0, Math.min(1, profile.sfxVol / 100));
     window.KAMPAI_BRIDGE_IN.reduceShake = !!profile.reduceShake;
     window.KAMPAI_BRIDGE_IN.reduceFlash = !!profile.reduceFlash;
+    window.KAMPAI_BRIDGE_IN.showDamageNumbers = profile.showDamageNumbers !== false;
   }
 
   window.onVolumeChange = function () {
     const bv = $('vol-bgm') ? Math.max(0, Math.min(100, Number($('vol-bgm').value) || 0)) : 80;
     const sv = $('vol-sfx') ? Math.max(0, Math.min(100, Number($('vol-sfx').value) || 0)) : 100;
     profile.bgmVol = bv; profile.sfxVol = sv;
+    if ($('vol-bgm-pct')) $('vol-bgm-pct').textContent = Math.round(bv) + '%';
+    if ($('vol-sfx-pct')) $('vol-sfx-pct').textContent = Math.round(sv) + '%';
     window.KAMPAI_BRIDGE_IN.bgmVol = bv / 100; window.KAMPAI_BRIDGE_IN.sfxVol = sv / 100;
     try { localStorage.setItem('mr_bgm_vol', String(bv / 100)); localStorage.setItem('mr_sfx_vol', String(sv / 100)); } catch (_) {}
     if (KAMPAI.sound && typeof KAMPAI.sound.setBgmVolume === 'function') KAMPAI.sound.setBgmVolume(bv / 100);
@@ -461,12 +540,16 @@
   window.onSettingsChange = function () {
     const rs = $('chk-reduce-shake') ? !!$('chk-reduce-shake').checked : false;
     const rf = $('chk-reduce-flash') ? !!$('chk-reduce-flash').checked : false;
+    const dn = $('chk-dmg-nums') ? !!$('chk-dmg-nums').checked : true;
     profile.reduceShake = rs;
     profile.reduceFlash = rf;
+    profile.showDamageNumbers = dn;
     window.KAMPAI_BRIDGE_IN.reduceShake = rs;
     window.KAMPAI_BRIDGE_IN.reduceFlash = rf;
+    window.KAMPAI_BRIDGE_IN.showDamageNumbers = dn;
     writeStoredBool('kampai_reduce_shake', rs);
     writeStoredBool('kampai_reduce_flash', rf);
+    writeStoredBool(DMG_NUMS_KEY, dn);
     if (window.KampaiJuice && KampaiJuice.settings && typeof KampaiJuice.settings.set === 'function') {
       KampaiJuice.settings.set({ reduceShake: rs, reduceFlash: rf });
     }
@@ -478,21 +561,17 @@
     pauseOpen = typeof forceState === 'boolean' ? forceState : !pauseOpen;
     if (pauseOpen) syncSettingsUI();
     window.KAMPAI_BRIDGE_IN.paused = pauseOpen;
-    const modal = $('pause-modal');
-    if (modal) modal.classList.toggle('hidden', !pauseOpen);
     if (pauseOpen) {
-      const pb = $('pause-build');
-      if (pb) {
-        const wHtml = (lastSnapshot.weapons || []).map(function (w) {
-          return '<div class="w-badge' + (w.evo ? ' evo' : '') + '">' + w.icon + ' <span>' + w.name + '</span> <b>' + (w.lv === 'MAX' ? 'MAX' : (typeof w.lv === 'string' ? w.lv : 'Lv.' + w.lv)) + '</b></div>';
-        }).join('');
-        const rHtml = (lastSnapshot.relics || []).map(function (r) {
-          return '<div class="w-badge relic">' + r.icon + ' <span>' + r.name + '</span>' + (r.count > 1 ? ' <b>×' + r.count + '</b>' : '') + '</div>';
-        }).join('');
-        pb.innerHTML = wHtml + rHtml;
+      if (VSUI) {
+        VSUI.renderTacticalPause(lastSnapshot, getHeroDef(p1Hero), mmCanvas);
+        VSUI.openModalFocus('pause-modal');
+      } else if ($('pause-modal')) {
+        $('pause-modal').classList.remove('hidden');
       }
-    } else if (godotCanvas) {
-      godotCanvas.focus();
+    } else {
+      if (VSUI) VSUI.closeModalFocus('pause-modal');
+      else if ($('pause-modal')) $('pause-modal').classList.add('hidden');
+      if (godotCanvas) godotCanvas.focus();
     }
   };
 
@@ -551,8 +630,8 @@
   }
 
   function setGameplayHudVisible(show, is2P) {
+    if ($('vs-xp-edge')) $('vs-xp-edge').classList.toggle('hidden', !show);
     if ($('hud-bar')) $('hud-bar').classList.toggle('hidden', !show);
-    if ($('weapon-dock')) $('weapon-dock').classList.toggle('hidden', !show);
     if ($('minimap-box')) $('minimap-box').classList.toggle('hidden', !show);
     if ($('dash-btn')) $('dash-btn').classList.toggle('hidden', !show);
     if ($('dash-btn-p2')) $('dash-btn-p2').classList.toggle('hidden', !(show && is2P));
@@ -569,11 +648,13 @@
     window.KAMPAI_BRIDGE_IN.paused = true;
     window.KAMPAI_BRIDGE_IN.opponents = [];
     if (vs && typeof vs.leave === 'function') vs.leave();
+    if (VSUI) VSUI.hideCelebrationBanner();
     setGameplayHudVisible(false, false);
     ['gameover-screen', 'pause-modal', 'boss-bar', 'shrine-bar', 'math-banner', 'penalty-bar', 'fever-badge', 'buff-bar', 'skill-drop-strip', 'coop-hud', 'rival-strip', 'toast'].forEach(function (id) {
       if ($(id)) $(id).classList.add('hidden');
     });
     $('blocker').classList.remove('hidden');
+    if (VSUI) VSUI.showMenuScreen('title', true);
     renderMyStats();
   };
 
@@ -593,6 +674,7 @@
     const st = KAMPAI.stats;
     const best = Math.max(st ? (st.personalBest || 0) : 0, profile.bestScore || 0);
     if ($('ms-best')) $('ms-best').innerText = best.toLocaleString();
+    if ($('ms-plays')) $('ms-plays').innerText = String(Math.max(st ? (st.totalPlays || 0) : 0, profile.runs || 0));
     if ($('ms-solved')) $('ms-solved').innerText = (profile.totalSolved || 0).toLocaleString();
     if ($('ms-unlocks')) $('ms-unlocks').innerText = countUnlockedHeroes() + '/' + DATA.HEROES.length;
     if ($('ms-shards')) $('ms-shards').innerText = (profile.shards || 0).toLocaleString();
@@ -607,7 +689,7 @@
     if (!rows.length) { el.innerHTML = '<li class="lb-loading">ยังไม่มีผู้เล่น — เป็นคนแรกสิ!</li>'; return; }
     const medals = ['🥇', '🥈', '🥉'];
     el.innerHTML = rows.slice(0, 5).map(function (r) {
-      const av = r.photoUrl ? '<img src="' + r.photoUrl + '" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">' : '';
+      const av = r.photoUrl ? '<img src="' + r.photoUrl + '" alt="" style="width:24px;height:24px;border-radius:50%;object-fit:cover">' : '';
       return '<li class="' + (r.isMe ? 'is-me' : '') + '"><span>' + (medals[r.rank - 1] || r.rank) + '</span>' + av +
         '<span>' + r.displayName + (r.isMe ? ' (คุณ)' : '') + ' · ' + (r.personalBest || 0).toLocaleString() + '</span></li>';
     }).join('');
@@ -636,6 +718,7 @@
   });
   bootTips();
   renderMyStats();
+  if (VSUI) VSUI.showMenuScreen('title', true);
 
   function showToast(msg, tone) {
     const el = $('toast');
@@ -651,7 +734,7 @@
     const w = mmCanvas.width, h = mmCanvas.height;
     const scaleX = w / mm.arena, scaleY = h / mm.arena;
     mmCtx.clearRect(0, 0, w, h);
-    mmCtx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    mmCtx.fillStyle = 'rgba(10, 13, 26, 0.85)';
     mmCtx.fillRect(0, 0, w, h);
 
     if (Array.isArray(mm.orbs)) {
@@ -659,20 +742,20 @@
       mm.orbs.forEach(function (o) { mmCtx.beginPath(); mmCtx.arc(o.x * scaleX, o.y * scaleY, 3.0, 0, Math.PI * 2); mmCtx.fill(); });
     }
     if (Array.isArray(mm.skills)) {
-      mmCtx.fillStyle = '#4ade80';
+      mmCtx.fillStyle = '#22c55e';
       mm.skills.forEach(function (s) { mmCtx.beginPath(); mmCtx.arc(s.x * scaleX, s.y * scaleY, 2.8, 0, Math.PI * 2); mmCtx.fill(); });
     }
     if (mm.shrine) {
       mmCtx.fillStyle = '#a855f7';
       mmCtx.fillRect(mm.shrine.x * scaleX - 3, mm.shrine.y * scaleY - 3, 6, 6);
     }
-    if (mm.chest) { mmCtx.fillStyle = '#fde047'; mmCtx.fillRect(mm.chest.x * scaleX - 3, mm.chest.y * scaleY - 3, 6, 6); }
-    if (mm.boss) { mmCtx.fillStyle = '#ef4444'; mmCtx.beginPath(); mmCtx.arc(mm.boss.x * scaleX, mm.boss.y * scaleY, 4.0, 0, Math.PI * 2); mmCtx.fill(); }
+    if (mm.chest) { mmCtx.fillStyle = '#fef08a'; mmCtx.fillRect(mm.chest.x * scaleX - 3, mm.chest.y * scaleY - 3, 6, 6); }
+    if (mm.boss) { mmCtx.fillStyle = '#e11d48'; mmCtx.beginPath(); mmCtx.arc(mm.boss.x * scaleX, mm.boss.y * scaleY, 4.2, 0, Math.PI * 2); mmCtx.fill(); }
     mmCtx.fillStyle = '#38bdf8';
-    mmCtx.beginPath(); mmCtx.arc(mm.hx * scaleX, mm.hy * scaleY, 3.2, 0, Math.PI * 2); mmCtx.fill();
+    mmCtx.beginPath(); mmCtx.arc(mm.hx * scaleX, mm.hy * scaleY, 3.3, 0, Math.PI * 2); mmCtx.fill();
     if (mm.p2) {
       mmCtx.fillStyle = '#fb923c';
-      mmCtx.beginPath(); mmCtx.arc(mm.p2.x * scaleX, mm.p2.y * scaleY, 3.2, 0, Math.PI * 2); mmCtx.fill();
+      mmCtx.beginPath(); mmCtx.arc(mm.p2.x * scaleX, mm.p2.y * scaleY, 3.3, 0, Math.PI * 2); mmCtx.fill();
     }
   }
 
@@ -708,6 +791,10 @@
       level: Number(d.level) || 1,
       kills: Number(d.kills) || 0,
       elapsed: Number(d.elapsed) || 0,
+      hp: Number(d.hp) || 0,
+      maxHp: Number(d.maxHp) || CFG.MAX_HP,
+      barrier: Number(d.barrier) || 0,
+      wrongPenaltyTier: Number(d.wrongPenaltyTier) || 0,
       itemsCollected: Number(d.itemsCollected) || 0,
       masteryLv: Number(d.masteryLv) || 1,
       actIndex: Number(d.actIndex) || 0,
@@ -717,6 +804,9 @@
       alchemistUnlockEligible: !!d.alchemistUnlockEligible,
       seed: Number(d.seed) || 1337,
       weapons: Array.isArray(d.weapons) ? d.weapons : [],
+      weaponSlots: Array.isArray(d.weaponSlots) ? d.weaponSlots : [],
+      passiveSlots: Array.isArray(d.passiveSlots) ? d.passiveSlots : [],
+      liveStats: d.liveStats && typeof d.liveStats === 'object' ? d.liveStats : {},
       relics: Array.isArray(d.relics) ? d.relics : [],
       players: Array.isArray(d.players) ? d.players : [],
       dpsByWeapon: Array.isArray(d.dpsByWeapon) ? d.dpsByWeapon : [],
@@ -734,27 +824,35 @@
     const mm = String(Math.floor(secVal / 60)).padStart(2, '0');
     const ss = String(secVal % 60).padStart(2, '0');
     if ($('timer-value')) $('timer-value').textContent = (isEndless ? '∞ ' : '') + mm + ':' + ss;
+    if ($('kills-value')) $('kills-value').textContent = lastSnapshot.kills.toLocaleString();
     if ($('score-value')) $('score-value').textContent = lastSnapshot.score.toLocaleString();
-    if ($('hp-text')) $('hp-text').textContent = (Number(d.hp) || 0) + '/' + (Number(d.maxHp) || CFG.MAX_HP);
+    if ($('hp-text')) $('hp-text').textContent = lastSnapshot.hp + '/' + lastSnapshot.maxHp;
     const barEl = $('barrier-badge');
     if (barEl) {
-      const barVal = Number(d.barrier) || 0;
-      barEl.textContent = barVal > 0 ? (' +🛡️' + barVal) : '';
-      barEl.classList.toggle('hidden', barVal <= 0);
+      barEl.textContent = lastSnapshot.barrier > 0 ? (' +🛡️' + lastSnapshot.barrier) : '';
+      barEl.classList.toggle('hidden', lastSnapshot.barrier <= 0);
     }
     if ($('act-label') && d.actName) $('act-label').textContent = String(d.actName);
 
-    const xpNeed = Math.max(1, Number(d.xpNeed) || 110);
-    const xpPct = Math.min(100, Math.round(((Number(d.xp) || 0) / xpNeed) * 100));
-    if ($('xp-fill')) $('xp-fill').style.width = xpPct + '%';
-    if ($('xp-text')) $('xp-text').textContent = 'Lv.' + lastSnapshot.level;
+    // 100vw Edge XP Bar & 6+6 Dual-Row Bevel Slot Matrix
+    if (VSUI) {
+      VSUI.renderEdgeXpBar(d.xp, d.xpNeed, lastSnapshot.level);
+      VSUI.renderSlotMatrix(lastSnapshot);
+    }
+
+    // Non-Blocking Sunburst Celebration Banner Watcher
+    const cSeq = Number(d.celebrationSeq) || 0;
+    if (gameActive && cSeq > lastCelebrationSeq && d.lastCelebration && d.lastCelebration.title) {
+      lastCelebrationSeq = cSeq;
+      if (VSUI) VSUI.triggerCelebrationBanner(d.lastCelebration, !!profile.reduceFlash);
+    }
 
     // Math question countdown timer sync
     if (Number(d.mathTimeMax) > 0) {
       updateMathCountdownDom(d.mathTimeLeft, d.mathTimeMax);
     }
 
-    // Wrong-Answer Penalty Bar (Monster Fortification + No-Drop Lockout)
+    // Wrong-Answer Penalty Bar
     const penBar = $('penalty-bar');
     if (penBar) {
       const tier = Number(d.wrongPenaltyTier) || 0;
@@ -803,7 +901,7 @@
       }
     }
 
-    // Boss HP Bar + Multi-Charge Equation Shield + Barrier + Vulnerable
+    // Boss HP Bar
     const bBar = $('boss-bar');
     if (bBar) {
       if (gameActive && d.boss && d.boss.name) {
@@ -824,7 +922,7 @@
       }
     }
 
-    // Arena Shrine objective bar
+    // Arena Shrine Bar
     const sBar = $('shrine-bar');
     if (sBar) {
       if (gameActive && d.shrine && d.shrine.name) {
@@ -836,7 +934,7 @@
       }
     }
 
-    // Non-Blocking Ground Skill Drop Strip (compact bottom-left pill) + Reroll button
+    // Non-Blocking Ground Skill Drop Strip + Reroll Button
     const sdStrip = $('skill-drop-strip');
     const activeDrops = lastSnapshot.activeSkillDrops || [];
     hasActiveGroundDrops = gameActive && activeDrops.length > 0;
@@ -871,19 +969,6 @@
     if ($('dash-btn')) $('dash-btn').classList.toggle('ready', dashRatio >= 0.99);
 
     if (d.minimap) drawMinimap(d.minimap);
-
-    const dock = $('weapon-dock');
-    if (dock) {
-      const wHtml = lastSnapshot.weapons.map(function (w) {
-        const cls = 'w-badge' + (w.mastery ? ' mastery' : (w.evo ? ' evo' : ''));
-        const lvTxt = w.lv === 'MAX' ? 'MAX' : (typeof w.lv === 'string' ? w.lv : 'Lv.' + w.lv);
-        return '<div class="' + cls + '">' + w.icon + ' <span>' + w.name + '</span> <b>' + lvTxt + '</b></div>';
-      }).join('');
-      const rHtml = lastSnapshot.relics.slice(0, 6).map(function (r) {
-        return '<div class="w-badge relic">' + r.icon + (r.count > 1 ? '<b>×' + r.count + '</b>' : '') + '</div>';
-      }).join('');
-      dock.innerHTML = wHtml + rHtml;
-    }
   }
 
   window.KAMPAI_BRIDGE_OUT = {
@@ -929,10 +1014,26 @@
   };
 
   window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && gameActive) {
-      e.preventDefault();
-      window.togglePause();
-      return;
+    if (e.key === 'Escape') {
+      if ($('codex-modal') && !$('codex-modal').classList.contains('hidden')) {
+        e.preventDefault();
+        window.closeCodexModal();
+        return;
+      }
+      if ($('talents-modal') && !$('talents-modal').classList.contains('hidden')) {
+        e.preventDefault();
+        window.closeTalentsModal();
+        return;
+      }
+      if (gameActive) {
+        e.preventDefault();
+        window.togglePause();
+        return;
+      }
+      if ($('blocker') && !$('blocker').classList.contains('hidden') && VSUI && VSUI.goMenuBack()) {
+        e.preventDefault();
+        return;
+      }
     }
     if ((e.key === 'r' || e.key === 'R') && gameActive && !pauseOpen && hasActiveGroundDrops) {
       e.preventDefault();
@@ -1091,10 +1192,15 @@
     submittedThisRound = false;
     pauseOpen = false;
     hasActiveGroundDrops = false;
+    lastCelebrationSeq = 0;
     gameActive = true;
     lastReportedScore = -1;
     lastReportedCorrect = -1;
     stopRivalSync();
+    if (VSUI) {
+      VSUI.resetSlotMatrixCache();
+      VSUI.hideCelebrationBanner();
+    }
     window.KAMPAI_BRIDGE_IN.opponents = [];
     if ($('rival-strip')) $('rival-strip').classList.add('hidden');
 
@@ -1126,7 +1232,10 @@
       score: 0, p1Score: 0, p2Score: 0, twoPlayer: is2P, endless: roundMode === 'endless',
       remaining: roundMode === 'coop_rival' ? 120 : (roundMode === 'boss_rush' ? CFG.BOSS_RUSH_DURATION_SEC : CFG.RUN_DURATION_SEC),
       actName: getBiomeLabel(selectedMap) + ' · ' + CFG.ACTS[0].name, hp: hp1, maxHp: hp1, level: 1, xp: 0, xpNeed: is2P ? 140 : 110,
-      weapons: [{ icon: h1.icon, name: h1.weapon, lv: 'M1', mastery: true }], relics: [], seed: seedVal, dashRatio: 1, players: initPlayers
+      weaponSlots: [{ id: 'sig:' + effP1, icon: h1.icon, name: h1.weapon, lv: 1, maxLv: 6, evolved: false, isSignature: true }],
+      passiveSlots: [],
+      weapons: [{ icon: h1.icon, name: h1.weapon, lv: 'M1', mastery: true }],
+      relics: [], seed: seedVal, dashRatio: 1, players: initPlayers
     });
 
     bootGodotEngine(function () {
@@ -1156,6 +1265,7 @@
     window.KAMPAI_BRIDGE_IN.paused = true;
     window.KAMPAI_BRIDGE_IN.opponents = [];
     if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
+    if (VSUI) VSUI.hideCelebrationBanner();
     setGameplayHudVisible(false, false);
     ['pause-modal', 'boss-bar', 'shrine-bar', 'math-banner', 'penalty-bar', 'fever-badge', 'buff-bar', 'skill-drop-strip', 'coop-hud', 'rival-strip', 'toast'].forEach(function (id) {
       if ($(id)) $(id).classList.add('hidden');

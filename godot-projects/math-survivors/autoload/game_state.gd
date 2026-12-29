@@ -153,6 +153,9 @@ var endless_loop: int = 0
 var boss_rush_stage: int = 0
 var reduce_shake: bool = false
 var reduce_flash: bool = false
+var show_damage_numbers: bool = true
+var celebration_seq: int = 0
+var last_celebration: Dictionary = {}
 var mistake_queue: Array[Dictionary] = []
 var _questions_since_requeue: int = 0
 
@@ -377,6 +380,8 @@ func start_new_round(p_seed: int, p_mode: String = "normal", p_map: String = "ar
 	boss_info = {}
 	minimap_info = {}
 	shrine_info = {}
+	celebration_seq = 0
+	last_celebration = {}
 	mistake_queue.clear()
 	_questions_since_requeue = 0
 	damage_by_weapon.clear()
@@ -841,6 +846,8 @@ func _apply_upgrade_item(idx: int, opt: Dictionary) -> void:
 		p["weapons"][id] = 6
 		p["evolutions"] = int(p["evolutions"]) + 1
 		add_score(idx, 250)
+		var w_evo: Dictionary = WEAPONS.get(id, {})
+		push_celebration("evo", str(w_evo.get("evo_icon", "🌟")), str(w_evo.get("evo_name", id)), "วิวัฒนาการอาวุธขั้นสุดยอด!")
 	elif kind == "weapon":
 		p["weapons"][id] = int(p["weapons"].get(id, 0)) + 1
 	elif kind == "passive":
@@ -854,7 +861,18 @@ func _apply_upgrade_item(idx: int, opt: Dictionary) -> void:
 		p["hp"] = minf(float(p["max_hp"]), float(p["hp"]) + 40.0)
 		add_score(idx, 140)
 
-# ── Telemetry & Meta-Progression Shards ──
+# ── Telemetry, Celebrations & Meta-Progression Shards ──
+func push_celebration(kind: String, icon: String, title: String, subtitle: String) -> void:
+	celebration_seq += 1
+	last_celebration = {
+		"seq": celebration_seq,
+		"kind": kind,
+		"icon": icon,
+		"title": title,
+		"subtitle": subtitle,
+	}
+	hud_updated.emit()
+
 func record_weapon_damage(idx: int, weapon_id: String, dmg: float) -> void:
 	if dmg <= 0.0:
 		return
@@ -987,6 +1005,88 @@ func _serialize_relics(p: Dictionary) -> Array:
 		})
 	return out
 
+func _serialize_weapon_slots(p: Dictionary) -> Array:
+	var slots: Array = []
+	slots.append({
+		"id": "sig:" + str(p["hero_id"]),
+		"name": str(p["sig_name"]),
+		"icon": str(p["icon"]),
+		"lv": int(p["mastery_lv"]),
+		"maxLv": 6,
+		"evolved": int(p["mastery_lv"]) >= 6,
+		"pairId": "",
+		"isSignature": true,
+	})
+	for id: String in p["weapons"].keys():
+		if slots.size() >= 6:
+			break
+		if not WEAPONS.has(id):
+			continue
+		var w: Dictionary = WEAPONS[id]
+		var lv: int = int(p["weapons"][id])
+		var is_evo: bool = lv >= 6
+		slots.append({
+			"id": id,
+			"name": str(w["evo_name"] if is_evo else w["name"]),
+			"icon": str(w["evo_icon"] if is_evo else w["icon"]),
+			"lv": lv,
+			"maxLv": 5,
+			"evolved": is_evo,
+			"pairId": str(w["pair"]),
+			"isSignature": false,
+		})
+	return slots
+
+func _serialize_passive_slots(p: Dictionary) -> Array:
+	var slots: Array = []
+	for id: String in p["passives"].keys():
+		if slots.size() >= 6:
+			break
+		if not PASSIVES.has(id):
+			continue
+		var pv: Dictionary = PASSIVES[id]
+		slots.append({
+			"id": id,
+			"name": str(pv["name"]),
+			"icon": str(pv["icon"]),
+			"lv": int(p["passives"][id]),
+			"maxLv": int(pv["max"]),
+			"kind": "passive",
+		})
+	var relics_arr: Array = _serialize_relics(p)
+	for rel_v: Variant in relics_arr:
+		if slots.size() >= 6:
+			break
+		var rel: Dictionary = rel_v as Dictionary
+		slots.append({
+			"id": str(rel["id"]),
+			"name": str(rel["name"]),
+			"icon": str(rel["icon"]),
+			"lv": int(rel["count"]),
+			"maxLv": 3,
+			"kind": "relic",
+		})
+	return slots
+
+func _serialize_live_stats(idx: int) -> Dictionary:
+	var p: Dictionary = get_player(idx)
+	var cd_mult: float = get_cooldown_mult(idx)
+	var power_mult: float = get_damage_mult(idx, "signature") * get_global_damage_bonus(idx)
+	return {
+		"hp": int(ceil(maxf(0.0, float(p["hp"])))),
+		"maxHp": int(ceil(float(p["max_hp"]))),
+		"barrier": int(ceil(maxf(0.0, float(p.get("barrier", 0.0))))),
+		"armor": int(round(float(p["defense"]))),
+		"moveSpeed": int(round(get_move_speed(idx))),
+		"powerPct": int(round(power_mult * 100.0)),
+		"areaPct": int(round(get_area_mult(idx) * 100.0)),
+		"cooldownPct": int(round((1.0 - cd_mult) * 100.0)),
+		"cooldownMult": snappedf(cd_mult, 0.01),
+		"critPct": int(round(get_crit_chance(idx) * 100.0)),
+		"pickupRadius": int(round(get_pickup_radius(idx))),
+		"curseTier": wrong_penalty_tier,
+	}
+
 func _serialize_dps() -> Array:
 	var rows: Array = []
 	var dur: float = maxf(1.0, elapsed)
@@ -1114,6 +1214,12 @@ func build_hud_payload() -> Dictionary:
 		"seed": run_seed,
 		"mistakeQueueSize": mistake_queue.size(),
 		"weapons": _serialize_weapons(p1),
+		"weaponSlots": _serialize_weapon_slots(p1),
+		"passiveSlots": _serialize_passive_slots(p1),
+		"liveStats": _serialize_live_stats(0),
+		"celebrationSeq": celebration_seq,
+		"lastCelebration": last_celebration.duplicate(true),
+		"showDamageNumbers": show_damage_numbers,
 		"relics": _serialize_relics(p1),
 		"dpsByWeapon": _serialize_dps(),
 		"topicStats": topic_stats.duplicate(true),

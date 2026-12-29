@@ -1278,12 +1278,14 @@ func _on_enemy_defeated(en: ArenaEnemy, killer_idx: int) -> void:
 		chest.opened.connect(_on_boss_chest_opened)
 		world_root.add_child(chest)
 		_active_chest = chest
+		GameState.push_celebration("boss", "👑", "โค่น " + en.display_name + "!", "หีบสมบัติ Relic & Evo ดรอปกลางสนามแล้ว!")
 		GameState.toast_requested.emit("👑 โค่น %s สำเร็จ! เดินชนหีบสมบัติเพื่อรับตัวเลือก Relic/Evo กลางสนาม!" % en.display_name, "good", "")
 
 func _on_boss_chest_opened(_chest: BossChest, opener_idx: int) -> void:
 	_active_chest = null
 	AudioSynth.duck_pulse(-5.5, 0.4)
 	AudioSynth.play_sfx("chest")
+	GameState.push_celebration("chest", "🎁", "เปิดหีบสมบัติบอส!", "เดินชนเลือก Relic / อาวุธ Evo ลงพื้น (+30 HP)")
 	var targets: Array = [0, 1] if GameState.mode == "coop_team" else [clampi(opener_idx, 0, GameState.players.size() - 1)]
 	for idx_v: Variant in targets:
 		var idx: int = int(idx_v)
@@ -1701,6 +1703,7 @@ func _on_field_item_picked(item: FieldItem, picker_idx: int) -> void:
 			_pool.spawn_pillar(h.global_position, Color("#facc15"), 1.8, 0.42)
 			_pool.spawn_ring(h.global_position, 104.0, Color("#facc15"))
 			_pool.spawn_popup(h.global_position + Vector2(0, -26), str(rel["name"]), Color("#fde047"))
+			GameState.push_celebration("chest", str(rel["icon"]), str(rel["name"]), str(rel["desc"]))
 			GameState.toast_requested.emit("💎 %sได้รับ Relic: %s %s — %s" % [tag, str(rel["icon"]), str(rel["name"]), str(rel["desc"])], "good", "")
 	GameState.hud_updated.emit()
 

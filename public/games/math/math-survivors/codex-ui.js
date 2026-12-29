@@ -1,4 +1,4 @@
-/* codex-ui.js — Bestiary Codex, 10-Node Meta-Talent Tree & Post-Run Analytics UI for Math Survivors v6.0 */
+/* codex-ui.js — Bestiary, Grimoire & PowerUp Wrapper for Math Survivors v7.0 */
 window.MathSurvivorsCodex = (function () {
   'use strict';
 
@@ -64,26 +64,36 @@ window.MathSurvivorsCodex = (function () {
       }).join('') + '</div>';
     } else {
       const keys = Object.keys(DATA.WEAPONS || {});
-      body.innerHTML = '<div class="codex-grid">' + keys.map(function (k) {
-        const w = DATA.WEAPONS[k];
-        return '<div class="codex-card discovered">' +
-          '<div class="cx-head"><span class="cx-ico">' + w.icon + '</span><div><div class="cx-name">' + esc(w.name) + '</div><div class="cx-sub">คู่ผสม: ' + esc(w.pair || '-') + '</div></div></div>' +
-          '<div class="cx-tip">🌟 วิวัฒนาการ: <b>' + esc(w.evoName || '') + '</b><br>' + esc((w.desc && w.desc[0]) || '') + '</div>' +
-        '</div>';
-      }).join('') + '</div>';
+      body.innerHTML =
+        '<div class="vs-codex-evo-note">📖 อัปอาวุธถึง <b>Lv.5</b> + ถือไอเทมคู่ผสมอย่างน้อย <b>Lv.1</b> เพื่อปลดล็อกอาวุธวิวัฒนาการระดับทอง!</div>' +
+        '<div class="codex-grid">' + keys.map(function (k) {
+          const w = DATA.WEAPONS[k];
+          return '<div class="codex-card discovered evo-recipe-card">' +
+            '<div class="cx-head"><span class="cx-ico">' + w.icon + '</span><div><div class="cx-name">' + esc(w.name) + '</div><div class="cx-sub">คู่ผสม: ' + esc(w.pair || '-') + '</div></div></div>' +
+            '<div class="cx-tip">🌟 วิวัฒนาการ: <b class="cx-evo-name">' + esc(w.evoName || '') + '</b><br>' + esc((w.desc && w.desc[0]) || '') + '</div>' +
+          '</div>';
+        }).join('') + '</div>';
     }
   }
 
   function openCodex(profile, tab) {
     if (tab) activeTab = tab;
     renderCodexBody(profile);
-    const modal = document.getElementById('codex-modal');
-    if (modal) modal.classList.remove('hidden');
+    if (window.MathSurvivorsVsUI && window.MathSurvivorsVsUI.openModalFocus) {
+      window.MathSurvivorsVsUI.openModalFocus('codex-modal');
+    } else {
+      const modal = document.getElementById('codex-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
   }
 
   function closeCodex() {
-    const modal = document.getElementById('codex-modal');
-    if (modal) modal.classList.add('hidden');
+    if (window.MathSurvivorsVsUI && window.MathSurvivorsVsUI.closeModalFocus) {
+      window.MathSurvivorsVsUI.closeModalFocus('codex-modal');
+    } else {
+      const modal = document.getElementById('codex-modal');
+      if (modal) modal.classList.add('hidden');
+    }
   }
 
   function switchCodexTab(tab, profile) {
@@ -96,91 +106,34 @@ window.MathSurvivorsCodex = (function () {
   }
 
   function renderTalents(profile) {
-    const DATA = window.GAME_DATA;
-    const grid = document.getElementById('talents-grid');
-    const shardLbl = document.getElementById('talents-shards');
-    if (!grid || !DATA) return;
-    const shards = Math.max(0, Number(profile && profile.shards) || 0);
-    const talents = (profile && profile.talents) || {};
-    if (shardLbl) shardLbl.textContent = shards.toLocaleString() + ' 💎';
-
-    grid.innerHTML = DATA.TALENTS.map(function (t) {
-      const lv = Math.min(t.max, Math.max(0, Number(talents[t.id]) || 0));
-      const maxed = lv >= t.max;
-      const cost = getTalentCost(t, lv);
-      const canBuy = !maxed && shards >= cost;
-      return '<div class="talent-card' + (maxed ? ' maxed' : '') + '">' +
-        '<div class="tl-head"><span class="tl-ico">' + t.icon + '</span><div><div class="tl-name">' + esc(t.name) + '</div><div class="tl-lv">Lv.' + lv + ' / ' + t.max + '</div></div></div>' +
-        '<div class="tl-desc">' + esc(t.desc) + '</div>' +
-        '<div class="tl-pips">' + Array.from({ length: t.max }).map(function (_, i) {
-          return '<span class="tl-pip' + (i < lv ? ' on' : '') + '"></span>';
-        }).join('') + '</div>' +
-        '<button type="button" class="tl-buy-btn" ' + (canBuy ? '' : 'disabled ') + 'onclick="window.__buyTalent(\'' + esc(t.id) + '\')">' +
-          (maxed ? '✅ เต็มขั้น' : ('💎 อัปเกรด (' + cost + ')')) +
-        '</button>' +
-      '</div>';
-    }).join('');
+    if (window.MathSurvivorsVsUI && window.MathSurvivorsVsUI.renderRefundablePowerUps) {
+      window.MathSurvivorsVsUI.renderRefundablePowerUps(profile);
+    }
   }
 
   function openTalents(profile) {
     renderTalents(profile);
-    const modal = document.getElementById('talents-modal');
-    if (modal) modal.classList.remove('hidden');
+    if (window.MathSurvivorsVsUI && window.MathSurvivorsVsUI.openModalFocus) {
+      window.MathSurvivorsVsUI.openModalFocus('talents-modal');
+    } else {
+      const modal = document.getElementById('talents-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
   }
 
   function closeTalents() {
-    const modal = document.getElementById('talents-modal');
-    if (modal) modal.classList.add('hidden');
+    if (window.MathSurvivorsVsUI && window.MathSurvivorsVsUI.closeModalFocus) {
+      window.MathSurvivorsVsUI.closeModalFocus('talents-modal');
+    } else {
+      const modal = document.getElementById('talents-modal');
+      if (modal) modal.classList.add('hidden');
+    }
   }
 
   function renderPostRunAnalytics(el, snap) {
-    if (!el || !snap) return;
-    const DATA = window.GAME_DATA || {};
-    const topicLabels = DATA.TOPIC_LABELS || {};
-    const dpsList = Array.isArray(snap.dpsByWeapon) ? snap.dpsByWeapon.slice(0, 5) : [];
-    const topicStats = snap.topicStats && typeof snap.topicStats === 'object' ? snap.topicStats : {};
-    const missedLog = Array.isArray(snap.missedLog) ? snap.missedLog.slice(0, 6) : [];
-    const shards = Number(snap.shardsEarned) || 0;
-
-    let html = '';
-    if (shards > 0) {
-      html += '<div class="an-shard-banner">💎 ได้รับผลึกปัญญา <b>+' + shards.toLocaleString() + ' Shards</b> (ใช้อัปเกรด Talent ถาวร!)</div>';
+    if (window.MathSurvivorsVsUI && window.MathSurvivorsVsUI.renderResultsLedger) {
+      window.MathSurvivorsVsUI.renderResultsLedger(el, snap);
     }
-
-    if (dpsList.length) {
-      const maxTot = Math.max(1, Number(dpsList[0].total) || 1);
-      html += '<div class="an-section"><div class="an-title">⚔️ สถิติพลังทำลายแยกตามอาวุธ (DPS)</div>' +
-        dpsList.map(function (row) {
-          const pct = Math.max(6, Math.round(((Number(row.total) || 0) / maxTot) * 100));
-          return '<div class="dps-row">' +
-            '<span class="dps-lbl">' + esc(row.icon) + ' ' + esc(row.name) + '</span>' +
-            '<div class="dps-track"><div class="dps-fill" style="width:' + pct + '%"></div></div>' +
-            '<span class="dps-val">' + Number(row.total || 0).toLocaleString() + ' (' + Number(row.dps || 0) + '/s)</span>' +
-          '</div>';
-        }).join('') + '</div>';
-    }
-
-    const tKeys = Object.keys(topicStats);
-    if (tKeys.length) {
-      html += '<div class="an-section"><div class="an-title">📊 ความแม่นยำคณิตศาสตร์รายหัวข้อ</div><div class="topic-chips">' +
-        tKeys.map(function (k) {
-          const st = topicStats[k] || {};
-          const c = Number(st.correct) || 0, w = Number(st.wrong) || 0;
-          const acc = Math.round((c / Math.max(1, c + w)) * 100);
-          const cls = acc >= 80 ? 'good' : (acc >= 50 ? 'mid' : 'low');
-          return '<span class="topic-chip ' + cls + '">' + esc(topicLabels[k] || k) + ': ' + c + '/' + (c + w) + ' (' + acc + '%)</span>';
-        }).join('') + '</div></div>';
-    }
-
-    if (missedLog.length) {
-      html += '<div class="an-section"><div class="an-title">🔁 ทบทวนข้อที่ตอบผิด (' + missedLog.length + ' ข้อ)</div><div class="missed-list">' +
-        missedLog.map(function (m) {
-          return '<div class="missed-item"><b>' + esc(m.prompt) + '</b> → เฉลย <span class="m-ans">' + esc(m.answer) + '</span> <span class="m-exp">(' + esc(m.explain) + ')</span></div>';
-        }).join('') + '</div></div>';
-    }
-
-    el.innerHTML = html;
-    el.classList.toggle('hidden', !html);
   }
 
   return {
