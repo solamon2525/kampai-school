@@ -26,7 +26,24 @@ const SFX_THROTTLE_MS: Dictionary = {
 	"priest_heal": 260,
 	"imp_boom": 120,
 	"clock_tick": 420,
+	"footstep": 220,
 }
+
+const MULTI_TAKE_SFX: Dictionary = {
+	"wand": ["wand_1", "wand_2"],
+	"sword_slash": ["sword_slash_1", "sword_slash_2"],
+	"bow_shot": ["bow_shot_1", "bow_shot_2"],
+	"enemy_hit": ["enemy_hit_1", "enemy_hit_2", "enemy_hit_3"],
+	"enemy_die": ["enemy_die_1", "enemy_die_2", "enemy_die_3"],
+	"orb_clang": ["orb_clang_1", "orb_clang_2"],
+	"step_stone": ["step_stone_1", "step_stone_2", "step_stone_3"],
+	"step_grass": ["step_grass_1", "step_grass_2", "step_grass_3"],
+	"step_ice": ["step_ice_1", "step_ice_2", "step_ice_3"],
+}
+
+const DUCK_STINGERS: Array[String] = [
+	"math_ok", "levelup", "chest", "fever", "shield_break", "boss_die", "victory", "mastery_up", "shrine_done"
+]
 
 var master_enabled: bool = true:
 	set(val):
@@ -64,15 +81,19 @@ var _sfx_combat: AudioStreamPlayer
 var _sfx_weapon: AudioStreamPlayer
 var _sfx_pickup: AudioStreamPlayer
 var _sfx_ui: AudioStreamPlayer
+var _sfx_step: AudioStreamPlayer
 var _bgm_a: AudioStreamPlayer
 var _bgm_b: AudioStreamPlayer
+var _amb_a: AudioStreamPlayer
 var _bgm_tw: Tween
 var _duck_tw: Tween
 
 var _streams: Dictionary = {}
 var _last_play_ms: Dictionary = {}
 var _current_bgm: String = ""
+var _current_amb: String = ""
 var _is_ducked: bool = false
+var _is_intense: bool = false
 var _initialized: bool = false
 var _batching_bus_sync: bool = false
 
@@ -89,18 +110,22 @@ func _ensure_initialized() -> void:
 	_sfx_weapon = _make_player(&"SFX", 6, -4.5)
 	_sfx_pickup = _make_player(&"SFX", 6, -3.5)
 	_sfx_ui = _make_player(&"UI", 4, -1.5)
+	_sfx_step = _make_player(&"SFX", 2, -10.5)
 
-	_bgm_a = _make_player(&"Music", 1, -7.5)
+	_bgm_a = _make_player(&"Music", 1, -6.5)
 	_bgm_b = _make_player(&"Music", 1, -40.0)
+	_amb_a = _make_player(&"Ambience", 1, -6.0)
 
 	apply_all_buses()
 	_build_all_sfx()
+	_load_mastered_ogg_sfx()
 	_build_bgm("arena")
 
 func apply_all_buses() -> void:
 	_apply_bus_candidates([&"Master"], master_enabled, master_volume)
 	_apply_bus_candidates([&"SFX"], sfx_enabled, sfx_volume)
 	_apply_bus_candidates([&"BGM", &"Music"], bgm_enabled, bgm_volume)
+	_apply_bus_candidates([&"Ambience"], bgm_enabled, bgm_volume * 0.85)
 
 func _get_bool(d: Dictionary, key: String, fallback: bool) -> bool:
 	if d.has(key) and d[key] != null:
@@ -204,7 +229,7 @@ func play_varied(
 	throttle_key: String = "",
 	min_gap_ms: int = 0
 ) -> bool:
-	if not is_instance_valid(player):
+	if not is_instance_valid(player) or not player.is_inside_tree():
 		return false
 	if not master_enabled or not sfx_enabled or sfx_volume <= 0.001 or master_volume <= 0.001:
 		return false
@@ -231,7 +256,69 @@ func play_sfx(key: String, pitch_var: float = 0.06) -> void:
 		return
 	var target: AudioStreamPlayer = _pick_channel(key)
 	var min_gap: int = int(SFX_THROTTLE_MS.get(key, 0))
-	play_varied(target, _streams[key] as AudioStream, pitch_var, 1.0, key, min_gap)
+	var played: bool = play_varied(target, _streams[key] as AudioStream, pitch_var, 1.0, key, min_gap)
+	if played and DUCK_STINGERS.has(key):
+		duck_pulse(-5.5, 0.42)
+
+func play_footstep(map_id: String) -> void:
+	_ensure_initialized()
+	var step_key: String = "step_stone"
+	if map_id == "crystal_forest":
+		step_key = "step_grass"
+	elif map_id == "clockwork_glacier":
+		step_key = "step_ice"
+	if not _streams.has(step_key):
+		return
+	play_varied(_sfx_step, _streams[step_key] as AudioStream, 0.08, 1.0, "footstep", int(SFX_THROTTLE_MS["footstep"]))
+
+func set_bgm_intensity(intense: bool) -> void:
+	if _is_intense == intense:
+		return
+	_is_intense = intense
+	if is_instance_valid(_bgm_a):
+		var tw := create_tween()
+		tw.tween_property(_bgm_a, "pitch_scale", 1.03 if intense else 1.0, 0.45)
+
+func _load_ogg_stream(path: String, want_loop: bool = false) -> AudioStream:
+	if not ResourceLoader.exists(path):
+		return null
+	var res: Resource = ResourceLoader.load(path)
+	if res is AudioStreamOggVorbis:
+		var ogg := res as AudioStreamOggVorbis
+		ogg.loop = want_loop
+		return ogg
+	if res is AudioStream:
+		return res as AudioStream
+	return null
+
+func _load_mastered_ogg_sfx() -> void:
+	# 1. Multi-take AudioStreamRandomizer pools (eliminates machine-gun repetition)
+	for pool_key: String in MULTI_TAKE_SFX.keys():
+		var takes: Array[AudioStream] = []
+		for fname: Variant in (MULTI_TAKE_SFX[pool_key] as Array):
+			var st: AudioStream = _load_ogg_stream("res://assets/audio/sfx/%s.ogg" % str(fname), false)
+			if st != null:
+				takes.append(st)
+		if not takes.is_empty():
+			_streams[pool_key] = _make_randomizer(takes, 1.05, 1.35)
+	if _streams.has("wand"):
+		_streams["shoot"] = _streams["wand"]
+	if _streams.has("enemy_hit"):
+		_streams["hit"] = _streams["enemy_hit"]
+
+	# 2. Single-clip mastered 44.1kHz OGG SFX (overrides procedural fallback when present)
+	for sfx_key: String in _streams.keys():
+		if MULTI_TAKE_SFX.has(sfx_key) or sfx_key == "shoot" or sfx_key == "hit":
+			continue
+		var st_one: AudioStream = _load_ogg_stream("res://assets/audio/sfx/%s.ogg" % sfx_key, false)
+		if st_one != null:
+			_streams[sfx_key] = st_one
+
+	# 3. Biome ambience beds
+	for amb_id: String in ["arena", "forest", "lava", "glacier"]:
+		var ast: AudioStream = _load_ogg_stream("res://assets/audio/ambience/amb_%s.ogg" % amb_id, true)
+		if ast != null:
+			_streams["amb_" + amb_id] = ast
 
 func _pick_channel(key: String) -> AudioStreamPlayer:
 	match key:
@@ -255,9 +342,16 @@ func play_gem(streak_cnt: int) -> void:
 	_sfx_pickup.pitch_scale = minf(1.58, 0.98 + float(streak_cnt) * 0.055)
 	_sfx_pickup.play()
 
-# Dual-player smooth crossfade between map BGM & Boss BGM (godot-audio Pattern 3)
+# Dual-player smooth crossfade between map BGM & Boss BGM + Biome Ambience bed (godot-audio Pattern 3)
 func start_bgm(theme: String = "arena", fade_sec: float = 0.85) -> void:
 	_ensure_initialized()
+	# Start/switch biome ambience bed for non-boss themes
+	if theme != "boss" and _streams.has("amb_" + theme) and _current_amb != theme:
+		_current_amb = theme
+		if is_instance_valid(_amb_a) and _amb_a.is_inside_tree():
+			_amb_a.stream = _streams["amb_" + theme] as AudioStream
+			if bgm_enabled and bgm_volume > 0.001:
+				_amb_a.play()
 	if _current_bgm == theme and _bgm_a.playing:
 		return
 	_current_bgm = theme
@@ -273,13 +367,15 @@ func start_bgm(theme: String = "arena", fade_sec: float = 0.85) -> void:
 	if not _bgm_a.playing or fade_sec <= 0.05:
 		_bgm_b.stop()
 		_bgm_a.stream = next_stream
-		_bgm_a.volume_db = -7.5
+		_bgm_a.volume_db = -6.5
+		_bgm_a.pitch_scale = 1.03 if _is_intense else 1.0
 		if bgm_enabled and bgm_volume > 0.001 and _bgm_a.is_inside_tree():
 			_bgm_a.play()
 		return
 
 	_bgm_b.stream = next_stream
 	_bgm_b.volume_db = -38.0
+	_bgm_b.pitch_scale = 1.03 if _is_intense else 1.0
 	_bgm_b.play()
 	var old_player: AudioStreamPlayer = _bgm_a
 	var new_player: AudioStreamPlayer = _bgm_b
@@ -288,12 +384,16 @@ func start_bgm(theme: String = "arena", fade_sec: float = 0.85) -> void:
 
 	_bgm_tw = create_tween().set_parallel(true)
 	_bgm_tw.tween_property(old_player, "volume_db", -38.0, fade_sec)
-	_bgm_tw.tween_property(new_player, "volume_db", -7.5, fade_sec)
+	_bgm_tw.tween_property(new_player, "volume_db", -6.5, fade_sec)
 	_bgm_tw.chain().tween_callback(old_player.stop)
 
 func stop_bgm(fade_sec: float = 0.35) -> void:
 	_ensure_initialized()
 	_current_bgm = ""
+	_current_amb = ""
+	_is_intense = false
+	if is_instance_valid(_amb_a):
+		_amb_a.stop()
 	if _bgm_tw and _bgm_tw.is_valid():
 		_bgm_tw.kill()
 	if fade_sec <= 0.05 or not _bgm_a.playing:
@@ -403,6 +503,11 @@ func _midi(note: int) -> float:
 	return 440.0 * pow(2.0, float(note - 69) / 12.0)
 
 func _build_bgm(theme: String) -> void:
+	var mastered: AudioStream = _load_ogg_stream("res://assets/audio/bgm/bgm_%s.ogg" % theme, true)
+	if mastered != null:
+		_streams["bgm_" + theme] = mastered
+		return
+	# Fallback procedural 4-channel synth if OGG stream is absent
 	# 64 steps (4 bars of 16th/8th groove) — 0 = rest, MIDI notes for melody/arp/bass
 	var bpm: float = 136.0
 	var lead_m: Array = []

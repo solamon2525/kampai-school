@@ -82,13 +82,18 @@ func _initialize() -> void:
 	_paint_plinth(img, 11, 3, Color("#244c75"), Color("#3e74a8"), Color("#0b192b"))
 
 	var atlas_path := "res://tiles/arena_atlas.png"
-	var err_img := img.save_png(atlas_path)
-	if err_img != OK:
-		push_error("Failed saving arena_atlas.png: " + error_string(err_img))
-		quit(1)
-		return
-
-	var atlas_tex := ImageTexture.create_from_image(img)
+	var atlas_tex: Texture2D = null
+	if FileAccess.file_exists(atlas_path):
+		atlas_tex = ResourceLoader.load(atlas_path) as Texture2D
+	if atlas_tex == null:
+		var err_img := img.save_png(atlas_path)
+		if err_img != OK:
+			push_error("Failed saving arena_atlas.png: " + error_string(err_img))
+			quit(1)
+			return
+		atlas_tex = ResourceLoader.load(atlas_path) as Texture2D
+		if atlas_tex == null:
+			atlas_tex = ImageTexture.create_from_image(img)
 	var ts := TileSet.new()
 	ts.tile_size = Vector2i(TILE_PX, TILE_PX)
 	ts.add_physics_layer()

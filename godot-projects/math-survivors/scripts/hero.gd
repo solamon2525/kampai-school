@@ -27,6 +27,10 @@ var _dash_dir: Vector2 = Vector2.RIGHT
 var _last_move_dir: Vector2 = Vector2.RIGHT
 var _ghost_acc: float = 0.0
 var _regen_acc: float = 0.0
+var _attack_anim_timer: float = 0.0
+var _hurt_anim_timer: float = 0.0
+var _step_dist_acc: float = 0.0
+var _base_sprite_offset: Vector2 = Vector2.ZERO
 
 var _hp_frame: ColorRect
 var _hp_bg: ColorRect
@@ -187,12 +191,11 @@ func apply_hero_skin(p_hero_id: String) -> void:
 	hero_id = p_hero_id
 	if anim == null:
 		return
-	var prefix: String = "hero_" + hero_id + "_"
-	anim.sprite_frames = PixelArt.make_frames({
-		"idle": [prefix + "idle_0", prefix + "idle_1"],
-		"run": [prefix + "run_0", prefix + "run_1"],
-	}, 7.0)
-	anim.play("idle")
+	anim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	anim.sprite_frames = PixelArt.get_hero_frames(hero_id)
+	_base_sprite_offset = PixelArt.get_sprite_offset("hero_" + hero_id)
+	anim.offset = _base_sprite_offset
+	anim.play(&"idle")
 
 func reset_at(pos: Vector2) -> void:
 	global_position = pos
@@ -203,6 +206,9 @@ func reset_at(pos: Vector2) -> void:
 	_dash_timer = 0.0
 	_dash_cd = 0.0
 	_regen_acc = 0.0
+	_attack_anim_timer = 0.0
+	_hurt_anim_timer = 0.0
+	_step_dist_acc = 0.0
 	_last_move_dir = Vector2.RIGHT if player_idx == 0 else Vector2.LEFT
 	if player_idx < GameState.players.size():
 		GameState.players[player_idx]["dash_ratio"] = 1.0
@@ -255,6 +261,7 @@ func trigger_hurt(dmg: float, source_name: String) -> void:
 		return
 	invuln_timer = 0.65
 	_flash_val = 1.0
+	_hurt_anim_timer = 0.24
 	_play_squash(Vector2(1.26, 0.76))
 	hit_by_enemy.emit(player_idx, source_name, dmg)
 
@@ -262,10 +269,28 @@ func get_facing_dir() -> Vector2:
 	return _last_move_dir if _last_move_dir.length_squared() > 0.01 else Vector2.RIGHT
 
 func play_attack_lunge(dir: Vector2) -> void:
+	_attack_anim_timer = 0.28
 	if anim:
 		if absf(dir.x) > 0.15:
 			anim.flip_h = dir.x < 0.0
+			_sync_flip_offset()
+		if anim.sprite_frames != null and anim.sprite_frames.has_animation(&"attack"):
+			anim.speed_scale = 1.0
+			anim.play(&"attack")
 	_play_squash(Vector2(1.18, 0.86))
+
+func _sync_flip_offset() -> void:
+	if anim == null:
+		return
+	anim.offset = Vector2(-_base_sprite_offset.x if anim.flip_h else _base_sprite_offset.x, _base_sprite_offset.y)
+
+func _play_state_anim(state_name: StringName, fallback_name: StringName, speed_sc: float = 1.0) -> void:
+	if anim == null or anim.sprite_frames == null:
+		return
+	var target: StringName = state_name if anim.sprite_frames.has_animation(state_name) else fallback_name
+	anim.speed_scale = speed_sc
+	if anim.animation != target:
+		anim.play(target)
 
 func _play_squash(target_scale: Vector2) -> void:
 	if anim == null:
@@ -396,7 +421,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		if anim:
 			anim.modulate = Color(0.65, 0.72, 0.85, 0.42)
-			anim.play(&"idle")
+			_play_state_anim(&"down", &"idle", 1.0)
 		return
 
 	if invuln_timer > 0.0:
@@ -428,18 +453,41 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity = input_vec * GameState.get_move_speed(player_idx)
 
+	var prev_pos: Vector2 = global_position
 	move_and_slide()
 	if get_slide_collision_count() > 0 and velocity.length_squared() > 16.0:
 		AudioSynth.play_sfx("wall_bump", 0.08)
 	global_position.x = clampf(global_position.x, 42.0, GameState.ARENA_PX - 42.0)
 	global_position.y = clampf(global_position.y, 42.0, GameState.ARENA_PX - 42.0)
 
+	if _attack_anim_timer > 0.0:
+		_attack_anim_timer = maxf(0.0, _attack_anim_timer - delta)
+	if _hurt_anim_timer > 0.0:
+		_hurt_anim_timer = maxf(0.0, _hurt_anim_timer - delta)
+
+	# Distance-driven subtle biome footsteps (only when actively running on ground)
+	var moved_px: float = global_position.distance_to(prev_pos)
+	if _dash_timer <= 0.0 and moved_px > 0.25:
+		_step_dist_acc += moved_px
+		if _step_dist_acc >= 36.0:
+			_step_dist_acc = 0.0
+			if player_idx == 0 and AudioSynth.has_method("play_footstep"):
+				AudioSynth.call("play_footstep", GameState.map_id)
+	elif moved_px <= 0.1:
+		_step_dist_acc = 0.0
+
 	if anim:
 		if absf(velocity.x) > 8.0:
 			anim.flip_h = velocity.x < 0.0
-		if velocity.length_squared() > 16.0:
-			if anim.animation != &"run":
-				anim.play(&"run")
+			_sync_flip_offset()
+		if _dash_timer > 0.0:
+			_play_state_anim(&"dash", &"run", 1.25)
+		elif _hurt_anim_timer > 0.0:
+			_play_state_anim(&"hurt", &"idle", 1.0)
+		elif _attack_anim_timer > 0.0:
+			_play_state_anim(&"attack", &"run" if velocity.length_squared() > 16.0 else &"idle", 1.15)
+		elif velocity.length_squared() > 16.0:
+			var run_spd: float = clampf(velocity.length() / 160.0, 0.78, 1.55)
+			_play_state_anim(&"run", &"run", run_spd)
 		else:
-			if anim.animation != &"idle":
-				anim.play(&"idle")
+			_play_state_anim(&"idle", &"idle", 1.0)

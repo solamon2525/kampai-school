@@ -290,6 +290,18 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.9.29',
+        date: '29 ธ.ค. 2569',
+        badge: 'bg-amber-600',
+        title: 'Math Survivors v8.0 — Hi-bit Forge Sprites, 6-State Motion, 4-Biome Upgrade & Mastered Audio',
+        items: [
+            'นำสกิล `generate2dsprite` (`hibit` finish + `build_animation_clips.py` + `export_engine.py --target godot-spriteframes`) ยกระดับสไปรต์ชุดแรกจาก AI เป็นพิกเซลจริง 1× พร้อมท่าทางหลายสถานะ: **จอมเวทดาวฤกษ์ (Mage) 6 ท่า** (`idle`/`run` ขับตามระยะเดิน/`attack`/`dash`/`hurt`/`down`), **บอสราชาสไลม์** และ **4 มอนสเตอร์ตระกูลฝูง** (`slime`, `mitosis_slime`, `swarm_wasp`, `orbit_spinner`) 3 ท่า (`move`/`attack`/`stun`) พร้อมพอร์ตเทรตจริงในหน้าเลือกอาชีพและ Bestiary Codex และวางระบบโหลดอัตโนมัติใน `pixel_art.gd` / `hero.gd` / `enemy.gd` รองรับชุด AI ที่เหลือใน Phase 2',
+            'ยกระดับฉากทั้ง 4 ชีวนิเวศ (`วิหารรูน`, `ป่าคริสตัล`, `ปราสาทลาวา`, `ป้อมน้ำแข็ง`) แยก `arena_atlas.png` เป็น `ExtResource` ลดขนาด `arena_tileset.tres` จาก `438 KB` เหลือ `3.4 KB` พร้อมกระถางไฟรูน 4 เฟรม, เสา 4 ชีวนิเวศ, เหรียญลูกแก้วคำตอบคริสตัลทอง และอนุภาคบรรยากาศประจำชีวนิเวศ (`biome_builder.gd`)',
+            'ยกเครื่องระบบเสียง (`audio-design` + `godot-audio`): เพิ่มบัส `Ambience` และ `AudioEffectLimiter` (`-1 dBTP`) ใน `default_bus_layout.tres`, ผลิตคลังเสียง OGG Vorbis 44.1kHz มาสเตอร์แล้วครบ 5 เพลง BGM หลายเครื่องดนตรีวนลูปไร้รอยต่อ + 4 เสียงบรรยากาศ + 69 เอฟเฟกต์ (`AudioStreamRandomizer` + เสียงฝีเท้าตามพื้นผิว + `MusicDuck` + Adaptive Fever/Boss Phase 2, Max True Peak `-1.50 dBFS`)',
+            'แก้บั๊ก `#player-chip` ทับขอบล่างตาราง `6+6` บนจอความละเอียดสูง (`>= 1600px`) และคุมขอบ `#vs-xp-edge` / `#hud-bar` ไม่ให้ล้นจอ; ส่งออก `math_survivors.pck` (`< 2.0 MB`), ผ่าน `359/359` Godot headless tests, `check_audio_buses.gd` (0 unknown bus), `validate:math-survivors`, `verify:game:all`, `verify:godot:live`, ตรวจจอจริง 3 ขนาด (`360×800`, `1280×720`, `1920×1080`) และบันทึก `645_math_survivors_v8_visual_audio_docs.sql`',
+        ],
+    },
+    {
         version: 'v2.9.28',
         date: '29 ธ.ค. 2569',
         badge: 'bg-amber-600',

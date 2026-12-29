@@ -105,6 +105,8 @@ var _escape_timer: float = 15.0
 var _boss_atk_cd: float = 3.2
 var _flank_sign: float = 1.0
 var _prime_badge_val: int = 13
+var _attack_anim_timer: float = 0.0
+var _base_sprite_offset: Vector2 = Vector2.ZERO
 
 func _autoload(name_str: String) -> Node:
 	var ml: MainLoop = Engine.get_main_loop()
@@ -237,8 +239,11 @@ func _ready() -> void:
 	add_child(sh)
 
 	_anim = AnimatedSprite2D.new()
-	_anim.sprite_frames = PixelArt.make_frames({"move": sprite_frames_keys}, 6.5)
-	_anim.play("move")
+	_anim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_anim.sprite_frames = PixelArt.get_enemy_frames(enemy_type, is_boss, sprite_frames_keys)
+	_base_sprite_offset = PixelArt.get_sprite_offset(enemy_type)
+	_anim.offset = _base_sprite_offset
+	_anim.play(&"move")
 	_anim.scale = Vector2(visual_scale, visual_scale)
 	_mat = ShaderMaterial.new()
 	_mat.shader = ELITE_AURA_SHADER
@@ -485,7 +490,11 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		if is_instance_valid(_telegraph_line):
 			_telegraph_line.visible = false
+		_play_enemy_anim(&"stun", &"move")
 		return
+
+	if _attack_anim_timer > 0.0:
+		_attack_anim_timer = maxf(0.0, _attack_anim_timer - delta)
 
 	var target_hero: MathHero = _nearest_living_hero()
 	if target_hero == null:
@@ -515,6 +524,19 @@ func _physics_process(delta: float) -> void:
 		facing_dir = velocity.normalized()
 		if _anim:
 			_anim.flip_h = velocity.x < 0.0
+			_anim.offset = Vector2(-_base_sprite_offset.x if _anim.flip_h else _base_sprite_offset.x, _base_sprite_offset.y)
+
+	# 3-State Monster/Boss Animation Selection (move / attack-telegraph / stun)
+	var is_acting: bool = (
+		_attack_anim_timer > 0.0
+		or _action_state == "telegraph"
+		or _action_state == "charging"
+		or _action_state == "aiming"
+		or _action_state == "arming"
+		or _action_state == "feinting"
+		or _action_state == "hop"
+	)
+	_play_enemy_anim(&"attack" if is_acting else &"move", &"move")
 
 	move_and_slide()
 	if behavior == "charger" and _action_state == "charging" and get_slide_collision_count() > 0:
@@ -758,10 +780,18 @@ func _step_behavior(delta: float, target_hero: MathHero, dir: Vector2, dist: flo
 				var pat: String = str(pats[_boss_pattern_cursor % maxi(1, pats.size())]) if not pats.is_empty() else "slam_ring"
 				_boss_pattern_cursor += 1
 				_boss_atk_cd = _boss_atk_p2_cd if boss_phase >= 2 else _boss_atk_base_cd
+				_attack_anim_timer = 0.72
 				boss_attack_requested.emit(self, target_hero.global_position, pat)
 		_:
 			# splitter, shielded, prime_armor, twin_link default chase
 			velocity = dir * eff_spd
+
+func _play_enemy_anim(state_name: StringName, fallback_name: StringName) -> void:
+	if _anim == null or _anim.sprite_frames == null:
+		return
+	var target: StringName = state_name if _anim.sprite_frames.has_animation(state_name) else fallback_name
+	if _anim.animation != target:
+		_anim.play(target)
 
 func take_damage(amount: float, attacker_idx: int = 0) -> bool:
 	if not alive:

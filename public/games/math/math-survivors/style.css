@@ -40,7 +40,7 @@
 
 html, body {
   width: 100%;
-  max-width: 100vw;
+  max-width: 100%;
   height: 100%;
   overflow: hidden;
   font-family: 'Sarabun', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
@@ -89,8 +89,9 @@ html, body {
   position: fixed;
   top: 0;
   left: 0;
-  width: 100vw;
-  max-width: 100vw;
+  right: 0;
+  width: 100%;
+  max-width: 100%;
   height: 18px;
   background: linear-gradient(180deg, #060913 0%, #0f172a 100%);
   border-bottom: 2px solid var(--vs-gold);
@@ -130,8 +131,9 @@ html, body {
   position: fixed;
   top: calc(18px + env(safe-area-inset-top));
   left: 0;
+  right: 0;
   width: 100%;
-  max-width: 100vw;
+  max-width: 100%;
   padding: 5px max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
   display: flex;
   align-items: flex-start;
@@ -139,6 +141,7 @@ html, body {
   gap: 8px;
   z-index: 19;
   pointer-events: none;
+  overflow: hidden;
 }
 
 .hud-left, .hud-right { display: flex; align-items: flex-start; gap: 6px; flex-shrink: 0; }
@@ -304,7 +307,7 @@ html, body {
 /* Desktop Player Chip (below 6+6 matrix, hidden on mobile/tablet < 960px) */
 #player-chip {
   position: fixed;
-  top: calc(92px + env(safe-area-inset-top));
+  top: calc(100px + env(safe-area-inset-top));
   left: max(10px, env(safe-area-inset-left));
   max-width: 220px;
   z-index: 15;
@@ -730,7 +733,12 @@ html, body {
 .hero-card.sel-p1 { border-color: var(--vs-gold); background: linear-gradient(180deg, #1e3a5f 0%, #0d192e 100%); box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.4); }
 .hero-card.sel-p2 { border-color: #fb923c; background: linear-gradient(180deg, #7c2d12 0%, #2a1008 100%); }
 .hero-card.sel-both { border-color: var(--vs-gold); background: linear-gradient(135deg, rgba(14, 116, 144, 0.6), rgba(154, 52, 18, 0.6)); }
-.hc-ico { font-size: 1.55rem; line-height: 1; }
+.hc-ico { font-size: 1.55rem; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.hc-portrait, .cx-portrait {
+  width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.72));
+}
+.cx-portrait { width: 34px; height: 34px; flex-shrink: 0; }
 .hc-name { font-size: 0.74rem; font-weight: 900; color: var(--vs-gold-bright); line-height: 1.15; }
 .hc-badges { display: flex; gap: 3px; font-size: 0.64rem; font-weight: 800; }
 .hc-b-p1 { background: #0284c7; color: #fff; padding: 1px 5px; border-radius: 4px; }
@@ -1153,14 +1161,15 @@ html, body {
   #vs-xp-edge { height: 20px; }
   #xp-text { font-size: 13px; }
   #hud-bar { top: calc(20px + env(safe-area-inset-top)); padding: 8px 18px 0; }
+  #player-chip { top: calc(118px + env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); }
   .vs-slot-row { grid-template-columns: repeat(6, 36px); gap: 4px; }
   .vs-slot { width: 36px; height: 36px; }
   .vs-slot-ico { font-size: 17px; }
   .vs-big-timer { font-size: 34px; }
   #act-label { font-size: 14px; }
   .vs-stat-chip { font-size: 14px; padding: 3px 10px; }
-  #hud-top-stack { top: calc(104px + env(safe-area-inset-top)); width: 620px; }
-  #hud-right-stack { top: calc(108px + env(safe-area-inset-top)); right: 18px; }
+  #hud-top-stack { top: calc(108px + env(safe-area-inset-top)); width: 620px; }
+  #hud-right-stack { top: calc(114px + env(safe-area-inset-top)); right: 18px; }
   #minimap-box { width: 92px; height: 92px; }
   .mb-q { font-size: 24px; }
 }

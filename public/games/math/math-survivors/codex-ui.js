@@ -8,6 +8,21 @@ window.MathSurvivorsCodex = (function () {
     });
   }
 
+  const CODEX_PORTRAITS = {
+    slime: 'assets/portraits/slime.png',
+    mitosis_slime: 'assets/portraits/mitosis_slime.png',
+    swarm_wasp: 'assets/portraits/swarm_wasp.png',
+    orbit_spinner: 'assets/portraits/orbit_spinner.png',
+    boss_slime_king: 'assets/portraits/boss_slime_king.png'
+  };
+
+  function iconOrPortrait(id, fallbackIcon, name) {
+    if (CODEX_PORTRAITS[id]) {
+      return '<img class="cx-portrait" src="' + CODEX_PORTRAITS[id] + '" alt="' + esc(name) + '">';
+    }
+    return '<span class="cx-ico">' + fallbackIcon + '</span>';
+  }
+
   let activeTab = 'monsters';
 
   function renderCodexBody(profile) {
@@ -32,7 +47,7 @@ window.MathSurvivorsCodex = (function () {
       body.innerHTML = '<div class="codex-grid">' + DATA.MONSTERS.map(function (m) {
         const kills = Number(bestiary[m.id]) || 0;
         return '<div class="codex-card' + (kills > 0 ? ' discovered' : '') + '">' +
-          '<div class="cx-head"><span class="cx-ico">' + m.icon + '</span><div><div class="cx-name">' + esc(m.name) + '</div><div class="cx-sub">' + esc(m.family) + ' · สัญลักษณ์ ' + esc(m.tag) + '</div></div><span class="cx-kills">' + (kills > 0 ? ('กำจัด ' + kills) : 'ยังไม่พบ') + '</span></div>' +
+          '<div class="cx-head">' + iconOrPortrait(m.id, m.icon, m.name) + '<div><div class="cx-name">' + esc(m.name) + '</div><div class="cx-sub">' + esc(m.family) + ' · สัญลักษณ์ ' + esc(m.tag) + '</div></div><span class="cx-kills">' + (kills > 0 ? ('กำจัด ' + kills) : 'ยังไม่พบ') + '</span></div>' +
           '<div class="cx-tip">💡 ' + esc(m.tip) + '</div>' +
         '</div>';
       }).join('') + '</div>';
@@ -42,7 +57,7 @@ window.MathSurvivorsCodex = (function () {
         '<div class="codex-grid">' + DATA.BOSSES.map(function (b) {
           const kills = Number(bestiary[b.id]) || 0;
           return '<div class="codex-card boss-card' + (kills > 0 ? ' discovered' : '') + '">' +
-            '<div class="cx-head"><span class="cx-ico">' + b.icon + '</span><div><div class="cx-name">' + esc(b.name) + '</div><div class="cx-sub">องก์ ' + b.act + '</div></div><span class="cx-kills">' + (kills > 0 ? ('โค่น ' + kills + ' ครั้ง') : 'ยังไม่โค่น') + '</span></div>' +
+            '<div class="cx-head">' + iconOrPortrait(b.id, b.icon, b.name) + '<div><div class="cx-name">' + esc(b.name) + '</div><div class="cx-sub">องก์ ' + b.act + '</div></div><span class="cx-kills">' + (kills > 0 ? ('โค่น ' + kills + ' ครั้ง') : 'ยังไม่โค่น') + '</span></div>' +
             '<div class="cx-tip">⚔️ ' + esc(b.tip) + '</div>' +
           '</div>';
         }).join('') + '</div>' +

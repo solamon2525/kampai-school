@@ -28,6 +28,7 @@ func _initialize() -> void:
 		"test_coop_team_and_rival",
 		"test_evolutions_and_boss_reward_drops",
 		"test_v7_hud_slots_live_stats_celebration_and_dmg_toggle",
+		"test_v8_hibit_sprites_external_tileset_and_mastered_audio",
 		"test_main_scene_loads_cleanly",
 	]:
 		if call(test_name) != true:
@@ -543,6 +544,38 @@ func test_v7_hud_slots_live_stats_celebration_and_dmg_toggle() -> bool:
 	_check(bool(gs.get("show_damage_numbers")), "KampaiBridge restores showDamageNumbers=true cleanly")
 	pool.queue_free()
 	world.queue_free()
+	return true
+
+func test_v8_hibit_sprites_external_tileset_and_mastered_audio() -> bool:
+	# 1. Hero Mage 6-state Hi-bit SpriteFrames exported by Forge generate2dsprite
+	var mage_sf: SpriteFrames = PixelArt.get_hero_frames("mage")
+	_check(mage_sf != null, "hero_mage Hi-bit SpriteFrames loads")
+	for st: StringName in [&"idle", &"run", &"attack", &"dash", &"hurt", &"down"]:
+		_check(mage_sf != null and mage_sf.has_animation(st) and mage_sf.get_frame_count(st) >= 2, "hero_mage has multi-frame animation: " + String(st))
+
+	# 2. Boss Slime King + 4 Swarm Monsters 3-state Hi-bit SpriteFrames
+	var king_sf: SpriteFrames = PixelArt.get_enemy_frames("boss_slime_king", true, ["boss_slime_0"])
+	_check(king_sf != null and king_sf.has_animation(&"move") and king_sf.has_animation(&"attack") and king_sf.has_animation(&"stun"), "boss_slime_king has 3-state Hi-bit SpriteFrames (move/attack/stun)")
+	for mob_id: String in ["slime", "mitosis_slime", "swarm_wasp", "orbit_spinner"]:
+		var msf: SpriteFrames = PixelArt.get_enemy_frames(mob_id, false, ["slime_0"])
+		_check(msf != null and msf.has_animation(&"move") and msf.has_animation(&"attack") and msf.has_animation(&"stun"), "monster %s has 3-state Hi-bit SpriteFrames" % mob_id)
+
+	# 3. Upgraded 4-frame braziers, ornate Math Orb medallion & 4 biome pillars load as ImageTexture
+	for pkey: String in ["torch_0", "torch_1", "torch_2", "torch_3", "pillar", "crystal_pillar", "lava_pillar", "ice_pillar", "orb_frame", "chest_0", "chest_1"]:
+		var pt: ImageTexture = PixelArt.get_tex(pkey)
+		_check(pt != null and pt.get_width() >= 16, "Hi-bit prop texture loads as ImageTexture: " + pkey)
+
+	# 4. Audio buses (Ambience + Master Limiter) & mastered OGG BGM/Ambience/SFX pools
+	var synth: Node = root.get_node("AudioSynth")
+	_check(AudioServer.get_bus_index(&"Ambience") >= 0, "Ambience bus exists in default_bus_layout.tres")
+	_check(AudioServer.get_bus_effect_count(0) >= 1, "Master bus has Limiter safety effect")
+	for amb_id: String in ["arena", "forest", "lava", "glacier"]:
+		_check((synth.get("_streams") as Dictionary).has("amb_" + amb_id), "mastered Ambience OGG loaded: amb_" + amb_id)
+	for step_k: String in ["step_stone", "step_grass", "step_ice"]:
+		_check((synth.get("_streams") as Dictionary).has(step_k), "surface footstep pool loaded: " + step_k)
+	synth.call("play_footstep", "arcane_temple")
+	synth.call("set_bgm_intensity", true)
+	synth.call("set_bgm_intensity", false)
 	return true
 
 func test_main_scene_loads_cleanly() -> bool:

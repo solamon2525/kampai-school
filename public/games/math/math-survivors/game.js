@@ -422,6 +422,8 @@
       '</div>';
   }
 
+  const HERO_PORTRAITS = { mage: 'assets/portraits/hero_mage.png' };
+
   function renderHeroPicker() {
     const wrap = $('hero-picker');
     if (!wrap) return;
@@ -439,8 +441,11 @@
       if (isP1) badges += '<span class="hc-b-p1">P1</span>';
       if (isP2) badges += '<span class="hc-b-p2">P2</span>';
       if (!ok) badges += '<span class="hc-b-lock">🔒</span>';
+      const icoHtml = HERO_PORTRAITS[h.id]
+        ? '<img class="hc-portrait" src="' + HERO_PORTRAITS[h.id] + '" alt="' + h.name + '">'
+        : h.icon;
       return '<button type="button" class="' + cls.join(' ') + '" data-hero="' + h.id + '" onclick="selectHero(\'' + h.id + '\')">' +
-        '<div class="hc-ico">' + h.icon + '</div>' +
+        '<div class="hc-ico">' + icoHtml + '</div>' +
         '<div class="hc-name">' + h.name + '</div>' +
         '<div class="hc-badges">' + badges + '</div>' +
       '</button>';

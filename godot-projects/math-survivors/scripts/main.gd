@@ -271,8 +271,11 @@ func _process(delta: float) -> void:
 	if _nodrop_popup_cd > 0.0:
 		_nodrop_popup_cd = maxf(0.0, _nodrop_popup_cd - delta)
 
+	var any_fever: bool = false
 	for i: int in range(GameState.players.size()):
 		var p: Dictionary = GameState.players[i]
+		if float(p["fever_timer"]) > 0.0:
+			any_fever = true
 		for tk: String in ["fever_timer", "fury_timer", "aegis_timer", "speed_boost_timer", "slow_debuff_timer", "rapid_buff_timer", "op_buff_timer"]:
 			if float(p[tk]) > 0.0:
 				p[tk] = maxf(0.0, float(p[tk]) - delta)
@@ -283,6 +286,13 @@ func _process(delta: float) -> void:
 				_heroes[i].invuln_timer = 1.8
 				_pool.spawn_burst(_heroes[i].global_position, Color("#38bdf8") if i == 0 else Color("#fb923c"), 14)
 				_pool.spawn_popup(_heroes[i].global_position + Vector2(0, -24), "P%d เกิดใหม่!" % [i + 1], Color("#4ade80"))
+
+	var boss_p2: bool = false
+	for en_b: ArenaEnemy in _enemies:
+		if is_instance_valid(en_b) and en_b.alive and en_b.is_boss and en_b.boss_phase >= 2:
+			boss_p2 = true
+			break
+	AudioSynth.set_bgm_intensity(any_fever or boss_p2)
 
 	if GameState.mode == "coop_team" and _heroes.size() >= 2:
 		_update_coop_revive(delta)

@@ -180,7 +180,44 @@ static func build_arena(
 			deco_layer.erase_cell(pad_cell2)
 			ice_pads.append(floor_layer.map_to_local(pad_cell2))
 
+	_add_biome_ambient_particles(map_id, props_root)
 	return {"speed_pads": speed_pads, "ice_pads": ice_pads}
+
+static func _add_biome_ambient_particles(map_id: String, props_root: Node2D) -> void:
+	var p := CPUParticles2D.new()
+	p.name = "BiomeAmbientParticles"
+	p.position = Vector2(960.0, 960.0)
+	p.z_index = 6
+	p.amount = 36
+	p.lifetime = 4.2
+	p.preprocess = 2.0
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(860.0, 860.0)
+	p.texture = PixelArt.get_tex("spark")
+	p.scale_amount_min = 0.55
+	p.scale_amount_max = 1.15
+	match map_id:
+		"crystal_forest":
+			p.color = Color(0.37, 0.92, 0.83, 0.42)
+			p.gravity = Vector2(4.0, -7.0)
+			p.initial_velocity_min = 6.0
+			p.initial_velocity_max = 14.0
+		"lava_citadel":
+			p.color = Color(0.98, 0.55, 0.16, 0.48)
+			p.gravity = Vector2(6.0, -18.0)
+			p.initial_velocity_min = 10.0
+			p.initial_velocity_max = 24.0
+		"clockwork_glacier":
+			p.color = Color(0.85, 0.96, 1.0, 0.46)
+			p.gravity = Vector2(-10.0, 14.0)
+			p.initial_velocity_min = 8.0
+			p.initial_velocity_max = 18.0
+		_:
+			p.color = Color(0.98, 0.84, 0.34, 0.34)
+			p.gravity = Vector2(2.0, -5.0)
+			p.initial_velocity_min = 4.0
+			p.initial_velocity_max = 10.0
+	props_root.add_child(p)
 
 static func _place_torch_at(floor_layer: TileMapLayer, deco_layer: TileMapLayer, props_root: Node2D, cell: Vector2i, row_y: int, glow_col: Color) -> void:
 	deco_layer.set_cell(cell, 0, Vector2i(11, row_y))
@@ -192,9 +229,10 @@ static func _place_torch_at(floor_layer: TileMapLayer, deco_layer: TileMapLayer,
 	glow.z_index = -1
 	props_root.add_child(glow)
 	var torch := AnimatedSprite2D.new()
-	torch.sprite_frames = PixelArt.make_frames({"burn": ["torch_0", "torch_1"]}, 6.0)
+	torch.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	torch.sprite_frames = PixelArt.make_frames({"burn": ["torch_0", "torch_1", "torch_2", "torch_3"]}, 8.5)
 	torch.play("burn")
-	torch.position = world_p + Vector2(0, -3)
+	torch.position = world_p + Vector2(0, -6)
 	props_root.add_child(torch)
 
 static func _place_pillar_at(floor_layer: TileMapLayer, deco_layer: TileMapLayer, props_root: Node2D, cell: Vector2i, row_y: int, pillar_key: String) -> void:
@@ -205,8 +243,9 @@ static func _place_pillar_at(floor_layer: TileMapLayer, deco_layer: TileMapLayer
 	pil_body.collision_mask = 0
 	pil_body.position = world_p
 	var psp := Sprite2D.new()
+	psp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	psp.texture = PixelArt.get_tex(pillar_key)
-	psp.position = Vector2(0, -3)
+	psp.position = Vector2(0, -9)
 	pil_body.add_child(psp)
 	var pcol := CollisionShape2D.new()
 	var prect := RectangleShape2D.new()

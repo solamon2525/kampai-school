@@ -2,13 +2,73 @@ class_name PixelArt
 extends RefCounted
 
 static var _cache: Dictionary = {}
+static var _frames_cache: Dictionary = {}
+
+# Foot-anchor offsets (centered=true AnimatedSprite2D) for Forge Hi-bit SpriteFrames
+# Formula: Vector2(frame_w / 2.0 - anchor_x, frame_h / 2.0 - anchor_y + foot_pad)
+const HIBIT_SPRITE_OFFSETS: Dictionary = {
+	"hero_mage": Vector2(4.0, -13.0),
+	"boss_slime_king": Vector2(0.0, -24.0),
+	"slime": Vector2(0.0, -6.0),
+	"mitosis_slime": Vector2(0.0, -5.0),
+	"swarm_wasp": Vector2(2.0, -7.0),
+	"orbit_spinner": Vector2(0.0, -6.0),
+}
 
 static func get_tex(key: String) -> ImageTexture:
 	if _cache.has(key):
 		return _cache[key] as ImageTexture
+	var prop_path: String = "res://assets/sprites/props/%s.png" % key
+	if ResourceLoader.exists(prop_path):
+		var loaded: Resource = ResourceLoader.load(prop_path)
+		if loaded is Texture2D:
+			var img: Image = (loaded as Texture2D).get_image()
+			if img != null and not img.is_empty():
+				var itex := ImageTexture.create_from_image(img)
+				_cache[key] = itex
+				return itex
 	var tex: ImageTexture = _build(key)
 	_cache[key] = tex
 	return tex
+
+static func has_hibit_sprite(key: String) -> bool:
+	return HIBIT_SPRITE_OFFSETS.has(key)
+
+static func get_sprite_offset(key: String) -> Vector2:
+	return HIBIT_SPRITE_OFFSETS.get(key, Vector2.ZERO) as Vector2
+
+static func get_hero_frames(hero_id: String) -> SpriteFrames:
+	var cache_key: String = "hero_" + hero_id
+	if _frames_cache.has(cache_key):
+		return _frames_cache[cache_key] as SpriteFrames
+	var tres_path: String = "res://assets/sprites/heroes/hero_%s.tres" % hero_id
+	if ResourceLoader.exists(tres_path):
+		var res: Resource = ResourceLoader.load(tres_path)
+		if res is SpriteFrames:
+			_frames_cache[cache_key] = res
+			return res as SpriteFrames
+	var prefix: String = "hero_" + hero_id + "_"
+	var sf: SpriteFrames = make_frames({
+		"idle": [prefix + "idle_0", prefix + "idle_1"],
+		"run": [prefix + "run_0", prefix + "run_1"],
+	}, 7.0)
+	_frames_cache[cache_key] = sf
+	return sf
+
+static func get_enemy_frames(enemy_id: String, is_boss: bool, fallback_keys: Array) -> SpriteFrames:
+	var folder: String = "bosses" if is_boss else "monsters"
+	var cache_key: String = folder + ":" + enemy_id
+	if _frames_cache.has(cache_key):
+		return _frames_cache[cache_key] as SpriteFrames
+	var tres_path: String = "res://assets/sprites/%s/%s.tres" % [folder, enemy_id]
+	if ResourceLoader.exists(tres_path):
+		var res: Resource = ResourceLoader.load(tres_path)
+		if res is SpriteFrames:
+			_frames_cache[cache_key] = res
+			return res as SpriteFrames
+	var sf: SpriteFrames = make_frames({"move": fallback_keys}, 6.5)
+	_frames_cache[cache_key] = sf
+	return sf
 
 static func make_frames(anim_map: Dictionary, fps: float = 7.0) -> SpriteFrames:
 	var sf := SpriteFrames.new()

@@ -1,0 +1,88 @@
+[gd_resource type="SpriteFrames" load_steps=10 format=3]
+
+[ext_resource type="Texture2D" path="slime-atlas-00.png" id="1_atlas00"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p0c0"]
+atlas = ExtResource("1_atlas00")
+region = Rect2(3, 3, 42, 38)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p0c1"]
+atlas = ExtResource("1_atlas00")
+region = Rect2(49, 3, 42, 38)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p0c2"]
+atlas = ExtResource("1_atlas00")
+region = Rect2(95, 3, 42, 38)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p0c3"]
+atlas = ExtResource("1_atlas00")
+region = Rect2(3, 45, 42, 38)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p0c4"]
+atlas = ExtResource("1_atlas00")
+region = Rect2(49, 45, 42, 38)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p0c5"]
+atlas = ExtResource("1_atlas00")
+region = Rect2(95, 45, 42, 38)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p0c6"]
+atlas = ExtResource("1_atlas00")
+region = Rect2(3, 87, 42, 38)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p0c7"]
+atlas = ExtResource("1_atlas00")
+region = Rect2(49, 87, 42, 38)
+filter_clip = true
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 8.0,
+"texture": SubResource("AtlasTexture_p0c0")
+}, {
+"duration": 8.0,
+"texture": SubResource("AtlasTexture_p0c1")
+}, {
+"duration": 8.0,
+"texture": SubResource("AtlasTexture_p0c2")
+}, {
+"duration": 8.0,
+"texture": SubResource("AtlasTexture_p0c3")
+}],
+"loop": true,
+"name": &"move",
+"speed": 60.0
+}, {
+"frames": [{
+"duration": 28.0,
+"texture": SubResource("AtlasTexture_p0c4")
+}, {
+"duration": 12.0,
+"texture": SubResource("AtlasTexture_p0c5")
+}, {
+"duration": 10.0,
+"texture": SubResource("AtlasTexture_p0c0")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 60.0
+}, {
+"frames": [{
+"duration": 8.0,
+"texture": SubResource("AtlasTexture_p0c6")
+}, {
+"duration": 8.0,
+"texture": SubResource("AtlasTexture_p0c7")
+}],
+"loop": true,
+"name": &"stun",
+"speed": 60.0
+}]
