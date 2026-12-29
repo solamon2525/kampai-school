@@ -17,14 +17,18 @@ collision_enabled = false
 z_index = 1
 collision_enabled = true
 
-[node name="PropsContainer" type="Node2D" parent="."]
-z_index = 2
-
-[node name="WorldContainer" type="Node2D" parent="."]
+[node name="YSortRoot" type="Node2D" parent="."]
 z_index = 4
+y_sort_enabled = true
 
-[node name="HeroesContainer" type="Node2D" parent="."]
-z_index = 6
+[node name="PropsContainer" type="Node2D" parent="YSortRoot"]
+y_sort_enabled = true
+
+[node name="WorldContainer" type="Node2D" parent="YSortRoot"]
+y_sort_enabled = true
+
+[node name="HeroesContainer" type="Node2D" parent="YSortRoot"]
+y_sort_enabled = true
 
 [node name="SharedCamera" type="Camera2D" parent="."]
 position = Vector2(960, 960)

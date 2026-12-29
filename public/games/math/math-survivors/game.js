@@ -1,4 +1,4 @@
-/* game.js — Math Survivors v5.0 (Godot 4.4.1 WASM + _shared v2 bridge, Codex, Meta-Talents, Cloud Save, Curriculum Filters, Reroll/Banish, Post-Run Analytics) */
+/* game.js — Math Survivors v6.0 (Zero-Pause World-Space Skill Drops, Math Countdown Timer, Wrong-Answer Fortification & Loot Lockout, 24 Monsters, 4 Tough Bosses, Flex HUD Stack) */
 (function () {
   'use strict';
 
@@ -37,6 +37,11 @@
   }
   function writeStoredBool(key, val) {
     try { localStorage.setItem(key, val ? '1' : '0'); } catch (_) {}
+  }
+
+  function getBiomeLabel(mapId) {
+    const found = (CFG.BIOMES || []).find(function (b) { return b.id === mapId; });
+    return found ? (found.icon + ' ' + found.name) : mapId;
   }
 
   // ── Persistent Profile State (v1 -> v2 Migration + Supabase Cloud Save via KAMPAI.rpg) ──
@@ -144,7 +149,7 @@
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (_) {}
     if (syncCloud && KAMPAI && KAMPAI.rpg && typeof KAMPAI.rpg.save === 'function' && KAMPAI.isEmbed && !cloudSavePending) {
       cloudSavePending = true;
-      const key = 'msv5_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+      const key = 'msv6_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
       KAMPAI.rpg.save({
         schema_version: 2,
         bestScore: p.bestScore,
@@ -182,7 +187,7 @@
     });
   }
 
-  let selectedPlayMode = 'normal'; // normal | endless | boss_rush | coop_team | coop_rival
+  let selectedPlayMode = 'normal';
   let selectedMap = 'arcane_temple';
   let selectedGrade = profile.gradeFilter || 'auto';
   let selectedTopic = profile.topicFilter || 'all';
@@ -194,35 +199,25 @@
   let gameActive = false;
   let roundMode = 'normal';
   let submittedThisRound = false;
-  let levelUpOpen = false;
-  let levelUpTwoP = false;
-  let draftPicked = [false, false];
-  let draftRerolls = [2, 2];
-  let draftBanishes = [1, 1];
-  let chestOpen = false;
   let pauseOpen = false;
-  let chestChoices = [];
   let toastTimer = null;
   let rivalSyncTimer = null;
   let lastReportedScore = -1;
   let lastReportedCorrect = -1;
+  let hasActiveGroundDrops = false;
   let lastSnapshot = {
     score: 0, p1Score: 0, p2Score: 0, twoPlayer: false, correct: 0, wrong: 0, level: 1,
     kills: 0, actIndex: 0, elapsed: 0, bestStreak: 0, bossKills: 0, evolutions: 0,
     alchemistUnlockEligible: false, seed: 1337, weapons: [], relics: [], players: [],
-    dpsByWeapon: [], topicStats: {}, missedLog: [], bestiaryDelta: {}, shardsEarned: 0
+    dpsByWeapon: [], topicStats: {}, missedLog: [], bestiaryDelta: {}, shardsEarned: 0,
+    activeSkillDrops: []
   };
 
   // ── KAMPAI Bridge Input State (synced with KampaiGodot.createBridgeState v2) ──
   window.KAMPAI_GODOT_READY = false;
   const bridgeDefaults = {
     startSeq: 0,
-    draftSeq: 0, draftPlayerIdx: 0, draftIdx: 0,
-    p1DraftSeq: 0, p1DraftIdx: 0,
-    p2DraftSeq: 0, p2DraftIdx: 0,
     rerollSeq: 0, rerollPlayerIdx: 0,
-    banishSeq: 0, banishPlayerIdx: 0, banishCardIdx: 0,
-    chestSeq: 0, chestAnswer: 0,
     dashSeq: 0, dash2Seq: 0,
     seed: 1337,
     mode: 'normal',
@@ -479,7 +474,7 @@
   };
 
   window.togglePause = function (forceState) {
-    if (!gameActive || levelUpOpen || chestOpen) return;
+    if (!gameActive) return;
     pauseOpen = typeof forceState === 'boolean' ? forceState : !pauseOpen;
     if (pauseOpen) syncSettingsUI();
     window.KAMPAI_BRIDGE_IN.paused = pauseOpen;
@@ -502,9 +497,16 @@
   };
 
   window.triggerDash = function (playerIdx) {
-    if (!gameActive || pauseOpen || levelUpOpen || chestOpen) return;
+    if (!gameActive || pauseOpen) return;
     if (playerIdx === 1) window.KAMPAI_BRIDGE_IN.dash2Seq += 1;
     else window.KAMPAI_BRIDGE_IN.dashSeq += 1;
+  };
+
+  window.__rerollGround = function (playerIdx) {
+    if (!gameActive || pauseOpen || !hasActiveGroundDrops) return;
+    window.KAMPAI_BRIDGE_IN.rerollPlayerIdx = playerIdx || 0;
+    window.KAMPAI_BRIDGE_IN.rerollSeq += 1;
+    if (godotCanvas) godotCanvas.focus();
   };
 
   function stopRivalSync() {
@@ -548,13 +550,27 @@
     vs.report(s, { correct: c });
   }
 
+  function setGameplayHudVisible(show, is2P) {
+    if ($('hud-bar')) $('hud-bar').classList.toggle('hidden', !show);
+    if ($('weapon-dock')) $('weapon-dock').classList.toggle('hidden', !show);
+    if ($('minimap-box')) $('minimap-box').classList.toggle('hidden', !show);
+    if ($('dash-btn')) $('dash-btn').classList.toggle('hidden', !show);
+    if ($('dash-btn-p2')) $('dash-btn-p2').classList.toggle('hidden', !(show && is2P));
+    const chip = $('player-chip');
+    if (chip) {
+      const hasStudent = !!KAMPAI.student;
+      chip.classList.toggle('hidden', !(show && !is2P && hasStudent));
+    }
+  }
+
   window.backToMenu = function () {
-    gameActive = false; pauseOpen = false; levelUpOpen = false; chestOpen = false;
+    gameActive = false; pauseOpen = false; hasActiveGroundDrops = false;
     stopRivalSync();
     window.KAMPAI_BRIDGE_IN.paused = true;
     window.KAMPAI_BRIDGE_IN.opponents = [];
     if (vs && typeof vs.leave === 'function') vs.leave();
-    ['gameover-screen', 'pause-modal', 'levelup-modal', 'chest-modal', 'boss-bar', 'shrine-bar', 'math-banner', 'fever-badge', 'buff-bar', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud', 'rival-strip'].forEach(function (id) {
+    setGameplayHudVisible(false, false);
+    ['gameover-screen', 'pause-modal', 'boss-bar', 'shrine-bar', 'math-banner', 'penalty-bar', 'fever-badge', 'buff-bar', 'skill-drop-strip', 'coop-hud', 'rival-strip', 'toast'].forEach(function (id) {
       if ($(id)) $(id).classList.add('hidden');
     });
     $('blocker').classList.remove('hidden');
@@ -569,7 +585,8 @@
     const av = s.photoUrl ? '<img src="' + s.photoUrl + '" alt="">' : '<div class="pc-init">' + (s.displayName || '?')[0] + '</div>';
     const best = st ? ' · <span class="pc-best">สถิติ ' + (st.personalBest || 0).toLocaleString() + '</span>' : '';
     chip.innerHTML = av + '<span>' + s.displayName + best + '</span>';
-    chip.style.display = 'flex';
+    const is2P = roundMode === 'coop_team' || roundMode === 'coop_rival';
+    chip.classList.toggle('hidden', !(gameActive && !is2P));
   }
 
   function renderMyStats() {
@@ -607,7 +624,6 @@
   }
 
   KAMPAI.onReady(function () {
-    // Hydrate from Supabase Cloud Save if present
     const cloud = KAMPAI.rpg && KAMPAI.rpg.state;
     if (cloud && cloud.save_state) {
       if (typeof cloud.state_version === 'number') cloudStateVersion = cloud.state_version;
@@ -642,11 +658,15 @@
       mmCtx.fillStyle = '#facc15';
       mm.orbs.forEach(function (o) { mmCtx.beginPath(); mmCtx.arc(o.x * scaleX, o.y * scaleY, 3.0, 0, Math.PI * 2); mmCtx.fill(); });
     }
+    if (Array.isArray(mm.skills)) {
+      mmCtx.fillStyle = '#4ade80';
+      mm.skills.forEach(function (s) { mmCtx.beginPath(); mmCtx.arc(s.x * scaleX, s.y * scaleY, 2.8, 0, Math.PI * 2); mmCtx.fill(); });
+    }
     if (mm.shrine) {
       mmCtx.fillStyle = '#a855f7';
       mmCtx.fillRect(mm.shrine.x * scaleX - 3, mm.shrine.y * scaleY - 3, 6, 6);
     }
-    if (mm.chest) { mmCtx.fillStyle = '#4ade80'; mmCtx.fillRect(mm.chest.x * scaleX - 3, mm.chest.y * scaleY - 3, 6, 6); }
+    if (mm.chest) { mmCtx.fillStyle = '#fde047'; mmCtx.fillRect(mm.chest.x * scaleX - 3, mm.chest.y * scaleY - 3, 6, 6); }
     if (mm.boss) { mmCtx.fillStyle = '#ef4444'; mmCtx.beginPath(); mmCtx.arc(mm.boss.x * scaleX, mm.boss.y * scaleY, 4.0, 0, Math.PI * 2); mmCtx.fill(); }
     mmCtx.fillStyle = '#38bdf8';
     mmCtx.beginPath(); mmCtx.arc(mm.hx * scaleX, mm.hy * scaleY, 3.2, 0, Math.PI * 2); mmCtx.fill();
@@ -654,6 +674,27 @@
       mmCtx.fillStyle = '#fb923c';
       mmCtx.beginPath(); mmCtx.arc(mm.p2.x * scaleX, mm.p2.y * scaleY, 3.2, 0, Math.PI * 2); mmCtx.fill();
     }
+  }
+
+  function updateMathCountdownDom(leftSec, maxSec) {
+    const banner = $('math-banner');
+    const fill = $('mb-timer-fill');
+    const valEl = $('mb-timer-val');
+    if (!banner || banner.classList.contains('hidden')) return;
+    const maxV = Math.max(0.1, Number(maxSec) || 14);
+    const leftV = Math.max(0, Number(leftSec) || 0);
+    const ratio = Math.max(0, Math.min(1, leftV / maxV));
+    const ceilSec = Math.ceil(leftV);
+    const cls = ratio <= 0.25 ? 'danger' : (ratio <= 0.50 ? 'warn' : '');
+    if (fill) {
+      fill.style.width = Math.round(ratio * 100) + '%';
+      fill.className = cls;
+    }
+    if (valEl) {
+      valEl.textContent = '⏳ ' + ceilSec + 's';
+      valEl.className = 'mb-timer-pill' + (cls ? (' ' + cls) : '');
+    }
+    banner.classList.toggle('urgent', ratio <= 0.25);
   }
 
   function updateHudDom(d) {
@@ -682,7 +723,8 @@
       topicStats: d.topicStats && typeof d.topicStats === 'object' ? d.topicStats : {},
       missedLog: Array.isArray(d.missedLog) ? d.missedLog : [],
       bestiaryDelta: d.bestiaryDelta && typeof d.bestiaryDelta === 'object' ? d.bestiaryDelta : {},
-      shardsEarned: Number(d.shardsEarned) || 0
+      shardsEarned: Number(d.shardsEarned) || 0,
+      activeSkillDrops: Array.isArray(d.activeSkillDrops) ? d.activeSkillDrops : []
     };
 
     const isEndless = !!d.endless || roundMode === 'endless';
@@ -702,10 +744,31 @@
     }
     if ($('act-label') && d.actName) $('act-label').textContent = String(d.actName);
 
-    const xpNeed = Math.max(1, Number(d.xpNeed) || 60);
+    const xpNeed = Math.max(1, Number(d.xpNeed) || 110);
     const xpPct = Math.min(100, Math.round(((Number(d.xp) || 0) / xpNeed) * 100));
     if ($('xp-fill')) $('xp-fill').style.width = xpPct + '%';
     if ($('xp-text')) $('xp-text').textContent = 'Lv.' + lastSnapshot.level;
+
+    // Math question countdown timer sync
+    if (Number(d.mathTimeMax) > 0) {
+      updateMathCountdownDom(d.mathTimeLeft, d.mathTimeMax);
+    }
+
+    // Wrong-Answer Penalty Bar (Monster Fortification + No-Drop Lockout)
+    const penBar = $('penalty-bar');
+    if (penBar) {
+      const tier = Number(d.wrongPenaltyTier) || 0;
+      const locked = !!d.lootLocked;
+      const penChips = [];
+      if (tier > 0) {
+        penChips.push('<span class="pen-chip pen-fortify">💢 มอนอึด Lv.' + tier + ' (+' + (Number(d.wrongPenaltyHpPct) || tier * 20) + '% HP · เกราะ ' + (Number(d.wrongPenaltyArmorPct) || tier * 7) + '%)</span>');
+      }
+      if (locked) {
+        penChips.push('<span class="pen-chip pen-nodrop">🚫 มอนงดดรอปของ — ตอบถูก 1 ข้อเพื่อปลด!</span>');
+      }
+      penBar.innerHTML = penChips.join('');
+      penBar.classList.toggle('hidden', !gameActive || !penChips.length);
+    }
 
     // 2P HUD strip
     const coopHud = $('coop-hud');
@@ -740,15 +803,21 @@
       }
     }
 
-    // Boss HP Bar + Phase 2 Equation Shield
+    // Boss HP Bar + Multi-Charge Equation Shield + Barrier + Vulnerable
     const bBar = $('boss-bar');
     if (bBar) {
-      if (d.boss && d.boss.name) {
+      if (gameActive && d.boss && d.boss.name) {
         bBar.classList.remove('hidden');
         const p2Tag = Number(d.boss.phase) >= 2 ? ' [P2]' : '';
-        const shieldTag = d.boss.shield ? ' 🛡️ เกราะสมการ! ชนลูกแก้วถูก!' : '';
-        if ($('boss-name')) $('boss-name').textContent = d.boss.name + p2Tag + ' (' + d.boss.hp + '/' + d.boss.maxHp + ')' + shieldTag;
-        if ($('boss-track')) $('boss-track').classList.toggle('shielded', !!d.boss.shield);
+        const charges = Math.max(0, Number(d.boss.shieldCharges) || 0);
+        const shieldIcons = charges > 0 ? (' ' + '🛡️'.repeat(charges) + ' เกราะสมการ!') : '';
+        const barrierTxt = Number(d.boss.barrier) > 0 ? (' +🛡️' + d.boss.barrier) : '';
+        const vulnTxt = Number(d.boss.vulnerableSec) > 0.1 ? (' 💥 อ่อนแอ +25% (' + Math.ceil(d.boss.vulnerableSec) + 'วิ)') : '';
+        if ($('boss-name')) $('boss-name').textContent = d.boss.name + p2Tag + ' (' + d.boss.hp + '/' + d.boss.maxHp + barrierTxt + ')' + shieldIcons + vulnTxt;
+        if ($('boss-track')) {
+          $('boss-track').classList.toggle('shielded', !!d.boss.shield);
+          $('boss-track').classList.toggle('vulnerable', !d.boss.shield && Number(d.boss.vulnerableSec) > 0.1);
+        }
         if ($('boss-fill')) $('boss-fill').style.width = Math.max(0, Math.min(100, Math.round((d.boss.hp / Math.max(1, d.boss.maxHp)) * 100))) + '%';
       } else {
         bBar.classList.add('hidden');
@@ -767,7 +836,25 @@
       }
     }
 
-    if ($('fever-badge')) $('fever-badge').classList.toggle('hidden', !(Number(d.feverSec) > 0.1));
+    // Non-Blocking Ground Skill Drop Strip (compact bottom-left pill) + Reroll button
+    const sdStrip = $('skill-drop-strip');
+    const activeDrops = lastSnapshot.activeSkillDrops || [];
+    hasActiveGroundDrops = gameActive && activeDrops.length > 0;
+    if (sdStrip) {
+      if (hasActiveGroundDrops) {
+        const firstGrp = activeDrops[0];
+        const rr = Number(firstGrp.rerollsLeft) || 0;
+        const rrBtn = rr > 0
+          ? '<button type="button" class="sd-reroll-btn" onclick="window.__rerollGround(' + (Number(firstGrp.playerIdx) || 0) + ')">🎲 รีสกิล (' + rr + ') [R]</button>'
+          : '';
+        sdStrip.innerHTML = '<span class="sd-label">✨ เดินชนเลือก 1/3 สกิลบนพื้น</span>' + rrBtn;
+        sdStrip.classList.remove('hidden');
+      } else {
+        sdStrip.classList.add('hidden');
+      }
+    }
+
+    if ($('fever-badge')) $('fever-badge').classList.toggle('hidden', !gameActive || !(Number(d.feverSec) > 0.1));
 
     const buffBar = $('buff-bar');
     if (buffBar) {
@@ -799,29 +886,6 @@
     }
   }
 
-  function renderDraftCardsHtml(opts, playerIdx, allowBanish) {
-    const canBan = allowBanish && (draftBanishes[playerIdx] || 0) > 0;
-    return opts.map(function (opt, i) {
-      const tag = opt.isMastery ? ('🌟 มาสเตอรี่ Lv.' + opt.nextLv) : (opt.isEvo ? '🌟 EVOLUTION' : (opt.isNew ? 'ใหม่!' : 'Lv.' + opt.nextLv));
-      const syn = opt.synergy ? '<div class="lu-card-syn">' + opt.synergy + '</div>' : '';
-      const keyLbl = playerIdx === 1 ? ['J', 'K', 'L'][i] : String(i + 1);
-      const cls = 'lu-card' + (opt.isMastery ? ' mastery-card' : (opt.isEvo ? ' evo-card' : ''));
-      const banBtn = (allowBanish && !opt.isEvo && opt.kind !== 'heal')
-        ? '<button type="button" class="lu-banish-btn" ' + (canBan ? '' : 'disabled ') + 'onclick="window.__banishDraft(' + playerIdx + ',' + i + ')">🚫 ตัดออก</button>'
-        : '';
-      return '<div class="lu-card-wrap">' +
-        '<button type="button" class="' + cls + '" data-kampai-action="pick-' + playerIdx + '-' + i + '" onclick="window.__pickDraft(' + playerIdx + ',' + i + ')">' +
-          '<div class="lu-card-icon">' + opt.icon + '</div>' +
-          '<div>' +
-            '<div class="lu-card-tag">[' + keyLbl + '] ' + tag + '</div>' +
-            '<div class="lu-card-title">' + opt.name + '</div>' +
-            '<div class="lu-card-desc">' + opt.desc + '</div>' + syn +
-          '</div>' +
-        '</button>' + banBtn +
-      '</div>';
-    }).join('');
-  }
-
   window.KAMPAI_BRIDGE_OUT = {
     onHud: function (d) {
       updateHudDom(d);
@@ -842,54 +906,16 @@
     onQuestion: function (q) {
       const banner = $('math-banner');
       if (!banner) return;
-      if (!q || !q.prompt) { banner.classList.add('hidden'); return; }
+      if (!q || !q.prompt) {
+        banner.classList.add('hidden');
+        banner.classList.remove('urgent');
+        return;
+      }
       if ($('mb-grade')) $('mb-grade').textContent = q.grade || 'ป.4';
       if ($('mb-q')) $('mb-q').textContent = q.prompt;
       if ($('mb-hint')) $('mb-hint').textContent = q.synergyName ? q.synergyName : 'ชนลูกแก้วคำตอบ!';
       banner.classList.remove('hidden');
-    },
-    onLevelUp: function (d) {
-      const pOpts = Array.isArray(d.playerOptions) ? d.playerOptions : [Array.isArray(d.options) ? d.options : []];
-      if (!pOpts.length || !pOpts[0].length) return;
-      const isRefresh = levelUpOpen;
-      levelUpOpen = true;
-      levelUpTwoP = !!d.twoPlayer && pOpts.length >= 2;
-      if (!isRefresh) draftPicked = [false, !levelUpTwoP];
-      draftRerolls = Array.isArray(d.rerollsLeft) ? d.rerollsLeft : [2, 2];
-      draftBanishes = Array.isArray(d.banishesLeft) ? d.banishesLeft : [1, 1];
-      resetJoysticks();
-
-      if ($('lu-actions-row')) $('lu-actions-row').classList.toggle('hidden', levelUpTwoP);
-      if ($('reroll-cnt-p1')) $('reroll-cnt-p1').textContent = String(draftRerolls[0] || 0);
-      if ($('btn-reroll-p1')) $('btn-reroll-p1').disabled = (draftRerolls[0] || 0) <= 0;
-      if ($('banish-cnt-p1')) $('banish-cnt-p1').textContent = String(draftBanishes[0] || 0);
-
-      if (levelUpTwoP) {
-        $('lu-cards').classList.add('hidden');
-        $('lu-dual-wrap').classList.remove('hidden');
-        if (!draftPicked[0]) $('lu-cards-p1').innerHTML = renderDraftCardsHtml(pOpts[0], 0, false);
-        if (!draftPicked[1]) $('lu-cards-p2').innerHTML = renderDraftCardsHtml(pOpts[1], 1, false);
-        if ($('btn-reroll-2p-p1')) $('btn-reroll-2p-p1').textContent = '🎲' + (draftRerolls[0] || 0);
-        if ($('btn-reroll-2p-p2')) $('btn-reroll-2p-p2').textContent = '🎲' + (draftRerolls[1] || 0);
-        if ($('lu-sub')) $('lu-sub').textContent = 'P1 กด 1/2/3 · P2 กด J/K/L หรือแตะการ์ดของตัวเอง';
-      } else {
-        $('lu-dual-wrap').classList.add('hidden');
-        $('lu-cards').classList.remove('hidden');
-        $('lu-cards').innerHTML = renderDraftCardsHtml(pOpts[0], 0, true);
-        if ($('lu-sub')) $('lu-sub').textContent = 'กดปุ่มตัวเลข 1 / 2 / 3 หรือแตะการ์ดเพื่อเลือก · กด R เพื่อ Reroll';
-      }
-      $('levelup-modal').classList.remove('hidden');
-    },
-    onChest: function (q) {
-      if (!q || !q.prompt) return;
-      chestOpen = true;
-      chestChoices = Array.isArray(q.choices) ? q.choices : [];
-      resetJoysticks();
-      if ($('chest-q')) $('chest-q').textContent = (q.grade ? '[' + q.grade + '] ' : '') + q.prompt;
-      $('chest-choices').innerHTML = chestChoices.map(function (val, i) {
-        return '<button type="button" class="chest-btn" onclick="window.__answerChest(' + i + ')">' + val + '</button>';
-      }).join('');
-      $('chest-modal').classList.remove('hidden');
+      updateMathCountdownDom(q.timeLeft != null ? q.timeLeft : 14, q.timeMax != null ? q.timeMax : 14);
     },
     onToast: function (d) {
       showToast(d.message || '', d.tone || 'info');
@@ -902,73 +928,15 @@
     }
   };
 
-  window.__rerollDraft = function (playerIdx) {
-    if (!levelUpOpen || draftPicked[playerIdx] || (draftRerolls[playerIdx] || 0) <= 0) return;
-    window.KAMPAI_BRIDGE_IN.rerollPlayerIdx = playerIdx;
-    window.KAMPAI_BRIDGE_IN.rerollSeq += 1;
-  };
-
-  window.__banishDraft = function (playerIdx, cardIdx) {
-    if (!levelUpOpen || draftPicked[playerIdx] || (draftBanishes[playerIdx] || 0) <= 0) return;
-    window.KAMPAI_BRIDGE_IN.banishPlayerIdx = playerIdx;
-    window.KAMPAI_BRIDGE_IN.banishCardIdx = cardIdx;
-    window.KAMPAI_BRIDGE_IN.banishSeq += 1;
-  };
-
-  window.__pickDraft = function (playerIdx, cardIdx) {
-    if (!levelUpOpen) return;
-    if (typeof cardIdx === 'undefined') { cardIdx = playerIdx; playerIdx = 0; }
-    if (draftPicked[playerIdx]) return;
-    draftPicked[playerIdx] = true;
-    if (playerIdx === 0) {
-      window.KAMPAI_BRIDGE_IN.p1DraftIdx = cardIdx;
-      window.KAMPAI_BRIDGE_IN.p1DraftSeq += 1;
-      if (levelUpTwoP && $('lu-cards-p1')) $('lu-cards-p1').innerHTML = '<div class="lu-ready-box">✅ P1 พร้อมแล้ว!</div>';
-    } else {
-      window.KAMPAI_BRIDGE_IN.p2DraftIdx = cardIdx;
-      window.KAMPAI_BRIDGE_IN.p2DraftSeq += 1;
-      if (levelUpTwoP && $('lu-cards-p2')) $('lu-cards-p2').innerHTML = '<div class="lu-ready-box">✅ P2 พร้อมแล้ว!</div>';
-    }
-    if (draftPicked[0] && draftPicked[1]) {
-      levelUpOpen = false;
-      window.KAMPAI_BRIDGE_IN.paused = !!pauseOpen;
-      $('levelup-modal').classList.add('hidden');
-      if (godotCanvas) godotCanvas.focus();
-    }
-  };
-
-  window.__answerChest = function (idx) {
-    if (!chestOpen) return;
-    chestOpen = false;
-    window.KAMPAI_BRIDGE_IN.paused = !!pauseOpen;
-    $('chest-modal').classList.add('hidden');
-    window.KAMPAI_BRIDGE_IN.chestAnswer = Number(chestChoices[idx]) || 0;
-    window.KAMPAI_BRIDGE_IN.chestSeq += 1;
-    if (godotCanvas) godotCanvas.focus();
-  };
-
   window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && gameActive && !levelUpOpen && !chestOpen) {
+    if (e.key === 'Escape' && gameActive) {
       e.preventDefault();
       window.togglePause();
       return;
     }
-    if (levelUpOpen) {
-      if (e.key === '1' || e.key === '2' || e.key === '3') {
-        e.preventDefault();
-        window.__pickDraft(0, Number(e.key) - 1);
-      } else if ((e.key === 'r' || e.key === 'R') && !levelUpTwoP) {
-        e.preventDefault();
-        window.__rerollDraft(0);
-      } else if (levelUpTwoP) {
-        const k = e.key.toLowerCase();
-        if (k === 'j' || e.key === '่') { e.preventDefault(); window.__pickDraft(1, 0); }
-        else if (k === 'k' || e.key === 'า') { e.preventDefault(); window.__pickDraft(1, 1); }
-        else if (k === 'l' || e.key === 'ส') { e.preventDefault(); window.__pickDraft(1, 2); }
-      }
-    } else if (chestOpen && (e.key === '1' || e.key === '2' || e.key === '3')) {
+    if ((e.key === 'r' || e.key === 'R') && gameActive && !pauseOpen && hasActiveGroundDrops) {
       e.preventDefault();
-      window.__answerChest(Number(e.key) - 1);
+      window.__rerollGround(0);
     }
   });
 
@@ -984,7 +952,7 @@
   function drawJoyOverlay() {
     if (!joyCtx || !joyCanvas) return;
     joyCtx.clearRect(0, 0, joyCanvas.width, joyCanvas.height);
-    if (!gameActive || levelUpOpen || chestOpen || pauseOpen) return;
+    if (!gameActive || pauseOpen) return;
     joys.forEach(function (j) {
       if (!j.active) return;
       joyCtx.strokeStyle = 'rgba(255,255,255,0.45)';
@@ -1008,7 +976,7 @@
   const godotCanvas = $('godot-canvas');
   if (godotCanvas) {
     godotCanvas.addEventListener('pointerdown', function (e) {
-      if (!gameActive || levelUpOpen || chestOpen || pauseOpen) return;
+      if (!gameActive || pauseOpen) return;
       const is2P = roundMode === 'coop_team' || roundMode === 'coop_rival';
       const idx = (is2P && e.clientX >= window.innerWidth * 0.5) ? 1 : 0;
       const j = joys[idx];
@@ -1044,7 +1012,7 @@
   window.addEventListener('blur', releaseJoy);
 
   document.addEventListener('visibilitychange', function () {
-    if (gameActive && document.hidden && !pauseOpen && !levelUpOpen && !chestOpen) {
+    if (gameActive && document.hidden && !pauseOpen) {
       window.togglePause(true);
     }
   });
@@ -1121,9 +1089,8 @@
     const effP2 = (roundMode === 'practice' || isHeroUnlocked(p2Hero)) ? p2Hero : 'knight';
 
     submittedThisRound = false;
-    levelUpOpen = false;
-    chestOpen = false;
     pauseOpen = false;
+    hasActiveGroundDrops = false;
     gameActive = true;
     lastReportedScore = -1;
     lastReportedCorrect = -1;
@@ -1142,24 +1109,23 @@
       syncVersusOpponents();
       rivalSyncTimer = setInterval(syncVersusOpponents, 500);
     }
-    ['blocker', 'gameover-screen', 'pause-modal', 'levelup-modal', 'chest-modal', 'codex-modal', 'talents-modal', 'boss-bar', 'shrine-bar', 'math-banner', 'fever-badge'].forEach(function (id) {
+    ['blocker', 'gameover-screen', 'pause-modal', 'codex-modal', 'talents-modal', 'boss-bar', 'shrine-bar', 'math-banner', 'penalty-bar', 'fever-badge', 'skill-drop-strip', 'toast'].forEach(function (id) {
       if ($(id)) $(id).classList.add('hidden');
     });
-    $('minimap-box').classList.remove('hidden');
-    $('dash-btn').classList.remove('hidden');
+    setGameplayHudVisible(true, is2P);
     $('dash-btn').classList.toggle('two-p', is2P);
     if ($('dash-label-p1')) $('dash-label-p1').textContent = is2P ? '⚡ P1 พุ่ง' : '⚡ พุ่ง';
-    if ($('dash-btn-p2')) $('dash-btn-p2').classList.toggle('hidden', !is2P);
 
     const h1 = getHeroDef(effP1), h2 = getHeroDef(effP2);
-    const hp1 = Math.round(85 + h1.vit * 11), hp2 = Math.round(85 + h2.vit * 11);
+    const hpBonus = isComp ? 0 : (Number((profile.talents && profile.talents.max_hp) || 0) * 12);
+    const hp1 = Math.round(85 + h1.vit * 11 + hpBonus), hp2 = Math.round(85 + h2.vit * 11 + hpBonus);
     const initPlayers = [{ idx: 0, heroId: effP1, icon: h1.icon, hp: hp1, maxHp: hp1, score: 0, downed: false, respawnSec: 0, dashRatio: 1 }];
     if (is2P) initPlayers.push({ idx: 1, heroId: effP2, icon: h2.icon, hp: hp2, maxHp: hp2, score: 0, downed: false, respawnSec: 0, dashRatio: 1 });
 
     updateHudDom({
       score: 0, p1Score: 0, p2Score: 0, twoPlayer: is2P, endless: roundMode === 'endless',
       remaining: roundMode === 'coop_rival' ? 120 : (roundMode === 'boss_rush' ? CFG.BOSS_RUSH_DURATION_SEC : CFG.RUN_DURATION_SEC),
-      actName: CFG.ACTS[0].name, hp: hp1, maxHp: hp1, level: 1, xp: 0, xpNeed: is2P ? 75 : 60,
+      actName: getBiomeLabel(selectedMap) + ' · ' + CFG.ACTS[0].name, hp: hp1, maxHp: hp1, level: 1, xp: 0, xpNeed: is2P ? 140 : 110,
       weapons: [{ icon: h1.icon, name: h1.weapon, lv: 'M1', mastery: true }], relics: [], seed: seedVal, dashRatio: 1, players: initPlayers
     });
 
@@ -1185,12 +1151,13 @@
 
   function finishGame(won, fromVersus, causeText) {
     if (!gameActive && !fromVersus) return;
-    gameActive = false; levelUpOpen = false; chestOpen = false; pauseOpen = false;
+    gameActive = false; pauseOpen = false; hasActiveGroundDrops = false;
     stopRivalSync();
     window.KAMPAI_BRIDGE_IN.paused = true;
     window.KAMPAI_BRIDGE_IN.opponents = [];
     if (window.KampaiJuice && typeof KampaiJuice.reset === 'function') KampaiJuice.reset();
-    ['levelup-modal', 'chest-modal', 'pause-modal', 'boss-bar', 'shrine-bar', 'math-banner', 'fever-badge', 'buff-bar', 'minimap-box', 'dash-btn', 'dash-btn-p2', 'coop-hud', 'rival-strip'].forEach(function (id) {
+    setGameplayHudVisible(false, false);
+    ['pause-modal', 'boss-bar', 'shrine-bar', 'math-banner', 'penalty-bar', 'fever-badge', 'buff-bar', 'skill-drop-strip', 'coop-hud', 'rival-strip', 'toast'].forEach(function (id) {
       if ($(id)) $(id).classList.add('hidden');
     });
     resetJoysticks();
@@ -1213,7 +1180,6 @@
     }
     if (lastSnapshot.actIndex + 1 > profile.bestWave) profile.bestWave = lastSnapshot.actIndex + 1;
 
-    // Accumulate Shards, Bestiary kills, and discovered Relics
     const gainedShards = roundMode === 'practice' ? Math.min(10, lastSnapshot.shardsEarned || 0) : (lastSnapshot.shardsEarned || 0);
     profile.shards = (profile.shards || 0) + gainedShards;
     profile.bestiary = profile.bestiary || {};
@@ -1256,7 +1222,7 @@
     $('go-stars').textContent = '☆☆☆'.split('').map(function (_s, i) { return i < stars ? '★' : '☆'; }).join('');
     $('go-summary').textContent = 'กำจัด ' + lastSnapshot.kills + ' ตัว · Relic ' + (lastSnapshot.relics || []).length + ' ชิ้น · มาสเตอรี่ Lv.' + (lastSnapshot.masteryLv || 1) + ' · ตอบถูก ' + lastSnapshot.correct + ' ข้อ · เลเวล ' + lastSnapshot.level;
     $('go-meta').innerHTML =
-      '<div>🌱 <b>Seed:</b> #' + lastSnapshot.seed + ' · <b>แมพ:</b> ' + selectedMap + ' · <b>เวลา:</b> ' + Math.round(lastSnapshot.elapsed || 0) + ' วิ · <b>ผลลัพธ์:</b> ' + (causeText || 'สิ้นสุดรอบ') + '</div>' +
+      '<div>🌱 <b>Seed:</b> #' + lastSnapshot.seed + ' · <b>แมพ:</b> ' + getBiomeLabel(selectedMap) + ' · <b>เวลา:</b> ' + Math.round(lastSnapshot.elapsed || 0) + ' วิ · <b>ผลลัพธ์:</b> ' + (causeText || 'สิ้นสุดรอบ') + '</div>' +
       (newlyUnlockedClasses > 0 ? '<div>🎉 <b>ปลดล็อกอาชีพใหม่ +' + newlyUnlockedClasses + ' อาชีพ!</b></div>' : '') +
       (newUnlocks.length ? '<div>🏅 <b>ปลดล็อกตราใหม่:</b> ' + newUnlocks.join(', ') + '</div>' : '');
 

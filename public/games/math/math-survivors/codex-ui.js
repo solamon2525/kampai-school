@@ -1,4 +1,4 @@
-/* codex-ui.js — Bestiary Codex, 10-Node Meta-Talent Tree & Post-Run Analytics UI for Math Survivors v5.0 */
+/* codex-ui.js — Bestiary Codex, 10-Node Meta-Talent Tree & Post-Run Analytics UI for Math Survivors v6.0 */
 window.MathSurvivorsCodex = (function () {
   'use strict';
 

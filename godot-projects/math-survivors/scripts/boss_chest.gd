@@ -30,5 +30,8 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	_opened = true
 	set_deferred("monitoring", false)
-	opened.emit(self, h.player_idx)
+	call_deferred("_finish_open", h.player_idx)
+
+func _finish_open(p_idx: int) -> void:
+	opened.emit(self, p_idx)
 	queue_free()

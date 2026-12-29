@@ -12,6 +12,7 @@ signal enemy_shot_requested(enemy: ArenaEnemy, origin: Vector2, dir: Vector2, sp
 signal hazard_requested(enemy: ArenaEnemy, pos: Vector2, rad: float, warn_sec: float, dmg: float, kind: String)
 signal summon_requested(enemy: ArenaEnemy, monster_id: String, count: int, origin: Vector2, hp_scale: float)
 signal heal_pulse_requested(enemy: ArenaEnemy, origin: Vector2, rad: float, pct: float)
+signal beacon_buff_requested(enemy: ArenaEnemy, origin: Vector2, rad: float, dur: float, dmg_reduction: float)
 signal bomber_exploded(enemy: ArenaEnemy, origin: Vector2, rad: float, hero_dmg: float, friendly_dmg: float)
 signal vortex_pulse_requested(enemy: ArenaEnemy, origin: Vector2, rad: float)
 signal fled_away(enemy: ArenaEnemy)
@@ -48,11 +49,21 @@ var is_boss: bool = false
 var boss_phase: int = 1
 var boss_phase2_threshold: float = 0.50
 var boss_shield_active: bool = false
+var boss_shield_charges: int = 0
+var boss_max_shield_charges: int = 1
+var boss_armor_reduction: float = 0.0
+var boss_barrier: float = 0.0
+var boss_vulnerable_timer: float = 0.0
 var boss_p1_patterns: Array = ["slam_ring"]
 var boss_p2_patterns: Array = ["radial_6"]
 var _boss_pattern_cursor: int = 0
 var _boss_atk_base_cd: float = 3.8
 var _boss_atk_p2_cd: float = 2.8
+
+var is_fortified: bool = false
+var beacon_shield_timer: float = 0.0
+var beacon_dmg_reduction: float = 0.0
+var _hydra_burst_done: bool = false
 
 var affix_id: String = ""
 var affix_name: String = ""
@@ -159,8 +170,13 @@ func setup(
 		boss_phase = 1
 		boss_phase2_threshold = float(def.get("phase2_threshold", 0.50))
 		boss_shield_active = false
-		_boss_atk_base_cd = float(def.get("attack_cd", 3.6))
-		_boss_atk_p2_cd = float(def.get("phase2_cd", 2.6))
+		boss_shield_charges = 0
+		boss_max_shield_charges = maxi(1, int(def.get("shield_charges", 1)))
+		boss_armor_reduction = float(def.get("armor_reduction", 0.18))
+		boss_barrier = 0.0
+		boss_vulnerable_timer = 0.0
+		_boss_atk_base_cd = float(def.get("attack_cd", 3.4))
+		_boss_atk_p2_cd = float(def.get("phase2_cd", 2.4))
 		_boss_atk_cd = _boss_atk_base_cd * 0.75
 		boss_p1_patterns = (def.get("p1_patterns", ["slam_ring"]) as Array).duplicate()
 		boss_p2_patterns = (def.get("p2_patterns", ["radial_6"]) as Array).duplicate()
@@ -188,10 +204,16 @@ func setup(
 			_prime_badge_val = int(badges[(wrng.randi() if wrng != null else randi()) % badges.size()])
 	elif behavior == "treasure_flee":
 		_escape_timer = float(behavior_params.get("escape_sec", 15.0))
-	elif behavior == "ranged" or behavior == "artillery" or behavior == "sniper":
+	elif behavior == "ranged" or behavior == "artillery" or behavior == "sniper" or behavior == "spread_caster":
 		_behavior_cd = float(behavior_params.get("fire_cd", 3.0)) * 0.65
 	elif behavior == "healer":
 		_behavior_cd = float(behavior_params.get("heal_cd", 4.0)) * 0.7
+	elif behavior == "aura_buffer":
+		_behavior_cd = float(behavior_params.get("buff_cd", 2.6)) * 0.65
+	elif behavior == "gravity_well":
+		_behavior_cd = float(behavior_params.get("well_cd", 3.8)) * 0.7
+	elif behavior == "dash_feint":
+		_behavior_cd = float(behavior_params.get("feint_cd", 2.4)) * 0.65
 	elif behavior == "summoner":
 		_behavior_cd = float(behavior_params.get("summon_cd", 5.5)) * 0.65
 	elif behavior == "teleporter":
@@ -200,6 +222,8 @@ func setup(
 		_behavior_cd = 1.6
 	elif behavior == "trail_hazard":
 		_behavior_cd = float(behavior_params.get("trail_cd", 1.35))
+	if gs != null and not p_boss and int(gs.get("wrong_penalty_tier")) > 0:
+		is_fortified = true
 
 func _ready() -> void:
 	add_to_group("enemies")
@@ -229,18 +253,8 @@ func _ready() -> void:
 	col.shape = circ
 	add_child(col)
 
-	if is_boss or not affix_id.is_empty() or behavior == "prime_armor" or behavior == "treasure_flee":
-		var bw: float = 52.0 if is_boss else 30.0
-		_hp_bg = ColorRect.new()
-		_hp_bg.color = Color("#0f172a")
-		_hp_bg.position = Vector2(-bw * 0.5, -hit_radius - 13.0)
-		_hp_bg.size = Vector2(bw, 5.0)
-		add_child(_hp_bg)
-		_hp_fill = ColorRect.new()
-		_hp_fill.color = Color("#facc15") if behavior == "treasure_flee" else (Color("#ef4444") if is_boss else affix_color if not affix_id.is_empty() else Color("#fde047"))
-		_hp_fill.position = Vector2(-bw * 0.5 + 1.0, -hit_radius - 12.0)
-		_hp_fill.size = Vector2(bw - 2.0, 3.0)
-		add_child(_hp_fill)
+	if is_boss or not affix_id.is_empty() or is_fortified or behavior == "prime_armor" or behavior == "treasure_flee" or behavior == "hydra_phase":
+		_ensure_hp_bar()
 
 	if behavior == "prime_armor":
 		_badge_lbl = Label.new()
@@ -275,15 +289,40 @@ func _ready() -> void:
 		_telegraph_line.z_index = 6
 		add_child(_telegraph_line)
 
+func _ensure_hp_bar() -> void:
+	if is_instance_valid(_hp_bg) and is_instance_valid(_hp_fill):
+		return
+	var bw: float = 54.0 if is_boss else (30.0 if (not affix_id.is_empty() or behavior == "hydra_phase" or behavior == "prime_armor") else 24.0)
+	_hp_bg = ColorRect.new()
+	_hp_bg.color = Color("#0f172a")
+	_hp_bg.position = Vector2(-bw * 0.5, -hit_radius - 13.0)
+	_hp_bg.size = Vector2(bw, 5.0)
+	add_child(_hp_bg)
+	_hp_fill = ColorRect.new()
+	_hp_fill.color = Color("#facc15") if behavior == "treasure_flee" else (Color("#ef4444") if (is_boss or is_fortified) else affix_color if not affix_id.is_empty() else Color("#fde047"))
+	_hp_fill.position = Vector2(-bw * 0.5 + 1.0, -hit_radius - 12.0)
+	_hp_fill.size = Vector2(bw - 2.0, 3.0)
+	add_child(_hp_fill)
+	_update_hp_bar()
+
 func _refresh_aura_shader() -> void:
 	if _mat == null:
 		return
 	if is_boss and boss_shield_active:
 		_mat.set_shader_parameter("aura_strength", 1.0)
 		_mat.set_shader_parameter("aura_color", Color("#38bdf8"))
+	elif is_boss and boss_vulnerable_timer > 0.0:
+		_mat.set_shader_parameter("aura_strength", 1.0)
+		_mat.set_shader_parameter("aura_color", Color("#fde047"))
 	elif is_boss and boss_phase >= 2:
 		_mat.set_shader_parameter("aura_strength", 0.95)
 		_mat.set_shader_parameter("aura_color", Color("#f43f5e"))
+	elif is_fortified:
+		_mat.set_shader_parameter("aura_strength", 0.88)
+		_mat.set_shader_parameter("aura_color", Color("#ef4444"))
+	elif beacon_shield_timer > 0.0:
+		_mat.set_shader_parameter("aura_strength", 0.82)
+		_mat.set_shader_parameter("aura_color", Color("#60a5fa"))
 	elif not affix_id.is_empty():
 		_mat.set_shader_parameter("aura_strength", 0.90)
 		_mat.set_shader_parameter("aura_color", affix_color)
@@ -295,6 +334,29 @@ func _refresh_aura_shader() -> void:
 		_mat.set_shader_parameter("aura_color", Color("#fde047"))
 	else:
 		_mat.set_shader_parameter("aura_strength", 0.0)
+
+func apply_wrong_fortify() -> void:
+	if not alive:
+		return
+	if is_boss:
+		boss_barrier = minf(max_hp * 0.25, boss_barrier + max_hp * 0.08)
+		_refresh_aura_shader()
+		return
+	var bonus: float = maxf(6.0, round(max_hp * 0.25))
+	max_hp += bonus
+	hp = minf(max_hp, hp + bonus)
+	is_fortified = true
+	if is_inside_tree():
+		_ensure_hp_bar()
+		if is_instance_valid(_hp_fill):
+			_hp_fill.color = Color("#ef4444")
+		_update_hp_bar()
+	_refresh_aura_shader()
+
+func apply_beacon_shield(dur: float, dmg_red: float) -> void:
+	beacon_shield_timer = maxf(beacon_shield_timer, dur)
+	beacon_dmg_reduction = maxf(beacon_dmg_reduction, dmg_red)
+	_refresh_aura_shader()
 
 func apply_slow(sec: float, mult: float = 0.52) -> void:
 	slow_timer = maxf(slow_timer, sec)
@@ -329,8 +391,25 @@ func shatter_prime_armor() -> void:
 		_badge_lbl.visible = false
 	_refresh_aura_shader()
 
+func break_one_boss_shield() -> bool:
+	if not boss_shield_active:
+		return false
+	boss_shield_charges = maxi(0, boss_shield_charges - 1)
+	apply_stun(1.0)
+	if boss_shield_charges <= 0:
+		boss_shield_active = false
+		boss_vulnerable_timer = 5.0
+		if is_instance_valid(_shield_ring):
+			_shield_ring.visible = false
+		_refresh_aura_shader()
+		return true
+	_refresh_aura_shader()
+	return false
+
 func break_boss_shield() -> void:
+	boss_shield_charges = 0
 	boss_shield_active = false
+	boss_vulnerable_timer = 5.0
 	if is_instance_valid(_shield_ring):
 		_shield_ring.visible = false
 	_refresh_aura_shader()
@@ -371,6 +450,15 @@ func _physics_process(delta: float) -> void:
 		slow_mult = 0.55
 	if enrage_timer > 0.0:
 		enrage_timer = maxf(0.0, enrage_timer - delta)
+	if beacon_shield_timer > 0.0:
+		beacon_shield_timer = maxf(0.0, beacon_shield_timer - delta)
+		if beacon_shield_timer <= 0.0:
+			beacon_dmg_reduction = 0.0
+			_refresh_aura_shader()
+	if boss_vulnerable_timer > 0.0:
+		boss_vulnerable_timer = maxf(0.0, boss_vulnerable_timer - delta)
+		if boss_vulnerable_timer <= 0.0:
+			_refresh_aura_shader()
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta * 7.5)
 		if _mat:
@@ -469,6 +557,29 @@ func _step_behavior(delta: float, target_hero: MathHero, dir: Vector2, dist: flo
 			var swoop_d: float = float(behavior_params.get("swoop_dist", 95.0))
 			var move_d: Vector2 = dir if dist <= swoop_d else dir.rotated(float(behavior_params.get("flank_angle", 0.55)) * _flank_sign)
 			velocity = move_d * eff_spd
+		"orbiter":
+			var perp_o := Vector2(-dir.y, dir.x) * _flank_sign
+			var min_d: float = float(behavior_params.get("min_orbit_dist", 38.0))
+			var in_pull: float = float(behavior_params.get("shrink_rate", 24.0)) if dist > min_d else 0.0
+			var tang_spd: float = eff_spd * clampf(float(behavior_params.get("orbit_speed", 1.85)) * 0.65, 0.7, 1.5)
+			velocity = dir * in_pull + perp_o * tang_spd
+		"dash_feint":
+			if _action_state == "feinting":
+				velocity = _charge_dir * float(behavior_params.get("dash_speed", 215.0))
+				_state_timer -= delta
+				if _state_timer <= 0.0:
+					_action_state = "chase"
+					_behavior_cd = float(behavior_params.get("feint_cd", 2.4))
+			else:
+				velocity = dir * eff_spd * 0.85
+				_behavior_cd -= delta
+				if _behavior_cd <= 0.0 and dist <= 220.0:
+					_flank_sign = -_flank_sign
+					var diag_a: float = float(behavior_params.get("diag_angle", 0.58)) * _flank_sign
+					_charge_dir = dir.rotated(diag_a).normalized()
+					_action_state = "feinting"
+					_state_timer = float(behavior_params.get("dash_dur", 0.34))
+					hazard_requested.emit(self, global_position, 18.0, 0.01, 0.0, "blink_fx")
 		"charger":
 			var charge_range: float = float(behavior_params.get("charge_range", 175.0))
 			if _action_state == "telegraph":
@@ -517,6 +628,22 @@ func _step_behavior(delta: float, target_hero: MathHero, dir: Vector2, dist: flo
 			if _behavior_cd <= 0.0 and dist <= 320.0:
 				_behavior_cd = float(behavior_params.get("fire_cd", 2.8))
 				enemy_shot_requested.emit(self, global_position, dir, float(behavior_params.get("proj_speed", 150.0)), float(behavior_params.get("proj_dmg", 11.0)), Color("#c084fc"))
+		"spread_caster":
+			var keep_sc: float = float(behavior_params.get("keep_dist", 185.0))
+			if dist < keep_sc - 30.0:
+				velocity = -dir * eff_spd * 0.72
+			elif dist > keep_sc + 28.0:
+				velocity = dir * eff_spd
+			else:
+				velocity = Vector2(-dir.y, dir.x) * eff_spd * 0.35 * _flank_sign
+			_behavior_cd -= delta
+			if _behavior_cd <= 0.0 and dist <= 340.0:
+				_behavior_cd = float(behavior_params.get("fire_cd", 3.3))
+				var spread_r: float = deg_to_rad(float(behavior_params.get("spread_deg", 24.0)))
+				var pspd: float = float(behavior_params.get("proj_speed", 155.0))
+				var pdmg: float = float(behavior_params.get("proj_dmg", 10.0))
+				for k: int in range(-1, 2):
+					enemy_shot_requested.emit(self, global_position, dir.rotated(float(k) * spread_r), pspd, pdmg, Color("#38bdf8"))
 		"artillery":
 			var keep_a: float = float(behavior_params.get("keep_dist", 210.0))
 			velocity = dir * eff_spd if dist > keep_a else (-dir * eff_spd * 0.55 if dist < keep_a - 45.0 else Vector2.ZERO)
@@ -554,6 +681,18 @@ func _step_behavior(delta: float, target_hero: MathHero, dir: Vector2, dist: flo
 			if _behavior_cd <= 0.0:
 				_behavior_cd = float(behavior_params.get("heal_cd", 4.0))
 				heal_pulse_requested.emit(self, global_position, float(behavior_params.get("heal_rad", 115.0)), float(behavior_params.get("heal_pct", 0.14)))
+		"aura_buffer":
+			velocity = dir * eff_spd * 0.78 if dist > 135.0 else (-dir * eff_spd * 0.48)
+			_behavior_cd -= delta
+			if _behavior_cd <= 0.0:
+				_behavior_cd = float(behavior_params.get("buff_cd", 2.6))
+				beacon_buff_requested.emit(self, global_position, float(behavior_params.get("buff_rad", 125.0)), float(behavior_params.get("buff_dur", 3.0)), float(behavior_params.get("dmg_reduction", 0.35)))
+		"gravity_well":
+			velocity = dir * eff_spd
+			_behavior_cd -= delta
+			if _behavior_cd <= 0.0 and dist <= 260.0:
+				_behavior_cd = float(behavior_params.get("well_cd", 3.8))
+				hazard_requested.emit(self, global_position, float(behavior_params.get("well_rad", 42.0)), float(behavior_params.get("well_dur", 3.6)), 0.0, "gravity_well")
 		"summoner":
 			velocity = dir * eff_spd * 0.80 if dist > 140.0 else (-dir * eff_spd * 0.50)
 			_behavior_cd -= delta
@@ -628,16 +767,31 @@ func take_damage(amount: float, attacker_idx: int = 0) -> bool:
 	if not alive:
 		return false
 	last_hit_by = attacker_idx
-	hp -= amount
+	var rem: float = amount
+	if is_boss and boss_barrier > 0.0:
+		var abs_b: float = minf(boss_barrier, rem)
+		boss_barrier -= abs_b
+		rem -= abs_b
+	hp -= rem
 	_flash = 1.0
 	if _mat:
 		_mat.set_shader_parameter("flash_amount", 1.0)
 	_update_hp_bar()
 
-	# Boss Phase 2 transition at 50% HP + Equation Shield activation!
+	# Factor Hydra half-HP 4-way emerald burst + enrage!
+	if behavior == "hydra_phase" and not _hydra_burst_done and hp > 0.0 and (hp / maxf(1.0, max_hp)) <= 0.50:
+		_hydra_burst_done = true
+		enrage_timer = 5.0
+		var fdmg: float = float(behavior_params.get("fire_dmg", 12.0))
+		for hi: int in range(4):
+			var hang: float = float(hi) * (PI * 0.5)
+			enemy_shot_requested.emit(self, global_position, Vector2.RIGHT.rotated(hang), 155.0, fdmg, Color("#10b981"))
+
+	# Boss Phase 2 transition at 50% HP + Multi-Charge Equation Shield activation!
 	if is_boss and boss_phase == 1 and hp > 0.0 and (hp / maxf(1.0, max_hp)) <= boss_phase2_threshold:
 		boss_phase = 2
-		boss_shield_active = true
+		boss_shield_charges = boss_max_shield_charges
+		boss_shield_active = boss_shield_charges > 0
 		_boss_pattern_cursor = 0
 		_boss_atk_cd = 1.2
 		_refresh_aura_shader()
@@ -646,7 +800,7 @@ func take_damage(amount: float, attacker_idx: int = 0) -> bool:
 	if hp <= 0.0:
 		alive = false
 		if not suppress_split_on_death:
-			if behavior == "splitter":
+			if behavior == "splitter" or behavior == "hydra_phase":
 				var cnt: int = int(behavior_params.get("split_count", 2))
 				var child_t: String = str(behavior_params.get("split_child", "slime"))
 				var hp_sc: float = float(behavior_params.get("split_hp_scale", 0.48))

@@ -290,6 +290,18 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.9.25',
+        date: '29 ธ.ค. 2569',
+        badge: 'bg-emerald-600',
+        title: 'Math Survivors v6.0 — Zero-Pause Ground Skill Drops, Math Countdown & 24 Monsters',
+        items: [
+            'ยกเครื่องระบบเลือกสกิลเป็น **Zero-Pause World-Space 3-Skill Drops** (`SkillPickup`): เมื่อเลเวลอัปหรือเปิดหีบบอส เกมดรอปแท่นสกิล 3 แท่นลงพื้นสนามโดยไม่หยุดเกม เดินชนเลือก 1 แท่นแล้วอีก 2 แท่นสลายทันที รองรับคิวดรอป ย้ายตามเมื่ออยู่ไกล แยกสิทธิ์ 2P และปุ่ม/คีย์ `R` รีสกิลบนพื้น (ลบ modal บังจอ `#levelup-modal` / `#chest-modal`)',
+            'เพิ่มตัวจับเวลาวิ่งตอบโจทย์คณิต (`14s/16s/18s` ตามองก์ ต่ำสุด `12s` ใน Endless) พร้อมแถบเวลาบน `#math-banner` + วงแหวนรอบลูกแก้ว + เรดาร์ขอบจอ `RadarLayer` — หมดเวลาไม่ตอบถือเป็นตอบผิดทันที',
+            'เพิ่มบทลงโทษตอบผิดแบบทบขั้น (`wrong_penalty_tier` 0–5): มอนบนฉากแกร่งขึ้นทันที (`+25%` HP) มอนเกิดใหม่ถึกและลดดาเมจมากขึ้น + ล็อกงดดรอป XP/ไอเทมจากมอนทั่วไปจนกว่าจะตอบถูก 1 ข้อ พร้อมปรับเรท XP อัปเลเวลให้ท้าทายขึ้น (`110/140`, `×1.42+45`)',
+            'ขยายคลังเป็น `24` มอนสเตอร์ 6 ตระกูล (`orbit_spinner`, `mirror_phantom`, `laser_prism`, `shield_beacon`, `gravity_cube`, `factor_hydra`), บอสอึดขึ้น ~2.4× (`980–3400` HP + เกราะธรรมชาติ + เกราะสมการ Phase 2 หลายชั้น + Boss Rush `240s`), อัปเกรดเอฟเฟกต์สกิล (`shockwave_ring.gdshader`, `BLEND_MODE_ADD`, สายฟ้า 2 ชั้น, เลเซอร์ 3 ชั้น) และแก้บักแสดงผล HUD/Y-Sort/ขอบใส 1px ครบ 360×800 และ 1280×720 (`318/318` Godot tests + `math_survivors.pck` 692 KB)',
+        ],
+    },
+    {
         version: 'v2.9.24',
         date: '28 ธ.ค. 2569',
         title: 'IRON FANG • Jungle Assault',

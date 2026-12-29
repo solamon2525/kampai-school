@@ -13,19 +13,20 @@ func _check(cond: bool, label: String) -> void:
 func _initialize() -> void:
 	for test_name: String in [
 		"test_autoload_order_and_content_registry",
-		"test_18_monsters_6_affixes_4_bosses_sprites",
+		"test_24_monsters_6_affixes_4_bosses_sprites",
 		"test_math_determinism_3000_seeds_and_curriculum",
 		"test_multi_biome_12x4_tileset_and_walls",
 		"test_shaders_compile",
-		"test_audio_buses_biomes_and_v5_sfx",
+		"test_audio_buses_biomes_and_v6_sfx",
 		"test_7_class_balance_and_defense",
 		"test_7_class_actions_masteries_and_loot",
-		"test_combat_system_shields_boss_phase_and_synergies",
-		"test_relics_reroll_banish_and_new_weapons",
+		"test_wrong_answer_fortification_no_drop_and_timer",
+		"test_combat_system_shields_boss_multicharge_and_synergies",
+		"test_world_skill_drops_harder_xp_and_reroll",
 		"test_endless_boss_rush_and_pvp_talent_lock",
 		"test_object_pool_and_wave_director",
-		"test_coop_team_dual_draft_and_rival",
-		"test_evolutions_and_boss_chest",
+		"test_coop_team_and_rival",
+		"test_evolutions_and_boss_reward_drops",
 		"test_main_scene_loads_cleanly",
 	]:
 		if call(test_name) != true:
@@ -46,7 +47,7 @@ func test_autoload_order_and_content_registry() -> bool:
 
 	var vres: Dictionary = cr.call("validate_all")
 	_check(bool(vres["ok"]), "ContentRegistry.validate_all() passes with 0 errors: " + str(vres["errors"]))
-	_check((cr.get("monsters") as Dictionary).size() == 18, "exact 18 monsters loaded from data/monsters.json")
+	_check((cr.get("monsters") as Dictionary).size() == 24, "exact 24 monsters loaded from data/monsters.json")
 	_check((cr.get("bosses") as Dictionary).size() == 4, "exact 4 bosses loaded from data/bosses.json")
 	_check((cr.get("affixes") as Dictionary).size() == 6, "exact 6 elite affixes loaded from data/affixes.json")
 	_check((cr.get("relics") as Dictionary).size() == 15, "exact 15 relics loaded from data/relics.json")
@@ -55,7 +56,7 @@ func test_autoload_order_and_content_registry() -> bool:
 	_check((cr.get("events") as Dictionary).size() == 4, "exact 4 arena events loaded from data/events.json")
 	return true
 
-func test_18_monsters_6_affixes_4_bosses_sprites() -> bool:
+func test_24_monsters_6_affixes_4_bosses_sprites() -> bool:
 	var cr: Node = root.get_node("ContentRegistry")
 	var families: Dictionary = {}
 	for mid: String in (cr.get("monster_order") as Array):
@@ -64,16 +65,21 @@ func test_18_monsters_6_affixes_4_bosses_sprites() -> bool:
 		var frames: Array = m["frames"]
 		for fkey: Variant in frames:
 			var tex: ImageTexture = PixelArt.get_tex(str(fkey))
-			_check(tex != null and tex.get_width() >= 16, "monster sprite built: " + str(fkey))
+			_check(tex != null and tex.get_width() >= 18, "monster sprite built with padding: " + str(fkey))
 	_check(families.size() == 6, "all 6 monster tactical families represented")
+	for fam_k: String in families.keys():
+		_check(int(families[fam_k]) == 4, "family %s has 4 monsters" % fam_k)
+	var act1_pool: Array = cr.call("get_monsters_for_act", 1) as Array
+	_check(act1_pool.size() >= 9, "Act 1 monster pool has >= 9 diverse monsters (got %d)" % act1_pool.size())
 	for bid: String in (cr.get("boss_order") as Array):
 		var b: Dictionary = cr.call("get_boss", bid)
+		_check(float(b["hp"]) >= 980.0, "tough boss %s has HP >= 980 (got %.0f)" % [bid, float(b["hp"])])
 		for fkey2: Variant in (b["frames"] as Array):
 			var tex2: ImageTexture = PixelArt.get_tex(str(fkey2))
-			_check(tex2 != null and tex2.get_width() >= 24, "boss sprite built: " + str(fkey2))
-	for extra: String in ["ice_pillar", "matrix_mine", "prism_drone", "relic_chest", "shrine_obelisk", "shrine_altar"]:
+			_check(tex2 != null and tex2.get_width() >= 28, "boss sprite built with padding: " + str(fkey2))
+	for extra: String in ["ice_pillar", "matrix_mine", "prism_drone", "relic_chest", "shrine_obelisk", "shrine_altar", "glow_dot", "white_square", "skill_haste", "skill_boots", "skill_vitality", "skill_nova", "skill_beam", "skill_lightning"]:
 		var tex3: ImageTexture = PixelArt.get_tex(extra)
-		_check(tex3 != null and tex3.get_width() >= 12, "v5 prop/weapon sprite built: " + extra)
+		_check(tex3 != null and tex3.get_width() >= 4, "v6 prop/vfx/skill sprite built: " + extra)
 	return true
 
 func test_math_determinism_3000_seeds_and_curriculum() -> bool:
@@ -95,7 +101,6 @@ func test_math_determinism_3000_seeds_and_curriculum() -> bool:
 				rejects += 1
 	_check(rejects == 0, "1800 default math questions zero rejects")
 
-	# Curriculum topic filters: add_sub, mul_div, mix_eq, pct_frac, geometry (240 seeds each = 1200 more!)
 	var topic_rejects: int = 0
 	for topic: String in ["add_sub", "mul_div", "mix_eq", "pct_frac", "geometry"]:
 		var seen_ops: Array = []
@@ -137,12 +142,17 @@ func test_multi_biome_12x4_tileset_and_walls() -> bool:
 	return true
 
 func test_shaders_compile() -> bool:
-	for p: String in ["res://shaders/hit_flash.gdshader", "res://shaders/arcane_aura.gdshader", "res://shaders/elite_aura.gdshader"]:
+	for p: String in [
+		"res://shaders/hit_flash.gdshader",
+		"res://shaders/arcane_aura.gdshader",
+		"res://shaders/elite_aura.gdshader",
+		"res://shaders/shockwave_ring.gdshader",
+	]:
 		var sh := load(p) as Shader
 		_check(sh != null and sh.get_shader_uniform_list().size() >= 1, "shader compiles: " + p)
 	return true
 
-func test_audio_buses_biomes_and_v5_sfx() -> bool:
+func test_audio_buses_biomes_and_v6_sfx() -> bool:
 	var synth: Node = root.get_node("AudioSynth")
 	for bname: String in ["Master", "MusicDuck", "Music", "SFX", "UI"]:
 		_check(AudioServer.get_bus_index(bname) >= 0, "%s bus exists" % bname)
@@ -161,7 +171,8 @@ func test_audio_buses_biomes_and_v5_sfx() -> bool:
 		"victory", "gameover", "sword_slash", "greatsword", "bow_shot", "flask_break",
 		"chrono_tick", "item_pickup", "mastery_up", "bomb_blast",
 		"charge_warn", "sniper_warn", "priest_heal", "imp_boom", "phase_shift",
-		"shield_break", "relic_pickup", "beam_fire", "mine_set", "shrine_done"
+		"shield_break", "relic_pickup", "beam_fire", "mine_set", "shrine_done",
+		"clock_tick", "skill_drop", "curse_trigger", "curse_clear"
 	]:
 		_check(synth.get("_streams").has(sfx_key), "SFX stream built: " + sfx_key)
 	return true
@@ -187,11 +198,12 @@ func test_7_class_actions_masteries_and_loot() -> bool:
 	gs.call("configure_run_options", "auto", "all", {})
 	gs.call("start_new_round", 1337, "normal", "arcane_temple", "knight", "mage")
 	var knight_ids: Array = ["wide_arc", "parry_slash", "fortress_cd"]
-	_check(bool(gs.call("add_xp", 0, 100)), "level up opens draft")
-	var p0: Dictionary = gs.call("get_player", 0)
-	var first_card: Dictionary = (p0["draft_options"] as Array)[0]
-	_check(str(first_card["kind"]) == "mastery" and knight_ids.has(str(first_card["id"])), "knight draft slot 0 offers exclusive Knight Mastery card")
+	var opts: Array = gs.call("build_skill_drop_options", 0) as Array
+	_check(opts.size() == 3, "skill drop generates 3 choices")
+	var first_card: Dictionary = opts[0] as Dictionary
+	_check(str(first_card["kind"]) == "mastery" and knight_ids.has(str(first_card["id"])), "knight skill drop slot 0 offers exclusive Knight Mastery card")
 
+	var p0: Dictionary = gs.call("get_player", 0)
 	var shard_res: Dictionary = gs.call("grant_mastery_shard", 0)
 	_check(bool(shard_res["upgraded"]) and int(p0["mastery_lv"]) == 2, "mastery shard upgrades Class Mastery Lv.1 -> Lv.2 immediately")
 
@@ -228,7 +240,54 @@ func test_7_class_balance_and_defense() -> bool:
 	_check(second_hit > 0.0 and second_hit < 20.0, "knight Ratio DEF mitigates 2nd hit without immunity (dmg=%.1f)" % second_hit)
 	return true
 
-func test_combat_system_shields_boss_phase_and_synergies() -> bool:
+func test_wrong_answer_fortification_no_drop_and_timer() -> bool:
+	var gs: Node = root.get_node("GameState")
+	var enemy_cls: GDScript = load("res://scripts/enemy.gd") as GDScript
+	var combat_cls: GDScript = load("res://scripts/systems/combat_system.gd") as GDScript
+	var wd_cls: GDScript = load("res://scripts/systems/wave_director.gd") as GDScript
+	gs.call("configure_run_options", "auto", "all", {})
+	gs.call("start_new_round", 1337, "normal", "arcane_temple", "mage", "knight")
+
+	# Math countdown duration scales by act (14s / 16s / 18s)
+	gs.set("act_index", 0)
+	_check(float(gs.call("get_math_question_duration")) == 14.0, "Act 1 math countdown is 14s")
+	gs.set("act_index", 1)
+	_check(float(gs.call("get_math_question_duration")) == 16.0, "Act 2 math countdown is 16s")
+	gs.set("act_index", 2)
+	_check(float(gs.call("get_math_question_duration")) == 18.0, "Act 3 math countdown is 18s")
+
+	# Wrong answer increases fortification tier + locks loot drops
+	var pen1: Dictionary = gs.call("register_math_wrong_penalty")
+	_check(int(pen1["tier"]) == 1 and bool(gs.get("loot_locked")), "1st wrong answer sets tier=1 and loot_locked=true")
+	var pen2: Dictionary = gs.call("register_math_wrong_penalty")
+	_check(int(pen2["tier"]) == 2 and float(gs.call("get_wrong_penalty_hp_mult")) >= 1.39, "2nd wrong answer escalates HP mult to 1.4x")
+
+	var wd: RefCounted = wd_cls.new() as RefCounted
+	var sc0: Dictionary = wd.call("get_scaling_multipliers", 20.0, 0, "normal", 0)
+	var sc2: Dictionary = wd.call("get_scaling_multipliers", 20.0, 0, "normal", 2)
+	_check(float(sc2["hp_mult"]) > float(sc0["hp_mult"]) * 1.35, "WaveDirector scales spawned enemy HP higher on wrong penalty tier")
+
+	# Live enemy fortify + combat armor reduction
+	var sl: Node2D = enemy_cls.new() as Node2D
+	sl.call("setup", "slime", 1.0, 1.0, false, "", 0, "")
+	root.add_child(sl)
+	var hp_before: float = float(sl.get("max_hp"))
+	sl.call("apply_wrong_fortify")
+	_check(float(sl.get("max_hp")) > hp_before * 1.20 and bool(sl.get("is_fortified")), "live enemy fortify increases Max HP +25%")
+	var hit_res: Dictionary = combat_cls.call("resolve_hit", 0, "wand", sl, 20.0, Vector2.ZERO)
+	_check(float(hit_res["final_dmg"]) < 20.0, "wrong penalty armor reduces damage dealt to monsters")
+	sl.queue_free()
+
+	# Correct answer unlocks loot & reduces penalty; 2-streak clears all penalty
+	gs.set("team_streak", 1)
+	var rel1: Dictionary = gs.call("register_math_correct_relief")
+	_check(bool(rel1["unlockedLoot"]) and not bool(gs.get("loot_locked")) and int(gs.get("wrong_penalty_tier")) == 1, "1 correct answer unlocks loot and lowers penalty tier 2->1")
+	gs.set("team_streak", 2)
+	gs.call("register_math_correct_relief")
+	_check(int(gs.get("wrong_penalty_tier")) == 0, "2 consecutive correct answers clear wrong penalty tier to 0")
+	return true
+
+func test_combat_system_shields_boss_multicharge_and_synergies() -> bool:
 	var gs: Node = root.get_node("GameState")
 	var cr: Node = root.get_node("ContentRegistry")
 	var enemy_cls: GDScript = load("res://scripts/enemy.gd") as GDScript
@@ -236,7 +295,7 @@ func test_combat_system_shields_boss_phase_and_synergies() -> bool:
 	gs.call("configure_run_options", "auto", "all", {})
 	gs.call("start_new_round", 1337, "normal", "clockwork_glacier", "mage", "knight")
 
-	# Instantiate & validate all 18 monsters and all 6 Elite Affixes
+	# Instantiate & validate all 24 monsters and all 6 Elite Affixes
 	for mid_v: Variant in (cr.get("monster_order") as Array):
 		var mid: String = str(mid_v)
 		var m_inst: Node = enemy_cls.new()
@@ -271,18 +330,21 @@ func test_combat_system_shields_boss_phase_and_synergies() -> bool:
 	_check(not bool(pierce_hit["shield_blocked"]) and float(pierce_hit["final_dmg"]) >= 20.0, "div operator pierce synergy ignores knight front shield")
 	kn.queue_free()
 
-	# 3. Boss Phase 2 Equation Shield activates <= 50% HP and shatters on Super Math
+	# 3. Tough Boss Phase 2 Multi-Charge Equation Shield (Act 3 Dragon = 2 charges!)
 	var boss: Node2D = enemy_cls.new() as Node2D
 	boss.call("setup", "boss_equation_dragon", 1.0, 1.0, true, "", 2, "")
 	boss.position = Vector2(200, 200)
 	root.add_child(boss)
 	p0["op_buff_timer"] = 0.0
-	combat_cls.call("resolve_hit", 0, "fraction_beam", boss, float(boss.get("max_hp")) * 0.55, Vector2(150, 200))
-	_check(int(boss.get("boss_phase")) == 2 and bool(boss.get("boss_shield_active")), "boss transitions to Phase 2 & activates Equation Shield at <= 50% HP")
+	_check(float(boss.get("max_hp")) >= 2500.0, "Act 3 Dragon has tough >= 2500 base HP")
+	combat_cls.call("resolve_hit", 0, "fraction_beam", boss, float(boss.get("max_hp")) * 0.65, Vector2(150, 200), {"ignores_shield": true})
+	_check(int(boss.get("boss_phase")) == 2 and bool(boss.get("boss_shield_active")) and int(boss.get("boss_shield_charges")) == 2, "Dragon enters Phase 2 with 2 Equation Shield charges")
 	var shielded_hit: Dictionary = combat_cls.call("resolve_hit", 0, "wand", boss, 100.0, Vector2(150, 200))
 	_check(bool(shielded_hit["shield_blocked"]) and float(shielded_hit["final_dmg"]) <= 15.0, "boss Equation Shield reduces non-math damage by 90%")
-	var math_break: Dictionary = combat_cls.call("resolve_hit", 0, "super_math", boss, 165.0, Vector2(150, 200), {"is_super_math": true})
-	_check(bool(math_break["shattered"]) and not bool(boss.get("boss_shield_active")), "Super Math shatters Boss Equation Shield cleanly")
+	var math_break_1: Dictionary = combat_cls.call("resolve_hit", 0, "super_math", boss, 165.0, Vector2(150, 200), {"is_super_math": true})
+	_check(bool(math_break_1["shattered"]) and not bool(math_break_1["boss_shield_broken_all"]) and int(boss.get("boss_shield_charges")) == 1, "1st Super Math cracks 1 shield charge (1 remaining)")
+	var math_break_2: Dictionary = combat_cls.call("resolve_hit", 0, "super_math", boss, 165.0, Vector2(150, 200), {"is_super_math": true})
+	_check(bool(math_break_2["boss_shield_broken_all"]) and not bool(boss.get("boss_shield_active")) and float(boss.get("boss_vulnerable_timer")) > 4.0, "2nd Super Math breaks shield completely + triggers Vulnerable window")
 	boss.queue_free()
 
 	# 4. DPS Telemetry recorded
@@ -290,42 +352,53 @@ func test_combat_system_shields_boss_phase_and_synergies() -> bool:
 	_check((hud["dpsByWeapon"] as Array).size() >= 2, "per-weapon DPS telemetry populated in HUD payload")
 	return true
 
-func test_relics_reroll_banish_and_new_weapons() -> bool:
+func test_world_skill_drops_harder_xp_and_reroll() -> bool:
 	var gs: Node = root.get_node("GameState")
 	gs.call("configure_run_options", "auto", "all", {})
 	gs.call("start_new_round", 1337, "normal", "arcane_temple", "mage", "knight")
 	var p0: Dictionary = gs.call("get_player", 0)
 
-	# Grant Phoenix Feather -> triggers Second Wind (-3.0) once!
+	# Harder XP curve starts at 110 (not 60)
+	_check(int(gs.get("team_xp_need")) == 110, "1P Lv.1->2 XP threshold raised to 110")
+	_check(not bool(gs.call("add_xp", 0, 80)), "80 XP no longer triggers early Lv.2")
+	var emitted: Array = []
+	var cb := func(pidx: int, opts: Array, src: String) -> void: emitted.append({"pidx": pidx, "n": opts.size(), "src": src})
+	gs.connect("skill_drop_requested", cb)
+	_check(bool(gs.call("add_xp", 0, 40)), "reaching 120 XP triggers Lv.2")
+	gs.disconnect("skill_drop_requested", cb)
+	_check(emitted.size() == 1 and int((emitted[0] as Dictionary)["n"]) == 3, "Lv.2 emits world-space 3-skill drop without pausing")
+	_check(int(gs.get("team_xp_need")) >= 200, "Lv.2->3 XP threshold escalates sharply (>= 200)")
+
+	# Ground skill pickup application + Ground Reroll
+	var opts: Array = gs.call("build_skill_drop_options", 0) as Array
+	var applied: Dictionary = gs.call("apply_world_skill_pickup", 0, opts[0])
+	_check(not str(applied["label"]).is_empty(), "apply_world_skill_pickup applies chosen skill immediately")
+
+	var rr_before: int = int(p0["rerolls_left"])
+	var rerolled: Array = gs.call("consume_reroll_for_ground", 0, "levelup") as Array
+	_check(rerolled.size() == 3 and int(p0["rerolls_left"]) == rr_before - 1, "consume_reroll_for_ground refreshes 3 ground skills and decrements rerolls")
+
+	# Relic Phoenix Feather & Lucky Dice
 	var r1: Dictionary = gs.call("grant_relic", 0, "phoenix_feather")
 	_check(bool(r1["ok"]) and bool(gs.call("has_relic", 0, "phoenix_feather")), "grant_relic attaches phoenix_feather")
 	var lethal: float = float(gs.call("apply_damage_to_player", 0, 9999.0))
 	_check(lethal == -3.0 and float(p0["hp"]) > 0.0, "phoenix_feather triggers Second Wind on lethal hit")
 
-	# Lucky Dice adds Reroll + Crit
-	var rr_before: int = int(p0["rerolls_left"])
+	var rr_now: int = int(p0["rerolls_left"])
 	gs.call("grant_relic", 0, "lucky_dice")
-	_check(int(p0["rerolls_left"]) == rr_before + 1, "lucky_dice grants +1 Reroll")
+	_check(int(p0["rerolls_left"]) == rr_now + 1, "lucky_dice grants +1 Reroll")
 	_check(float(gs.call("get_crit_chance", 0)) >= 0.08, "lucky_dice grants +8% crit")
 
-	# Draft Reroll & Banish
-	_check(bool(gs.call("add_xp", 0, 100)), "level up opens draft for reroll/banish test")
-	var rr_ok: bool = bool(gs.call("reroll_draft", 0))
-	_check(rr_ok and int(p0["rerolls_left"]) == rr_before, "reroll_draft consumes 1 reroll and refreshes cards")
-	var bn_ok: bool = bool(gs.call("banish_draft", 0, 1))
-	_check(bn_ok and int(p0["banishes_left"]) == 0 and (p0["banished_ids"] as Array).size() == 1, "banish_draft permanently banishes chosen card")
-
-	# 3 new weapons can evolve cleanly
+	# 3 v5+ weapons still evolve cleanly
 	for nw: String in ["fraction_beam", "matrix_mine", "prism_turret"]:
 		var wcfg: Dictionary = (gs.get("WEAPONS") as Dictionary)[nw]
 		p0["weapons"][nw] = 5
 		p0["passives"][str(wcfg["pair"])] = 1
-		_check(bool(gs.call("can_evolve", 0, nw)), "new weapon %s unlocks evolution with pair %s" % [nw, str(wcfg["pair"])])
+		_check(bool(gs.call("can_evolve", 0, nw)), "weapon %s unlocks evolution with pair %s" % [nw, str(wcfg["pair"])])
 	return true
 
 func test_endless_boss_rush_and_pvp_talent_lock() -> bool:
 	var gs: Node = root.get_node("GameState")
-	# Solo mode applies Meta-Talents & Curriculum Filters
 	gs.call("configure_run_options", "p6", "geometry", {"max_hp": 5, "atk_power": 5, "reroll_slot": 3, "start_barrier": 2})
 	gs.call("start_new_round", 1337, "endless", "clockwork_glacier", "mage", "knight")
 	var p_solo: Dictionary = gs.call("get_player", 0)
@@ -333,18 +406,16 @@ func test_endless_boss_rush_and_pvp_talent_lock() -> bool:
 	_check(int(gs.call("get_talent_lv", "max_hp")) == 5 and float(p_solo["barrier"]) == 24.0, "solo endless applies Meta-Talents & start barrier")
 	_check(str(gs.get("grade_filter")) == "p6" and str(gs.get("topic_filter")) == "geometry", "solo applies curriculum filters")
 
-	# Online Competitive mode STRICTLY disables Meta-Talents & locks Curriculum Filters!
 	gs.call("configure_run_options", "p6", "geometry", {"max_hp": 5, "atk_power": 5, "reroll_slot": 3, "start_barrier": 2})
 	gs.call("start_new_round", 1337, "online", "arcane_temple", "mage", "knight")
 	var p_pvp: Dictionary = gs.call("get_player", 0)
 	_check(int(gs.call("get_talent_lv", "max_hp")) == 0 and float(p_pvp["barrier"]) == 0.0, "online PvP strictly zeroes all Meta-Talents")
 	_check(str(gs.get("grade_filter")) == "auto" and str(gs.get("topic_filter")) == "all", "online PvP locks curriculum filters to auto/all")
 
-	# Boss Rush mode initializes starter weapon Lv.2
 	gs.call("configure_run_options", "auto", "all", {})
 	gs.call("start_new_round", 1337, "boss_rush", "lava_citadel", "knight", "mage")
 	var p_br: Dictionary = gs.call("get_player", 0)
-	_check(bool(gs.call("is_boss_rush_mode")) and int(p_br["weapons"].get("orbs", 0)) == 2, "boss_rush starts with starter weapon Lv.2")
+	_check(bool(gs.call("is_boss_rush_mode")) and float(gs.get("run_duration")) == 240.0 and int(p_br["weapons"].get("orbs", 0)) == 2, "boss_rush runs 240s with starter weapon Lv.2")
 	return true
 
 func test_object_pool_and_wave_director() -> bool:
@@ -358,11 +429,13 @@ func test_object_pool_and_wave_director() -> bool:
 	pool.call("spawn_popup", Vector2(50, 50), "42", Color.WHITE)
 	pool.call("spawn_burst", Vector2(50, 50), Color.YELLOW, 12)
 	pool.call("spawn_ring", Vector2(50, 50), 80.0, Color.CYAN)
+	pool.call("spawn_trail", Vector2(50, 50), Color.CYAN)
+	pool.call("spawn_pillar", Vector2(50, 50), Color.GOLD)
 	var c1: Dictionary = pool.call("get_active_counts")
-	_check(int(c1["popups"]) == 1 and int(c1["sparks"]) == 12 and int(c1["rings"]) == 1, "ArenaObjectPool activates pooled popups/sparks/rings")
+	_check(int(c1["popups"]) == 1 and int(c1["sparks"]) == 12 and int(c1["rings"]) == 1 and int(c1["trails"]) == 1, "ArenaObjectPool activates pooled popups/sparks/rings/trails")
 	pool.call("step", 1.0)
 	var c2: Dictionary = pool.call("get_active_counts")
-	_check(int(c2["popups"]) == 0 and int(c2["sparks"]) == 0 and int(c2["rings"]) == 0, "ArenaObjectPool recycles expired VFX cleanly")
+	_check(int(c2["popups"]) == 0 and int(c2["sparks"]) == 0 and int(c2["rings"]) == 0 and int(c2["trails"]) == 0, "ArenaObjectPool recycles expired VFX cleanly")
 	pool.queue_free()
 	world.queue_free()
 
@@ -372,22 +445,22 @@ func test_object_pool_and_wave_director() -> bool:
 	for f_name: String in ["ring_surround", "pincer_flank", "vanguard_wedge", "corner_ambush", "chase_line"]:
 		var pts: Array = wd.call("build_formation_positions", f_name, Vector2(960, 960), 6, 1920.0, rng) as Array
 		_check(pts.size() == 6, "WaveDirector formation %s spawns 6 clamped positions" % f_name)
-	var sc_endless: Dictionary = wd.call("get_scaling_multipliers", 300.0, 2, "endless")
+	var sc_endless: Dictionary = wd.call("get_scaling_multipliers", 300.0, 2, "endless", 0)
 	_check(float(sc_endless["hp_mult"]) > 3.0, "WaveDirector Endless scaling ramps HP past 3x at 5 min")
 	return true
 
-func test_coop_team_dual_draft_and_rival() -> bool:
+func test_coop_team_and_rival() -> bool:
 	var gs: Node = root.get_node("GameState")
 	gs.call("configure_run_options", "auto", "all", {})
 	gs.call("start_new_round", 1337, "coop_team", "crystal_forest", "mage", "alchemist")
 	var pls: Array = gs.get("players")
-	_check(pls.size() == 2, "coop_team initializes 2 players")
-	_check(bool(gs.call("add_xp", 0, 100)), "team XP triggers dual level-up draft")
-	_check(bool(gs.get("is_levelup")), "level-up active")
-	var done_after_p1: bool = bool(gs.call("pick_draft", 0, 0))
-	_check(not done_after_p1 and bool(gs.get("is_levelup")), "dual draft stays open until P2 picks")
-	var done_after_p2: bool = bool(gs.call("pick_draft", 1, 0))
-	_check(done_after_p2 and not bool(gs.get("is_levelup")), "dual draft closes once both pick")
+	_check(pls.size() == 2 and int(gs.get("team_xp_need")) == 140, "coop_team initializes 2 players with 140 XP threshold")
+	var drops: Array = []
+	var cb := func(pidx: int, opts: Array, src: String) -> void: drops.append(pidx)
+	gs.connect("skill_drop_requested", cb)
+	_check(bool(gs.call("add_xp", 0, 150)), "team XP triggers 2P ground skill drops")
+	gs.disconnect("skill_drop_requested", cb)
+	_check(drops.size() == 2 and drops.has(0) and drops.has(1), "coop_team drops separate 3-skill sets for both P1 and P2")
 
 	gs.call("start_new_round", 1337, "coop_rival", "lava_citadel", "ranger", "berserker")
 	_check(float(gs.get("run_duration")) == 120.0, "coop_rival runs 120s duration")
@@ -397,7 +470,7 @@ func test_coop_team_dual_draft_and_rival() -> bool:
 	_check(int(hud["p1Score"]) > int(hud["p2Score"]), "coop_rival tracks separate P1 & P2 scores")
 	return true
 
-func test_evolutions_and_boss_chest() -> bool:
+func test_evolutions_and_boss_reward_drops() -> bool:
 	var gs: Node = root.get_node("GameState")
 	gs.call("configure_run_options", "auto", "all", {})
 	gs.call("start_new_round", 1337, "normal", "lava_citadel", "knight", "mage")
@@ -407,13 +480,19 @@ func test_evolutions_and_boss_chest() -> bool:
 	p0["passives"]["vitality"] = 1
 	_check(bool(gs.call("can_evolve", 0, "orbs")), "orbs Lv.5 + vitality Lv.1 unlocks evolution")
 
-	gs.call("open_boss_chest", 0)
-	_check(bool(gs.get("is_chest_open")), "boss chest opens")
-	var chest_q: Dictionary = gs.get("active_chest_q")
-	var res: Dictionary = gs.call("resolve_boss_chest", int(chest_q["answer"]))
-	_check(bool(res["correct"]), "correct boss chest answer resolves true")
-	_check(int(p0["weapons"]["orbs"]) == 6, "boss chest evolves ready Lv.5 weapon to Lv.6")
-	_check((p0["relics"] as Array).size() >= 1, "correct boss chest also grants a Roguelite Relic")
+	var boss_opts: Array = gs.call("build_boss_reward_options", 0) as Array
+	_check(boss_opts.size() == 3, "Boss Chest builds 3 ground reward pedestals")
+	var has_evo: bool = false
+	var has_relic: bool = false
+	for opt_v: Variant in boss_opts:
+		var opt: Dictionary = opt_v as Dictionary
+		if str(opt["kind"]) == "evolution" and str(opt["id"]) == "orbs":
+			has_evo = true
+		if str(opt["kind"]) == "relic":
+			has_relic = true
+	_check(has_evo and has_relic, "Boss reward pedestals include ready Evolution + Roguelite Relic")
+	gs.call("apply_world_skill_pickup", 0, boss_opts[0])
+	_check(int(p0["weapons"]["orbs"]) == 6, "picking Boss Evolution pedestal evolves orbs to Lv.6")
 	return true
 
 func test_main_scene_loads_cleanly() -> bool:

@@ -5,13 +5,17 @@ extends Node
 signal hud_updated
 signal toast_requested(message: String, tone: String, speak_word: String)
 signal question_updated(q_data: Dictionary)
-signal levelup_opened(payload: Dictionary)
-signal chest_opened(q_data: Dictionary)
+signal skill_drop_requested(player_idx: int, options: Array, source_kind: String)
 signal round_ended(won: bool, cause: String)
 
 const RUN_DURATION_SOLO: float = 180.0
 const RUN_DURATION_RIVAL: float = 120.0
-const RUN_DURATION_BOSS_RUSH: float = 210.0
+const RUN_DURATION_BOSS_RUSH: float = 240.0
+const WRONG_PENALTY_MAX_TIER: int = 5
+const XP_START_1P: int = 110
+const XP_START_2P: int = 140
+const XP_GROWTH_MULT: float = 1.42
+const XP_GROWTH_FLAT: float = 45.0
 const ARENA_TILES: int = 80
 const TILE_PX: float = 24.0
 const ARENA_PX: float = ARENA_TILES * TILE_PX
@@ -132,8 +136,6 @@ const TALENT_CAPS: Dictionary = {
 
 var is_active: bool = false
 var is_ended: bool = false
-var is_levelup: bool = false
-var is_chest_open: bool = false
 var mode: String = "normal"
 var map_id: String = "arcane_temple"
 var grade_filter: String = "auto"
@@ -154,9 +156,15 @@ var reduce_flash: bool = false
 var mistake_queue: Array[Dictionary] = []
 var _questions_since_requeue: int = 0
 
+var wrong_penalty_tier: int = 0
+var loot_locked: bool = false
+var math_time_left: float = 0.0
+var math_time_max: float = 0.0
+var active_skill_drops_hud: Array = []
+
 var players: Array[Dictionary] = []
 var team_xp: int = 0
-var team_xp_need: int = 60
+var team_xp_need: int = XP_START_1P
 var team_level: int = 1
 var team_streak: int = 0
 var best_streak: int = 0
@@ -164,8 +172,6 @@ var boss_kills: int = 0
 var items_collected: int = 0
 var min_hp_ratio_act1: float = 1.0
 
-var active_chest_q: Dictionary = {}
-var chest_opener_idx: int = 0
 var boss_info: Dictionary = {}
 var minimap_info: Dictionary = {}
 var shrine_info: Dictionary = {}
@@ -337,15 +343,19 @@ func start_new_round(p_seed: int, p_mode: String = "normal", p_map: String = "ar
 
 	is_active = true
 	is_ended = false
-	is_levelup = false
-	is_chest_open = false
 	elapsed = 0.0
 	act_index = 0
 	endless_loop = 0
 	boss_rush_stage = 0
 
+	wrong_penalty_tier = 0
+	loot_locked = false
+	math_time_left = 0.0
+	math_time_max = 0.0
+	active_skill_drops_hud = []
+
 	team_xp = 0
-	team_xp_need = 75 if is_two_player() else 60
+	team_xp_need = XP_START_2P if is_two_player() else XP_START_1P
 	team_level = 1
 	team_streak = 0
 	best_streak = 0
@@ -358,13 +368,12 @@ func start_new_round(p_seed: int, p_mode: String = "normal", p_map: String = "ar
 	if is_two_player():
 		players.append(_make_player_state(1, p2_hero))
 
-	# Boss Rush grants starter lv.2 secondary weapon + 1 starter Relic for brisk pacing!
+	# Boss Rush grants starter lv.2 secondary weapon for brisk pacing!
 	if is_boss_rush_mode():
 		for i: int in range(players.size()):
 			var starter_w: String = str(get_hero_cfg(str(players[i]["hero_id"]))["weapon"])
 			players[i]["weapons"][starter_w] = 2
 
-	active_chest_q = {}
 	boss_info = {}
 	minimap_info = {}
 	shrine_info = {}
@@ -607,6 +616,53 @@ func can_evolve(idx: int, weapon_id: String) -> bool:
 	var pair_id: String = str(WEAPONS[weapon_id]["pair"])
 	return int(p["passives"].get(pair_id, 0)) >= 1
 
+func get_wrong_penalty_hp_mult() -> float:
+	return 1.0 + float(clampi(wrong_penalty_tier, 0, WRONG_PENALTY_MAX_TIER)) * 0.20
+
+func get_wrong_penalty_dmg_reduction() -> float:
+	return clampf(float(clampi(wrong_penalty_tier, 0, WRONG_PENALTY_MAX_TIER)) * 0.07, 0.0, 0.35)
+
+func get_math_question_duration() -> float:
+	var eff_act: int = act_index + 1
+	if not is_competitive_mode():
+		if grade_filter == "p4":
+			eff_act = 1
+		elif grade_filter == "p5":
+			eff_act = 2
+		elif grade_filter == "p6":
+			eff_act = 3
+	var base_sec: float = 14.0 if eff_act <= 1 else (16.0 if eff_act == 2 else 18.0)
+	if is_endless_mode() and endless_loop > 0:
+		base_sec = maxf(12.0, base_sec - float(mini(4, endless_loop)))
+	return base_sec
+
+func register_math_wrong_penalty() -> Dictionary:
+	wrong_penalty_tier = mini(WRONG_PENALTY_MAX_TIER, wrong_penalty_tier + 1)
+	loot_locked = true
+	hud_updated.emit()
+	return {
+		"tier": wrong_penalty_tier,
+		"hpPct": wrong_penalty_tier * 20,
+		"armorPct": wrong_penalty_tier * 7,
+		"lootLocked": true,
+	}
+
+func register_math_correct_relief() -> Dictionary:
+	var unlocked_loot: bool = loot_locked
+	var prev_tier: int = wrong_penalty_tier
+	loot_locked = false
+	if wrong_penalty_tier > 0:
+		if team_streak >= 2:
+			wrong_penalty_tier = 0
+		else:
+			wrong_penalty_tier = maxi(0, wrong_penalty_tier - 1)
+	hud_updated.emit()
+	return {
+		"unlockedLoot": unlocked_loot,
+		"prevTier": prev_tier,
+		"tier": wrong_penalty_tier,
+	}
+
 func add_xp(idx: int, amount: int) -> bool:
 	var xp_mult: float = 1.0 + float(get_talent_lv("xp_gain")) * 0.06 + float(get_relic_count(idx, "golden_abacus_charm")) * 0.18
 	var eff_amt: int = maxi(1, int(round(float(amount) * xp_mult)))
@@ -615,11 +671,110 @@ func add_xp(idx: int, amount: int) -> bool:
 	if team_xp >= team_xp_need:
 		team_xp -= team_xp_need
 		team_level += 1
-		team_xp_need = int(round(float(team_xp_need) * 1.32 + 25.0))
-		_prepare_drafts()
+		team_xp_need = int(round(float(team_xp_need) * XP_GROWTH_MULT + XP_GROWTH_FLAT))
+		for i: int in range(players.size()):
+			var opts: Array = build_skill_drop_options(i)
+			players[i]["draft_options"] = opts
+			skill_drop_requested.emit(i, opts, "levelup")
+		hud_updated.emit()
 		return true
 	hud_updated.emit()
 	return false
+
+func build_skill_drop_options(idx: int) -> Array:
+	return _build_draft_for(idx)
+
+func build_boss_reward_options(idx: int) -> Array:
+	ContentRegistry.ensure_loaded()
+	var p: Dictionary = get_player(idx)
+	var out: Array = []
+
+	# 1. Guaranteed ready Weapon Evolution if available
+	for wid: String in WEAPONS.keys():
+		if can_evolve(idx, wid):
+			var w: Dictionary = WEAPONS[wid]
+			out.append({
+				"kind": "evolution", "id": wid, "icon": w["evo_icon"], "name": w["evo_name"],
+				"nextLv": 6, "isNew": false, "isEvo": true, "isMastery": false, "isRelic": false,
+				"desc": str(w["evo_desc"]), "synergy": "🌟 วิวัฒนาการขั้นสุดยอด!"
+			})
+			break
+
+	# 2. Fresh Roguelite Relic choice(s)
+	var unowned: Array[String] = []
+	for rid: String in ContentRegistry.relic_order:
+		if not has_relic(idx, rid):
+			unowned.append(rid)
+	var rel_pool: Array[String] = unowned if not unowned.is_empty() else ContentRegistry.relic_order.duplicate()
+	_shuffle_with(draft_rng, rel_pool)
+	for rid2: String in rel_pool:
+		if out.size() >= 2:
+			break
+		var cfg: Dictionary = ContentRegistry.get_relic(rid2)
+		if cfg.is_empty():
+			continue
+		out.append({
+			"kind": "relic", "id": rid2, "icon": str(cfg.get("icon", "💎")), "name": str(cfg.get("name", rid2)),
+			"nextLv": 1, "isNew": true, "isEvo": false, "isMastery": false, "isRelic": true,
+			"desc": str(cfg.get("desc", "")), "synergy": "💎 วัตถุโบราณบอส"
+		})
+
+	# 3. Fill remaining up to 3 with exclusive Class Mastery or standard upgrade
+	var fallback_opts: Array = _build_draft_for(idx)
+	for fopt: Variant in fallback_opts:
+		if out.size() >= 3:
+			break
+		var fd: Dictionary = fopt as Dictionary
+		var dup: bool = false
+		for existing: Variant in out:
+			var ed: Dictionary = existing as Dictionary
+			if str(ed.get("kind", "")) == str(fd.get("kind", "")) and str(ed.get("id", "")) == str(fd.get("id", "")):
+				dup = true
+				break
+		if not dup:
+			out.append(fd)
+	while out.size() < 3:
+		out.append({
+			"kind": "heal", "id": "heal", "icon": "💖", "name": "ฟื้นฟู +50 HP",
+			"nextLv": 1, "isNew": false, "isEvo": false, "isMastery": false, "isRelic": false,
+			"desc": "ฟื้นฟู +50 HP และรับ +180 คะแนน", "synergy": ""
+		})
+	return out
+
+func consume_reroll_for_ground(player_idx: int, source_kind: String = "levelup") -> Array:
+	var p: Dictionary = get_player(player_idx)
+	if int(p["rerolls_left"]) <= 0:
+		return []
+	p["rerolls_left"] = int(p["rerolls_left"]) - 1
+	var opts: Array = build_boss_reward_options(player_idx) if source_kind == "boss_chest" else build_skill_drop_options(player_idx)
+	p["draft_options"] = opts
+	hud_updated.emit()
+	return opts
+
+func apply_world_skill_pickup(player_idx: int, opt: Dictionary) -> Dictionary:
+	var kind: String = str(opt.get("kind", "heal"))
+	var id: String = str(opt.get("id", ""))
+	if kind == "relic":
+		var rel: Dictionary = grant_relic(player_idx, id)
+		return {
+			"kind": "relic",
+			"icon": str(rel.get("icon", "💎")),
+			"name": str(rel.get("name", id)),
+			"label": "%s %s" % [str(rel.get("icon", "💎")), str(rel.get("name", id))],
+			"desc": str(rel.get("desc", "")),
+		}
+	_apply_upgrade_item(player_idx, opt)
+	hud_updated.emit()
+	var icon_s: String = str(opt.get("icon", "✨"))
+	var name_s: String = str(opt.get("name", "สกิล"))
+	var lv_s: String = "EVO!" if bool(opt.get("isEvo", false)) else ("Lv.%d" % int(opt.get("nextLv", 1)) if kind != "heal" else "")
+	return {
+		"kind": kind,
+		"icon": icon_s,
+		"name": name_s,
+		"label": ("%s %s %s" % [icon_s, name_s, lv_s]).strip_edges(),
+		"desc": str(opt.get("desc", "")),
+	}
 
 func _build_draft_for(idx: int) -> Array:
 	var p: Dictionary = get_player(idx)
@@ -674,86 +829,6 @@ func _build_draft_for(idx: int) -> Array:
 		chosen = [{"kind": "heal", "id": "heal", "icon": "💖", "name": "ฟื้นฟูพลัง & โบนัส", "nextLv": 1, "isNew": false, "isEvo": false, "isMastery": false, "desc": "ฟื้นฟู +35 HP และรับ +120", "synergy": ""}]
 	return chosen
 
-func _emit_levelup_payload() -> void:
-	var all_opts: Array = []
-	var rerolls: Array = []
-	var banishes: Array = []
-	for i: int in range(players.size()):
-		all_opts.append(players[i]["draft_options"])
-		rerolls.append(int(players[i]["rerolls_left"]))
-		banishes.append(int(players[i]["banishes_left"]))
-	levelup_opened.emit({
-		"twoPlayer": is_two_player(),
-		"playerOptions": all_opts,
-		"rerollsLeft": rerolls,
-		"banishesLeft": banishes,
-	})
-
-func _prepare_drafts() -> void:
-	for i: int in range(players.size()):
-		players[i]["draft_options"] = _build_draft_for(i)
-		players[i]["draft_picked"] = false
-	is_levelup = true
-	_emit_levelup_payload()
-	hud_updated.emit()
-
-func reroll_draft(player_idx: int) -> bool:
-	if not is_levelup:
-		return false
-	var p: Dictionary = get_player(player_idx)
-	if bool(p["draft_picked"]) or int(p["rerolls_left"]) <= 0:
-		return false
-	p["rerolls_left"] = int(p["rerolls_left"]) - 1
-	p["draft_options"] = _build_draft_for(player_idx)
-	_emit_levelup_payload()
-	hud_updated.emit()
-	return true
-
-func banish_draft(player_idx: int, card_idx: int) -> bool:
-	if not is_levelup:
-		return false
-	var p: Dictionary = get_player(player_idx)
-	if bool(p["draft_picked"]) or int(p["banishes_left"]) <= 0:
-		return false
-	var opts: Array = p["draft_options"] as Array
-	if card_idx < 0 or card_idx >= opts.size():
-		return false
-	var card: Dictionary = opts[card_idx] as Dictionary
-	var kind: String = str(card.get("kind", ""))
-	var cid: String = str(card.get("id", ""))
-	if kind == "heal" or kind == "evolution" or cid.is_empty():
-		return false
-	var bkey: String = kind + ":" + cid
-	var banished: Array = p["banished_ids"] as Array
-	if not banished.has(bkey):
-		banished.append(bkey)
-	p["banishes_left"] = int(p["banishes_left"]) - 1
-	p["draft_options"] = _build_draft_for(player_idx)
-	_emit_levelup_payload()
-	hud_updated.emit()
-	return true
-
-func pick_draft(player_idx: int, card_idx: int) -> bool:
-	if not is_levelup:
-		return false
-	var p: Dictionary = get_player(player_idx)
-	if bool(p["draft_picked"]) or (p["draft_options"] as Array).is_empty():
-		return _all_drafts_picked()
-	var opts: Array = p["draft_options"]
-	var opt: Dictionary = opts[clampi(card_idx, 0, opts.size() - 1)]
-	_apply_upgrade_item(player_idx, opt)
-	p["draft_picked"] = true
-	if _all_drafts_picked():
-		is_levelup = false
-	hud_updated.emit()
-	return not is_levelup
-
-func _all_drafts_picked() -> bool:
-	for p: Dictionary in players:
-		if not bool(p["draft_picked"]):
-			return false
-	return true
-
 func _apply_upgrade_item(idx: int, opt: Dictionary) -> void:
 	var p: Dictionary = get_player(idx)
 	var kind: String = str(opt.get("kind", "heal"))
@@ -773,81 +848,11 @@ func _apply_upgrade_item(idx: int, opt: Dictionary) -> void:
 		if id == "vitality":
 			p["max_hp"] = float(p["max_hp"]) + 25.0
 			p["hp"] = minf(float(p["max_hp"]), float(p["hp"]) + 30.0)
+	elif kind == "relic":
+		grant_relic(idx, id)
 	else:
-		p["hp"] = minf(float(p["max_hp"]), float(p["hp"]) + 35.0)
-		add_score(idx, 120)
-
-func open_boss_chest(opener_idx: int) -> void:
-	chest_opener_idx = clampi(opener_idx, 0, players.size() - 1)
-	active_chest_q = generate_question(act_index + 1)
-	is_chest_open = true
-	chest_opened.emit(active_chest_q)
-
-func resolve_boss_chest(picked_answer: int) -> Dictionary:
-	if not is_chest_open or active_chest_q.is_empty():
-		return {"correct": false, "rewards": []}
-	var q_copy: Dictionary = active_chest_q.duplicate(true)
-	var ans: int = int(active_chest_q["answer"])
-	var ok: bool = picked_answer == ans
-	var exp_txt: String = str(active_chest_q["explain"])
-	is_chest_open = false
-	active_chest_q = {}
-
-	record_math_outcome(str(q_copy.get("op", "add")), ok, q_copy, picked_answer)
-
-	var rewards: Array[String] = []
-	var targets: Array = [0, 1] if mode == "coop_team" else [chest_opener_idx]
-	for idx_v: Variant in targets:
-		var idx: int = int(idx_v)
-		var p: Dictionary = get_player(idx)
-		if ok:
-			p["correct"] = int(p["correct"]) + 1
-			var score_bonus: int = int(round(300.0 * (1.0 + float(get_relic_count(idx, "scholar_lantern")) * 0.25)))
-			add_score(idx, score_bonus)
-			p["hp"] = minf(float(p["max_hp"]), float(p["hp"]) + 30.0)
-			var evolved: bool = false
-			for wid: String in WEAPONS.keys():
-				if can_evolve(idx, wid):
-					p["weapons"][wid] = 6
-					p["evolutions"] = int(p["evolutions"]) + 1
-					rewards.append("P%d: %s %s" % [idx + 1, str(WEAPONS[wid]["evo_icon"]), str(WEAPONS[wid]["evo_name"])])
-					evolved = true
-					break
-			if not evolved:
-				var ms: Dictionary = grant_mastery_shard(idx)
-				rewards.append("P%d: %s" % [idx + 1, str(ms["label"])])
-			var rel: Dictionary = grant_relic(idx)
-			if bool(rel.get("ok", false)):
-				rewards.append("P%d: %s %s" % [idx + 1, str(rel["icon"]), str(rel["name"])])
-		else:
-			p["wrong"] = int(p["wrong"]) + 1
-			rewards.append("P%d: %s" % [idx + 1, _grant_random_upgrade(idx)])
-	if ok:
-		team_streak += 1
-		best_streak = maxi(best_streak, team_streak)
-	else:
-		team_streak = 0
-	hud_updated.emit()
-	return {"correct": ok, "answer": ans, "explain": exp_txt, "rewards": rewards}
-
-func _grant_random_upgrade(idx: int) -> String:
-	var p: Dictionary = get_player(idx)
-	var cands: Array = []
-	for wid: String in p["weapons"].keys():
-		var lv: int = int(p["weapons"][wid])
-		if lv < 5:
-			cands.append({"kind": "weapon", "id": wid, "label": str(WEAPONS[wid]["name"]) + " Lv." + str(lv + 1)})
-	for pid: String in PASSIVES.keys():
-		var lv2: int = int(p["passives"].get(pid, 0))
-		if lv2 < int(PASSIVES[pid]["max"]):
-			cands.append({"kind": "passive", "id": pid, "label": str(PASSIVES[pid]["name"]) + " Lv." + str(lv2 + 1)})
-	if cands.is_empty():
-		p["hp"] = minf(float(p["max_hp"]), float(p["hp"]) + 25.0)
-		add_score(idx, 150)
-		return "+25 HP & +150"
-	var pick: Dictionary = cands[draft_rng.randi() % cands.size()]
-	_apply_upgrade_item(idx, pick)
-	return str(pick["label"])
+		p["hp"] = minf(float(p["max_hp"]), float(p["hp"]) + 40.0)
+		add_score(idx, 140)
 
 # ── Telemetry & Meta-Progression Shards ──
 func record_weapon_damage(idx: int, weapon_id: String, dmg: float) -> void:
@@ -898,8 +903,6 @@ func finish_round(won: bool, cause: String) -> void:
 		return
 	is_ended = true
 	is_active = false
-	is_levelup = false
-	is_chest_open = false
 	shards_earned = compute_shards_earned(won)
 	hud_updated.emit()
 	round_ended.emit(won, cause)
@@ -1098,6 +1101,13 @@ func build_hud_payload() -> Dictionary:
 		"alchemistUnlockEligible": elapsed >= 60.0 and min_hp_ratio_act1 >= 0.5,
 		"feverSec": maxf(0.0, float(p1["fever_timer"])),
 		"dashRatio": float(p1["dash_ratio"]),
+		"wrongPenaltyTier": wrong_penalty_tier,
+		"wrongPenaltyHpPct": wrong_penalty_tier * 20,
+		"wrongPenaltyArmorPct": wrong_penalty_tier * 7,
+		"lootLocked": loot_locked,
+		"mathTimeLeft": maxf(0.0, math_time_left),
+		"mathTimeMax": maxf(0.0, math_time_max),
+		"activeSkillDrops": active_skill_drops_hud,
 		"boss": boss_info,
 		"shrine": shrine_info,
 		"minimap": minimap_info,

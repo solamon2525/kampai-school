@@ -35,7 +35,7 @@ func reset() -> void:
 	next_endless_boss_at = 180.0
 	curse_timer = 0.0
 
-func get_scaling_multipliers(elapsed: float, act_idx: int, mode_name: String) -> Dictionary:
+func get_scaling_multipliers(elapsed: float, act_idx: int, mode_name: String, wrong_penalty_tier: int = 0) -> Dictionary:
 	var base_hp: float = 1.0 if act_idx == 0 else (1.55 if act_idx == 1 else 2.25)
 	var base_spd: float = 1.0 if act_idx == 0 else (1.15 if act_idx == 1 else 1.28)
 	var base_rate: float = 0.72 if act_idx == 0 else (0.56 if act_idx == 1 else 0.42)
@@ -47,6 +47,8 @@ func get_scaling_multipliers(elapsed: float, act_idx: int, mode_name: String) ->
 	if curse_timer > 0.0:
 		base_hp *= 1.25
 		base_spd *= 1.12
+	if wrong_penalty_tier > 0:
+		base_hp *= (1.0 + float(clampi(wrong_penalty_tier, 0, 5)) * 0.20)
 	return {"hp_mult": base_hp, "spd_mult": base_spd, "spawn_rate": base_rate}
 
 func pick_monster_id(act_num: int, rng: RandomNumberGenerator) -> String:

@@ -41,8 +41,8 @@ const weaponsJson = readJson('weapons.json');
 const eventsJson = readJson('events.json');
 const seasonsJson = readJson('seasons.json');
 
-// 1. Monsters (18 across 6 tactical families)
-assert.ok(Array.isArray(monstersJson.monsters) && monstersJson.monsters.length >= 18, `expected >= 18 monsters, got ${monstersJson.monsters?.length}`);
+// 1. Monsters (24 across 6 tactical families)
+assert.ok(Array.isArray(monstersJson.monsters) && monstersJson.monsters.length >= 24, `expected >= 24 monsters, got ${monstersJson.monsters?.length}`);
 const monsterIds = new Set();
 const families = new Set();
 for (const m of monstersJson.monsters) {
@@ -64,7 +64,7 @@ const bossIds = new Set();
 for (const b of bossesJson.bosses) {
   assert.ok(b.id && !bossIds.has(b.id), `duplicate boss id: ${b.id}`);
   bossIds.add(b.id);
-  assert.ok(b.hp >= 300, `boss ${b.id} hp too low`);
+  assert.ok(b.hp >= 900, `boss ${b.id} hp too low for v6.0 toughness`);
   assert.ok(b.phase2_threshold > 0 && b.phase2_threshold < 1, `boss ${b.id} invalid phase2_threshold`);
   assert.ok(Array.isArray(b.frames) && b.frames.length === 2, `boss ${b.id} needs 2 frames`);
   for (const fk of b.frames) {
@@ -128,7 +128,7 @@ for (const id of relicIds) {
 }
 
 console.log(
-  `✅ Math Survivors v5 content validated: ${monsterIds.size} monsters (6 families), ${bossIds.size} bosses, ` +
+  `✅ Math Survivors v6.0 content validated: ${monsterIds.size} monsters (6 families), ${bossIds.size} bosses, ` +
   `${affixIds.size} affixes, ${relicIds.size} relics, ${biomesJson.biomes.length} biomes, ` +
   `${weaponsJson.weapons.length} weapons, ${eventsJson.events.length} events, ${seasonsJson.seasons.length} seasons`
 );

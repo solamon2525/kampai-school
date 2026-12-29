@@ -2,6 +2,7 @@ class_name XpGem
 extends Area2D
 
 signal collected(amount: int, collector_idx: int)
+signal removed(gem: XpGem)
 
 var xp_amount: int = 10
 var is_big: bool = false
@@ -53,5 +54,9 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	_collected = true
 	set_deferred("monitoring", false)
-	collected.emit(xp_amount, h.player_idx)
+	call_deferred("_finish_collect", h.player_idx)
+
+func _finish_collect(p_idx: int) -> void:
+	collected.emit(xp_amount, p_idx)
+	removed.emit(self)
 	queue_free()

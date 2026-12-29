@@ -26,18 +26,19 @@ static func make_frames(anim_map: Dictionary, fps: float = 7.0) -> SpriteFrames:
 static func _from_grid(grid: Array[String], pal: Dictionary, px_scale: int = 2) -> ImageTexture:
 	var h: int = grid.size()
 	var w: int = grid[0].length()
-	var img := Image.create_empty(w * px_scale, h * px_scale, false, Image.FORMAT_RGBA8)
+	var pad: int = px_scale
+	var img := Image.create_empty(w * px_scale + pad * 2, h * px_scale + pad * 2, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	for y: int in range(h):
 		var row: String = grid[y]
-		for x: int in range(w):
+		for x: int in range(mini(w, row.length())):
 			var ch: String = row[x]
 			if not pal.has(ch):
 				continue
 			var col: Color = pal[ch]
 			for dy: int in range(px_scale):
 				for dx: int in range(px_scale):
-					img.set_pixel(x * px_scale + dx, y * px_scale + dy, col)
+					img.set_pixel(pad + x * px_scale + dx, pad + y * px_scale + dy, col)
 	return ImageTexture.create_from_image(img)
 
 static func _hero_pal(hero_id: String) -> Dictionary:
@@ -311,21 +312,43 @@ static func _build(key: String) -> ImageTexture:
 		"lava_pillar":
 			return _from_grid(["KKKKKKKK","KRRRRRRK","KDDDDDDK",".KDOODK.",".KDYYDK.",".KDOODK.",".KDDDDK.","KRRRRRRK","KKKKKKKK"], {"K": Color("#0f172a"), "R": Color("#991b1b"), "D": Color("#450a0a"), "O": Color("#f97316"), "Y": Color("#fde047")}, 2)
 		"orb_frame":
-			var img := Image.create_empty(48, 48, false, Image.FORMAT_RGBA8)
+			var sz: int = 56
+			var mid: float = 27.5
+			var img := Image.create_empty(sz, sz, false, Image.FORMAT_RGBA8)
 			img.fill(Color(0, 0, 0, 0))
-			for y: int in range(48):
-				for x: int in range(48):
-					var dx: float = float(x) - 23.5
-					var dy: float = float(y) - 23.5
+			for y: int in range(sz):
+				for x: int in range(sz):
+					var dx: float = float(x) - mid
+					var dy: float = float(y) - mid
 					var d: float = sqrt(dx * dx + dy * dy)
 					if d <= 22.0 and d >= 18.5:
 						img.set_pixel(x, y, Color("#facc15"))
 					elif d < 18.5:
 						img.set_pixel(x, y, Color(0.11, 0.10, 0.29, 0.92))
 			return ImageTexture.create_from_image(img)
+		"glow_dot":
+			var gd_sz: int = 24
+			var gd_mid: float = 11.5
+			var gd_img := Image.create_empty(gd_sz, gd_sz, false, Image.FORMAT_RGBA8)
+			gd_img.fill(Color(0, 0, 0, 0))
+			for y: int in range(gd_sz):
+				for x: int in range(gd_sz):
+					var nd: float = Vector2(float(x) - gd_mid, float(y) - gd_mid).length() / gd_mid
+					var a: float = pow(clampf(1.0 - nd, 0.0, 1.0), 2.1)
+					gd_img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+			return ImageTexture.create_from_image(gd_img)
+		"white_square":
+			var ws := Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
+			ws.fill(Color.WHITE)
+			return ImageTexture.create_from_image(ws)
 		"spark":
-			var si := Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
-			si.fill(Color.WHITE)
+			var si := Image.create_empty(6, 6, false, Image.FORMAT_RGBA8)
+			si.fill(Color(0, 0, 0, 0))
+			for sy: int in range(6):
+				for sx: int in range(6):
+					var sd: float = Vector2(float(sx) - 2.5, float(sy) - 2.5).length() / 2.8
+					if sd <= 1.0:
+						si.set_pixel(sx, sy, Color(1.0, 1.0, 1.0, pow(1.0 - sd, 0.7)))
 			return ImageTexture.create_from_image(si)
 		"shadow":
 			var sh := Image.create_empty(20, 8, false, Image.FORMAT_RGBA8)

@@ -64,32 +64,22 @@ assert.match(gameJs, /vs\.opponents\s*\(/, 'game.js must read vs.opponents()');
 assert.match(gameJs, /rival-strip/, 'game.js must update #rival-strip');
 assert.match(gameJs, /vs\.leave\s*\(/, 'game.js must clean up online rooms with vs.leave()');
 
-// Regression: visibilitychange must not desync KAMPAI_BRIDGE_IN.paused during levelUpOpen/chestOpen
+// Regression: visibilitychange must delegate to togglePause(true) safely (zero-pause ground skill drops in v6.0)
 const visBlock = gameJs.slice(gameJs.indexOf("addEventListener('visibilitychange'"), gameJs.indexOf("addEventListener('beforeunload'"));
 assert.ok(
   !visBlock.includes('KAMPAI_BRIDGE_IN.paused = true'),
-  'visibilitychange must only delegate to togglePause(true) outside levelUpOpen/chestOpen'
+  'visibilitychange must only delegate to togglePause(true)'
 );
 assert.match(
   visBlock,
-  /gameActive\s*&&\s*document\.hidden\s*&&\s*!pauseOpen\s*&&\s*!levelUpOpen\s*&&\s*!chestOpen/,
-  'visibilitychange must guard !pauseOpen && !levelUpOpen && !chestOpen'
+  /gameActive\s*&&\s*document\.hidden\s*&&\s*!pauseOpen/,
+  'visibilitychange must guard gameActive && document.hidden && !pauseOpen'
 );
-const pickDraftStart = gameJs.indexOf('window.__pickDraft = function');
-const answerChestStart = gameJs.indexOf('window.__answerChest = function');
-const pickDraftBlock = gameJs.slice(pickDraftStart, answerChestStart);
-assert.ok(pickDraftStart > -1 && answerChestStart > pickDraftStart, 'must locate __pickDraft and __answerChest definitions');
-assert.match(
-  pickDraftBlock,
-  /KAMPAI_BRIDGE_IN\.paused\s*=\s*!!pauseOpen/,
-  '__pickDraft must re-sync KAMPAI_BRIDGE_IN.paused = !!pauseOpen when draft finishes'
+assert.ok(
+  !html.includes('id="levelup-modal"') && !html.includes('id="chest-modal"'),
+  'math-survivors v6.0 must not include blocking #levelup-modal or #chest-modal overlays'
 );
-const answerChestBlock = gameJs.slice(answerChestStart, gameJs.indexOf("addEventListener('keydown'", answerChestStart));
-assert.match(
-  answerChestBlock,
-  /KAMPAI_BRIDGE_IN\.paused\s*=\s*!!pauseOpen/,
-  '__answerChest must re-sync KAMPAI_BRIDGE_IN.paused = !!pauseOpen when chest closes'
-);
+assert.match(gameJs, /window\.__rerollGround\s*=\s*function/, 'game.js must expose non-blocking __rerollGround for ground skill drops');
 
 // 3. Godot math-survivors project autoloads & v2 _shared patterns
 const projectGodot = readFileSync('godot-projects/math-survivors/project.godot', 'utf8');
@@ -110,8 +100,7 @@ assert.ok(
 const bridgeGd = readFileSync('godot-projects/math-survivors/autoload/kampai_bridge.gd', 'utf8');
 for (const token of [
   'signal external_start_requested',
-  'signal external_draft_picked',
-  'signal external_chest_answered',
+  'signal external_draft_reroll_requested',
   'signal external_dash_requested',
   'signal external_pause_changed',
   'signal external_versus_opponents',

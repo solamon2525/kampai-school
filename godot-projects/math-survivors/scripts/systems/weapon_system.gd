@@ -8,6 +8,7 @@ extends RefCounted
 var world_root: Node2D = null
 var pool: ArenaObjectPool = null
 var _find_walkable_cb: Callable
+var _add_mat: CanvasItemMaterial = null
 
 var pi_orbs_by_p: Array = []
 var prism_drones_by_p: Array = []
@@ -39,6 +40,9 @@ func setup(p_world: Node2D, p_pool: ArenaObjectPool, p_walkable_cb: Callable) ->
 	world_root = p_world
 	pool = p_pool
 	_find_walkable_cb = p_walkable_cb
+	if _add_mat == null:
+		_add_mat = CanvasItemMaterial.new()
+		_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 
 func clear_all() -> void:
 	pi_orbs_by_p.clear()
@@ -136,16 +140,16 @@ func deal_hit(
 	var txt: String = str(int(final_d))
 	var pop_col: Color = col
 	if bool(res["shattered"]):
-		txt = "💎 " + txt
+		txt = "BREAK " + txt
 		pop_col = Color("#38bdf8")
 	elif bool(res["executed"]):
-		txt = "☠️ " + txt
+		txt = "EXEC " + txt
 		pop_col = Color("#fb7185")
 	elif bool(res["is_crit"]):
-		txt = "💥 " + txt
+		txt = txt + "!"
 		pop_col = Color("#fde047")
 	elif bool(res["shield_blocked"]):
-		txt = "🛡️ " + txt
+		txt = "(" + txt + ")"
 		pop_col = Color("#94a3b8")
 	if pool != null and is_instance_valid(enemy):
 		pool.spawn_popup(enemy.global_position, txt, pop_col)
@@ -214,7 +218,7 @@ func step_all(heroes: Array[MathHero], enemies: Array[ArenaEnemy], enemy_shots: 
 func _spawn_slash_arc(origin: Vector2, aim_ang: float, arc_rad: float, radius: float, col: Color) -> void:
 	var poly := Polygon2D.new()
 	var pts := PackedVector2Array()
-	var segs: int = 16
+	var segs: int = 18
 	var half: float = arc_rad * 0.5
 	var inner_r: float = radius * 0.42
 	for i: int in range(segs + 1):
@@ -225,19 +229,46 @@ func _spawn_slash_arc(origin: Vector2, aim_ang: float, arc_rad: float, radius: f
 		pts.append(Vector2(cos(a), sin(a)) * inner_r)
 	poly.polygon = pts
 	poly.color = col
+	poly.material = _add_mat
 	poly.position = origin
 	poly.z_index = 11
 	world_root.add_child(poly)
+
+	# Razor-bright outer energy edge
+	var rim := Line2D.new()
+	rim.width = 3.2
+	rim.default_color = Color(1.0, 1.0, 1.0, 0.92)
+	rim.material = _add_mat
+	rim.position = origin
+	rim.z_index = 12
+	for r_i: int in range(segs + 1):
+		var ra: float = aim_ang - half + (arc_rad * float(r_i) / float(segs))
+		rim.add_point(Vector2(cos(ra), sin(ra)) * radius)
+	world_root.add_child(rim)
+
+	# Sparks along the slash arc
+	if pool != null:
+		for s_i: int in range(4):
+			var sa: float = aim_ang - half + arc_rad * (0.15 + float(s_i) * 0.23)
+			pool.spawn_trail(origin + Vector2(cos(sa), sin(sa)) * (radius * 0.88), col, 0.75, 0.20)
+
 	var tw: Tween = poly.create_tween().set_parallel(true)
-	poly.scale = Vector2(0.75, 0.75)
-	tw.tween_property(poly, "scale", Vector2(1.08, 1.08), 0.16).set_ease(Tween.EASE_OUT)
-	tw.tween_property(poly, "modulate:a", 0.0, 0.19)
-	tw.chain().tween_callback(poly.queue_free)
+	poly.scale = Vector2(0.76, 0.76)
+	rim.scale = Vector2(0.76, 0.76)
+	tw.tween_property(poly, "scale", Vector2(1.10, 1.10), 0.16).set_ease(Tween.EASE_OUT)
+	tw.tween_property(rim, "scale", Vector2(1.12, 1.12), 0.16).set_ease(Tween.EASE_OUT)
+	tw.tween_property(poly, "modulate:a", 0.0, 0.20)
+	tw.tween_property(rim, "modulate:a", 0.0, 0.16)
+	tw.chain().tween_callback(func() -> void:
+		if is_instance_valid(poly): poly.queue_free()
+		if is_instance_valid(rim): rim.queue_free()
+	)
 
 func _spawn_fade_line(points: Array[Vector2], width: float, col: Color, dur: float = 0.22) -> void:
 	var line := Line2D.new()
 	line.width = width
 	line.default_color = col
+	line.material = _add_mat
 	line.z_index = 11
 	for pt: Vector2 in points:
 		line.add_point(pt)
@@ -245,6 +276,35 @@ func _spawn_fade_line(points: Array[Vector2], width: float, col: Color, dur: flo
 	var tw: Tween = line.create_tween()
 	tw.tween_property(line, "modulate:a", 0.0, dur)
 	tw.chain().tween_callback(line.queue_free)
+
+func _spawn_lightning_bolt(nodes: Array[Vector2], col: Color, width: float = 3.5, dur: float = 0.24) -> void:
+	if nodes.size() < 2:
+		return
+	var jagged: Array[Vector2] = [nodes[0]]
+	for i: int in range(nodes.size() - 1):
+		var a: Vector2 = nodes[i]
+		var b: Vector2 = nodes[i + 1]
+		var diff: Vector2 = b - a
+		var dist: float = diff.length()
+		var segs: int = clampi(int(dist / 26.0), 3, 7)
+		var perp: Vector2 = Vector2(-diff.y, diff.x).normalized() if dist > 1.0 else Vector2.UP
+		for s: int in range(1, segs):
+			var t: float = float(s) / float(segs)
+			var jitter: float = randf_range(-9.5, 9.5)
+			jagged.append(a.lerp(b, t) + perp * jitter)
+		jagged.append(b)
+		if pool != null:
+			pool.spawn_burst(b, col, 4)
+	_spawn_fade_line(jagged, width * 2.1, Color(col.r, col.g, col.b, 0.55), dur)
+	_spawn_fade_line(jagged, maxf(1.6, width * 0.65), Color(1.0, 1.0, 1.0, 0.96), dur * 0.85)
+
+func _spawn_laser_beam(start_p: Vector2, end_p: Vector2, col: Color, beam_w: float, dur: float = 0.26) -> void:
+	_spawn_fade_line([start_p, end_p], beam_w * 1.15, Color(col.r, col.g, col.b, 0.35), dur)
+	_spawn_fade_line([start_p, end_p], beam_w * 0.62, Color(col.r, col.g, col.b, 0.88), dur * 0.90)
+	_spawn_fade_line([start_p, end_p], maxf(2.6, beam_w * 0.22), Color(1.0, 1.0, 1.0, 0.98), dur * 0.75)
+	if pool != null:
+		pool.spawn_trail(start_p, col, 1.35, 0.20)
+		pool.spawn_burst(end_p, col, 5)
 
 func _update_signature_action(idx: int, hero: MathHero, enemies: Array[ArenaEnemy], enemy_shots: Array[Dictionary], delta: float) -> void:
 	var p: Dictionary = GameState.players[idx]
@@ -320,7 +380,7 @@ func _update_signature_action(idx: int, hero: MathHero, enemies: Array[ArenaEnem
 					var shp: Sprite2D = sh["node"]
 					if is_instance_valid(shp) and shp.global_position.distance_to(hero.global_position) <= reach + 16.0:
 						pool.spawn_burst(shp.global_position, Color("#38bdf8"), 5)
-						pool.spawn_popup(shp.global_position, "⚔️ PARRY!", Color("#38bdf8"))
+						pool.spawn_popup(shp.global_position, "PARRY!", Color("#38bdf8"))
 						shp.queue_free()
 						enemy_shots.remove_at(j)
 			cd_map["sig"] = 0.68 * cd_mult
@@ -371,7 +431,7 @@ func _update_signature_action(idx: int, hero: MathHero, enemies: Array[ArenaEnem
 							next_e = cand
 				deal_hit(idx, "signature", cur, dmg4, hero.global_position, Color("#38bdf8"), {"ignores_shield": true})
 				cur = next_e
-			_spawn_fade_line(pts, 3.5, Color("#38bdf8"), 0.22)
+			_spawn_lightning_bolt(pts, Color("#38bdf8"), 3.6, 0.24)
 			AudioSynth.play_sfx("lightning")
 			lightning_casts[idx] += 1
 			if lightning_casts[idx] >= 3:
@@ -570,7 +630,7 @@ func _update_weapons_for(idx: int, hero: MathHero, enemies: Array[ArenaEnemy], g
 								next_e = cand
 					deal_hit(idx, "lightning", cur, dmg3, hero.global_position, Color("#38bdf8") if evo3 else Color("#fde047"), {"ignores_shield": true})
 					cur = next_e
-				_spawn_fade_line(pts3, 4.0 if evo3 else 3.0, Color("#38bdf8") if evo3 else Color("#fde047"), 0.24)
+				_spawn_lightning_bolt(pts3, Color("#38bdf8") if evo3 else Color("#fde047"), 4.0 if evo3 else 3.2, 0.26)
 				AudioSynth.play_sfx("lightning")
 				if str(p["hero_id"]) == "inventor":
 					lightning_casts[idx] += 1
@@ -641,8 +701,7 @@ func _update_weapons_for(idx: int, hero: MathHero, enemies: Array[ArenaEnemy], g
 				var col6: Color = Color("#f472b6") if evo6 else Color("#22d3ee")
 				for bd: Vector2 in dirs6:
 					var end_p: Vector2 = hero.global_position + bd * beam_len
-					_spawn_fade_line([hero.global_position, end_p], half_w * 0.65, Color(col6.r, col6.g, col6.b, 0.55), 0.25)
-					_spawn_fade_line([hero.global_position, end_p], 4.0, Color("#ffffff"), 0.20)
+					_spawn_laser_beam(hero.global_position, end_p, col6, half_w * 0.80, 0.27)
 					for e6: ArenaEnemy in enemies.duplicate():
 						if not is_instance_valid(e6) or not e6.alive:
 							continue
@@ -651,6 +710,8 @@ func _update_weapons_for(idx: int, hero: MathHero, enemies: Array[ArenaEnemy], g
 						if proj >= 0.0 and proj <= beam_len:
 							var perp_d: float = absf(rel.cross(bd))
 							if perp_d <= half_w + e6.hit_radius:
+								if pool != null:
+									pool.spawn_burst(e6.global_position, col6, 4)
 								deal_hit(idx, "fraction_beam", e6, dmg6, hero.global_position, col6, {"ignores_shield": fb_lv >= 3 or evo6})
 				AudioSynth.play_sfx("beam_fire")
 				cd_map["fraction_beam"] = (1.10 if evo6 else (1.45 if fb_lv >= 3 else 1.80)) * cd_mult
@@ -729,7 +790,9 @@ func _update_weapons_for(idx: int, hero: MathHero, enemies: Array[ArenaEnemy], g
 								nxt8 = c8
 					deal_hit(idx, "prism_turret", cur8, dmg8, dsp2.global_position, Color("#fde047") if evo8 else Color("#22d3ee"), {"ignores_shield": evo8})
 					cur8 = nxt8
-				_spawn_fade_line(pts8, 2.8 if evo8 else 2.2, Color("#fde047") if evo8 else Color("#22d3ee"), 0.18)
+				var lcol8: Color = Color("#fde047") if evo8 else Color("#22d3ee")
+				for seg8: int in range(pts8.size() - 1):
+					_spawn_laser_beam(pts8[seg8], pts8[seg8 + 1], lcol8, 6.0 if evo8 else 4.5, 0.20)
 			if fired_any:
 				AudioSynth.play_sfx("beam_fire", 0.12)
 				cd_map["prism_turret"] = (0.58 if evo8 else (0.82 if pt_lv >= 2 else 1.05)) * cd_mult
@@ -752,7 +815,7 @@ func _spawn_tesla_turret(owner_idx: int, pos: Vector2, dmg: float, life_sec: flo
 	sp.z_index = 5
 	world_root.add_child(sp)
 	turrets.append({"owner": owner_idx, "node": sp, "life": life_sec, "cd": 0.25, "dmg": dmg})
-	pool.spawn_popup(pos + Vector2(0, -18), "⚡ เสาเทสลา!", Color("#38bdf8"))
+	pool.spawn_popup(pos + Vector2(0, -18), "เสาเทสลา!", Color("#38bdf8"))
 
 func _update_turrets(enemies: Array[ArenaEnemy], delta: float) -> void:
 	for i: int in range(turrets.size() - 1, -1, -1):
@@ -768,7 +831,7 @@ func _update_turrets(enemies: Array[ArenaEnemy], delta: float) -> void:
 			if target:
 				t["cd"] = 0.62
 				var owner_i: int = int(t["owner"])
-				_spawn_fade_line([sp.global_position + Vector2(0, -6), target.global_position], 2.5, Color("#38bdf8"), 0.18)
+				_spawn_lightning_bolt([sp.global_position + Vector2(0, -6), target.global_position], Color("#38bdf8"), 2.8, 0.20)
 				AudioSynth.play_sfx("tesla")
 				deal_hit(owner_i, "signature", target, float(t["dmg"]), sp.global_position, Color("#38bdf8"), {"ignores_shield": true})
 				if GameState.get_mastery_node_lv(owner_i, "coil_nova") >= 1:
@@ -804,15 +867,22 @@ func _update_flasks(delta: float) -> void:
 func _create_acid_pool(owner_idx: int, pos: Vector2, rad: float, dur: float, dmg: float, heal_lv: int) -> void:
 	var poly := Polygon2D.new()
 	var pts := PackedVector2Array()
-	for k: int in range(20):
-		var a: float = float(k) * (TAU / 20.0)
-		pts.append(Vector2(cos(a), sin(a)) * rad)
+	var rim := Line2D.new()
+	rim.width = 2.2
+	rim.default_color = Color(0.52, 0.98, 0.68, 0.82)
+	rim.closed = true
+	for k: int in range(22):
+		var a: float = float(k) * (TAU / 22.0)
+		var pt := Vector2(cos(a), sin(a)) * rad
+		pts.append(pt)
+		rim.add_point(pt)
 	poly.polygon = pts
-	poly.color = Color(0.20, 0.83, 0.45, 0.30)
+	poly.color = Color(0.16, 0.83, 0.45, 0.30)
 	poly.position = pos
-	poly.z_index = 2
+	poly.z_index = -1
+	poly.add_child(rim)
 	world_root.add_child(poly)
-	acid_pools.append({"owner": owner_idx, "node": poly, "pos": pos, "rad": rad, "life": dur, "tick": 0.1, "dmg": dmg, "heal_lv": heal_lv})
+	acid_pools.append({"owner": owner_idx, "node": poly, "pos": pos, "rad": rad, "life": dur, "tick": 0.1, "bubble_cd": 0.2, "dmg": dmg, "heal_lv": heal_lv})
 
 func _update_acid_pools(heroes: Array[MathHero], enemies: Array[ArenaEnemy], delta: float) -> void:
 	for i: int in range(acid_pools.size() - 1, -1, -1):
@@ -823,6 +893,12 @@ func _update_acid_pools(heroes: Array[MathHero], enemies: Array[ArenaEnemy], del
 			continue
 		ap["life"] = float(ap["life"]) - delta
 		ap["tick"] = float(ap["tick"]) - delta
+		ap["bubble_cd"] = float(ap.get("bubble_cd", 0.25)) - delta
+		if float(ap["bubble_cd"]) <= 0.0 and pool != null:
+			ap["bubble_cd"] = 0.28
+			var b_ang: float = randf() * TAU
+			var b_dist: float = randf() * float(ap["rad"]) * 0.78
+			pool.spawn_trail((ap["pos"] as Vector2) + Vector2(cos(b_ang), sin(b_ang)) * b_dist, Color("#4ade80"), 0.55, 0.32)
 		if float(ap["tick"]) <= 0.0:
 			ap["tick"] = 0.45
 			var pos: Vector2 = ap["pos"]
@@ -854,6 +930,8 @@ func _update_mines(enemies: Array[ArenaEnemy], delta: float) -> void:
 			continue
 		m["arm"] = maxf(0.0, float(m["arm"]) - delta)
 		m["life"] = float(m["life"]) - delta
+		var pulse_m: float = 1.0 + sin(float(m["life"]) * 9.0) * 0.12
+		sp.scale = Vector2(pulse_m, pulse_m)
 		var triggered: bool = float(m["life"]) <= 0.0
 		var pos: Vector2 = m["pos"] as Vector2
 		if not triggered and float(m["arm"]) <= 0.0:
@@ -898,6 +976,11 @@ func _update_projectiles(enemies: Array[ArenaEnemy], delta: float) -> void:
 			sp.position += vel * delta
 			if bool(p.get("rotate_vel", false)):
 				sp.rotation = vel.angle()
+			p["trail_acc"] = float(p.get("trail_acc", 0.0)) + delta
+			if float(p["trail_acc"]) >= 0.042 and pool != null:
+				p["trail_acc"] = 0.0
+				var tr_col: Color = Color("#fde047") if bool(p.get("crit", false)) else (Color("#f472b6") if bool(p.get("evo", false)) else Color("#38bdf8"))
+				pool.spawn_trail(sp.position, tr_col, 0.62 if bool(p.get("evo", false)) else 0.46, 0.18)
 			p["life"] = float(p["life"]) - delta
 			var hit_arr: Array = p["hit"]
 			for e: ArenaEnemy in enemies.duplicate():
@@ -940,6 +1023,10 @@ func _update_projectiles(enemies: Array[ArenaEnemy], delta: float) -> void:
 			sp.rotation += 15.0 * delta
 			var factor: float = 1.0 if float(p["age"]) < float(p["max_age"]) * 0.48 else -1.15
 			sp.position += (p["dir"] as Vector2) * float(p["speed"]) * factor * delta
+			p["trail_acc"] = float(p.get("trail_acc", 0.0)) + delta
+			if float(p["trail_acc"]) >= 0.045 and pool != null:
+				p["trail_acc"] = 0.0
+				pool.spawn_trail(sp.position, Color("#22d3ee") if bool(p.get("evo", false)) else Color("#c084fc"), 0.72 if bool(p.get("evo", false)) else 0.52, 0.20)
 			var cd_map: Dictionary = p["cd_map"]
 			for e2: ArenaEnemy in enemies.duplicate():
 				if is_instance_valid(e2) and e2.alive:

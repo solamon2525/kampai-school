@@ -1,13 +1,10 @@
 extends Node
-## Math Survivors <-> Kampai School web bridge (v5.0, synced with _shared/kampai_bridge.gd v2).
-## Preserves all Math Survivors v2 signals & contracts while adding curriculum filters,
-## PvP-safe meta-talents, and Draft Reroll / Banish signals.
+## Math Survivors <-> Kampai School web bridge (v6.0, synced with _shared/kampai_bridge.gd v2).
+## Supports zero-pause world-space skill drops (with ground Reroll), math countdown sync,
+## wrong-answer fortification & loot-lock HUD telemetry, and PvP-safe meta-talents.
 
 signal external_start_requested(seed_val: int, mode_name: String, map_id: String, p1_hero: String, p2_hero: String)
-signal external_draft_picked(player_idx: int, card_idx: int)
 signal external_draft_reroll_requested(player_idx: int)
-signal external_draft_banish_requested(player_idx: int, card_idx: int)
-signal external_chest_answered(answer_val: int)
 signal external_dash_requested(player_idx: int)
 signal external_pause_changed(paused: bool)
 signal external_versus_opponents(opponents: Array)
@@ -26,12 +23,7 @@ var opponents: Array = []
 
 var joy_dirs: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _last_start_seq: int = 0
-var _last_draft_seq: int = 0
-var _last_p1_draft_seq: int = 0
-var _last_p2_draft_seq: int = 0
 var _last_reroll_seq: int = 0
-var _last_banish_seq: int = 0
-var _last_chest_seq: int = 0
 var _last_dash_seq: int = 0
 var _last_dash2_seq: int = 0
 var _last_paused: bool = false
@@ -48,8 +40,6 @@ func _ready() -> void:
 	GameState.hud_updated.connect(_push_hud)
 	GameState.toast_requested.connect(_push_toast)
 	GameState.question_updated.connect(_push_question)
-	GameState.levelup_opened.connect(_push_levelup)
-	GameState.chest_opened.connect(_push_chest)
 	GameState.round_ended.connect(_push_round_end)
 
 	if _is_web:
@@ -164,35 +154,10 @@ func apply_bridge_in(d: Dictionary) -> void:
 			p2_h
 		)
 
-	var dr_seq: int = _get_int(d, "draftSeq", 0)
-	if dr_seq != _last_draft_seq:
-		_last_draft_seq = dr_seq
-		external_draft_picked.emit(_get_int(d, "draftPlayerIdx", 0), _get_int(d, "draftIdx", 0))
-
-	var p1_dr: int = _get_int(d, "p1DraftSeq", 0)
-	if p1_dr != _last_p1_draft_seq:
-		_last_p1_draft_seq = p1_dr
-		external_draft_picked.emit(0, _get_int(d, "p1DraftIdx", 0))
-
-	var p2_dr: int = _get_int(d, "p2DraftSeq", 0)
-	if p2_dr != _last_p2_draft_seq:
-		_last_p2_draft_seq = p2_dr
-		external_draft_picked.emit(1, _get_int(d, "p2DraftIdx", 0))
-
 	var rr_seq: int = _get_int(d, "rerollSeq", 0)
 	if rr_seq != _last_reroll_seq:
 		_last_reroll_seq = rr_seq
 		external_draft_reroll_requested.emit(_get_int(d, "rerollPlayerIdx", 0))
-
-	var bn_seq: int = _get_int(d, "banishSeq", 0)
-	if bn_seq != _last_banish_seq:
-		_last_banish_seq = bn_seq
-		external_draft_banish_requested.emit(_get_int(d, "banishPlayerIdx", 0), _get_int(d, "banishCardIdx", 0))
-
-	var ch_seq: int = _get_int(d, "chestSeq", 0)
-	if ch_seq != _last_chest_seq:
-		_last_chest_seq = ch_seq
-		external_chest_answered.emit(_get_int(d, "chestAnswer", 0))
 
 	var da_seq: int = _get_int(d, "dashSeq", 0)
 	if da_seq != _last_dash_seq:
@@ -253,15 +218,6 @@ func _push_toast(message: String, tone: String, speak_word: String) -> void:
 
 func _push_question(q_data: Dictionary) -> void:
 	emit_web("onQuestion", q_data)
-
-func _push_levelup(payload: Dictionary) -> void:
-	var out: Dictionary = payload.duplicate(true)
-	var p_opts: Array = out.get("playerOptions", [])
-	out["options"] = p_opts[0] if not p_opts.is_empty() else []
-	emit_web("onLevelUp", out)
-
-func _push_chest(q_data: Dictionary) -> void:
-	emit_web("onChest", q_data)
 
 func _push_round_end(won: bool, cause: String) -> void:
 	var payload: Dictionary = GameState.build_hud_payload()

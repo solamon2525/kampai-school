@@ -257,8 +257,8 @@ func get_active_season() -> Dictionary:
 func validate_all() -> Dictionary:
 	ensure_loaded()
 	var errs: Array[String] = []
-	if monsters.size() < 18:
-		errs.append("Expected >= 18 monsters, got %d" % monsters.size())
+	if monsters.size() < 24:
+		errs.append("Expected >= 24 monsters, got %d" % monsters.size())
 	if bosses.size() < 4:
 		errs.append("Expected >= 4 bosses, got %d" % bosses.size())
 	if affixes.size() < 6:

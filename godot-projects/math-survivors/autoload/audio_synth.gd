@@ -25,6 +25,7 @@ const SFX_THROTTLE_MS: Dictionary = {
 	"sniper_warn": 180,
 	"priest_heal": 260,
 	"imp_boom": 120,
+	"clock_tick": 420,
 }
 
 var master_enabled: bool = true:
@@ -238,7 +239,7 @@ func _pick_channel(key: String) -> AudioStreamPlayer:
 			return _sfx_weapon
 		"gem", "speed_pad", "revive", "item_pickup", "relic_pickup", "shrine_done":
 			return _sfx_pickup
-		"math_ok", "math_bad", "levelup", "chest", "fever", "victory", "gameover", "ui_click", "draft_pick", "mastery_up", "phase_shift", "shield_break":
+		"math_ok", "math_bad", "levelup", "chest", "fever", "victory", "gameover", "ui_click", "draft_pick", "mastery_up", "phase_shift", "shield_break", "clock_tick", "skill_drop", "curse_trigger", "curse_clear":
 			return _sfx_ui
 		_:
 			return _sfx_combat
@@ -390,6 +391,10 @@ func _build_all_sfx() -> void:
 	_streams["beam_fire"] = _synth_zap(1880.0, 620.0, 0.11, 0.30)
 	_streams["mine_set"] = _synth_bell(440.0, 660.0, 0.06, 0.26)
 	_streams["shrine_done"] = _synth_notes([523.25, 659.25, 783.99, 1046.50, 1567.98], 0.075, "sine", 0.48)
+	_streams["clock_tick"] = _synth_bell(1120.0, 1680.0, 0.045, 0.26)
+	_streams["skill_drop"] = _synth_notes([659.25, 880.0, 1318.51], 0.065, "triangle", 0.44)
+	_streams["curse_trigger"] = _synth_notes([220.0, 196.0, 164.81], 0.11, "sawtooth", 0.40)
+	_streams["curse_clear"] = _synth_notes([523.25, 783.99, 1046.50], 0.07, "sine", 0.42)
 
 # ── 4-Channel 64-Step Musical Biome BGM Synthesizer ──
 func _midi(note: int) -> float:

@@ -2,6 +2,7 @@ class_name FieldItem
 extends Area2D
 
 signal picked_up(item: FieldItem, picker_idx: int)
+signal expired(item: FieldItem)
 
 const ITEM_META: Dictionary = {
 	"potion_hp": {"tex": "item_potion_hp", "color": Color("#fb7185"), "label": "🍖 ยาฟื้นฟู"},
@@ -62,6 +63,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_age += delta
 	if _age >= _max_age:
+		_picked = true
+		expired.emit(self)
 		queue_free()
 		return
 	if _sprite:
@@ -89,5 +92,8 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	_picked = true
 	set_deferred("monitoring", false)
-	picked_up.emit(self, h.player_idx)
+	call_deferred("_finish_pickup", h.player_idx)
+
+func _finish_pickup(p_idx: int) -> void:
+	picked_up.emit(self, p_idx)
 	queue_free()

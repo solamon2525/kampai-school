@@ -1,14 +1,14 @@
-/* config.js — ค่าคงที่ของเกม Math Survivors v5.0: Production Studio Overhaul */
+/* config.js — ค่าคงที่ของเกม Math Survivors v6.0: Real-Time Ground Skill Drops & Math Stakes */
 window.GAME_CONFIG = {
   SLUG: 'math-survivors',
-  VERSION: '5.0.0',
+  VERSION: '6.0.0',
   TITLE_TH: 'อารีนาคณิตศาสตร์ ป.4–ป.6',
   TITLE_EN: 'Math Survivors',
   BGM: 'none',
   ENABLE_ONLINE: true,
   ONLINE_DURATION: 120,
   RUN_DURATION_SEC: 180,
-  BOSS_RUSH_DURATION_SEC: 210,
+  BOSS_RUSH_DURATION_SEC: 240,
   ARENA_SIZE: 1920,
   SAFE_SPAWN_MIN_DIST: 250,
   SAFE_SPAWN_MAX_DIST: 380,
