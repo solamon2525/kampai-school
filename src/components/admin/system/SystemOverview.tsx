@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { SkillCenter } from './SkillCenter';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import {
@@ -118,7 +119,7 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.10',
+    version: 'v2.9.32',
     verifiedDate: '18 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-18',
     productionUrl: 'https://kampai-school.vercel.app',
@@ -289,6 +290,15 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        version: SYSTEM_OVERVIEW_META.version,
+        date: '30 ธ.ค. 2569',
+        badge: 'bg-primary',
+        title: 'ศูนย์จัดการสกิลในภาพรวมระบบ',
+        items: [
+            'ค้นหาสกิลตามหมวด คำอธิบาย หรือตัวอย่างงาน และเปรียบเทียบกลุ่มงานคล้ายกันจากทะเบียนกลาง',
+        ],
+    },
     {
         version: 'v2.9.31',
         date: '30 ธ.ค. 2569',
@@ -990,8 +1000,10 @@ const versionHistory = [
         version: 'v2.8.39',
         date: '27 พ.ย. 2569',
         title: 'วรรณคดีลำนำ ป.4: ขยายเนื้อหาบทกลอนและบทอาขยานฉบับเต็มครบ ๗ บท',
-        description:
+        badge: 'bg-primary',
+        items: [
             'ขยายเนื้อหาสื่อแปลกลอนสุภาพ วรรณคดีลำนำ ป.4 ให้ครบถ้วนตามแบบเรียนจริงทุกบท เพิ่มตอนสุดสาครจับม้านิลมังกร, นิทานเทียบสุภาษิตน้ำผึ้งหยดเดียวครบ ๔ บท, บทเห่กล่อมจับระบำ, กลอนบทละครเงาะป่า, นิราศเดือน, กลอนสุภาพ ปากเป็นเอก เลขเป็นโท หนังสือเป็นตรี ชั่วดีเป็นตรา ฉบับเต็ม ๔ บท, และบทอาขยานบทเลือก ไทยรวมกำลังตั้งมั่น พร้อมปรับระบบไฮไลต์คำศัพท์แบบ single-pass tokenization และอัปเดตใบงาน A4 คู่บทเรียน',
+        ],
         type: 'feature',
         author: 'ครูณัฐพงศ์ สิงห์ชมภู',
         tags: [
@@ -1300,8 +1312,10 @@ const versionHistory = [
         version: 'v2.8.25',
         date: '16 พ.ย. 2569',
         title: 'สื่อแปลกลอนสุภาพ วรรณคดีลำนำ ป.4 (๗ บทเรียน)',
-        description:
+        badge: 'bg-primary',
+        items: [
             'เปิดตัวสื่อการเรียนรู้เชิงโต้ตอบสำหรับแปลกลอนสุภาพและถอดความวรรณคดีลำนำ ชั้น ป.4 ครบทั้ง ๗ บทเรียนตามสารบัญแบบเรียน (สุดสาคร, น้ำผึ้งหยดเดียว, ระบำสายฟ้า, เรื่องเล่าจากพัทลุง, ดวงจันทร์ของลำเจียก, คมความคิด, เที่ยวเมืองพระร่วง) พร้อมระบบถอดคำประพันธ์รายวรรค/รายบท คลังคำศัพท์ยากพร้อมป๊อปอัปความหมาย เสียงอ่านคำกลอนและคำแปล TTS โหมดฝึกทักษะ และใบงานพิมพ์ A4 คู่บทเรียน',
+        ],
     },
     {
         version: 'v2.8.24',
@@ -8946,6 +8960,8 @@ export const SystemOverview = () => {
                     </Button>
                 </div>
             </div>
+
+            <SkillCenter />
 
             {/* Section A: Project Info */}
             <Card>

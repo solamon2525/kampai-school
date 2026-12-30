@@ -1186,6 +1186,7 @@ Dialog ดู/แก้ **รายละเอียดเกม** (รูป�
 - ตัวกรอง วิชา ชั้น แท็ก ประเภท และการเรียงลำดับยังตอบสนองทันทีตามเดิม
 
 ### `<SystemOverview />` — metadata และ KPI snapshot
+- `<SkillCenter />` ใต้หัวหน้าอ่าน skills และ overlaps จาก tooling/skills-registry.json ตอน build แสดงหมวด งาน ตัวอย่าง และแหล่งที่มา แยกจากสถานะติดตั้งในเครื่อง เมื่อเปรียบเทียบให้แสดงทั้งกลุ่มที่มีสมาชิกตรงตัวกรองและแนะนำตัวแรกตามลำดับทะเบียน
 - เวอร์ชัน, วันตรวจ และตัวเลขฐานข้อมูลต้องอ่านจาก `SYSTEM_OVERVIEW_META` จุดเดียว ทั้ง header, การ์ด, Sprint Plan และไฟล์ export; ห้าม hard-code ซ้ำหลายตำแหน่ง
 - ต้องแยก schema snapshot ของ production ออกจาก KPI ที่โหลดสด และแยก migration ที่ apply บน production ออกจากไฟล์ migration ที่ติดตามใน Git
 - query KPI ทุกตัวต้องแสดง loading/error/retry อย่างชัดเจน; เมื่อ query ล้มเหลวห้ามใช้ `0` แทนผลจริงหรือปล่อยข้อความ “กำลังโหลด…” ค้าง
