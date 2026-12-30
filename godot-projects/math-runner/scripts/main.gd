@@ -26,15 +26,31 @@ func _process(delta: float) -> void:
 		_camera.offset = juice.call("sample_camera_offset", delta) as Vector2
 		_camera.rotation = float(juice.call("sample_camera_roll"))
 
-func _on_external_start(seed_val: int, mode_name: String, _payload: Dictionary) -> void:
+func _extract_player_input(state: Dictionary, slot: int) -> Dictionary:
+	var inputs_raw: Variant = state.get("inputs", null)
+	if typeof(inputs_raw) == TYPE_DICTIONARY:
+		var inputs_dict: Dictionary = inputs_raw as Dictionary
+		var key: String = "p2" if slot == 1 else "p1"
+		var slot_raw: Variant = inputs_dict.get(key, null)
+		if typeof(slot_raw) == TYPE_DICTIONARY:
+			return slot_raw as Dictionary
+	if slot == 1:
+		var p2_raw: Variant = state.get("p2Input", null)
+		return p2_raw as Dictionary if typeof(p2_raw) == TYPE_DICTIONARY else {}
+	var p1_raw: Variant = state.get("p1Input", null)
+	return p1_raw as Dictionary if typeof(p1_raw) == TYPE_DICTIONARY else state
+
+func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -> void:
 	var gs: Node = get_node_or_null("/root/GameState")
 	if gs != null:
 		gs.call("start_run", mode_name, seed_val)
 	_p2_enabled = (mode_name == "local_2p" or mode_name == "local_2p_rival")
 	if is_instance_valid(_p1_runner):
 		_p1_runner.reset_state()
+		_p1_runner.sync_input_bridge(_extract_player_input(payload, 0))
 	if is_instance_valid(_p2_runner):
 		_p2_runner.reset_state()
+		_p2_runner.sync_input_bridge(_extract_player_input(payload, 1))
 	_sync_players_visibility()
 
 func _on_external_pause(paused: bool) -> void:
@@ -44,13 +60,9 @@ func _on_external_pause(paused: bool) -> void:
 
 func _on_bridge_state_updated(state: Dictionary) -> void:
 	if is_instance_valid(_p1_runner):
-		var p1_in: Variant = state.get("p1Input", state)
-		if typeof(p1_in) == TYPE_DICTIONARY:
-			_p1_runner.apply_bridge_input(p1_in as Dictionary)
+		_p1_runner.apply_bridge_input(_extract_player_input(state, 0))
 	if _p2_enabled and is_instance_valid(_p2_runner):
-		var p2_in: Variant = state.get("p2Input", null)
-		if typeof(p2_in) == TYPE_DICTIONARY:
-			_p2_runner.apply_bridge_input(p2_in as Dictionary)
+		_p2_runner.apply_bridge_input(_extract_player_input(state, 1))
 
 func _sync_players_visibility() -> void:
 	if is_instance_valid(_p2_runner):

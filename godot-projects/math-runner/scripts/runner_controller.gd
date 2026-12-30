@@ -86,7 +86,10 @@ var _lane_switch_elapsed: float = 0.0
 var _lane_buffer_dir: int = 0
 var _lane_buffer_timer: float = 0.0
 var _jump_held: bool = false
+var _input_map_jump_held: bool = false
+var _bridge_jump_held: bool = false
 var _slide_held: bool = false
+var _bridge_slide_held: bool = false
 var _jump_cut_applied: bool = false
 var _air_glide_used: bool = false
 var _is_gliding: bool = false
@@ -127,7 +130,10 @@ func reset_state() -> void:
 	_lane_buffer_dir = 0
 	_lane_buffer_timer = 0.0
 	_jump_held = false
+	_input_map_jump_held = false
+	_bridge_jump_held = false
 	_slide_held = false
+	_bridge_slide_held = false
 	_jump_cut_applied = false
 	_air_glide_used = false
 	_is_gliding = false
@@ -140,6 +146,27 @@ func reset_input_bridge() -> void:
 	_last_jump_seq = 0
 	_last_slide_seq = 0
 	_last_dash_seq = 0
+	_bridge_jump_held = false
+	_bridge_slide_held = false
+
+func sync_input_bridge(input_dict: Dictionary) -> void:
+	# Initialize sequence cursors and bridge hold state without firing actions (prevents frame-0 phantom inputs on restart).
+	if input_dict.has("laneUpSeq") and input_dict["laneUpSeq"] != null:
+		_last_lane_up_seq = maxi(0, int(input_dict["laneUpSeq"]))
+	if input_dict.has("laneDownSeq") and input_dict["laneDownSeq"] != null:
+		_last_lane_down_seq = maxi(0, int(input_dict["laneDownSeq"]))
+	if input_dict.has("jumpSeq") and input_dict["jumpSeq"] != null:
+		_last_jump_seq = maxi(0, int(input_dict["jumpSeq"]))
+	if input_dict.has("slideSeq") and input_dict["slideSeq"] != null:
+		_last_slide_seq = maxi(0, int(input_dict["slideSeq"]))
+	if input_dict.has("dashSeq") and input_dict["dashSeq"] != null:
+		_last_dash_seq = maxi(0, int(input_dict["dashSeq"]))
+	if input_dict.has("jumpHeld") and input_dict["jumpHeld"] != null:
+		_bridge_jump_held = bool(input_dict["jumpHeld"])
+		_jump_held = _input_map_jump_held or _bridge_jump_held
+	if input_dict.has("slideHeld") and input_dict["slideHeld"] != null:
+		_bridge_slide_held = bool(input_dict["slideHeld"])
+		_slide_held = _bridge_slide_held
 
 func apply_hero_traits(traits: Dictionary) -> void:
 	lane_speed_mult = maxf(0.1, float(traits.get("lane_speed_mult", 1.0)))
@@ -169,30 +196,41 @@ func _poll_input_map() -> void:
 		request_lane_delta(1)
 	if InputMap.has_action(jump_act):
 		if Input.is_action_just_pressed(jump_act):
+			_input_map_jump_held = true
 			_jump_held = true
 			request_jump()
 		elif Input.is_action_just_released(jump_act):
-			_jump_held = false
-			release_jump()
+			_input_map_jump_held = false
+			_jump_held = _bridge_jump_held
+			if not _bridge_jump_held:
+				release_jump()
 		else:
-			_jump_held = Input.is_action_pressed(jump_act)
+			_input_map_jump_held = Input.is_action_pressed(jump_act)
+			_jump_held = _input_map_jump_held or _bridge_jump_held
 	if InputMap.has_action(slide_act):
 		if Input.is_action_just_pressed(slide_act):
 			_slide_held = true
 			request_slide()
 		else:
-			_slide_held = Input.is_action_pressed(slide_act)
+			_slide_held = Input.is_action_pressed(slide_act) or _bridge_slide_held
 	if InputMap.has_action(dash_act) and Input.is_action_just_pressed(dash_act):
 		request_dash()
 
 func apply_bridge_input(input_dict: Dictionary) -> void:
 	if input_dict.has("jumpHeld") and input_dict["jumpHeld"] != null:
-		var next_jump_held: bool = bool(input_dict["jumpHeld"])
-		if _jump_held and not next_jump_held:
-			release_jump()
-		_jump_held = next_jump_held
+		var next_bridge_jump: bool = bool(input_dict["jumpHeld"])
+		var prev_bridge_jump: bool = _bridge_jump_held
+		_bridge_jump_held = next_bridge_jump
+		if prev_bridge_jump and not next_bridge_jump:
+			# Only cut on a true bridge true -> false edge when InputMap is not holding jump.
+			if not _input_map_jump_held:
+				_jump_held = false
+				release_jump()
+		elif next_bridge_jump:
+			_jump_held = true
 	if input_dict.has("slideHeld") and input_dict["slideHeld"] != null:
-		_slide_held = bool(input_dict["slideHeld"])
+		_bridge_slide_held = bool(input_dict["slideHeld"])
+		_slide_held = _bridge_slide_held
 
 	if input_dict.has("laneUpSeq") and input_dict["laneUpSeq"] != null:
 		var s: int = int(input_dict["laneUpSeq"])

@@ -24,6 +24,7 @@ func _run_all_tests() -> void:
 		"test_math_dash_iframes_cooldown_and_hero_traits",
 		"test_25d_collision_isolation",
 		"test_zero_drop_input_bridge",
+		"test_restart_bridge_sync_and_hold_isolation",
 		"test_overlapping_hit_stop_guard",
 		"test_pvp_parity_and_seeded_rng",
 		"test_object_pool_and_main_scene",
@@ -407,6 +408,124 @@ func test_zero_drop_input_bridge() -> bool:
 	_check(counts["slide"] == 1, "slideSeq triggers slide exactly once")
 
 	r.free()
+	return true
+
+func test_restart_bridge_sync_and_hold_isolation() -> bool:
+	# 1. Restart with non-zero monotonic seqs via KampaiBridge must fire zero phantom actions on frame 0
+	var kb: Node = root.get_node_or_null("KampaiBridge")
+	var main_scene: PackedScene = load("res://scenes/main.tscn") as PackedScene
+	_check(kb != null and main_scene != null, "KampaiBridge and main.tscn available for restart sync test")
+	if kb != null and main_scene != null:
+		var mi: Node = main_scene.instantiate()
+		root.add_child(mi)
+		var p1: Node2D = mi.get_node_or_null("P1Runner") as Node2D
+		_check(p1 != null and p1.has_method("sync_input_bridge"), "P1Runner implements sync_input_bridge")
+		if p1 != null and p1.has_method("sync_input_bridge"):
+			var counts := {"lane": 0, "jump": 0, "slide": 0, "dash": 0}
+			p1.connect("lane_changed", func(_s: int, _l: int) -> void: counts["lane"] += 1)
+			p1.connect("jumped", func(_s: int) -> void: counts["jump"] += 1)
+			p1.connect("slid", func(_s: int) -> void: counts["slide"] += 1)
+			p1.connect("dashed", func(_s: int) -> void: counts["dash"] += 1)
+
+			kb.call("apply_bridge_in", {
+				"startSeq": 100,
+				"mode": "adventure",
+				"seed": 777,
+				"inputs": {
+					"p1": {
+						"laneUpSeq": 5,
+						"laneDownSeq": 3,
+						"jumpSeq": 4,
+						"slideSeq": 2,
+						"dashSeq": 1,
+						"jumpHeld": false,
+					}
+				},
+			})
+			_check(
+				counts["lane"] == 0 and counts["jump"] == 0 and counts["slide"] == 0 and counts["dash"] == 0
+				and bool(p1.get("is_grounded")) and int(p1.get("target_lane")) == 1,
+				"restart with non-zero inputs.p1 seqs fires ZERO phantom actions on frame 0: " + str(counts)
+			)
+
+			# Subsequent +1 increments trigger cleanly
+			kb.call("apply_bridge_in", {
+				"startSeq": 100,
+				"mode": "adventure",
+				"seed": 777,
+				"inputs": {
+					"p1": {
+						"laneUpSeq": 6,
+						"laneDownSeq": 3,
+						"jumpSeq": 5,
+						"slideSeq": 2,
+						"dashSeq": 2,
+						"jumpHeld": true,
+					}
+				},
+			})
+			_check(
+				counts["lane"] == 1 and counts["jump"] == 1 and counts["slide"] == 0 and counts["dash"] == 1,
+				"incremented seqs (+1) after restart fire cleanly: " + str(counts)
+			)
+
+			# p1Input fallback also syncs cleanly on restart without phantom inputs
+			kb.call("apply_bridge_in", {
+				"startSeq": 101,
+				"mode": "adventure",
+				"seed": 778,
+				"p1Input": {
+					"laneUpSeq": 9,
+					"laneDownSeq": 4,
+					"jumpSeq": 8,
+					"slideSeq": 7,
+					"dashSeq": 6,
+					"jumpHeld": false,
+				},
+			})
+			_check(
+				counts["lane"] == 1 and counts["jump"] == 1 and counts["slide"] == 0 and counts["dash"] == 1,
+				"restart with p1Input fallback fires ZERO phantom actions on frame 0: " + str(counts)
+			)
+		mi.free()
+
+	# 2. Unrelated bridge packet jumpHeld=false must NOT cut an InputMap or direct jump
+	var r: Node2D = _make_runner(1, 136.0)
+	_check(r != null, "RunnerController instantiated for jumpHeld isolation test")
+	if r != null:
+		r.set("_input_map_jump_held", true)
+		r.set("_jump_held", true)
+		r.call("request_jump")
+		_step_runner(r, 3, FIXED_DT)
+		var vz_input_map: float = float(r.get("vz"))
+		r.call("apply_bridge_input", {"jumpHeld": false})
+		_check(
+			is_equal_approx(float(r.get("vz")), vz_input_map),
+			"bridge jumpHeld=false does NOT cut active InputMap jump (before=%.2f after=%.2f)" % [vz_input_map, float(r.get("vz"))]
+		)
+
+		# Direct jump without InputMap flag also stays uncut by unrelated bridge jumpHeld=false
+		r.call("reset_state")
+		r.call("request_jump")
+		_step_runner(r, 3, FIXED_DT)
+		var vz_direct: float = float(r.get("vz"))
+		r.call("apply_bridge_input", {"jumpHeld": false})
+		_check(
+			is_equal_approx(float(r.get("vz")), vz_direct),
+			"bridge jumpHeld=false does NOT cut direct jump (before=%.2f after=%.2f)" % [vz_direct, float(r.get("vz"))]
+		)
+
+		# Bridge true -> false edge DOES cut a bridge-held jump
+		r.call("reset_state")
+		r.call("apply_bridge_input", {"jumpSeq": 1, "jumpHeld": true})
+		_step_runner(r, 3, FIXED_DT)
+		var vz_bridge_before: float = float(r.get("vz"))
+		r.call("apply_bridge_input", {"jumpSeq": 1, "jumpHeld": false})
+		_check(
+			float(r.get("vz")) < vz_bridge_before * 0.6,
+			"bridge jumpHeld true->false edge performs variable jump cut (before=%.2f after=%.2f)" % [vz_bridge_before, float(r.get("vz"))]
+		)
+		r.free()
 	return true
 
 func test_overlapping_hit_stop_guard() -> bool:
