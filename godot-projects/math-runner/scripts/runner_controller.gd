@@ -190,13 +190,18 @@ func trigger_happy_pose(duration: float = 0.65) -> void:
 
 func trigger_hit_flash(amount: float = 0.85, color: Color = Color("#fef9c3")) -> void:
 	var kj: Node = get_node_or_null("/root/KampaiJuice")
-	if kj != null and bool(kj.get("reduce_flash")):
-		_flash_amount = minf(amount, 0.25)
-	else:
-		_flash_amount = clampf(amount, 0.0, 1.0)
+	var allow_full: bool = true
+	if kj != null and kj.has_method("request_flash"):
+		allow_full = bool(kj.call("request_flash", color, 0.14))
+	elif kj != null and bool(kj.get("reduce_flash")):
+		allow_full = false
+	_flash_amount = clampf(amount, 0.0, 1.0) if allow_full else minf(amount, 0.25)
 	if _flash_mat != null:
 		_flash_mat.set_shader_parameter("flash_color", color)
 		_flash_mat.set_shader_parameter("flash_amount", _flash_amount)
+
+func get_flash_amount() -> float:
+	return _flash_amount
 
 func get_afterimage_count() -> int:
 	return _afterimages.size()
@@ -672,8 +677,14 @@ func _refresh_sprite_frame() -> void:
 	var fit_scale: float = 54.0 / maxf(1.0, rect.size.y)
 	_sprite.offset = Vector2(0.0, -rect.size.y * 0.405)
 	_sprite.scale = Vector2(fit_scale, fit_scale)
-	if hurt_iframe_timer > 0.0 and int(floor(_anim_time * 16.0)) % 2 == 0:
-		_sprite.modulate = Color(1.0, 1.0, 1.0, 0.52)
+	if hurt_iframe_timer > 0.0:
+		var kj: Node = get_node_or_null("/root/KampaiJuice")
+		if kj != null and bool(kj.get("reduce_flash")):
+			_sprite.modulate = Color(1.0, 1.0, 1.0, 0.65)
+		elif int(floor(_anim_time * 16.0)) % 2 == 0:
+			_sprite.modulate = Color(1.0, 1.0, 1.0, 0.52)
+		else:
+			_sprite.modulate = Color.WHITE
 	elif star_buff_timer > 0.0:
 		_sprite.modulate = Color(1.0, 0.96, 0.65, 1.0)
 	else:

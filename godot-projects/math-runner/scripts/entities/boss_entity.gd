@@ -78,9 +78,17 @@ func _get_boss_tex(bid: String) -> Texture2D:
 
 func trigger_hit_flash(amount: float = 0.95) -> void:
 	var kj: Node = get_node_or_null("/root/KampaiJuice")
-	_flash_amount = minf(amount, 0.30) if (kj != null and bool(kj.get("reduce_flash"))) else clampf(amount, 0.0, 1.0)
+	var allow_full: bool = true
+	if kj != null and kj.has_method("request_flash"):
+		allow_full = bool(kj.call("request_flash", Color("#fef08a"), 0.14))
+	elif kj != null and bool(kj.get("reduce_flash")):
+		allow_full = false
+	_flash_amount = clampf(amount, 0.0, 1.0) if allow_full else minf(amount, 0.25)
 	if _flash_mat != null:
 		_flash_mat.set_shader_parameter("flash_amount", _flash_amount)
+
+func get_flash_amount() -> float:
+	return _flash_amount
 
 func apply_state(hud_state: Dictionary) -> void:
 	_ensure_visuals()

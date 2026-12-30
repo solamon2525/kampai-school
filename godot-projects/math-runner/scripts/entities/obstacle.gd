@@ -72,21 +72,31 @@ func sync_visual() -> void:
 	position = Vector2(x, lane_y)
 	queue_redraw()
 
+func get_sprite_draw_rect() -> Rect2:
+	if counter_action == "slide":
+		return Rect2(-26.0, -52.0, 52.0, 52.0)
+	return Rect2(-26.0, -48.0, 52.0, 52.0)
+
+func get_telegraph_alpha() -> float:
+	if telegraph_remaining <= 0.0:
+		return 0.0
+	var kj: Node = get_node_or_null("/root/KampaiJuice")
+	if kj != null and bool(kj.get("reduce_flash")):
+		return 0.72
+	return 0.45 + 0.45 * absf(sin(telegraph_remaining * 10.0))
+
 func _draw() -> void:
 	draw_rect(Rect2(-half_w, -3.0, half_w * 2.0, 6.0), Color(0.02, 0.04, 0.09, 0.40))
 
 	if telegraph_remaining > 0.0:
-		var pulse: float = 0.45 + 0.45 * absf(sin(telegraph_remaining * 10.0))
+		var pulse: float = get_telegraph_alpha()
 		draw_rect(Rect2(-half_w, -6.0, half_w * 2.0, 12.0), Color("#ef4444", pulse * 0.55))
 		draw_rect(Rect2(-half_w, -6.0, half_w * 2.0, 12.0), Color("#fde047", pulse), false, 2.0)
 		return
 
 	var tex: Texture2D = _get_tex(obstacle_id)
 	if tex != null:
-		if counter_action == "slide":
-			draw_texture_rect(tex, Rect2(-26.0, -68.0, 52.0, 52.0), false)
-		else:
-			draw_texture_rect(tex, Rect2(-26.0, -48.0, 52.0, 52.0), false)
+		draw_texture_rect(tex, get_sprite_draw_rect(), false)
 		return
 
 	# Clean fallback for boss attack IDs without standalone obstacle textures

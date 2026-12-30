@@ -41,11 +41,22 @@ func _run_all_tests() -> void:
 		"test_m3_custom_sprite_loader_and_fallback",
 		"test_m3_audio_director_buses_biomes_and_ducking",
 		"test_m3_parallax_and_reduced_motion",
+		"test_m3_fix_round_1_regressions",
 	]:
 		var res: Variant = await call(test_name)
 		if res != true:
 			failed += 1
 			push_error("FAIL runtime error in " + test_name)
+
+	# Cleanly kill any active KampaiAudio duck tween and allow one audio mixer tick before quit().
+	var ka_exit: Node = root.get_node_or_null("KampaiAudio")
+	if ka_exit != null:
+		var duck_tw: Variant = ka_exit.get("_duck_tw")
+		if duck_tw is Tween and (duck_tw as Tween).is_valid():
+			(duck_tw as Tween).kill()
+		ka_exit.set("_duck_tw", null)
+		ka_exit.set("_is_ducked", false)
+	await create_timer(0.08, true, false, true).timeout
 
 	print("Godot Tests: %d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
@@ -1660,7 +1671,8 @@ func test_m3_audio_director_buses_biomes_and_ducking() -> bool:
 			played_ok += 1
 	_check(played_ok == 16, "all 16 SFX play cleanly (got %d/16)" % played_ok)
 
-	ad.call("stop_bgm")
+	ad.call("stop_all")
+	await create_timer(0.20, true, false, true).timeout
 	ad.free()
 	return true
 
@@ -1716,4 +1728,105 @@ func test_m3_parallax_and_reduced_motion() -> bool:
 	g_bad.free()
 	r.free()
 	bp.free()
+	return true
+
+func test_m3_fix_round_1_regressions() -> bool:
+	var obs_cls: GDScript = load("res://scripts/entities/obstacle.gd") as GDScript
+	var ad_cls: GDScript = load("res://scripts/systems/audio_director.gd") as GDScript
+	var boss_cls: GDScript = load("res://scripts/entities/boss_entity.gd") as GDScript
+	var kj: Node = root.get_node_or_null("KampaiJuice")
+	var ka: Node = root.get_node_or_null("KampaiAudio")
+
+	# 1. Important #1: Slide obstacle draw rect aligns cleanly with z_min=22.0 (overlapping STAND_HURTBOX_H=36, clearing SLIDE_HURTBOX_H=18)
+	for sid: String in ["windmill_beam", "laser_gate"]:
+		var obs: Node2D = obs_cls.new() as Node2D
+		obs.call("configure", {
+			"obstacle_id": sid,
+			"counter_action": "slide",
+			"x": 300.0,
+			"lane_index": 1,
+			"z_min": 22.0,
+			"z_max": 68.0,
+		})
+		var drect: Rect2 = obs.call("get_sprite_draw_rect") as Rect2
+		_check(is_equal_approx(drect.position.y, -52.0) and is_equal_approx(drect.size.y, 52.0), "%s slide draw rect is Rect2(-26,-52,52,52)" % sid)
+		var tex_path: String = "res://assets/sprites/obstacles/%s.png" % sid
+		var tex: Texture2D = load(tex_path) as Texture2D
+		_check(tex != null, "%s texture loads for bottom-edge alignment check" % sid)
+		if tex != null:
+			var used: Rect2i = tex.get_image().get_used_rect()
+			var visual_bottom_z: float = -(drect.position.y + float(used.end.y) * (drect.size.y / float(tex.get_height())))
+			_check(visual_bottom_z > 18.0 and visual_bottom_z < 36.0, "%s visual bottom z=%.1f clears slide (18) and overlaps stand (36)" % [sid, visual_bottom_z])
+		obs.free()
+
+	# 2. Important #2: reduce_flash locks hurt-iframe alpha steady (0.65) and telegraph alpha steady,
+	#    plus trigger_hit_flash() enforces KampaiJuice.request_flash() rolling 3-flash cap
+	var r: Node2D = _make_runner(1, 136.0)
+	if kj != null:
+		kj.call("reset")
+		kj.set("reduce_flash", true)
+	r.set("hurt_iframe_timer", 1.0)
+	var sp: Sprite2D = r.call("get_sprite_node") as Sprite2D
+	var alphas: Array[float] = []
+	for _f: int in range(12):
+		r.call("step_physics", FIXED_DT)
+		alphas.append(sp.modulate.a)
+	var steady_hurt: bool = true
+	for a_val: float in alphas:
+		if not is_equal_approx(a_val, 0.65):
+			steady_hurt = false
+			break
+	_check(steady_hurt, "reduce_flash locks RunnerController hurt-iframe alpha steady at 0.65")
+
+	var tele_obs: Node2D = obs_cls.new() as Node2D
+	root.add_child(tele_obs)
+	tele_obs.call("configure", {"obstacle_id": "magma_vent", "telegraph_sec": 1.2, "x": 400.0, "lane_index": 1})
+	var ta_0: float = float(tele_obs.call("get_telegraph_alpha"))
+	tele_obs.call("step", 0.17, 0.0)
+	var ta_1: float = float(tele_obs.call("get_telegraph_alpha"))
+	tele_obs.call("step", 0.17, 0.0)
+	var ta_2: float = float(tele_obs.call("get_telegraph_alpha"))
+	_check(is_equal_approx(ta_0, 0.72) and is_equal_approx(ta_1, ta_0) and is_equal_approx(ta_2, ta_0), "reduce_flash locks ObstacleEntity telegraph alpha steady at 0.72")
+	tele_obs.free()
+
+	if kj != null:
+		kj.call("reset")
+		kj.set("reduce_flash", false)
+	var r_flashes: Array[float] = []
+	for _k: int in range(5):
+		r.call("trigger_hit_flash", 0.90)
+		r_flashes.append(float(r.call("get_flash_amount")))
+	_check(r_flashes[0] > 0.5 and r_flashes[1] > 0.5 and r_flashes[2] > 0.5, "first 3 rapid runner flashes permitted by WCAG cap: " + str(r_flashes))
+	_check(r_flashes[3] <= 0.25 and r_flashes[4] <= 0.25, "4th/5th rapid runner flashes degraded by WCAG cap: " + str(r_flashes))
+
+	if kj != null:
+		kj.call("reset")
+		kj.set("reduce_flash", false)
+	var boss: Node2D = boss_cls.new() as Node2D
+	root.add_child(boss)
+	var b_flashes: Array[float] = []
+	for _b: int in range(5):
+		boss.call("trigger_hit_flash", 0.95)
+		b_flashes.append(float(boss.call("get_flash_amount")))
+	_check(b_flashes[0] > 0.5 and b_flashes[2] > 0.5 and b_flashes[3] <= 0.25 and b_flashes[4] <= 0.25, "BossEntity enforces WCAG 3-flash rolling cap: " + str(b_flashes))
+	boss.free()
+	r.free()
+
+	# 3. Important #3: FeverShimmerPlayer routes to &"Music", so muting KampaiAudio.bgm_enabled silences Fever shimmer immediately
+	var ad: Node = ad_cls.new() as Node
+	root.add_child(ad)
+	ad.call("set_fever_intensity", true)
+	var f_player: AudioStreamPlayer = ad.call("get_fever_player") as AudioStreamPlayer
+	_check(f_player != null and f_player.bus == &"Music", "FeverShimmerPlayer routes to Music bus")
+	_check(AudioServer.get_bus_index(&"Ambience") >= 0, "Ambience bus remains present in default_bus_layout.tres")
+	if ka != null:
+		var prev_bgm: bool = bool(ka.get("bgm_enabled"))
+		ka.set("bgm_enabled", false)
+		_check(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Music")), "muting bgm_enabled mid-Fever mutes Music bus (FeverShimmerPlayer)")
+		ka.set("bgm_enabled", prev_bgm)
+	ad.call("stop_all")
+	await create_timer(0.20, true, false, true).timeout
+	ad.free()
+	if kj != null:
+		kj.call("reset")
 	return true

@@ -80,7 +80,7 @@ func _setup_players() -> void:
 
 	_fever_player = AudioStreamPlayer.new()
 	_fever_player.name = "FeverShimmerPlayer"
-	_fever_player.bus = &"Ambience"
+	_fever_player.bus = &"Music"
 	_fever_player.volume_db = -6.0
 	add_child(_fever_player)
 
@@ -115,6 +115,9 @@ func get_registered_sfx_ids() -> Array:
 
 func get_current_bgm_id() -> String:
 	return _current_bgm_id
+
+func get_fever_player() -> AudioStreamPlayer:
+	return _fever_player
 
 func get_audio_players() -> Array[AudioStreamPlayer]:
 	var out: Array[AudioStreamPlayer] = []
@@ -152,6 +155,26 @@ func _play_bgm_id(bgm_id: String) -> void:
 	var ka: Node = get_node_or_null("/root/KampaiAudio")
 	if ka == null or (bool(ka.get("master_enabled")) and bool(ka.get("bgm_enabled"))):
 		_bgm_player.play()
+
+func _exit_tree() -> void:
+	stop_all()
+	_bgm_cache.clear()
+	_sfx_cache.clear()
+	_fever_stream = null
+
+func stop_all() -> void:
+	stop_bgm()
+	if _ui_player != null:
+		_ui_player.stop()
+		_ui_player.stream = null
+	for p: AudioStreamPlayer in _sfx_players:
+		if p != null:
+			p.stop()
+			p.stream = null
+	if _bgm_player != null:
+		_bgm_player.stream = null
+	if _fever_player != null:
+		_fever_player.stream = null
 
 func stop_bgm() -> void:
 	_current_bgm_id = ""
