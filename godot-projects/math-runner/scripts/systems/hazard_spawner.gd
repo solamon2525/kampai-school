@@ -212,6 +212,20 @@ func clear_all_hazards() -> int:
 	_active_obstacles = kept
 	return cleared
 
+func clear_boss_hazards() -> int:
+	var cleared: int = 0
+	var kept: Array[Node2D] = []
+	for obs: Node2D in _active_obstacles:
+		if not is_instance_valid(obs):
+			continue
+		if bool(obs.get("is_boss_attack")):
+			_obs_pool.call("release", obs)
+			cleared += 1
+		else:
+			kept.append(obs)
+	_active_obstacles = kept
+	return cleared
+
 func active_obstacle_count() -> int:
 	return _active_obstacles.size()
 

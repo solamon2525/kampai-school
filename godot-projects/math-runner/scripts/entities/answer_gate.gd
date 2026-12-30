@@ -6,7 +6,7 @@ extends Node2D
 
 const GATE_HALF_W: float = 18.0
 const GATE_Z_MIN: float = 0.0
-const GATE_Z_MAX: float = 88.0
+const GATE_Z_MAX: float = 180.0
 
 var x: float = 690.0
 var lane_index: int = 0

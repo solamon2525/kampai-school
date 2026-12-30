@@ -68,6 +68,7 @@ var _wave_respawn_timer: float = 0.0
 var _coins_collected: int = 0
 
 var _hud_throttle_acc: float = 0.0
+var _hud_push_count: int = 0
 var _last_discrete_sig: String = ""
 var _last_hud_snapshot: Dictionary = {}
 var _last_round_end_payload: Dictionary = {}
@@ -166,8 +167,10 @@ func _physics_process(delta: float) -> void:
 
 	var slow_debuff: float = float(_p1_runner.get("slow_debuff_mult")) if is_instance_valid(_p1_runner) and "slow_debuff_mult" in _p1_runner else 1.0
 	var pw_speed_mult: float = float(_powerup_system.call("get_speed_mult")) if _powerup_system != null else 1.0
-	# DDA scaling is baked into _current_scroll_speed + gate_x at wave spawn so >= 5.5s reading window is never violated.
+	# DDA scaling is baked into _current_scroll_speed + gate_x at wave spawn.
+	# Cap gate travel speed at _current_scroll_speed so turbo_star (1.22x) NEVER shrinks the >= 5.5s reading window.
 	var eff_speed: float = _current_scroll_speed * pw_speed_mult * slow_debuff
+	var gate_speed: float = minf(_current_scroll_speed, eff_speed)
 
 	if _hazard_spawner != null:
 		_hazard_spawner.call("step_all", safe_dt, eff_speed)
@@ -176,7 +179,9 @@ func _physics_process(delta: float) -> void:
 			_handle_collision_events(_hazard_spawner.call("check_runner_collisions", _p2_runner, _powerup_system, safe_dt) as Array, 1)
 
 	if _boss_director != null and bool(_boss_director.get("active")):
-		var fired_attacks: Array = _boss_director.call("step", safe_dt, 540.0) as Array
+		var protected_lanes: Array = _current_wave.get("safe_lanes", []) as Array
+		var corridor_active: bool = (not _wave_resolved) and (_wave_gate_x >= TRACK_DIRECTOR_SCRIPT.RUNNER_X - 24.0)
+		var fired_attacks: Array = _boss_director.call("step", safe_dt, 540.0, protected_lanes, corridor_active) as Array
 		for atk_v: Variant in fired_attacks:
 			if typeof(atk_v) == TYPE_DICTIONARY and _hazard_spawner != null:
 				_hazard_spawner.call("spawn_obstacle", atk_v as Dictionary)
@@ -197,7 +202,7 @@ func _physics_process(delta: float) -> void:
 	if _rival_enabled and is_instance_valid(_rival_ghost):
 		_rival_ghost.call("step", safe_dt, int(gs.get("score")))
 
-	_step_gates(safe_dt, eff_speed)
+	_step_gates(safe_dt, gate_speed)
 
 	if _wave_resolved:
 		_wave_respawn_timer -= safe_dt
@@ -251,7 +256,8 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 	gs.set("equation_mode", "equation" if _equation_mode else "standard")
 
 	var start_lives: int = 3 if (mode_name == "online" or mode_name == "versus" or mode_name == "daily" or mode_name == "local_2p_rival") else 5
-	# Workshop starting_heart disabled automatically in competitive modes.
+	# Set gs.mode BEFORE evaluating competitive-guarded workshop bonuses so stale mode never leaks upgrades.
+	gs.set("mode", mode_name)
 	gs.call("start_run", mode_name, seed_val, start_lives + int(gs.call("get_effective_workshop_bonus", "starting_heart", 0.0)))
 
 	_p2_enabled = (mode_name == "local_2p")
@@ -288,6 +294,7 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 	_wave_respawn_timer = 0.0
 	_last_discrete_sig = ""
 	_hud_throttle_acc = 0.0
+	_hud_push_count = 0
 	_last_round_end_payload.clear()
 
 	_powerup_system.call("reset")
@@ -583,6 +590,8 @@ func _on_boss_defeated(_id: String, reward_score: int, reward_stars: int) -> voi
 		return
 	gs.set("boss_active", false)
 	gs.set("boss_defeated_count", int(gs.get("boss_defeated_count")) + 1)
+	if _hazard_spawner != null:
+		_hazard_spawner.call("clear_boss_hazards")
 	gs.call("add_score", int(round(float(reward_score) * _boss_score_mult)), 0)
 	var star_bonus: float = 1.0 + float(gs.call("get_effective_workshop_bonus", "star_bonus", 0.0))
 	gs.set("runner_stars_earned", int(gs.get("runner_stars_earned")) + int(round(float(reward_stars) * star_bonus)))
@@ -677,6 +686,15 @@ func _push_hud_delta(allow_continuous: bool = false) -> void:
 	var payload: Dictionary = _build_hud_payload()
 	if payload.is_empty():
 		return
+	var boss_dict: Dictionary = payload["boss"] as Dictionary
+	var boss_disc: String = "%s|%s|%d|%d|%d|%d" % [
+		str(bool(boss_dict.get("active", false))),
+		str(boss_dict.get("id", "")),
+		int(boss_dict.get("hp", 0)),
+		int(boss_dict.get("maxHp", 0)),
+		int(boss_dict.get("phase", 1)),
+		int(boss_dict.get("telegraphLane", -1)),
+	]
 	var disc_sig: String = "%d|%d|%d|%d|%d|%s|%d|%s|%s|%s|%s|%s" % [
 		int(payload["score"]),
 		int(payload["p2Score"]),
@@ -687,16 +705,23 @@ func _push_hud_delta(allow_continuous: bool = false) -> void:
 		int(payload["biomeIndex"]),
 		str(payload["beatType"]),
 		str(payload["prompt"]),
-		JSON.stringify(payload["boss"]),
+		boss_disc,
 		str(payload["synergy"]),
 		str(payload["explainToast"]),
 	]
 	if disc_sig != _last_discrete_sig or allow_continuous:
 		_last_discrete_sig = disc_sig
 		_last_hud_snapshot = payload.duplicate(true)
+		_hud_push_count += 1
 		var bridge: Node = get_node_or_null("/root/KampaiBridge")
 		if bridge != null:
 			bridge.call("push_hud", _last_hud_snapshot)
+
+func get_hud_push_count() -> int:
+	return _hud_push_count
+
+func reset_hud_push_count() -> void:
+	_hud_push_count = 0
 
 func get_last_hud_snapshot() -> Dictionary:
 	return _last_hud_snapshot.duplicate(true)

@@ -58,13 +58,25 @@ func spawn_boss(boss_data: Dictionary, rng: RandomNumberGenerator) -> void:
 	active = true
 	boss_spawned.emit(boss_id, name_th, max_hp)
 
-func step(dt: float, spawn_x: float = 540.0) -> Array[Dictionary]:
+func step(
+	dt: float,
+	spawn_x: float = 540.0,
+	protected_lanes: Array = [],
+	corridor_active: bool = false
+) -> Array[Dictionary]:
 	var fired: Array[Dictionary] = []
 	if not active:
 		return fired
 
 	var safe_dt: float = maxf(0.0, dt)
 	if not _pending_attack.is_empty():
+		var pending_lane: int = int(_pending_attack.get("lane_index", -1))
+		if corridor_active and protected_lanes.has(pending_lane):
+			# Never let a previously telegraphed attack intrude on an active fair corridor.
+			_pending_attack.clear()
+			_telegraph_remaining = 0.0
+			_attack_cooldown = 0.4
+			return fired
 		_telegraph_remaining -= safe_dt
 		if _telegraph_remaining <= 0.0:
 			var atk: Dictionary = _pending_attack.duplicate(true)
@@ -81,8 +93,16 @@ func step(dt: float, spawn_x: float = 540.0) -> Array[Dictionary]:
 
 	_attack_cooldown -= safe_dt
 	if _attack_cooldown <= 0.0:
+		var candidate_lanes: Array[int] = []
+		for li: int in range(4):
+			if corridor_active and protected_lanes.has(li):
+				continue
+			candidate_lanes.append(li)
+		if candidate_lanes.is_empty():
+			_attack_cooldown = 0.25
+			return fired
 		var pat: Dictionary = attack_patterns[_rng.randi_range(0, attack_patterns.size() - 1)].duplicate(true)
-		var lane_idx: int = _rng.randi_range(0, 3)
+		var lane_idx: int = candidate_lanes[_rng.randi_range(0, candidate_lanes.size() - 1)]
 		pat["obstacle_id"] = str(pat.get("id", "boss_attack"))
 		pat["biome_id"] = biome_id
 		pat["lane_index"] = lane_idx

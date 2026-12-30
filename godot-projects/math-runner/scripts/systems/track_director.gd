@@ -3,6 +3,8 @@ extends RefCounted
 ## 6-Beat Sawtooth Pacing Timeline, Elementary Reading Window (>= 5.5s),
 ## and Fair Corridor Guarantee (>= 2 obstacle-free approach lanes).
 
+const WORLD_WIDTH: float = 640.0
+const DEFAULT_SPAWN_X: float = 680.0
 const LANE_COUNT: int = 4
 const LANE_Y: Array[float] = [152.0, 200.0, 248.0, 296.0]
 const RUNNER_X: float = 136.0
@@ -52,7 +54,9 @@ static func get_choice_lanes(viewport_w: float) -> Array[int]:
 	return [0, 1, 2, 3]
 
 static func compute_spawn_x(viewport_w: float, runner_x: float = RUNNER_X) -> float:
-	return maxf(runner_x + 360.0, viewport_w + 50.0)
+	# Keep world-space spawn anchored to the 640x360 Godot canvas even on wide DOM viewports (e.g. 1280px).
+	var world_w: float = minf(maxf(360.0, viewport_w), WORLD_WIDTH)
+	return minf(DEFAULT_SPAWN_X, maxf(runner_x + 360.0, world_w + 40.0))
 
 static func compute_safe_scroll_speed(viewport_w: float, difficulty: String, spawn_x: float = -1.0, runner_x: float = RUNNER_X) -> float:
 	var min_sec: float = maxf(MIN_READ_WINDOW_SEC, get_min_read_window(difficulty))

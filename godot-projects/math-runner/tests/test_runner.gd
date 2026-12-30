@@ -35,6 +35,7 @@ func _run_all_tests() -> void:
 		"test_boss_director_6_bosses_2_phases_and_telegraphs",
 		"test_powerup_system_and_pvp_parity",
 		"test_main_scene_m2_full_loop_and_pause",
+		"test_fix_round_1_regressions",
 	]:
 		var res: Variant = await call(test_name)
 		if res != true:
@@ -1295,5 +1296,174 @@ func test_main_scene_m2_full_loop_and_pause() -> bool:
 	_check(end_payload.has("topicStats") and end_payload.has("mistakeLog") and end_payload.has("masteryPct"), "round end payload includes topicStats, mistakeLog, masteryPct")
 	_check(end_payload.has("bossesDefeated") and end_payload.has("runnerStars") and end_payload.has("stars"), "round end payload includes progression stats")
 
+	mi.free()
+	return true
+
+func test_fix_round_1_regressions() -> bool:
+	var kb: Node = root.get_node_or_null("KampaiBridge")
+	var gs: Node = root.get_node_or_null("GameState")
+	var cr: Node = root.get_node_or_null("ContentRegistry")
+	var main_scene: PackedScene = load("res://scenes/main.tscn") as PackedScene
+	var ag_cls: GDScript = load("res://scripts/entities/answer_gate.gd") as GDScript
+	var td_cls: GDScript = load("res://scripts/systems/track_director.gd") as GDScript
+	var bd_cls: GDScript = load("res://scripts/systems/boss_director.gd") as GDScript
+	var hs_cls: GDScript = load("res://scripts/systems/hazard_spawner.gd") as GDScript
+	_check(kb != null and gs != null and cr != null and main_scene != null and ag_cls != null and td_cls != null and bd_cls != null and hs_cls != null, "Fix Round 1 test deps loaded")
+	if kb == null or gs == null or cr == null or main_scene == null or ag_cls == null or td_cls == null or bd_cls == null or hs_cls == null:
+		return true
+
+	# 1. Critical #1: Mode transitions adventure -> online -> adventure with starting_heart=3
+	var mi: Node = main_scene.instantiate()
+	root.add_child(mi)
+	kb.call("apply_bridge_in", {
+		"startSeq": 901,
+		"mode": "adventure",
+		"seed": 111,
+		"upgrades": {"starting_heart": 3},
+		"difficulty": "easy",
+		"viewportW": 640,
+	})
+	_check(int(gs.get("max_lives")) == 8 and int(gs.get("lives")) == 8, "adventure with starting_heart=3 grants 5+3=8 lives (got %d)" % int(gs.get("lives")))
+
+	kb.call("apply_bridge_in", {
+		"startSeq": 902,
+		"mode": "online",
+		"seed": 222,
+		"upgrades": {"starting_heart": 3},
+		"difficulty": "easy",
+		"viewportW": 640,
+	})
+	_check(int(gs.get("max_lives")) == 3 and int(gs.get("lives")) == 3, "adventure -> online zeroes starting_heart (got %d lives)" % int(gs.get("lives")))
+
+	kb.call("apply_bridge_in", {
+		"startSeq": 903,
+		"mode": "adventure",
+		"seed": 333,
+		"upgrades": {"starting_heart": 3},
+		"difficulty": "easy",
+		"viewportW": 640,
+	})
+	_check(int(gs.get("max_lives")) == 8 and int(gs.get("lives")) == 8, "online -> adventure restores starting_heart=3 (got %d lives)" % int(gs.get("lives")))
+
+	# 2. Important #1: Active turbo_star MUST NOT drop Answer Gate reading/traversal time below 5.5 / 6.0 / 6.5s
+	for pair: Array in [["very_easy", 6.5], ["easy", 6.0], ["hard", 5.5]]:
+		var diff_k: String = str(pair[0])
+		var req_s: float = float(pair[1])
+		kb.call("apply_bridge_in", {
+			"startSeq": 910 + int(req_s * 10),
+			"mode": "adventure",
+			"seed": 444,
+			"difficulty": diff_k,
+			"viewportW": 640,
+		})
+		var pw_sys: RefCounted = mi.get("_powerup_system") as RefCounted
+		var p1_ref: Node2D = mi.get_node("P1Runner") as Node2D
+		pw_sys.call("apply_pickup", "turbo_star", gs, p1_ref, null)
+		var gate_x_before: float = float(mi.get("_wave_gate_x"))
+		for _f: int in range(60):
+			mi.call("_physics_process", FIXED_DT)
+		var gate_x_after: float = float(mi.get("_wave_gate_x"))
+		var moved_px_per_sec: float = (gate_x_before - gate_x_after) / 1.0
+		var effective_read_sec: float = (gate_x_before - 136.0) / maxf(1.0, moved_px_per_sec)
+		_check(effective_read_sec >= req_s - 0.05, "turbo_star keeps %s gate read window %.2fs >= %.2fs" % [diff_k, effective_read_sec, req_s])
+
+	# 3. Important #2: hop_frog jumping at full height in starlight_cosmos (0.80x gravity) still overlaps AnswerGate (GATE_Z_MAX=180.0)
+	var gate_consts: Dictionary = ag_cls.get_script_constant_map()
+	_check(is_equal_approx(float(gate_consts.get("GATE_Z_MAX", 0.0)), 180.0), "AnswerGate.GATE_Z_MAX == 180.0")
+	var frog: Node2D = _make_runner(1, 136.0)
+	frog.call("apply_hero_traits", cr.call("get_hero", "hop_frog") as Dictionary)
+	frog.call("set_biome_modifiers", 0.80, 1.0)
+	frog.call("request_jump")
+	var apex_z: float = 0.0
+	for _k: int in range(60):
+		frog.call("step_physics", FIXED_DT)
+		var z_now: float = float(frog.get("altitude_z"))
+		if z_now >= apex_z:
+			apex_z = z_now
+		else:
+			break
+	var gate_node: Node2D = ag_cls.new() as Node2D
+	gate_node.call("configure", 136.0, 1, 200.0, 42, true, 0)
+	_check(apex_z > 100.0, "hop_frog in starlight_cosmos reaches > 100px (got %.1f)" % apex_z)
+	_check(bool(frog.call("overlaps_25d", 136.0, float(gate_node.get("half_w")), 200.0, float(gate_node.get("z_min")), float(gate_node.get("z_max")))), "hop_frog at full cosmos apex (z=%.1f) still overlaps AnswerGate" % apex_z)
+	gate_node.free()
+	frog.free()
+
+	# 4. Important #3: BossDirector never spawns attacks inside protected corridor lanes & boss defeat clears boss hazards
+	var bd: RefCounted = bd_cls.new() as RefCounted
+	var b_rng := RandomNumberGenerator.new()
+	b_rng.seed = 98765
+	bd.call("spawn_boss", cr.call("get_boss", "chrono_star_emperor") as Dictionary, b_rng)
+	var protected: Array = [1, 2]
+	var violated_corridor: bool = false
+	for _s: int in range(300):
+		var fired: Array = bd.call("step", 0.1, 540.0, protected, true) as Array
+		var bhud: Dictionary = bd.call("get_hud_state") as Dictionary
+		var t_lane: int = int(bhud.get("telegraphLane", -1))
+		if t_lane >= 0 and protected.has(t_lane):
+			violated_corridor = true
+			break
+		for atk_v: Variant in fired:
+			if protected.has(int((atk_v as Dictionary).get("lane_index", -1))):
+				violated_corridor = true
+				break
+		if violated_corridor:
+			break
+	_check(not violated_corridor, "BossDirector never telegraphs or fires in protected corridor lanes")
+
+	# Verify _on_boss_defeated clears active boss hazards
+	var hs_ref: RefCounted = mi.get("_hazard_spawner") as RefCounted
+	hs_ref.call("release_all")
+	var boss_atk_obs: Dictionary = {"obstacle_id": "laser_sweep", "x": 380.0, "lane_index": 0, "lane_y": 152.0, "z_min": 22.0, "z_max": 68.0, "half_w": 20.0, "counter_action": "slide", "is_boss_attack": true, "beneficial": false}
+	hs_ref.call("spawn_obstacle", boss_atk_obs)
+	_check(int(hs_ref.call("active_obstacle_count")) >= 1, "active boss hazard present before boss defeat")
+	mi.call("_on_boss_defeated", "gale_mill_guardian", 200, 25)
+	_check(int(hs_ref.call("active_obstacle_count")) == 0, "boss defeat clears all active boss hazards before advancing biome")
+
+	# 5. Important #4: HUD delta push count during 1.0s boss telegraph (60 physics frames) stays <= 12
+	kb.call("apply_bridge_in", {
+		"startSeq": 950,
+		"mode": "boss_rush",
+		"seed": 5555,
+		"difficulty": "easy",
+		"viewportW": 640,
+	})
+	var boss_dir_ref: RefCounted = mi.get("_boss_director") as RefCounted
+	# Advance until boss telegraph begins
+	for _w: int in range(120):
+		mi.call("_physics_process", FIXED_DT)
+		if int((boss_dir_ref.call("get_hud_state") as Dictionary).get("telegraphLane", -1)) >= 0:
+			break
+	_check(int((boss_dir_ref.call("get_hud_state") as Dictionary).get("telegraphLane", -1)) >= 0, "boss telegraph active for HUD throttle test")
+	mi.call("reset_hud_push_count")
+	for _f: int in range(60):
+		mi.call("_physics_process", FIXED_DT)
+	var push_count: int = int(mi.call("get_hud_push_count"))
+	_check(push_count <= 12, "HUD pushes during 1.0s boss telegraph <= 12 (got %d)" % push_count)
+
+	# 6. Important #5: World-space spawn_x clamped <= 720 on DOM viewportW=1280 while preserving read windows, and 360px narrows to 2 choices
+	var td_inst: RefCounted = td_cls.new() as RefCounted
+	var sp_1280: float = float(td_cls.call("compute_spawn_x", 1280.0))
+	_check(sp_1280 <= 720.0, "viewportW=1280 clamps world-space spawn_x <= 720 (got %.1f)" % sp_1280)
+	for pair2: Array in [["very_easy", 6.5], ["easy", 6.0], ["hard", 5.5]]:
+		var dk: String = str(pair2[0])
+		var min_r: float = float(pair2[1])
+		var s_1280: float = float(td_cls.call("compute_safe_scroll_speed", 1280.0, dk))
+		var rw_1280: float = float(td_cls.call("compute_read_window_sec", 1280.0, dk, s_1280, sp_1280, 136.0))
+		_check(rw_1280 >= min_r - 0.001, "vp=1280 diff=%s preserves read window %.2fs >= %.2fs" % [dk, rw_1280, min_r])
+	var w_rng := RandomNumberGenerator.new()
+	w_rng.seed = 42
+	var w_1280: Dictionary = td_inst.call("generate_wave", w_rng, "windmill_meadow", "flow", 1, [0, 1, 2, 3], "easy", 1280.0) as Dictionary
+	_check(float(w_1280.get("gate_x", 9999.0)) <= 720.0, "generate_wave on vp=1280 spawns gate_x <= 720 (got %.1f)" % float(w_1280.get("gate_x", 9999.0)))
+	var sp_360: float = float(td_cls.call("compute_spawn_x", 360.0))
+	var s_360: float = float(td_cls.call("compute_safe_scroll_speed", 360.0, "hard"))
+	var rw_360: float = float(td_cls.call("compute_read_window_sec", 360.0, "hard", s_360, sp_360, 136.0))
+	_check(int(td_cls.call("get_choice_count", 360.0)) == 2 and rw_360 >= 5.5 - 0.001, "vp=360 narrows to 2 choices and preserves read window %.2fs >= 5.5s" % rw_360)
+
+	# Flush hit_stop SceneTreeTimer started by _on_boss_defeated("large" juice) so headless exit has zero leaked timers.
+	var kj: Node = root.get_node_or_null("KampaiJuice")
+	if kj != null:
+		kj.call("reset")
+	await create_timer(0.15, true, false, true).timeout
 	mi.free()
 	return true
