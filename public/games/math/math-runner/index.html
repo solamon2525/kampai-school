@@ -2,10 +2,10 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Math Runner: วิ่งสู้สูตรคูณ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Math Runner v5.0 — วิ่งสู้สูตรคูณ 6 ดินแดน</title>
 <style>
-button:focus-visible,[role="button"]:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd700;outline-offset:3px}
+button:focus-visible,[role="button"]:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #facc15;outline-offset:2px}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 }
@@ -14,239 +14,486 @@ button:focus-visible,[role="button"]:focus-visible,a:focus-visible,input:focus-v
 </head>
 <body>
 
-<!-- บังคับแนวนอนบนมือถือ — ต้องหมุนเครื่องก่อนเล่น -->
-<div id="rotate-overlay">
+<!-- Mobile Landscape Enforcement Overlay (standalone touch portrait only; iframe delegates to PlayGame.tsx) -->
+<div id="rotate-overlay" role="dialog" aria-modal="true" aria-label="หมุนหน้าจอเป็นแนวนอน">
   <div class="ro-inner">
-    <div class="ro-phone">📱</div>
-    <div class="ro-text">กรุณาหมุนเครื่องเป็น<b>แนวนอน</b><br>Math Runner เล่นได้เฉพาะแนวนอนเท่านั้น</div>
-    <div class="ro-hint">↻ หมุนมือถือแล้วเกมจะเริ่มได้ทันที</div>
+    <svg class="ro-phone" viewBox="0 0 64 64" width="68" height="68" fill="none" stroke="#facc15" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="18" y="8" width="28" height="48" rx="6"/>
+      <circle cx="32" cy="49" r="2" fill="#facc15"/>
+      <path d="M52 24a20 20 0 0 0-8-12" stroke="#38bdf8"/>
+      <polyline points="48 10 43 12 45 17" stroke="#38bdf8"/>
+    </svg>
+    <div class="ro-text">กรุณาหมุนเครื่องเป็น<b>แนวนอน</b><br>Math Runner เล่นได้สะดวกเต็มจอบนแนวนอน</div>
+    <div class="ro-hint">หมุนมือถือแล้วเกมจะเล่นต่อได้ทันที</div>
   </div>
 </div>
 
-<!-- HUD Overlay -->
-<div id="hud-container">
+<!-- Live Godot 4.4.1 WebGL2 Stage -->
+<div id="game-container">
+  <canvas id="godot-canvas" tabindex="0" aria-label="สนามวิ่งคณิตศาสตร์ Godot 4"></canvas>
+  <div id="godot-loading" class="hidden" role="status" aria-live="polite">
+    <div class="loading-box mr-panel">
+      <div class="loading-title">กำลังเปิดสนาม Math Runner Godot 4 v5.0...</div>
+      <progress id="godot-progress" max="100" value="0"></progress>
+    </div>
+  </div>
+</div>
+
+<!-- Perimeter HUD (>84% center playfield open) -->
+<header id="hud-bar" class="hidden">
+  <!-- Top-Left: Hearts + Shield + Biome/Beat -->
   <div class="hud-left">
-    <div id="life-container" class="hud-box">❤️ ❤️ ❤️</div>
-    <div class="hud-box stage-card">
-      <span id="level-badge">ด่าน 1</span>
-      <progress id="route-progress" max="6" value="1" aria-label="ดินแดนที่ผ่านมาถึง"></progress>
+    <div id="life-container" class="hud-pill" aria-label="พลังชีวิต">
+      <span id="hearts-row"></span>
+      <span id="shield-badge" class="shield-chip hidden"></span>
+    </div>
+    <div id="stage-chip" class="hud-pill stage-pill">
+      <span id="biome-label">ทุ่งกังหันสายลม</span>
+      <span id="beat-badge" class="beat-tag">TEACH</span>
     </div>
   </div>
-  <div class="hud-center-col">
-    <div id="math-problem-bar">Ready?</div>
-    <div id="rival-strip" class="hidden" aria-live="polite"></div>
-  </div>
+
+  <!-- Top-Right: Score + P2 Score + Combo + Timer + 48x48 Pause -->
   <div class="hud-right">
-    <div id="score-container" class="hud-box">⭐ <span id="score-value">0</span></div>
-    <div id="timer-container" class="hud-box" style="display:none;">⏱️ <span id="timer-value">60</span></div>
+    <div id="score-container" class="hud-pill score-pill" aria-label="คะแนนผู้เล่น 1">
+      <svg class="mr-ico ico-gold" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/></svg>
+      <span id="score-value">0</span>
+    </div>
+    <div id="p2-score-container" class="hud-pill p2-pill hidden" aria-label="คะแนนผู้เล่น 2">
+      <span>P2</span>
+      <span id="p2-score-value">0</span>
+    </div>
+    <div id="combo-badge" class="hud-pill combo-pill hidden">x0</div>
+    <div id="timer-container" class="hud-pill timer-pill hidden" aria-label="เวลาคงเหลือ">
+      <svg class="mr-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+      <span id="timer-value">60</span>
+    </div>
+    <button id="pause-btn" type="button" class="hud-pause-btn" aria-label="หยุดเกมและตั้งค่า" onclick="togglePause()">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- Top-Center Non-Blocking Flex Stack -->
+<div id="hud-top-stack">
+  <div id="math-banner" class="hidden" aria-live="polite">
+    <div class="mb-row">
+      <span id="mb-prompt">Ready?</span>
+      <span id="mb-dash-chip" class="dash-mini" title="คูลดาวน์พุ่งแดช"><span id="dash-cd-fill"></span></span>
+    </div>
+    <div class="mb-timer-track"><div id="mb-timer-fill"></div></div>
+  </div>
+  <div id="boss-bar" class="hidden" aria-live="polite">
+    <div class="boss-head">
+      <svg class="mr-ico ico-rose" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2 18L4 6l5 5 3-6 3 6 5-5 2 12H2z" fill="currentColor"/></svg>
+      <span id="boss-name">บอสประจำด่าน</span>
+      <span id="boss-phase-tag" class="boss-phase">P1</span>
+    </div>
+    <div class="boss-track"><div id="boss-fill"></div></div>
+  </div>
+  <div id="rival-strip" class="hidden" aria-live="polite"></div>
+  <div id="badges-row">
+    <span id="fever-badge" class="status-badge fever-badge hidden">
+      <svg class="mr-ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 2c2 4 6 6 6 11a6 6 0 1 1-12 0c0-3 1.5-5 3-6.5.3 2 1.5 3 2.5 3 0-2.5-.5-5 .5-7.5z" fill="currentColor"/></svg>
+      FEVER x1.5
+    </span>
+    <span id="synergy-badge" class="status-badge syn-badge hidden"></span>
+  </div>
+  <div id="buff-strip" class="hidden" aria-live="polite"></div>
+  <div id="hint-banner" class="hidden" role="status" aria-live="polite"></div>
+  <div id="toast" class="hidden" role="status" aria-live="polite"></div>
+</div>
+
+<!-- Player Profile Chips (2P / Solo) -->
+<div id="player-chip" class="player-chip hidden"></div>
+<div id="player-chip-p2" class="player-chip p2-chip hidden"></div>
+
+<!-- Mobile Touch Arc (>= 78px clear above #kampai-snd bottom-right) -->
+<div id="touch-controls" class="hidden" aria-label="ปุ่มควบคุมมือถือ">
+  <div class="tc-cluster tc-left">
+    <button type="button" class="tc-btn tc-dir" data-touch-player="p1" data-touch-action="up" aria-label="เปลี่ยนขึ้น 1 เลน">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 15 12 9 18 15"/></svg>
+    </button>
+    <button type="button" class="tc-btn tc-dir" data-touch-player="p1" data-touch-action="down" aria-label="เปลี่ยนลง 1 เลน">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+  </div>
+  <div class="tc-cluster tc-right">
+    <button type="button" class="tc-btn tc-act tc-slide" data-touch-player="p1" data-touch-action="slide" aria-label="สไลด์ลอดหรือลงเร็ว">SLIDE</button>
+    <button type="button" class="tc-btn tc-act tc-dash" data-touch-player="p1" data-touch-action="dash" aria-label="พุ่งแดชทำลายสิ่งกีดขวาง">DASH</button>
+    <button type="button" class="tc-btn tc-act tc-jump" data-touch-player="p1" data-touch-action="jump" aria-label="กระโดด">JUMP</button>
   </div>
 </div>
 
-<div id="combo-badge" class="hidden">COMBO x0</div>
-<div id="hint-banner" class="hidden" role="status" aria-live="polite"></div>
-<div id="toast" class="hidden"></div>
-<div id="player-chip"></div>
-<div id="player-chip-p2"></div>
-
-<!-- Mobile Touch Control Overlays (for split screen touch) -->
-<div id="mobile-control-zones">
-  <div class="p1-touch-zone" id="p1-touch-up"></div>
-  <div class="p1-touch-zone" id="p1-touch-down"></div>
-  <div class="p2-touch-zone" id="p2-touch-up"></div>
-  <div class="p2-touch-zone" id="p2-touch-down"></div>
-</div>
-
-<!-- Canvas -->
-<canvas id="game-canvas"></canvas>
-
-<!-- ปุ่ม ▲▼ + กระโดด (clear #kampai-snd bottom-right >= 66px) -->
-<div id="dpad">
-  <div class="dpad-side dpad-left" id="dpad-left">
-    <button class="dbtn" type="button" data-slot="left" data-dir="up" aria-label="P1 ขึ้น">▲</button>
-    <button class="dbtn" type="button" data-slot="left" data-dir="down" aria-label="P1 ลง">▼</button>
-  </div>
-  <div class="dpad-side dpad-right" id="dpad-right">
-    <button class="dbtn" type="button" data-slot="right" data-dir="up" aria-label="ขึ้น">▲</button>
-    <button class="dbtn" type="button" data-slot="right" data-dir="down" aria-label="ลง">▼</button>
-  </div>
-</div>
-
-<!-- Start Screen -->
+<!-- ══════════════════════════════════════════════════════════════════
+     3-SCREEN ARCADE STACK (#blocker)
+     1. #screen-title  2. #screen-heroes  3. #screen-stage
+     ══════════════════════════════════════════════════════════════════ -->
 <div id="blocker">
-  <div class="menu-panel">
-    <h1>MATH RUNNER</h1>
-    <p class="subtitle">ผจญภัย 6 ดินแดน • เปลี่ยนเลนให้ตรงคำตอบ</p>
+  <div class="title-parallax-backdrop" aria-hidden="true"></div>
 
-    <details class="controls-guide"><summary>วิธีเล่น · ลองเลือกเลน</summary>
-      <p>ถ้าโจทย์เป็น 3 × 4 ให้กด ▲ ▼ หรือแตะปุ่มบนจอเพื่อวิ่งเข้าหา 12 · กด Space กระโดดหลบได้!</p>
-      <div id="try-lanes"><button type="button">9</button><button type="button">12</button><button type="button">16</button></div><output id="try-result"></output>
-      <div class="guide-item">🔴 <b>ผู้เล่น 1</b>: ปุ่มลูกศร ◀ ▶ (ซ้าย/ขวา) / ▲ ▼ (สลับเลน) / Space (กระโดด) หรือจอยเกม 1</div>
-      <div class="guide-item">🟢 <b>ผู้เล่น 2</b>: ปุ่ม W A S D (ขึ้น/ซ้าย/ลง/ขวา) หรือจอยเกม 2</div>
-    </details>
-
-    <div class="setting-section">
-      <div class="setting-label">🧮 เครื่องหมายคณิตศาสตร์</div>
-      <div class="button-group" id="math-mode-group">
-        <button type="button" class="mode-btn" data-val="add" onclick="selectMathMode('add')">+</button>
-        <button type="button" class="mode-btn" data-val="sub" onclick="selectMathMode('sub')">-</button>
-        <button type="button" class="mode-btn" data-val="mul" onclick="selectMathMode('mul')">×</button>
-        <button type="button" class="mode-btn" data-val="div" onclick="selectMathMode('div')">÷</button>
-        <button type="button" class="mode-btn active" data-val="mix" onclick="selectMathMode('mix')">Mix</button>
-      </div>
-
-      <label class="checkbox-container">
-        <input type="checkbox" id="equation-mode">
-        <span>เล่นเดี่ยว · ทุกข้อเป็นสมการ ? × 4 = 12</span>
-      </label>
+  <!-- SCREEN 1: TITLE HUB -->
+  <section id="screen-title" class="mr-frame mr-panel" aria-label="หน้าแรก Math Runner">
+    <div class="title-crest">
+      <div class="crest-kicker">GODOT 4.4.1 HI-BIT · 6 BIOMES · 6 BOSSES · 2P READY</div>
+      <h1 class="mr-logo">MATH RUNNER</h1>
+      <p class="mr-tagline">วิ่งฝ่า 6 ดินแดน เลือกเลนคำตอบ ปราบบอสสมการ พร้อมระบบ 2 ผู้เล่น &amp; จอยเกม</p>
     </div>
 
-    <div class="setting-section">
-      <div class="setting-label">🏔️ ระดับความยาก</div>
-      <div class="button-group" id="diff-group">
-        <button type="button" class="diff-btn" data-val="very_easy" onclick="selectDifficulty('very_easy')">ง่ายมาก</button>
-        <button type="button" class="diff-btn active" data-val="easy" onclick="selectDifficulty('easy')">ง่าย</button>
-        <button type="button" class="diff-btn" data-val="hard" onclick="selectDifficulty('hard')">ยาก</button>
-      </div>
-    </div>
-
-    <div class="action-grid">
-      <button type="button" class="btn btn-primary" data-kampai-action="start" onclick="startSinglePlayer('adventure')">👤 1 คน (ผจญภัย - 6 ชีวิต)</button>
-      <button type="button" class="btn btn-blue" onclick="startSinglePlayer('time')">⏱️ 1 คน (แข่งเวลา 60 วิ)</button>
-      <button type="button" class="btn btn-orange" onclick="openVersusMenu()">🏁 แข่ง 2 คน (เครื่องนี้ / ออนไลน์)</button>
-      <button type="button" class="btn btn-purple" onclick="startLocalTwoPlayer()">👥 2 คน วิ่งพร้อมกันบนจอเดียว</button>
-      <button type="button" class="btn btn-dark" onclick="openMappingModal()">🎮 ตั้งค่าจอยเกม & ปุ่มควบคุม</button>
-    </div>
-
-    <div id="my-stats">
+    <!-- Persistent Stats Ribbon -->
+    <div id="my-stats" class="stats-ribbon">
       <div class="ms-cell"><div class="ms-val" id="ms-best">0</div><div class="ms-label">คะแนนสูงสุด</div></div>
-      <div class="ms-cell"><div class="ms-val" id="ms-plays">0</div><div class="ms-label">เล่นไปแล้ว (ครั้ง)</div></div>
+      <div class="ms-cell"><div class="ms-val" id="ms-plays">0</div><div class="ms-label">รอบที่เล่น</div></div>
+      <div class="ms-cell ms-star"><div class="ms-val" id="ms-stars">0</div><div class="ms-label">ดาวนักวิ่ง</div></div>
+      <div class="ms-cell"><div class="ms-val" id="ms-heroes">3/6</div><div class="ms-label">ฮีโร่</div></div>
     </div>
 
-    <div class="leaderboard-box">
-      <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
-      <ul id="score-list" class="leaderboard-list">
-        <li class="lb-loading">กำลังโหลดอันดับ...</li>
-      </ul>
-    </div>
-  </div>
-</div>
-
-<!-- Game Over Screen -->
-<div id="gameover-screen" class="hidden">
-  <div class="menu-panel">
-    <canvas id="result-hero" width="120" height="100" aria-hidden="true"></canvas>
-    <h1 id="result-title">จบรอบ</h1>
-    <div id="go-stars">⭐⭐⭐</div>
-    <div id="final-score">0</div>
-    <p id="go-summary">เก่งมาก! วิ่งคว้าดาวคณิตศาสตร์สำเร็จ</p>
-    <div id="kampai-result"></div>
-
-    <div class="leaderboard-box">
-      <h3 class="lb-title">🏆 อันดับนักเรียน</h3>
-      <ul id="score-list-gameover" class="leaderboard-list">
-        <li class="lb-loading">—</li>
-      </ul>
+    <!-- Active Loadout Pills -->
+    <div class="loadout-strip" aria-label="สรุปชุดการเล่นปัจจุบัน">
+      <span class="lo-pill" id="lo-hero">ต้นกล้านักวิ่ง</span>
+      <span class="lo-pill" id="lo-biome">ทุ่งกังหันสายลม</span>
+      <span class="lo-pill" id="lo-mode">ผจญภัย 6 ด่าน</span>
+      <span class="lo-pill" id="lo-cur">อัตโนมัติ</span>
     </div>
 
-    <div class="action-row">
-      <button type="button" class="btn btn-primary" data-kampai-action="restart" onclick="restartGame()">🔄 เล่นอีกครั้ง</button>
-      <button type="button" class="btn btn-blue" onclick="exitGame()">🏠 กลับพอร์ทัล</button>
-    </div>
-  </div>
-</div>
+    <!-- Primary Actions -->
+    <div class="title-actions">
+      <button type="button" id="btn-start-primary" class="btn btn-start-hero" data-kampai-action="start" onclick="startSelectedMode()">
+        <svg class="mr-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/></svg>
+        เริ่มวิ่งทันที (1 คลิก)
+      </button>
 
-<!-- Player 2 Selection Modal -->
-<div id="p2-selector-modal" class="hidden">
-  <div class="menu-panel select-panel">
-    <h1>👥 เลือกผู้เล่นที่ 2</h1>
-    <p class="subtitle">เลือกเพื่อนร่วมชั้นเรียนเพื่อเข้าแข่งท้าดวล หรือเล่นเป็นผู้เยือน</p>
-
-    <div class="classmate-list-box">
-      <ul id="p2-classmate-list" class="classmate-list">
-        <li class="lb-loading">กำลังโหลดรายชื่อเพื่อนร่วมชั้น...</li>
-      </ul>
-    </div>
-
-    <div class="or-divider"><span>หรือ เล่นเป็นผู้เยือน (Guest)</span></div>
-
-    <div class="guest-input-row">
-      <input type="text" id="p2-guest-name" placeholder="ป้อนชื่อเล่น P2 (สูงสุด 10 ตัวอักษร)" maxlength="10">
-      <button type="button" class="btn btn-blue" onclick="confirmGuestPlayer()">🎮 เล่นเลย (Guest)</button>
-    </div>
-
-    <button type="button" class="btn btn-ghost" onclick="closeP2Selector()">❌ ยกเลิก</button>
-  </div>
-</div>
-
-<!-- Control & Gamepad Mapping Settings Modal -->
-<div id="control-mapping-modal" class="hidden">
-  <div class="menu-panel mapping-panel">
-    <h1>🎮 ตั้งค่าจอยเกม & ปุ่มควบคุม</h1>
-    <p class="subtitle">คลิกปุ่มสีส้มที่ต้องการตั้งค่า แล้วกดปุ่มบนคีย์บอร์ด หรือจอยเพื่อบันทึก</p>
-
-    <div class="mapping-tables">
-      <div class="mapping-col">
-        <h3>🔴 ผู้เล่น 1 (P1)</h3>
-        <table class="mapping-table">
-          <tr><td>วิ่งขึ้น</td><td><button type="button" class="bind-btn" id="bind-p1-up" onclick="startBinding('p1', 'up')">...</button></td></tr>
-          <tr><td>วิ่งลง</td><td><button type="button" class="bind-btn" id="bind-p1-down" onclick="startBinding('p1', 'down')">...</button></td></tr>
-          <tr><td>ถอยหลัง (ซ้าย)</td><td><button type="button" class="bind-btn" id="bind-p1-left" onclick="startBinding('p1', 'left')">...</button></td></tr>
-          <tr><td>เดินหน้า (ขวา)</td><td><button type="button" class="bind-btn" id="bind-p1-right" onclick="startBinding('p1', 'right')">...</button></td></tr>
-        </table>
+      <div class="title-mid-grid">
+        <button type="button" class="btn btn-gold" onclick="openMenuScreen('heroes')">
+          <svg class="mr-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-4 5-6 8-6s6.4 2 8 6"/></svg>
+          ฮีโร่ &amp; ด่าน
+        </button>
+        <button type="button" class="btn btn-sky" onclick="openWorkshopModal('upgrades')">
+          <svg class="mr-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          เวิร์กชอป &amp; คัมภีร์
+        </button>
+        <button type="button" class="btn btn-rose" onclick="openVersusMenu()">
+          <svg class="mr-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          แข่ง 2P / ออนไลน์
+        </button>
       </div>
 
-      <div class="mapping-col">
-        <h3>🟢 ผู้เล่น 2 (P2)</h3>
-        <table class="mapping-table">
-          <tr><td>วิ่งขึ้น</td><td><button type="button" class="bind-btn" id="bind-p2-up" onclick="startBinding('p2', 'up')">...</button></td></tr>
-          <tr><td>วิ่งลง</td><td><button type="button" class="bind-btn" id="bind-p2-down" onclick="startBinding('p2', 'down')">...</button></td></tr>
-          <tr><td>ถอยหลัง (ซ้าย)</td><td><button type="button" class="bind-btn" id="bind-p2-left" onclick="startBinding('p2', 'left')">...</button></td></tr>
-          <tr><td>เดินหน้า (ขวา)</td><td><button type="button" class="bind-btn" id="bind-p2-right" onclick="startBinding('p2', 'right')">...</button></td></tr>
-        </table>
+      <div class="title-sub-grid">
+        <button type="button" class="btn btn-slate" data-kampai-action="practice" onclick="startGame('practice')">
+          <svg class="mr-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 2l7 4v6c0 5-3.5 9.5-7 10-3.5-.5-7-5-7-10V6l7-4z"/></svg>
+          ฝึกซ้อม
+        </button>
+        <button type="button" class="btn btn-slate" onclick="openControlsFromMenu()">
+          <svg class="mr-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1" fill="currentColor"/><circle cx="17" cy="13" r="1" fill="currentColor"/></svg>
+          ปุ่ม &amp; จอย
+        </button>
+        <button type="button" class="btn btn-slate" onclick="KAMPAI.goHome()">
+          <svg class="mr-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+          กลับคลัง
+        </button>
       </div>
     </div>
 
-    <div id="binding-overlay" class="hidden">
-      <div class="overlay-content">
-        <p class="blink">📢 กำลังรอรับปุ่มอินพุต...</p>
-        <p class="desc">กดปุ่มบนคีย์บอร์ด หรือปุ่มใดๆ บนจอยเกมที่เชื่อมต่ออยู่</p>
+    <!-- Compact Leaderboard & Tips -->
+    <div class="title-bottom-grid">
+      <div class="sub-card">
+        <h2 class="sub-title">อันดับนักเรียนสูงสุด</h2>
+        <ul id="score-list" class="leaderboard-list"><li class="lb-loading">กำลังโหลดอันดับ...</li></ul>
+      </div>
+      <div class="sub-card">
+        <h2 class="sub-title">เทคนิคทำคะแนน v5.0</h2>
+        <ul id="tips-list" class="tips-list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: HEROES SELECTOR -->
+  <section id="screen-heroes" class="mr-frame mr-panel hidden" aria-label="เลือกฮีโร่นักวิ่ง">
+    <div class="step-header">
+      <button type="button" class="btn-back" onclick="openMenuScreen('title')">← หน้าแรก</button>
+      <div class="step-titles">
+        <div class="step-kicker">ขั้นตอน 1 / 2 · HERO ROSTER</div>
+        <h2>เลือกฮีโร่นักวิ่ง (6 ตัวละคร)</h2>
+      </div>
+      <div id="slot-switcher" class="slot-switcher hidden">
+        <button type="button" class="slot-btn active" id="btn-slot-p1" onclick="setActiveSlot(0)">P1: <span id="slot-p1-name">ต้นกล้า</span></button>
+        <button type="button" class="slot-btn p2" id="btn-slot-p2" onclick="setActiveSlot(1)">P2: <span id="slot-p2-name">จิ้งจอก</span></button>
       </div>
     </div>
 
-    <div class="action-row" style="margin-top: 15px;">
-      <button type="button" class="btn btn-ghost" onclick="resetToDefaultControls()">🔄 รีเซ็ตปุ่มเริ่มต้น</button>
-      <button type="button" class="btn btn-primary" onclick="closeMappingModal()">✅ บันทึก & ปิด</button>
+    <div class="hero-split">
+      <div id="hero-grid" class="hero-grid"></div>
+      <aside id="hero-inspector" class="hero-inspector" aria-live="polite"></aside>
+    </div>
+
+    <div class="step-footer">
+      <button type="button" class="btn btn-slate" onclick="openMenuScreen('title')">← ย้อนกลับ</button>
+      <button type="button" class="btn btn-gold" onclick="openMenuScreen('stage')">ถัดไป: เลือกโหมด &amp; ด่าน →</button>
+      <button type="button" class="btn btn-start-hero" onclick="startSelectedMode()">เริ่มวิ่งเลย</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: STAGE, MODE & CURRICULUM -->
+  <section id="screen-stage" class="mr-frame mr-panel hidden" aria-label="เลือกโหมดและด่าน">
+    <div class="step-header">
+      <button type="button" class="btn-back" onclick="openMenuScreen('heroes')">← ฮีโร่</button>
+      <div class="step-titles">
+        <div class="step-kicker">ขั้นตอน 2 / 2 · STAGE &amp; CURRICULUM</div>
+        <h2>เลือกโหมดการเล่น 6 ดินแดน &amp; ตัวกรองโจทย์</h2>
+      </div>
+      <button type="button" class="btn btn-rose online-mini-btn" onclick="openVersusMenu()">ออนไลน์</button>
+    </div>
+
+    <div class="stage-section">
+      <div class="section-label">โหมดการเล่น (5 โหมด)</div>
+      <div id="mode-grid" class="mode-grid"></div>
+      <div id="local-rival-row" class="rival-toggle-row hidden">
+        <label class="checkbox-row" for="chk-local-rival">
+          <input type="checkbox" id="chk-local-rival" onchange="onLocalRivalToggle(this.checked)">
+          <span>โหมด Rival Ghost (แข่งคะแนนเดี่ยวกับเงาคู่แข่ง 3 หัวใจ)</span>
+        </label>
+        <button type="button" class="btn btn-sky p2-pick-btn" onclick="openP2Selector()">เลือกชื่อเพื่อน P2</button>
+      </div>
+    </div>
+
+    <div class="stage-section">
+      <div class="section-label">ดินแดนเริ่มต้น (6 ชีวนิเวศ)</div>
+      <div id="biome-grid" class="biome-grid"></div>
+    </div>
+
+    <div class="stage-section cur-grid">
+      <div class="cur-box">
+        <label class="section-label" for="sel-grade">ระดับชั้น (สพฐ.)</label>
+        <select id="sel-grade" class="mr-select" onchange="onCurriculumChange()">
+          <option value="auto">อัตโนมัติ (ตามระดับความยาก)</option>
+          <option value="p1_p2">ป.1–ป.2 (พื้นฐาน)</option>
+          <option value="p3_p4">ป.3–ป.4 (กลาง)</option>
+          <option value="p5_p6">ป.5–ป.6 (รวมร้อยละ/เศษส่วน)</option>
+        </select>
+      </div>
+      <div class="cur-box">
+        <div class="section-label">เครื่องหมายคณิตศาสตร์</div>
+        <div id="math-mode-group" class="pill-group"></div>
+      </div>
+      <div class="cur-box">
+        <div class="section-label">ระดับความยาก</div>
+        <div id="diff-group" class="pill-group"></div>
+      </div>
+      <div class="cur-box cur-eq">
+        <label class="checkbox-row" for="chk-equation">
+          <input type="checkbox" id="chk-equation" onchange="onCurriculumChange()">
+          <span>โหมดสมการหาตัวไม่ทราบค่า (? × 4 = 12)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="step-footer">
+      <button type="button" class="btn btn-slate" onclick="openMenuScreen('heroes')">← เปลี่ยนฮีโร่</button>
+      <button type="button" class="btn btn-start-hero" onclick="startSelectedMode()">เริ่มออกวิ่ง!</button>
+    </div>
+  </section>
+</div>
+
+<!-- 3-Tab Tactical Pause & Settings Modal -->
+<div id="pause-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+  <div class="mr-modal mr-panel">
+    <div class="modal-head">
+      <div>
+        <div class="step-kicker">TACTICAL PAUSE · SETTINGS</div>
+        <h2 id="pause-title">พักการวิ่ง &amp; ตั้งค่า</h2>
+      </div>
+      <button type="button" class="icon-close-btn" aria-label="ปิดหน้าตั้งค่า" onclick="closePauseOrReturn()">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="tab-strip" role="tablist">
+      <button type="button" class="tab-btn active" data-ptab="audio" onclick="setPauseTab('audio')">เสียง &amp; การเข้าถึง</button>
+      <button type="button" class="tab-btn" data-ptab="controls" onclick="setPauseTab('controls')">ปุ่มคีย์บอร์ด &amp; จอย</button>
+      <button type="button" class="tab-btn" data-ptab="guide" onclick="setPauseTab('guide')">ฮีโร่ &amp; พลังผสม</button>
+    </div>
+
+    <!-- Tab 1: Audio & Accessibility -->
+    <div class="tab-pane" data-ppane="audio">
+      <div class="settings-list">
+        <label class="setting-slider" for="vol-bgm">
+          <span>เพลงประกอบ (BGM) <b id="vol-bgm-pct">80%</b></span>
+          <input type="range" id="vol-bgm" min="0" max="100" value="80" oninput="onVolumeChange()">
+        </label>
+        <label class="setting-slider" for="vol-sfx">
+          <span>เสียงเอฟเฟกต์ (SFX) <b id="vol-sfx-pct">100%</b></span>
+          <input type="range" id="vol-sfx" min="0" max="100" value="100" oninput="onVolumeChange()">
+        </label>
+        <label class="checkbox-row setting-toggle" for="chk-reduce-shake">
+          <input type="checkbox" id="chk-reduce-shake" onchange="onSettingsChange()">
+          <span>ลดการสั่นหน้าจอ (Reduce Screen Shake)</span>
+        </label>
+        <label class="checkbox-row setting-toggle" for="chk-reduce-flash">
+          <input type="checkbox" id="chk-reduce-flash" onchange="onSettingsChange()">
+          <span>ลดแสงกะพริบ (Reduce Flash)</span>
+        </label>
+        <label class="checkbox-row setting-toggle" for="chk-large-prompt">
+          <input type="checkbox" id="chk-large-prompt" onchange="onSettingsChange()">
+          <span>ขยายแถบโจทย์คณิตให้ใหญ่ขึ้น</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Tab 2: Custom Keyboard & Gamepad Remapper -->
+    <div class="tab-pane hidden" data-ppane="controls">
+      <p class="map-help">คลิกปุ่มที่ต้องการเปลี่ยน แล้วกดปุ่มบนคีย์บอร์ดหรือจอยเกม (กด Esc เพื่อยกเลิก)</p>
+      <div class="mapping-grid">
+        <div class="map-col">
+          <h3>ผู้เล่น 1 (P1)</h3>
+          <div class="map-row"><span>ขึ้น</span><button type="button" class="bind-btn" id="bind-p1-up" onclick="startBinding('p1','up')">▲ Up</button></div>
+          <div class="map-row"><span>ลง</span><button type="button" class="bind-btn" id="bind-p1-down" onclick="startBinding('p1','down')">▼ Down</button></div>
+          <div class="map-row"><span>กระโดด</span><button type="button" class="bind-btn" id="bind-p1-jump" onclick="startBinding('p1','jump')">Space</button></div>
+          <div class="map-row"><span>สไลด์</span><button type="button" class="bind-btn" id="bind-p1-slide" onclick="startBinding('p1','slide')">◀ Left</button></div>
+          <div class="map-row"><span>พุ่งแดช</span><button type="button" class="bind-btn" id="bind-p1-dash" onclick="startBinding('p1','dash')">▶ Right</button></div>
+        </div>
+        <div class="map-col">
+          <h3>ผู้เล่น 2 (P2)</h3>
+          <div class="map-row"><span>ขึ้น</span><button type="button" class="bind-btn" id="bind-p2-up" onclick="startBinding('p2','up')">W</button></div>
+          <div class="map-row"><span>ลง</span><button type="button" class="bind-btn" id="bind-p2-down" onclick="startBinding('p2','down')">S</button></div>
+          <div class="map-row"><span>กระโดด</span><button type="button" class="bind-btn" id="bind-p2-jump" onclick="startBinding('p2','jump')">L-Shift</button></div>
+          <div class="map-row"><span>สไลด์</span><button type="button" class="bind-btn" id="bind-p2-slide" onclick="startBinding('p2','slide')">A</button></div>
+          <div class="map-row"><span>พุ่งแดช</span><button type="button" class="bind-btn" id="bind-p2-dash" onclick="startBinding('p2','dash')">D</button></div>
+        </div>
+      </div>
+      <div id="binding-status" class="binding-status hidden" role="status" aria-live="polite">กำลังรอรับปุ่มจากคีย์บอร์ดหรือจอยเกม...</div>
+      <div class="map-reset-row">
+        <button type="button" class="btn btn-slate" onclick="resetBindings()">รีเซ็ตปุ่มเริ่มต้น</button>
+      </div>
+    </div>
+
+    <!-- Tab 3: Hero Trait, Active Buffs & 4 Operator Synergies -->
+    <div class="tab-pane hidden" data-ppane="guide">
+      <div id="pause-guide-body"></div>
+    </div>
+
+    <div class="pause-footer">
+      <button type="button" class="btn btn-start-hero" id="btn-pause-resume" onclick="closePauseOrReturn()">เล่นต่อ</button>
+      <button type="button" class="btn btn-gold" id="btn-pause-restart" onclick="restartGame()">เริ่มรอบใหม่</button>
+      <button type="button" class="btn btn-sky" onclick="backToStageMenu()">เปลี่ยนฮีโร่/ด่าน</button>
+      <button type="button" class="btn btn-slate" onclick="KAMPAI.goHome()">กลับหน้าหลัก</button>
     </div>
   </div>
 </div>
 
-<!-- Test Action Hook for Automated Verification -->
-<button type="button" data-kampai-action="finish-test" onclick="endGame()" hidden aria-hidden="true">จบเกมสำหรับทดสอบ</button>
+<!-- Runner Workshop & Codex Modal -->
+<div id="workshop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="workshop-title">
+  <div class="mr-modal mr-modal-wide mr-panel">
+    <div class="modal-head">
+      <div>
+        <div class="step-kicker">RUNNER WORKSHOP &amp; CODEX</div>
+        <h2 id="workshop-title">อัปเกรดนักวิ่ง &amp; สารานุกรม 6 ดินแดน</h2>
+      </div>
+      <button type="button" class="icon-close-btn" aria-label="ปิดเวิร์กชอป" onclick="closeWorkshopModal()">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
 
-<!-- ═══ Core v2 + Net (kampai-net BEFORE kampai-match & kampai-versus) ═══ -->
+    <div class="tab-strip" role="tablist">
+      <button type="button" class="tab-btn active" data-wtab="upgrades" onclick="setWorkshopTab('upgrades')">อัปเกรด 6 ชนิด (คืนแต้มฟรี)</button>
+      <button type="button" class="tab-btn" data-wtab="codex" onclick="setWorkshopTab('codex')">คัมภีร์ 6 ดินแดน · 6 บอส · 12 อุปสรรค</button>
+    </div>
+
+    <div class="tab-pane" data-wpane="upgrades">
+      <div class="ws-toolbar">
+        <div class="ws-stars-chip">ดาวนักวิ่ง: <b id="ws-stars-val">0</b></div>
+        <button type="button" id="btn-refund-upgrades" class="btn btn-rose ws-refund-btn" onclick="refundAllUpgrades()" disabled>คืนแต้มฟรี 100%</button>
+      </div>
+      <div class="fairness-banner">โบนัสเวิร์กชอปทำงานเฉพาะโหมดเดี่ยว/บอสรัช/ไร้สิ้นสุด และปิดอัตโนมัติในโหมดแข่งออนไลน์ &amp; 2P แข่งกันเพื่อความยุติธรรม 100%</div>
+      <div id="workshop-upgrades-grid" class="ws-grid"></div>
+    </div>
+
+    <div class="tab-pane hidden" data-wpane="codex">
+      <div id="workshop-codex-body" class="codex-scroll"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Classmate / Guest P2 Selector Modal -->
+<div id="p2-selector-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="p2-modal-title">
+  <div class="mr-modal mr-panel">
+    <div class="modal-head">
+      <div>
+        <div class="step-kicker">LOCAL 2-PLAYER SELECT</div>
+        <h2 id="p2-modal-title">เลือกผู้เล่นที่ 2 (เพื่อนร่วมชั้น / Guest)</h2>
+      </div>
+      <button type="button" class="icon-close-btn" aria-label="ปิดหน้าต่างเลือกผู้เล่น 2" onclick="closeP2Selector()">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <ul id="p2-classmate-list" class="classmate-list"><li class="lb-loading">กำลังโหลดรายชื่อ...</li></ul>
+    <div class="or-divider"><span>หรือเล่นเป็นผู้เยือน (Guest)</span></div>
+    <div class="guest-row">
+      <input type="text" id="p2-guest-name" class="guest-input" placeholder="ชื่อเล่น P2 (ไม่เกิน 10 ตัว)" maxlength="10">
+      <button type="button" class="btn btn-sky" onclick="confirmGuestPlayer()">เล่นเลย</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2-Column Results & Math Review (#gameover-screen) -->
+<div id="gameover-screen" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+  <div class="mr-results mr-panel">
+    <div class="results-grid">
+      <div class="res-left">
+        <div class="step-kicker" id="go-badge">สรุปผลการวิ่ง</div>
+        <h1 id="result-title">จบรอบ</h1>
+        <div id="go-stars" aria-label="จำนวนดาวที่ได้">☆☆☆</div>
+        <div id="final-score">0</div>
+        <p id="go-summary" class="go-summary"></p>
+        <div class="res-chips">
+          <span class="res-chip">บอสที่โค่น: <b id="go-bosses">0</b></span>
+          <span class="res-chip">ดาวนักวิ่ง: <b id="go-runner-stars">+0</b></span>
+          <span class="res-chip">ความแม่นยำ: <b id="go-mastery">0%</b></span>
+        </div>
+        <div id="kampai-result"></div>
+        <div class="sub-card" style="width:100%">
+          <h3 class="sub-title">อันดับนักเรียนสูงสุด</h3>
+          <ul id="score-list-gameover" class="leaderboard-list"><li class="lb-loading">—</li></ul>
+        </div>
+      </div>
+
+      <div class="res-right" id="results-review"></div>
+    </div>
+
+    <div class="res-actions">
+      <button type="button" class="btn btn-start-hero" data-kampai-action="restart" onclick="restartGame()">เล่นอีกครั้ง</button>
+      <button type="button" class="btn btn-gold" onclick="openWorkshopModal('upgrades')">อัปเกรดเวิร์กชอป</button>
+      <button type="button" class="btn btn-sky" onclick="backToMenu()">เปลี่ยนฮีโร่/ด่าน</button>
+      <button type="button" class="btn btn-slate" onclick="KAMPAI.goHome()">กลับคลังเกม</button>
+    </div>
+  </div>
+</div>
+
+<!-- Automated Verification Hook -->
+<button type="button" data-kampai-action="finish-test" onclick="finishForTest()" hidden aria-hidden="true">จบเกมสำหรับทดสอบ</button>
+
+<!-- Shared SDK v2 + Juice + Net/Match/Versus + Godot 4.4.1 Loader -->
 <script src="/games/kampai-sdk.js"></script>
 <script>
 window.KAMPAI = window.KAMPAI || {
   isEmbed: false, isTouch: false, ready: true, student: null, stats: null,
   leaderboard: [], classmates: [], character: null, gameData: null,
+  rpg: { state: null, onSaved: function () { return this; }, save: function () { return false; } },
   input: { up: false, down: false, left: false, right: false, a: false, b: false },
   onReady: function (cb) { if (typeof cb === 'function') cb(this); },
   setSlug: function () { return this; },
   beginRound: function () { return this; },
   submitScore: function () { return false; },
   loadCharacterSheets: function () { return Promise.resolve({ primary: null, secondary: null }); },
-  pickCharacterFrame: function () { return 0; },
-  characterFrameRect: function () { return { sx: 0, sy: 0, fw: 128, fh: 128 }; },
   goHome: function () {},
   exit: function () {},
   controls: { mount: function () { return this; } },
   sound: {
     correct: function () {}, wrong: function () {}, timeUp: function () {}, gameOver: function () {},
-    victory: function () {}, jump: function () {}, land: function () {}, coin: function () {},
-    hit: function () {}, streak: function () {}, powerup: function () {}, click: function () {},
-    speak: function () {}, speakBilingual: function () {}, stopSpeak: function () {}, fxFlash: function () {},
-    mountToggles: function () { return this; }, defaultBgm: function () { return this; },
+    victory: function () {}, click: function () {}, speak: function () {}, stopSpeak: function () {},
+    fxFlash: function () {}, mountToggles: function () { return this; }, defaultBgm: function () { return this; },
     setBgm: function () { return this; }, setBgmIntensity: function () { return this; },
+    getSfxVolume: function () { return 1; }, getBgmVolume: function () { return 0.8; },
+    setSfxVolume: function () { return this; }, setBgmVolume: function () { return this; },
     bgmStart: function () {}, bgmStop: function () {}, unlock: function () { return this; },
   },
   online: { available: false },
@@ -260,10 +507,8 @@ window.KampaiJuice = window.KampaiJuice || {
   sampleCamera: function () { return { offsetX: 0, offsetY: 0, roll: 0, trauma: 0 }; },
   hitStop: function () {}, getTimeScale: function () { return 1; },
   popElement: function () {}, shakeElement: function () {},
-  createSpringScale: function () { return { trigger: function () {}, update: function () { return { sx: 1, sy: 1 }; }, reset: function () {} }; },
-  createParticlePool: function () { return { spawn: function () {}, update: function () {}, draw: function () {}, clear: function () {}, activeCount: function () { return 0; } }; },
   spawnFloatingText: function () {}, flash: function () { return false; },
-  settings: { get: function () { return { reduceShake: false, reduceFlash: false }; }, set: function () { return {}; } },
+  settings: { get: function () { return { reduceShake: false, reduceFlash: false }; }, set: function (s) { return s || {}; } },
   reset: function () {},
 };
 </script>
@@ -272,7 +517,7 @@ window.KampaiJuice = window.KampaiJuice || {
 <script>
 window.KampaiMatch = window.KampaiMatch || {
   create: function () {
-    return { available: false, openMenu: function () {}, report: function () {}, finish: function () {}, leave: function () {}, opponents: function () { return []; } };
+    return { available: false, openMenu: function () {}, report: function () {}, finish: function () { return false; }, leave: function () {}, opponents: function () { return []; } };
   },
 };
 </script>
@@ -285,12 +530,34 @@ window.KampaiVersus = window.KampaiVersus || {
 };
 </script>
 <script src="/games/engine/mastery-loop.js"></script>
+<script src="/games/godot-runtime/kampai-godot-loader.js"></script>
+<script>
+window.KampaiGodot = window.KampaiGodot || {
+  RUNTIME_BASE: '/games/godot-runtime/godot44',
+  createBridgeState: function (d) {
+    return Object.assign({
+      startSeq: 0, paused: false, sfxOn: true, bgmOn: true,
+      sfxVol: 1, bgmVol: 0.8, reduceShake: false, reduceFlash: false,
+      opponents: [], inputs: { p1: {}, p2: {} }, customSprites: { p1B64: '', p2B64: '', useCustomP1: false, useCustomP2: false },
+    }, d || {});
+  },
+  boot: function (o) {
+    var sp = new URLSearchParams(location.search);
+    if (sp.get('kampai_test') === '1' && sp.get('godot_live') !== '1') {
+      return Promise.resolve({ skippedForTest: true, engine: null });
+    }
+    var err = new Error('KampaiGodot loader unavailable');
+    if (o && typeof o.onError === 'function') o.onError(err);
+    return Promise.reject(err);
+  },
+};
+</script>
 
-<!-- Game scripts -->
+<!-- Math Runner v5.0 Modules -->
 <script src="config.js"></script>
 <script src="data.js"></script>
-<script src="runner-art.js"></script>
-<script src="runner-audio.js"></script>
+<script src="runner-input.js"></script>
+<script src="runner-ui.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

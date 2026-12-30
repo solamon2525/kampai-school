@@ -1,4 +1,4 @@
-/* data.js — คลังโจทย์ Deterministic + Thai Hint Explanations สำหรับ Math Runner */
+/* data.js — คลังโจทย์ Deterministic + Thai Hint Explanations & Catalog Mirror สำหรับ Math Runner v5.0 */
 window.GAME_DATA = {
   _rand: function (customRng) {
     if (customRng && typeof customRng.next === 'function') {
@@ -116,7 +116,7 @@ window.GAME_DATA = {
     };
 
     var mode = mathMode || 'mix';
-    if (mode === 'mix') {
+    if (mode === 'mix' || mode === 'mixed') {
       var modes = ['add', 'sub', 'mul', 'div'];
       mode = modes[Math.floor(self._rand(customRng) * modes.length)];
     }
@@ -209,23 +209,11 @@ window.GAME_DATA = {
     return items;
   },
 
-  generateMonsterType: function (customRng) {
-    var types = ['goomba', 'koopa', 'spiny'];
-    return types[Math.floor(this._rand(customRng) * types.length)];
-  },
-
-  generateItemType: function (customRng) {
-    var r = this._rand(customRng);
-    if (r < 0.12) return 'mushroom';
-    if (r < 0.21) return 'star';
-    if (r < 0.30) return 'shield';
-    if (r < 0.40) return 'double';
-    if (r < 0.49) return 'magnet';
-    if (r < 0.55) return 'bomb';
-    if (r < 0.65) return 'poison';
-    if (r < 0.75) return 'lightning';
-    if (r < 0.84) return 'egg';
-    if (r < 0.94) return 'heart';
-    return 'oneup';
-  },
+  TIPS: [
+    'ตอบเครื่องหมายเดียวกันติดกัน 2 ข้อ เพื่อปลุกพลัง Operator Synergy (+ − × ÷)',
+    'เสาหินทรายและกล่องผลึกน้ำแข็ง พุ่งแดช (Dash) ทะลุทำลายได้ +25/+30 แต้ม!',
+    'กระโดดค้าง (Hold Jump) เมื่อเล่นนักบินอวกาศจิ๋ว เพื่อร่อนหลบสิ่งกีดขวาง',
+    'กดลง (Slide) กลางอากาศ เพื่อ Fast-Fall ทันใจ กบสปริงเด้งทุบพื้นล้างอันตรายได้',
+    'อัปเกรดในเวิร์กชอปคืนแต้มฟรี 100% และปิดอัตโนมัติในโหมดแข่งออนไลน์/2P แข่งกัน',
+  ],
 };

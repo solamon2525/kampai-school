@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
@@ -47,6 +47,7 @@ const GAMES = [
     slug: 'math-runner',
     dir: 'public/games/math/math-runner',
     requirePhaser: false,
+    requireGodot: true,
     expectedBgm: 'adventure',
   },
 ];
@@ -79,6 +80,9 @@ for (const g of GAMES) {
   if (g.requirePhaser) {
     requiredScripts.push('/games/vendor/phaser.min.js', '/games/kampai-phaser.js');
   }
+  if (g.requireGodot) {
+    requiredScripts.push('/games/godot-runtime/kampai-godot-loader.js');
+  }
   for (const src of requiredScripts) {
     assert.ok(html.includes(src), `${g.slug}/index.html must load ${src}`);
   }
@@ -104,10 +108,33 @@ for (const g of GAMES) {
 
   // Audio v2 & lifecycle contract
   assert.match(gameJs, /defaultBgm\s*\(/, `${g.slug}: must call defaultBgm()`);
-  assert.match(gameJs, /bgmStart\s*\(/, `${g.slug}: must call bgmStart()`);
+  if (!g.requireGodot) {
+    assert.match(gameJs, /bgmStart\s*\(/, `${g.slug}: must call bgmStart()`);
+  }
   assert.match(gameJs, /bgmStop\s*\(/, `${g.slug}: must call bgmStop()`);
   assert.match(gameJs, /mountToggles\s*\(/, `${g.slug}: must call KAMPAI.sound.mountToggles()`);
   assert.match(gameJs, /KAMPAI\.beginRound\s*\(/, `${g.slug}: must call KAMPAI.beginRound()`);
+  if (g.requireGodot) {
+    assert.match(gameJs, /KampaiGodot\.boot\s*\(/, `${g.slug}: must boot shared Godot runtime via KampaiGodot.boot()`);
+    assert.match(gameJs, /KAMPAI_BRIDGE_IN/, `${g.slug}: must populate KAMPAI_BRIDGE_IN`);
+    assert.match(gameJs, /KAMPAI_BRIDGE_OUT/, `${g.slug}: must mount KAMPAI_BRIDGE_OUT`);
+    const pckPath = resolve(ROOT, `${g.dir}/godot/math_runner.pck`);
+    assert.ok(existsSync(pckPath), `${g.slug}: missing godot/math_runner.pck`);
+    const pckSize = statSync(pckPath).size;
+    assert.ok(pckSize <= 1.8 * 1024 * 1024, `${g.slug}: math_runner.pck exceeds 1.8 MB (${pckSize} bytes)`);
+    const walkWasm = (dir) => {
+      let found = [];
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = resolve(dir, entry.name);
+        if (entry.isDirectory()) found = found.concat(walkWasm(full));
+        else if (/\.wasm$/i.test(entry.name)) found.push(full);
+      }
+      return found;
+    };
+    assert.equal(walkWasm(resolve(ROOT, g.dir)).length, 0, `${g.slug}: must contain ZERO .wasm files`);
+    assert.ok(!existsSync(resolve(ROOT, `${g.dir}/runner-art.js`)), `${g.slug}: legacy runner-art.js must be removed`);
+    assert.ok(!existsSync(resolve(ROOT, `${g.dir}/runner-audio.js`)), `${g.slug}: legacy runner-audio.js must be removed`);
+  }
   assert.doesNotMatch(combinedSource, /\blocation\s*\.\s*reload\b/, `${g.slug}: must not call location.reload`);
   assert.doesNotMatch(combinedSource, /\b(?:window\.)?(?:alert|confirm|prompt)\s*\(/, `${g.slug}: must not call alert/confirm/prompt`);
   assert.doesNotMatch(gameJs, /\|\|\s*vs\.mode\b/, `${g.slug}: must not use stale "|| vs.mode" guard`);
@@ -318,8 +345,8 @@ function createGameDom(gameDir, { withMocks = true } = {}) {
   win.eval(read(`${gameDir}/config.js`));
   win.eval(read(`${gameDir}/data.js`));
   if (gameDir.includes('math-runner')) {
-    win.eval(read(`${gameDir}/runner-art.js`));
-    win.eval(read(`${gameDir}/runner-audio.js`));
+    win.eval(read(`${gameDir}/runner-input.js`));
+    win.eval(read(`${gameDir}/runner-ui.js`));
   }
   win.eval(read(`${gameDir}/game.js`));
 
@@ -396,8 +423,6 @@ for (const g of GAMES) {
   assert.match(mrGame, /maxRetries:\s*isCompetitive\s*\?\s*0\s*:/, 'multiply-race must use maxRetries: 0 in competitive modes');
   assert.match(mrGame, /state\.mode\s*===\s*'online'\s*\|\|\s*state\.mode\s*===\s*'versus'\s*\|\|\s*state\.mode\s*===\s*'daily'/, 'multiply-race must classify online/versus/daily as competitive');
   assert.match(mrGame, /weights:\s*isCompetitive\s*\?\s*null\s*:\s*state\.tableWeights/, 'multiply-race must disable personal tableWeights in versus/online/daily');
-  assert.match(runGame, /maxRetries:\s*isCompetitive\s*\?\s*0\s*:/, 'math-runner must use maxRetries: 0 in competitive modes');
-  assert.match(runGame, /mode\s*===\s*'online'\s*\|\|\s*mode\s*===\s*'versus'\s*\|\|\s*mode\s*===\s*'daily'/, 'math-runner must classify online/versus/daily as competitive');
 
   // Boss milestone guard prevents repeat on miss/timeout
   assert.match(mrGame, /lastBossMilestone/, 'multiply-race must track lastBossMilestone to prevent infinite Boss loop');
@@ -408,13 +433,20 @@ for (const g of GAMES) {
   assert.doesNotMatch(mrGame, /state\.qStartMs\s*\+=\s*3000/, 'multiply-race useFreeze() must not push qStartMs into the future');
   assert.match(mrGame, /Math\.max\(0,\s*Math\.round\(performance\.now\(\)\s*-\s*state\.qStartMs\)\)/, 'multiply-race must clamp answer elapsed ms >= 0');
 
-  // math-runner jump dodge & narrow monster lanes & rival DOM cache & READ_WINDOW_FRAMES & effDt spring
-  assert.match(runGame, /if\s*\(\s*p1HopY\s*>\s*18\s*\)/, 'math-runner must skip monster hit when p1HopY > 18');
-  assert.match(runGame, /DODGE!/, 'math-runner must display DODGE! feedback when jumping over a monster');
-  assert.match(runGame, /floatBlocks\.filter\(/, 'math-runner must derive monster wrongLanes from floatBlocks');
-  assert.match(runGame, /lastRivalStripKey/, 'math-runner must cache rival strip DOM key to avoid 60fps DOM thrash');
-  assert.match(runGame, /CFG\.READ_WINDOW_FRAMES/, 'math-runner must read CFG.READ_WINDOW_FRAMES');
-  assert.match(runGame, /sp\.update\(currentEffDt\)/, 'math-runner must pass effDt to spring update');
+  // math-runner v5.0 Godot Flagship bridge, practice zero-submit, competitive parity, portal handshake & DOM cache
+  const runUi = read('public/games/math/math-runner/runner-ui.js');
+  const runCfg = read('public/games/math/math-runner/config.js');
+  assert.match(runGame, /maxRetries:\s*isComp\s*\?\s*0\s*:/, 'math-runner must use maxRetries: 0 in competitive modes');
+  assert.match(runGame, /COMPETITIVE_MODES\s*=\s*\[[^\]]*'online'[^\]]*'versus'[^\]]*'versus_local'[^\]]*'daily'[^\]]*'local_2p_rival'/, 'math-runner must classify online/versus/versus_local/daily/local_2p_rival as competitive');
+  assert.match(runGame, /SOLO_SUBMIT_MODES\s*=\s*\['adventure',\s*'endless',\s*'time_attack',\s*'boss_rush'\]/, 'math-runner must only submit solo scores in solo modes');
+  assert.match(runUi, /lastRivalStripKey/, 'math-runner must cache rival strip DOM key to avoid 60fps DOM thrash');
+  assert.match(runCfg, /READ_WINDOW_FRAMES:\s*372/, 'math-runner config.js must keep READ_WINDOW_FRAMES: 372');
+  assert.match(runGame, /p2HeroId/, 'math-runner bridge must forward p2HeroId');
+  assert.match(runGame, /biomeIndex/, 'math-runner bridge must forward biomeIndex');
+  assert.match(runGame, /customSprites/, 'math-runner bridge must forward customSprites');
+  assert.match(runGame, /requestParentViewport/, 'math-runner must preserve PlayGame requestParentViewport handshake');
+  assert.match(runGame, /parentViewport/, 'math-runner must preserve PlayGame parentViewport listener');
+  assert.match(runGame, /KAMPAI\.classmates/, 'math-runner must preserve KAMPAI.classmates P2 selector');
 
   // Runtime JSDOM check: multiply-race competitive online/versus passes maxRetries: 0 & solo passes 2
   const envMr = createGameDom('public/games/math/multiply-race', { withMocks: true });
@@ -433,36 +465,22 @@ for (const g of GAMES) {
   assert.equal(loopOpts.at(-1).maxRetries, 0, 'multiply-race online must use maxRetries: 0');
   envMr.dom.window.close();
 
-  // Runtime JSDOM check: math-runner narrow 360x800 monster spawns only in actual wrong floatBlocks lanes
+  // Runtime JSDOM check: math-runner practice mode submits ZERO scores & competitive mode exposes maxRetries: 0
   {
-    const html = read('public/games/math/math-runner/index.html');
-    const dom = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously', pretendToBeVisual: true });
-    const win = dom.window;
-    const noop = () => {};
-    win.matchMedia = () => ({ matches: false, addEventListener: noop, removeEventListener: noop });
-    win.HTMLCanvasElement.prototype.getContext = () => ({
-      clearRect: noop, fillRect: noop, strokeRect: noop, beginPath: noop, closePath: noop,
-      moveTo: noop, lineTo: noop, arc: noop, ellipse: noop, quadraticCurveTo: noop,
-      bezierCurveTo: noop, roundRect: noop, fill: noop, stroke: noop, save: noop, restore: noop,
-      translate: noop, rotate: noop, scale: noop, fillText: noop, strokeText: noop,
-      createLinearGradient: () => ({ addColorStop: noop }),
-      canvas: { width: 360, height: 800 },
-    });
-    win.requestAnimationFrame = () => 1;
-    win.cancelAnimationFrame = noop;
-    Object.defineProperty(win, 'innerWidth', { value: 360, configurable: true });
-    Object.defineProperty(win, 'innerHeight', { value: 800, configurable: true });
-    const appendScript = (code) => { const s = win.document.createElement('script'); s.textContent = code; win.document.body.appendChild(s); };
-    for (const s of [...win.document.querySelectorAll('script:not([src])')]) appendScript(s.textContent);
-    appendScript(read('public/games/math/math-runner/config.js'));
-    appendScript(read('public/games/math/math-runner/data.js'));
-    appendScript(read('public/games/math/math-runner/runner-art.js'));
-    appendScript(read('public/games/math/math-runner/runner-audio.js'));
-    appendScript(read('public/games/math/math-runner/game.js'));
-    win.eval('floatBlocks = [{ lane: 1, isCorrect: true }, { lane: 2, isCorrect: false }]; activeMonsters = []; activeItems = []; onlineRng = { next: () => 0.01 }; spawnMonstersAndItemsForQuestion(1, { choices: [12, 10], Target: 12 });');
-    const spawnedLanes = Array.from(win.eval('activeMonsters.map(m => m.lane)'));
-    assert.deepEqual(spawnedLanes, [2], `narrow viewport monster must only spawn in wrong floatBlocks lane [2], got ${JSON.stringify(spawnedLanes)}`);
-    win.close();
+    const envRun = createGameDom('public/games/math/math-runner', { withMocks: true });
+    const practiceBtn = envRun.win.document.querySelector('[data-kampai-action="practice"]');
+    assert.ok(practiceBtn, 'math-runner must include data-kampai-action="practice"');
+    practiceBtn.click();
+    envRun.win.document.querySelector('[data-kampai-action="finish-test"]').click();
+    assert.equal(envRun.submits.length, 0, 'math-runner practice mode must submit ZERO scores');
+    envRun.vsState.mode = 'online';
+    envRun.vsState.inRound = true;
+    envRun.vsState.hooks.onPlay({ rng: mulberry32(555), mode: 'online', seed: 555 });
+    assert.equal(envRun.win.__mathRunnerRoundMeta.maxRetries, 0, 'math-runner online mode must expose maxRetries: 0');
+    assert.equal(envRun.win.__mathRunnerRoundMeta.upgradesApplied, false, 'math-runner online mode must disable workshop upgrades');
+    envRun.win.document.querySelector('[data-kampai-action="finish-test"]').click();
+    assert.equal(envRun.submits.length, 0, 'math-runner online mode must submit ZERO solo scores');
+    envRun.dom.window.close();
   }
 }
 

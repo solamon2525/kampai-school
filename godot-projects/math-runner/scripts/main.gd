@@ -112,6 +112,11 @@ func _ready() -> void:
 			_p1_runner.connect("lane_changed", _on_runner_lane_changed)
 
 	_apply_biome(0)
+	if OS.has_feature("web"):
+		if is_instance_valid(_p1_runner):
+			_p1_runner.set("use_input_map", false)
+		if is_instance_valid(_p2_runner):
+			_p2_runner.set("use_input_map", false)
 	_sync_players_visibility()
 
 func _exit_tree() -> void:
@@ -379,6 +384,8 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 	_math_mode = str(payload.get("mathMode", "mixed"))
 	_equation_mode = bool(payload.get("equationMode", false)) or _math_mode == "equation"
 	_hero_id = str(payload.get("heroId", "kla_sprinter"))
+	var p2_hero_id: String = str(payload.get("p2HeroId", "volt_fox"))
+	var start_biome: int = clampi(int(payload.get("biomeIndex", 0)), 0, 5)
 	_viewport_w = maxf(320.0, float(payload.get("viewportW", 640.0)))
 
 	gs.set("difficulty", _difficulty)
@@ -414,6 +421,12 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 		_p1_runner.sync_input_bridge(_extract_player_input(payload, 0))
 	if is_instance_valid(_p2_runner):
 		_p2_runner.reset_state()
+		var p2_hero_data: Dictionary = cr.call("get_hero", p2_hero_id) as Dictionary if cr != null else {}
+		if not p2_hero_data.is_empty():
+			var p2_traits: Dictionary = p2_hero_data.duplicate(true)
+			_p2_runner.apply_hero_traits(p2_traits)
+			if p2_hero_data.has("color"):
+				_p2_runner.set("body_color", Color(str(p2_hero_data["color"])))
 		_p2_runner.sync_input_bridge(_extract_player_input(payload, 1))
 
 	_last_custom_sig = ""
@@ -446,12 +459,12 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 		"max_choices": int(TRACK_DIRECTOR_SCRIPT.call("get_choice_count", _viewport_w)),
 	})
 
-	_apply_biome(0)
+	_apply_biome(start_biome)
 	if _audio_director != null:
 		_audio_director.call("set_fever_intensity", false)
 		_audio_director.call("clear_duck")
 	if mode_name == "boss_rush":
-		_spawn_biome_boss(0)
+		_spawn_biome_boss(start_biome)
 	_spawn_next_wave()
 	_push_hud_delta(true)
 
@@ -729,7 +742,8 @@ func _handle_collision_events(events: Array, slot: int) -> void:
 		elif t == "slow":
 			_trigger_juice("small")
 		elif t == "hit":
-			_damage_runner(slot)
+			if str(gs.get("mode")) != "practice":
+				_damage_runner(slot)
 		elif t == "pickup":
 			var pid: String = str(ev.get("pickup_id", "coin"))
 			if pid == "coin":
