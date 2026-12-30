@@ -28,6 +28,13 @@ func _run_all_tests() -> void:
 		"test_overlapping_hit_stop_guard",
 		"test_pvp_parity_and_seeded_rng",
 		"test_object_pool_and_main_scene",
+		"test_content_registry_all_7_packs",
+		"test_math_director_determinism_requeue_and_synergies",
+		"test_track_director_reading_window_and_fair_corridor",
+		"test_hazard_and_biome_mechanics",
+		"test_boss_director_6_bosses_2_phases_and_telegraphs",
+		"test_powerup_system_and_pvp_parity",
+		"test_main_scene_m2_full_loop_and_pause",
 	]:
 		var res: Variant = await call(test_name)
 		if res != true:
@@ -535,6 +542,8 @@ func test_overlapping_hit_stop_guard() -> bool:
 		return true
 
 	kj.call("reset")
+	await process_frame
+	await process_frame # flush cold-boot script/JSON load delta (frame 0 & frame 1) before real-time hit_stop checks
 	_check(is_equal_approx(Engine.time_scale, 1.0), "Engine.time_scale starts at 1.0")
 
 	kj.call("hit_stop", 0.03, 0.1)
@@ -682,4 +691,609 @@ func test_object_pool_and_main_scene() -> bool:
 			_check(p1.position == p1_pos_before, "camera shake NEVER modifies P1Runner.position")
 			kj.call("reset")
 		mi.free()
+	return true
+
+func test_content_registry_all_7_packs() -> bool:
+	var cr: Node = root.get_node_or_null("ContentRegistry")
+	_check(cr != null, "ContentRegistry autoload exists for M2 pack validation")
+	if cr == null:
+		return true
+
+	if cr.has_method("reload"):
+		cr.call("reload")
+	var vres: Dictionary = cr.call("validate_all") as Dictionary
+	_check(bool(vres.get("ok", false)), "ContentRegistry.validate_all ok for all 7 JSON packs: " + str(vres.get("errors", [])))
+
+	var hero_order: Array = cr.get("hero_order") as Array
+	var biome_order: Array = cr.get("biome_order") as Array
+	var obs_order: Array = cr.get("obstacle_order") as Array
+	var boss_order: Array = cr.get("boss_order") as Array
+	var powerup_order: Array = cr.get("powerup_order") as Array
+	var synergy_order: Array = cr.get("synergy_order") as Array if "synergy_order" in cr else []
+	var pack_order: Array = cr.get("curriculum_pack_order") as Array if "curriculum_pack_order" in cr else []
+	var upgrade_order: Array = cr.get("upgrade_order") as Array if "upgrade_order" in cr else []
+
+	_check(hero_order.size() == 6, "exact 6 heroes loaded (got %d)" % hero_order.size())
+	_check(biome_order.size() == 6, "exact 6 biomes loaded (got %d)" % biome_order.size())
+	_check(obs_order.size() == 12, "exact 12 obstacles loaded (got %d)" % obs_order.size())
+	_check(boss_order.size() == 6, "exact 6 bosses loaded (got %d)" % boss_order.size())
+	_check(powerup_order.size() == 7, "exact 7 powerups loaded (got %d)" % powerup_order.size())
+	_check(synergy_order.size() == 4, "exact 4 operator synergies loaded (got %d)" % synergy_order.size())
+	_check(pack_order.size() == 4, "exact 4 curriculum packs loaded (got %d)" % pack_order.size())
+	_check(upgrade_order.size() == 6, "exact 6 upgrades loaded (got %d)" % upgrade_order.size())
+
+	for hid: String in ["kla_sprinter", "volt_fox", "hop_frog", "aegis_knight", "magnet_mage", "astro_kid"]:
+		var h: Dictionary = cr.call("get_hero", hid) as Dictionary
+		_check(not h.is_empty() and str(h.get("name_th", "")).length() > 0, "hero exists with Thai name: " + hid)
+
+	var expected_biomes: Array[String] = [
+		"windmill_meadow", "luminous_mushroom", "sun_pyramid",
+		"crystal_glacier", "molten_caldera", "starlight_cosmos",
+	]
+	for i: int in range(expected_biomes.size()):
+		var bid: String = expected_biomes[i]
+		var b: Dictionary = cr.call("get_biome", bid) as Dictionary
+		_check(not b.is_empty() and int(b.get("index", -1)) == i, "biome exists at index %d: %s" % [i, bid])
+		if cr.has_method("get_biome_by_index"):
+			var by_idx: Dictionary = cr.call("get_biome_by_index", i) as Dictionary
+			_check(str(by_idx.get("id", "")) == bid, "get_biome_by_index(%d) == %s" % [i, bid])
+		if cr.has_method("get_obstacles_for_biome"):
+			var b_obs: Array = cr.call("get_obstacles_for_biome", bid) as Array
+			_check(b_obs.size() == 2, "biome %s has 2 signature hazards (got %d)" % [bid, b_obs.size()])
+		if cr.has_method("get_boss_for_biome"):
+			var b_boss: Dictionary = cr.call("get_boss_for_biome", bid) as Dictionary
+			_check(not b_boss.is_empty(), "biome %s has mapped boss" % bid)
+
+	if cr.has_method("get_synergy_for_op"):
+		for op: String in ["+", "-", "×", "÷"]:
+			var syn: Dictionary = cr.call("get_synergy_for_op", op) as Dictionary
+			_check(not syn.is_empty(), "synergy exists for op: " + op)
+		var syn_minus: Dictionary = cr.call("get_synergy_for_op", "−") as Dictionary
+		_check(str(syn_minus.get("id", "")) == "obstacle_cutter", "Unicode minus resolves to obstacle_cutter")
+
+	if cr.has_method("get_curriculum_pack"):
+		for pid: String in ["p1_p2", "p3_p4", "p5_p6", "auto"]:
+			_check(not (cr.call("get_curriculum_pack", pid) as Dictionary).is_empty(), "curriculum pack exists: " + pid)
+
+	if cr.has_method("get_upgrade"):
+		for uid: String in ["starting_heart", "dash_cooldown", "coin_magnet_range", "shield_recharge", "fever_duration", "star_bonus"]:
+			var upg: Dictionary = cr.call("get_upgrade", uid) as Dictionary
+			_check(not upg.is_empty() and int(upg.get("max_level", 0)) == 3, "upgrade exists with max_level=3: " + uid)
+
+	# Malformed JSON & non-string/null id safety (must NOT crash or spam stderr)
+	_check(cr.has_method("parse_pack_json"), "ContentRegistry.parse_pack_json exists for malformed JSON guard")
+	if cr.has_method("parse_pack_json"):
+		var bad_json: Dictionary = cr.call("parse_pack_json", "heroes", "{invalid json") as Dictionary
+		_check(not bool(bad_json.get("ok", true)) and (bad_json.get("errors", []) as Array).size() > 0, "malformed JSON rejected cleanly")
+		var null_id: Dictionary = cr.call("parse_pack_json", "heroes", "{\"heroes\":[{\"id\":null,\"name_th\":\"x\"},{\"id\":123,\"name_th\":\"y\"}]}") as Dictionary
+		_check(not bool(null_id.get("ok", true)), "null/numeric ids rejected strictly")
+		var dup_id: Dictionary = cr.call("parse_pack_json", "heroes", "{\"heroes\":[{\"id\":\"dup\"},{\"id\":\"dup\"}]}") as Dictionary
+		_check(not bool(dup_id.get("ok", true)), "duplicate ids rejected strictly")
+
+	return true
+
+func test_math_director_determinism_requeue_and_synergies() -> bool:
+	var md_cls: GDScript = load("res://scripts/systems/math_director.gd") as GDScript
+	_check(md_cls != null, "MathDirector script exists")
+	if md_cls == null:
+		return true
+
+	# 1. 600 seeded runs across grade bands, modes, and equation mode
+	var grades: Array[String] = ["p1_p2", "p3_p4", "p5_p6", "auto"]
+	var modes: Array[String] = ["add", "sub", "mul", "div", "mixed", "equation"]
+	var diffs: Array[String] = ["very_easy", "easy", "hard"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 202601
+
+	var all_ok: bool = true
+	var bad_msg: String = ""
+	var saw_percent_or_frac: bool = false
+	var saw_equation: bool = false
+	for i: int in range(600):
+		var gf: String = grades[i % grades.size()]
+		var mm: String = modes[(i / 4) % modes.size()]
+		var df: String = diffs[(i / 24) % diffs.size()]
+		var force_eq: bool = (mm == "equation" or (i % 9 == 0))
+		var max_c: int = 2 if (i % 5 == 0) else 4
+		var p: Dictionary = md_cls.call("generate_problem", rng, gf, mm, df, force_eq, max_c) as Dictionary
+		var ans: int = int(p.get("answer", -1))
+		var choices: Array = p.get("choices", []) as Array
+		var explain: String = str(p.get("explain", ""))
+		var prompt: String = str(p.get("prompt", ""))
+		if prompt.contains("%") or prompt.contains("/"):
+			saw_percent_or_frac = true
+		if bool(p.get("is_equation", false)):
+			saw_equation = true
+		if ans < 0 or choices.size() != max_c or explain.length() < 8 or not str(p.get("id", "")).length() > 0:
+			all_ok = false
+			bad_msg = "invalid problem #%d: %s" % [i, str(p)]
+			break
+		var seen: Dictionary = {}
+		var has_ans: bool = false
+		for cv: Variant in choices:
+			var ci: int = int(cv)
+			if ci < 0 or seen.has(ci):
+				all_ok = false
+				bad_msg = "duplicate/negative choice in #%d: %s" % [i, str(choices)]
+				break
+			seen[ci] = true
+			if ci == ans:
+				has_ans = true
+		if not has_ans:
+			all_ok = false
+			bad_msg = "choices missing answer in #%d: %s" % [i, str(p)]
+			break
+	_check(all_ok, "600 seeded MathDirector problems valid: " + bad_msg)
+	_check(saw_equation, "equation '?' problems generated")
+	_check(saw_percent_or_frac, "p5_p6 friendly percentage/unit-fraction problems generated")
+
+	# 2. Equal seeds yield bit-for-bit identical sequences
+	var r1 := RandomNumberGenerator.new()
+	r1.seed = 99991
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 99991
+	var same_seq: bool = true
+	for _k: int in range(25):
+		var p1: Dictionary = md_cls.call("generate_problem", r1, "p3_p4", "mixed", "easy", false, 4) as Dictionary
+		var p2: Dictionary = md_cls.call("generate_problem", r2, "p3_p4", "mixed", "easy", false, 4) as Dictionary
+		if str(p1) != str(p2):
+			same_seq = false
+			break
+	_check(same_seq, "MathDirector deterministic for equal seeds")
+
+	# 3. Spaced re-queue at offset +2 in solo (max_retries=2)
+	var solo_md: RefCounted = md_cls.new() as RefCounted
+	var s_rng := RandomNumberGenerator.new()
+	s_rng.seed = 555
+	solo_md.call("begin_session", s_rng, {"grade_filter": "p3_p4", "math_mode": "add", "difficulty": "easy", "competitive": false})
+	var q0: Dictionary = solo_md.call("next_problem") as Dictionary
+	var q0_id: String = str(q0.get("id", ""))
+	var miss_res: Dictionary = solo_md.call("record_answer", q0, false) as Dictionary
+	_check(bool(miss_res.get("re_queued", false)), "solo wrong answer re-queues missed item")
+	_check(str(miss_res.get("explain", "")).length() >= 8, "wrong answer emits Thai explain")
+	_check((solo_md.call("get_mistake_log") as Array).size() == 1, "mistake_log records missed item")
+	var q1: Dictionary = solo_md.call("next_problem") as Dictionary
+	var q2: Dictionary = solo_md.call("next_problem") as Dictionary
+	_check(str(q1.get("id", "")) != q0_id, "offset +1 serves a different item before re-queue")
+	_check(str(q2.get("id", "")) == q0_id, "offset +2 serves exact missed item (got %s vs %s)" % [str(q2.get("id", "")), q0_id])
+
+	# Max retries cap = 2
+	var miss2: Dictionary = solo_md.call("record_answer", q2, false) as Dictionary
+	_check(bool(miss2.get("re_queued", false)), "retry 2 still re-queues")
+	var _q3: Dictionary = solo_md.call("next_problem") as Dictionary
+	var q4: Dictionary = solo_md.call("next_problem") as Dictionary
+	_check(str(q4.get("id", "")) == q0_id, "second re-queue also appears at offset +2")
+	var miss3: Dictionary = solo_md.call("record_answer", q4, false) as Dictionary
+	_check(not bool(miss3.get("re_queued", true)), "third miss hits max_retries=2 and stops re-queueing")
+
+	# 4. Competitive mode disables re-queue (max_retries=0)
+	var comp_md: RefCounted = md_cls.new() as RefCounted
+	var c_rng := RandomNumberGenerator.new()
+	c_rng.seed = 555
+	comp_md.call("begin_session", c_rng, {"grade_filter": "p3_p4", "math_mode": "add", "difficulty": "easy", "competitive": true})
+	var cq0: Dictionary = comp_md.call("next_problem") as Dictionary
+	var cm_res: Dictionary = comp_md.call("record_answer", cq0, false) as Dictionary
+	_check(not bool(cm_res.get("re_queued", true)), "competitive mode sets max_retries=0 (no re-queue)")
+
+	# 5. All 4 operator synergies trigger on 2 consecutive same-op correct answers
+	var syn_md: RefCounted = md_cls.new() as RefCounted
+	var syn_rng := RandomNumberGenerator.new()
+	syn_rng.seed = 123
+	syn_md.call("begin_session", syn_rng, {"grade_filter": "p1_p2", "math_mode": "mixed", "difficulty": "easy", "competitive": false})
+	var expected_syns: Dictionary = {
+		"+": "heart_spark",
+		"-": "obstacle_cutter",
+		"×": "score_surge",
+		"÷": "chrono_lens",
+	}
+	for op: String in expected_syns.keys():
+		var fake_p: Dictionary = {"id": "syn_%s" % op, "op": op, "prompt": "1%s1" % op, "answer": 2, "explain": "ตัวอย่างอธิบาย"}
+		var res_a: Dictionary = syn_md.call("record_answer", fake_p, true) as Dictionary
+		var res_b: Dictionary = syn_md.call("record_answer", fake_p, true) as Dictionary
+		_check(str(res_a.get("synergy_triggered", "")) == "", "1st %s answer does not yet trigger synergy" % op)
+		_check(str(res_b.get("synergy_triggered", "")) == str(expected_syns[op]), "2nd consecutive %s triggers %s (got %s)" % [op, str(expected_syns[op]), str(res_b.get("synergy_triggered", ""))])
+
+	return true
+
+func test_track_director_reading_window_and_fair_corridor() -> bool:
+	var td_cls: GDScript = load("res://scripts/systems/track_director.gd") as GDScript
+	_check(td_cls != null, "TrackDirector script exists")
+	if td_cls == null:
+		return true
+
+	# 1. Reading window guarantees across difficulties and viewports (including 360px & 520px!)
+	var min_by_diff: Dictionary = {"very_easy": 6.5, "easy": 6.0, "hard": 5.5}
+	for vp: float in [360.0, 520.0, 640.0, 1280.0]:
+		var expected_choices: int = 2 if vp <= 520.0 else 4
+		_check(int(td_cls.call("get_choice_count", vp)) == expected_choices, "viewport %.0f yields %d choices" % [vp, expected_choices])
+		for diff: String in min_by_diff.keys():
+			var safe_spd: float = float(td_cls.call("compute_safe_scroll_speed", vp, diff))
+			var read_sec: float = float(td_cls.call("compute_read_window_sec", vp, diff, safe_spd, -1.0, 136.0))
+			var req_min: float = float(min_by_diff[diff])
+			_check(safe_spd > 0.0 and read_sec >= req_min - 0.001, "vp=%.0f diff=%s read_window=%.2fs >= %.2fs (spd=%.1f)" % [vp, diff, read_sec, req_min, safe_spd])
+
+	# 2. 6-beat sawtooth timeline check
+	var td: RefCounted = td_cls.new() as RefCounted
+	var beat_ids: Array[String] = []
+	for bi: int in range(6):
+		var beat: Dictionary = td.call("get_beat", bi) as Dictionary
+		beat_ids.append(str(beat.get("id", "")))
+	_check(beat_ids == ["teach", "flow", "hazard_mix", "fever_sprint", "breather", "boss_gate"], "6-beat sawtooth sequence exact: " + str(beat_ids))
+
+	# 3. 500 consecutive generate_wave() iterations across all 6 biomes — Fair Corridor Guarantee!
+	var biomes: Array[String] = [
+		"windmill_meadow", "luminous_mushroom", "sun_pyramid",
+		"crystal_glacier", "molten_caldera", "starlight_cosmos",
+	]
+	var w_rng := RandomNumberGenerator.new()
+	w_rng.seed = 424242
+	var corridor_ok: bool = true
+	var read_ok: bool = true
+	var fail_detail: String = ""
+	for i: int in range(500):
+		var bid: String = biomes[i % biomes.size()]
+		var beat_d: Dictionary = td.call("get_beat", i) as Dictionary
+		var vp_w: float = 360.0 if (i % 4 == 0) else 640.0
+		var c_lanes: Array = [1, 2] if vp_w <= 520.0 else [0, 1, 2, 3]
+		var correct_lane: int = c_lanes[w_rng.randi_range(0, c_lanes.size() - 1)]
+		var diff_s: String = "very_easy" if (i % 3 == 0) else ("easy" if (i % 3 == 1) else "hard")
+		var wave: Dictionary = td.call("generate_wave", w_rng, bid, str(beat_d.get("id", "flow")), correct_lane, c_lanes, diff_s, vp_w) as Dictionary
+		var req_sec: float = float(min_by_diff[diff_s])
+		var r_win: float = float(wave.get("read_window_sec", 0.0))
+		if r_win < req_sec - 0.001:
+			read_ok = false
+			fail_detail = "wave %d read_window %.2f < %.2f" % [i, r_win, req_sec]
+			break
+		var gate_x: float = float(wave.get("gate_x", 0.0))
+		var spd: float = float(wave.get("scroll_speed", 90.0))
+		var corridor_start: float = gate_x - spd * 1.6
+		var blocked: Dictionary = {}
+		for obs_v: Variant in (wave.get("obstacles", []) as Array):
+			var obs: Dictionary = obs_v as Dictionary
+			if bool(obs.get("beneficial", false)):
+				continue
+			var ox: float = float(obs.get("x", 0.0))
+			var hw: float = float(obs.get("half_w", 16.0))
+			if ox + hw >= corridor_start and ox - hw <= gate_x + 24.0:
+				blocked[int(obs.get("lane_index", -1))] = true
+		var safe_correct: bool = not blocked.has(correct_lane)
+		var safe_adj: bool = false
+		for adj: int in [correct_lane - 1, correct_lane + 1]:
+			if adj >= 0 and adj < 4 and not blocked.has(adj):
+				safe_adj = true
+		if not safe_correct or not safe_adj:
+			corridor_ok = false
+			fail_detail = "wave %d biome=%s correct=%d blocked=%s" % [i, bid, correct_lane, str(blocked.keys())]
+			break
+	_check(read_ok, "all 500 waves satisfy reading window: " + fail_detail)
+	_check(corridor_ok, "all 500 waves preserve >= 2 obstacle-free approach lanes (correct + adjacent): " + fail_detail)
+
+	# 4. Competitive mode disables adaptive speed (DDA)
+	_check(is_equal_approx(float(td_cls.call("compute_adaptive_speed_mult", 10, true)), 1.0), "competitive mode disables DDA speed scaling")
+	_check(float(td_cls.call("compute_adaptive_speed_mult", 10, false)) > 1.0, "non-competitive streak gently scales DDA speed")
+
+	return true
+
+func test_hazard_and_biome_mechanics() -> bool:
+	var hs_cls: GDScript = load("res://scripts/systems/hazard_spawner.gd") as GDScript
+	var obs_cls: GDScript = load("res://scripts/entities/obstacle.gd") as GDScript
+	var cr: Node = root.get_node_or_null("ContentRegistry")
+	_check(hs_cls != null and obs_cls != null and cr != null, "HazardSpawner, ObstacleEntity & ContentRegistry available")
+	if hs_cls == null or obs_cls == null or cr == null:
+		return true
+
+	var container := Node2D.new()
+	root.add_child(container)
+	var spawner: RefCounted = hs_cls.new() as RefCounted
+	spawner.call("configure", container, 24, 32)
+	var runner: Node2D = _make_runner(1, 136.0)
+
+	# Jump clears hay_bale & magma_vent
+	for oid: String in ["hay_bale", "magma_vent"]:
+		var od: Dictionary = cr.call("get_obstacle", oid) as Dictionary
+		od["x"] = 136.0
+		od["lane_index"] = 1
+		od["lane_y"] = 200.0
+		od["telegraph_sec"] = 0.0
+		runner.call("reset_state")
+		runner.call("request_jump")
+		_step_runner(runner, 10, FIXED_DT) # high in air
+		spawner.call("release_all")
+		spawner.call("spawn_obstacle", od)
+		var evs_air: Array = spawner.call("check_runner_collisions", runner, null) as Array
+		_check(evs_air.is_empty(), "jumping clears " + oid)
+		runner.call("reset_state")
+		var evs_ground: Array = spawner.call("check_runner_collisions", runner, null) as Array
+		_check(evs_ground.size() == 1 and str((evs_ground[0] as Dictionary).get("type", "")) == "hit", "standing runner hit by active " + oid)
+
+	# Magma vent telegraph blocks early damage for 1.2s
+	var mv: Dictionary = cr.call("get_obstacle", "magma_vent") as Dictionary
+	mv["x"] = 136.0
+	mv["lane_index"] = 1
+	mv["lane_y"] = 200.0
+	spawner.call("release_all")
+	var mv_node: Node2D = spawner.call("spawn_obstacle", mv) as Node2D
+	runner.call("reset_state")
+	_check(not bool(mv_node.call("is_hazard_active")), "magma_vent starts in telegraph state")
+	_check((spawner.call("check_runner_collisions", runner, null) as Array).is_empty(), "telegraphed magma_vent does NOT hit early")
+	spawner.call("step_all", 1.25, 0.0)
+	_check(bool(mv_node.call("is_hazard_active")), "magma_vent activates after 1.2s telegraph")
+	_check((spawner.call("check_runner_collisions", runner, null) as Array).size() == 1, "active magma_vent hits standing runner")
+
+	# Slide clears all 4 overhead beams
+	for oid: String in ["windmill_beam", "hanging_vine", "icicle_overhang", "laser_gate"]:
+		var od: Dictionary = cr.call("get_obstacle", oid) as Dictionary
+		od["x"] = 136.0
+		od["lane_index"] = 1
+		od["lane_y"] = 200.0
+		od["telegraph_sec"] = 0.0
+		spawner.call("release_all")
+		spawner.call("spawn_obstacle", od)
+		runner.call("reset_state")
+		_check((spawner.call("check_runner_collisions", runner, null) as Array).size() == 1, "standing hits " + oid)
+		runner.call("request_slide")
+		_check((spawner.call("check_runner_collisions", runner, null) as Array).is_empty(), "sliding clears " + oid)
+
+	# Dash shatters sandstone_pillar & frozen_crate
+	for oid: String in ["sandstone_pillar", "frozen_crate"]:
+		var od: Dictionary = cr.call("get_obstacle", oid) as Dictionary
+		od["x"] = 160.0
+		od["lane_index"] = 1
+		od["lane_y"] = 200.0
+		spawner.call("release_all")
+		spawner.call("spawn_obstacle", od)
+		runner.call("reset_state")
+		runner.call("request_dash")
+		var sev: Array = spawner.call("check_runner_collisions", runner, null) as Array
+		_check(sev.size() == 1 and str((sev[0] as Dictionary).get("type", "")) == "shatter", "dash shatters " + oid)
+
+	# Spore trampoline bounces runner to z >= 75
+	var sp_data: Dictionary = cr.call("get_obstacle", "spore_trampoline") as Dictionary
+	sp_data["x"] = 136.0
+	sp_data["lane_index"] = 1
+	sp_data["lane_y"] = 200.0
+	spawner.call("release_all")
+	spawner.call("spawn_obstacle", sp_data)
+	runner.call("reset_state")
+	var bounce_ev: Array = spawner.call("check_runner_collisions", runner, null) as Array
+	_check(bounce_ev.size() == 1 and str((bounce_ev[0] as Dictionary).get("type", "")) == "bounce", "spore_trampoline triggers bounce")
+	var b_peak: float = 0.0
+	for _k: int in range(60):
+		runner.call("step_physics", FIXED_DT)
+		b_peak = maxf(b_peak, float(runner.get("altitude_z")))
+	_check(b_peak >= 75.0, "spore_trampoline bounces runner to z >= 75 (got %.2f)" % b_peak)
+
+	# Quicksand pit slows runner
+	var qs_data: Dictionary = cr.call("get_obstacle", "quicksand_pit") as Dictionary
+	qs_data["x"] = 136.0
+	qs_data["lane_index"] = 1
+	qs_data["lane_y"] = 200.0
+	spawner.call("release_all")
+	spawner.call("spawn_obstacle", qs_data)
+	runner.call("reset_state")
+	var q_ev: Array = spawner.call("check_runner_collisions", runner, null) as Array
+	_check(q_ev.size() == 1 and str((q_ev[0] as Dictionary).get("type", "")) == "slow", "quicksand_pit applies slow debuff")
+	_check(float(runner.get("slow_debuff_timer")) > 0.0, "runner slow_debuff_timer active after quicksand")
+
+	# Biome physics: Cosmos low gravity jumps higher than Meadow; Glacier friction slows lane settling
+	runner.call("reset_state")
+	runner.call("set_biome_modifiers", 1.0, 1.0)
+	runner.call("request_jump")
+	var meadow_peak: float = 0.0
+	for _i: int in range(80):
+		runner.call("step_physics", FIXED_DT)
+		meadow_peak = maxf(meadow_peak, float(runner.get("altitude_z")))
+		if bool(runner.get("is_grounded")):
+			break
+	runner.call("reset_state")
+	runner.call("set_biome_modifiers", 0.80, 1.0)
+	runner.call("request_jump")
+	var cosmos_peak: float = 0.0
+	for _i: int in range(100):
+		runner.call("step_physics", FIXED_DT)
+		cosmos_peak = maxf(cosmos_peak, float(runner.get("altitude_z")))
+		if bool(runner.get("is_grounded")):
+			break
+	_check(cosmos_peak > meadow_peak + 10.0, "starlight_cosmos 0.80x gravity jumps higher (cosmos=%.1f meadow=%.1f)" % [cosmos_peak, meadow_peak])
+
+	runner.call("reset_state")
+	runner.call("set_biome_modifiers", 1.0, 1.0)
+	runner.call("request_lane_delta", 1)
+	_step_runner(runner, 7, FIXED_DT) # ~0.116s — finished on normal friction
+	var normal_done: bool = is_equal_approx(float(runner.get("lane_y")), 248.0)
+	runner.call("reset_state")
+	runner.call("set_biome_modifiers", 1.0, 0.72)
+	runner.call("request_lane_delta", 1)
+	_step_runner(runner, 7, FIXED_DT) # ~0.116s — still sliding on ice!
+	var ice_done: bool = is_equal_approx(float(runner.get("lane_y")), 248.0)
+	_check(normal_done and not ice_done, "crystal_glacier friction=0.72 slows lane settling")
+
+	spawner.call("cleanup")
+	runner.free()
+	container.free()
+	return true
+
+func test_boss_director_6_bosses_2_phases_and_telegraphs() -> bool:
+	var bd_cls: GDScript = load("res://scripts/systems/boss_director.gd") as GDScript
+	var cr: Node = root.get_node_or_null("ContentRegistry")
+	_check(bd_cls != null and cr != null, "BossDirector & ContentRegistry available")
+	if bd_cls == null or cr == null:
+		return true
+
+	var boss_ids: Array[String] = [
+		"gale_mill_guardian", "mycelium_math_king", "sphinx_of_equations",
+		"glacier_yeti", "caldera_drake", "chrono_star_emperor",
+	]
+	for bid: String in boss_ids:
+		var bdata: Dictionary = cr.call("get_boss", bid) as Dictionary
+		_check(not bdata.is_empty(), "boss loaded: " + bid)
+		var bd: RefCounted = bd_cls.new() as RefCounted
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 31415
+		var events: Dictionary = {"phase2": false, "defeated": false, "telegraphed": false, "reward_score": 0}
+		bd.connect("boss_phase_changed", func(_id: String, ph: int) -> void:
+			if ph == 2:
+				events["phase2"] = true
+		)
+		bd.connect("boss_attack_telegraphed", func(_id: String, _atk: Dictionary) -> void:
+			events["telegraphed"] = true
+		)
+		bd.connect("boss_defeated", func(_id: String, rs: int, _st: int) -> void:
+			events["defeated"] = true
+			events["reward_score"] = rs
+		)
+
+		bd.call("spawn_boss", bdata, rng)
+		_check(float(bd.get("telegraph_sec")) >= 1.2, "%s telegraph_sec >= 1.2" % bid)
+		var max_hp: int = int(bd.get("max_hp"))
+		var expected_hp: int = 4 if bid == "chrono_star_emperor" else 3
+		_check(max_hp == expected_hp, "%s shield_layers == %d" % [bid, expected_hp])
+
+		# Wrong answer does ZERO damage
+		var wrong_r: Dictionary = bd.call("resolve_answer", false, 1) as Dictionary
+		_check(not bool(wrong_r.get("hit", true)) and int(bd.get("hp")) == max_hp, "%s wrong answer deals 0 damage" % bid)
+
+		# Advance time until attack telegraphed & fired
+		var fired_any: bool = false
+		for _t: int in range(60):
+			var fired: Array = bd.call("step", 0.1, 620.0) as Array
+			if not fired.is_empty():
+				fired_any = true
+				break
+		_check(bool(events["telegraphed"]) and fired_any, "%s telegraphs and fires attack" % bid)
+
+		# Chip shield layers down with correct answers
+		var hits: int = 0
+		while bool(bd.get("active")) and hits < 8:
+			bd.call("resolve_answer", true, 1)
+			hits += 1
+		_check(bool(events["phase2"]), "%s transitioned to Phase 2" % bid)
+		_check(bool(events["defeated"]) and int(events["reward_score"]) > 0 and hits == max_hp, "%s defeated in %d math cannon hits" % [bid, max_hp])
+
+	return true
+
+func test_powerup_system_and_pvp_parity() -> bool:
+	var ps_cls: GDScript = load("res://scripts/systems/powerup_system.gd") as GDScript
+	var hs_cls: GDScript = load("res://scripts/systems/hazard_spawner.gd") as GDScript
+	var td_cls: GDScript = load("res://scripts/systems/track_director.gd") as GDScript
+	var md_cls: GDScript = load("res://scripts/systems/math_director.gd") as GDScript
+	var gs: Node = root.get_node_or_null("GameState")
+	var cr: Node = root.get_node_or_null("ContentRegistry")
+	_check(ps_cls != null and hs_cls != null and gs != null and cr != null, "PowerupSystem deps available")
+	if ps_cls == null or hs_cls == null or gs == null or cr == null:
+		return true
+
+	var container := Node2D.new()
+	root.add_child(container)
+	var spawner: RefCounted = hs_cls.new() as RefCounted
+	spawner.call("configure", container, 16, 16)
+	var runner: Node2D = _make_runner(1, 136.0)
+	var ps: RefCounted = ps_cls.new() as RefCounted
+
+	gs.call("start_run", "adventure", 101, 4)
+	gs.call("set_lives", 2)
+	ps.call("reset")
+
+	ps.call("apply_pickup", "shield_bubble", gs, runner, spawner)
+	_check(int(gs.get("shield_layers")) == 1, "shield_bubble adds 1 shield layer")
+	ps.call("apply_pickup", "turbo_star", gs, runner, spawner)
+	_check(bool(ps.call("is_star_active")) and bool(runner.call("is_invincible")), "turbo_star grants star & invincibility")
+	ps.call("apply_pickup", "coin_magnet", gs, runner, spawner)
+	_check(bool(ps.call("is_magnet_active")), "coin_magnet activates magnet")
+	ps.call("apply_pickup", "double_score", gs, runner, spawner)
+	_check(is_equal_approx(float(ps.call("get_score_mult")), 2.0), "double_score sets 2x score mult")
+	ps.call("apply_pickup", "slow_hourglass", gs, runner, spawner)
+	_check(float(ps.call("get_speed_mult")) < 0.9, "slow_hourglass slows scroll speed")
+	ps.call("apply_pickup", "heart_fruit", gs, runner, spawner)
+	_check(int(gs.get("lives")) == 3, "heart_fruit restores +1 life")
+
+	# math_bomb clears active hazards
+	var hb: Dictionary = cr.call("get_obstacle", "hay_bale") as Dictionary
+	hb["x"] = 300.0
+	hb["lane_index"] = 1
+	hb["lane_y"] = 200.0
+	spawner.call("spawn_obstacle", hb)
+	var bomb_res: Dictionary = ps.call("apply_pickup", "math_bomb", gs, runner, spawner) as Dictionary
+	_check(int(bomb_res.get("cleared", 0)) >= 1, "math_bomb clears active hazards")
+
+	# Timers decay cleanly
+	ps.call("step", 10.0, gs)
+	_check(not bool(ps.call("is_star_active")) and not bool(ps.call("is_magnet_active")) and is_equal_approx(float(ps.call("get_score_mult")), 1.0), "powerup timers expire cleanly")
+
+	# Competitive parity guard: workshop bonuses zeroed & identical waves/problems for equal seeds
+	gs.set("workshop_bonuses", {"starting_heart": 2.0, "dash_cooldown": 0.25, "star_bonus": 0.5})
+	for comp_mode: String in ["online", "local_2p_rival"]:
+		gs.call("start_run", comp_mode, 77777, 3)
+		_check(is_equal_approx(float(gs.call("get_effective_workshop_bonus", "starting_heart", 0.0)), 0.0), "%s disables starting_heart upgrade" % comp_mode)
+		_check(is_equal_approx(float(gs.call("get_effective_workshop_bonus", "dash_cooldown", 0.0)), 0.0), "%s disables dash_cooldown upgrade" % comp_mode)
+
+	var td: RefCounted = td_cls.new() as RefCounted
+	var rng_a := RandomNumberGenerator.new()
+	rng_a.seed = 88888
+	var rng_b := RandomNumberGenerator.new()
+	rng_b.seed = 88888
+	var wave_a: Dictionary = td.call("generate_wave", rng_a, "windmill_meadow", "hazard_mix", 2, [0, 1, 2, 3], "easy", 640.0) as Dictionary
+	var wave_b: Dictionary = td.call("generate_wave", rng_b, "windmill_meadow", "hazard_mix", 2, [0, 1, 2, 3], "easy", 640.0) as Dictionary
+	var prob_a: Dictionary = md_cls.call("generate_problem", rng_a, "p3_p4", "mixed", "easy", false, 4) as Dictionary
+	var prob_b: Dictionary = md_cls.call("generate_problem", rng_b, "p3_p4", "mixed", "easy", false, 4) as Dictionary
+	_check(str(wave_a) == str(wave_b) and str(prob_a) == str(prob_b), "equal seeds produce identical waves and problems in competitive mode")
+
+	spawner.call("cleanup")
+	runner.free()
+	container.free()
+	return true
+
+func test_main_scene_m2_full_loop_and_pause() -> bool:
+	var kb: Node = root.get_node_or_null("KampaiBridge")
+	var gs: Node = root.get_node_or_null("GameState")
+	var main_scene: PackedScene = load("res://scenes/main.tscn") as PackedScene
+	_check(kb != null and gs != null and main_scene != null, "main.tscn & autoloads ready for M2 full loop test")
+	if kb == null or gs == null or main_scene == null:
+		return true
+
+	var mi: Node = main_scene.instantiate()
+	root.add_child(mi)
+	var cam: Camera2D = mi.get_node_or_null("GameCamera") as Camera2D
+	_check(cam != null and not cam.ignore_rotation, "GameCamera.ignore_rotation is false so camera roll works")
+
+	# Start adventure run via bridge
+	kb.call("apply_bridge_in", {
+		"startSeq": 500,
+		"mode": "adventure",
+		"seed": 2026,
+		"heroId": "aegis_knight",
+		"gradeFilter": "p3_p4",
+		"mathMode": "mixed",
+		"difficulty": "easy",
+		"viewportW": 640,
+		"inputs": {"p1": {"laneUpSeq": 0, "laneDownSeq": 0, "jumpSeq": 0, "slideSeq": 0, "dashSeq": 0, "jumpHeld": false}},
+	})
+	_check(bool(gs.get("is_running")) and not bool(gs.get("is_paused")), "run started cleanly via KampaiBridge")
+	var hud_start: Dictionary = mi.call("get_last_hud_snapshot") as Dictionary
+	_check(str(hud_start.get("prompt", "")).length() > 0, "active math prompt populated on HUD snapshot")
+
+	# Step physics and verify elapsed time advances
+	for _i: int in range(10):
+		mi.call("_physics_process", FIXED_DT)
+	var elapsed_before_pause: float = float(gs.get("elapsed_sec"))
+	_check(elapsed_before_pause > 0.1, "simulation elapsed_sec advances while running (%.3f)" % elapsed_before_pause)
+
+	# Pause freezes simulation completely
+	kb.call("apply_bridge_in", {"startSeq": 500, "paused": true, "mode": "adventure", "seed": 2026})
+	_check(bool(gs.get("is_paused")), "pause flag set via bridge")
+	var p1: Node2D = mi.get_node_or_null("P1Runner") as Node2D
+	var p1_pos_paused: Vector2 = p1.position if p1 != null else Vector2.ZERO
+	for _i: int in range(10):
+		mi.call("_physics_process", FIXED_DT)
+	_check(is_equal_approx(float(gs.get("elapsed_sec")), elapsed_before_pause), "pause freezes elapsed_sec progression")
+	_check(p1 != null and p1.position == p1_pos_paused, "pause freezes runner position")
+
+	# Resume & end run -> verify round end payload structure
+	kb.call("apply_bridge_in", {"startSeq": 500, "paused": false, "mode": "adventure", "seed": 2026})
+	mi.call("force_end_run", false, "test_end")
+	var end_payload: Dictionary = mi.call("get_last_round_end_payload") as Dictionary
+	_check(end_payload.has("topicStats") and end_payload.has("mistakeLog") and end_payload.has("masteryPct"), "round end payload includes topicStats, mistakeLog, masteryPct")
+	_check(end_payload.has("bossesDefeated") and end_payload.has("runnerStars") and end_payload.has("stars"), "round end payload includes progression stats")
+
+	mi.free()
 	return true

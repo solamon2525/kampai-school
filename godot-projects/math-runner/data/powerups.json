@@ -1,0 +1,89 @@
+{
+  "powerups": [
+    {
+      "id": "shield_bubble",
+      "name_th": "ฟองเกราะป้องกัน",
+      "duration_sec": 0.0,
+      "max_layers": 2,
+      "color": "#38bdf8"
+    },
+    {
+      "id": "turbo_star",
+      "name_th": "ดาวเทอร์โบอมตะ",
+      "duration_sec": 6.0,
+      "speed_mult": 1.22,
+      "color": "#facc15"
+    },
+    {
+      "id": "coin_magnet",
+      "name_th": "แม่เหล็กดูดเหรียญ",
+      "duration_sec": 6.0,
+      "radius_px": 140.0,
+      "color": "#e879f9"
+    },
+    {
+      "id": "double_score",
+      "name_th": "คะแนนคูณสอง",
+      "duration_sec": 8.0,
+      "score_mult": 2.0,
+      "color": "#fb923c"
+    },
+    {
+      "id": "slow_hourglass",
+      "name_th": "นาฬิกาทรายชะลอเวลา",
+      "duration_sec": 5.0,
+      "speed_mult": 0.72,
+      "color": "#2dd4bf"
+    },
+    {
+      "id": "heart_fruit",
+      "name_th": "ผลไม้หัวใจ",
+      "duration_sec": 0.0,
+      "heal": 1,
+      "color": "#f43f5e"
+    },
+    {
+      "id": "math_bomb",
+      "name_th": "ระเบิดคณิตล้างอุปสรรค",
+      "duration_sec": 0.0,
+      "clears_hazards": true,
+      "color": "#f97316"
+    }
+  ],
+  "synergies": [
+    {
+      "id": "heart_spark",
+      "op": "+",
+      "name_th": "ประกายหัวใจ",
+      "streak_required": 2,
+      "effect": "heal_or_shield",
+      "color": "#f43f5e"
+    },
+    {
+      "id": "obstacle_cutter",
+      "op": "-",
+      "name_th": "ดาบตัดอุปสรรค",
+      "streak_required": 2,
+      "effect": "clear_hazards",
+      "color": "#38bdf8"
+    },
+    {
+      "id": "score_surge",
+      "op": "×",
+      "name_th": "คลื่นคะแนนทวีคูณ",
+      "streak_required": 2,
+      "effect": "double_score_surge",
+      "duration_sec": 4.0,
+      "color": "#facc15"
+    },
+    {
+      "id": "chrono_lens",
+      "op": "÷",
+      "name_th": "เลนส์ชะลอเวลา",
+      "streak_required": 2,
+      "effect": "slow_time_lens",
+      "duration_sec": 4.0,
+      "color": "#2dd4bf"
+    }
+  ]
+}

@@ -69,12 +69,22 @@ var dash_iframe_timer: float = 0.0
 var dash_cooldown_timer: float = 0.0
 var hurt_iframe_timer: float = 0.0
 var star_buff_timer: float = 0.0
+var slow_debuff_timer: float = 0.0
+var slow_debuff_mult: float = 1.0
+
+# Biome physics modifiers
+var gravity_mult: float = 1.0
+var lane_friction: float = 1.0
 
 # Hero trait modifiers
 var lane_speed_mult: float = 1.0
 var dash_cd_mult: float = 1.0
 var dash_dist_mult: float = 1.0
 var jump_height_mult: float = 1.0
+var fast_fall_shockwave: bool = false
+var pickup_radius_mult: float = 1.0
+var fever_bonus_sec: float = 0.0
+var boss_score_mult: float = 1.0
 var has_air_glide: bool = false
 var starting_barrier: int = 0
 var barrier_charges: int = 0
@@ -123,6 +133,8 @@ func reset_state() -> void:
 	dash_cooldown_timer = 0.0
 	hurt_iframe_timer = 0.0
 	star_buff_timer = 0.0
+	slow_debuff_timer = 0.0
+	slow_debuff_mult = 1.0
 	barrier_charges = starting_barrier
 	_lane_switching = false
 	_lane_start_y = lane_y
@@ -173,11 +185,39 @@ func apply_hero_traits(traits: Dictionary) -> void:
 	dash_cd_mult = maxf(0.1, float(traits.get("dash_cd_mult", 1.0)))
 	dash_dist_mult = maxf(0.1, float(traits.get("dash_dist_mult", 1.0)))
 	jump_height_mult = maxf(0.1, float(traits.get("jump_height_mult", 1.0)))
+	fast_fall_shockwave = bool(traits.get("fast_fall_shockwave", false))
+	pickup_radius_mult = maxf(0.5, float(traits.get("pickup_radius_mult", 1.0)))
+	fever_bonus_sec = maxf(0.0, float(traits.get("fever_bonus_sec", 0.0)))
+	boss_score_mult = maxf(0.5, float(traits.get("boss_score_mult", 1.0)))
 	has_air_glide = bool(traits.get("has_air_glide", false))
 	starting_barrier = maxi(0, int(traits.get("starting_barrier", 0)))
 	barrier_charges = starting_barrier
 
+func set_biome_modifiers(p_gravity_mult: float, p_lane_friction: float) -> void:
+	gravity_mult = clampf(p_gravity_mult, 0.35, 2.0)
+	lane_friction = clampf(p_lane_friction, 0.25, 1.5)
+
+func apply_slow_debuff(duration: float, mult: float = 0.65) -> void:
+	slow_debuff_timer = maxf(slow_debuff_timer, maxf(0.0, duration))
+	slow_debuff_mult = clampf(mult, 0.35, 1.0)
+
+func bounce_to_z(target_z: float) -> void:
+	var delta_z: float = maxf(24.0, target_z - altitude_z)
+	is_grounded = false
+	is_sliding = false
+	slide_timer = 0.0
+	is_fast_falling = false
+	_is_gliding = false
+	_air_glide_used = false
+	_jump_cut_applied = true
+	coyote_timer = 0.0
+	jump_buffer_timer = 0.0
+	vz = sqrt(2.0 * (RISE_GRAVITY * gravity_mult) * delta_z)
+
 func _physics_process(delta: float) -> void:
+	var gs: Node = get_node_or_null("/root/GameState")
+	if gs != null and bool(gs.get("is_paused")):
+		return
 	if use_input_map:
 		_poll_input_map()
 	step_physics(delta)
@@ -271,7 +311,7 @@ func request_lane_delta(dir: int) -> bool:
 		return false
 	var step_dir: int = -1 if dir < 0 else 1
 	if _lane_switching:
-		var effective_dur: float = LANE_SWITCH_DUR / lane_speed_mult
+		var effective_dur: float = LANE_SWITCH_DUR / maxf(0.1, lane_speed_mult * lane_friction)
 		var remaining: float = maxf(0.0, effective_dur - _lane_switch_elapsed)
 		_lane_buffer_dir = step_dir
 		# Preserve taps queued right at the start of a 0.11s switch so rapid double-taps never drop.
@@ -363,6 +403,10 @@ func step_physics(dt: float) -> void:
 		hurt_iframe_timer = maxf(0.0, hurt_iframe_timer - safe_dt)
 	if star_buff_timer > 0.0:
 		star_buff_timer = maxf(0.0, star_buff_timer - safe_dt)
+	if slow_debuff_timer > 0.0:
+		slow_debuff_timer = maxf(0.0, slow_debuff_timer - safe_dt)
+		if slow_debuff_timer <= 0.0:
+			slow_debuff_mult = 1.0
 	if jump_buffer_timer > 0.0:
 		jump_buffer_timer = maxf(0.0, jump_buffer_timer - safe_dt)
 
@@ -377,9 +421,9 @@ func step_physics(dt: float) -> void:
 	else:
 		dash_offset_x = move_toward(dash_offset_x, 0.0, DASH_X_OFFSET * dash_dist_mult * safe_dt * 6.0)
 
-	# Elastic lane interpolation + buffered chaining
+	# Elastic lane interpolation + buffered chaining (scaled by biome friction)
 	if _lane_switching:
-		var effective_dur: float = LANE_SWITCH_DUR / lane_speed_mult
+		var effective_dur: float = LANE_SWITCH_DUR / maxf(0.1, lane_speed_mult * lane_friction)
 		_lane_switch_elapsed += safe_dt
 		var t: float = clampf(_lane_switch_elapsed / maxf(0.001, effective_dur), 0.0, 1.0)
 		var eased: float = _ease_out_back_soft(t)
@@ -420,11 +464,11 @@ func step_physics(dt: float) -> void:
 		if is_fast_falling:
 			vz = minf(vz, -FAST_FALL_SPEED)
 		else:
-			var g: float = RISE_GRAVITY
+			var g: float = RISE_GRAVITY * gravity_mult
 			if absf(vz) <= APEX_HANG_VEL_THRESHOLD:
-				g = RISE_GRAVITY * APEX_HANG_GRAVITY_MULT
+				g = RISE_GRAVITY * gravity_mult * APEX_HANG_GRAVITY_MULT
 			elif vz < 0.0:
-				g = RISE_GRAVITY * FALL_GRAVITY_MULT
+				g = RISE_GRAVITY * gravity_mult * FALL_GRAVITY_MULT
 			vz -= g * safe_dt
 			if _is_gliding and _jump_held and vz < -AIR_GLIDE_MAX_FALL:
 				vz = -AIR_GLIDE_MAX_FALL

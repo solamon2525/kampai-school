@@ -1,0 +1,100 @@
+{
+  "bosses": [
+    {
+      "id": "gale_mill_guardian",
+      "name_th": "ผู้พิทักษ์กังหันลม",
+      "biome_id": "windmill_meadow",
+      "shield_layers": 3,
+      "phase2_threshold": 0.5,
+      "telegraph_sec": 1.2,
+      "force_equation_phase2": false,
+      "score_reward": 200,
+      "star_reward": 25,
+      "color": "#facc15",
+      "attack_patterns": [
+        { "id": "rolling_barrel", "counter_action": "jump", "z_min": 0.0, "z_max": 28.0, "half_w": 18.0 },
+        { "id": "wind_beam", "counter_action": "slide", "z_min": 22.0, "z_max": 68.0, "half_w": 20.0 }
+      ]
+    },
+    {
+      "id": "mycelium_math_king",
+      "name_th": "ราชาเห็ดคำนวณ",
+      "biome_id": "luminous_mushroom",
+      "shield_layers": 3,
+      "phase2_threshold": 0.5,
+      "telegraph_sec": 1.2,
+      "force_equation_phase2": false,
+      "score_reward": 240,
+      "star_reward": 30,
+      "color": "#c084fc",
+      "attack_patterns": [
+        { "id": "spore_wave", "counter_action": "jump", "z_min": 0.0, "z_max": 28.0, "half_w": 18.0 },
+        { "id": "vine_curtain", "counter_action": "slide", "z_min": 22.0, "z_max": 68.0, "half_w": 20.0 }
+      ]
+    },
+    {
+      "id": "sphinx_of_equations",
+      "name_th": "สฟิงซ์ปริศนาสมการ",
+      "biome_id": "sun_pyramid",
+      "shield_layers": 3,
+      "phase2_threshold": 0.5,
+      "telegraph_sec": 1.2,
+      "force_equation_phase2": true,
+      "score_reward": 280,
+      "star_reward": 35,
+      "color": "#fbbf24",
+      "attack_patterns": [
+        { "id": "sand_block", "counter_action": "dash", "z_min": 0.0, "z_max": 48.0, "half_w": 18.0, "breakable_by_dash": true },
+        { "id": "sun_beam", "counter_action": "slide", "z_min": 22.0, "z_max": 68.0, "half_w": 20.0 }
+      ]
+    },
+    {
+      "id": "glacier_yeti",
+      "name_th": "เยติผลึกน้ำแข็ง",
+      "biome_id": "crystal_glacier",
+      "shield_layers": 3,
+      "phase2_threshold": 0.5,
+      "telegraph_sec": 1.2,
+      "force_equation_phase2": false,
+      "score_reward": 320,
+      "star_reward": 40,
+      "color": "#38bdf8",
+      "attack_patterns": [
+        { "id": "snowball_roll", "counter_action": "jump", "z_min": 0.0, "z_max": 30.0, "half_w": 18.0 },
+        { "id": "icicle_curtain", "counter_action": "slide", "z_min": 22.0, "z_max": 68.0, "half_w": 22.0 }
+      ]
+    },
+    {
+      "id": "caldera_drake",
+      "name_th": "มังกรภูเขาไฟหลอมทอง",
+      "biome_id": "molten_caldera",
+      "shield_layers": 3,
+      "phase2_threshold": 0.5,
+      "telegraph_sec": 1.2,
+      "force_equation_phase2": true,
+      "score_reward": 360,
+      "star_reward": 45,
+      "color": "#fb7185",
+      "attack_patterns": [
+        { "id": "magma_surge", "counter_action": "jump", "z_min": 0.0, "z_max": 32.0, "half_w": 18.0 },
+        { "id": "fire_sweep", "counter_action": "slide", "z_min": 22.0, "z_max": 68.0, "half_w": 22.0 }
+      ]
+    },
+    {
+      "id": "chrono_star_emperor",
+      "name_th": "จักรพรรดิดาราเวลา",
+      "biome_id": "starlight_cosmos",
+      "shield_layers": 4,
+      "phase2_threshold": 0.5,
+      "telegraph_sec": 1.2,
+      "force_equation_phase2": true,
+      "score_reward": 500,
+      "star_reward": 65,
+      "color": "#fde047",
+      "attack_patterns": [
+        { "id": "laser_sweep", "counter_action": "slide", "z_min": 22.0, "z_max": 68.0, "half_w": 20.0 },
+        { "id": "meteor_shower", "counter_action": "jump", "z_min": 0.0, "z_max": 30.0, "half_w": 18.0 }
+      ]
+    }
+  ]
+}

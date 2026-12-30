@@ -1,0 +1,166 @@
+{
+  "biomes": [
+    {
+      "id": "windmill_meadow",
+      "index": 0,
+      "name_th": "ทุ่งกังหันสายลม",
+      "gravity_mult": 1.0,
+      "lane_friction": 1.0,
+      "mechanic": "tailwind_gust",
+      "boss_id": "gale_mill_guardian",
+      "hazards": ["hay_bale", "windmill_beam"],
+      "palette": {
+        "sky_top": "#38bdf8",
+        "sky_mid": "#bae6fd",
+        "ground": "#15803d",
+        "lane_a": "#84cc16",
+        "lane_b": "#65a30d",
+        "border": "#3f6212",
+        "accent": "#fef08a"
+      },
+      "sawtooth_beats": [
+        { "id": "teach", "intensity": 0.2 },
+        { "id": "flow", "intensity": 0.5 },
+        { "id": "hazard_mix", "intensity": 0.75 },
+        { "id": "fever_sprint", "intensity": 0.9 },
+        { "id": "breather", "intensity": 0.25 },
+        { "id": "boss_gate", "intensity": 1.0 }
+      ]
+    },
+    {
+      "id": "luminous_mushroom",
+      "index": 1,
+      "name_th": "ป่าเห็ดเรืองแสง",
+      "gravity_mult": 1.0,
+      "lane_friction": 1.0,
+      "mechanic": "bouncy_spore",
+      "boss_id": "mycelium_math_king",
+      "hazards": ["spore_trampoline", "hanging_vine"],
+      "palette": {
+        "sky_top": "#1e1b4b",
+        "sky_mid": "#312e81",
+        "ground": "#1e293b",
+        "lane_a": "#334155",
+        "lane_b": "#27354a",
+        "border": "#6366f1",
+        "accent": "#2dd4bf"
+      },
+      "sawtooth_beats": [
+        { "id": "teach", "intensity": 0.2 },
+        { "id": "flow", "intensity": 0.5 },
+        { "id": "hazard_mix", "intensity": 0.75 },
+        { "id": "fever_sprint", "intensity": 0.9 },
+        { "id": "breather", "intensity": 0.25 },
+        { "id": "boss_gate", "intensity": 1.0 }
+      ]
+    },
+    {
+      "id": "sun_pyramid",
+      "index": 2,
+      "name_th": "ทะเลทรายพีระมิด",
+      "gravity_mult": 1.0,
+      "lane_friction": 1.0,
+      "mechanic": "quicksand_slow",
+      "boss_id": "sphinx_of_equations",
+      "hazards": ["quicksand_pit", "sandstone_pillar"],
+      "palette": {
+        "sky_top": "#f59e0b",
+        "sky_mid": "#fde68a",
+        "ground": "#b45309",
+        "lane_a": "#d97706",
+        "lane_b": "#c26a0a",
+        "border": "#78350f",
+        "accent": "#fef3c7"
+      },
+      "sawtooth_beats": [
+        { "id": "teach", "intensity": 0.2 },
+        { "id": "flow", "intensity": 0.5 },
+        { "id": "hazard_mix", "intensity": 0.75 },
+        { "id": "fever_sprint", "intensity": 0.9 },
+        { "id": "breather", "intensity": 0.25 },
+        { "id": "boss_gate", "intensity": 1.0 }
+      ]
+    },
+    {
+      "id": "crystal_glacier",
+      "index": 3,
+      "name_th": "แดนหิมะผลึกแก้ว",
+      "gravity_mult": 1.0,
+      "lane_friction": 0.72,
+      "mechanic": "icy_lanes",
+      "boss_id": "glacier_yeti",
+      "hazards": ["icicle_overhang", "frozen_crate"],
+      "palette": {
+        "sky_top": "#0ea5e9",
+        "sky_mid": "#e0f2fe",
+        "ground": "#0c4a6e",
+        "lane_a": "#7dd3fc",
+        "lane_b": "#38bdf8",
+        "border": "#0284c7",
+        "accent": "#ffffff"
+      },
+      "sawtooth_beats": [
+        { "id": "teach", "intensity": 0.2 },
+        { "id": "flow", "intensity": 0.5 },
+        { "id": "hazard_mix", "intensity": 0.75 },
+        { "id": "fever_sprint", "intensity": 0.9 },
+        { "id": "breather", "intensity": 0.25 },
+        { "id": "boss_gate", "intensity": 1.0 }
+      ]
+    },
+    {
+      "id": "molten_caldera",
+      "index": 4,
+      "name_th": "ภูเขาไฟหลอมทอง",
+      "gravity_mult": 1.0,
+      "lane_friction": 1.0,
+      "mechanic": "magma_geyser",
+      "boss_id": "caldera_drake",
+      "hazards": ["magma_vent", "ember_bar"],
+      "palette": {
+        "sky_top": "#450a0a",
+        "sky_mid": "#991b1b",
+        "ground": "#1c1917",
+        "lane_a": "#292524",
+        "lane_b": "#3b2f2f",
+        "border": "#f97316",
+        "accent": "#fbbf24"
+      },
+      "sawtooth_beats": [
+        { "id": "teach", "intensity": 0.2 },
+        { "id": "flow", "intensity": 0.5 },
+        { "id": "hazard_mix", "intensity": 0.75 },
+        { "id": "fever_sprint", "intensity": 0.9 },
+        { "id": "breather", "intensity": 0.25 },
+        { "id": "boss_gate", "intensity": 1.0 }
+      ]
+    },
+    {
+      "id": "starlight_cosmos",
+      "index": 5,
+      "name_th": "ห้วงอวกาศดวงดาว",
+      "gravity_mult": 0.80,
+      "lane_friction": 1.0,
+      "mechanic": "low_gravity_warp",
+      "boss_id": "chrono_star_emperor",
+      "hazards": ["laser_gate", "meteor_roller"],
+      "palette": {
+        "sky_top": "#020617",
+        "sky_mid": "#172554",
+        "ground": "#0f172a",
+        "lane_a": "#1e293b",
+        "lane_b": "#252f4f",
+        "border": "#a855f7",
+        "accent": "#fde047"
+      },
+      "sawtooth_beats": [
+        { "id": "teach", "intensity": 0.2 },
+        { "id": "flow", "intensity": 0.5 },
+        { "id": "hazard_mix", "intensity": 0.75 },
+        { "id": "fever_sprint", "intensity": 0.9 },
+        { "id": "breather", "intensity": 0.25 },
+        { "id": "boss_gate", "intensity": 1.0 }
+      ]
+    }
+  ]
+}

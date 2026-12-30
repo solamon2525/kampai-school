@@ -54,7 +54,7 @@ func release(node: Node2D) -> void:
 	if _available.size() + _active.size() < max_size:
 		_available.append(node)
 	else:
-		node.free()
+		node.queue_free()
 
 func release_all() -> void:
 	var snapshot: Array[Node2D] = _active.duplicate()

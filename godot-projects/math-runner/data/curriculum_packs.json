@@ -1,0 +1,48 @@
+{
+  "curriculum_packs": [
+    {
+      "id": "p1_p2",
+      "name_th": "ประถมต้น (ป.1–ป.2)",
+      "grades": ["ป.1", "ป.2"],
+      "indicators": ["ค 1.1 ป.1/4", "ค 1.1 ป.2/5"],
+      "ops": ["+", "-", "×", "÷"],
+      "allow_percent": false,
+      "allow_unit_fraction": false,
+      "default_equation_chance": 0.0,
+      "max_operand": 20
+    },
+    {
+      "id": "p3_p4",
+      "name_th": "ประถมกลาง (ป.3–ป.4)",
+      "grades": ["ป.3", "ป.4"],
+      "indicators": ["ค 1.1 ป.3/6", "ค 1.1 ป.4/7"],
+      "ops": ["+", "-", "×", "÷"],
+      "allow_percent": false,
+      "allow_unit_fraction": false,
+      "default_equation_chance": 0.2,
+      "max_operand": 60
+    },
+    {
+      "id": "p5_p6",
+      "name_th": "ประถมปลาย (ป.5–ป.6)",
+      "grades": ["ป.5", "ป.6"],
+      "indicators": ["ค 1.1 ป.5/4", "ค 1.1 ป.6/11"],
+      "ops": ["+", "-", "×", "÷"],
+      "allow_percent": true,
+      "allow_unit_fraction": true,
+      "default_equation_chance": 0.35,
+      "max_operand": 120
+    },
+    {
+      "id": "auto",
+      "name_th": "อัตโนมัติตามระดับความยาก",
+      "grades": ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6"],
+      "indicators": ["ค 1.1 ป.1/4", "ค 1.1 ป.2/5", "ค 1.1 ป.3/6", "ค 1.1 ป.4/7", "ค 1.1 ป.5/4", "ค 1.1 ป.6/11"],
+      "ops": ["+", "-", "×", "÷"],
+      "allow_percent": true,
+      "allow_unit_fraction": true,
+      "default_equation_chance": 0.2,
+      "max_operand": 120
+    }
+  ]
+}

@@ -9,6 +9,7 @@ script = ExtResource("1_main")
 [node name="GameCamera" type="Camera2D" parent="."]
 position = Vector2(320, 180)
 position_smoothing_enabled = false
+ignore_rotation = false
 
 [node name="P1Runner" parent="." instance=ExtResource("2_runner")]
 position = Vector2(136, 200)

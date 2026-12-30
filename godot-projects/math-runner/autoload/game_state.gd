@@ -38,6 +38,35 @@ var is_running: bool = false
 var is_paused: bool = false
 var elapsed_sec: float = 0.0
 
+# Biome physics state
+var current_biome_id: String = "windmill_meadow"
+var current_gravity_mult: float = 1.0
+var current_lane_friction: float = 1.0
+
+# Active powerup buffs
+var shield_layers: int = 0
+var star_timer: float = 0.0
+var magnet_timer: float = 0.0
+var double_timer: float = 0.0
+var slow_timer: float = 0.0
+
+# Active operator synergy tracking
+var last_op: String = ""
+var op_streak: int = 0
+var active_synergy: String = ""
+
+# Mastery & post-run review analytics
+var mistake_log: Array[Dictionary] = []
+var topic_stats: Dictionary = {}
+var runner_stars_earned: int = 0
+
+# Active boss HUD state
+var boss_active: bool = false
+var boss_hp: int = 0
+var boss_max_hp: int = 0
+var boss_phase: int = 1
+var boss_name_th: String = ""
+
 static func hash_seed(base_seed: int, salt: String) -> int:
 	# Deterministic FNV-1a-style 32-bit positive mix for repeatable RNG streams.
 	var h: int = (2166136261 ^ (base_seed & 0x7fffffff)) & 0x7fffffff
@@ -78,6 +107,25 @@ func start_run(new_mode: String = "adventure", new_seed: int = 1337, starting_li
 	fever_active = false
 	boss_defeated_count = 0
 	biome_index = 0
+	current_biome_id = "windmill_meadow"
+	current_gravity_mult = 1.0
+	current_lane_friction = 1.0
+	shield_layers = 0
+	star_timer = 0.0
+	magnet_timer = 0.0
+	double_timer = 0.0
+	slow_timer = 0.0
+	last_op = ""
+	op_streak = 0
+	active_synergy = ""
+	mistake_log.clear()
+	topic_stats.clear()
+	runner_stars_earned = 0
+	boss_active = false
+	boss_hp = 0
+	boss_max_hp = 0
+	boss_phase = 1
+	boss_name_th = ""
 	elapsed_sec = 0.0
 	is_paused = false
 	is_running = true
@@ -120,6 +168,13 @@ func set_fever(active: bool) -> void:
 
 func set_biome_index(idx: int) -> void:
 	var clamped: int = clampi(idx, 0, MAX_BIOME_INDEX)
+	var cr: Node = get_node_or_null("/root/ContentRegistry")
+	if cr != null and cr.has_method("get_biome_by_index"):
+		var b: Dictionary = cr.call("get_biome_by_index", clamped) as Dictionary
+		if not b.is_empty():
+			current_biome_id = str(b.get("id", current_biome_id))
+			current_gravity_mult = float(b.get("gravity_mult", 1.0))
+			current_lane_friction = float(b.get("lane_friction", 1.0))
 	if biome_index == clamped:
 		return
 	biome_index = clamped
