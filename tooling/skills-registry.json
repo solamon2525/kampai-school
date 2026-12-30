@@ -1,0 +1,281 @@
+{
+  "overlaps": [
+    [
+      "game-feel-specialist",
+      "game-feel"
+    ],
+    [
+      "game-level-balancing",
+      "level-design"
+    ],
+    [
+      "game-audio-designer",
+      "audio-design"
+    ],
+    [
+      "ui-ux-pro-max",
+      "taste-design",
+      "ui-styling",
+      "compact-layout"
+    ],
+    [
+      "design-system",
+      "design-md"
+    ],
+    [
+      "stitch-design",
+      "stitch-loop"
+    ]
+  ],
+  "skills": {
+    "kampai-game-dev": {
+      "category": "เกม",
+      "use": "ระบบเกมโรงเรียน SDK และคะแนน",
+      "kind": "project"
+    },
+    "kampai-godot-dev": {
+      "category": "เกม",
+      "use": "สร้างและส่งออกเกม Godot ของโรงเรียน",
+      "kind": "project"
+    },
+    "kampai-cover-creator": {
+      "category": "สื่อ",
+      "use": "ออกแบบภาพปกสื่อและใบงาน",
+      "kind": "project"
+    },
+    "kampai-worksheet-builder": {
+      "category": "สื่อ",
+      "use": "สร้างใบงาน A4 และสื่อการสอน",
+      "kind": "project"
+    },
+    "compact-layout": {
+      "category": "เว็บ",
+      "use": "จัดหน้าระบบให้กระชับตามกรอบเว็บโรงเรียน",
+      "kind": "template",
+      "sha256": "3f66635f9601bc3c8604046a4557230e9d67bdb7926f7bc1b08ea2d2c6c13dcf"
+    },
+    "ui-ux-pro-max": {
+      "category": "เว็บ",
+      "use": "ตรวจ UX การเข้าถึงและค้นแนวทางออกแบบ",
+      "kind": "github",
+      "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "rev": "28b3b8dee8c976df4fa3e94aed4e092ad43fcb03",
+      "path": ".claude/skills/ui-ux-pro-max",
+      "sha256": "3d6719cf39d2f44250999da204683fba9c9ed1154a4018ea0860a2e75b29ee16"
+    },
+    "design-system": {
+      "category": "เว็บ",
+      "use": "วางโครงสร้าง design tokens และข้อกำหนดส่วนประกอบ",
+      "kind": "github",
+      "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "rev": "28b3b8dee8c976df4fa3e94aed4e092ad43fcb03",
+      "path": ".claude/skills/design-system",
+      "sha256": "d21be9653b4a99f8882c6137d339b1d16c75111663c49c6bca7f3ecd0dcc14ad"
+    },
+    "ui-styling": {
+      "category": "เว็บ",
+      "use": "ลงรายละเอียด CSS และ Tailwind ตามระบบที่มี",
+      "kind": "github",
+      "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "rev": "28b3b8dee8c976df4fa3e94aed4e092ad43fcb03",
+      "path": ".claude/skills/ui-styling",
+      "exclude": [
+        "scripts/.coverage"
+      ],
+      "sha256": "1a397d9454324e8071a24e49def29a9c004cdb82a0a634000fbca44ac33f0688"
+    },
+    "shadcn-ui": {
+      "category": "เว็บ",
+      "use": "เลือกใช้ส่วนประกอบ shadcn ตามกฎโปรเจกต์",
+      "kind": "github",
+      "repo": "google-labs-code/stitch-skills",
+      "rev": "6c0cbdb909b7d256c8b9b3854c8c8f87aab2c140",
+      "path": "skills/shadcn-ui",
+      "sha256": "9a9c913da82a50930b170d9ea7a7908ddecb2cca151fba24da55e2b915678931"
+    },
+    "taste-design": {
+      "category": "เว็บ",
+      "use": "เสนอทิศทางภาพและองค์ประกอบเมื่อออกแบบใหม่",
+      "kind": "github",
+      "repo": "google-labs-code/stitch-skills",
+      "rev": "6c0cbdb909b7d256c8b9b3854c8c8f87aab2c140",
+      "path": "skills/taste-design",
+      "sha256": "cfdaaab2d8974ac16e14d6fc796e2165cf7bdfbb1903f40dd8fa64a410133ebc"
+    },
+    "react-components": {
+      "category": "Stitch",
+      "use": "แปลงหน้าต้นแบบเป็น React",
+      "kind": "github",
+      "repo": "google-labs-code/stitch-skills",
+      "rev": "6c0cbdb909b7d256c8b9b3854c8c8f87aab2c140",
+      "path": "skills/react-components",
+      "sha256": "632b5a0d9a7c073c6501361c1eb8dc2d4b8e7eeee55969afbe5bda3fad0343eb"
+    },
+    "design-md": {
+      "category": "Stitch",
+      "use": "สรุประบบออกแบบจากต้นแบบ",
+      "kind": "github",
+      "repo": "google-labs-code/stitch-skills",
+      "rev": "6c0cbdb909b7d256c8b9b3854c8c8f87aab2c140",
+      "path": "skills/design-md",
+      "sha256": "0ea9a2ffaecfe979ff3f7b4ed0dd2b21e3d30cb1d2486253aec117b1170f51e8"
+    },
+    "enhance-prompt": {
+      "category": "Stitch",
+      "use": "ปรับคำสั่งสร้างหน้าต้นแบบ",
+      "kind": "github",
+      "repo": "google-labs-code/stitch-skills",
+      "rev": "6c0cbdb909b7d256c8b9b3854c8c8f87aab2c140",
+      "path": "skills/enhance-prompt",
+      "sha256": "708d72b27ea6a2f74e57aec851cf766b8f3ff21d250553e126ff49f401f342c3"
+    },
+    "stitch-design": {
+      "category": "Stitch",
+      "use": "ออกแบบและปรับหน้าผ่าน Stitch",
+      "kind": "github",
+      "repo": "google-labs-code/stitch-skills",
+      "rev": "6c0cbdb909b7d256c8b9b3854c8c8f87aab2c140",
+      "path": "skills/stitch-design",
+      "exclude": [
+        "examples/metadata.json"
+      ],
+      "sha256": "adcce0d5554ca6c9fd64289a62cbfa54a756adfc030af3f0b7464543243f35ef"
+    },
+    "stitch-loop": {
+      "category": "Stitch",
+      "use": "วนสร้างเว็บไซต์หลายหน้าจากแผน",
+      "kind": "github",
+      "repo": "google-labs-code/stitch-skills",
+      "rev": "6c0cbdb909b7d256c8b9b3854c8c8f87aab2c140",
+      "path": "skills/stitch-loop",
+      "sha256": "6e601e357d15bf1365af6e40cda2df6f16f3e6167d533e9fe1500fd73e36356e"
+    },
+    "remotion": {
+      "category": "สื่อ",
+      "use": "ทำวิดีโอจากหน้าต้นแบบด้วย Remotion",
+      "kind": "github",
+      "repo": "google-labs-code/stitch-skills",
+      "rev": "6c0cbdb909b7d256c8b9b3854c8c8f87aab2c140",
+      "path": "skills/remotion",
+      "sha256": "8dd9282cdaf867575871e8ad3c4a99d0cebfa07984fefc49ee1fc68084fd9a32"
+    },
+    "audio-design": {
+      "category": "เกม",
+      "use": "เทคนิคออกแบบเสียงตอบสนองในเกม",
+      "kind": "github",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "rev": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+      "path": "skills/disciplines/audio-design",
+      "sha256": "86b8aeb9b7e9ebc156e39d18b22ce0d972b03368c0ed60fff3294a84b1ce15e0"
+    },
+    "game-feel": {
+      "category": "เกม",
+      "use": "เทคนิคปรับแรงปะทะ การสั่น และจังหวะ",
+      "kind": "github",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "rev": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+      "path": "skills/disciplines/game-feel",
+      "sha256": "a7bd7ee2f824794bcb0f289ec98f3fa08cabab05deb3871beaa3cd97bfd66c3f"
+    },
+    "game-ui-ux": {
+      "category": "เกม",
+      "use": "ออกแบบ HUD เมนู และการควบคุมเกม",
+      "kind": "github",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "rev": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+      "path": "skills/disciplines/game-ui-ux",
+      "sha256": "8420adce685ccc84d89c90092212577c9955955e70aff85f3740ef72bdcde8d8"
+    },
+    "level-design": {
+      "category": "เกม",
+      "use": "เทคนิคจัดด่านและลำดับความยาก",
+      "kind": "github",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "rev": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+      "path": "skills/disciplines/level-design",
+      "sha256": "2304fdb4717941ee750756fb22c3e802d63e9e3075b93b549ade8a70d24d22db"
+    },
+    "phaser-arcade-physics": {
+      "category": "เอนจิน",
+      "use": "การเคลื่อนที่และชนใน Phaser Arcade",
+      "kind": "github",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "rev": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+      "path": "skills/web-engines/phaser-arcade-physics",
+      "sha256": "d6b60f06e1d69c4aa27cc47bd2a7480eb766b33bd4202b815976b7ab2ca30f9a"
+    },
+    "phaser-core": {
+      "category": "เอนจิน",
+      "use": "ฉาก กล้อง และวงจรชีวิต Phaser",
+      "kind": "github",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "rev": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+      "path": "skills/web-engines/phaser-core",
+      "sha256": "184ab281fa640c8124ef52d1a6c9eacf7edecff0b6b6e22d9fe5b6ce014b62e4"
+    },
+    "pixijs-rendering": {
+      "category": "เอนจิน",
+      "use": "เรนเดอร์ภาพด้วย PixiJS",
+      "kind": "github",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "rev": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+      "path": "skills/web-engines/pixijs-rendering",
+      "sha256": "63a7fd01659390879550cc3db13749a4b97a8f4a6314bef73ace119177b21a7c"
+    },
+    "game-director": {
+      "category": "GameStudio",
+      "use": "เริ่มคิดเกมใหม่และเลือกกลไก",
+      "kind": "guide"
+    },
+    "game-animation-vfx": {
+      "category": "GameStudio",
+      "use": "วางแผนแอนิเมชันและเอฟเฟกต์",
+      "kind": "guide"
+    },
+    "game-art-director": {
+      "category": "GameStudio",
+      "use": "กำหนดทิศทางภาพเกม",
+      "kind": "guide"
+    },
+    "game-audio-designer": {
+      "category": "GameStudio",
+      "use": "วางแผนเสียงสำหรับเกมโรงเรียน",
+      "kind": "guide"
+    },
+    "game-feel-specialist": {
+      "category": "GameStudio",
+      "use": "ประเมินและปรับการตอบสนองของเกมโรงเรียน",
+      "kind": "guide"
+    },
+    "game-level-balancing": {
+      "category": "GameStudio",
+      "use": "วางสมดุลด่านกับเป้าหมายบทเรียน",
+      "kind": "guide"
+    },
+    "game-mechanics-designer": {
+      "category": "GameStudio",
+      "use": "ออกแบบกติกาและกลไก",
+      "kind": "guide"
+    },
+    "game-playtester": {
+      "category": "GameStudio",
+      "use": "วางแผนทดสอบการเล่น",
+      "kind": "guide"
+    },
+    "html-ppt": {
+      "category": "สื่อ",
+      "use": "ทำสไลด์ HTML จากแม่แบบ",
+      "kind": "personal",
+      "repo": "lewislulu/html-ppt-skill",
+      "rev": "fd1629067909ff55b36b905476de4e5f26062a1f",
+      "path": "",
+      "sha256": "1d8f985009a15e20f4ad5b17bb4f3e1dc885c445735e47ef108507df359f5790"
+    },
+    "tripo-studio-mcp": {
+      "category": "สื่อ",
+      "use": "สร้างโมเดล 3D ผ่านบัญชี Tripo",
+      "kind": "manual",
+      "sha256": "cda0a6ac779c6663e19ba6a661971059e5da982a3aa023121651c56a1fc9a454"
+    }
+  }
+}

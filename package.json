@@ -4,6 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "setup": "pnpm install --frozen-lockfile && pnpm skills:sync && pnpm run doctor",
+    "workspace:sync": "node scripts/workspace-sync.mjs && pnpm run setup",
+    "skills:list": "node scripts/skills.mjs list",
+    "skills:add": "node scripts/skills.mjs add",
+    "skills:sync": "node scripts/skills.mjs sync",
+    "doctor": "node scripts/skills.mjs doctor",
     "dev": "vite",
     "dev:local": "vite",
     "build": "vite build",
