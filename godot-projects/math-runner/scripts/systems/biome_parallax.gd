@@ -1,0 +1,204 @@
+class_name BiomeParallax
+extends Node2D
+## 4-layer Hi-bit parallax backdrop, iconic biome landmark, 4 stylized track strips,
+## foreground accents, and lightweight pooled ambient particles.
+## Respects KampaiJuice.reduce_flash & reduce_shake automatically.
+
+const BIOME_ORDER: Array[String] = [
+	"windmill_meadow",
+	"luminous_mushroom",
+	"sun_pyramid",
+	"crystal_glacier",
+	"molten_caldera",
+	"starlight_cosmos",
+]
+
+const BIOME_TINTS: Dictionary = {
+	"windmill_meadow": Color("#38bdf8"),
+	"luminous_mushroom": Color("#6366f1"),
+	"sun_pyramid": Color("#f59e0b"),
+	"crystal_glacier": Color("#7dd3fc"),
+	"molten_caldera": Color("#ef4444"),
+	"starlight_cosmos": Color("#a855f7"),
+}
+
+const PARTICLE_COLORS: Dictionary = {
+	"windmill_meadow": Color("#fef9c3"),
+	"luminous_mushroom": Color("#2dd4bf"),
+	"sun_pyramid": Color("#fde68a"),
+	"crystal_glacier": Color("#e0f2fe"),
+	"molten_caldera": Color("#fb923c"),
+	"starlight_cosmos": Color("#fde047"),
+}
+
+const MAX_PARTICLES: int = 24
+const LANE_Y: Array[float] = [152.0, 200.0, 248.0, 296.0]
+
+var current_biome_id: String = "windmill_meadow"
+var scroll_dist: float = 0.0
+var _textures: Dictionary = {}
+var _landmark_x: float = 520.0
+var _particles: Array[Dictionary] = []
+var _reduced_motion_override: int = -1  # -1 = auto from KampaiJuice, 0 = false, 1 = true
+var _time_sec: float = 0.0
+
+func _ready() -> void:
+	z_index = -20
+	_init_particles()
+	set_biome("windmill_meadow")
+
+func _init_particles() -> void:
+	_particles.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20263
+	for i: int in range(MAX_PARTICLES):
+		_particles.append({
+			"x": rng.randf_range(0.0, 640.0),
+			"y": rng.randf_range(24.0, 340.0),
+			"vx": rng.randf_range(-28.0, -10.0),
+			"vy": rng.randf_range(8.0, 26.0),
+			"sz": rng.randf_range(1.5, 3.5),
+			"phase": rng.randf_range(0.0, TAU),
+		})
+
+func set_reduced_motion_override(enabled: bool) -> void:
+	_reduced_motion_override = 1 if enabled else 0
+	queue_redraw()
+
+func clear_reduced_motion_override() -> void:
+	_reduced_motion_override = -1
+	queue_redraw()
+
+func is_reduced_motion() -> bool:
+	if _reduced_motion_override >= 0:
+		return _reduced_motion_override == 1
+	var kj: Node = get_node_or_null("/root/KampaiJuice")
+	if kj != null:
+		return bool(kj.get("reduce_flash")) or bool(kj.get("reduce_shake"))
+	return false
+
+func get_biome_tint(biome_id: String = "") -> Color:
+	var bid: String = current_biome_id if biome_id.is_empty() else biome_id
+	return BIOME_TINTS.get(bid, Color("#38bdf8")) as Color
+
+func _load_biome_textures(biome_id: String) -> Dictionary:
+	if _textures.has(biome_id):
+		return _textures[biome_id] as Dictionary
+	var entry: Dictionary = {}
+	for layer: String in ["sky", "far", "mid", "landmark", "track"]:
+		var path: String = "res://assets/sprites/biomes/%s_%s.png" % [biome_id, layer]
+		if ResourceLoader.exists(path):
+			var tex: Texture2D = load(path) as Texture2D
+			if tex != null:
+				entry[layer] = tex
+	_textures[biome_id] = entry
+	return entry
+
+func set_biome(biome_id: String) -> void:
+	current_biome_id = biome_id if BIOME_ORDER.has(biome_id) else "windmill_meadow"
+	_load_biome_textures(current_biome_id)
+	queue_redraw()
+
+func get_loaded_layer_count(biome_id: String = "") -> int:
+	var bid: String = current_biome_id if biome_id.is_empty() else biome_id
+	var entry: Dictionary = _load_biome_textures(bid)
+	return entry.size()
+
+func get_active_particle_count() -> int:
+	if is_reduced_motion():
+		return mini(4, _particles.size())
+	return _particles.size()
+
+func step(dt: float, scroll_speed: float) -> void:
+	var safe_dt: float = maxf(0.0, dt)
+	_time_sec += safe_dt
+	var spd: float = maxf(0.0, scroll_speed)
+	scroll_dist += spd * safe_dt
+	_landmark_x -= spd * 0.34 * safe_dt
+	if _landmark_x < -160.0:
+		_landmark_x = 760.0
+
+	if not is_reduced_motion():
+		for p: Dictionary in _particles:
+			var px: float = float(p["x"]) + (float(p["vx"]) - spd * 0.25) * safe_dt
+			var py: float = float(p["y"]) + float(p["vy"]) * safe_dt
+			if current_biome_id == "molten_caldera" or current_biome_id == "luminous_mushroom":
+				py = float(p["y"]) - float(p["vy"]) * 0.7 * safe_dt
+			if px < -8.0:
+				px = 648.0
+			if py > 356.0:
+				py = 20.0
+			elif py < 12.0:
+				py = 340.0
+			p["x"] = px
+			p["y"] = py
+	queue_redraw()
+
+func _tile_layer(tex: Texture2D, y: float, draw_h: float, parallax_ratio: float, tint: Color = Color.WHITE) -> void:
+	if tex == null:
+		return
+	var tw: float = maxf(1.0, float(tex.get_width()))
+	var offset: float = fposmod(scroll_dist * parallax_ratio, tw)
+	var x: float = -offset
+	while x < 640.0 + tw:
+		draw_texture_rect(tex, Rect2(x, y, tw, draw_h), false, tint)
+		x += tw
+
+func _draw() -> void:
+	var entry: Dictionary = _load_biome_textures(current_biome_id)
+	var sky_tex: Texture2D = entry.get("sky", null) as Texture2D
+	var far_tex: Texture2D = entry.get("far", null) as Texture2D
+	var mid_tex: Texture2D = entry.get("mid", null) as Texture2D
+	var lm_tex: Texture2D = entry.get("landmark", null) as Texture2D
+	var tr_tex: Texture2D = entry.get("track", null) as Texture2D
+
+	# Fallback solid backdrop if textures missing
+	var base_tint: Color = get_biome_tint()
+	if sky_tex != null:
+		_tile_layer(sky_tex, 0.0, 148.0, 0.08)
+	else:
+		draw_rect(Rect2(0.0, 0.0, 640.0, 148.0), base_tint.darkened(0.35))
+
+	if far_tex != null:
+		_tile_layer(far_tex, 26.0, 114.0, 0.22)
+
+	if lm_tex != null:
+		var lm_bob: float = 0.0
+		if not is_reduced_motion() and (current_biome_id == "starlight_cosmos" or current_biome_id == "luminous_mushroom"):
+			lm_bob = sin(_time_sec * 1.4) * 3.0
+		draw_texture_rect(lm_tex, Rect2(_landmark_x - 56.0, 26.0 + lm_bob, 112.0, 112.0), false)
+
+	if mid_tex != null:
+		_tile_layer(mid_tex, 36.0, 102.0, 0.48)
+
+	# Ground apron below tracks
+	draw_rect(Rect2(0.0, 126.0, 640.0, 234.0), base_tint.darkened(0.72))
+
+	# 4 stylized Hi-bit lane track strips scrolling at 1.0x
+	for i: int in range(LANE_Y.size()):
+		var ly: float = LANE_Y[i]
+		var band_tint: Color = Color.WHITE if i % 2 == 0 else Color(0.90, 0.92, 0.96, 1.0)
+		if tr_tex != null:
+			_tile_layer(tr_tex, ly - 24.0, 48.0, 1.0, band_tint)
+		else:
+			draw_rect(Rect2(0.0, ly - 24.0, 640.0, 48.0), base_tint.darkened(0.42 if i % 2 == 0 else 0.52))
+			draw_line(Vector2(0.0, ly - 24.0), Vector2(640.0, ly - 24.0), Color("#131C35"), 2.0)
+
+	# Foreground storytelling apron accent along bottom edge (y=320..360)
+	draw_rect(Rect2(0.0, 320.0, 640.0, 40.0), Color("#131C35", 0.55))
+	var fg_step: float = fposmod(scroll_dist * 1.15, 64.0)
+	var accent: Color = PARTICLE_COLORS.get(current_biome_id, Color("#fef08a")) as Color
+	var fx: float = -fg_step
+	while fx < 660.0:
+		draw_rect(Rect2(fx + 10.0, 324.0, 18.0, 4.0), Color(accent, 0.35))
+		draw_rect(Rect2(fx + 38.0, 332.0, 10.0, 3.0), Color(accent, 0.20))
+		fx += 64.0
+
+	# Pooled ambient particles (capped & stationary when reduced motion enabled)
+	var p_count: int = get_active_particle_count()
+	var p_col: Color = PARTICLE_COLORS.get(current_biome_id, Color("#fef9c3")) as Color
+	for i: int in range(p_count):
+		var p: Dictionary = _particles[i]
+		var alpha: float = 0.38 if is_reduced_motion() else (0.35 + 0.35 * absf(sin(_time_sec * 2.2 + float(p["phase"]))))
+		var sz: float = float(p["sz"])
+		draw_rect(Rect2(float(p["x"]), float(p["y"]), sz, sz), Color(p_col, alpha))

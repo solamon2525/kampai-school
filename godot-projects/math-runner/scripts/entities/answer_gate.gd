@@ -4,6 +4,10 @@ extends Node2D
 ## Strict No-Spoiler Pedagogy: visual rendering NEVER inspects `is_correct`
 ## until `resolved` is set to true AFTER player collision.
 
+const GATE_NEUTRAL_TEX: Texture2D = preload("res://assets/sprites/props/answer_gate_neutral.png")
+const GATE_OK_TEX: Texture2D = preload("res://assets/sprites/props/answer_gate_ok.png")
+const GATE_WRONG_TEX: Texture2D = preload("res://assets/sprites/props/answer_gate_wrong.png")
+
 const GATE_HALF_W: float = 18.0
 const GATE_Z_MIN: float = 0.0
 const GATE_Z_MAX: float = 180.0
@@ -43,27 +47,33 @@ func reveal_result(correct_flash: bool) -> void:
 	revealed_correct = correct_flash
 	queue_redraw()
 
+func get_current_texture() -> Texture2D:
+	if not resolved:
+		return GATE_NEUTRAL_TEX
+	return GATE_OK_TEX if revealed_correct else GATE_WRONG_TEX
+
 func sync_visual() -> void:
 	position = Vector2(x, lane_y)
 	queue_redraw()
 
 func _draw() -> void:
-	# Neutral identical gate styling prior to collision (no-spoiler guarantee).
-	var frame_col: Color = Color("#38bdf8")
-	var bg_col: Color = Color("#0f172a", 0.90)
-	if resolved:
-		frame_col = Color("#4ade80") if revealed_correct else Color("#f43f5e")
-		bg_col = Color("#14532d", 0.92) if revealed_correct else Color("#881337", 0.92)
+	# Ground contact shadow
+	draw_rect(Rect2(-half_w - 2.0, -3.0, half_w * 2.0 + 4.0, 6.0), Color(0.02, 0.04, 0.09, 0.36))
 
-	var rect := Rect2(-half_w, -38.0, half_w * 2.0, 38.0)
-	draw_rect(Rect2(-half_w, -3.0, half_w * 2.0, 6.0), Color(0.02, 0.04, 0.09, 0.35))
-	draw_rect(rect, bg_col)
-	draw_rect(rect, frame_col, false, 2.5)
-	draw_rect(Rect2(-half_w + 2.0, -36.0, half_w * 2.0 - 4.0, 5.0), Color(1.0, 1.0, 1.0, 0.16))
+	# Strictly identical neutral rune gate prior to collision (no-spoiler guarantee).
+	var tex: Texture2D = get_current_texture()
+	if tex != null:
+		draw_texture_rect(tex, Rect2(-22.0, -56.0, 44.0, 60.0), false)
+	else:
+		var frame_col: Color = Color("#38bdf8") if not resolved else (Color("#4ade80") if revealed_correct else Color("#f43f5e"))
+		draw_rect(Rect2(-half_w, -40.0, half_w * 2.0, 40.0), Color("#0f172a", 0.90))
+		draw_rect(Rect2(-half_w, -40.0, half_w * 2.0, 40.0), frame_col, false, 2.5)
 
+	# Bold high-contrast answer digits centered inside the warm bright plaque
 	var font: Font = ThemeDB.fallback_font
 	if font != null:
 		var label: String = str(choice_value)
-		var fsize: int = 16
+		var fsize: int = 16 if label.length() <= 3 else 13
 		var sz: Vector2 = font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize)
-		draw_string(font, Vector2(-sz.x * 0.5, -13.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color("#f8fafc"))
+		var text_col: Color = Color("#131C35")
+		draw_string(font, Vector2(-sz.x * 0.5, -18.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, text_col)

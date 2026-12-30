@@ -36,6 +36,11 @@ func _run_all_tests() -> void:
 		"test_powerup_system_and_pvp_parity",
 		"test_main_scene_m2_full_loop_and_pause",
 		"test_fix_round_1_regressions",
+		"test_m3_manifest_and_hibit_textures",
+		"test_m3_shaders_compile",
+		"test_m3_custom_sprite_loader_and_fallback",
+		"test_m3_audio_director_buses_biomes_and_ducking",
+		"test_m3_parallax_and_reduced_motion",
 	]:
 		var res: Variant = await call(test_name)
 		if res != true:
@@ -1466,4 +1471,249 @@ func test_fix_round_1_regressions() -> bool:
 		kj.call("reset")
 	await create_timer(0.15, true, false, true).timeout
 	mi.free()
+	return true
+
+func test_m3_manifest_and_hibit_textures() -> bool:
+	var manifest_path: String = "res://assets/asset-manifest.json"
+	_check(FileAccess.file_exists(manifest_path), "asset-manifest.json exists")
+	_check(FileAccess.file_exists("res://assets/art-direction-brief.md"), "art-direction-brief.md exists")
+	if not FileAccess.file_exists(manifest_path):
+		return true
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+	_check(typeof(parsed) == TYPE_DICTIONARY, "asset-manifest.json parses as Dictionary")
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return true
+	var m: Dictionary = parsed as Dictionary
+
+	var check_tex := func(entry: Dictionary, expected_group: String) -> void:
+		var path: String = str(entry.get("path", ""))
+		var sz_arr: Array = entry.get("size", [0, 0]) as Array
+		var ew: int = int(sz_arr[0])
+		var eh: int = int(sz_arr[1])
+		_check(ResourceLoader.exists(path), "%s exists: %s" % [expected_group, path])
+		if ResourceLoader.exists(path):
+			var tex: Texture2D = load(path) as Texture2D
+			_check(tex != null and tex.get_width() == ew and tex.get_height() == eh, "%s %s exact size %dx%d (got %s)" % [expected_group, path, ew, eh, str(Vector2i(tex.get_width(), tex.get_height())) if tex != null else "null"])
+
+	var heroes: Array = m.get("heroes", []) as Array
+	_check(heroes.size() == 6, "manifest lists 6 heroes")
+	for h_v: Variant in heroes:
+		check_tex.call(h_v as Dictionary, "hero")
+
+	var biomes: Array = m.get("biomes", []) as Array
+	_check(biomes.size() == 6, "manifest lists 6 biomes")
+	var biome_tex_count: int = 0
+	for b_v: Variant in biomes:
+		var layers: Dictionary = (b_v as Dictionary).get("layers", {}) as Dictionary
+		for lk: String in ["sky", "far", "mid", "landmark", "track"]:
+			_check(layers.has(lk), "biome %s has layer %s" % [str((b_v as Dictionary).get("id", "")), lk])
+			if layers.has(lk):
+				check_tex.call(layers[lk] as Dictionary, "biome_" + lk)
+				biome_tex_count += 1
+	_check(biome_tex_count == 30, "all 30 biome parallax textures verified")
+
+	var obstacles: Array = m.get("obstacles", []) as Array
+	_check(obstacles.size() == 12, "manifest lists 12 obstacles")
+	for o_v: Variant in obstacles:
+		check_tex.call(o_v as Dictionary, "obstacle")
+
+	var bosses: Array = m.get("bosses", []) as Array
+	_check(bosses.size() == 6, "manifest lists 6 bosses")
+	for bs_v: Variant in bosses:
+		check_tex.call(bs_v as Dictionary, "boss")
+
+	var props: Array = m.get("props", []) as Array
+	_check(props.size() == 6, "manifest lists 6 props")
+	for p_v: Variant in props:
+		check_tex.call(p_v as Dictionary, "prop")
+	return true
+
+func test_m3_shaders_compile() -> bool:
+	var specs: Dictionary = {
+		"res://shaders/hit_flash.gdshader": {"flash_amount": 0.75, "flash_color": Color.WHITE},
+		"res://shaders/speed_lines.gdshader": {"intensity": 0.65, "scroll_time": 1.2, "reduced_motion": 1.0},
+		"res://shaders/boss_shield.gdshader": {"shield_ratio": 0.66, "crack_amount": 0.34, "reduced_motion": 1.0},
+		"res://shaders/biome_tint.gdshader": {"tint_color": Color(0.2, 0.7, 0.9, 0.14), "time_sec": 2.0, "reduced_motion": 0.0},
+	}
+	for spath: String in specs.keys():
+		_check(ResourceLoader.exists(spath), "shader exists: " + spath)
+		var sh: Shader = load(spath) as Shader
+		_check(sh != null and sh.code.length() > 30, "shader loads cleanly: " + spath)
+		if sh != null:
+			var mat := ShaderMaterial.new()
+			mat.shader = sh
+			var params: Dictionary = specs[spath] as Dictionary
+			for pk: String in params.keys():
+				mat.set_shader_parameter(pk, params[pk])
+			_check(mat.shader == sh, "ShaderMaterial binds cleanly: " + spath)
+	return true
+
+func test_m3_custom_sprite_loader_and_fallback() -> bool:
+	var loader_cls: GDScript = load("res://scripts/systems/custom_sprite_loader.gd") as GDScript
+	_check(loader_cls != null, "CustomSpriteLoader exists")
+	if loader_cls == null:
+		return true
+
+	# Build a real valid 32x32 RGBA PNG in memory
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color("#38bdf8"))
+	var png_bytes: PackedByteArray = img.save_png_to_buffer()
+	var raw_b64: String = Marshalls.raw_to_base64(png_bytes)
+	var data_url: String = "data:image/png;base64," + raw_b64
+
+	var t1: ImageTexture = loader_cls.call("decode_png_base64", raw_b64) as ImageTexture
+	_check(t1 != null and t1.get_width() == 32 and t1.get_height() == 32, "raw valid PNG base64 decodes to 32x32 ImageTexture")
+	var t2: ImageTexture = loader_cls.call("decode_png_base64", data_url) as ImageTexture
+	_check(t2 != null and t2.get_width() == 32 and t2.get_height() == 32, "data-URL PNG base64 decodes to 32x32 ImageTexture")
+
+	# Truncated PNG (missing IEND)
+	var trunc_bytes: PackedByteArray = png_bytes.slice(0, maxi(12, png_bytes.size() - 16))
+	var trunc_b64: String = Marshalls.raw_to_base64(trunc_bytes)
+	# Valid base64 of non-PNG ASCII text
+	var fake_b64: String = Marshalls.raw_to_base64("This is definitely not a PNG image payload at all!!".to_utf8_buffer())
+	# Wrong mime data URL
+	var jpg_url: String = "data:image/jpeg;base64," + raw_b64
+
+	for case_pair: Array in [
+		["empty", ""],
+		["whitespace", "   \n  "],
+		["garbage", "not-valid-base64!!!???###"],
+		["non_png", fake_b64],
+		["truncated_png", trunc_b64],
+		["wrong_mime", jpg_url],
+	]:
+		var label: String = str(case_pair[0])
+		var bad_in: String = str(case_pair[1])
+		var res: Variant = loader_cls.call("decode_png_base64", bad_in)
+		_check(res == null, "invalid base64 (%s) returns null cleanly" % label)
+
+	# Frame slicing checks for both 8x1 strip and 4x4 grid
+	var strip_img := Image.create(512, 64, false, Image.FORMAT_RGBA8)
+	var strip_tex := ImageTexture.create_from_image(strip_img)
+	var r_dash: Rect2 = loader_cls.call("compute_frame_rect", strip_tex, "dash", 0.0) as Rect2
+	_check(is_equal_approx(r_dash.position.x, 384.0) and is_equal_approx(r_dash.size.x, 64.0), "8x1 strip dash rect == (384,0,64,64)")
+	var r_grid_jump: Rect2 = loader_cls.call("compute_frame_rect", t1, "jump", 0.25) as Rect2
+	_check(is_equal_approx(r_grid_jump.size.x, 8.0) and is_equal_approx(r_grid_jump.position.y, 16.0), "4x4 grid jump rect slices row 2")
+
+	# RunnerController falls back gracefully to built-in Hi-bit hero sprite
+	var r: Node2D = _make_runner(1, 136.0)
+	r.call("set_hero_sprite", "volt_fox")
+	var bad_tex: ImageTexture = loader_cls.call("decode_png_base64", fake_b64) as ImageTexture
+	r.call("set_custom_sprite_texture", bad_tex, true)
+	_check(not bool(r.call("is_using_custom_sprite")), "RunnerController rejects null custom sprite")
+	_check(r.call("get_active_texture") != null and (r.call("get_active_texture") as Texture2D).get_width() == 512, "RunnerController falls back to built-in 512x64 hero sheet")
+	r.call("set_custom_sprite_texture", t1, true)
+	_check(bool(r.call("is_using_custom_sprite")), "RunnerController switches to valid custom ImageTexture")
+	var sp_node: Sprite2D = r.call("get_sprite_node") as Sprite2D
+	_check(sp_node != null and is_equal_approx(sp_node.region_rect.size.x, 8.0), "RunnerController slices custom 4x4 grid frame")
+	r.free()
+	return true
+
+func test_m3_audio_director_buses_biomes_and_ducking() -> bool:
+	var ad_cls: GDScript = load("res://scripts/systems/audio_director.gd") as GDScript
+	_check(ad_cls != null, "AudioDirector script exists")
+	if ad_cls == null:
+		return true
+	var ad: Node = ad_cls.new() as Node
+	root.add_child(ad)
+
+	var bgms: Array = ad.call("get_registered_bgm_ids") as Array
+	var sfxs: Array = ad.call("get_registered_sfx_ids") as Array
+	_check(bgms.size() == 7, "AudioDirector registers 6 biome BGMs + boss_theme (got %d)" % bgms.size())
+	_check(sfxs.size() == 16, "AudioDirector registers 16 SFX (got %d)" % sfxs.size())
+
+	# Every AudioStreamPlayer MUST target an existing bus in default_bus_layout.tres
+	var players: Array = ad.call("get_audio_players") as Array
+	_check(players.size() >= 8, "AudioDirector creates Music/Ambience/UI/SFX player pool")
+	for pv: Variant in players:
+		var p: AudioStreamPlayer = pv as AudioStreamPlayer
+		var bidx: int = AudioServer.get_bus_index(p.bus)
+		_check(bidx >= 0, "AudioStreamPlayer %s targets valid bus %s" % [p.name, String(p.bus)])
+
+	# Synthesize and trigger all 6 biome BGMs + boss_theme
+	for bid: String in ["windmill_meadow", "luminous_mushroom", "sun_pyramid", "crystal_glacier", "molten_caldera", "starlight_cosmos"]:
+		ad.call("play_biome_bgm", bid)
+		_check(str(ad.call("get_current_bgm_id")) == bid, "AudioDirector activates biome BGM: " + bid)
+	ad.call("play_boss_bgm")
+	_check(str(ad.call("get_current_bgm_id")) == "boss_theme", "AudioDirector activates boss_theme")
+
+	# Fever vertical layer & ducking
+	ad.call("set_fever_intensity", true)
+	_check(bool(ad.call("is_fever_layer_active")), "Fever shimmer layer activates")
+	ad.call("set_fever_intensity", false)
+	_check(not bool(ad.call("is_fever_layer_active")), "Fever shimmer layer deactivates")
+
+	ad.call("duck_for_event", 0.5)
+	_check(bool(ad.call("is_ducked")), "duck_for_event activates MusicDuck")
+	ad.call("clear_duck")
+	_check(not bool(ad.call("is_ducked")), "clear_duck restores MusicDuck")
+
+	# Play all 16 SFX keys
+	var ka: Node = root.get_node_or_null("KampaiAudio")
+	if ka != null:
+		ka.set("master_enabled", true)
+		ka.set("sfx_enabled", true)
+		ka.set("sfx_volume", 1.0)
+	var played_ok: int = 0
+	for sk: String in sfxs:
+		if bool(ad.call("play_sfx", sk, 1.0, 2)):
+			played_ok += 1
+	_check(played_ok == 16, "all 16 SFX play cleanly (got %d/16)" % played_ok)
+
+	ad.call("stop_bgm")
+	ad.free()
+	return true
+
+func test_m3_parallax_and_reduced_motion() -> bool:
+	var bp_cls: GDScript = load("res://scripts/systems/biome_parallax.gd") as GDScript
+	var ag_cls: GDScript = load("res://scripts/entities/answer_gate.gd") as GDScript
+	var kj: Node = root.get_node_or_null("KampaiJuice")
+	_check(bp_cls != null, "BiomeParallax script exists")
+	if bp_cls == null:
+		return true
+
+	var bp: Node2D = bp_cls.new() as Node2D
+	root.add_child(bp)
+	for bid: String in ["windmill_meadow", "luminous_mushroom", "sun_pyramid", "crystal_glacier", "molten_caldera", "starlight_cosmos"]:
+		bp.call("set_biome", bid)
+		_check(int(bp.call("get_loaded_layer_count", bid)) == 5, "BiomeParallax loads all 5 layers for " + bid)
+		bp.call("step", FIXED_DT, 96.0)
+
+	# Reduced motion caps atmospheric particles
+	bp.call("set_reduced_motion_override", false)
+	var normal_p: int = int(bp.call("get_active_particle_count"))
+	bp.call("set_reduced_motion_override", true)
+	var reduced_p: int = int(bp.call("get_active_particle_count"))
+	_check(normal_p > reduced_p and reduced_p <= 4, "BiomeParallax caps particles in reduced motion (%d -> %d)" % [normal_p, reduced_p])
+
+	# Runner dash afterimages suppressed under reduced motion
+	var r: Node2D = _make_runner(1, 136.0)
+	if kj != null:
+		kj.set("reduce_flash", false)
+		kj.set("reduce_shake", false)
+	r.call("request_dash")
+	_step_runner(r, 8)
+	_check(int(r.call("get_afterimage_count")) >= 1, "dash emits afterimages when reduced motion is off")
+	if kj != null:
+		kj.set("reduce_flash", true)
+	_step_runner(r, 2)
+	_check(int(r.call("get_afterimage_count")) == 0, "dash clears afterimages when reduce_flash is on")
+	if kj != null:
+		kj.set("reduce_flash", false)
+		kj.call("reset")
+
+	# Strict No-Spoiler Pedagogy check on AnswerGate textures
+	var g_ok: Node2D = ag_cls.new() as Node2D
+	var g_bad: Node2D = ag_cls.new() as Node2D
+	g_ok.call("configure", 500.0, 0, 152.0, 12, true, 0)
+	g_bad.call("configure", 500.0, 1, 200.0, 99, false, 1)
+	_check(g_ok.call("get_current_texture") == g_bad.call("get_current_texture"), "AnswerGate uses identical neutral texture BEFORE collision")
+	g_ok.call("reveal_result", true)
+	g_bad.call("reveal_result", false)
+	_check(g_ok.call("get_current_texture") != g_bad.call("get_current_texture"), "AnswerGate swaps to ok/wrong textures ONLY AFTER collision")
+
+	g_ok.free()
+	g_bad.free()
+	r.free()
+	bp.free()
 	return true

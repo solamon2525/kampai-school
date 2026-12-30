@@ -1,6 +1,9 @@
 class_name RivalGhost
 extends Node2D
-## Translucent rival runner silhouette for local_2p_rival / online / versus / daily modes.
+## Translucent rival runner sprite for local_2p_rival / online / versus / daily modes.
+
+const CUSTOM_LOADER: GDScript = preload("res://scripts/systems/custom_sprite_loader.gd")
+const DEFAULT_GHOST_TEX: Texture2D = preload("res://assets/sprites/heroes/volt_fox.png")
 
 var x: float = 136.0
 var lane_index: int = 2
@@ -14,6 +17,7 @@ var rival_score: int = 0
 var active: bool = false
 var _target_lane_y: float = 248.0
 var _hover_t: float = 0.0
+var _custom_tex: Texture2D = null
 
 func configure(p_active: bool, p_name: String = "คู่แข่ง", start_lane: int = 2) -> void:
 	active = p_active
@@ -24,6 +28,10 @@ func configure(p_active: bool, p_name: String = "คู่แข่ง", start_l
 	_target_lane_y = lane_y
 	rival_score = 0
 	position = Vector2(x, lane_y)
+	queue_redraw()
+
+func set_custom_sprite_texture(tex: Texture2D) -> void:
+	_custom_tex = tex
 	queue_redraw()
 
 func set_rival_state(p_score: int, p_lane: int = -1) -> void:
@@ -45,5 +53,10 @@ func step(dt: float, p1_score: int) -> void:
 func _draw() -> void:
 	if not active:
 		return
-	draw_rect(Rect2(-12.0, -36.0, 24.0, 36.0), Color("#f472b6", 0.42))
-	draw_rect(Rect2(-12.0, -36.0, 24.0, 36.0), Color("#fbcfe8", 0.78), false, 1.5)
+	var tex: Texture2D = _custom_tex if _custom_tex != null else DEFAULT_GHOST_TEX
+	if tex != null:
+		var src: Rect2 = CUSTOM_LOADER.call("compute_frame_rect", tex, "run", _hover_t) as Rect2
+		draw_texture_rect_region(tex, Rect2(-26.0, -48.0, 52.0, 52.0), src, Color(1.0, 0.72, 0.90, 0.56))
+	else:
+		draw_rect(Rect2(-12.0, -36.0, 24.0, 36.0), Color("#f472b6", 0.42))
+		draw_rect(Rect2(-12.0, -36.0, 24.0, 36.0), Color("#fbcfe8", 0.78), false, 1.5)

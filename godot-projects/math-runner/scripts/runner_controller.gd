@@ -17,6 +17,10 @@ signal slid(slot: int)
 signal dashed(slot: int)
 signal lane_changed(slot: int, new_lane: int)
 
+const HIT_FLASH_SHADER: Shader = preload("res://shaders/hit_flash.gdshader")
+const CUSTOM_LOADER: GDScript = preload("res://scripts/systems/custom_sprite_loader.gd")
+const SHIELD_AURA_TEX: Texture2D = preload("res://assets/sprites/props/shield_aura.png")
+
 const LANE_Y: Array[float] = [152.0, 200.0, 248.0, 296.0]
 const LANE_SWITCH_DUR: float = 0.11
 const LANE_BUFFER_TIME: float = 0.10
@@ -41,6 +45,7 @@ const DASH_COOLDOWN: float = 2.20
 const DASH_X_OFFSET: float = 42.0
 const AIR_GLIDE_MAX_FALL: float = 90.0
 const HURTBOX_HALF_W: float = 12.0
+const MAX_AFTERIMAGES: int = 4
 
 @export var slot: int = 0
 @export var start_lane: int = 1
@@ -89,6 +94,20 @@ var has_air_glide: bool = false
 var starting_barrier: int = 0
 var barrier_charges: int = 0
 
+# Visual / Hi-bit sprite & shader state
+var hero_id: String = "kla_sprinter"
+var _sprite_pivot: Node2D = null
+var _sprite: Sprite2D = null
+var _flash_mat: ShaderMaterial = null
+var _builtin_tex: Texture2D = null
+var _custom_tex: Texture2D = null
+var _use_custom_tex: bool = false
+var _anim_time: float = 0.0
+var _happy_timer: float = 0.0
+var _flash_amount: float = 0.0
+var _afterimages: Array[Dictionary] = []
+var _afterimage_acc: float = 0.0
+
 # Internal lane switch & input state
 var _lane_switching: bool = false
 var _lane_start_y: float = 200.0
@@ -112,9 +131,78 @@ var _last_slide_seq: int = 0
 var _last_dash_seq: int = 0
 
 func _ready() -> void:
+	_ensure_sprite_node()
+	set_hero_sprite(hero_id)
 	reset_state()
 
+func _ensure_sprite_node() -> void:
+	if _sprite_pivot != null and is_instance_valid(_sprite_pivot) and _sprite != null and is_instance_valid(_sprite):
+		return
+	_sprite_pivot = Node2D.new()
+	_sprite_pivot.name = "SpritePivot"
+	add_child(_sprite_pivot)
+	_sprite = Sprite2D.new()
+	_sprite.name = "HeroSprite"
+	_sprite.centered = true
+	_sprite.region_enabled = true
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_flash_mat = ShaderMaterial.new()
+	_flash_mat.shader = HIT_FLASH_SHADER
+	_flash_mat.set_shader_parameter("flash_amount", 0.0)
+	_flash_mat.set_shader_parameter("flash_color", Color("#fef9c3"))
+	_sprite.material = _flash_mat
+	_sprite_pivot.add_child(_sprite)
+
+func get_sprite_node() -> Sprite2D:
+	_ensure_sprite_node()
+	return _sprite
+
+func get_pop_target() -> Node2D:
+	_ensure_sprite_node()
+	return _sprite_pivot
+
+func get_active_texture() -> Texture2D:
+	if _use_custom_tex and _custom_tex != null:
+		return _custom_tex
+	return _builtin_tex
+
+func is_using_custom_sprite() -> bool:
+	return _use_custom_tex and _custom_tex != null
+
+func set_hero_sprite(new_hero_id: String) -> void:
+	_ensure_sprite_node()
+	hero_id = new_hero_id if not new_hero_id.is_empty() else "kla_sprinter"
+	var path: String = "res://assets/sprites/heroes/%s.png" % hero_id
+	if ResourceLoader.exists(path):
+		_builtin_tex = load(path) as Texture2D
+	elif ResourceLoader.exists("res://assets/sprites/heroes/kla_sprinter.png"):
+		_builtin_tex = load("res://assets/sprites/heroes/kla_sprinter.png") as Texture2D
+	_refresh_sprite_frame()
+
+func set_custom_sprite_texture(tex: Texture2D, use_custom: bool) -> void:
+	_ensure_sprite_node()
+	_custom_tex = tex
+	_use_custom_tex = use_custom and (tex != null)
+	_refresh_sprite_frame()
+
+func trigger_happy_pose(duration: float = 0.65) -> void:
+	_happy_timer = maxf(_happy_timer, duration)
+
+func trigger_hit_flash(amount: float = 0.85, color: Color = Color("#fef9c3")) -> void:
+	var kj: Node = get_node_or_null("/root/KampaiJuice")
+	if kj != null and bool(kj.get("reduce_flash")):
+		_flash_amount = minf(amount, 0.25)
+	else:
+		_flash_amount = clampf(amount, 0.0, 1.0)
+	if _flash_mat != null:
+		_flash_mat.set_shader_parameter("flash_color", color)
+		_flash_mat.set_shader_parameter("flash_amount", _flash_amount)
+
+func get_afterimage_count() -> int:
+	return _afterimages.size()
+
 func reset_state() -> void:
+	_ensure_sprite_node()
 	target_lane = clampi(start_lane, 0, LANE_Y.size() - 1)
 	lane_y = LANE_Y[target_lane]
 	altitude_z = 0.0
@@ -136,6 +224,14 @@ func reset_state() -> void:
 	slow_debuff_timer = 0.0
 	slow_debuff_mult = 1.0
 	barrier_charges = starting_barrier
+	_happy_timer = 0.0
+	_flash_amount = 0.0
+	_afterimages.clear()
+	_afterimage_acc = 0.0
+	if _flash_mat != null:
+		_flash_mat.set_shader_parameter("flash_amount", 0.0)
+	if _sprite_pivot != null:
+		_sprite_pivot.scale = Vector2.ONE
 	_lane_switching = false
 	_lane_start_y = lane_y
 	_lane_switch_elapsed = 0.0
@@ -162,7 +258,6 @@ func reset_input_bridge() -> void:
 	_bridge_slide_held = false
 
 func sync_input_bridge(input_dict: Dictionary) -> void:
-	# Initialize sequence cursors and bridge hold state without firing actions (prevents frame-0 phantom inputs on restart).
 	if input_dict.has("laneUpSeq") and input_dict["laneUpSeq"] != null:
 		_last_lane_up_seq = maxi(0, int(input_dict["laneUpSeq"]))
 	if input_dict.has("laneDownSeq") and input_dict["laneDownSeq"] != null:
@@ -192,6 +287,8 @@ func apply_hero_traits(traits: Dictionary) -> void:
 	has_air_glide = bool(traits.get("has_air_glide", false))
 	starting_barrier = maxi(0, int(traits.get("starting_barrier", 0)))
 	barrier_charges = starting_barrier
+	if traits.has("id") and traits["id"] != null:
+		set_hero_sprite(str(traits["id"]))
 
 func set_biome_modifiers(p_gravity_mult: float, p_lane_friction: float) -> void:
 	gravity_mult = clampf(p_gravity_mult, 0.35, 2.0)
@@ -213,6 +310,7 @@ func bounce_to_z(target_z: float) -> void:
 	coyote_timer = 0.0
 	jump_buffer_timer = 0.0
 	vz = sqrt(2.0 * (RISE_GRAVITY * gravity_mult) * delta_z)
+	_pop_sprite(Vector2(0.84, 1.24), 0.16)
 
 func _physics_process(delta: float) -> void:
 	var gs: Node = get_node_or_null("/root/GameState")
@@ -262,7 +360,6 @@ func apply_bridge_input(input_dict: Dictionary) -> void:
 		var prev_bridge_jump: bool = _bridge_jump_held
 		_bridge_jump_held = next_bridge_jump
 		if prev_bridge_jump and not next_bridge_jump:
-			# Only cut on a true bridge true -> false edge when InputMap is not holding jump.
 			if not _input_map_jump_held:
 				_jump_held = false
 				release_jump()
@@ -314,7 +411,6 @@ func request_lane_delta(dir: int) -> bool:
 		var effective_dur: float = LANE_SWITCH_DUR / maxf(0.1, lane_speed_mult * lane_friction)
 		var remaining: float = maxf(0.0, effective_dur - _lane_switch_elapsed)
 		_lane_buffer_dir = step_dir
-		# Preserve taps queued right at the start of a 0.11s switch so rapid double-taps never drop.
 		_lane_buffer_timer = maxf(LANE_BUFFER_TIME, remaining)
 		return true
 	var next_lane: int = clampi(target_lane + step_dir, 0, LANE_Y.size() - 1)
@@ -352,6 +448,7 @@ func _execute_jump() -> void:
 	coyote_timer = 0.0
 	jump_buffer_timer = 0.0
 	vz = _get_effective_jump_velocity()
+	_pop_sprite(Vector2(0.84, 1.22), 0.14)
 	jumped.emit(slot)
 
 func release_jump() -> void:
@@ -365,6 +462,7 @@ func request_slide() -> bool:
 		is_sliding = true
 		slide_timer = SLIDE_DURATION
 		is_fast_falling = false
+		_pop_sprite(Vector2(1.24, 0.78), 0.15)
 		slid.emit(slot)
 		return true
 	is_sliding = false
@@ -381,6 +479,8 @@ func request_dash() -> bool:
 	dash_timer = DASH_DURATION
 	dash_iframe_timer = maxf(dash_iframe_timer, DASH_IFRAME_DURATION)
 	dash_cooldown_timer = DASH_COOLDOWN * dash_cd_mult
+	_pop_sprite(Vector2(1.28, 0.80), 0.16)
+	trigger_hit_flash(0.55, Color("#fef08a"))
 	dashed.emit(slot)
 	return true
 
@@ -388,11 +488,26 @@ func reduce_dash_cooldown(ratio: float) -> void:
 	var r: float = clampf(ratio, 0.0, 1.0)
 	dash_cooldown_timer = maxf(0.0, dash_cooldown_timer * (1.0 - r))
 
+func _pop_sprite(scale_vec: Vector2, duration: float = 0.15) -> void:
+	if _sprite_pivot == null or not is_instance_valid(_sprite_pivot) or not is_inside_tree():
+		return
+	var kj: Node = get_node_or_null("/root/KampaiJuice")
+	if kj != null and kj.has_method("pop"):
+		kj.call("pop", _sprite_pivot, scale_vec, duration)
+
 func step_physics(dt: float) -> void:
 	var safe_dt: float = maxf(0.0, dt)
 	if safe_dt == 0.0:
 		_sync_visual_position()
 		return
+
+	_anim_time += safe_dt
+	if _happy_timer > 0.0:
+		_happy_timer = maxf(0.0, _happy_timer - safe_dt)
+	if _flash_amount > 0.0:
+		_flash_amount = maxf(0.0, _flash_amount - safe_dt * 4.2)
+		if _flash_mat != null:
+			_flash_mat.set_shader_parameter("flash_amount", _flash_amount)
 
 	# Status timers
 	if dash_iframe_timer > 0.0:
@@ -410,18 +525,42 @@ func step_physics(dt: float) -> void:
 	if jump_buffer_timer > 0.0:
 		jump_buffer_timer = maxf(0.0, jump_buffer_timer - safe_dt)
 
-	# Dash horizontal offset
+	# Dash horizontal offset + afterimage ghost trail (respects reduced motion)
+	var kj: Node = get_node_or_null("/root/KampaiJuice")
+	var reduced: bool = kj != null and (bool(kj.get("reduce_flash")) or bool(kj.get("reduce_shake")))
 	if is_dashing:
 		dash_timer = maxf(0.0, dash_timer - safe_dt)
 		var dash_progress: float = 1.0 - (dash_timer / maxf(0.001, DASH_DURATION))
 		var target_offset: float = DASH_X_OFFSET * dash_dist_mult
 		dash_offset_x = target_offset * sin(clampf(dash_progress, 0.0, 1.0) * PI * 0.5)
+		if not reduced:
+			_afterimage_acc += safe_dt
+			if _afterimage_acc >= 0.035:
+				_afterimage_acc = 0.0
+				_afterimages.append({
+					"pos": Vector2(base_x + dash_offset_x, lane_y - altitude_z),
+					"alpha": 0.55,
+					"rect": _current_frame_rect(),
+				})
+				if _afterimages.size() > MAX_AFTERIMAGES:
+					_afterimages.pop_front()
+		else:
+			_afterimages.clear()
 		if dash_timer <= 0.0:
 			is_dashing = false
 	else:
 		dash_offset_x = move_toward(dash_offset_x, 0.0, DASH_X_OFFSET * dash_dist_mult * safe_dt * 6.0)
 
-	# Elastic lane interpolation + buffered chaining (scaled by biome friction)
+	# Fade dash afterimages
+	var kept_ghosts: Array[Dictionary] = []
+	for g: Dictionary in _afterimages:
+		var a: float = float(g["alpha"]) - safe_dt * 3.0
+		if a > 0.04 and not reduced:
+			g["alpha"] = a
+			kept_ghosts.append(g)
+	_afterimages = kept_ghosts
+
+	# Elastic lane interpolation + buffered chaining
 	if _lane_switching:
 		var effective_dur: float = LANE_SWITCH_DUR / maxf(0.1, lane_speed_mult * lane_friction)
 		_lane_switch_elapsed += safe_dt
@@ -450,7 +589,7 @@ func step_physics(dt: float) -> void:
 		if slide_timer <= 0.0:
 			is_sliding = false
 
-	# Vertical kinematics (Velocity Verlet for exact jump peak regardless of apex hang)
+	# Vertical kinematics (Velocity Verlet)
 	if is_grounded:
 		coyote_timer = COYOTE_TIME
 		altitude_z = 0.0
@@ -484,6 +623,7 @@ func step_physics(dt: float) -> void:
 			_air_glide_used = false
 			_jump_cut_applied = false
 			coyote_timer = COYOTE_TIME
+			_pop_sprite(Vector2(1.22, 0.80) if was_ff else Vector2(1.12, 0.88), 0.13)
 			landed.emit(slot, was_ff)
 			if jump_buffer_timer > 0.0:
 				_execute_jump()
@@ -500,8 +640,48 @@ func _ease_out_back_soft(t: float) -> float:
 	var p: float = t - 1.0
 	return 1.0 + c3 * p * p * p + c1 * p * p
 
+func _anim_state() -> String:
+	if _happy_timer > 0.0:
+		return "happy"
+	if is_dashing:
+		return "dash"
+	if is_sliding:
+		return "slide"
+	if not is_grounded:
+		return "jump"
+	return "run"
+
+func _current_frame_rect() -> Rect2:
+	var tex: Texture2D = get_active_texture()
+	if tex == null:
+		return Rect2()
+	return CUSTOM_LOADER.call("compute_frame_rect", tex, _anim_state(), _anim_time) as Rect2
+
+func _refresh_sprite_frame() -> void:
+	if _sprite == null or not is_instance_valid(_sprite):
+		return
+	var tex: Texture2D = get_active_texture()
+	_sprite.texture = tex
+	if tex == null:
+		_sprite.visible = false
+		return
+	_sprite.visible = true
+	var rect: Rect2 = _current_frame_rect()
+	_sprite.region_rect = rect
+	# Align bottom baseline (58/64 of frame height) cleanly on ground contact y=0.
+	var fit_scale: float = 54.0 / maxf(1.0, rect.size.y)
+	_sprite.offset = Vector2(0.0, -rect.size.y * 0.405)
+	_sprite.scale = Vector2(fit_scale, fit_scale)
+	if hurt_iframe_timer > 0.0 and int(floor(_anim_time * 16.0)) % 2 == 0:
+		_sprite.modulate = Color(1.0, 1.0, 1.0, 0.52)
+	elif star_buff_timer > 0.0:
+		_sprite.modulate = Color(1.0, 0.96, 0.65, 1.0)
+	else:
+		_sprite.modulate = Color.WHITE
+
 func _sync_visual_position() -> void:
 	position = Vector2(base_x + dash_offset_x, lane_y - altitude_z)
+	_refresh_sprite_frame()
 	queue_redraw()
 
 func current_x() -> float:
@@ -527,15 +707,31 @@ func is_invincible() -> bool:
 	return dash_iframe_timer > 0.0 or hurt_iframe_timer > 0.0 or star_buff_timer > 0.0
 
 func _draw() -> void:
-	# Ground shadow anchored on the lane plane regardless of altitude_z.
+	# Ground contact shadow anchored on the lane plane regardless of altitude_z.
 	var shadow_scale: float = clampf(1.0 - altitude_z / (JUMP_HEIGHT * 1.6), 0.42, 1.0)
 	var shadow_w: float = 16.0 * shadow_scale
 	draw_rect(Rect2(-shadow_w, altitude_z - 3.0, shadow_w * 2.0, 6.0), Color(0.02, 0.04, 0.09, 0.45 * shadow_scale))
 
-	# Minimal crisp silhouette sized strictly to hurtbox for M1 visual sanity check.
-	var h: float = get_current_hurtbox_h()
-	var w: float = HURTBOX_HALF_W * 2.0
-	var fill: Color = Color("#fde047") if is_invincible() else body_color
-	draw_rect(Rect2(-HURTBOX_HALF_W, -h, w, h), fill)
-	draw_rect(Rect2(-HURTBOX_HALF_W + 2.0, -h + 2.0, w - 4.0, 6.0), Color(1.0, 1.0, 1.0, 0.35))
-	draw_rect(Rect2(-HURTBOX_HALF_W, -h, w, h), Color("#0f172a"), false, 2.0)
+	# 4-layer dash afterimage ghosts (in world coordinates relative to runner)
+	var tex: Texture2D = get_active_texture()
+	if tex != null and not _afterimages.is_empty():
+		for g: Dictionary in _afterimages:
+			var g_pos: Vector2 = (g["pos"] as Vector2) - position
+			var g_rect: Rect2 = g["rect"] as Rect2
+			var g_alpha: float = float(g["alpha"])
+			var dst_rect := Rect2(g_pos.x - 27.0, g_pos.y - 49.0, 54.0, 54.0)
+			draw_texture_rect_region(tex, dst_rect, g_rect, Color(body_color.r, body_color.g, body_color.b, g_alpha))
+
+	# Shield bubble aura around hero when protected
+	var gs: Node = get_node_or_null("/root/GameState")
+	var has_shield: bool = barrier_charges > 0 or (slot == 0 and gs != null and int(gs.get("shield_layers")) > 0)
+	if has_shield and SHIELD_AURA_TEX != null:
+		draw_texture_rect(SHIELD_AURA_TEX, Rect2(-28.0, -48.0, 56.0, 56.0), false, Color(1.0, 1.0, 1.0, 0.78))
+
+	# Minimal fallback silhouette ONLY if sprite texture failed to load.
+	if tex == null:
+		var h: float = get_current_hurtbox_h()
+		var w: float = HURTBOX_HALF_W * 2.0
+		var fill: Color = Color("#fde047") if is_invincible() else body_color
+		draw_rect(Rect2(-HURTBOX_HALF_W, -h, w, h), fill)
+		draw_rect(Rect2(-HURTBOX_HALF_W, -h, w, h), Color("#131C35"), false, 2.0)

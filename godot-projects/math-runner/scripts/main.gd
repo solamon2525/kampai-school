@@ -1,7 +1,8 @@
 extends Node2D
-## Live Gameplay Orchestrator for Math Runner (M2 v5.0-beta).
+## Live Gameplay Orchestrator for Math Runner (M3 v5.0-rc).
 ## Connects ContentRegistry, GameState, KampaiAudio, KampaiJuice, KampaiBridge,
-## all 5 gameplay systems, 5 entity types, P1/P2 runners, and event-driven HUD deltas.
+## Hi-bit BiomeParallax, AudioDirector, 4 GL Compatibility shaders,
+## Character Studio Base64 PNG bridge, floating combat text pool, and all entities.
 
 const RUNNER_SCRIPT: GDScript = preload("res://scripts/runner_controller.gd")
 const MATH_DIRECTOR_SCRIPT: GDScript = preload("res://scripts/systems/math_director.gd")
@@ -9,22 +10,37 @@ const TRACK_DIRECTOR_SCRIPT: GDScript = preload("res://scripts/systems/track_dir
 const HAZARD_SPAWNER_SCRIPT: GDScript = preload("res://scripts/systems/hazard_spawner.gd")
 const BOSS_DIRECTOR_SCRIPT: GDScript = preload("res://scripts/systems/boss_director.gd")
 const POWERUP_SYSTEM_SCRIPT: GDScript = preload("res://scripts/systems/powerup_system.gd")
+const BIOME_PARALLAX_SCRIPT: GDScript = preload("res://scripts/systems/biome_parallax.gd")
+const AUDIO_DIRECTOR_SCRIPT: GDScript = preload("res://scripts/systems/audio_director.gd")
+const CUSTOM_SPRITE_LOADER: GDScript = preload("res://scripts/systems/custom_sprite_loader.gd")
 const ANSWER_GATE_SCRIPT: GDScript = preload("res://scripts/entities/answer_gate.gd")
 const BOSS_ENTITY_SCRIPT: GDScript = preload("res://scripts/entities/boss_entity.gd")
 const RIVAL_GHOST_SCRIPT: GDScript = preload("res://scripts/entities/rival_ghost.gd")
+const SPEED_LINES_SHADER: Shader = preload("res://shaders/speed_lines.gdshader")
+const BIOME_TINT_SHADER: Shader = preload("res://shaders/biome_tint.gdshader")
 
 const HUD_THROTTLE_SEC: float = 0.10
 const TIME_ATTACK_SEC: float = 60.0
 const STAR_THRESHOLDS: Array[int] = [80, 200, 400]
+const MAX_POPUPS: int = 10
 
 @onready var _camera: Camera2D = $GameCamera
 @onready var _p1_runner: Node2D = $P1Runner
 @onready var _p2_runner: Node2D = $P2Runner
 
+var _parallax: Node2D = null
+var _audio_director: Node = null
 var _world_layer: Node2D = null
 var _gate_layer: Node2D = null
 var _boss_entity: Node2D = null
 var _rival_ghost: Node2D = null
+var _overlay_layer: CanvasLayer = null
+var _biome_tint_rect: ColorRect = null
+var _biome_tint_mat: ShaderMaterial = null
+var _speed_lines_rect: ColorRect = null
+var _speed_lines_mat: ShaderMaterial = null
+var _popup_layer: Node2D = null
+var _popups: Array[Dictionary] = []
 
 var _math_director: RefCounted = null
 var _track_director: RefCounted = null
@@ -43,15 +59,8 @@ var _grade_filter: String = "auto"
 var _math_mode: String = "mixed"
 var _equation_mode: bool = false
 var _hero_id: String = "kla_sprinter"
-var _biome_palette: Dictionary = {
-	"sky_top": "#38bdf8",
-	"sky_mid": "#bae6fd",
-	"ground": "#15803d",
-	"lane_a": "#84cc16",
-	"lane_b": "#65a30d",
-	"border": "#3f6212",
-	"accent": "#fef08a",
-}
+var _last_custom_sig: String = ""
+var _shader_time: float = 0.0
 
 var _beat_index: int = 0
 var _current_beat_id: String = "teach"
@@ -90,12 +99,20 @@ func _ready() -> void:
 		if not bridge.is_connected("external_versus_opponents", _on_versus_opponents):
 			bridge.connect("external_versus_opponents", _on_versus_opponents)
 
-	if is_instance_valid(_p1_runner) and not _p1_runner.is_connected("landed", _on_runner_landed):
-		_p1_runner.connect("landed", _on_runner_landed)
+	if is_instance_valid(_p1_runner):
+		if not _p1_runner.is_connected("landed", _on_runner_landed):
+			_p1_runner.connect("landed", _on_runner_landed)
+		if not _p1_runner.is_connected("jumped", _on_runner_jumped):
+			_p1_runner.connect("jumped", _on_runner_jumped)
+		if not _p1_runner.is_connected("slid", _on_runner_slid):
+			_p1_runner.connect("slid", _on_runner_slid)
+		if not _p1_runner.is_connected("dashed", _on_runner_dashed):
+			_p1_runner.connect("dashed", _on_runner_dashed)
+		if not _p1_runner.is_connected("lane_changed", _on_runner_lane_changed):
+			_p1_runner.connect("lane_changed", _on_runner_lane_changed)
 
 	_apply_biome(0)
 	_sync_players_visibility()
-	queue_redraw()
 
 func _exit_tree() -> void:
 	_clear_gates()
@@ -105,6 +122,15 @@ func _exit_tree() -> void:
 		_boss_director.call("clear")
 
 func _ensure_runtime_nodes() -> void:
+	if _parallax == null:
+		_parallax = BIOME_PARALLAX_SCRIPT.new() as Node2D
+		_parallax.name = "BiomeParallax"
+		add_child(_parallax)
+		move_child(_parallax, 0)
+	if _audio_director == null:
+		_audio_director = AUDIO_DIRECTOR_SCRIPT.new() as Node
+		_audio_director.name = "AudioDirector"
+		add_child(_audio_director)
 	if _world_layer == null:
 		_world_layer = Node2D.new()
 		_world_layer.name = "WorldLayer"
@@ -123,6 +149,35 @@ func _ensure_runtime_nodes() -> void:
 		_rival_ghost.name = "RivalGhost"
 		_rival_ghost.visible = false
 		add_child(_rival_ghost)
+	if _popup_layer == null:
+		_popup_layer = Node2D.new()
+		_popup_layer.name = "FloatingTextLayer"
+		_popup_layer.z_index = 40
+		add_child(_popup_layer)
+	if _overlay_layer == null:
+		_overlay_layer = CanvasLayer.new()
+		_overlay_layer.name = "ShaderOverlayLayer"
+		_overlay_layer.layer = 2
+		add_child(_overlay_layer)
+
+		_biome_tint_rect = ColorRect.new()
+		_biome_tint_rect.name = "BiomeTintRect"
+		_biome_tint_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_biome_tint_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_biome_tint_mat = ShaderMaterial.new()
+		_biome_tint_mat.shader = BIOME_TINT_SHADER
+		_biome_tint_rect.material = _biome_tint_mat
+		_overlay_layer.add_child(_biome_tint_rect)
+
+		_speed_lines_rect = ColorRect.new()
+		_speed_lines_rect.name = "SpeedLinesRect"
+		_speed_lines_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_speed_lines_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_speed_lines_mat = ShaderMaterial.new()
+		_speed_lines_mat.shader = SPEED_LINES_SHADER
+		_speed_lines_mat.set_shader_parameter("intensity", 0.0)
+		_speed_lines_rect.material = _speed_lines_mat
+		_overlay_layer.add_child(_speed_lines_rect)
 
 func _init_systems() -> void:
 	_math_director = MATH_DIRECTOR_SCRIPT.new() as RefCounted
@@ -137,11 +192,87 @@ func _init_systems() -> void:
 	_powerup_system = POWERUP_SYSTEM_SCRIPT.new() as RefCounted
 
 func _process(delta: float) -> void:
+	_shader_time += delta
 	var juice: Node = get_node_or_null("/root/KampaiJuice")
 	if is_instance_valid(_camera) and juice != null:
-		# Apply screen shake strictly to Camera2D offset/rotation — never player transform.
 		_camera.offset = juice.call("sample_camera_offset", delta) as Vector2
 		_camera.rotation = float(juice.call("sample_camera_roll"))
+	_update_overlay_shaders()
+	_step_popups(delta)
+
+func _update_overlay_shaders() -> void:
+	var juice: Node = get_node_or_null("/root/KampaiJuice")
+	var gs: Node = get_node_or_null("/root/GameState")
+	var reduced: bool = juice != null and (bool(juice.get("reduce_flash")) or bool(juice.get("reduce_shake")))
+	if _biome_tint_mat != null:
+		_biome_tint_mat.set_shader_parameter("time_sec", _shader_time)
+		_biome_tint_mat.set_shader_parameter("reduced_motion", 1.0 if reduced else 0.0)
+	if _speed_lines_mat != null:
+		var fever_on: bool = gs != null and bool(gs.get("fever_active"))
+		var dashing: bool = is_instance_valid(_p1_runner) and bool(_p1_runner.get("is_dashing"))
+		var target_i: float = 0.85 if dashing else (0.55 if fever_on else 0.0)
+		_speed_lines_mat.set_shader_parameter("intensity", target_i)
+		_speed_lines_mat.set_shader_parameter("scroll_time", _shader_time)
+		_speed_lines_mat.set_shader_parameter("reduced_motion", 1.0 if reduced else 0.0)
+
+func _spawn_popup(pos: Vector2, text: String, col: Color = Color("#fef08a")) -> void:
+	if _popup_layer == null:
+		return
+	while _popups.size() >= MAX_POPUPS:
+		var old: Dictionary = _popups.pop_front() as Dictionary
+		var old_lbl: Label = old.get("label", null) as Label
+		if is_instance_valid(old_lbl):
+			old_lbl.queue_free()
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.position = pos + Vector2(-24.0, -56.0)
+	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_outline_color", Color("#131C35"))
+	lbl.add_theme_constant_override("outline_size", 3)
+	_popup_layer.add_child(lbl)
+	_popups.append({"label": lbl, "life": 0.72, "max_life": 0.72})
+
+func _step_popups(dt: float) -> void:
+	if _popups.is_empty():
+		return
+	var kept: Array[Dictionary] = []
+	for p: Dictionary in _popups:
+		var lbl: Label = p["label"] as Label
+		var life: float = float(p["life"]) - dt
+		if life <= 0.0 or not is_instance_valid(lbl):
+			if is_instance_valid(lbl):
+				lbl.queue_free()
+			continue
+		p["life"] = life
+		lbl.position.y -= 28.0 * dt
+		lbl.modulate.a = clampf(life / float(p["max_life"]), 0.0, 1.0)
+		kept.append(p)
+	_popups = kept
+
+func _apply_custom_sprites(payload: Dictionary) -> void:
+	var cs_raw: Variant = payload.get("customSprites", null)
+	if typeof(cs_raw) != TYPE_DICTIONARY:
+		return
+	var cs: Dictionary = cs_raw as Dictionary
+	var p1_b64: String = str(cs.get("p1B64", ""))
+	var p2_b64: String = str(cs.get("p2B64", ""))
+	var use_p1: bool = bool(cs.get("useCustomP1", false))
+	var use_p2: bool = bool(cs.get("useCustomP2", false))
+	var sig: String = "%s|%d|%s|%d" % [str(use_p1), p1_b64.hash(), str(use_p2), p2_b64.hash()]
+	if sig == _last_custom_sig:
+		return
+	_last_custom_sig = sig
+
+	if is_instance_valid(_p1_runner):
+		var tex1: ImageTexture = CUSTOM_SPRITE_LOADER.call("decode_png_base64", p1_b64) as ImageTexture if use_p1 else null
+		_p1_runner.call("set_custom_sprite_texture", tex1, tex1 != null)
+	if is_instance_valid(_p2_runner):
+		var tex2: ImageTexture = CUSTOM_SPRITE_LOADER.call("decode_png_base64", p2_b64) as ImageTexture if use_p2 else null
+		_p2_runner.call("set_custom_sprite_texture", tex2, tex2 != null)
+	if is_instance_valid(_rival_ghost):
+		var rtex: ImageTexture = CUSTOM_SPRITE_LOADER.call("decode_png_base64", p2_b64) as ImageTexture if use_p2 else null
+		_rival_ghost.call("set_custom_sprite_texture", rtex)
 
 func _physics_process(delta: float) -> void:
 	var gs: Node = get_node_or_null("/root/GameState")
@@ -167,10 +298,11 @@ func _physics_process(delta: float) -> void:
 
 	var slow_debuff: float = float(_p1_runner.get("slow_debuff_mult")) if is_instance_valid(_p1_runner) and "slow_debuff_mult" in _p1_runner else 1.0
 	var pw_speed_mult: float = float(_powerup_system.call("get_speed_mult")) if _powerup_system != null else 1.0
-	# DDA scaling is baked into _current_scroll_speed + gate_x at wave spawn.
-	# Cap gate travel speed at _current_scroll_speed so turbo_star (1.22x) NEVER shrinks the >= 5.5s reading window.
 	var eff_speed: float = _current_scroll_speed * pw_speed_mult * slow_debuff
 	var gate_speed: float = minf(_current_scroll_speed, eff_speed)
+
+	if is_instance_valid(_parallax):
+		_parallax.call("step", safe_dt, eff_speed)
 
 	if _hazard_spawner != null:
 		_hazard_spawner.call("step_all", safe_dt, eff_speed)
@@ -239,7 +371,6 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 	if gs == null:
 		return
 
-	# Store workshop bonuses first; GameState.get_effective_workshop_bonus zeroes them in competitive modes.
 	var upg_raw: Variant = payload.get("upgrades", {})
 	gs.set("workshop_bonuses", (upg_raw as Dictionary).duplicate(true) if typeof(upg_raw) == TYPE_DICTIONARY else {})
 
@@ -256,7 +387,6 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 	gs.set("equation_mode", "equation" if _equation_mode else "standard")
 
 	var start_lives: int = 3 if (mode_name == "online" or mode_name == "versus" or mode_name == "daily" or mode_name == "local_2p_rival") else 5
-	# Set gs.mode BEFORE evaluating competitive-guarded workshop bonuses so stale mode never leaks upgrades.
 	gs.set("mode", mode_name)
 	gs.call("start_run", mode_name, seed_val, start_lives + int(gs.call("get_effective_workshop_bonus", "starting_heart", 0.0)))
 
@@ -266,7 +396,6 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 	if is_instance_valid(_rival_ghost):
 		_rival_ghost.call("configure", _rival_enabled, "คู่แข่ง", 2)
 
-	# Apply hero traits + competitive-guarded workshop bonuses
 	var hero_data: Dictionary = cr.call("get_hero", _hero_id) as Dictionary if cr != null else {}
 	var dash_bonus: float = float(gs.call("get_effective_workshop_bonus", "dash_cooldown", 0.0))
 	var magnet_bonus: float = float(gs.call("get_effective_workshop_bonus", "coin_magnet_range", 0.0))
@@ -286,6 +415,9 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 	if is_instance_valid(_p2_runner):
 		_p2_runner.reset_state()
 		_p2_runner.sync_input_bridge(_extract_player_input(payload, 1))
+
+	_last_custom_sig = ""
+	_apply_custom_sprites(payload)
 
 	_coins_collected = 0
 	_beat_index = 0
@@ -315,6 +447,9 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 	})
 
 	_apply_biome(0)
+	if _audio_director != null:
+		_audio_director.call("set_fever_intensity", false)
+		_audio_director.call("clear_duck")
 	if mode_name == "boss_rush":
 		_spawn_biome_boss(0)
 	_spawn_next_wave()
@@ -326,6 +461,7 @@ func _on_external_pause(paused: bool) -> void:
 		gs.set("is_paused", paused)
 
 func _on_bridge_state_updated(state: Dictionary) -> void:
+	_apply_custom_sprites(state)
 	if is_instance_valid(_p1_runner):
 		_p1_runner.apply_bridge_input(_extract_player_input(state, 0))
 	if _p2_enabled and is_instance_valid(_p2_runner):
@@ -339,7 +475,25 @@ func _on_versus_opponents(opponents: Array) -> void:
 		var od: Dictionary = opp as Dictionary
 		_rival_ghost.call("set_rival_state", int(od.get("score", 0)), int(od.get("lane", -1)))
 
+func _on_runner_jumped(_slot: int) -> void:
+	if _audio_director != null:
+		_audio_director.call("play_sfx", "jump")
+
+func _on_runner_slid(_slot: int) -> void:
+	if _audio_director != null:
+		_audio_director.call("play_sfx", "slide")
+
+func _on_runner_dashed(_slot: int) -> void:
+	if _audio_director != null:
+		_audio_director.call("play_sfx", "dash")
+
+func _on_runner_lane_changed(_slot: int, _new_lane: int) -> void:
+	if _audio_director != null:
+		_audio_director.call("play_sfx", "lane_whoosh")
+
 func _on_runner_landed(slot: int, was_fast_fall: bool) -> void:
+	if _audio_director != null:
+		_audio_director.call("play_sfx", "fast_fall" if was_fast_fall else "land")
 	if slot != 0 or not was_fast_fall or not is_instance_valid(_p1_runner):
 		return
 	if bool(_p1_runner.get("fast_fall_shockwave")) and _hazard_spawner != null:
@@ -348,6 +502,7 @@ func _on_runner_landed(slot: int, was_fast_fall: bool) -> void:
 			var gs: Node = get_node_or_null("/root/GameState")
 			if gs != null:
 				gs.call("add_score", cleared * 10, 0)
+			_spawn_popup(_p1_runner.position, "SHATTER x%d!" % cleared, Color("#4ade80"))
 			_trigger_juice("medium")
 
 func _apply_biome(idx: int) -> void:
@@ -357,6 +512,7 @@ func _apply_biome(idx: int) -> void:
 	if gs != null:
 		gs.call("set_biome_index", clamped)
 	var bdata: Dictionary = cr.call("get_biome_by_index", clamped) as Dictionary if cr != null else {}
+	var bid: String = str(bdata.get("id", "windmill_meadow"))
 	if not bdata.is_empty():
 		var g_mult: float = float(bdata.get("gravity_mult", 1.0))
 		var fric: float = float(bdata.get("lane_friction", 1.0))
@@ -364,10 +520,13 @@ func _apply_biome(idx: int) -> void:
 			_p1_runner.call("set_biome_modifiers", g_mult, fric)
 		if is_instance_valid(_p2_runner):
 			_p2_runner.call("set_biome_modifiers", g_mult, fric)
-		var pal: Variant = bdata.get("palette", {})
-		if typeof(pal) == TYPE_DICTIONARY and not (pal as Dictionary).is_empty():
-			_biome_palette = (pal as Dictionary).duplicate(true)
-	queue_redraw()
+	if is_instance_valid(_parallax):
+		_parallax.call("set_biome", bid)
+		if _biome_tint_mat != null:
+			var tint_c: Color = _parallax.call("get_biome_tint", bid) as Color
+			_biome_tint_mat.set_shader_parameter("tint_color", Color(tint_c.r, tint_c.g, tint_c.b, 0.14))
+	if _audio_director != null and not bool(_boss_director.get("active")):
+		_audio_director.call("play_biome_bgm", bid)
 
 func _spawn_biome_boss(idx: int) -> void:
 	var cr: Node = get_node_or_null("/root/ContentRegistry")
@@ -379,6 +538,10 @@ func _spawn_biome_boss(idx: int) -> void:
 	_boss_director.call("spawn_boss", boss_data, _boss_rng)
 	if is_instance_valid(_boss_entity):
 		_boss_entity.call("apply_state", _boss_director.call("get_hud_state") as Dictionary)
+	if _audio_director != null:
+		_audio_director.call("play_boss_bgm")
+		_audio_director.call("play_sfx", "boss_warn")
+		_audio_director.call("duck_for_event", 1.2)
 
 func _spawn_next_wave() -> void:
 	var gs: Node = get_node_or_null("/root/GameState")
@@ -468,32 +631,53 @@ func _resolve_gate_hit(gate: Node2D, slot: int) -> void:
 		return
 	_wave_resolved = true
 	var is_correct: bool = bool(gate.get("is_correct"))
-	# Reveal strictly AFTER collision (No-Spoiler Pedagogy).
 	gate.call("reveal_result", is_correct)
 	_wave_respawn_timer = 0.55
 
+	var prev_fever: bool = bool(gs.get("fever_active"))
 	var mres: Dictionary = _math_director.call("record_answer", _current_problem, is_correct) as Dictionary
 	gs.set("mistake_log", _math_director.call("get_mistake_log"))
 	gs.set("topic_stats", _math_director.call("get_topic_stats"))
-	gs.call("set_streak", int(mres.get("streak", 0)))
-	gs.call("set_fever", bool(mres.get("fever", false)))
+	var new_streak: int = int(mres.get("streak", 0))
+	var new_fever: bool = bool(mres.get("fever", false))
+	gs.call("set_streak", new_streak)
+	gs.call("set_fever", new_fever)
+	if _audio_director != null:
+		_audio_director.call("set_fever_intensity", new_fever)
 
+	var actor: Node2D = _p2_runner if slot == 1 else _p1_runner
 	if is_correct:
-		var score_mult: float = float(_powerup_system.call("get_score_mult")) * (1.5 if bool(mres.get("fever", false)) else 1.0)
+		var score_mult: float = float(_powerup_system.call("get_score_mult")) * (1.5 if new_fever else 1.0)
 		var pts: int = int(round(10.0 * score_mult))
 		gs.call("add_score", pts, slot)
-		if is_instance_valid(_p1_runner) and slot == 0:
-			_p1_runner.call("reduce_dash_cooldown", 0.35)
+		if is_instance_valid(actor):
+			actor.call("trigger_happy_pose", 0.55)
+			_spawn_popup(actor.position, "+%d" % pts, Color("#4ade80"))
+			if slot == 0:
+				actor.call("reduce_dash_cooldown", 0.35)
+		if _audio_director != null:
+			_audio_director.call("play_sfx", "answer_ok", 1.0, new_streak)
+			if new_fever and not prev_fever:
+				_audio_director.call("play_sfx", "fever")
+				if is_instance_valid(actor):
+					_spawn_popup(actor.position + Vector2(0.0, -18.0), "FEVER!", Color("#fde047"))
 		var syn: String = str(mres.get("synergy_triggered", ""))
 		if not syn.is_empty():
 			gs.set("active_synergy", syn)
 			_powerup_system.call("apply_synergy", syn, gs, _p1_runner, _hazard_spawner, _fever_bonus_sec)
+			if is_instance_valid(actor):
+				_spawn_popup(actor.position + Vector2(18.0, -24.0), "SYNERGY!", Color("#38bdf8"))
 		if bool(_boss_director.get("active")):
 			_boss_director.call("resolve_answer", true, 1)
 		_trigger_juice("small")
 	else:
 		_explain_toast = str(mres.get("explain", ""))
 		_explain_timer = 2.4
+		if _audio_director != null:
+			_audio_director.call("play_sfx", "answer_wrong")
+			_audio_director.call("duck_for_event", 1.4)
+		if is_instance_valid(actor):
+			actor.call("trigger_hit_flash", 0.90, Color("#f43f5e"))
 		if _difficulty != "very_easy" and str(gs.get("mode")) != "practice":
 			_damage_runner(slot)
 		if bool(_boss_director.get("active")):
@@ -511,6 +695,9 @@ func _resolve_missed_wave() -> void:
 		gs.set("topic_stats", _math_director.call("get_topic_stats"))
 		gs.call("set_streak", 0)
 		gs.call("set_fever", false)
+	if _audio_director != null:
+		_audio_director.call("set_fever_intensity", false)
+		_audio_director.call("play_sfx", "answer_wrong")
 	_explain_toast = str(mres.get("explain", ""))
 	_explain_timer = 2.0
 	_push_hud_delta(true)
@@ -526,9 +713,18 @@ func _handle_collision_events(events: Array, slot: int) -> void:
 		var ev: Dictionary = ev_v as Dictionary
 		var t: String = str(ev.get("type", ""))
 		if t == "bounce":
+			if _audio_director != null:
+				_audio_director.call("play_sfx", "jump", 1.25)
+			if is_instance_valid(runner):
+				_spawn_popup(runner.position, "BOUNCE!", Color("#2dd4bf"))
 			_trigger_juice("small")
 		elif t == "shatter":
-			gs.call("add_score", int(ev.get("score", 25)), slot)
+			var spts: int = int(ev.get("score", 25))
+			gs.call("add_score", spts, slot)
+			if _audio_director != null:
+				_audio_director.call("play_sfx", "boss_hit", 1.25)
+			if is_instance_valid(runner):
+				_spawn_popup(runner.position, "SHATTER +%d" % spts, Color("#fef08a"))
 			_trigger_juice("medium")
 		elif t == "slow":
 			_trigger_juice("small")
@@ -540,8 +736,14 @@ func _handle_collision_events(events: Array, slot: int) -> void:
 				_coins_collected += 1
 				var cpts: int = int(round(float(ev.get("value", 10)) * float(_powerup_system.call("get_score_mult"))))
 				gs.call("add_score", cpts, slot)
+				if _audio_director != null:
+					_audio_director.call("play_sfx", "coin")
 			else:
 				_powerup_system.call("apply_pickup", pid, gs, runner, _hazard_spawner, _fever_bonus_sec)
+				if _audio_director != null:
+					_audio_director.call("play_sfx", "powerup")
+				if is_instance_valid(runner):
+					_spawn_popup(runner.position, "POWERUP!", Color("#e879f9"))
 				_trigger_juice("small")
 
 func _damage_runner(slot: int) -> void:
@@ -552,10 +754,15 @@ func _damage_runner(slot: int) -> void:
 	if _powerup_system != null and bool(_powerup_system.call("consume_shield", gs)):
 		if is_instance_valid(runner):
 			runner.set("hurt_iframe_timer", 0.9)
+			runner.call("trigger_hit_flash", 0.75, Color("#38bdf8"))
+			_spawn_popup(runner.position, "SHIELD BREAK!", Color("#38bdf8"))
+		if _audio_director != null:
+			_audio_director.call("play_sfx", "shield_break")
 		_trigger_juice("small")
 		return
 	if is_instance_valid(runner):
 		runner.set("hurt_iframe_timer", 1.1)
+		runner.call("trigger_hit_flash", 0.95, Color("#f43f5e"))
 	var next_lives: int = int(gs.get("lives")) - 1
 	gs.call("set_lives", next_lives)
 	_trigger_juice("medium")
@@ -570,11 +777,15 @@ func _on_boss_spawned(_id: String, b_name: String, max_hp: int) -> void:
 		gs.set("boss_hp", max_hp)
 		gs.set("boss_max_hp", max_hp)
 		gs.set("boss_phase", 1)
+	if is_instance_valid(_boss_entity):
+		_spawn_popup(Vector2(480.0, 140.0), "BOSS!", Color("#fb7185"))
 
 func _on_boss_phase_changed(_id: String, phase: int) -> void:
 	var gs: Node = get_node_or_null("/root/GameState")
 	if gs != null:
 		gs.set("boss_phase", phase)
+	if _audio_director != null:
+		_audio_director.call("play_sfx", "boss_warn", 1.2)
 	_trigger_juice("large")
 
 func _on_boss_damaged(_id: String, hp: int, max_hp: int) -> void:
@@ -582,6 +793,11 @@ func _on_boss_damaged(_id: String, hp: int, max_hp: int) -> void:
 	if gs != null:
 		gs.set("boss_hp", hp)
 		gs.set("boss_max_hp", max_hp)
+	if _audio_director != null:
+		_audio_director.call("play_sfx", "boss_hit")
+	if is_instance_valid(_boss_entity):
+		_boss_entity.call("trigger_hit_flash", 0.95)
+		_spawn_popup(_boss_entity.position, "SHIELD HIT!", Color("#fef08a"))
 	_trigger_juice("medium")
 
 func _on_boss_defeated(_id: String, reward_score: int, reward_stars: int) -> void:
@@ -595,6 +811,10 @@ func _on_boss_defeated(_id: String, reward_score: int, reward_stars: int) -> voi
 	gs.call("add_score", int(round(float(reward_score) * _boss_score_mult)), 0)
 	var star_bonus: float = 1.0 + float(gs.call("get_effective_workshop_bonus", "star_bonus", 0.0))
 	gs.set("runner_stars_earned", int(gs.get("runner_stars_earned")) + int(round(float(reward_stars) * star_bonus)))
+	if _audio_director != null:
+		_audio_director.call("play_sfx", "boss_defeat")
+		_audio_director.call("duck_for_event", 1.6)
+	_spawn_popup(Vector2(360.0, 140.0), "VICTORY!", Color("#fde047"))
 	_trigger_juice("large")
 
 	var cur_idx: int = int(gs.get("biome_index"))
@@ -628,6 +848,9 @@ func _finish_run(won: bool, reason: String) -> void:
 	var tstats: Dictionary = _math_director.call("get_topic_stats") as Dictionary if _math_director != null else {}
 	var r_stars: int = int(gs.get("runner_stars_earned")) + int(_coins_collected / 3)
 	gs.set("runner_stars_earned", r_stars)
+	if _audio_director != null:
+		_audio_director.call("set_fever_intensity", false)
+		_audio_director.call("duck_for_event", 2.0)
 
 	_last_round_end_payload = {
 		"won": won,
@@ -729,10 +952,17 @@ func get_last_hud_snapshot() -> Dictionary:
 func get_last_round_end_payload() -> Dictionary:
 	return _last_round_end_payload.duplicate(true)
 
+func get_audio_director() -> Node:
+	return _audio_director
+
+func get_biome_parallax() -> Node2D:
+	return _parallax
+
 func _trigger_juice(tier: String) -> void:
 	var juice: Node = get_node_or_null("/root/KampaiJuice")
 	if juice != null and is_instance_valid(_p1_runner):
-		juice.call("feedback", _p1_runner.position, tier, _p1_runner)
+		var pop_target: Node = _p1_runner.call("get_pop_target") as Node if _p1_runner.has_method("get_pop_target") else _p1_runner
+		juice.call("feedback", _p1_runner.position, tier, pop_target)
 
 func _clear_gates() -> void:
 	for gate: Node2D in _gate_nodes:
@@ -744,25 +974,3 @@ func _sync_players_visibility() -> void:
 	if is_instance_valid(_p2_runner):
 		_p2_runner.visible = _p2_enabled
 		_p2_runner.process_mode = Node.PROCESS_MODE_INHERIT if _p2_enabled else Node.PROCESS_MODE_DISABLED
-
-func _draw() -> void:
-	var sky_top := Color(str(_biome_palette.get("sky_top", "#0f172a")))
-	var sky_mid := Color(str(_biome_palette.get("sky_mid", "#1e293b")))
-	var ground := Color(str(_biome_palette.get("ground", "#172033")))
-	var lane_a := Color(str(_biome_palette.get("lane_a", "#1e293b")))
-	var lane_b := Color(str(_biome_palette.get("lane_b", "#243247")))
-	var border := Color(str(_biome_palette.get("border", "#334155")))
-	var accent := Color(str(_biome_palette.get("accent", "#38bdf8")))
-
-	draw_rect(Rect2(0.0, 0.0, 640.0, 126.0), sky_top)
-	draw_rect(Rect2(0.0, 68.0, 640.0, 58.0), sky_mid)
-	draw_rect(Rect2(0.0, 126.0, 640.0, 234.0), ground)
-
-	var lane_ys: Array[float] = RUNNER_SCRIPT.LANE_Y
-	for i: int in range(lane_ys.size()):
-		var ly: float = lane_ys[i]
-		var band_color: Color = lane_a if i % 2 == 0 else lane_b
-		draw_rect(Rect2(0.0, ly - 24.0, 640.0, 48.0), band_color)
-		draw_line(Vector2(0.0, ly - 24.0), Vector2(640.0, ly - 24.0), border, 2.0)
-		draw_line(Vector2(0.0, ly), Vector2(640.0, ly), Color(accent, 0.20), 1.0)
-	draw_line(Vector2(0.0, 320.0), Vector2(640.0, 320.0), border, 2.0)

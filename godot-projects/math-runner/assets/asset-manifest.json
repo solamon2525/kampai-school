@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "project": "math-runner",
+  "style": "Hi-bit 16-bit Bright Adventure",
+  "outline_hex": "#131C35",
+  "provenance": "original-hibit-pipeline",
+  "generator": "tools/generate_hibit_assets.py",
+  "heroes": [
+    { "id": "kla_sprinter", "path": "res://assets/sprites/heroes/kla_sprinter.png", "size": [512, 64], "frames": 8, "frame_size": [64, 64], "pivot": [32, 58], "alpha": true, "status": "verified" },
+    { "id": "volt_fox", "path": "res://assets/sprites/heroes/volt_fox.png", "size": [512, 64], "frames": 8, "frame_size": [64, 64], "pivot": [32, 58], "alpha": true, "status": "verified" },
+    { "id": "hop_frog", "path": "res://assets/sprites/heroes/hop_frog.png", "size": [512, 64], "frames": 8, "frame_size": [64, 64], "pivot": [32, 58], "alpha": true, "status": "verified" },
+    { "id": "aegis_knight", "path": "res://assets/sprites/heroes/aegis_knight.png", "size": [512, 64], "frames": 8, "frame_size": [64, 64], "pivot": [32, 58], "alpha": true, "status": "verified" },
+    { "id": "magnet_mage", "path": "res://assets/sprites/heroes/magnet_mage.png", "size": [512, 64], "frames": 8, "frame_size": [64, 64], "pivot": [32, 58], "alpha": true, "status": "verified" },
+    { "id": "astro_kid", "path": "res://assets/sprites/heroes/astro_kid.png", "size": [512, 64], "frames": 8, "frame_size": [64, 64], "pivot": [32, 58], "alpha": true, "status": "verified" }
+  ],
+  "biomes": [
+    {
+      "id": "windmill_meadow",
+      "layers": {
+        "sky": { "path": "res://assets/sprites/biomes/windmill_meadow_sky.png", "size": [320, 180], "alpha": false },
+        "far": { "path": "res://assets/sprites/biomes/windmill_meadow_far.png", "size": [320, 120], "alpha": true },
+        "mid": { "path": "res://assets/sprites/biomes/windmill_meadow_mid.png", "size": [320, 120], "alpha": true },
+        "landmark": { "path": "res://assets/sprites/biomes/windmill_meadow_landmark.png", "size": [128, 128], "alpha": true },
+        "track": { "path": "res://assets/sprites/biomes/windmill_meadow_track.png", "size": [128, 48], "alpha": true }
+      },
+      "status": "verified"
+    },
+    {
+      "id": "luminous_mushroom",
+      "layers": {
+        "sky": { "path": "res://assets/sprites/biomes/luminous_mushroom_sky.png", "size": [320, 180], "alpha": false },
+        "far": { "path": "res://assets/sprites/biomes/luminous_mushroom_far.png", "size": [320, 120], "alpha": true },
+        "mid": { "path": "res://assets/sprites/biomes/luminous_mushroom_mid.png", "size": [320, 120], "alpha": true },
+        "landmark": { "path": "res://assets/sprites/biomes/luminous_mushroom_landmark.png", "size": [128, 128], "alpha": true },
+        "track": { "path": "res://assets/sprites/biomes/luminous_mushroom_track.png", "size": [128, 48], "alpha": true }
+      },
+      "status": "verified"
+    },
+    {
+      "id": "sun_pyramid",
+      "layers": {
+        "sky": { "path": "res://assets/sprites/biomes/sun_pyramid_sky.png", "size": [320, 180], "alpha": false },
+        "far": { "path": "res://assets/sprites/biomes/sun_pyramid_far.png", "size": [320, 120], "alpha": true },
+        "mid": { "path": "res://assets/sprites/biomes/sun_pyramid_mid.png", "size": [320, 120], "alpha": true },
+        "landmark": { "path": "res://assets/sprites/biomes/sun_pyramid_landmark.png", "size": [128, 128], "alpha": true },
+        "track": { "path": "res://assets/sprites/biomes/sun_pyramid_track.png", "size": [128, 48], "alpha": true }
+      },
+      "status": "verified"
+    },
+    {
+      "id": "crystal_glacier",
+      "layers": {
+        "sky": { "path": "res://assets/sprites/biomes/crystal_glacier_sky.png", "size": [320, 180], "alpha": false },
+        "far": { "path": "res://assets/sprites/biomes/crystal_glacier_far.png", "size": [320, 120], "alpha": true },
+        "mid": { "path": "res://assets/sprites/biomes/crystal_glacier_mid.png", "size": [320, 120], "alpha": true },
+        "landmark": { "path": "res://assets/sprites/biomes/crystal_glacier_landmark.png", "size": [128, 128], "alpha": true },
+        "track": { "path": "res://assets/sprites/biomes/crystal_glacier_track.png", "size": [128, 48], "alpha": true }
+      },
+      "status": "verified"
+    },
+    {
+      "id": "molten_caldera",
+      "layers": {
+        "sky": { "path": "res://assets/sprites/biomes/molten_caldera_sky.png", "size": [320, 180], "alpha": false },
+        "far": { "path": "res://assets/sprites/biomes/molten_caldera_far.png", "size": [320, 120], "alpha": true },
+        "mid": { "path": "res://assets/sprites/biomes/molten_caldera_mid.png", "size": [320, 120], "alpha": true },
+        "landmark": { "path": "res://assets/sprites/biomes/molten_caldera_landmark.png", "size": [128, 128], "alpha": true },
+        "track": { "path": "res://assets/sprites/biomes/molten_caldera_track.png", "size": [128, 48], "alpha": true }
+      },
+      "status": "verified"
+    },
+    {
+      "id": "starlight_cosmos",
+      "layers": {
+        "sky": { "path": "res://assets/sprites/biomes/starlight_cosmos_sky.png", "size": [320, 180], "alpha": false },
+        "far": { "path": "res://assets/sprites/biomes/starlight_cosmos_far.png", "size": [320, 120], "alpha": true },
+        "mid": { "path": "res://assets/sprites/biomes/starlight_cosmos_mid.png", "size": [320, 120], "alpha": true },
+        "landmark": { "path": "res://assets/sprites/biomes/starlight_cosmos_landmark.png", "size": [128, 128], "alpha": true },
+        "track": { "path": "res://assets/sprites/biomes/starlight_cosmos_track.png", "size": [128, 48], "alpha": true }
+      },
+      "status": "verified"
+    }
+  ],
+  "obstacles": [
+    { "id": "hay_bale", "path": "res://assets/sprites/obstacles/hay_bale.png", "size": [64, 64], "counter_action": "jump", "alpha": true, "status": "verified" },
+    { "id": "windmill_beam", "path": "res://assets/sprites/obstacles/windmill_beam.png", "size": [64, 64], "counter_action": "slide", "alpha": true, "status": "verified" },
+    { "id": "spore_trampoline", "path": "res://assets/sprites/obstacles/spore_trampoline.png", "size": [64, 64], "counter_action": "jump", "alpha": true, "status": "verified" },
+    { "id": "hanging_vine", "path": "res://assets/sprites/obstacles/hanging_vine.png", "size": [64, 64], "counter_action": "slide", "alpha": true, "status": "verified" },
+    { "id": "quicksand_pit", "path": "res://assets/sprites/obstacles/quicksand_pit.png", "size": [64, 64], "counter_action": "jump", "alpha": true, "status": "verified" },
+    { "id": "sandstone_pillar", "path": "res://assets/sprites/obstacles/sandstone_pillar.png", "size": [64, 64], "counter_action": "dash", "alpha": true, "status": "verified" },
+    { "id": "icicle_overhang", "path": "res://assets/sprites/obstacles/icicle_overhang.png", "size": [64, 64], "counter_action": "slide", "alpha": true, "status": "verified" },
+    { "id": "frozen_crate", "path": "res://assets/sprites/obstacles/frozen_crate.png", "size": [64, 64], "counter_action": "dash", "alpha": true, "status": "verified" },
+    { "id": "magma_vent", "path": "res://assets/sprites/obstacles/magma_vent.png", "size": [64, 64], "counter_action": "jump", "alpha": true, "status": "verified" },
+    { "id": "ember_bar", "path": "res://assets/sprites/obstacles/ember_bar.png", "size": [64, 64], "counter_action": "slide", "alpha": true, "status": "verified" },
+    { "id": "laser_gate", "path": "res://assets/sprites/obstacles/laser_gate.png", "size": [64, 64], "counter_action": "slide", "alpha": true, "status": "verified" },
+    { "id": "meteor_roller", "path": "res://assets/sprites/obstacles/meteor_roller.png", "size": [64, 64], "counter_action": "jump", "alpha": true, "status": "verified" }
+  ],
+  "bosses": [
+    { "id": "gale_mill_guardian", "path": "res://assets/sprites/bosses/gale_mill_guardian.png", "size": [256, 128], "frames": 2, "frame_size": [128, 128], "pivot": [64, 114], "alpha": true, "status": "verified" },
+    { "id": "mycelium_math_king", "path": "res://assets/sprites/bosses/mycelium_math_king.png", "size": [256, 128], "frames": 2, "frame_size": [128, 128], "pivot": [64, 114], "alpha": true, "status": "verified" },
+    { "id": "sphinx_of_equations", "path": "res://assets/sprites/bosses/sphinx_of_equations.png", "size": [256, 128], "frames": 2, "frame_size": [128, 128], "pivot": [64, 114], "alpha": true, "status": "verified" },
+    { "id": "glacier_yeti", "path": "res://assets/sprites/bosses/glacier_yeti.png", "size": [256, 128], "frames": 2, "frame_size": [128, 128], "pivot": [64, 114], "alpha": true, "status": "verified" },
+    { "id": "caldera_drake", "path": "res://assets/sprites/bosses/caldera_drake.png", "size": [256, 128], "frames": 2, "frame_size": [128, 128], "pivot": [64, 114], "alpha": true, "status": "verified" },
+    { "id": "chrono_star_emperor", "path": "res://assets/sprites/bosses/chrono_star_emperor.png", "size": [256, 128], "frames": 2, "frame_size": [128, 128], "pivot": [64, 114], "alpha": true, "status": "verified" }
+  ],
+  "props": [
+    { "id": "answer_gate_neutral", "path": "res://assets/sprites/props/answer_gate_neutral.png", "size": [64, 96], "frames": 1, "alpha": true, "status": "verified" },
+    { "id": "answer_gate_ok", "path": "res://assets/sprites/props/answer_gate_ok.png", "size": [64, 96], "frames": 1, "alpha": true, "status": "verified" },
+    { "id": "answer_gate_wrong", "path": "res://assets/sprites/props/answer_gate_wrong.png", "size": [64, 96], "frames": 1, "alpha": true, "status": "verified" },
+    { "id": "powerup_sheet", "path": "res://assets/sprites/props/powerup_sheet.png", "size": [224, 32], "frames": 7, "frame_size": [32, 32], "alpha": true, "status": "verified" },
+    { "id": "coin_sheet", "path": "res://assets/sprites/props/coin_sheet.png", "size": [96, 24], "frames": 4, "frame_size": [24, 24], "alpha": true, "status": "verified" },
+    { "id": "shield_aura", "path": "res://assets/sprites/props/shield_aura.png", "size": [64, 64], "frames": 1, "alpha": true, "status": "verified" }
+  ]
+}
