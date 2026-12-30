@@ -18,15 +18,16 @@ const HIBIT_SPRITE_OFFSETS: Dictionary = {
 static func get_tex(key: String) -> ImageTexture:
 	if _cache.has(key):
 		return _cache[key] as ImageTexture
-	var prop_path: String = "res://assets/sprites/props/%s.png" % key
-	if ResourceLoader.exists(prop_path):
-		var loaded: Resource = ResourceLoader.load(prop_path)
-		if loaded is Texture2D:
-			var img: Image = (loaded as Texture2D).get_image()
-			if img != null and not img.is_empty():
-				var itex := ImageTexture.create_from_image(img)
-				_cache[key] = itex
-				return itex
+	for folder: String in ["props", "atmosphere"]:
+		var res_path: String = "res://assets/sprites/%s/%s.png" % [folder, key]
+		if ResourceLoader.exists(res_path):
+			var loaded: Resource = ResourceLoader.load(res_path)
+			if loaded is Texture2D:
+				var img: Image = (loaded as Texture2D).get_image()
+				if img != null and not img.is_empty():
+					var itex := ImageTexture.create_from_image(img)
+					_cache[key] = itex
+					return itex
 	var tex: ImageTexture = _build(key)
 	_cache[key] = tex
 	return tex

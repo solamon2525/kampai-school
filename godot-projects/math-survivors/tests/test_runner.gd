@@ -29,6 +29,7 @@ func _initialize() -> void:
 		"test_evolutions_and_boss_reward_drops",
 		"test_v7_hud_slots_live_stats_celebration_and_dmg_toggle",
 		"test_v8_hibit_sprites_external_tileset_and_mastered_audio",
+		"test_v8_1_level_atmosphere_four_biomes_and_soundscape",
 		"test_main_scene_loads_cleanly",
 	]:
 		if call(test_name) != true:
@@ -576,6 +577,65 @@ func test_v8_hibit_sprites_external_tileset_and_mastered_audio() -> bool:
 	synth.call("play_footstep", "arcane_temple")
 	synth.call("set_bgm_intensity", true)
 	synth.call("set_bgm_intensity", false)
+	return true
+
+func test_v8_1_level_atmosphere_four_biomes_and_soundscape() -> bool:
+	var atmo_keys: Array[String] = [
+		"plaza_astrolabe", "plaza_geode_ring", "plaza_foundry_ring", "plaza_clock_dial", "clock_gear_inner",
+		"pillar_cracked", "crystal_pillar_bloom", "lava_pillar_molten", "ice_pillar_clockwork",
+		"lectern_scrolls", "scholar_slates", "crystal_crate", "crystal_fern",
+		"forge_anvil", "slag_pile", "ice_lantern", "snow_drift",
+		"banner_arcane", "banner_glacier", "prop_shadow", "corner_debris_arcane",
+		"pool_ripple", "mist_puff",
+		"critter_moth_0", "critter_moth_1", "critter_firefly_0", "critter_firefly_1",
+		"critter_ember_0", "critter_ember_1", "critter_wisp_0", "critter_wisp_1",
+	]
+	for k: String in atmo_keys:
+		var t: ImageTexture = PixelArt.get_tex(k)
+		_check(t != null and t.get_width() >= 8 and t.get_height() >= 8, "v8.1 atmosphere sprite loads: " + k)
+
+	var ts := load("res://tiles/arena_tileset.tres") as TileSet
+	var host := Node2D.new()
+	root.add_child(host)
+	var fl := TileMapLayer.new()
+	var dl := TileMapLayer.new()
+	var wl := TileMapLayer.new()
+	var pr := Node2D.new()
+	fl.tile_set = ts
+	dl.tile_set = ts
+	wl.tile_set = ts
+	host.add_child(fl)
+	host.add_child(dl)
+	host.add_child(wl)
+	host.add_child(pr)
+
+	var dummy_hero := Node2D.new()
+	dummy_hero.position = Vector2(960.0, 960.0)
+	host.add_child(dummy_hero)
+	var atmo := AtmosphereDirector.new()
+
+	for bid: String in ["arcane_temple", "crystal_forest", "lava_citadel", "clockwork_glacier"]:
+		var layout: Dictionary = BiomeBuilder.build_arena(bid, fl, dl, wl, pr)
+		var pvars: Array = layout.get("pillar_variants_used", []) as Array
+		_check(pvars.size() >= 2, "biome %s uses >=2 pillar family variants (#54)" % bid)
+		_check((layout.get("pool_world_centers", []) as Array).size() == 4, "biome %s returns 4 pool anchors" % bid)
+		atmo.build(bid, fl, pr, layout)
+		var st: Dictionary = atmo.get_stats()
+		_check(int(st["story_props"]) >= 5, "biome %s builds >=5 storytelling props (#01/#06/#50)" % bid)
+		_check(int(st["pool_fx"]) == 4, "biome %s attaches localized pool ripples & mist (#18/#25)" % bid)
+		_check(int(st["critters"]) >= 8, "biome %s populates habitat critters (#32)" % bid)
+		atmo.pulse_biome_event("speed_pad" if bid == "crystal_forest" else ("lava_vent" if bid == "lava_citadel" else ("frost_pulse" if bid == "clockwork_glacier" else "boss_spawn")), Vector2(960.0, 960.0))
+		atmo.update_world(0.1, 1, true, true, false, [dummy_hero], fl)
+
+	atmo.clear()
+	host.queue_free()
+
+	# Environmental soundscape irregular local accents (#43) & zone modulation (#44/#46/#47)
+	var synth: Node = root.get_node("AudioSynth")
+	var streams: Dictionary = synth.get("_streams") as Dictionary
+	for theme_k: String in ["arena", "forest", "lava", "glacier"]:
+		_check(streams.has("amb_acc_%s_0" % theme_k) and streams.has("amb_acc_%s_1" % theme_k), "irregular ambience accents built for " + theme_k)
+	synth.call("update_atmosphere_audio", 0.2, "arcane_temple", 0.9, 0.2, 0.5)
 	return true
 
 func test_main_scene_loads_cleanly() -> bool:

@@ -21,6 +21,7 @@ const THAI_FONT: Font = preload("res://assets/fonts/thai_bold.ttf")
 var _pool: ArenaObjectPool = null
 var _wave_dir := WaveDirector.new()
 var _weapons := WeaponSystem.new()
+var _atmosphere := AtmosphereDirector.new()
 
 var _heroes: Array[MathHero] = []
 var _math_cd: float = 1.1
@@ -77,7 +78,8 @@ func _ready() -> void:
 	_setup_juice_flash_overlay()
 	_setup_radar_pool()
 
-	BiomeBuilder.build_arena("arcane_temple", floor_layer, deco_layer, wall_layer, props_root)
+	var init_layout: Dictionary = BiomeBuilder.build_arena("arcane_temple", floor_layer, deco_layer, wall_layer, props_root)
+	_atmosphere.build("arcane_temple", floor_layer, props_root, init_layout)
 	_pool.attach_world(world_root)
 
 	if not OS.has_feature("web") and not GameState.is_active:
@@ -175,7 +177,8 @@ func _start_round(seed_val: int, mode_name: String, map_id: String, p1_hero: Str
 		_flash_border.visible = false
 	_clear_dynamic_world()
 	GameState.start_new_round(seed_val, mode_name, map_id, p1_hero, p2_hero)
-	BiomeBuilder.build_arena(GameState.map_id, floor_layer, deco_layer, wall_layer, props_root)
+	var run_layout: Dictionary = BiomeBuilder.build_arena(GameState.map_id, floor_layer, deco_layer, wall_layer, props_root)
+	_atmosphere.build(GameState.map_id, floor_layer, props_root, run_layout)
 	_pool.attach_world(world_root)
 	_spawn_heroes(p1_hero, p2_hero)
 
@@ -287,12 +290,15 @@ func _process(delta: float) -> void:
 				_pool.spawn_burst(_heroes[i].global_position, Color("#38bdf8") if i == 0 else Color("#fb923c"), 14)
 				_pool.spawn_popup(_heroes[i].global_position + Vector2(0, -24), "P%d เกิดใหม่!" % [i + 1], Color("#4ade80"))
 
+	var boss_active: bool = false
 	var boss_p2: bool = false
 	for en_b: ArenaEnemy in _enemies:
-		if is_instance_valid(en_b) and en_b.alive and en_b.is_boss and en_b.boss_phase >= 2:
-			boss_p2 = true
-			break
+		if is_instance_valid(en_b) and en_b.alive and en_b.is_boss:
+			boss_active = true
+			if en_b.boss_phase >= 2:
+				boss_p2 = true
 	AudioSynth.set_bgm_intensity(any_fever or boss_p2)
+	_atmosphere.update_world(delta, GameState.act_index, any_fever, boss_active, boss_p2, _heroes, floor_layer)
 
 	if GameState.mode == "coop_team" and _heroes.size() >= 2:
 		_update_coop_revive(delta)
@@ -638,6 +644,7 @@ func _update_biome_mechanics(delta: float) -> void:
 					AudioSynth.play_sfx("speed_pad")
 					_pool.spawn_burst(h.global_position, Color("#22d3ee"), 8)
 					_pool.spawn_popup(h.global_position + Vector2(0, -18), "SPEED +45%!", Color("#22d3ee"))
+					_atmosphere.pulse_biome_event("speed_pad", h.global_position)
 	elif GameState.map_id == "clockwork_glacier":
 		for i2: int in range(_heroes.size()):
 			var h2: MathHero = _heroes[i2]
@@ -657,6 +664,7 @@ func _update_biome_mechanics(delta: float) -> void:
 			var p_g := base_g + Vector2(GameState.wave_rng.randf_range(-110.0, 110.0), GameState.wave_rng.randf_range(-110.0, 110.0))
 			p_g = _find_walkable_pos(p_g, base_g)
 			_trigger_telegraphed_hazard(p_g, 46.0, 1.05, 10.0, "คลื่นน้ำแข็งนาฬิกา", true)
+			_atmosphere.pulse_biome_event("frost_pulse", p_g)
 	elif GameState.map_id == "lava_citadel":
 		_hazard_cd -= delta
 		if _hazard_cd <= 0.0:
@@ -665,6 +673,7 @@ func _update_biome_mechanics(delta: float) -> void:
 			var vent_pos := base_p + Vector2(GameState.wave_rng.randf_range(-100.0, 100.0), GameState.wave_rng.randf_range(-100.0, 100.0))
 			vent_pos = _find_walkable_pos(vent_pos, base_p)
 			_trigger_telegraphed_hazard(vent_pos, 42.0, 1.0, 12.0, "ลาวาปะทุ", false)
+			_atmosphere.pulse_biome_event("lava_vent", vent_pos)
 
 func _update_wave_and_boss_pacing(delta: float) -> void:
 	# Boss Rush Mode: sequential 4-boss gauntlet with light escort waves!
@@ -1205,6 +1214,7 @@ func _spawn_enemy_at(monster_id: String, pos: Vector2, hp_mult: float, spd_mult:
 	_wire_enemy_signals(en)
 	world_root.add_child(en)
 	_enemies.append(en)
+	_atmosphere.pulse_biome_event("boss_spawn", en.position)
 	return en
 
 func _spawn_boss(boss_id: String, act_idx: int, hp_scale: float = 1.0, custom_name: String = "") -> ArenaEnemy:
@@ -1216,6 +1226,7 @@ func _spawn_boss(boss_id: String, act_idx: int, hp_scale: float = 1.0, custom_na
 	_wire_enemy_signals(en)
 	world_root.add_child(en)
 	_enemies.append(en)
+	_atmosphere.pulse_biome_event("boss_spawn", en.position)
 	return en
 
 func _on_enemy_defeated(en: ArenaEnemy, killer_idx: int) -> void:

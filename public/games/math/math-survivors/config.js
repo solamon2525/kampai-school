@@ -1,7 +1,7 @@
-/* config.js — ค่าคงที่ของเกม Math Survivors v8.0: Hi-bit Visuals, 6-State Motion & Mastered Audio */
+/* config.js — ค่าคงที่ของเกม Math Survivors v8.1: Hi-bit Visuals, Level Atmosphere & Mastered Audio */
 window.GAME_CONFIG = {
   SLUG: 'math-survivors',
-  VERSION: '8.0.0',
+  VERSION: '8.1.0',
   TITLE_TH: 'อารีนาคณิตศาสตร์ ป.4–ป.6',
   TITLE_EN: 'Math Survivors',
   BGM: 'none',

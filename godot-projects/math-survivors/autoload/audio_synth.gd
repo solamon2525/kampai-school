@@ -85,6 +85,7 @@ var _sfx_step: AudioStreamPlayer
 var _bgm_a: AudioStreamPlayer
 var _bgm_b: AudioStreamPlayer
 var _amb_a: AudioStreamPlayer
+var _amb_accent: AudioStreamPlayer
 var _bgm_tw: Tween
 var _duck_tw: Tween
 
@@ -96,6 +97,9 @@ var _is_ducked: bool = false
 var _is_intense: bool = false
 var _initialized: bool = false
 var _batching_bus_sync: bool = false
+var _amb_accent_cd: float = 5.5
+var _amb_zone_db: float = -6.5
+var _amb_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_ensure_initialized()
@@ -114,7 +118,9 @@ func _ensure_initialized() -> void:
 
 	_bgm_a = _make_player(&"Music", 1, -6.5)
 	_bgm_b = _make_player(&"Music", 1, -40.0)
-	_amb_a = _make_player(&"Ambience", 1, -6.0)
+	_amb_a = _make_player(&"Ambience", 1, -6.5)
+	_amb_accent = _make_player(&"Ambience", 2, -14.5)
+	_amb_rng.seed = 20261230
 
 	apply_all_buses()
 	_build_all_sfx()
@@ -279,6 +285,43 @@ func set_bgm_intensity(intense: bool) -> void:
 		var tw := create_tween()
 		tw.tween_property(_bgm_a, "pitch_scale", 1.03 if intense else 1.0, 0.45)
 
+# Spatial zone blend (#44/#46), world-state ambience shift (#47), & irregular local accents (#43)
+func update_atmosphere_audio(
+	delta: float,
+	map_id: String,
+	plaza_prox: float,
+	pool_prox: float,
+	world_intensity: float
+) -> void:
+	_ensure_initialized()
+	if not is_instance_valid(_amb_a):
+		return
+	# Smooth acoustic zone mix: quieter in central sanctuary plaza, richer near outer pools / heightened world state
+	var target_db: float = clampf(-7.8 - plaza_prox * 0.8 + pool_prox * 2.2 + world_intensity * 1.4, -9.2, -4.6)
+	_amb_zone_db = lerpf(_amb_zone_db, target_db, clampf(delta * 2.4, 0.0, 1.0))
+	_amb_a.volume_db = _amb_zone_db
+
+	if not master_enabled or not bgm_enabled or bgm_volume <= 0.001 or _is_ducked:
+		return
+	if not is_instance_valid(_amb_accent) or not _amb_accent.is_inside_tree():
+		return
+
+	_amb_accent_cd -= delta * (1.0 + world_intensity * 0.35)
+	if _amb_accent_cd <= 0.0:
+		_amb_accent_cd = _amb_rng.randf_range(7.5, 15.5)
+		var theme_k: String = "arena"
+		if map_id == "crystal_forest": theme_k = "forest"
+		elif map_id == "lava_citadel": theme_k = "lava"
+		elif map_id == "clockwork_glacier": theme_k = "glacier"
+		var pick: int = 0 if _amb_rng.randf() < 0.55 else 1
+		var acc_key: String = "amb_acc_%s_%d" % [theme_k, pick]
+		if _streams.has(acc_key):
+			var spatial_boost: float = (pool_prox * 3.2) if (theme_k == "forest" or theme_k == "lava") else (plaza_prox * 2.8)
+			_amb_accent.volume_db = clampf(-16.5 + spatial_boost + world_intensity * 1.4, -18.0, -11.0)
+			_amb_accent.pitch_scale = _amb_rng.randf_range(0.94, 1.06)
+			_amb_accent.stream = _streams[acc_key] as AudioStream
+			_amb_accent.play()
+
 func _load_ogg_stream(path: String, want_loop: bool = false) -> AudioStream:
 	if not ResourceLoader.exists(path):
 		return null
@@ -394,6 +437,8 @@ func stop_bgm(fade_sec: float = 0.35) -> void:
 	_is_intense = false
 	if is_instance_valid(_amb_a):
 		_amb_a.stop()
+	if is_instance_valid(_amb_accent):
+		_amb_accent.stop()
 	if _bgm_tw and _bgm_tw.is_valid():
 		_bgm_tw.kill()
 	if fade_sec <= 0.05 or not _bgm_a.playing:
@@ -416,6 +461,16 @@ func _make_randomizer(streams: Array[AudioStream], pitch_st: float = 0.9, vol_db
 	return rnd
 
 func _build_all_sfx() -> void:
+	# Irregular local environmental soundscape accents (#43 — soft, non-intrusive, Ambience bus)
+	_streams["amb_acc_arena_0"] = _synth_bell(392.0, 587.3, 0.52, 0.14)
+	_streams["amb_acc_arena_1"] = _synth_whoosh(240.0, 420.0, 0.44, 0.11, 0.18)
+	_streams["amb_acc_forest_0"] = _synth_bell(784.0, 1174.6, 0.42, 0.13)
+	_streams["amb_acc_forest_1"] = _synth_layered_tone(640.0, 960.0, 0.16, "sine", 0.12, 0.02)
+	_streams["amb_acc_lava_0"] = _synth_boom(95.0, 52.0, 0.36, 0.15, 0.25)
+	_streams["amb_acc_lava_1"] = _synth_whoosh(180.0, 90.0, 0.32, 0.12, 0.28)
+	_streams["amb_acc_glacier_0"] = _synth_notes([1046.5, 880.0], 0.085, "triangle", 0.12)
+	_streams["amb_acc_glacier_1"] = _synth_whoosh(520.0, 310.0, 0.38, 0.11, 0.22)
+
 	# Weapons (7 distinct class actions + secondary weapons)
 	var wand_a := _synth_layered_tone(920.0, 560.0, 0.065, "triangle", 0.28, 0.04)
 	var wand_b := _synth_layered_tone(1040.0, 620.0, 0.06, "sine", 0.26, 0.05)

@@ -11,7 +11,7 @@ static func _node_root(name_str: String) -> Node:
 		return (ml as SceneTree).root.get_node_or_null(name_str)
 	return null
 
-static func _get_torch_glow_tex() -> ImageTexture:
+static func get_torch_glow_tex() -> ImageTexture:
 	if _torch_glow_tex != null:
 		return _torch_glow_tex
 	var sz: int = 84
@@ -24,6 +24,13 @@ static func _get_torch_glow_tex() -> ImageTexture:
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
 	_torch_glow_tex = ImageTexture.create_from_image(img)
 	return _torch_glow_tex
+
+static func _pillar_variant_key(pillar_key: String) -> String:
+	match pillar_key:
+		"crystal_pillar": return "crystal_pillar_bloom"
+		"lava_pillar": return "lava_pillar_molten"
+		"ice_pillar": return "ice_pillar_clockwork"
+		_: return "pillar_cracked"
 
 static func build_arena(
 	map_id: String,
@@ -54,6 +61,11 @@ static func build_arena(
 
 	var speed_pads: Array[Vector2] = []
 	var ice_pads: Array[Vector2] = []
+	var pool_world_centers: Array[Vector2] = []
+	var torch_entries: Array[Dictionary] = []
+	var pillar_world_positions: Array[Vector2] = []
+	var pillar_variants_used: Array[String] = []
+	var plaza_center: Vector2 = floor_layer.map_to_local(Vector2i(mid - 1, mid - 1)) + Vector2(12.0, 12.0)
 
 	# 1. Base terrain + 2-tile perimeter fortress walls + cast shadows
 	for y: int in range(n):
@@ -124,6 +136,7 @@ static func build_arena(
 		Vector2i(mid - 14, mid + 13), Vector2i(mid + 13, mid + 13),
 	]
 	for pc: Vector2i in pool_centers:
+		pool_world_centers.append(floor_layer.map_to_local(pc) + Vector2(12.0, 12.0))
 		for py: int in range(pc.y - 3, pc.y + 5):
 			for px: int in range(pc.x - 3, pc.x + 5):
 				floor_layer.set_cell(Vector2i(px, py), 0, Vector2i(3, row_y))
@@ -134,12 +147,12 @@ static func build_arena(
 				deco_layer.set_cell(Vector2i(px, py), 0, Vector2i(9, row_y))
 		for px: int in range(pc.x - 1, pc.x + 3):
 			deco_layer.set_cell(Vector2i(px, pc.y + 3), 0, Vector2i(5, row_y))
-		_place_torch_at(floor_layer, deco_layer, props_root, Vector2i(pc.x - 3, pc.y - 3), row_y, torch_glow_col)
-		_place_torch_at(floor_layer, deco_layer, props_root, Vector2i(pc.x + 4, pc.y - 3), row_y, torch_glow_col)
-		_place_torch_at(floor_layer, deco_layer, props_root, Vector2i(pc.x - 3, pc.y + 4), row_y, torch_glow_col)
-		_place_torch_at(floor_layer, deco_layer, props_root, Vector2i(pc.x + 4, pc.y + 4), row_y, torch_glow_col)
+		torch_entries.append(_place_torch_at(floor_layer, deco_layer, props_root, Vector2i(pc.x - 3, pc.y - 3), row_y, torch_glow_col, torch_entries.size()))
+		torch_entries.append(_place_torch_at(floor_layer, deco_layer, props_root, Vector2i(pc.x + 4, pc.y - 3), row_y, torch_glow_col, torch_entries.size()))
+		torch_entries.append(_place_torch_at(floor_layer, deco_layer, props_root, Vector2i(pc.x - 3, pc.y + 4), row_y, torch_glow_col, torch_entries.size()))
+		torch_entries.append(_place_torch_at(floor_layer, deco_layer, props_root, Vector2i(pc.x + 4, pc.y + 4), row_y, torch_glow_col, torch_entries.size()))
 
-	# 6. Sanctuary Torches & Landmark Pillars
+	# 6. Sanctuary Torches & Landmark Pillars (with family condition variants #54)
 	for tc: Vector2i in [
 		Vector2i(mid - 6, mid - 6), Vector2i(mid + 5, mid - 6),
 		Vector2i(mid - 6, mid + 5), Vector2i(mid + 5, mid + 5),
@@ -148,17 +161,25 @@ static func build_arena(
 		Vector2i(mid - 12, mid - 3), Vector2i(mid - 12, mid + 2),
 		Vector2i(mid + 11, mid - 3), Vector2i(mid + 11, mid + 2),
 	]:
-		_place_torch_at(floor_layer, deco_layer, props_root, tc, row_y, torch_glow_col)
+		torch_entries.append(_place_torch_at(floor_layer, deco_layer, props_root, tc, row_y, torch_glow_col, torch_entries.size()))
 
-	for pil_cell: Vector2i in [
+	var pil_cells: Array[Vector2i] = [
 		Vector2i(mid - 3, mid - 19), Vector2i(mid + 2, mid - 19),
 		Vector2i(mid - 3, mid + 18), Vector2i(mid + 2, mid + 18),
 		Vector2i(mid - 19, mid - 3), Vector2i(mid - 19, mid + 2),
 		Vector2i(mid + 18, mid - 3), Vector2i(mid + 18, mid + 2),
 		Vector2i(mid - 26, mid - 26), Vector2i(mid + 25, mid - 26),
 		Vector2i(mid - 26, mid + 25), Vector2i(mid + 25, mid + 25),
-	]:
-		_place_pillar_at(floor_layer, deco_layer, props_root, pil_cell, row_y, pillar_key)
+	]
+	var alt_pillar_key: String = _pillar_variant_key(pillar_key)
+	for pidx: int in range(pil_cells.size()):
+		var pil_cell: Vector2i = pil_cells[pidx]
+		# Outer corners & exposed West/South pillars carry weathered/bloom/molten/clockwork family trait (#54)
+		var use_variant: bool = (pidx >= 8) or (pidx == 1) or (pidx == 4) or (pidx == 7)
+		var chosen_key: String = alt_pillar_key if use_variant else pillar_key
+		if not pillar_variants_used.has(chosen_key):
+			pillar_variants_used.append(chosen_key)
+		pillar_world_positions.append(_place_pillar_at(floor_layer, deco_layer, props_root, pil_cell, row_y, chosen_key))
 
 	# 7. Special Biome Floor Pads
 	var pad_cells: Array[Vector2i] = [
@@ -180,68 +201,59 @@ static func build_arena(
 			deco_layer.erase_cell(pad_cell2)
 			ice_pads.append(floor_layer.map_to_local(pad_cell2))
 
-	_add_biome_ambient_particles(map_id, props_root)
-	return {"speed_pads": speed_pads, "ice_pads": ice_pads}
+	return {
+		"speed_pads": speed_pads,
+		"ice_pads": ice_pads,
+		"plaza_center": plaza_center,
+		"pool_world_centers": pool_world_centers,
+		"torch_entries": torch_entries,
+		"pillar_world_positions": pillar_world_positions,
+		"pillar_variants_used": pillar_variants_used,
+	}
 
-static func _add_biome_ambient_particles(map_id: String, props_root: Node2D) -> void:
-	var p := CPUParticles2D.new()
-	p.name = "BiomeAmbientParticles"
-	p.position = Vector2(960.0, 960.0)
-	p.z_index = 6
-	p.amount = 36
-	p.lifetime = 4.2
-	p.preprocess = 2.0
-	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	p.emission_rect_extents = Vector2(860.0, 860.0)
-	p.texture = PixelArt.get_tex("spark")
-	p.scale_amount_min = 0.55
-	p.scale_amount_max = 1.15
-	match map_id:
-		"crystal_forest":
-			p.color = Color(0.37, 0.92, 0.83, 0.42)
-			p.gravity = Vector2(4.0, -7.0)
-			p.initial_velocity_min = 6.0
-			p.initial_velocity_max = 14.0
-		"lava_citadel":
-			p.color = Color(0.98, 0.55, 0.16, 0.48)
-			p.gravity = Vector2(6.0, -18.0)
-			p.initial_velocity_min = 10.0
-			p.initial_velocity_max = 24.0
-		"clockwork_glacier":
-			p.color = Color(0.85, 0.96, 1.0, 0.46)
-			p.gravity = Vector2(-10.0, 14.0)
-			p.initial_velocity_min = 8.0
-			p.initial_velocity_max = 18.0
-		_:
-			p.color = Color(0.98, 0.84, 0.34, 0.34)
-			p.gravity = Vector2(2.0, -5.0)
-			p.initial_velocity_min = 4.0
-			p.initial_velocity_max = 10.0
-	props_root.add_child(p)
-
-static func _place_torch_at(floor_layer: TileMapLayer, deco_layer: TileMapLayer, props_root: Node2D, cell: Vector2i, row_y: int, glow_col: Color) -> void:
+static func _place_torch_at(floor_layer: TileMapLayer, deco_layer: TileMapLayer, props_root: Node2D, cell: Vector2i, row_y: int, glow_col: Color, phase_idx: int = 0) -> Dictionary:
 	deco_layer.set_cell(cell, 0, Vector2i(11, row_y))
 	var world_p: Vector2 = floor_layer.map_to_local(cell)
+	var sh := Sprite2D.new()
+	sh.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sh.texture = PixelArt.get_tex("prop_shadow")
+	sh.position = world_p + Vector2(0, 4)
+	sh.scale = Vector2(0.82, 0.72)
+	sh.modulate = Color(1.0, 1.0, 1.0, 0.65)
+	sh.z_index = -1
+	props_root.add_child(sh)
+
 	var glow := Sprite2D.new()
-	glow.texture = _get_torch_glow_tex()
+	glow.texture = get_torch_glow_tex()
 	glow.modulate = Color(glow_col.r, glow_col.g, glow_col.b, 1.0)
 	glow.position = world_p
 	glow.z_index = -1
 	props_root.add_child(glow)
+
 	var torch := AnimatedSprite2D.new()
 	torch.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	torch.sprite_frames = PixelArt.make_frames({"burn": ["torch_0", "torch_1", "torch_2", "torch_3"]}, 8.5)
 	torch.play("burn")
+	torch.frame = phase_idx % 4
 	torch.position = world_p + Vector2(0, -6)
 	props_root.add_child(torch)
+	return {"pos": world_p, "glow": glow, "torch": torch, "torch_base": torch.position}
 
-static func _place_pillar_at(floor_layer: TileMapLayer, deco_layer: TileMapLayer, props_root: Node2D, cell: Vector2i, row_y: int, pillar_key: String) -> void:
+static func _place_pillar_at(floor_layer: TileMapLayer, deco_layer: TileMapLayer, props_root: Node2D, cell: Vector2i, row_y: int, pillar_key: String) -> Vector2:
 	deco_layer.set_cell(cell, 0, Vector2i(11, row_y))
 	var world_p: Vector2 = floor_layer.map_to_local(cell)
 	var pil_body := StaticBody2D.new()
 	pil_body.collision_layer = 1
 	pil_body.collision_mask = 0
 	pil_body.position = world_p
+	var sh := Sprite2D.new()
+	sh.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sh.texture = PixelArt.get_tex("prop_shadow")
+	sh.position = Vector2(0, 7)
+	sh.scale = Vector2(1.05, 0.90)
+	sh.modulate = Color(1.0, 1.0, 1.0, 0.72)
+	sh.z_index = -1
+	pil_body.add_child(sh)
 	var psp := Sprite2D.new()
 	psp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	psp.texture = PixelArt.get_tex(pillar_key)
@@ -253,3 +265,4 @@ static func _place_pillar_at(floor_layer: TileMapLayer, deco_layer: TileMapLayer
 	pcol.shape = prect
 	pil_body.add_child(pcol)
 	props_root.add_child(pil_body)
+	return world_p
