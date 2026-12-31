@@ -40,14 +40,18 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            .agents/skills
-            game-studio
-            tooling
-            scripts
+      # Unrelated legacy gitlinks lack .gitmodules URLs. Fetch only this public
+      # snapshot without submodule discovery or credentials in the test job.
+      - name: Fetch skill sources at the triggering commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git sparse-checkout set .agents/skills game-studio tooling scripts
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
