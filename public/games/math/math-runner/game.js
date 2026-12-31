@@ -34,10 +34,18 @@
     }
   }
 
-  /* ── Profile Persistence v2 (Ready for M5 Supabase Cloud Save) ── */
+  /* ── Profile Persistence v2 (Supabase Cloud Save + Delta Reconciliation) ── */
   var PROFILE_KEY = 'math_runner_profile_v2';
   var cloudStateVersion = 1;
   var cloudSavePending = false;
+  var cloudSaveDirty = false;
+  var cloudSaveReqId = 0;
+  var cloudConflictRetries = 0;
+  var cloudHydrated = false;
+  var pendingStarDelta = 0;
+  var inFlightStarDelta = 0;
+  var pendingRefundedAll = false;
+  var hasUnsavedLocalDelta = false;
 
   function normalizeTopicMastery(raw) {
     var out = {};
@@ -199,11 +207,51 @@
     profile.totalSolved = Math.max(0, Math.round(Number(profile.totalSolved) || 0));
     window.__mathRunnerProfile = profile;
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (_) {}
-    if (syncCloud && KAMPAI && KAMPAI.rpg && typeof KAMPAI.rpg.save === 'function' && KAMPAI.isEmbed && !cloudSavePending) {
+    if (syncCloud && KAMPAI && KAMPAI.rpg && typeof KAMPAI.rpg.save === 'function' && KAMPAI.isEmbed) {
+      if (cloudSavePending) {
+        cloudSaveDirty = true;
+        return;
+      }
       cloudSavePending = true;
-      var key = 'mr5_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+      cloudSaveDirty = false;
+      var reqId = ++cloudSaveReqId;
+      inFlightStarDelta = pendingStarDelta;
+      pendingStarDelta = 0;
+      var key = 'mr5_' + Date.now() + '_' + reqId + '_' + Math.floor(Math.random() * 100000);
       KAMPAI.rpg.save(profile, cloudStateVersion, key, []);
-      setTimeout(function () { cloudSavePending = false; }, 1200);
+      setTimeout(function () {
+        if (reqId === cloudSaveReqId && cloudSavePending) {
+          cloudSavePending = false;
+          pendingStarDelta += inFlightStarDelta;
+          inFlightStarDelta = 0;
+          cloudSaveDirty = true;
+        }
+      }, 8000);
+    }
+  }
+
+  function applyCloudInit(cloud) {
+    if (!cloud || typeof cloud !== 'object') return;
+    if (typeof cloud.state_version === 'number') {
+      cloudStateVersion = cloud.state_version;
+    }
+    if (!cloud.save_state || typeof cloud.save_state !== 'object') return;
+    var localDirty = hasUnsavedLocalDelta || cloudSavePending || pendingStarDelta !== 0 || inFlightStarDelta !== 0;
+    if (!localDirty) {
+      profile = mergeProfiles(profile, cloud.save_state);
+      profile.runnerStars = Math.max(0, Math.round(Number(cloud.save_state.runnerStars) || 0));
+      cloudHydrated = true;
+      saveProfile(false);
+      refreshAllMenuUI();
+    } else {
+      var prevUpg = Object.assign({}, profile.upgrades);
+      profile = mergeProfiles(profile, cloud.save_state);
+      if (pendingRefundedAll) profile.upgrades = prevUpg;
+      var totalDelta = pendingStarDelta + inFlightStarDelta;
+      profile.runnerStars = Math.max(0, Math.round(Number(cloud.save_state.runnerStars) || 0) + totalDelta);
+      cloudHydrated = true;
+      saveProfile(false);
+      refreshAllMenuUI();
     }
   }
 
@@ -214,13 +262,44 @@
     KAMPAI.rpg.onSaved(function (ok, payload) {
       cloudSavePending = false;
       if (payload && typeof payload.state_version === 'number') cloudStateVersion = payload.state_version;
-      if (!ok && payload && payload.save_state) {
+      if (ok) {
+        inFlightStarDelta = 0;
+        cloudConflictRetries = 0;
+        if (cloudSaveDirty) {
+          saveProfile(true);
+        } else if (pendingStarDelta === 0) {
+          pendingRefundedAll = false;
+          hasUnsavedLocalDelta = false;
+        }
+        return;
+      }
+      // Conflict / transient error recovery: restore in-flight delta, merge monotonic fields, preserve exact star delta
+      pendingStarDelta += inFlightStarDelta;
+      inFlightStarDelta = 0;
+      if (payload && payload.save_state) {
+        var cloudStars = Math.max(0, Math.round(Number(payload.save_state.runnerStars) || 0));
+        var prevUpg = Object.assign({}, profile.upgrades);
         profile = mergeProfiles(profile, payload.save_state);
+        if (pendingRefundedAll) profile.upgrades = prevUpg;
+        profile.runnerStars = Math.max(0, cloudStars + pendingStarDelta);
         saveProfile(false);
         refreshAllMenuUI();
+        if (cloudConflictRetries < 2) {
+          cloudConflictRetries += 1;
+          cloudSaveDirty = false;
+          saveProfile(true);
+        }
       }
     });
   }
+
+  // Late init hydration (when PlayGame.tsx posts mathRunnerQuery.data after first KAMPAI.onReady)
+  window.addEventListener('message', function (e) {
+    var d = e && e.data;
+    if (d && d.type === 'init' && d.gameData && d.gameData.rpg) {
+      applyCloudInit(d.gameData.rpg);
+    }
+  });
 
   /* ── Runtime & Selection State ── */
   var SOLO_SUBMIT_MODES = ['adventure', 'endless', 'time_attack', 'boss_rush'];
@@ -620,6 +699,8 @@
         var h = getHero(heroId);
         if (isHeroUnlocked(heroId) || (profile.runnerStars || 0) < h.unlock_cost) return;
         profile.runnerStars -= h.unlock_cost;
+        pendingStarDelta -= h.unlock_cost;
+        hasUnsavedLocalDelta = true;
         profile.unlockedHeroes.push(heroId);
         saveProfile(true);
         showToast('ปลดล็อก ' + h.name_th + ' สำเร็จ!', 'good');
@@ -685,6 +766,8 @@
           return;
         }
         profile.runnerStars -= cost;
+        pendingStarDelta -= cost;
+        hasUnsavedLocalDelta = true;
         profile.upgrades = profile.upgrades || {};
         profile.upgrades[upgId] = curLv + 1;
         saveProfile(true);
@@ -817,6 +900,9 @@
     var refund = UI.computeRefundStars(profile);
     if (refund <= 0) return;
     profile.runnerStars = (profile.runnerStars || 0) + refund;
+    pendingStarDelta += refund;
+    pendingRefundedAll = true;
+    hasUnsavedLocalDelta = true;
     profile.upgrades = {};
     saveProfile(true);
     renderStatsRibbon();
@@ -1266,6 +1352,8 @@
       profile.bossesDefeated = (profile.bossesDefeated || 0) + bossesVal;
       profile.totalBossKills = profile.bossesDefeated;
       profile.runnerStars = (profile.runnerStars || 0) + rStars;
+      pendingStarDelta += rStars;
+      hasUnsavedLocalDelta = true;
       if (res.topicStats && typeof res.topicStats === 'object') {
         profile.topicMastery = normalizeTopicMastery(profile.topicMastery);
         var solvedDelta = 0;
@@ -1291,10 +1379,12 @@
           var id = String(bId || '').trim();
           if (id && profile.biomesCleared.indexOf(id) === -1) profile.biomesCleared.push(id);
         });
-      } else if (res.won && roundMode === 'adventure') {
-        var clearedBiomeId = getBiome(uiState.selectedBiome).id;
-        if (clearedBiomeId && profile.biomesCleared.indexOf(clearedBiomeId) === -1) {
-          profile.biomesCleared.push(clearedBiomeId);
+      } else if (res.won && res.reason === 'all_bosses_cleared') {
+        for (var bi = Math.max(0, Math.min(5, Number(uiState.selectedBiome) || 0)); bi <= 5; bi++) {
+          var clearedBiomeId = getBiome(bi).id;
+          if (clearedBiomeId && profile.biomesCleared.indexOf(clearedBiomeId) === -1) {
+            profile.biomesCleared.push(clearedBiomeId);
+          }
         }
       }
       if (SOLO_SUBMIT_MODES.indexOf(roundMode) !== -1 && scoreVal > (profile.bestScore || 0)) {
@@ -1458,11 +1548,7 @@
 
   KAMPAI.onReady(function () {
     var cloud = KAMPAI.rpg && KAMPAI.rpg.state;
-    if (cloud && cloud.save_state) {
-      if (typeof cloud.state_version === 'number') cloudStateVersion = cloud.state_version;
-      profile = mergeProfiles(profile, cloud.save_state);
-      saveProfile(false);
-    }
+    if (cloud && cloud.save_state) applyCloudInit(cloud);
     refreshAllMenuUI();
     loadCharacterSprites();
   });

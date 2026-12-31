@@ -43,6 +43,7 @@ func _run_all_tests() -> void:
 		"test_m3_parallax_and_reduced_motion",
 		"test_m3_fix_round_1_regressions",
 		"test_m4_shield_recharge_and_parity",
+		"test_m5_biomes_cleared_tracking",
 	]:
 		var res: Variant = await call(test_name)
 		if res != true:
@@ -1878,6 +1879,57 @@ func test_m4_shield_recharge_and_parity() -> bool:
 	_check(int(gs.get("shield_layers")) == 0, "shield_recharge stays strictly 0 in online competitive mode")
 
 	gate.free()
+	var ad: Node = m.call("get_audio_director") as Node
+	if ad != null and ad.has_method("stop_all"):
+		ad.call("stop_all")
+	await create_timer(0.20, true, false, true).timeout
+	m.free()
+	return true
+
+func test_m5_biomes_cleared_tracking() -> bool:
+	var main_scene: PackedScene = load("res://scenes/main.tscn") as PackedScene
+	var gs: Node = root.get_node_or_null("GameState")
+	_check(main_scene != null and gs != null, "M5 biomesCleared test dependencies load")
+	if main_scene == null or gs == null:
+		return true
+
+	var m: Node = main_scene.instantiate()
+	root.add_child(m)
+
+	# 1. Adventure run clears biome 0 and biome 1 via boss defeats (deduped)
+	m.call("_on_external_start", 7777, "adventure", {
+		"difficulty": "easy",
+		"gradeFilter": "auto",
+		"mathMode": "mix",
+		"heroId": "kla_sprinter",
+		"biomeIndex": 0,
+	})
+	_check((m.get("_biomes_cleared_this_run") as Array).size() == 0, "new adventure run resets _biomes_cleared_this_run")
+	m.call("_on_boss_defeated", "gale_mill_guardian", 200, 25)
+	_check(gs.get("biome_index") == 1, "defeating biome 0 boss advances to biome 1")
+	m.call("_on_boss_defeated", "mycelium_math_king", 240, 30)
+	gs.set("biome_index", 1)
+	m.call("_on_boss_defeated", "mycelium_math_king", 240, 30)
+	m.call("force_end_run", true, "all_bosses_cleared")
+	var payload: Dictionary = m.get("_last_round_end_payload") as Dictionary
+	var cleared: Array = payload.get("biomesCleared", []) as Array
+	_check(cleared == ["windmill_meadow", "luminous_mushroom"], "onRoundEnd emits deduplicated biomesCleared: " + str(cleared))
+
+	# 2. Starting a new boss_rush run resets _biomes_cleared_this_run cleanly
+	m.call("_on_external_start", 8888, "boss_rush", {
+		"difficulty": "easy",
+		"gradeFilter": "auto",
+		"mathMode": "mix",
+		"heroId": "kla_sprinter",
+		"biomeIndex": 2,
+	})
+	_check((m.get("_biomes_cleared_this_run") as Array).size() == 0, "boss_rush restart resets _biomes_cleared_this_run")
+	m.call("_on_boss_defeated", "sphinx_of_equations", 280, 35)
+	m.call("force_end_run", false, "manual")
+	var br_payload: Dictionary = m.get("_last_round_end_payload") as Dictionary
+	var br_cleared: Array = br_payload.get("biomesCleared", []) as Array
+	_check(br_cleared == ["sun_pyramid"], "boss_rush emits cleared biome in onRoundEnd: " + str(br_cleared))
+
 	var ad: Node = m.call("get_audio_director") as Node
 	if ad != null and ad.has_method("stop_all"):
 		ad.call("stop_all")

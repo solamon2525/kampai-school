@@ -75,6 +75,7 @@ var _explain_toast: String = ""
 var _explain_timer: float = 0.0
 var _wave_respawn_timer: float = 0.0
 var _coins_collected: int = 0
+var _biomes_cleared_this_run: Array[String] = []
 
 var _hud_throttle_acc: float = 0.0
 var _hud_push_count: int = 0
@@ -437,6 +438,7 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 	_apply_custom_sprites(payload)
 
 	_coins_collected = 0
+	_biomes_cleared_this_run.clear()
 	_beat_index = 0
 	_explain_toast = ""
 	_explain_timer = 0.0
@@ -851,6 +853,13 @@ func _on_boss_defeated(_id: String, reward_score: int, reward_stars: int) -> voi
 	_trigger_juice("large")
 
 	var cur_idx: int = int(gs.get("biome_index"))
+	var cr: Node = get_node_or_null("/root/ContentRegistry")
+	var cleared_biome_id: String = ""
+	if cr != null and cr.has_method("get_biome_by_index"):
+		var b_data: Dictionary = cr.call("get_biome_by_index", cur_idx) as Dictionary
+		cleared_biome_id = str(b_data.get("id", ""))
+	if cleared_biome_id.length() > 0 and not _biomes_cleared_this_run.has(cleared_biome_id):
+		_biomes_cleared_this_run.append(cleared_biome_id)
 	var mode_now: String = str(gs.get("mode"))
 	if mode_now == "adventure" or mode_now == "boss_rush":
 		if cur_idx >= 5:
@@ -894,6 +903,7 @@ func _finish_run(won: bool, reason: String) -> void:
 		"stars": stars,
 		"bossesDefeated": int(gs.get("boss_defeated_count")),
 		"runnerStars": r_stars,
+		"biomesCleared": _biomes_cleared_this_run.duplicate(),
 		"topicStats": tstats,
 		"mistakeLog": mistakes,
 		"masteryPct": mastery_pct,

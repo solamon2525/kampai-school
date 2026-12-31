@@ -69,6 +69,7 @@ BEGIN
 END $$;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.math_runner_profiles TO authenticated;
+REVOKE ALL ON public.math_runner_profiles FROM anon;
 
 CREATE OR REPLACE FUNCTION public.get_math_runner_profile(p_student_code text)
 RETURNS jsonb
@@ -131,6 +132,7 @@ DECLARE
   v_solved int;
   v_bosses int;
   v_new_version int;
+  v_merged_state jsonb;
   v_now timestamptz := now();
 BEGIN
   IF p_idempotency_key IS NULL OR char_length(p_idempotency_key) NOT BETWEEN 8 AND 80
@@ -179,7 +181,23 @@ BEGIN
     RAISE EXCEPTION 'MR_SAVE_CONFLICT:%', v_profile.state_version;
   END IF;
 
-  v_stars      := COALESCE((p_state->>'runnerStars')::int, 0);
+  IF p_state ? 'upgrades' AND jsonb_typeof(p_state->'upgrades') NOT IN ('object', 'null') THEN
+    RAISE EXCEPTION 'MR_INVALID_UPGRADE_LEVEL';
+  END IF;
+
+  IF p_state ? 'upgrades' AND jsonb_typeof(p_state->'upgrades') = 'object' THEN
+    IF (SELECT count(*) FROM jsonb_each(p_state->'upgrades')) > 16
+       OR EXISTS (
+         SELECT 1
+         FROM jsonb_each(p_state->'upgrades') AS u(k, v)
+         WHERE jsonb_typeof(u.v) <> 'number'
+            OR (u.v::text) !~ '^[0-3]$'
+       ) THEN
+      RAISE EXCEPTION 'MR_INVALID_UPGRADE_LEVEL';
+    END IF;
+  END IF;
+
+  v_stars      := COALESCE((p_state->>'runnerStars')::int, v_profile.runner_stars);
   v_best_score := GREATEST(v_profile.best_score, COALESCE((p_state->>'bestScore')::int, 0));
   v_runs       := GREATEST(v_profile.runs_count, COALESCE((p_state->>'runs')::int, (p_state->>'playsCount')::int, 0));
   v_wins       := GREATEST(v_profile.wins_count, COALESCE((p_state->>'wins')::int, 0));
@@ -196,6 +214,17 @@ BEGIN
     RAISE EXCEPTION 'MR_STATE_OUT_OF_RANGE';
   END IF;
 
+  v_merged_state := p_state || jsonb_build_object(
+    'runnerStars', v_stars,
+    'bestScore', v_best_score,
+    'runs', v_runs,
+    'playsCount', v_runs,
+    'wins', v_wins,
+    'totalSolved', v_solved,
+    'totalBossKills', v_bosses,
+    'bossesDefeated', v_bosses
+  );
+
   v_new_version := v_profile.state_version + 1;
 
   UPDATE public.math_runner_profiles SET
@@ -205,7 +234,7 @@ BEGIN
     wins_count       = v_wins,
     total_solved     = v_solved,
     total_boss_kills = v_bosses,
-    save_state       = p_state,
+    save_state       = v_merged_state,
     state_version    = v_new_version,
     last_save_key    = p_idempotency_key,
     last_played_at   = v_now,
@@ -214,7 +243,7 @@ BEGIN
 
   RETURN jsonb_build_object(
     'state_version', v_new_version,
-    'save_state', p_state,
+    'save_state', v_merged_state,
     'saved_at', v_now,
     'replayed', false
   );
@@ -245,7 +274,7 @@ SET game_format = 'เกมวิ่งสู้สูตรคูณ 4 เล�
       '4 Operator Synergies (+−×÷) & Runner Workshop คืนแต้มฟรี 100%: ตอบเครื่องหมายเดิมติดกัน 2 ข้อปลดล็อกเอฟเฟกต์พิเศษ (ประกายหัวใจ, ดาบตัดอุปสรรค, คลื่นคะแนนทวีคูณ, เลนส์ชะลอเวลา) พร้อมอัปเกรด 6 สายที่ปิดอัตโนมัติในโหมดแข่งขันเพื่อความยุติธรรม 100%',
       '5 โหมด + Rival Ghost + KampaiVersus & Supabase Cloud Save: ผจญภัย 6 ด่าน, ไร้สิ้นสุด, แข่งเวลา 60 วิ, บอสรัช, เล่น 2 คนบนเครื่องเดียว (พร้อม Rival Ghost), ออนไลน์ผ่าน KampaiVersus และบันทึกดาวนักวิ่ง/ฮีโร่/อัปเกรด/สถิติความแม่นยำขึ้น public.math_runner_profiles ผ่าน SECURITY DEFINER RPC (optimistic lock + idempotency)'
     ],
-    notes       = 'Math Runner v5.0.0 Godot 4.4.1 Shared-WASM Flagship Release: migrated from Canvas to Tier A Godot flagship (math_runner.pck 347,808 B <= 1.8 MB, 0 local .wasm files, cover.png 309,768 B), Hi-bit sprite/shader/audio pipeline, 3-screen web shell with remappable controls & mobile landscape handshake, Supabase Cloud Save table/RPCs (647), 609/609 Godot headless tests, phase4-math-racers, verify:game:all, verify:godot:live, tsc & build PASS',
+    notes       = 'Math Runner v5.0.0 Godot 4.4.1 Shared-WASM Flagship Release: migrated from Canvas to Tier A Godot flagship (math_runner.pck 349,440 B <= 1.8 MB, 0 local .wasm files, cover.png 309,768 B), Hi-bit sprite/shader/audio pipeline, 3-screen web shell with remappable controls & mobile landscape handshake, Supabase Cloud Save table/RPCs (647: admin-only RLS, anon revoked, upgrade bounds 0..3, merged save_state reconciliation), 615/615 Godot headless tests, phase4-math-racers, verify:game:all, verify:godot:live, tsc & build PASS',
     updated_at  = now()
 FROM public.educational_hub_items i
 WHERE d.item_id = i.id
