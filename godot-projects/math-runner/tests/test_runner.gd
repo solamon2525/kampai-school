@@ -2096,29 +2096,91 @@ func test_v51_forge_hero_and_boss_spriteframes() -> bool:
 	r.call("trigger_hurt_pose", 0.3)
 	r.call("step_physics", FIXED_DT)
 	_check(str(anim.animation) == "hurt", "RunnerController hurt recoil plays 'hurt'")
+
+	# Fix Round 1: One-shot clips must NOT restart from frame 0 while active; looping clips resume playing.
+	var r_frames: SpriteFrames = anim.sprite_frames
+	for one_shot_pair: Array in [["jump", 120.0], ["fall", -120.0], ["hurt", 0.0]]:
+		var cname: String = str(one_shot_pair[0])
+		var test_vz: float = float(one_shot_pair[1])
+		r.call("reset_state")
+		if cname == "hurt":
+			r.call("trigger_hurt_pose", 0.5)
+		else:
+			r.set("is_grounded", false)
+			r.set("altitude_z", 48.0)
+			r.set("vz", test_vz)
+			r.call("step_physics", FIXED_DT)
+		var last_f: int = r_frames.get_frame_count(cname) - 1
+		_check(str(anim.animation) == cname and last_f >= 1, "one-shot setup active for RunnerController '%s'" % cname)
+		anim.stop()
+		anim.frame = last_f
+		r.call("step_physics", FIXED_DT)
+		_check(str(anim.animation) == cname and anim.frame == last_f and not anim.is_playing(), "RunnerController one-shot '%s' holds final frame without restarting" % cname)
+	# Explicit fresh re-trigger restarts 'hurt' from frame 0
+	r.call("trigger_hurt_pose", 0.4)
+	_check(str(anim.animation) == "hurt" and anim.frame == 0 and anim.is_playing(), "RunnerController trigger_hurt_pose restarts 'hurt' from frame 0")
+	# Looping clips ('idle', 'run') resume playback when stopped
+	r.call("reset_state")
+	anim.stop()
+	r.call("step_physics", FIXED_DT)
+	_check(str(anim.animation) == "run" and anim.is_playing(), "RunnerController looping 'run' resumes playing")
+	r.call("set_idle_pose", true)
+	anim.stop()
+	r.call("step_physics", FIXED_DT)
+	_check(str(anim.animation) == "idle" and anim.is_playing(), "RunnerController looping 'idle' resumes playing")
+	r.call("set_idle_pose", false)
+
+	# Fix Round 1: CustomSpriteLoader maps 'fall' (row 2 on 4x4 grid, frame 4 on 8x1 strip) and 'hurt' (frame 7 on 8x1 strip)
+	var loader_cls: GDScript = load("res://scripts/systems/custom_sprite_loader.gd") as GDScript
 	var cimg := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 	cimg.fill(Color("#38bdf8"))
 	var ctex := ImageTexture.create_from_image(cimg)
+	var strip_img := Image.create(512, 64, false, Image.FORMAT_RGBA8)
+	var strip_tex := ImageTexture.create_from_image(strip_img)
+	var r_grid_fall: Rect2 = loader_cls.call("compute_frame_rect", ctex, "fall", 0.0) as Rect2
+	var r_strip_fall: Rect2 = loader_cls.call("compute_frame_rect", strip_tex, "fall", 0.0) as Rect2
+	var r_strip_hurt: Rect2 = loader_cls.call("compute_frame_rect", strip_tex, "hurt", 0.0) as Rect2
+	_check(is_equal_approx(r_grid_fall.position.y, 16.0) and is_equal_approx(r_grid_fall.size.y, 8.0), "4x4 grid 'fall' maps to row 2 (not row 0 idle)")
+	_check(is_equal_approx(r_strip_fall.position.x, 256.0) and is_equal_approx(r_strip_fall.size.x, 64.0), "8x1 strip 'fall' maps to frame 4 (x=256)")
+	_check(is_equal_approx(r_strip_hurt.position.x, 448.0) and is_equal_approx(r_strip_hurt.size.x, 64.0), "8x1 strip 'hurt' maps to frame 7 (x=448)")
+
 	r.call("set_custom_sprite_texture", ctex, true)
 	_check(not anim.visible and (r.call("get_sprite_node") as Sprite2D).visible, "Character Studio override toggles cleanly ON")
 	r.call("set_custom_sprite_texture", null, false)
 	_check(anim.visible and not (r.call("get_sprite_node") as Sprite2D).visible, "Character Studio override toggles cleanly OFF")
 	r.free()
 
-	# BossEntity clip transitions: idle -> telegraph -> attack -> hurt
+	# BossEntity clip transitions: idle -> telegraph -> attack -> hurt + one-shot hold & explicit restart
 	var boss_cls: GDScript = load("res://scripts/entities/boss_entity.gd") as GDScript
 	var boss: Node2D = boss_cls.new() as Node2D
 	root.add_child(boss)
 	var banim: AnimatedSprite2D = boss.call("get_animated_sprite_node") as AnimatedSprite2D
 	boss.call("apply_state", {"active": true, "id": "chrono_star_emperor", "nameTh": "Test", "hp": 4, "maxHp": 4, "phase": 1, "color": "#fde047", "telegraphLane": -1, "telegraphRatio": 0.0})
 	_check(banim != null and str(banim.animation) == "idle", "BossEntity idle state plays 'idle'")
+	banim.stop()
+	boss.call("step", FIXED_DT)
+	_check(str(banim.animation) == "idle" and banim.is_playing(), "BossEntity looping 'idle' resumes playing")
 	boss.call("apply_state", {"active": true, "id": "chrono_star_emperor", "nameTh": "Test", "hp": 4, "maxHp": 4, "phase": 1, "color": "#fde047", "telegraphLane": 2, "telegraphRatio": 0.5})
 	_check(str(banim.animation) == "telegraph", "BossEntity telegraph state plays 'telegraph'")
 	boss.call("apply_state", {"active": true, "id": "chrono_star_emperor", "nameTh": "Test", "hp": 4, "maxHp": 4, "phase": 1, "color": "#fde047", "telegraphLane": -1, "telegraphRatio": 0.0})
-	boss.call("trigger_attack", 0.35)
+	boss.call("trigger_attack", 0.5)
 	_check(str(banim.animation) == "attack", "BossEntity trigger_attack plays 'attack'")
+	var b_atk_last: int = banim.sprite_frames.get_frame_count(&"attack") - 1
+	banim.stop()
+	banim.frame = b_atk_last
+	boss.call("step", FIXED_DT)
+	_check(str(banim.animation) == "attack" and banim.frame == b_atk_last and not banim.is_playing(), "BossEntity one-shot 'attack' holds final frame without restarting")
+	boss.call("trigger_attack", 0.5)
+	_check(str(banim.animation) == "attack" and banim.frame == 0 and banim.is_playing(), "BossEntity trigger_attack explicitly restarts 'attack' from frame 0")
 	boss.call("trigger_hit_flash", 0.95)
 	_check(str(banim.animation) == "hurt", "BossEntity hurt flash plays 'hurt'")
+	var b_hurt_last: int = banim.sprite_frames.get_frame_count(&"hurt") - 1
+	banim.stop()
+	banim.frame = b_hurt_last
+	boss.call("step", FIXED_DT)
+	_check(str(banim.animation) == "hurt" and banim.frame == b_hurt_last and not banim.is_playing(), "BossEntity one-shot 'hurt' holds final frame without restarting")
+	boss.call("trigger_hit_flash", 0.95)
+	_check(str(banim.animation) == "hurt" and banim.frame == 0 and banim.is_playing(), "BossEntity trigger_hit_flash explicitly restarts 'hurt' from frame 0")
 	boss.free()
 
 	# Clear KampaiJuice rolling flash window created by BossEntity trigger_hit_flash

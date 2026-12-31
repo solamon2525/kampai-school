@@ -198,6 +198,16 @@ func set_idle_pose(enabled: bool) -> void:
 func trigger_hurt_pose(duration: float = 0.28) -> void:
 	_hurt_pose_timer = maxf(_hurt_pose_timer, duration)
 	_refresh_sprite_frame()
+	if (
+		not is_using_custom_sprite()
+		and _anim_sprite != null
+		and _sprite_frames != null
+		and _sprite_frames.has_animation(&"hurt")
+	):
+		_anim_sprite.animation = &"hurt"
+		_anim_sprite.frame = 0
+		_anim_sprite.frame_progress = 0.0
+		_anim_sprite.play(&"hurt")
 
 func get_pop_target() -> Node2D:
 	_ensure_sprite_node()
@@ -767,11 +777,14 @@ func _refresh_sprite_frame() -> void:
 		return
 	_anim_sprite.visible = true
 	if _sprite_frames.has_animation(next_clip):
-		if _anim_sprite.animation != StringName(next_clip):
-			_anim_sprite.play(StringName(next_clip))
-		elif not _anim_sprite.is_playing():
-			_anim_sprite.play(StringName(next_clip))
-	elif _sprite_frames.has_animation("run") and _anim_sprite.animation != &"run":
+		var anim_name := StringName(next_clip)
+		if _anim_sprite.animation != anim_name:
+			_anim_sprite.frame = 0
+			_anim_sprite.frame_progress = 0.0
+			_anim_sprite.play(anim_name)
+		elif not _anim_sprite.is_playing() and _sprite_frames.get_animation_loop(anim_name):
+			_anim_sprite.play(anim_name)
+	elif _sprite_frames.has_animation(&"run") and _anim_sprite.animation != &"run":
 		_anim_sprite.play(&"run")
 
 func _sync_visual_position() -> void:

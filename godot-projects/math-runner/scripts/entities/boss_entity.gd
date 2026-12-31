@@ -98,10 +98,25 @@ func trigger_hit_flash(amount: float = 0.95) -> void:
 	if _flash_mat != null:
 		_flash_mat.set_shader_parameter("flash_amount", _flash_amount)
 	_sync_boss_visuals()
+	if _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(&"hurt"):
+		_sprite.animation = &"hurt"
+		_sprite.frame = 0
+		_sprite.frame_progress = 0.0
+		_sprite.play(&"hurt")
 
 func trigger_attack(duration: float = 0.34) -> void:
 	_attack_timer = maxf(_attack_timer, duration)
 	_sync_boss_visuals()
+	if (
+		_desired_animation() == "attack"
+		and _sprite != null
+		and _sprite.sprite_frames != null
+		and _sprite.sprite_frames.has_animation(&"attack")
+	):
+		_sprite.animation = &"attack"
+		_sprite.frame = 0
+		_sprite.frame_progress = 0.0
+		_sprite.play(&"attack")
 
 func get_flash_amount() -> float:
 	return _flash_amount
@@ -149,11 +164,14 @@ func _sync_boss_visuals() -> void:
 		var next_clip: String = _desired_animation()
 		_current_clip = next_clip
 		if frames.has_animation(next_clip):
-			if _sprite.animation != StringName(next_clip):
-				_sprite.play(StringName(next_clip))
-			elif not _sprite.is_playing():
-				_sprite.play(StringName(next_clip))
-		elif frames.has_animation("idle") and _sprite.animation != &"idle":
+			var anim_name := StringName(next_clip)
+			if _sprite.animation != anim_name:
+				_sprite.frame = 0
+				_sprite.frame_progress = 0.0
+				_sprite.play(anim_name)
+			elif not _sprite.is_playing() and frames.get_animation_loop(anim_name):
+				_sprite.play(anim_name)
+		elif frames.has_animation(&"idle") and _sprite.animation != &"idle":
 			_sprite.play(&"idle")
 		_sprite.speed_scale = 1.25 if phase == 2 else 1.0
 	else:

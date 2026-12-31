@@ -134,13 +134,13 @@ static func compute_frame_rect(tex: Texture2D, state: String, anim_time: float) 
 				frame_idx = 0
 			"run":
 				frame_idx = 1 + (int(floor(maxf(0.0, anim_time) * 10.0)) % 3)
-			"jump":
+			"jump", "fall":
 				frame_idx = 4
 			"slide":
 				frame_idx = 5
 			"dash":
 				frame_idx = 6
-			"happy", "win":
+			"happy", "win", "hurt":
 				frame_idx = 7
 			_:
 				frame_idx = 0
@@ -155,7 +155,7 @@ static func compute_frame_rect(tex: Texture2D, state: String, anim_time: float) 
 			row = 0
 		"run":
 			row = 1
-		"jump", "dash", "slide":
+		"jump", "fall", "dash", "slide":
 			row = 2
 		"happy", "win", "hurt":
 			row = 3
