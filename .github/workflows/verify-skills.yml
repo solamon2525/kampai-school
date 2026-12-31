@@ -10,6 +10,7 @@ on:
       - 'tooling/**'
       - 'scripts/skill*.mjs'
       - 'scripts/media-tools.mjs'
+      - 'src/services/skillChecks.service.ts'
       - 'package.json'
   pull_request:
     paths:
@@ -19,6 +20,7 @@ on:
       - 'tooling/**'
       - 'scripts/skill*.mjs'
       - 'scripts/media-tools.mjs'
+      - 'src/services/skillChecks.service.ts'
       - 'package.json'
   schedule:
     - cron: '17 22 * * 0'
@@ -48,16 +50,16 @@ jobs:
           set -euo pipefail
           git init -q
           git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
-          git sparse-checkout set .agents/skills game-studio tooling scripts
+          git sparse-checkout set .agents/skills game-studio tooling scripts src/services
           git fetch --no-tags --depth=1 --filter=blob:none origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Check registry and safe sync behavior
-        run: node --test scripts/skills.test.mjs
       - name: Install pinned skills into empty directories and verify repeat sync
-        run: node --test scripts/skills-clean.test.mjs
+        run: node scripts/skills-clean.test.mjs
+      - name: Check registry and safe sync behavior
+        run: node --test scripts/skills.test.mjs scripts/skills-status.test.mjs
       - name: Check tracked files stayed unchanged
         run: git diff --exit-code HEAD

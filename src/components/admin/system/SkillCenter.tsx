@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SkillCheckStatus } from './SkillCheckStatus';
 import { ChevronDown, GitCompareArrows, Library } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +18,7 @@ const groups = registry.overlaps;
 const pageSize = 6;
 
 export function SkillCenter({ usage }: { usage: ReturnType<typeof indexUsage> }) {
+    const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
     const [category, setCategory] = useState('');
     const [compare, setCompare] = useState(false);
@@ -42,7 +44,7 @@ export function SkillCenter({ usage }: { usage: ReturnType<typeof indexUsage> })
     const visible = compare ? related[page] ?? [] : results.slice(page * limit, (page + 1) * limit);
 
     return (
-        <details className="group/center min-w-0 rounded-xl border border-border bg-card text-foreground">
+        <details className="group/center min-w-0 rounded-xl border border-border bg-card text-foreground" onToggle={event => setOpen(event.currentTarget.open)}>
             <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl p-4 focus-visible:ring-2 focus-visible:ring-ring">
                 <Library className="size-5 shrink-0 text-primary" />
                 <span className="flex-1">
@@ -52,6 +54,7 @@ export function SkillCenter({ usage }: { usage: ReturnType<typeof indexUsage> })
                 <ChevronDown className="size-5 shrink-0 group-open/center:rotate-180" />
             </summary>
             <div className="space-y-3 border-t border-border p-4">
+                {open && <SkillCheckStatus />}
                 <p className="text-sm text-muted-foreground">ข้อมูลจากทะเบียนกลาง ณ รุ่นที่เผยแพร่ ตรวจสกิลในเครื่องด้วย <code>pnpm run doctor</code></p>
                 <div className="rounded-lg bg-secondary p-3 text-sm text-secondary-foreground">
                     <strong>มีข้อมูลสกิล {usage.recorded} จาก {usage.releases.length} รุ่น</strong>

@@ -5,6 +5,13 @@ import { createHash } from 'node:crypto'
 import { isUtf8 } from 'node:buffer'
 import { execFileSync } from 'node:child_process'
 
+// Machine-readable GitHub annotations contain only the skill ID and a fixed code.
+export function skillIssue(id, reason) {
+  if (process.env.GITHUB_ACTIONS === 'true' && /^[a-z0-9-]+$/.test(id)) {
+    console.error('::error title=Kampai skills::kampai-skill:' + id + ':' + reason)
+  }
+}
+
 export function checkPath(path) {
   if (!path.split('/').every(p => /^[\w.@ +()-]+$/.test(p) && !/[. ]$/.test(p)
     && !/^(\.git|\.env.*|node_modules|con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(p))) {
