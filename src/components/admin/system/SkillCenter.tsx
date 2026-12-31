@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import registry from '../../../../tooling/skills-registry.json';
+import type { indexUsage } from './skillUsage';
 
 type Skill = { category: string; kind: string; use: string; example?: string; repo?: string; rev?: string; path?: string };
 const skills: Record<string, Skill> = registry.skills;
@@ -15,17 +16,25 @@ const kinds: Record<string, string> = {
 const groups = registry.overlaps;
 const pageSize = 6;
 
-export function SkillCenter() {
+export function SkillCenter({ usage }: { usage: ReturnType<typeof indexUsage> }) {
     const [query, setQuery] = useState('');
     const [category, setCategory] = useState('');
     const [compare, setCompare] = useState(false);
     const [page, setPage] = useState(0);
+    const [order, setOrder] = useState('');
+    const frequency = (id: string) => usage.bySkill.get(id)?.length ?? 0;
+    const unlisted = [...usage.bySkill.keys()].filter(id => !Object.hasOwn(skills, id));
     const matches = (id: string) => {
         const { category: name, use, example, kind, repo } = skills[id];
         return (!category || category === name) &&
             [id, name, use, example, kinds[kind], repo].join(' ').toLowerCase().includes(query.trim().toLowerCase());
     };
-    const results = ids.filter(matches);
+    const results = ids.filter(matches).filter(id => {
+        if (order === 'missing') return !frequency(id);
+        if (order === 'least' || order === 'most') return frequency(id) > 0;
+        return true;
+    });
+    if (order) results.sort((a, b) => (frequency(a) - frequency(b)) * (order === 'least' ? 1 : -1));
     const related = groups.filter(group => group.some(matches));
     const count = compare ? related.length : results.length;
     const limit = compare ? 1 : pageSize;
@@ -44,6 +53,27 @@ export function SkillCenter() {
             </summary>
             <div className="space-y-3 border-t border-border p-4">
                 <p className="text-sm text-muted-foreground">ข้อมูลจากทะเบียนกลาง ณ รุ่นที่เผยแพร่ ตรวจสกิลในเครื่องด้วย <code>pnpm run doctor</code></p>
+                <div className="rounded-lg bg-secondary p-3 text-sm text-secondary-foreground">
+                    <strong>มีข้อมูลสกิล {usage.recorded} จาก {usage.releases.length} รุ่น</strong>
+                    <p>นับสกิลละหนึ่งครั้งต่อรุ่น เฉพาะที่มีหลักฐาน รุ่นที่ไม่มีบันทึกยังสรุปไม่ได้ว่าไม่ได้ใช้</p>
+                    {unlisted.length > 0 && <details className="mt-2">
+                        <summary className="cursor-pointer">สกิลนอกทะเบียนที่พบในประวัติ ({unlisted.length})</summary>
+                        {unlisted.map(id => <p key={id} className="[overflow-wrap:anywhere]">
+                            {id} · {frequency(id)} รุ่น{' '}
+                            {usage.bySkill.get(id)?.map(r => <a key={r.index} className="mr-2 underline" href={`#release-${r.index}`}>{r.version}</a>)}
+                        </p>)}
+                    </details>}
+                </div>
+                {!compare && <label className="flex flex-wrap items-center gap-2 text-sm">
+                    ประวัติการใช้
+                    <select className="h-11 max-w-full rounded-md border border-border bg-background px-3" value={order}
+                        onChange={e => { setOrder(e.target.value); setPage(0); }}>
+                        <option value="">ทั้งหมดตามทะเบียน</option>
+                        <option value="most">ใช้มากไปน้อย</option>
+                        <option value="least">ใช้น้อยไปมาก</option>
+                        <option value="missing">ยังไม่มีบันทึก ({ids.filter(id => !frequency(id)).length})</option>
+                    </select>
+                </label>}
                 <div className="grid gap-2 lg:grid-cols-[1fr_auto_auto]">
                     <Input type="search" aria-label="ค้นหาสกิล" placeholder="ค้นหาชื่อ งาน หรือตัวอย่าง" value={query}
                         className="h-11 min-w-0" onChange={e => { setQuery(e.target.value); setPage(0); }} />
@@ -63,7 +93,7 @@ export function SkillCenter() {
                         <Button variant="outline" className="h-11" disabled={!page} onClick={() => setPage(page - 1)}>ก่อนหน้า</Button>
                         <Button variant="outline" className="h-11" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>ถัดไป</Button>
                     </div>}
-                    {!count && <Button variant="outline" className="h-11" onClick={() => { setCategory(''); setQuery(''); setPage(0); }}>ล้างตัวกรอง</Button>}
+                    {!count && <Button variant="outline" className="h-11" onClick={() => { setCategory(''); setQuery(''); setOrder(''); setPage(0); }}>ล้างตัวกรอง</Button>}
                 </div>
                 {compare && count > 0 && <p className="text-sm">แสดงทั้งกลุ่มที่ตรงกับตัวกรอง รวมถึงสกิลที่อยู่ต่างหมวด</p>}
                 <div className={cn('grid gap-3 md:grid-cols-2', !compare && 'xl:grid-cols-3')}>
@@ -76,6 +106,17 @@ export function SkillCenter() {
                                     {compare && !index && <span className="rounded bg-secondary px-2 py-1 text-secondary-foreground">แนะนำให้เริ่มที่นี่</span>}
                                 </div>
                                 <h3 className="text-base font-semibold">{id}</h3>
+                                {frequency(id) ? <details>
+                                    <summary className="cursor-pointer font-medium text-primary">ใช้ใน {frequency(id)} รุ่น · ดูฟีเจอร์</summary>
+                                    <ul className="mt-1 max-h-48 space-y-2 overflow-y-auto">
+                                        {usage.bySkill.get(id)?.map(r => <li key={r.index}>
+                                            <a href={`#release-${r.index}`} className="underline underline-offset-2">
+                                                {r.version} {r.title}
+                                            </a>
+                                            <p className="text-xs text-muted-foreground">{r.date} · {r.source}</p>
+                                        </li>)}
+                                    </ul>
+                                </details> : <p className="text-muted-foreground">ยังไม่มีบันทึกการใช้</p>}
                                 <p>{skill.use}</p>
                                 {skill.example && <p className="text-muted-foreground">ตัวอย่าง · {skill.example}</p>}
                                 {skill.repo && <a className="mt-auto text-primary underline underline-offset-4"
