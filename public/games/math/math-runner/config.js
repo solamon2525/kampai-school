@@ -255,7 +255,7 @@ window.GAME_CONFIG = {
     { id: 'starting_heart', name_th: 'หัวใจเริ่มต้น', desc_th: 'เพิ่มหัวใจเริ่มต้น +1 ดวงต่อระดับ', max_level: 3, costs: [30, 70, 130], bonus_key: 'starting_heart', per_level: 1.0, unit: 'ดวง', competitive_disabled: true },
     { id: 'dash_cooldown', name_th: 'คูลดาวน์พุ่งไวขึ้น', desc_th: 'ลดคูลดาวน์พุ่งแดช −8% ต่อระดับ', max_level: 3, costs: [35, 75, 140], bonus_key: 'dash_cooldown', per_level: 0.08, unit: '×100%', competitive_disabled: true },
     { id: 'coin_magnet_range', name_th: 'ระยะดูดเหรียญ', desc_th: 'ขยายรัศมีดูดเหรียญ +20% ต่อระดับ', max_level: 3, costs: [25, 60, 120], bonus_key: 'coin_magnet_range', per_level: 0.20, unit: '×100%', competitive_disabled: true },
-    { id: 'shield_recharge', name_th: 'ชาร์จเกราะเร็วขึ้น', desc_th: 'เสริมประสิทธิภาพเกราะ +15% ต่อระดับ', max_level: 3, costs: [40, 85, 150], bonus_key: 'shield_recharge', per_level: 0.15, unit: '×100%', competitive_disabled: true },
+    { id: 'shield_recharge', name_th: 'ชาร์จเกราะเร็วขึ้น', desc_th: 'ตอบถูกครบ 5/4/3 ข้อ ฟื้นเกราะ +1 ชั้น (สูงสุด 2 ชั้น)', max_level: 3, costs: [40, 85, 150], bonus_key: 'shield_recharge', per_level: 0.15, unit: '×100%', competitive_disabled: true },
     { id: 'fever_duration', name_th: 'ฟีเวอร์อยู่นานขึ้น', desc_th: 'เพิ่มเวลาฟีเวอร์ & บัฟ +1.5 วินาทีต่อระดับ', max_level: 3, costs: [35, 80, 145], bonus_key: 'fever_duration', per_level: 1.5, unit: 'วิ', competitive_disabled: true },
     { id: 'star_bonus', name_th: 'โบนัสดาวนักวิ่ง', desc_th: 'รับดาวนักวิ่งจากบอสเพิ่ม +12% ต่อระดับ', max_level: 3, costs: [45, 95, 170], bonus_key: 'star_bonus', per_level: 0.12, unit: '×100%', competitive_disabled: true },
   ],

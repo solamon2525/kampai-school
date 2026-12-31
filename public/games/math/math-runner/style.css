@@ -597,6 +597,8 @@ body.show-rotate #rotate-overlay { display: flex; }
   padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   overflow-y: auto;
 }
+/* Ensure Workshop opened from Results (#gameover-screen, z-index 50) stacks above it cleanly */
+#workshop-modal { z-index: 60; }
 .mr-modal {
   width: min(680px, 100%);
   max-height: calc(100vh - 24px);

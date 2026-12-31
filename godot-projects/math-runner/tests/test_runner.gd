@@ -42,6 +42,7 @@ func _run_all_tests() -> void:
 		"test_m3_audio_director_buses_biomes_and_ducking",
 		"test_m3_parallax_and_reduced_motion",
 		"test_m3_fix_round_1_regressions",
+		"test_m4_shield_recharge_and_parity",
 	]:
 		var res: Variant = await call(test_name)
 		if res != true:
@@ -1829,4 +1830,57 @@ func test_m3_fix_round_1_regressions() -> bool:
 	ad.free()
 	if kj != null:
 		kj.call("reset")
+	return true
+
+func test_m4_shield_recharge_and_parity() -> bool:
+	var main_scene: PackedScene = load("res://scenes/main.tscn") as PackedScene
+	var gate_cls: GDScript = load("res://scripts/entities/answer_gate.gd") as GDScript
+	var gs: Node = root.get_node_or_null("GameState")
+	_check(main_scene != null and gate_cls != null and gs != null, "M4 shield_recharge test dependencies load")
+	if main_scene == null or gate_cls == null or gs == null:
+		return true
+
+	var m: Node = main_scene.instantiate()
+	root.add_child(m)
+	var gate: Node2D = gate_cls.new() as Node2D
+	gate.call("configure", 136.0, 1, RunnerController.LANE_Y[1], 12, true, 0)
+	root.add_child(gate)
+
+	# 1. Adventure mode with shield_recharge Lv.3 (0.45): every 3 correct P1 answers recharges +1 shield (max 2)
+	m.call("_on_external_start", 4242, "adventure", {
+		"difficulty": "easy",
+		"gradeFilter": "auto",
+		"mathMode": "mix",
+		"heroId": "kla_sprinter",
+		"upgrades": {"shield_recharge": 0.45},
+	})
+	_check(int(gs.get("shield_layers")) == 0, "adventure starts with 0 shield layers for kla_sprinter")
+	m.call("_resolve_gate_hit", gate, 0)
+	m.call("_resolve_gate_hit", gate, 0)
+	_check(int(gs.get("shield_layers")) == 0, "shield_recharge Lv3 does not trigger before 3rd correct answer")
+	m.call("_resolve_gate_hit", gate, 0)
+	_check(int(gs.get("shield_layers")) == 1, "shield_recharge Lv3 triggers +1 shield on 3rd correct answer in adventure")
+	# Cap check: 6 more correct answers must reach 2 and never exceed max 2
+	for _i: int in range(6):
+		m.call("_resolve_gate_hit", gate, 0)
+	_check(int(gs.get("shield_layers")) == 2, "shield_recharge caps strictly at max 2 shield layers")
+
+	# 2. Online competitive mode with shield_recharge Lv.3 payload: parity guard disables recharge completely (0)
+	m.call("_on_external_start", 4242, "online", {
+		"difficulty": "easy",
+		"gradeFilter": "auto",
+		"mathMode": "mix",
+		"heroId": "kla_sprinter",
+		"upgrades": {"shield_recharge": 0.45},
+	})
+	for _j: int in range(6):
+		m.call("_resolve_gate_hit", gate, 0)
+	_check(int(gs.get("shield_layers")) == 0, "shield_recharge stays strictly 0 in online competitive mode")
+
+	gate.free()
+	var ad: Node = m.call("get_audio_director") as Node
+	if ad != null and ad.has_method("stop_all"):
+		ad.call("stop_all")
+	await create_timer(0.20, true, false, true).timeout
+	m.free()
 	return true

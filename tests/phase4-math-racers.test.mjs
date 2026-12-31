@@ -482,6 +482,85 @@ for (const g of GAMES) {
     assert.equal(envRun.submits.length, 0, 'math-runner online mode must submit ZERO solo scores');
     envRun.dom.window.close();
   }
+
+  // Fix Round 1 regression checks: #workshop-modal z-index > #gameover-screen, & competitive start-param parity
+  {
+    const runCss = read('public/games/math/math-runner/style.css');
+    const backdropZ = runCss.match(/\.modal-backdrop\s*\{[^}]*z-index\s*:\s*(\d+)/);
+    const workshopZ = runCss.match(/#workshop-modal\s*\{[^}]*z-index\s*:\s*(\d+)/);
+    assert.ok(backdropZ && workshopZ && Number(workshopZ[1]) > Number(backdropZ[1]), '#workshop-modal z-index must exceed .modal-backdrop / #gameover-screen z-index');
+
+    const launchWithLocalProfile = (profileOverrides) => {
+      const html = read('public/games/math/math-runner/index.html');
+      const dom = new JSDOM(html, { url: 'http://localhost/?kampai_test=1', runScripts: 'dangerously', pretendToBeVisual: true });
+      const win = dom.window;
+      const noop = () => {};
+      win.matchMedia = () => ({ matches: false, addEventListener: noop, removeEventListener: noop });
+      win.HTMLCanvasElement.prototype.getContext = () => ({
+        clearRect: noop, fillRect: noop, strokeRect: noop, beginPath: noop, closePath: noop,
+        moveTo: noop, lineTo: noop, arc: noop, ellipse: noop, quadraticCurveTo: noop,
+        bezierCurveTo: noop, roundRect: noop, fill: noop, stroke: noop, save: noop, restore: noop,
+        translate: noop, rotate: noop, scale: noop, fillText: noop, strokeText: noop,
+        createLinearGradient: () => ({ addColorStop: noop }),
+        canvas: { width: 1280, height: 720 },
+      });
+      win.requestAnimationFrame = () => 1;
+      win.cancelAnimationFrame = noop;
+      win.localStorage.setItem('math_runner_profile_v2', JSON.stringify(profileOverrides));
+      let hooks = null;
+      win.KampaiVersus = {
+        create(opts) {
+          hooks = opts;
+          return { mode: 'online', openMenu: noop, report: noop, opponents: () => [], finish: () => true, leave: noop };
+        },
+      };
+      for (const s of [...win.document.querySelectorAll('script:not([src])')]) win.eval(s.textContent);
+      win.eval(read('public/games/math/math-runner/config.js'));
+      win.eval(read('public/games/math/math-runner/data.js'));
+      win.eval(read('public/games/math/math-runner/runner-input.js'));
+      win.eval(read('public/games/math/math-runner/runner-ui.js'));
+      win.eval(read('public/games/math/math-runner/game.js'));
+      hooks.onPlay({ mode: 'online', seed: 99999 });
+      const b = win.KAMPAI_BRIDGE_IN;
+      const snap = {
+        mode: b.mode,
+        seed: b.seed,
+        difficulty: b.difficulty,
+        gradeFilter: b.gradeFilter,
+        mathMode: b.mathMode,
+        equationMode: b.equationMode,
+        biomeIndex: b.biomeIndex,
+        upgrades: Object.assign({}, b.upgrades),
+      };
+      // Also verify opening & Escape-closing #workshop-modal from #gameover-screen restores focus cleanly
+      win.document.querySelector('[data-kampai-action="finish-test"]').click();
+      const wsBtn = win.document.querySelector('#gameover-screen button[onclick*="openWorkshopModal"]');
+      assert.ok(wsBtn, 'Results screen must include Workshop button');
+      wsBtn.focus();
+      wsBtn.click();
+      const wsOpen = !win.document.getElementById('workshop-modal').classList.contains('hidden');
+      win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      const wsClosed = win.document.getElementById('workshop-modal').classList.contains('hidden');
+      assert.ok(wsOpen && wsClosed, '#workshop-modal must open from Results and close on Escape');
+      assert.equal(win.document.activeElement, wsBtn, 'Escape from #workshop-modal must restore focus to Results Workshop button');
+      dom.window.close();
+      return snap;
+    };
+
+    const clientA = launchWithLocalProfile({
+      difficulty: 'hard', mathMode: 'div', equationMode: true,
+      selectedBiome: 4, gradeFilter: 'p5_p6', upgrades: { starting_heart: 3, shield_recharge: 3 },
+    });
+    const clientB = launchWithLocalProfile({
+      difficulty: 'very_easy', mathMode: 'add', equationMode: false,
+      selectedBiome: 1, gradeFilter: 'p1_p2', upgrades: {},
+    });
+    assert.deepEqual(clientA, {
+      mode: 'online', seed: 99999, difficulty: 'easy', gradeFilter: 'auto',
+      mathMode: 'mix', equationMode: false, biomeIndex: 0, upgrades: {},
+    }, 'competitive client A must normalize all gameplay params');
+    assert.deepEqual(clientA, clientB, 'two competitive clients with different local settings must produce identical KAMPAI_BRIDGE_IN params');
+  }
 }
 
 console.log('✅ phase4-math-racers.test.mjs passed!');

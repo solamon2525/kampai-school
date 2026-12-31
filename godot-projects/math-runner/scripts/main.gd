@@ -83,6 +83,8 @@ var _last_hud_snapshot: Dictionary = {}
 var _last_round_end_payload: Dictionary = {}
 var _boss_score_mult: float = 1.0
 var _fever_bonus_sec: float = 0.0
+var _shield_recharge_bonus: float = 0.0
+var _shield_recharge_progress: int = 0
 
 func _ready() -> void:
 	_ensure_runtime_nodes()
@@ -406,6 +408,8 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 	var hero_data: Dictionary = cr.call("get_hero", _hero_id) as Dictionary if cr != null else {}
 	var dash_bonus: float = float(gs.call("get_effective_workshop_bonus", "dash_cooldown", 0.0))
 	var magnet_bonus: float = float(gs.call("get_effective_workshop_bonus", "coin_magnet_range", 0.0))
+	_shield_recharge_bonus = maxf(0.0, float(gs.call("get_effective_workshop_bonus", "shield_recharge", 0.0)))
+	_shield_recharge_progress = 0
 	_fever_bonus_sec = float(hero_data.get("fever_bonus_sec", 0.0)) + float(gs.call("get_effective_workshop_bonus", "fever_duration", 0.0))
 	_boss_score_mult = maxf(1.0, float(hero_data.get("boss_score_mult", 1.0)))
 
@@ -668,6 +672,21 @@ func _resolve_gate_hit(gate: Node2D, slot: int) -> void:
 			_spawn_popup(actor.position, "+%d" % pts, Color("#4ade80"))
 			if slot == 0:
 				actor.call("reduce_dash_cooldown", 0.35)
+				if _shield_recharge_bonus > 0.0:
+					var cur_sh: int = int(gs.get("shield_layers"))
+					if cur_sh < 2:
+						_shield_recharge_progress += 1
+						var r_lvl: int = clampi(int(round(_shield_recharge_bonus / 0.15)), 1, 3)
+						var r_needed: int = maxi(2, 6 - r_lvl)
+						if _shield_recharge_progress >= r_needed:
+							_shield_recharge_progress = 0
+							gs.set("shield_layers", mini(2, cur_sh + 1))
+							if is_instance_valid(actor):
+								_spawn_popup(actor.position + Vector2(0.0, -34.0), "SHIELD +1!", Color("#38bdf8"))
+							if _audio_director != null:
+								_audio_director.call("play_sfx", "powerup", 1.15)
+					else:
+						_shield_recharge_progress = 0
 		if _audio_director != null:
 			_audio_director.call("play_sfx", "answer_ok", 1.0, new_streak)
 			if new_fever and not prev_fever:

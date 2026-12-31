@@ -1087,10 +1087,18 @@
       if ($(id)) $(id).classList.add('hidden');
     });
 
+    // Normalize shared-seed competitive parameters so different local client settings never diverge
+    var effDifficulty = isComp ? 'easy' : uiState.difficulty;
+    var effGradeFilter = isComp ? 'auto' : uiState.gradeFilter;
+    var effMathMode = isComp ? 'mix' : uiState.mathMode;
+    var effEquationMode = isComp ? false : Boolean(uiState.equationMode);
+    var effBiomeIndex = isComp ? 0 : uiState.selectedBiome;
+    var effModeForBridge = roundMode === 'versus_local' ? 'online' : roundMode;
+
     lastHudSnap = {
       score: 0, p2Score: 0, lives: isComp ? 3 : 5, maxLives: isComp ? 3 : 5,
       shield: 0, streak: 0, fever: false,
-      biomeName: getBiome(uiState.selectedBiome).name_th, beatType: 'teach',
+      biomeName: getBiome(effBiomeIndex).name_th, beatType: 'teach',
       prompt: 'Ready?', readProgress: 0, dashCdRatio: 0,
       timeLeft: roundMode === 'time_attack' ? 60 : -1,
       boss: { active: false }, synergy: '', activeBuffs: {}, explainToast: '',
@@ -1105,30 +1113,41 @@
     syncSettingsUI();
     syncCustomSpritesBridge();
 
+    var startBridgePayload = {
+      seed: seedVal,
+      mode: effModeForBridge,
+      difficulty: effDifficulty,
+      gradeFilter: effGradeFilter,
+      mathMode: effMathMode,
+      equationMode: effEquationMode,
+      heroId: effP1,
+      p2HeroId: effP2,
+      biomeIndex: effBiomeIndex,
+      viewportW: Math.max(320, window.innerWidth || 640),
+      upgrades: upgBonuses,
+    };
+    Object.assign(window.KAMPAI_BRIDGE_IN, startBridgePayload);
+
     // Competitive parity contract mirrored for mastery metadata (maxRetries: 0 in competitive modes)
     window.__mathRunnerRoundMeta = {
       mode: roundMode,
       isCompetitive: isComp,
       maxRetries: isComp ? 0 : (CFG.MAX_RETRIES || 2),
       upgradesApplied: !isComp,
+      difficulty: effDifficulty,
+      gradeFilter: effGradeFilter,
+      mathMode: effMathMode,
+      equationMode: effEquationMode,
+      biomeIndex: effBiomeIndex,
     };
 
     bootGodotEngine(function () {
       if (!gameActive) return;
-      window.KAMPAI_BRIDGE_IN.seed = seedVal;
-      window.KAMPAI_BRIDGE_IN.mode = roundMode === 'versus_local' ? 'online' : roundMode;
-      window.KAMPAI_BRIDGE_IN.difficulty = uiState.difficulty;
-      window.KAMPAI_BRIDGE_IN.gradeFilter = isComp ? 'auto' : uiState.gradeFilter;
-      window.KAMPAI_BRIDGE_IN.mathMode = uiState.mathMode;
-      window.KAMPAI_BRIDGE_IN.equationMode = Boolean(uiState.equationMode);
-      window.KAMPAI_BRIDGE_IN.heroId = effP1;
-      window.KAMPAI_BRIDGE_IN.p2HeroId = effP2;
-      window.KAMPAI_BRIDGE_IN.biomeIndex = uiState.selectedBiome;
-      window.KAMPAI_BRIDGE_IN.viewportW = Math.max(320, window.innerWidth || 640);
-      window.KAMPAI_BRIDGE_IN.upgrades = upgBonuses;
-      window.KAMPAI_BRIDGE_IN.sfxOn = readSfxFlag();
-      window.KAMPAI_BRIDGE_IN.bgmOn = readBgmFlag();
-      window.KAMPAI_BRIDGE_IN.paused = pauseOpen || portraitBlocked;
+      Object.assign(window.KAMPAI_BRIDGE_IN, startBridgePayload, {
+        sfxOn: readSfxFlag(),
+        bgmOn: readBgmFlag(),
+        paused: pauseOpen || portraitBlocked,
+      });
       window.KAMPAI_BRIDGE_IN.startSeq += 1;
       if (godotCanvas) godotCanvas.focus();
     }).catch(function () {});
