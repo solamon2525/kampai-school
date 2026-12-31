@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { SkillCenter } from './SkillCenter';
+import { indexUsage } from './skillUsage';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import {
@@ -119,7 +120,7 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.32',
+    version: 'v2.9.33',
     verifiedDate: '18 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-18',
     productionUrl: 'https://kampai-school.vercel.app',
@@ -291,7 +292,19 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
-        version: SYSTEM_OVERVIEW_META.version,
+        skills: ["compact-layout"],
+        version: 'v2.9.33',
+        date: '31 ธ.ค. 2569',
+        badge: 'bg-primary',
+        title: 'ประวัติการใช้สกิลตามฟีเจอร์',
+        items: [
+            'ดูจำนวนรุ่นที่ใช้แต่ละสกิล เรียงตามความถี่ และเปิดประวัติรุ่นจากศูนย์จัดการสกิล',
+            'บันทึกสกิลพร้อมรายการรุ่น อ่านหลักฐานจากคำอธิบายเดิม และส่งออกพร้อมประวัติ',
+        ],
+    },
+    {
+        version: 'v2.9.32',
+        skills: ['compact-layout'],
         date: '30 ธ.ค. 2569',
         badge: 'bg-primary',
         title: 'ศูนย์จัดการสกิลในภาพรวมระบบ',
@@ -301,6 +314,7 @@ const versionHistory = [
     },
     {
         version: 'v2.9.31',
+        skills: ['skill-installer'],
         date: '30 ธ.ค. 2569',
         badge: 'bg-teal-600',
         title: 'ซิงก์เครื่องมือพัฒนาและส่งต่องานข้ามเครื่อง',
@@ -8579,6 +8593,7 @@ const versionHistory = [
     },
 ];
 
+const usage = indexUsage(versionHistory);
 const exportData = {
     project: {
         name: 'kampai-school',
@@ -8621,7 +8636,10 @@ const exportData = {
     roadmap: roadmap.map(r => ({ title: r.title, description: r.desc })),
     sprintPlan: sprintPlan.map(s => ({ sprint: s.sprint, duration: s.duration, goal: s.goal, items: s.items })),
     mediaRoadmap,
-    versionHistory: versionHistory.map(v => ({ version: v.version, date: v.date, changes: v.items })),
+    versionHistory: versionHistory.map((v, i) => ({
+        version: v.version, title: v.title, date: v.date, changes: v.items,
+        skills: usage.releases[i].ids, skillSource: usage.releases[i].source,
+    })),
     exportedAt: new Date().toISOString(),
 };
 
@@ -8712,8 +8730,11 @@ const generateMarkdown = () => {
     });
 
     lines.push('\n## ประวัติการอัพเดท');
-    versionHistory.forEach(v => {
+    versionHistory.forEach((v, index) => {
+        const record = usage.releases[index];
         lines.push(`\n### ${v.version}${v.date ? ` (${v.date})` : ''}`);
+        if (v.title) lines.push(v.title);
+        lines.push(`สกิล · ${record.ids.join(', ') || (v.skills ? 'ไม่ได้ใช้' : 'ไม่มีบันทึก')} (${record.source})`);
         v.items.forEach(i => lines.push(`- ${i}`));
     });
 
@@ -8961,7 +8982,7 @@ export const SystemOverview = () => {
                 </div>
             </div>
 
-            <SkillCenter />
+            <SkillCenter usage={usage} />
 
             {/* Section A: Project Info */}
             <Card>
@@ -9568,7 +9589,7 @@ export const SystemOverview = () => {
 
                         <div className="space-y-5">
                             {versionHistory.map((v, i) => (
-                                <div key={i} className="relative pl-10">
+                                <div key={i} id={`release-${i}`} className="relative scroll-mt-24 pl-10">
                                     {/* Dot */}
                                     <div className={`absolute left-0 w-6 h-6 rounded-full ${v.badge} flex items-center justify-center`}>
                                         <div className="w-2 h-2 rounded-full bg-white" />
@@ -9583,6 +9604,10 @@ export const SystemOverview = () => {
                                             <Badge variant="outline" className="text-xs px-1.5 py-0">{v.date}</Badge>
                                         )}
                                     </div>
+                                    <p className="mb-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                                        สกิล · {usage.releases[i].ids.join(' · ') || (v.skills ? 'ไม่ได้ใช้' : 'ไม่มีบันทึก')}
+                                        {usage.releases[i].ids.length > 0 && ` (${usage.releases[i].source})`}
+                                    </p>
                                     <ul className="space-y-0.5">
                                         {v.items.map((item, j) => (
                                             <li key={j} className="text-xs text-muted-foreground flex items-start gap-1.5">
