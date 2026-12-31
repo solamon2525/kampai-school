@@ -1,0 +1,63 @@
+name: Verify skills
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-skills.yml'
+      - '.agents/skills/**'
+      - 'game-studio/**'
+      - 'tooling/**'
+      - 'scripts/skill*.mjs'
+      - 'scripts/media-tools.mjs'
+      - 'package.json'
+  pull_request:
+    paths:
+      - '.github/workflows/verify-skills.yml'
+      - '.agents/skills/**'
+      - 'game-studio/**'
+      - 'tooling/**'
+      - 'scripts/skill*.mjs'
+      - 'scripts/media-tools.mjs'
+      - 'package.json'
+  schedule:
+    - cron: '17 22 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-skills-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clean-install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      # Unrelated legacy gitlinks lack .gitmodules URLs. Fetch only this public
+      # snapshot without submodule discovery or credentials in the test job.
+      - name: Fetch skill sources at the triggering commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git sparse-checkout set .agents/skills game-studio tooling scripts
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check registry and safe sync behavior
+        run: node --test scripts/skills.test.mjs
+      - name: Install pinned skills into empty directories and verify repeat sync
+        run: node --test scripts/skills-clean.test.mjs
+      - name: Check tracked files stayed unchanged
+        run: git diff --exit-code HEAD
