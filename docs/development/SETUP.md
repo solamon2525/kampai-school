@@ -29,6 +29,16 @@ pnpm run setup
 ตรวจไฟล์ untracked แยกเองเสมอ Git จะไม่ย้ายไฟล์ที่ไม่ได้ commit ไปอีกเครื่อง
 หากเครือข่ายหลุด ให้รันซ้ำได้ รายการที่ผ่านแล้วจะไม่ดาวน์โหลดอีก
 
+## เครื่องมือสื่อและเกมบน Windows
+
+`pnpm run setup` และ `pnpm workspace:sync` เรียก `pnpm setup:tools` อัตโนมัติ ใช้คำสั่งหลังแยกได้โดยไม่ต้องซิงก์ Git
+
+- Windows x64 ต้องมี PowerShell และ WinGet จาก App Installer เมื่อต้องดาวน์โหลด Setup ใช้ตัวที่มีอยู่ก่อน ติดตั้งเฉพาะเครื่องมือที่ขาดระดับผู้ใช้ผ่าน WinGet โดยยอมรับข้อตกลงแพ็กเกจและแหล่งดาวน์โหลดของ Python 3.12, Gyan.FFmpeg 9.1 (รวม FFprobe) และ Godot 4.4.1
+- ตั้ง PYTHONUTF8=1, GODOT_BIN และเพิ่มโฟลเดอร์ที่จำเป็นใน PATH ของผู้ใช้ การตั้งค่านี้มีผลกับโปรแกรมอื่นของผู้ใช้นี้ด้วย เปิด Codex และ Terminal ใหม่หลังตั้งค่าครั้งแรก ถ้ามี Godot 4.4.1 ในที่อื่นให้ตั้ง GODOT_BIN ระดับผู้ใช้เป็นไฟล์ .exe ก่อนรัน
+- `pnpm run doctor` ทดลองเรียก FFmpeg/FFprobe 5.1 ขึ้นไป, Godot 4.4.1 แบบ headless และ Python พร้อมข้อความภาษาไทย หากเซสชันเก่ายังไม่เห็น PATH ใหม่จะรายงานผลจากค่าผู้ใช้แยกให้ ตรวจ Forge เพิ่มได้ด้วย `python -B .agents/skills/generate2dmedia/scripts/forge_doctor.py --no-exec`
+- หาก PATH ระดับระบบมีรุ่นอื่นนำหน้า ให้ตรวจด้วย `Get-Command godot,ffmpeg,ffprobe,python -All` ระบบไม่ลบรุ่นเดิม ไม่แก้ PATH ระดับเครื่อง ไม่ติดตั้ง export templates หรือไลบรารี Python และไม่ตั้งค่า API key
+- macOS/Linux ตรวจอย่างเดียว ใช้ python3 และตั้ง PYTHONUTF8=1 ใน shell
+
 ## เลือกใช้สกิล
 
 - `pnpm skills:list` แสดงประเภท หมวด งานที่ใช้ แหล่ง GitHub และกลุ่มงานใกล้เคียง ค้นได้ เช่น `pnpm skills:list เกม`
