@@ -291,6 +291,19 @@ const mediaRoadmap = {
 
 const versionHistory = [
     {
+        version: 'v2.9.34',
+        skills: [],
+        date: '31 ธ.ค. 2569',
+        badge: 'bg-emerald-600',
+        title: 'Math Runner v5.0.0 — Godot 4.4.1 Shared-WASM Flagship Overhaul',
+        items: [
+            'ยกระดับ `math-runner` สู่เกมเรือธง **Tier A Godot 4.4.1 Shared-WASM** (`math_runner.pck` ขนาด `339.7 KB <= 1.8 MB`, `0` ไฟล์ `.wasm` ซ้ำในโฟลเดอร์เกม, `usesGodot: true` ใน `catalog-manifest.json`): 6 ดินแดนและ 6 บอสประจำชีวนิเวศ, 6 ฮีโร่พร้อม Character Studio Bridge, 12 อุปสรรค (`jump`/`slide`/`dash`/`bounce`), 4 Operator Synergies (`+−×÷`), Runner Workshop 6 สายคืนแต้มฟรี 100% (ปิดอัตโนมัติในโหมดแข่งขัน) และ 5 โหมด + Rival Ghost + `KampaiVersus`',
+            'ปรับโครงสร้างหน้าเว็บ 3 หน้าจอ (`runner-ui.js` / `runner-input.js`) พร้อมปุ่มบังคับเปลี่ยนปุ่มได้, คงระบบ `PlayGame.tsx` mobile-landscape handshake (`parentViewport`/`requestParentViewport`) เดิมครบ 100%, เพิ่ม Hi-bit pipeline / GLSL 4 เชดเดอร์ / `AudioDirector` และปรับขนาดภาพปก `cover.png` 16:9 จาก `2.18 MB` เหลือ `302.5 KB`',
+            'เพิ่มระบบ Supabase Cloud Save (`647_math_runner_v5_godot_flagship.sql`, `math_runner_profiles` RLS admin-only + RPC `SECURITY DEFINER` มี optimistic lock & idempotency, `math-runner-profile.service.ts` และ `PlayGame.tsx` `rpgSave` routing) พร้อมอัปเดต `educational_hub_items` / `game_docs` เป็น `v5.0.0`',
+            'ผ่านเกตคุณภาพครบทั้ง 7 รายการ: `audit:games-catalog` (`tier-a-godot: 8`, `tier-b-web-flagship: 9`, `0` WASM), `test:game-tooling`, `phase4-math-racers`, `609/609` Godot headless tests, `verify:game:all`, `verify:godot:live`, `tsc --noEmit` และ `pnpm build`',
+        ],
+    },
+    {
         version: SYSTEM_OVERVIEW_META.version,
         date: '30 ธ.ค. 2569',
         badge: 'bg-primary',

@@ -39,6 +39,24 @@
   var cloudStateVersion = 1;
   var cloudSavePending = false;
 
+  function normalizeTopicMastery(raw) {
+    var out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(raw).slice(0, 16).forEach(function (k) {
+      var v = raw[k];
+      if (v && typeof v === 'object') {
+        var c = Math.max(0, Math.round(Number(v.correct) || 0));
+        var w = Math.max(0, Math.round(Number(v.wrong) || 0));
+        var t = Math.max(c + w, Math.round(Number(v.total) || 0));
+        out[k] = { correct: c, wrong: w, total: t };
+      } else {
+        var n = Math.max(0, Math.round(Number(v) || 0));
+        if (n > 0) out[k] = { correct: n, wrong: 0, total: n };
+      }
+    });
+    return out;
+  }
+
   function defaultProfile() {
     var rm = prefersReducedMotion();
     var rs = readStoredBool('kampai_reduce_shake');
@@ -48,10 +66,16 @@
       schema_version: 2,
       bestScore: 0,
       playsCount: 0,
+      runs: 0,
+      wins: 0,
+      totalSolved: 0,
       runnerStars: 0,
       bossesDefeated: 0,
+      totalBossKills: 0,
       unlockedHeroes: ['kla_sprinter', 'volt_fox', 'hop_frog'],
       upgrades: {},
+      biomesCleared: [],
+      topicMastery: {},
       selectedHero: 'kla_sprinter',
       selectedP2Hero: 'volt_fox',
       selectedBiome: 0,
@@ -77,17 +101,39 @@
     var starterIds = ['kla_sprinter', 'volt_fox', 'hop_frog'];
     var unlocked = Array.isArray(raw.unlockedHeroes) ? raw.unlockedHeroes.slice(0, 12) : starterIds.slice();
     starterIds.forEach(function (id) { if (unlocked.indexOf(id) === -1) unlocked.push(id); });
+    var biomesCleared = [];
+    if (Array.isArray(raw.biomesCleared)) {
+      raw.biomesCleared.slice(0, 12).forEach(function (b) {
+        var id = String(b || '').trim();
+        if (id && biomesCleared.indexOf(id) === -1) biomesCleared.push(id);
+      });
+    }
+    var plays = Math.max(0, Math.round(Number(raw.playsCount) || 0), Math.round(Number(raw.runs) || 0));
+    var bossKills = Math.max(0, Math.round(Number(raw.bossesDefeated) || 0), Math.round(Number(raw.totalBossKills) || 0));
+    var upgs = {};
+    if (raw.upgrades && typeof raw.upgrades === 'object') {
+      Object.keys(raw.upgrades).slice(0, 16).forEach(function (k) {
+        var lv = Math.max(0, Math.round(Number(raw.upgrades[k]) || 0));
+        if (lv > 0) upgs[k] = lv;
+      });
+    }
     return {
       schema_version: 2,
-      bestScore: Math.max(0, Number(raw.bestScore) || 0),
-      playsCount: Math.max(0, Number(raw.playsCount) || 0),
-      runnerStars: Math.max(0, Number(raw.runnerStars) || 0),
-      bossesDefeated: Math.max(0, Number(raw.bossesDefeated) || 0),
+      bestScore: Math.max(0, Math.round(Number(raw.bestScore) || 0)),
+      playsCount: plays,
+      runs: plays,
+      wins: Math.max(0, Math.round(Number(raw.wins) || 0)),
+      totalSolved: Math.max(0, Math.round(Number(raw.totalSolved) || 0)),
+      runnerStars: Math.max(0, Math.round(Number(raw.runnerStars) || 0)),
+      bossesDefeated: bossKills,
+      totalBossKills: bossKills,
       unlockedHeroes: unlocked,
-      upgrades: raw.upgrades && typeof raw.upgrades === 'object' ? Object.assign({}, raw.upgrades) : {},
+      upgrades: upgs,
+      biomesCleared: biomesCleared,
+      topicMastery: normalizeTopicMastery(raw.topicMastery),
       selectedHero: typeof raw.selectedHero === 'string' ? raw.selectedHero : 'kla_sprinter',
       selectedP2Hero: typeof raw.selectedP2Hero === 'string' ? raw.selectedP2Hero : 'volt_fox',
-      selectedBiome: Math.min(5, Math.max(0, Number(raw.selectedBiome) || 0)),
+      selectedBiome: Math.min(5, Math.max(0, Math.round(Number(raw.selectedBiome) || 0))),
       selectedMode: typeof raw.selectedMode === 'string' ? raw.selectedMode : 'adventure',
       localRival: Boolean(raw.localRival),
       gradeFilter: typeof raw.gradeFilter === 'string' ? raw.gradeFilter : 'auto',
@@ -116,17 +162,41 @@
     var a = normalizeProfile(localP);
     var b = normalizeProfile(cloudP);
     a.bestScore = Math.max(a.bestScore, b.bestScore);
-    a.playsCount = Math.max(a.playsCount, b.playsCount);
+    var mergedPlays = Math.max(a.playsCount, a.runs, b.playsCount, b.runs);
+    a.playsCount = mergedPlays;
+    a.runs = mergedPlays;
+    a.wins = Math.max(a.wins, b.wins);
+    a.totalSolved = Math.max(a.totalSolved, b.totalSolved);
     a.runnerStars = Math.max(a.runnerStars, b.runnerStars);
-    a.bossesDefeated = Math.max(a.bossesDefeated, b.bossesDefeated);
+    var mergedBosses = Math.max(a.bossesDefeated, a.totalBossKills, b.bossesDefeated, b.totalBossKills);
+    a.bossesDefeated = mergedBosses;
+    a.totalBossKills = mergedBosses;
     b.unlockedHeroes.forEach(function (h) { if (a.unlockedHeroes.indexOf(h) === -1) a.unlockedHeroes.push(h); });
+    b.biomesCleared.forEach(function (bm) { if (a.biomesCleared.indexOf(bm) === -1) a.biomesCleared.push(bm); });
     Object.keys(b.upgrades).forEach(function (k) {
       a.upgrades[k] = Math.max(Number(a.upgrades[k]) || 0, Number(b.upgrades[k]) || 0);
+    });
+    Object.keys(b.topicMastery).forEach(function (k) {
+      var cur = a.topicMastery[k] || { correct: 0, wrong: 0, total: 0 };
+      var inc = b.topicMastery[k] || { correct: 0, wrong: 0, total: 0 };
+      var c = Math.max(cur.correct, inc.correct);
+      var w = Math.max(cur.wrong, inc.wrong);
+      a.topicMastery[k] = { correct: c, wrong: w, total: Math.max(cur.total, inc.total, c + w) };
     });
     return a;
   }
 
   function saveProfile(syncCloud) {
+    var syncedPlays = Math.max(0, Math.round(Number(profile.playsCount) || 0), Math.round(Number(profile.runs) || 0));
+    var syncedBosses = Math.max(0, Math.round(Number(profile.bossesDefeated) || 0), Math.round(Number(profile.totalBossKills) || 0));
+    profile.playsCount = syncedPlays;
+    profile.runs = syncedPlays;
+    profile.bossesDefeated = syncedBosses;
+    profile.totalBossKills = syncedBosses;
+    profile.runnerStars = Math.max(0, Math.round(Number(profile.runnerStars) || 0));
+    profile.bestScore = Math.max(0, Math.round(Number(profile.bestScore) || 0));
+    profile.wins = Math.max(0, Math.round(Number(profile.wins) || 0));
+    profile.totalSolved = Math.max(0, Math.round(Number(profile.totalSolved) || 0));
     window.__mathRunnerProfile = profile;
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (_) {}
     if (syncCloud && KAMPAI && KAMPAI.rpg && typeof KAMPAI.rpg.save === 'function' && KAMPAI.isEmbed && !cloudSavePending) {
@@ -1188,11 +1258,45 @@
       if (vs.finish(scoreVal, { score: scoreVal, masteryPct: masteryPct })) return;
     }
 
-    // Persistent local profile update
+    // Persistent local + cloud profile update
     if (roundMode !== 'practice') {
       profile.playsCount = (profile.playsCount || 0) + 1;
+      profile.runs = profile.playsCount;
+      if (res.won) profile.wins = (profile.wins || 0) + 1;
       profile.bossesDefeated = (profile.bossesDefeated || 0) + bossesVal;
+      profile.totalBossKills = profile.bossesDefeated;
       profile.runnerStars = (profile.runnerStars || 0) + rStars;
+      if (res.topicStats && typeof res.topicStats === 'object') {
+        profile.topicMastery = normalizeTopicMastery(profile.topicMastery);
+        var solvedDelta = 0;
+        Object.keys(res.topicStats).forEach(function (op) {
+          var st = res.topicStats[op];
+          if (!st || typeof st !== 'object') return;
+          var c = Math.max(0, Math.round(Number(st.correct) || 0));
+          var w = Math.max(0, Math.round(Number(st.wrong) || 0));
+          var t = Math.max(c + w, Math.round(Number(st.total) || 0));
+          var cur = profile.topicMastery[op] || { correct: 0, wrong: 0, total: 0 };
+          profile.topicMastery[op] = {
+            correct: cur.correct + c,
+            wrong: cur.wrong + w,
+            total: cur.total + t,
+          };
+          solvedDelta += c;
+        });
+        profile.totalSolved = (profile.totalSolved || 0) + solvedDelta;
+      }
+      if (!Array.isArray(profile.biomesCleared)) profile.biomesCleared = [];
+      if (Array.isArray(res.biomesCleared)) {
+        res.biomesCleared.forEach(function (bId) {
+          var id = String(bId || '').trim();
+          if (id && profile.biomesCleared.indexOf(id) === -1) profile.biomesCleared.push(id);
+        });
+      } else if (res.won && roundMode === 'adventure') {
+        var clearedBiomeId = getBiome(uiState.selectedBiome).id;
+        if (clearedBiomeId && profile.biomesCleared.indexOf(clearedBiomeId) === -1) {
+          profile.biomesCleared.push(clearedBiomeId);
+        }
+      }
       if (SOLO_SUBMIT_MODES.indexOf(roundMode) !== -1 && scoreVal > (profile.bestScore || 0)) {
         profile.bestScore = scoreVal;
       }

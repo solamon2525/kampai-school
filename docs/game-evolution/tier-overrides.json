@@ -39,6 +39,7 @@
   ],
   "tierAGodot": [
     "english/word-dungeon-quest#folder",
+    "math/math-runner#folder",
     "math/math-survivors#folder",
     "math/shining-math-soul#folder",
     "science/eco-tower-defense#folder",
@@ -51,7 +52,6 @@
     "english/vocab-race#folder",
     "math/24#folder",
     "math/math-jumper#folder",
-    "math/math-runner#folder",
     "math/multiply-race#folder",
     "science/energy-rocket#folder",
     "tech/tank-commander#folder",
