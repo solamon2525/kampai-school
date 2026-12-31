@@ -561,6 +561,47 @@ for (const g of GAMES) {
     }, 'competitive client A must normalize all gameplay params');
     assert.deepEqual(clientA, clientB, 'two competitive clients with different local settings must produce identical KAMPAI_BRIDGE_IN params');
   }
+
+  // Final Fix Wave regression checks: stale init rejection, timeout retry, e.source guard, local_2p_rival, export exclude_filter & gamepad guard
+  {
+    assert.match(runGame, /cloudTimeoutRetries\s*<\s*2/, 'math-runner must retry timed-out cloud saves up to 2 times');
+    assert.match(runGame, /if\s*\(\s*inIframe\s*&&\s*e\.source\s*&&\s*e\.source\s*!==\s*window\.parent\s*\)\s*return/, 'math-runner must guard message listeners with e.source check');
+    const exportCfg = read('godot-projects/math-runner/export_presets.cfg');
+    assert.match(exportCfg, /exclude_filter="tests\/\*,tools\/\*,assets\/art-direction-brief\.md"/, 'export_presets.cfg must exclude tests/*, tools/*, and art-direction-brief.md');
+    const runInput = read('public/games/math/math-runner/runner-input.js');
+    assert.match(runInput, /gpDefault\.axes\s*&&\s*gpDefault\.axes\.length\s*>\s*1/, 'runner-input.js must guard gpDefault.axes length before indexing');
+
+    // Runtime JSDOM: stale init (state_version: 1 < 2) must be ignored after cloudHydrated
+    const envCloud = createGameDom('public/games/math/math-runner', { withMocks: true });
+    envCloud.win.dispatchEvent(new envCloud.win.MessageEvent('message', {
+      data: {
+        type: 'init',
+        gameData: { rpg: { state_version: 2, save_state: { runnerStars: 120, bestScore: 340, unlockedHeroes: ['kla_sprinter', 'volt_fox', 'hop_frog'] } } },
+      },
+    }));
+    assert.equal(envCloud.win.__mathRunnerProfile.runnerStars, 120, 'initial cloud init v2 must hydrate runnerStars=120');
+    assert.equal(envCloud.win.__mathRunnerProfile.bestScore, 340, 'initial cloud init v2 must hydrate bestScore=340');
+    envCloud.win.dispatchEvent(new envCloud.win.MessageEvent('message', {
+      data: {
+        type: 'init',
+        gameData: { rpg: { state_version: 1, save_state: { runnerStars: 10, bestScore: 50, unlockedHeroes: ['kla_sprinter', 'volt_fox', 'hop_frog'] } } },
+      },
+    }));
+    assert.equal(envCloud.win.__mathRunnerProfile.runnerStars, 120, 'stale cloud init v1 < v2 must NOT regress runnerStars');
+    assert.equal(envCloud.win.__mathRunnerProfile.bestScore, 340, 'stale cloud init v1 < v2 must NOT regress bestScore');
+
+    // Runtime JSDOM: local_2p_rival forwards rivalName, populates #rival-strip, and shows winner in #result-title
+    envCloud.win.onLocalRivalToggle(true);
+    envCloud.win.document.getElementById('p2-guest-name').value = 'น้องปิ่น';
+    envCloud.win.confirmGuestPlayer();
+    assert.equal(envCloud.win.KAMPAI_BRIDGE_IN.mode, 'local_2p_rival', 'confirmGuestPlayer with localRival must launch local_2p_rival');
+    assert.equal(envCloud.win.KAMPAI_BRIDGE_IN.rivalName, 'น้องปิ่น', 'local_2p_rival must forward rivalName in bridge payload');
+    assert.ok(envCloud.win.document.getElementById('rival-strip').textContent.includes('น้องปิ่น'), '#rival-strip must display rivalName');
+    envCloud.win.KAMPAI_BRIDGE_OUT.onRoundEnd({ won: false, reason: 'out_of_lives', score: 20, p2Score: 36, topicStats: {}, mistakeLog: [] });
+    assert.ok(envCloud.win.document.getElementById('result-title').textContent.includes('น้องปิ่น ชนะ!'), '#result-title must display rivalName when P2 wins');
+    assert.equal(envCloud.win.document.getElementById('final-score').textContent, '20 vs 36', '#final-score must display P1 vs P2 in local_2p_rival');
+    envCloud.dom.window.close();
+  }
 }
 
 console.log('✅ phase4-math-racers.test.mjs passed!');

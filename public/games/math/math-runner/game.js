@@ -41,7 +41,9 @@
   var cloudSaveDirty = false;
   var cloudSaveReqId = 0;
   var cloudConflictRetries = 0;
+  var cloudTimeoutRetries = 0;
   var cloudHydrated = false;
+  var inIframe = window.self !== window.top;
   var pendingStarDelta = 0;
   var inFlightStarDelta = 0;
   var pendingRefundedAll = false;
@@ -225,6 +227,12 @@
           pendingStarDelta += inFlightStarDelta;
           inFlightStarDelta = 0;
           cloudSaveDirty = true;
+          if (cloudTimeoutRetries < 2) {
+            cloudTimeoutRetries += 1;
+            setTimeout(function () {
+              if (cloudSaveDirty && !cloudSavePending) saveProfile(true);
+            }, 1000);
+          }
         }
       }, 8000);
     }
@@ -232,6 +240,7 @@
 
   function applyCloudInit(cloud) {
     if (!cloud || typeof cloud !== 'object') return;
+    if (cloudHydrated && typeof cloud.state_version === 'number' && cloud.state_version < cloudStateVersion) return;
     if (typeof cloud.state_version === 'number') {
       cloudStateVersion = cloud.state_version;
     }
@@ -263,6 +272,8 @@
       cloudSavePending = false;
       if (payload && typeof payload.state_version === 'number') cloudStateVersion = payload.state_version;
       if (ok) {
+        cloudHydrated = true;
+        cloudTimeoutRetries = 0;
         inFlightStarDelta = 0;
         cloudConflictRetries = 0;
         if (cloudSaveDirty) {
@@ -295,6 +306,7 @@
 
   // Late init hydration (when PlayGame.tsx posts mathRunnerQuery.data after first KAMPAI.onReady)
   window.addEventListener('message', function (e) {
+    if (inIframe && e.source && e.source !== window.parent) return;
     var d = e && e.data;
     if (d && d.type === 'init' && d.gameData && d.gameData.rpg) {
       applyCloudInit(d.gameData.rpg);
@@ -446,7 +458,6 @@
 
   /* ── PlayGame.tsx Mobile Landscape Handshake (preserved verbatim) ── */
   var parentViewport = null;
-  var inIframe = window.self !== window.top;
   var landscapeLocked = false;
   var portraitBlocked = false;
   var parentPingIv = null;
@@ -532,6 +543,7 @@
     window.visualViewport.addEventListener('resize', onViewportChange);
   }
   window.addEventListener('message', function (e) {
+    if (inIframe && e.source && e.source !== window.parent) return;
     var d = e.data;
     if (d && d.type === 'parentViewport') {
       parentViewport = d;
@@ -1013,7 +1025,21 @@
     if (rivalSyncTimer) { clearInterval(rivalSyncTimer); rivalSyncTimer = null; }
   }
 
+  function getLocalRivalName() {
+    var nm = (p2Student && p2Student.displayName) ? String(p2Student.displayName).trim().slice(0, 16) : 'คู่แข่ง';
+    return nm || 'คู่แข่ง';
+  }
+
   function syncVersusOpponents() {
+    if (gameActive && roundMode === 'local_2p_rival') {
+      var rn = getLocalRivalName();
+      window.KAMPAI_BRIDGE_IN.opponents = [];
+      UI.updateRivalStrip([
+        { id: 'me', name: (p1Student && p1Student.displayName) || 'ผู้เล่น 1', score: Math.round(Number(lastHudSnap.score) || 0), me: true },
+        { id: 'rival', name: rn, score: Math.round(Number(lastHudSnap.p2Score) || 0), me: false },
+      ], true);
+      return;
+    }
     var isOnline = gameActive && roundMode === 'online';
     var raw = (isOnline && vs && typeof vs.opponents === 'function') ? (vs.opponents() || []) : [];
     var safe = Array.isArray(raw) ? raw : [];
@@ -1262,6 +1288,7 @@
     setGameplayHudVisible(true);
     renderPlayerChip();
     updateHudDom(lastHudSnap);
+    if (roundMode === 'local_2p_rival') syncVersusOpponents();
     updateRotateOverlay();
 
     // Prepare Bridge Payload for Godot (matched 1:1 with main.gd)
@@ -1282,6 +1309,11 @@
       viewportW: Math.max(320, window.innerWidth || 640),
       upgrades: upgBonuses,
     };
+    if (roundMode === 'local_2p_rival') {
+      startBridgePayload.rivalName = getLocalRivalName();
+    } else {
+      delete window.KAMPAI_BRIDGE_IN.rivalName;
+    }
     Object.assign(window.KAMPAI_BRIDGE_IN, startBridgePayload);
 
     // Competitive parity contract mirrored for mastery metadata (maxRetries: 0 in competitive modes)
@@ -1410,14 +1442,17 @@
       : (roundMode === 'local_2p' ? 'สรุปผล 2 ผู้เล่น'
         : (roundMode === 'local_2p_rival' ? 'สรุปผล Rival Ghost' : getModeObj(roundMode).name));
     if ($('go-badge')) $('go-badge').textContent = modeLabel;
+    var rivalLabel = roundMode === 'local_2p_rival' ? getLocalRivalName() : p2Student.displayName;
     if ($('result-title')) {
       $('result-title').textContent = roundMode === 'local_2p'
         ? (scoreVal === p2ScoreVal ? 'เสมอกันสุดมันส์!' : (scoreVal > p2ScoreVal ? (p1Student.displayName + ' ชนะ!') : (p2Student.displayName + ' ชนะ!')))
-        : (res.won ? 'พิชิตภารกิจสำเร็จ!' : 'จบรอบการวิ่ง!');
+        : (roundMode === 'local_2p_rival'
+          ? (scoreVal === p2ScoreVal ? ('เสมอ ' + rivalLabel + '!') : (scoreVal > p2ScoreVal ? ('ชนะ ' + rivalLabel + '!') : (rivalLabel + ' ชนะ!')))
+          : (res.won ? 'พิชิตภารกิจสำเร็จ!' : 'จบรอบการวิ่ง!'));
     }
     if ($('go-stars')) $('go-stars').textContent = '☆☆☆'.split('').map(function (_s, i) { return i < stars ? '★' : '☆'; }).join('');
     if ($('final-score')) {
-      $('final-score').textContent = roundMode === 'local_2p'
+      $('final-score').textContent = (roundMode === 'local_2p' || roundMode === 'local_2p_rival')
         ? (scoreVal.toLocaleString() + ' vs ' + p2ScoreVal.toLocaleString())
         : scoreVal.toLocaleString();
     }

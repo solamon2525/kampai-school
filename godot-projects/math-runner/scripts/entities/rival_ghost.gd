@@ -34,8 +34,10 @@ func set_custom_sprite_texture(tex: Texture2D) -> void:
 	_custom_tex = tex
 	queue_redraw()
 
-func set_rival_state(p_score: int, p_lane: int = -1) -> void:
+func set_rival_state(p_score: int, p_lane: int = -1, p_name: String = "") -> void:
 	rival_score = maxi(0, p_score)
+	if not p_name.is_empty():
+		rival_name = p_name
 	if p_lane >= 0:
 		lane_index = clampi(p_lane, 0, 3)
 		_target_lane_y = RunnerController.LANE_Y[lane_index]

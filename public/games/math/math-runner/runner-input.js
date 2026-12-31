@@ -386,11 +386,13 @@ window.MathRunnerInput = (function () {
         var down = isGamepadBindingDown(bind, pads);
         if (!down && gpDefault && bind && bind.type === 'keyboard') {
           // Standard XInput / DualSense fallback so controllers work out of the box
-          if (act === 'up') down = Boolean((gpDefault.buttons[12] && gpDefault.buttons[12].pressed) || (gpDefault.axes[1] < -0.55));
-          else if (act === 'down') down = Boolean((gpDefault.buttons[13] && gpDefault.buttons[13].pressed) || (gpDefault.axes[1] > 0.55));
-          else if (act === 'jump') down = Boolean(gpDefault.buttons[0] && gpDefault.buttons[0].pressed);
-          else if (act === 'slide') down = Boolean(gpDefault.buttons[1] && gpDefault.buttons[1].pressed);
-          else if (act === 'dash') down = Boolean((gpDefault.buttons[2] && gpDefault.buttons[2].pressed) || (gpDefault.buttons[5] && gpDefault.buttons[5].pressed));
+          var btns = gpDefault.buttons || [];
+          var hasAxisY = Boolean(gpDefault.axes && gpDefault.axes.length > 1);
+          if (act === 'up') down = Boolean((btns[12] && btns[12].pressed) || (hasAxisY && gpDefault.axes[1] < -0.55));
+          else if (act === 'down') down = Boolean((btns[13] && btns[13].pressed) || (hasAxisY && gpDefault.axes[1] > 0.55));
+          else if (act === 'jump') down = Boolean(btns[0] && btns[0].pressed);
+          else if (act === 'slide') down = Boolean(btns[1] && btns[1].pressed);
+          else if (act === 'dash') down = Boolean((btns[2] && btns[2].pressed) || (btns[5] && btns[5].pressed));
         }
         var was = prevPadHeld[player][act];
         if (down && !was) triggerAction(player, act);

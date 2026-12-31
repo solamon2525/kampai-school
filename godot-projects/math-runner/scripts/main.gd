@@ -50,9 +50,15 @@ var _powerup_system: RefCounted = null
 
 var _track_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _boss_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _rival_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 var _p2_enabled: bool = false
 var _rival_enabled: bool = false
+var _local_rival_active: bool = false
+var _local_rival_name: String = "คู่แข่ง"
+var _local_rival_score: int = 0
+var _local_rival_next_tick: float = 6.2
+var _local_rival_lane: int = 2
 var _viewport_w: float = 640.0
 var _difficulty: String = "easy"
 var _grade_filter: String = "auto"
@@ -340,6 +346,8 @@ func _physics_process(delta: float) -> void:
 			_boss_entity.visible = false
 
 	if _rival_enabled and is_instance_valid(_rival_ghost):
+		if _local_rival_active:
+			_step_local_rival(elapsed, gs)
 		_rival_ghost.call("step", safe_dt, int(gs.get("score")))
 
 	_step_gates(safe_dt, gate_speed)
@@ -402,9 +410,16 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 
 	_p2_enabled = (mode_name == "local_2p")
 	_rival_enabled = (mode_name == "local_2p_rival" or mode_name == "online" or mode_name == "versus" or mode_name == "daily")
+	_local_rival_active = (mode_name == "local_2p_rival")
+	var r_name: String = str(payload.get("rivalName", "คู่แข่ง")).strip_edges().substr(0, 16)
+	_local_rival_name = r_name if not r_name.is_empty() else "คู่แข่ง"
+	_local_rival_score = 0
+	_local_rival_lane = 2
+	_rival_rng = gs.call("make_rng", "rival_ghost") as RandomNumberGenerator
+	_local_rival_next_tick = _rival_rng.randf_range(5.6, 6.8)
 	_sync_players_visibility()
 	if is_instance_valid(_rival_ghost):
-		_rival_ghost.call("configure", _rival_enabled, "คู่แข่ง", 2)
+		_rival_ghost.call("configure", _rival_enabled, _local_rival_name, _local_rival_lane)
 
 	var hero_data: Dictionary = cr.call("get_hero", _hero_id) as Dictionary if cr != null else {}
 	var dash_bonus: float = float(gs.call("get_effective_workshop_bonus", "dash_cooldown", 0.0))
@@ -485,6 +500,18 @@ func _on_bridge_state_updated(state: Dictionary) -> void:
 		_p1_runner.apply_bridge_input(_extract_player_input(state, 0))
 	if _p2_enabled and is_instance_valid(_p2_runner):
 		_p2_runner.apply_bridge_input(_extract_player_input(state, 1))
+
+func _step_local_rival(elapsed: float, gs: Node) -> void:
+	var advanced: bool = false
+	while elapsed >= _local_rival_next_tick:
+		_local_rival_score += _rival_rng.randi_range(10, 14)
+		_local_rival_lane = _rival_rng.randi_range(0, 3)
+		_local_rival_next_tick += _rival_rng.randf_range(5.6, 6.8)
+		advanced = true
+	if advanced:
+		gs.set("p2_score", _local_rival_score)
+		if is_instance_valid(_rival_ghost):
+			_rival_ghost.call("set_rival_state", _local_rival_score, _local_rival_lane, _local_rival_name)
 
 func _on_versus_opponents(opponents: Array) -> void:
 	if not _rival_enabled or not is_instance_valid(_rival_ghost) or opponents.is_empty():

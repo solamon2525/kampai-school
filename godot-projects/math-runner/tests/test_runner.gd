@@ -44,6 +44,7 @@ func _run_all_tests() -> void:
 		"test_m3_fix_round_1_regressions",
 		"test_m4_shield_recharge_and_parity",
 		"test_m5_biomes_cleared_tracking",
+		"test_final_wave_parallax_and_local_rival",
 	]:
 		var res: Variant = await call(test_name)
 		if res != true:
@@ -1929,6 +1930,79 @@ func test_m5_biomes_cleared_tracking() -> bool:
 	var br_payload: Dictionary = m.get("_last_round_end_payload") as Dictionary
 	var br_cleared: Array = br_payload.get("biomesCleared", []) as Array
 	_check(br_cleared == ["sun_pyramid"], "boss_rush emits cleared biome in onRoundEnd: " + str(br_cleared))
+
+	var ad: Node = m.call("get_audio_director") as Node
+	if ad != null and ad.has_method("stop_all"):
+		ad.call("stop_all")
+	await create_timer(0.20, true, false, true).timeout
+	m.free()
+	return true
+
+func test_final_wave_parallax_and_local_rival() -> bool:
+	var bp_cls: GDScript = load("res://scripts/systems/biome_parallax.gd") as GDScript
+	var main_scene: PackedScene = load("res://scenes/main.tscn") as PackedScene
+	var gs: Node = root.get_node_or_null("GameState")
+	_check(bp_cls != null and main_scene != null and gs != null, "final wave test dependencies load")
+	if bp_cls == null or main_scene == null or gs == null:
+		return true
+
+	# 1. Expanded viewport parallax coverage (-320..960, -140..500)
+	var bp: Node2D = bp_cls.new() as Node2D
+	root.add_child(bp)
+	_check(bp.has_method("get_layer_bounds") and bp.has_method("get_coverage_rect"), "BiomeParallax exposes coverage helpers")
+	var cov: Rect2 = bp.call("get_coverage_rect") as Rect2
+	_check(
+		is_equal_approx(cov.position.x, -320.0)
+		and is_equal_approx(cov.end.x, 960.0)
+		and is_equal_approx(cov.size.x, 1280.0)
+		and is_equal_approx(cov.position.y, -140.0)
+		and is_equal_approx(cov.end.y, 500.0),
+		"BiomeParallax total coverage spans x=-320..960, y=-140..500 (got %s)" % str(cov)
+	)
+	var bounds: Dictionary = bp.call("get_layer_bounds") as Dictionary
+	var sky_r: Rect2 = bounds.get("sky", Rect2()) as Rect2
+	var gnd_r: Rect2 = bounds.get("ground", Rect2()) as Rect2
+	var fg_r: Rect2 = bounds.get("foreground", Rect2()) as Rect2
+	_check(is_equal_approx(sky_r.position.y, -140.0) and is_equal_approx(sky_r.end.y, 148.0), "BiomeParallax sky spans y=-140..148")
+	_check(is_equal_approx(gnd_r.position.y, 126.0) and is_equal_approx(gnd_r.end.y, 500.0), "BiomeParallax ground spans y=126..500")
+	_check(is_equal_approx(fg_r.position.y, 320.0) and is_equal_approx(fg_r.end.y, 500.0), "BiomeParallax foreground spans y=320..500")
+	_check(is_equal_approx(sky_r.position.x, -320.0) and is_equal_approx(gnd_r.end.x, 960.0) and is_equal_approx(fg_r.end.x, 960.0), "all parallax layers cover x=-320..960")
+	bp.free()
+
+	# 2. local_2p_rival applies custom rivalName, truncates cleanly, falls back when empty, and advances deterministically
+	var m: Node = main_scene.instantiate()
+	root.add_child(m)
+	m.call("_on_external_start", 5151, "local_2p_rival", {
+		"difficulty": "easy",
+		"gradeFilter": "auto",
+		"mathMode": "mix",
+		"heroId": "kla_sprinter",
+		"rivalName": "น้องมานี",
+	})
+	var rg: Node2D = m.get("_rival_ghost") as Node2D
+	_check(rg != null and bool(rg.get("active")) and str(rg.get("rival_name")) == "น้องมานี", "local_2p_rival applies custom rivalName onto _rival_ghost")
+	_check(int(gs.get("p2_score")) == 0 and int(rg.get("rival_score")) == 0, "local_2p_rival starts ghost score at 0")
+
+	for _step: int in range(1500): # 25s at 60Hz
+		m.call("_step_local_rival", float(_step + 1) * FIXED_DT, gs)
+	var score_run_a: int = int(gs.get("p2_score"))
+	var lane_run_a: int = int(rg.get("lane_index"))
+	_check(score_run_a >= 30 and score_run_a <= 70, "local_2p_rival advances steady elementary pace over 25s (got %d)" % score_run_a)
+	_check(int(rg.get("rival_score")) == score_run_a, "local_2p_rival syncs _rival_ghost.rival_score with GameState.p2_score")
+
+	# Restart with identical seed must reset to 0 and reproduce identical progression
+	m.call("_on_external_start", 5151, "local_2p_rival", {
+		"difficulty": "easy",
+		"gradeFilter": "auto",
+		"mathMode": "mix",
+		"heroId": "kla_sprinter",
+		"rivalName": "   ",
+	})
+	_check(int(gs.get("p2_score")) == 0 and int(rg.get("rival_score")) == 0, "local_2p_rival restart resets ghost score to 0")
+	_check(str(rg.get("rival_name")) == "คู่แข่ง", "blank rivalName falls back to default Thai label")
+	for _step2: int in range(1500):
+		m.call("_step_local_rival", float(_step2 + 1) * FIXED_DT, gs)
+	_check(int(gs.get("p2_score")) == score_run_a and int(rg.get("lane_index")) == lane_run_a, "equal seeds produce identical local_2p_rival score & lane")
 
 	var ad: Node = m.call("get_audio_director") as Node
 	if ad != null and ad.has_method("stop_all"):

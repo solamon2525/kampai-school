@@ -33,10 +33,22 @@ const PARTICLE_COLORS: Dictionary = {
 
 const MAX_PARTICLES: int = 24
 const LANE_Y: Array[float] = [152.0, 200.0, 248.0, 296.0]
+const COVERAGE_LEFT: float = -320.0
+const COVERAGE_RIGHT: float = 960.0
+const COVERAGE_WIDTH: float = COVERAGE_RIGHT - COVERAGE_LEFT  # 1280.0
+const COVERAGE_TOP: float = -140.0
+const COVERAGE_BOTTOM: float = 500.0
+const SKY_TOP: float = -140.0
+const SKY_BOTTOM: float = 148.0
+const GROUND_TOP: float = 126.0
+const GROUND_HEIGHT: float = COVERAGE_BOTTOM - GROUND_TOP  # 374.0
+const FG_TOP: float = 320.0
+const FG_HEIGHT: float = COVERAGE_BOTTOM - FG_TOP  # 180.0
 
 var current_biome_id: String = "windmill_meadow"
 var scroll_dist: float = 0.0
 var _textures: Dictionary = {}
+var _sky_top_colors: Dictionary = {}
 var _landmark_x: float = 520.0
 var _particles: Array[Dictionary] = []
 var _reduced_motion_override: int = -1  # -1 = auto from KampaiJuice, 0 = false, 1 = true
@@ -53,13 +65,24 @@ func _init_particles() -> void:
 	rng.seed = 20263
 	for i: int in range(MAX_PARTICLES):
 		_particles.append({
-			"x": rng.randf_range(0.0, 640.0),
+			"x": rng.randf_range(-160.0, 800.0),
 			"y": rng.randf_range(24.0, 340.0),
 			"vx": rng.randf_range(-28.0, -10.0),
 			"vy": rng.randf_range(8.0, 26.0),
 			"sz": rng.randf_range(1.5, 3.5),
 			"phase": rng.randf_range(0.0, TAU),
 		})
+
+func get_coverage_rect() -> Rect2:
+	return Rect2(COVERAGE_LEFT, COVERAGE_TOP, COVERAGE_WIDTH, COVERAGE_BOTTOM - COVERAGE_TOP)
+
+func get_layer_bounds() -> Dictionary:
+	return {
+		"sky": Rect2(COVERAGE_LEFT, SKY_TOP, COVERAGE_WIDTH, SKY_BOTTOM - SKY_TOP),
+		"ground": Rect2(COVERAGE_LEFT, GROUND_TOP, COVERAGE_WIDTH, GROUND_HEIGHT),
+		"foreground": Rect2(COVERAGE_LEFT, FG_TOP, COVERAGE_WIDTH, FG_HEIGHT),
+		"total": get_coverage_rect(),
+	}
 
 func set_reduced_motion_override(enabled: bool) -> void:
 	_reduced_motion_override = 1 if enabled else 0
@@ -92,6 +115,21 @@ func _load_biome_textures(biome_id: String) -> Dictionary:
 			if tex != null:
 				entry[layer] = tex
 	_textures[biome_id] = entry
+	if entry.has("sky"):
+		var sky_tex: Texture2D = entry["sky"] as Texture2D
+		var img: Image = sky_tex.get_image() if sky_tex != null else null
+		if img != null and not img.is_empty():
+			var samples: int = 8
+			var r_acc: float = 0.0
+			var g_acc: float = 0.0
+			var b_acc: float = 0.0
+			for si: int in range(samples):
+				var sx: int = clampi(int(round(float(si) * float(img.get_width() - 1) / float(samples - 1))), 0, img.get_width() - 1)
+				var px: Color = img.get_pixel(sx, 0)
+				r_acc += px.r
+				g_acc += px.g
+				b_acc += px.b
+			_sky_top_colors[biome_id] = Color(r_acc / float(samples), g_acc / float(samples), b_acc / float(samples), 1.0)
 	return entry
 
 func set_biome(biome_id: String) -> void:
@@ -115,8 +153,8 @@ func step(dt: float, scroll_speed: float) -> void:
 	var spd: float = maxf(0.0, scroll_speed)
 	scroll_dist += spd * safe_dt
 	_landmark_x -= spd * 0.34 * safe_dt
-	if _landmark_x < -160.0:
-		_landmark_x = 760.0
+	if _landmark_x < COVERAGE_LEFT - 120.0:
+		_landmark_x = COVERAGE_RIGHT + 120.0
 
 	if not is_reduced_motion():
 		for p: Dictionary in _particles:
@@ -124,8 +162,8 @@ func step(dt: float, scroll_speed: float) -> void:
 			var py: float = float(p["y"]) + float(p["vy"]) * safe_dt
 			if current_biome_id == "molten_caldera" or current_biome_id == "luminous_mushroom":
 				py = float(p["y"]) - float(p["vy"]) * 0.7 * safe_dt
-			if px < -8.0:
-				px = 648.0
+			if px < -168.0:
+				px = 808.0
 			if py > 356.0:
 				py = 20.0
 			elif py < 12.0:
@@ -139,8 +177,8 @@ func _tile_layer(tex: Texture2D, y: float, draw_h: float, parallax_ratio: float,
 		return
 	var tw: float = maxf(1.0, float(tex.get_width()))
 	var offset: float = fposmod(scroll_dist * parallax_ratio, tw)
-	var x: float = -offset
-	while x < 640.0 + tw:
+	var x: float = COVERAGE_LEFT - offset
+	while x < COVERAGE_RIGHT + tw:
 		draw_texture_rect(tex, Rect2(x, y, tw, draw_h), false, tint)
 		x += tw
 
@@ -152,12 +190,12 @@ func _draw() -> void:
 	var lm_tex: Texture2D = entry.get("landmark", null) as Texture2D
 	var tr_tex: Texture2D = entry.get("track", null) as Texture2D
 
-	# Fallback solid backdrop if textures missing
+	# Seamless sky extension covering wide landscape & tall tablet viewports (-320..960, -140..148)
 	var base_tint: Color = get_biome_tint()
+	var sky_fill: Color = _sky_top_colors.get(current_biome_id, base_tint.darkened(0.35)) as Color
+	draw_rect(Rect2(COVERAGE_LEFT, SKY_TOP, COVERAGE_WIDTH, SKY_BOTTOM - SKY_TOP), sky_fill)
 	if sky_tex != null:
 		_tile_layer(sky_tex, 0.0, 148.0, 0.08)
-	else:
-		draw_rect(Rect2(0.0, 0.0, 640.0, 148.0), base_tint.darkened(0.35))
 
 	if far_tex != null:
 		_tile_layer(far_tex, 26.0, 114.0, 0.22)
@@ -171,25 +209,25 @@ func _draw() -> void:
 	if mid_tex != null:
 		_tile_layer(mid_tex, 36.0, 102.0, 0.48)
 
-	# Ground apron below tracks
-	draw_rect(Rect2(0.0, 126.0, 640.0, 234.0), base_tint.darkened(0.72))
+	# Ground apron below tracks covering x=-320..960, y=126..500
+	draw_rect(Rect2(COVERAGE_LEFT, GROUND_TOP, COVERAGE_WIDTH, GROUND_HEIGHT), base_tint.darkened(0.72))
 
-	# 4 stylized Hi-bit lane track strips scrolling at 1.0x
+	# 4 stylized Hi-bit lane track strips scrolling at 1.0x across full expanded width
 	for i: int in range(LANE_Y.size()):
 		var ly: float = LANE_Y[i]
 		var band_tint: Color = Color.WHITE if i % 2 == 0 else Color(0.90, 0.92, 0.96, 1.0)
 		if tr_tex != null:
 			_tile_layer(tr_tex, ly - 24.0, 48.0, 1.0, band_tint)
 		else:
-			draw_rect(Rect2(0.0, ly - 24.0, 640.0, 48.0), base_tint.darkened(0.42 if i % 2 == 0 else 0.52))
-			draw_line(Vector2(0.0, ly - 24.0), Vector2(640.0, ly - 24.0), Color("#131C35"), 2.0)
+			draw_rect(Rect2(COVERAGE_LEFT, ly - 24.0, COVERAGE_WIDTH, 48.0), base_tint.darkened(0.42 if i % 2 == 0 else 0.52))
+			draw_line(Vector2(COVERAGE_LEFT, ly - 24.0), Vector2(COVERAGE_RIGHT, ly - 24.0), Color("#131C35"), 2.0)
 
-	# Foreground storytelling apron accent along bottom edge (y=320..360)
-	draw_rect(Rect2(0.0, 320.0, 640.0, 40.0), Color("#131C35", 0.55))
+	# Foreground storytelling apron along bottom edge covering x=-320..960, y=320..500
+	draw_rect(Rect2(COVERAGE_LEFT, FG_TOP, COVERAGE_WIDTH, FG_HEIGHT), Color("#131C35", 0.55))
 	var fg_step: float = fposmod(scroll_dist * 1.15, 64.0)
 	var accent: Color = PARTICLE_COLORS.get(current_biome_id, Color("#fef08a")) as Color
-	var fx: float = -fg_step
-	while fx < 660.0:
+	var fx: float = COVERAGE_LEFT - fg_step
+	while fx < COVERAGE_RIGHT + 64.0:
 		draw_rect(Rect2(fx + 10.0, 324.0, 18.0, 4.0), Color(accent, 0.35))
 		draw_rect(Rect2(fx + 38.0, 332.0, 10.0, 3.0), Color(accent, 0.20))
 		fx += 64.0
