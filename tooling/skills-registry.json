@@ -28,7 +28,12 @@
     ],
     [
       "game-animation-vfx",
-      "generate2dsprite"
+      "generate2dsprite",
+      "video2dsprite"
+    ],
+    [
+      "game-art-director",
+      "generate2dmap"
     ]
   ],
   "skills": {
@@ -333,6 +338,36 @@
       "path": "skills/generate2dmedia",
       "sha256": "157e52052f8db18161926cc787bd554e6f1d08dc84c24998e7506f353655d9f4",
       "example": "ตรวจเส้นทางเจนภาพด้วย forge_doctor.py และเรียก route_media.py สร้างภาพต้นแบบตัวละคร"
+    },
+    "generate2dmap": {
+      "category": "เกม",
+      "use": "Agent Sprite Forge · สร้างฉาก 2D, ไทล์แมป, พื้นผิว, พร็อพ, พารัลแลกซ์ และแผ่นฉาก HD-2D สำหรับ Godot/Tiled/LDtk",
+      "kind": "github",
+      "repo": "0x0funky/agent-sprite-forge",
+      "rev": "b04eff2879d7197150dc0cc62ced638d3f0ddeb8",
+      "path": "skills/generate2dmap",
+      "sha256": "2b40b788015ad1daeb7a5b5360e7634a5a6d634ec6952e7848ffe7f3753bba0e",
+      "example": "สร้างชุดไทล์และฉากพารัลแลกซ์หลายชั้นสำหรับไบโอมในเกม Godot 4"
+    },
+    "video2dsprite": {
+      "category": "เกม",
+      "use": "Agent Sprite Forge · แปลงภาพต้นแบบตัวละครเป็นคลิปท่าทาง (idle/run/jump/attack) ตัดพื้นหลังและส่งออกเป็นสไปรต์ชีต",
+      "kind": "github",
+      "repo": "0x0funky/agent-sprite-forge",
+      "rev": "b04eff2879d7197150dc0cc62ced638d3f0ddeb8",
+      "path": "skills/video2dsprite",
+      "sha256": "750c1250da339cd80d9b0f357632210e4d702668d51397a98f92a864aa85e3c6",
+      "example": "สร้างชุดแอนิเมชันเดิน วิ่ง และโจมตีจากภาพ master.png ของฮีโร่หนึ่งตัว"
+    },
+    "codeart2d": {
+      "category": "เกม",
+      "use": "Agent Sprite Forge · วาดภาพสไปรต์ 2D, พร็อพ และไอคอนจากโค้ด (PixelSpec/SVG) เมื่อไม่มีโมเดลเจนภาพหรือขอวาดด้วยโค้ด",
+      "kind": "github",
+      "repo": "0x0funky/agent-sprite-forge",
+      "rev": "b04eff2879d7197150dc0cc62ced638d3f0ddeb8",
+      "path": "skills/codeart2d",
+      "sha256": "b32786c601922876e55e0e5bf1db62d7dfa7e3dc8a3ab8a39c12cbd083b4a3bb",
+      "example": "สร้างสไปรต์พิกเซลหรือไอคอน UI แบบคุมพิกเซลแม่นยำด้วยสเปกโค้ด"
     }
   }
 }
