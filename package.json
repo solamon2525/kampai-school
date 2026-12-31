@@ -4,7 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "setup": "pnpm install --frozen-lockfile && pnpm skills:sync && pnpm run doctor",
+    "setup": "pnpm install --frozen-lockfile && pnpm setup:tools && pnpm skills:sync && pnpm run doctor",
+    "setup:tools": "node scripts/media-tools.mjs",
     "workspace:sync": "node scripts/workspace-sync.mjs && pnpm run setup",
     "skills:list": "node scripts/skills.mjs list",
     "skills:add": "node scripts/skills.mjs add",

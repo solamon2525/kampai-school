@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
+import { mediaDoctor } from './media-tools.mjs'
 import { createRequire } from 'node:module'
 import { checkPath, digest, githubFiles, install, readFiles } from './skill-files.mjs'
 
@@ -111,10 +112,7 @@ async function doctor() {
     await browser.close()
     console.log('Chromium พร้อม')
   } catch { console.warn('ตรวจ UI ต้องใช้ pnpm exec playwright install chromium') }
-  for (const tool of ['python','godot']) {
-    const result = spawnSync(tool,['--version'],{encoding:'utf8',timeout:5000})
-    console.log(tool, result.status === 0 ? result.stdout.trim() : 'ไม่พบใน PATH (เฉพาะงานที่ต้องใช้)')
-  }
+  mediaDoctor()
   const env = ['.env','.env.local','.env.development','.env.development.local'].filter(f=>fs.existsSync(f)).map(f=>fs.readFileSync(f,'utf8')).join('\n')
   for (const key of ['VITE_SUPABASE_URL','VITE_SUPABASE_ANON_KEY','VITE_SUPABASE_PUBLISHABLE_KEY','RESEND_API_KEY']) {
     console.log(key,process.env[key] || new RegExp('^'+key+'\\s*=\\s*[^\\s#]+','m').test(env) ? 'พบค่า' : 'ไม่พบในเครื่อง')
