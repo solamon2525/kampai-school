@@ -323,6 +323,16 @@
       "path": "skills/generate2dsprite",
       "sha256": "0bbdbeebb6adde3b70fe30dd076f4ef2c696605f886605cf32c25eb5cd2ae6bb",
       "example": "จัดเฟรมเดินและกระโดดเป็น Godot SpriteFrames จากภาพที่เตรียมไว้ ใช้ Python พร้อม NumPy, Pillow และ SciPy"
+    },
+    "generate2dmedia": {
+      "category": "เกม",
+      "use": "Agent Sprite Forge · ตัวกลางเชื่อมต่อ API และ CLI เจนภาพและวิดีโอ (route_media.py / forge_doctor.py) สำหรับชุด Forge",
+      "kind": "github",
+      "repo": "0x0funky/agent-sprite-forge",
+      "rev": "b04eff2879d7197150dc0cc62ced638d3f0ddeb8",
+      "path": "skills/generate2dmedia",
+      "sha256": "157e52052f8db18161926cc787bd554e6f1d08dc84c24998e7506f353655d9f4",
+      "example": "ตรวจเส้นทางเจนภาพด้วย forge_doctor.py และเรียก route_media.py สร้างภาพต้นแบบตัวละคร"
     }
   }
 }
