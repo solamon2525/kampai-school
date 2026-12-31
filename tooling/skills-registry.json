@@ -25,6 +25,10 @@
     [
       "stitch-design",
       "stitch-loop"
+    ],
+    [
+      "game-animation-vfx",
+      "generate2dsprite"
     ]
   ],
   "skills": {
@@ -309,6 +313,16 @@
       "kind": "manual",
       "sha256": "cda0a6ac779c6663e19ba6a661971059e5da982a3aa023121651c56a1fc9a454",
       "example": "สร้างโมเดลอุปกรณ์วิทยาศาสตร์จากภาพอ้างอิง"
+    },
+    "generate2dsprite": {
+      "category": "เกม",
+      "use": "Agent Sprite Forge · เตรียมภาพตัวละคร 2D แยกเฟรม จัดชุดท่าทาง ตรวจภาพ และส่งออกให้ Godot หรือ Aseprite",
+      "kind": "github",
+      "repo": "0x0funky/agent-sprite-forge",
+      "rev": "b04eff2879d7197150dc0cc62ced638d3f0ddeb8",
+      "path": "skills/generate2dsprite",
+      "sha256": "0bbdbeebb6adde3b70fe30dd076f4ef2c696605f886605cf32c25eb5cd2ae6bb",
+      "example": "จัดเฟรมเดินและกระโดดเป็น Godot SpriteFrames จากภาพที่เตรียมไว้ ใช้ Python พร้อม NumPy, Pillow และ SciPy"
     }
   }
 }
