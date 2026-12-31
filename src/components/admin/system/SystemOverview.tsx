@@ -120,7 +120,7 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.33',
+    version: 'v2.9.35',
     verifiedDate: '18 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-18',
     productionUrl: 'https://kampai-school.vercel.app',
@@ -291,6 +291,16 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        skills: ["compact-layout"],
+        version: 'v2.9.35',
+        date: '1 ม.ค. 2570',
+        badge: 'bg-primary',
+        title: 'ผลทดสอบซิงก์สกิลจาก GitHub Actions',
+        items: [
+            'ดูผลล่าสุดของ main แยก Windows และ Ubuntu พร้อมชื่อสกิลที่พบปัญหา แนวทางแก้ และลิงก์ตรวจสอบ',
+        ],
+    },
     {
         version: 'v2.9.34',
         skills: [],

@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { mediaDoctor } from './media-tools.mjs'
 import { createRequire } from 'node:module'
-import { checkPath, digest, githubFiles, install, readFiles } from './skill-files.mjs'
+import { checkPath, digest, githubFiles, install, readFiles, skillIssue } from './skill-files.mjs'
 
 const [command, ...args] = process.argv.slice(2).filter(a => a !== '--')
 const registry = 'tooling/skills-registry.json'
@@ -82,7 +82,14 @@ function inspect(sync) {
       ready++
     } catch (e) {
       if (isPersonal(s) && !args.includes('--personal')) console.warn(id, e.message)
-      else report(id + ' ' + e.message)
+      else {
+        const code = /Source differs|local changes/.test(e.message) ? 'hash'
+          : /SKILL\.md/.test(e.message) ? 'metadata'
+          : /missing|ENOENT/.test(e.message) ? 'missing'
+          : /git fetch|git ls-tree|git cat-file/.test(e.message) ? 'fetch' : 'install'
+        skillIssue(id, code)
+        report(id + ' ' + e.message)
+      }
     }
   }
   console.log('ตรวจผ่าน', ready, 'จาก', requested.length || Object.keys(skills).length, 'รวมคู่มือและตัวเลือกส่วนตัวที่เลือก')
