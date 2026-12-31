@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"
+     data-codeart="rig.v1" data-anchor="40 74" data-facing="left" data-outline="#131c35">
+  <!-- Glacier Yeti | art_source: code (codeart2d, no image model) -->
+  <style>.c-out{stroke:#131c35;stroke-width:1} .c-fur{fill:#e0f2fe} .c-fur-sh{fill:#94a3b8} .c-face{fill:#38bdf8} .c-ice{fill:#0ea5e9} .c-ice-hi{fill:#7dd3fc} .c-horn{fill:#0284c7} .c-ink{fill:#0f172a} .c-white{fill:#ffffff}</style>
+  <g id="root" data-pivot="40 74">
+    <g id="body" data-pivot="40 50">
+      <g id="arm_b" data-pivot="53 38" data-z="8">
+        <rect class="c-fur-sh c-out" x="50" y="35" width="11" height="17" rx="4.5"/>
+        <rect class="c-ice c-out" x="51" y="49" width="10" height="8" rx="2.5"/>
+      </g>
+      <rect data-z="20" class="c-fur c-out" x="24" y="29" width="32" height="32" rx="11"/>
+      <polygon data-z="24" class="c-ice c-out" points="47,30 54,17 57,31"/>
+      <polygon data-z="24" class="c-ice-hi c-out" points="23,31 25,18 32,30"/>
+      <g id="head" data-pivot="38 30" data-z="30">
+        <path class="c-horn c-out" d="M27 20 Q20 15 23 9 Q27 13 30 18 Z"/>
+        <path class="c-horn c-out" d="M48 20 Q55 15 52 9 Q48 13 45 18 Z"/>
+        <circle class="c-fur c-out" cx="37.5" cy="25" r="11.5"/>
+        <rect class="c-face c-out" x="27" y="21" width="18" height="9.5" rx="3.8"/>
+        <rect class="c-white" x="29.5" y="23.2" width="3.8" height="3.0" rx="0.8"/>
+        <rect class="c-white" x="35.8" y="23.2" width="3.8" height="3.0" rx="0.8"/>
+        <rect class="c-ink" x="30.0" y="23.7" width="1.9" height="2.0"/>
+        <rect class="c-ink" x="36.3" y="23.7" width="1.9" height="2.0"/>
+        <rect class="c-white" x="30" y="28.2" width="11" height="2.0" rx="0.7"/>
+      </g>
+      <g id="arm_f" data-pivot="25 39" data-z="40">
+        <rect class="c-fur c-out" x="15" y="36" width="12" height="19" rx="5.0"/>
+        <polygon class="c-ice-hi c-out" points="16,40 12,33 21,37"/>
+        <rect class="c-ice c-out" x="14" y="51" width="12" height="8" rx="2.6"/>
+      </g>
+    </g>
+    <!-- planted heavy furred feet bottom=73 => outline sits on row 73 (edge=74==ground) -->
+    <rect data-z="16" class="c-fur-sh c-out" x="42" y="61" width="15" height="12" rx="4"/>
+    <rect data-z="24" class="c-fur c-out" x="22" y="61" width="16" height="12" rx="4"/>
+  </g>
+</svg>

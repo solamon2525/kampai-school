@@ -1,0 +1,334 @@
+{
+  "schema": "codeart2d.rig_anim.v1",
+  "rig": "chrono_star_emperor.rig.svg",
+  "states": {
+    "idle": "idle"
+  },
+  "entry_reference": "idle",
+  "pixel": {
+    "light": [
+      -1,
+      -1
+    ],
+    "inner_lines": false,
+    "outline_mode": "solid",
+    "ramps": {
+      "c-robe": {
+        "hi": "#6b69a4",
+        "mid": "#312e81",
+        "lo": "#262465",
+        "dark": "#1b1a48",
+        "out": "#131c35"
+      },
+      "c-violet": {
+        "hi": "#9664e4",
+        "mid": "#6d28d9",
+        "lo": "#551fa9",
+        "dark": "#3d167a",
+        "out": "#131c35"
+      },
+      "c-gold": {
+        "hi": "#fee97b",
+        "mid": "#fde047",
+        "lo": "#c5af37",
+        "dark": "#8e7d28",
+        "out": "#131c35"
+      },
+      "c-star": {
+        "hi": "#70cffa",
+        "mid": "#38bdf8",
+        "lo": "#2c93c1",
+        "dark": "#1f6a8b",
+        "out": "#131c35"
+      }
+    }
+  },
+  "clips": {
+    "idle": {
+      "frames": 4,
+      "loop": true,
+      "duration_ms": 150,
+      "grounded": false,
+      "ease": "linear",
+      "tracks": {
+        "clock_ring": {
+          "rotate": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              90
+            ]
+          ]
+        },
+        "body": {
+          "translate": [
+            [
+              0,
+              [
+                0,
+                0
+              ]
+            ],
+            [
+              0.25,
+              [
+                0,
+                -2
+              ]
+            ],
+            [
+              0.5,
+              [
+                0,
+                -4
+              ]
+            ],
+            [
+              0.75,
+              [
+                0,
+                -2
+              ]
+            ],
+            [
+              1,
+              [
+                0,
+                0
+              ]
+            ]
+          ]
+        },
+        "scepter": {
+          "translate": [
+            [
+              0,
+              [
+                0,
+                -2
+              ]
+            ],
+            [
+              0.25,
+              [
+                0,
+                0
+              ]
+            ],
+            [
+              0.5,
+              [
+                0,
+                2
+              ]
+            ],
+            [
+              0.75,
+              [
+                0,
+                0
+              ]
+            ],
+            [
+              1,
+              [
+                0,
+                -2
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "telegraph": {
+      "frames": 3,
+      "loop": true,
+      "duration_ms": 100,
+      "grounded": false,
+      "ease": "linear",
+      "tracks": {
+        "clock_ring": {
+          "rotate": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              90
+            ]
+          ]
+        },
+        "scepter": {
+          "translate": [
+            [
+              0.0,
+              [
+                2.0,
+                -5.0
+              ]
+            ],
+            [
+              0.3333,
+              [
+                -1.0,
+                -2.83
+              ]
+            ],
+            [
+              0.6667,
+              [
+                -1.0,
+                -7.17
+              ]
+            ],
+            [
+              1.0,
+              [
+                2.0,
+                -5.0
+              ]
+            ]
+          ]
+        },
+        "body": {
+          "translate": [
+            [
+              0.0,
+              [
+                -0.75,
+                -0.44
+              ]
+            ],
+            [
+              0.3333,
+              [
+                -0.75,
+                -3.56
+              ]
+            ],
+            [
+              0.6667,
+              [
+                1.5,
+                -2.0
+              ]
+            ],
+            [
+              1.0,
+              [
+                -0.75,
+                -0.44
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "attack": {
+      "frames": 3,
+      "loop": false,
+      "duration_ms": [
+        80,
+        90,
+        120
+      ],
+      "grounded": false,
+      "ease": "out",
+      "tracks": {
+        "clock_ring": {
+          "rotate": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              120
+            ]
+          ]
+        },
+        "scepter": {
+          "rotate": [
+            [
+              0,
+              12
+            ],
+            [
+              0.5,
+              -24
+            ],
+            [
+              1,
+              -10
+            ]
+          ]
+        },
+        "body": {
+          "translate": [
+            [
+              0,
+              [
+                2,
+                -2
+              ]
+            ],
+            [
+              0.5,
+              [
+                -3,
+                -1
+              ]
+            ],
+            [
+              1,
+              [
+                -1,
+                0
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "hurt": {
+      "frames": 2,
+      "loop": false,
+      "duration_ms": [
+        90,
+        120
+      ],
+      "grounded": false,
+      "ease": "out",
+      "tracks": {
+        "body": {
+          "rotate": [
+            [
+              0,
+              8
+            ],
+            [
+              1,
+              12
+            ]
+          ]
+        },
+        "scepter": {
+          "rotate": [
+            [
+              0,
+              14
+            ],
+            [
+              1,
+              20
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

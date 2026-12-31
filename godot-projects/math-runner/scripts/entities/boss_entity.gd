@@ -1,13 +1,14 @@
 class_name BossEntity
 extends Node2D
 ## Runtime visual & spatial representation for the 6 biome Math Bosses.
-## Renders 2-frame Hi-bit boss sheets (256x128), hit_flash.gdshader,
-## and boss_shield.gdshader equation barrier respecting reduced motion.
+## Uses Agent Sprite Forge skeletal-rigged SpriteFrames (80x80, anchor 40,74)
+## with idle/telegraph/attack/hurt clips, hit_flash.gdshader, and
+## boss_shield.gdshader equation barrier respecting reduced motion.
 
 const HIT_FLASH_SHADER: Shader = preload("res://shaders/hit_flash.gdshader")
 const BOSS_SHIELD_SHADER: Shader = preload("res://shaders/boss_shield.gdshader")
 
-static var _boss_tex_cache: Dictionary = {}
+static var _boss_frames_cache: Dictionary = {}
 
 var x: float = 556.0
 var lane_index: int = 1
@@ -28,7 +29,10 @@ var telegraph_ratio: float = 0.0
 
 var _bob_t: float = 0.0
 var _flash_amount: float = 0.0
-var _sprite: Sprite2D = null
+var _hurt_timer: float = 0.0
+var _attack_timer: float = 0.0
+var _current_clip: String = "idle"
+var _sprite: AnimatedSprite2D = null
 var _flash_mat: ShaderMaterial = null
 var _shield_mat: ShaderMaterial = null
 var _shield_rect: ColorRect = null
@@ -39,12 +43,11 @@ func _ready() -> void:
 func _ensure_visuals() -> void:
 	if _sprite != null and is_instance_valid(_sprite):
 		return
-	_sprite = Sprite2D.new()
+	_sprite = AnimatedSprite2D.new()
 	_sprite.name = "BossSprite"
-	_sprite.centered = true
-	_sprite.region_enabled = true
+	_sprite.centered = false
+	_sprite.offset = Vector2(-40.0, -74.0)
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_sprite.position = Vector2(0.0, -42.0)
 	_flash_mat = ShaderMaterial.new()
 	_flash_mat.shader = HIT_FLASH_SHADER
 	_flash_mat.set_shader_parameter("flash_amount", 0.0)
@@ -54,8 +57,8 @@ func _ensure_visuals() -> void:
 
 	_shield_rect = ColorRect.new()
 	_shield_rect.name = "BossShieldAura"
-	_shield_rect.size = Vector2(118.0, 118.0)
-	_shield_rect.position = Vector2(-59.0, -100.0)
+	_shield_rect.size = Vector2(112.0, 112.0)
+	_shield_rect.position = Vector2(-56.0, -90.0)
 	_shield_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shield_mat = ShaderMaterial.new()
 	_shield_mat.shader = BOSS_SHIELD_SHADER
@@ -66,15 +69,22 @@ func _ensure_visuals() -> void:
 	_shield_rect.material = _shield_mat
 	add_child(_shield_rect)
 
-func _get_boss_tex(bid: String) -> Texture2D:
+func get_animated_sprite_node() -> AnimatedSprite2D:
+	_ensure_visuals()
+	return _sprite
+
+func get_current_animation() -> String:
+	return _current_clip
+
+func _get_boss_frames(bid: String) -> SpriteFrames:
 	if bid.is_empty():
 		return null
-	if _boss_tex_cache.has(bid):
-		return _boss_tex_cache[bid] as Texture2D
-	var path: String = "res://assets/sprites/bosses/%s.png" % bid
-	var tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
-	_boss_tex_cache[bid] = tex
-	return tex
+	if _boss_frames_cache.has(bid):
+		return _boss_frames_cache[bid] as SpriteFrames
+	var path: String = "res://assets/sprites/bosses/%s.tres" % bid
+	var frames: SpriteFrames = load(path) as SpriteFrames if ResourceLoader.exists(path) else null
+	_boss_frames_cache[bid] = frames
+	return frames
 
 func trigger_hit_flash(amount: float = 0.95) -> void:
 	var kj: Node = get_node_or_null("/root/KampaiJuice")
@@ -84,8 +94,14 @@ func trigger_hit_flash(amount: float = 0.95) -> void:
 	elif kj != null and bool(kj.get("reduce_flash")):
 		allow_full = false
 	_flash_amount = clampf(amount, 0.0, 1.0) if allow_full else minf(amount, 0.25)
+	_hurt_timer = maxf(_hurt_timer, 0.24)
 	if _flash_mat != null:
 		_flash_mat.set_shader_parameter("flash_amount", _flash_amount)
+	_sync_boss_visuals()
+
+func trigger_attack(duration: float = 0.34) -> void:
+	_attack_timer = maxf(_attack_timer, duration)
+	_sync_boss_visuals()
 
 func get_flash_amount() -> float:
 	return _flash_amount
@@ -113,16 +129,33 @@ func apply_state(hud_state: Dictionary) -> void:
 	_sync_boss_visuals()
 	queue_redraw()
 
+func _desired_animation() -> String:
+	if _hurt_timer > 0.0 or _flash_amount > 0.12:
+		return "hurt"
+	if _attack_timer > 0.0:
+		return "attack"
+	if telegraph_lane >= 0 and telegraph_ratio > 0.0:
+		return "telegraph"
+	return "idle"
+
 func _sync_boss_visuals() -> void:
 	if _sprite == null:
 		return
-	var tex: Texture2D = _get_boss_tex(boss_id)
-	_sprite.texture = tex
-	if tex != null:
+	var frames: SpriteFrames = _get_boss_frames(boss_id)
+	if _sprite.sprite_frames != frames:
+		_sprite.sprite_frames = frames
+	if frames != null:
 		_sprite.visible = true
-		var is_charging: bool = (telegraph_lane >= 0 and telegraph_ratio > 0.0) or (phase == 2 and int(floor(_bob_t * 2.0)) % 2 == 1)
-		_sprite.region_rect = Rect2(128.0 if is_charging else 0.0, 0.0, 128.0, 128.0)
-		_sprite.scale = Vector2(0.76, 0.76)
+		var next_clip: String = _desired_animation()
+		_current_clip = next_clip
+		if frames.has_animation(next_clip):
+			if _sprite.animation != StringName(next_clip):
+				_sprite.play(StringName(next_clip))
+			elif not _sprite.is_playing():
+				_sprite.play(StringName(next_clip))
+		elif frames.has_animation("idle") and _sprite.animation != &"idle":
+			_sprite.play(&"idle")
+		_sprite.speed_scale = 1.25 if phase == 2 else 1.0
 	else:
 		_sprite.visible = false
 
@@ -141,6 +174,10 @@ func step(dt: float) -> void:
 	if not active:
 		return
 	_bob_t += dt * (4.5 if phase == 2 else 2.6)
+	if _hurt_timer > 0.0:
+		_hurt_timer = maxf(0.0, _hurt_timer - dt)
+	if _attack_timer > 0.0:
+		_attack_timer = maxf(0.0, _attack_timer - dt)
 	if _flash_amount > 0.0:
 		_flash_amount = maxf(0.0, _flash_amount - dt * 4.5)
 		if _flash_mat != null:
@@ -161,8 +198,8 @@ func _draw() -> void:
 		draw_rect(Rect2(-520.0, -18.0, 500.0, 36.0), Color("#ef4444", pulse))
 		draw_line(Vector2(-520.0, 0.0), Vector2(-20.0, 0.0), Color("#fde047", 0.8), 2.0)
 
-	# Fallback body silhouette only when boss sprite sheet missing
-	if _sprite == null or _sprite.texture == null:
+	# Fallback body silhouette only when boss SpriteFrames missing
+	if _sprite == null or _sprite.sprite_frames == null:
 		var body_col: Color = Color("#fb7185") if phase == 2 else tint
 		draw_rect(Rect2(-half_w, -68.0, half_w * 2.0, 62.0), body_col)
 		draw_rect(Rect2(-half_w, -68.0, half_w * 2.0, 62.0), Color("#131C35"), false, 2.5)

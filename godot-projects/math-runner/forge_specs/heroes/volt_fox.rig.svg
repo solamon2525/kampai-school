@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"
+     data-codeart="rig.v1" data-anchor="32 59" data-facing="right" data-outline="#131c35">
+  <!-- Volt Fox - electric chibi fox with pointed ears, fluffy lightning tail and cyan bolt jacket | art_source: code (codeart2d, no image model) -->
+  <style>
+    .c-out{stroke:#131c35;stroke-width:1}
+    .c-skin{fill:#f97316} .c-skin-sh{fill:#c2410c} .c-cream{fill:#fef3c7} .c-main{fill:#38bdf8} .c-main-sh{fill:#0369a1} .c-acc{fill:#fef08a} .c-acc-sh{fill:#ca8a04} .c-pants{fill:#1e3a8a} .c-pants-sh{fill:#0f172a} .c-boot{fill:#f97316} .c-boot-sh{fill:#7c2d12} .c-tip{fill:#451a03} .c-ink{fill:#0f172a} .c-white{fill:#ffffff}
+  </style>
+  <g id="root" data-pivot="32 59">
+    <g id="hips" data-pivot="32 39">
+      
+          <g id="tail_1" data-pivot="26.5 39.5" data-z="4">
+            <path class="c-skin c-out" d="M27.5 39.5 C21.5 37.5 17.0 33.5 14.2 36.2 C11.8 38.6 14.6 44.5 21.8 44.0 Z"/>
+            <g id="tail_2" data-pivot="15.0 37.2">
+              <path class="c-acc c-out" d="M16.8 36.2 L11.4 31.2 L13.8 36.0 L9.8 37.2 L15.8 41.0 Z"/>
+            </g>
+          </g>
+        
+      <!-- back leg (far side): darker shades, drawn behind torso -->
+      <g id="thigh_b" data-pivot="30.5 39" data-z="10">
+        <rect class="c-pants-sh c-out" x="27.8" y="37.5" width="5.4" height="11.8" rx="2.4"/>
+        <g id="shin_b" data-pivot="30.5 48.5">
+          <rect class="c-pants-sh c-out" x="28.3" y="47.6" width="4.4" height="10.2" rx="2.0"/>
+          <g id="foot_b" data-pivot="30.5 57" data-z="11">
+            <rect class="c-boot-sh c-out" x="27.8" y="55.5" width="8.2" height="3.5" rx="1.25"/>
+          </g>
+        </g>
+      </g>
+      <g id="torso" data-pivot="32 39">
+        
+        <!-- back arm (far side) -->
+        <g id="arm_b" data-pivot="30.5 30" data-z="5">
+          <rect class="c-main-sh c-out" x="28.4" y="29.0" width="4.2" height="6.8" rx="2.0"/>
+          <g id="fore_b" data-pivot="30.5 35.2">
+            <rect class="c-skin-sh c-out" x="28.5" y="34.2" width="4.0" height="5.8" rx="1.9"/>
+          </g>
+        </g>
+        <rect data-z="30" class="c-main c-out" x="27.0" y="26.5" width="11.8" height="13.0" rx="3.2"/>
+        <rect data-z="31" class="c-pants-sh" x="27.6" y="36.2" width="10.6" height="2.6" rx="0.8"/>
+        
+          <path data-z="32" class="c-acc c-out" d="M33.5 28.2 L30.4 33.0 L33.2 33.0 L31.5 37.2 L36.6 31.8 L33.8 31.8 Z"/>
+          <rect data-z="33" class="c-cream" x="27.5" y="26.8" width="10.0" height="2.4" rx="1.0"/>
+        
+        <g id="head" data-pivot="33 26.5" data-z="40">
+          <circle class="c-skin c-out" cx="33.5" cy="19.8" r="8.2"/>
+          
+          <g id="ear_b" data-pivot="30 13.5" data-z="38">
+            <path class="c-skin-sh c-out" d="M27.6 14.5 L26.2 6.8 L33.0 12.2 Z"/>
+            <path class="c-tip" d="M26.8 9.8 L26.2 6.8 L29.2 9.4 Z"/>
+          </g>
+          <path data-z="42" class="c-cream c-out" d="M26.6 22.0 Q33.2 21.0 41.2 21.5 Q40.2 26.8 33.5 27.2 Q27.6 26.8 26.6 22.0 Z"/>
+          <g id="ear_f" data-pivot="35.5 13.5" data-z="45">
+            <path class="c-skin c-out" d="M31.8 14.2 L35.6 6.2 L39.4 13.8 Z"/>
+            <path class="c-cream" d="M33.6 13.2 L35.6 8.6 L37.6 13.0 Z"/>
+            <path class="c-tip" d="M34.4 8.8 L35.6 6.2 L36.9 8.8 Z"/>
+          </g>
+          <circle data-z="46" class="c-ink" cx="41.4" cy="21.4" r="1.5"/>
+          <rect data-z="46" class="c-white" x="35.5" y="18.2" width="4.0" height="3.8" rx="1.0"/>
+          <rect data-z="47" class="c-ink" x="37.2" y="18.7" width="2.0" height="2.8" rx="0.5"/>
+          <rect data-z="48" class="c-acc" x="37.4" y="19.0" width="1.1" height="1.1"/>
+        
+        </g>
+        <!-- front arm (near side) -->
+        <g id="arm_f" data-pivot="34 30" data-z="60">
+          <rect class="c-main c-out" x="31.9" y="29.0" width="4.2" height="6.8" rx="2.0"/>
+          <g id="fore_f" data-pivot="34 35.2">
+            <rect class="c-skin c-out" x="32.0" y="34.2" width="4.0" height="5.8" rx="1.9"/>
+            
+          <rect class="c-acc c-out" x="31.5" y="34.2" width="4.8" height="2.2" rx="1.0"/>
+        
+          </g>
+        </g>
+      </g>
+      <!-- front leg (near side) -->
+      <g id="thigh_f" data-pivot="33.5 39" data-z="50">
+        <rect class="c-pants c-out" x="30.8" y="37.5" width="5.4" height="11.8" rx="2.4"/>
+        <g id="shin_f" data-pivot="33.5 48.5">
+          <rect class="c-pants c-out" x="31.3" y="47.6" width="4.4" height="10.2" rx="2.0"/>
+          <g id="foot_f" data-pivot="33.5 57" data-z="51">
+            <rect class="c-boot c-out" x="30.8" y="55.5" width="8.2" height="3.5" rx="1.25"/>
+            
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

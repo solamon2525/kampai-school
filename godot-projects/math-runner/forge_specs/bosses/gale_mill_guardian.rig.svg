@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"
+     data-codeart="rig.v1" data-anchor="40 74" data-facing="left" data-outline="#131c35">
+  <!-- Gale Mill Guardian | art_source: code (codeart2d, no image model) -->
+  <style>.c-out{stroke:#131c35;stroke-width:1} .c-wood{fill:#b45309} .c-wood-sh{fill:#78350f} .c-iron{fill:#64748b} .c-iron-sh{fill:#334155} .c-sail{fill:#fef3c7} .c-sail-sh{fill:#d6d3d1} .c-gold{fill:#facc15} .c-eye{fill:#38bdf8} .c-ink{fill:#0f172a} .c-white{fill:#ffffff}</style>
+  <g id="root" data-pivot="40 74">
+    <g id="body" data-pivot="40 48">
+      <!-- 4 rotating windmill sails behind tower torso (trimmed to keep >=2px margin at all angles) -->
+      <g id="sails" data-pivot="42 36" data-z="5">
+        <rect class="c-wood-sh c-out" x="40.5" y="10" width="3" height="52" rx="1"/>
+        <rect class="c-wood-sh c-out" x="16" y="34.5" width="52" height="3" rx="1"/>
+        <rect class="c-sail c-out" x="43.5" y="12" width="8" height="16" rx="2"/>
+        <rect class="c-sail c-out" x="32.5" y="44" width="8" height="16" rx="2"/>
+        <rect class="c-sail-sh c-out" x="18" y="26.5" width="16" height="8" rx="2"/>
+        <rect class="c-sail-sh c-out" x="50" y="37.5" width="16" height="8" rx="2"/>
+      </g>
+      <g id="arm_b" data-pivot="52 44" data-z="8">
+        <rect class="c-wood-sh c-out" x="50" y="42" width="9" height="16" rx="3"/>
+        <rect class="c-iron-sh c-out" x="51" y="54" width="8" height="8" rx="2.5"/>
+      </g>
+      <rect data-z="20" class="c-wood c-out" x="26" y="25" width="28" height="36" rx="6"/>
+      <rect data-z="21" class="c-iron c-out" x="25" y="30" width="30" height="5" rx="1.5"/>
+      <rect data-z="21" class="c-iron c-out" x="25" y="49" width="30" height="5" rx="1.5"/>
+      <polygon data-z="24" class="c-iron c-out" points="24,27 40,12 56,27"/>
+      <rect data-z="25" class="c-gold c-out" x="37" y="14" width="6" height="5" rx="1.5"/>
+      <g id="eye" data-pivot="38 42" data-z="30">
+        <circle class="c-gold c-out" cx="37" cy="42" r="8.0"/>
+        <circle class="c-eye c-out" cx="36" cy="42" r="5.0"/>
+        <circle class="c-white" cx="34.2" cy="40.2" r="1.8"/>
+      </g>
+      <g id="arm_f" data-pivot="28 44" data-z="40">
+        <rect class="c-wood c-out" x="19" y="42" width="10" height="17" rx="3.0"/>
+        <rect class="c-gold c-out" x="17" y="54" width="10" height="8" rx="2.4"/>
+      </g>
+    </g>
+    <!-- grounded stone feet bottom=73 => outline sits on row 73 (edge=74==ground) -->
+    <g id="foot_b" data-pivot="48.5 67" data-z="12">
+      <rect class="c-iron-sh c-out" x="41" y="60" width="14" height="13" rx="2"/>
+    </g>
+    <g id="foot_f" data-pivot="33.5 67" data-z="28">
+      <rect class="c-iron c-out" x="26" y="60" width="15" height="13" rx="2"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"
+     data-codeart="rig.v1" data-anchor="32 59" data-facing="right" data-outline="#131c35">
+  <!-- Magnet Mage - amethyst chibi mage with pointed star hat, robe and upright floating U-magnet staff | art_source: code (codeart2d, no image model) -->
+  <style>
+    .c-out{stroke:#131c35;stroke-width:1}
+    .c-skin{fill:#fde6c4} .c-skin-sh{fill:#c89f78} .c-main{fill:#a855f7} .c-main-sh{fill:#581c87} .c-acc{fill:#f43f5e} .c-acc-sh{fill:#881337} .c-cyan{fill:#38bdf8} .c-gold{fill:#facc15} .c-pants{fill:#7e22ce} .c-pants-sh{fill:#3b0764} .c-boot{fill:#9333ea} .c-boot-sh{fill:#3b0764} .c-wood{fill:#78350f} .c-silver{fill:#e2e8f0} .c-ink{fill:#0f172a} .c-white{fill:#ffffff}
+  </style>
+  <g id="root" data-pivot="32 59">
+    <g id="hips" data-pivot="32 39">
+      
+      <!-- back leg (far side): darker shades, drawn behind torso -->
+      <g id="thigh_b" data-pivot="30.5 39" data-z="10">
+        <rect class="c-pants-sh c-out" x="27.8" y="37.5" width="5.4" height="11.8" rx="2.4"/>
+        <g id="shin_b" data-pivot="30.5 48.5">
+          <rect class="c-pants-sh c-out" x="28.3" y="47.6" width="4.4" height="10.2" rx="2.0"/>
+          <g id="foot_b" data-pivot="30.5 57" data-z="11">
+            <rect class="c-boot-sh c-out" x="27.8" y="55.5" width="8.2" height="3.5" rx="1.25"/>
+          </g>
+        </g>
+      </g>
+      <g id="torso" data-pivot="32 39">
+        
+          <!-- Floating upright U-magnet staff hovering beside mage (rounded smooth capsule!) -->
+          <g id="staff" data-pivot="51.0 33" data-z="64">
+            <rect class="c-wood c-out" x="49.2" y="26.5" width="3.4" height="15.5" rx="1.6"/>
+            <rect class="c-acc c-out" x="46.2" y="18.0" width="9.4" height="10.2" rx="3.8"/>
+            <rect class="c-cyan" x="50.9" y="18.4" width="4.3" height="9.4" rx="2.0"/>
+            <rect class="c-silver" x="47.0" y="18.4" width="3.2" height="2.6"/>
+            <rect class="c-silver" x="51.6" y="18.4" width="3.2" height="2.6"/>
+            <rect class="c-gold" x="49.6" y="20.4" width="2.6" height="4.4" rx="0.8"/>
+          </g>
+        
+        <!-- back arm (far side) -->
+        <g id="arm_b" data-pivot="30.5 30" data-z="5">
+          <rect class="c-main-sh c-out" x="28.4" y="29.0" width="4.2" height="6.8" rx="2.0"/>
+          <g id="fore_b" data-pivot="30.5 35.2">
+            <rect class="c-skin-sh c-out" x="28.5" y="34.2" width="4.0" height="5.8" rx="1.9"/>
+          </g>
+        </g>
+        <rect data-z="30" class="c-main c-out" x="27.0" y="26.5" width="11.8" height="13.0" rx="3.2"/>
+        <rect data-z="31" class="c-pants-sh" x="27.6" y="36.2" width="10.6" height="2.6" rx="0.8"/>
+        
+          <path data-z="32" class="c-main c-out" d="M27.2 27.0 L38.8 27.0 L40.5 41.2 L25.5 41.2 Z"/>
+          <rect data-z="33" class="c-acc c-out" x="26.5" y="26.5" width="13.0" height="2.6" rx="1.0"/>
+          <rect data-z="33" class="c-cyan" x="25.8" y="38.0" width="14.4" height="2.2"/>
+          <rect data-z="34" class="c-gold" x="32.0" y="31.5" width="3.0" height="3.0" rx="0.8"/>
+        
+        <g id="head" data-pivot="33 26.5" data-z="40">
+          <circle class="c-skin c-out" cx="33.5" cy="19.8" r="8.2"/>
+          
+          <g id="hat" data-pivot="33 14.5" data-z="44">
+            <ellipse class="c-main c-out" cx="32.5" cy="14.8" rx="9.4" ry="2.6"/>
+            <path class="c-main c-out" d="M26.0 14.6 L29.4 5.2 L38.0 14.6 Z"/>
+            <path class="c-acc c-out" d="M27.0 12.6 L37.0 12.6 L37.6 14.6 L26.4 14.6 Z"/>
+            <rect class="c-gold c-out" x="30.8" y="8.8" width="3.2" height="3.2" rx="1.0"/>
+          </g>
+          <rect data-z="46" class="c-white" x="35.6" y="19.2" width="3.8" height="3.8" rx="1.0"/>
+          <rect data-z="47" class="c-main" x="37.2" y="19.7" width="2.0" height="2.8" rx="0.5"/>
+          <rect data-z="48" class="c-white" x="37.4" y="20.0" width="1.0" height="1.0"/>
+          <circle data-z="47" fill="#fb7185" cx="34.2" cy="23.2" r="1.2"/>
+        
+        </g>
+        <!-- front arm (near side) -->
+        <g id="arm_f" data-pivot="34 30" data-z="60">
+          <rect class="c-main c-out" x="31.9" y="29.0" width="4.2" height="6.8" rx="2.0"/>
+          <g id="fore_f" data-pivot="34 35.2">
+            <rect class="c-skin c-out" x="32.0" y="34.2" width="4.0" height="5.8" rx="1.9"/>
+            
+          </g>
+        </g>
+      </g>
+      <!-- front leg (near side) -->
+      <g id="thigh_f" data-pivot="33.5 39" data-z="50">
+        <rect class="c-pants c-out" x="30.8" y="37.5" width="5.4" height="11.8" rx="2.4"/>
+        <g id="shin_f" data-pivot="33.5 48.5">
+          <rect class="c-pants c-out" x="31.3" y="47.6" width="4.4" height="10.2" rx="2.0"/>
+          <g id="foot_f" data-pivot="33.5 57" data-z="51">
+            <rect class="c-boot c-out" x="30.8" y="55.5" width="8.2" height="3.5" rx="1.25"/>
+            
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

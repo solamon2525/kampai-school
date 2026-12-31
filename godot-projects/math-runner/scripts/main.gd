@@ -331,6 +331,8 @@ func _physics_process(delta: float) -> void:
 		for atk_v: Variant in fired_attacks:
 			if typeof(atk_v) == TYPE_DICTIONARY and _hazard_spawner != null:
 				_hazard_spawner.call("spawn_obstacle", atk_v as Dictionary)
+		if not fired_attacks.is_empty() and is_instance_valid(_boss_entity) and _boss_entity.has_method("trigger_attack"):
+			_boss_entity.call("trigger_attack")
 		var bhud: Dictionary = _boss_director.call("get_hud_state") as Dictionary
 		gs.set("boss_active", true)
 		gs.set("boss_hp", int(bhud.get("hp", 0)))

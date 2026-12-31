@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"
+     data-codeart="rig.v1" data-anchor="40 74" data-facing="left" data-outline="#131c35">
+  <!-- Mycelium Math King | art_source: code (codeart2d, no image model) -->
+  <style>.c-out{stroke:#131c35;stroke-width:1} .c-cap{fill:#a855f7} .c-cap-sh{fill:#6b21a8} .c-spot{fill:#67e8f9} .c-spot2{fill:#f472b6} .c-stalk{fill:#fef3c7} .c-stalk-sh{fill:#d6d3d1} .c-gold{fill:#facc15} .c-cape{fill:#7e22ce} .c-ink{fill:#0f172a} .c-white{fill:#ffffff}</style>
+  <g id="root" data-pivot="40 74">
+    <g id="stalk" data-pivot="40 60">
+      <g id="tendril_b" data-pivot="56 41" data-z="8">
+        <path class="c-cap-sh c-out" d="M55 40 Q62 46 59 58 L54 55 Q56 48 52 41 Z"/>
+      </g>
+      <path data-z="18" class="c-cape c-out" d="M24 44 L56 44 L60 59 L20 59 Z"/>
+      <rect data-z="20" class="c-stalk c-out" x="26" y="39" width="28" height="28" rx="8"/>
+      <rect data-z="22" class="c-ink" x="30" y="47" width="4.5" height="6" rx="1.5"/>
+      <rect data-z="22" class="c-ink" x="41" y="47" width="4.5" height="6" rx="1.5"/>
+      <rect data-z="23" class="c-spot" x="31" y="48.5" width="2" height="2.4" rx="0.5"/>
+      <rect data-z="23" class="c-spot" x="42" y="48.5" width="2" height="2.4" rx="0.5"/>
+      <rect data-z="23" class="c-ink" x="34" y="57" width="8" height="2" rx="1"/>
+      <g id="cap" data-pivot="40 40" data-z="32">
+        <ellipse class="c-cap c-out" cx="40" cy="32" rx="24.5" ry="13.5"/>
+        <ellipse class="c-cap-sh" cx="40" cy="38.5" rx="21" ry="4.5"/>
+        <circle class="c-spot c-out" cx="25" cy="29" r="4.0"/>
+        <circle class="c-spot2 c-out" cx="40.5" cy="23.5" r="4.6"/>
+        <circle class="c-spot c-out" cx="55" cy="30" r="3.8"/>
+        <circle class="c-white" cx="24" cy="27.8" r="1.3"/>
+        <circle class="c-white" cx="39.2" cy="22.2" r="1.4"/>
+        <g id="crown" data-pivot="40 18" data-z="36">
+          <polygon class="c-gold c-out" points="30,21 28,11 34,16 40,9 46,16 52,11 50,21"/>
+          <circle class="c-spot" cx="40" cy="15.5" r="2.0"/>
+        </g>
+      </g>
+      <g id="tendril_f" data-pivot="24 40" data-z="40">
+        <path class="c-cap c-out" d="M26 39 Q17 44 18 56 L24 55 Q23 48 28 42 Z"/>
+        <circle class="c-spot" cx="20.5" cy="54" r="2.6"/>
+      </g>
+    </g>
+    <!-- planted root feet bottom=73 => outline sits on row 73 (edge=74==ground) -->
+    <rect data-z="14" class="c-stalk-sh c-out" x="40" y="63" width="16" height="10" rx="2.5"/>
+    <rect data-z="24" class="c-stalk c-out" x="23" y="63" width="17" height="10" rx="2.5"/>
+  </g>
+</svg>

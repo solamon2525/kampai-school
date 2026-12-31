@@ -45,6 +45,7 @@ func _run_all_tests() -> void:
 		"test_m4_shield_recharge_and_parity",
 		"test_m5_biomes_cleared_tracking",
 		"test_final_wave_parallax_and_local_rival",
+		"test_v51_forge_hero_and_boss_spriteframes",
 	]:
 		var res: Variant = await call(test_name)
 		if res != true:
@@ -1509,10 +1510,30 @@ func test_m3_manifest_and_hibit_textures() -> bool:
 			var tex: Texture2D = load(path) as Texture2D
 			_check(tex != null and tex.get_width() == ew and tex.get_height() == eh, "%s %s exact size %dx%d (got %s)" % [expected_group, path, ew, eh, str(Vector2i(tex.get_width(), tex.get_height())) if tex != null else "null"])
 
+	var check_spriteframes := func(entry: Dictionary, expected_group: String) -> void:
+		var path: String = str(entry.get("path", ""))
+		var atlas_path: String = str(entry.get("atlas", ""))
+		var sz_arr: Array = entry.get("size", [0, 0]) as Array
+		var ew: int = int(sz_arr[0])
+		var eh: int = int(sz_arr[1])
+		_check(ResourceLoader.exists(path), "%s SpriteFrames exists: %s" % [expected_group, path])
+		_check(ResourceLoader.exists(atlas_path), "%s atlas exists: %s" % [expected_group, atlas_path])
+		if ResourceLoader.exists(atlas_path):
+			var tex: Texture2D = load(atlas_path) as Texture2D
+			_check(tex != null and tex.get_width() == ew and tex.get_height() == eh, "%s %s exact atlas size %dx%d (got %s)" % [expected_group, atlas_path, ew, eh, str(Vector2i(tex.get_width(), tex.get_height())) if tex != null else "null"])
+		if ResourceLoader.exists(path):
+			var sf: SpriteFrames = load(path) as SpriteFrames
+			_check(sf != null, "%s SpriteFrames loads cleanly: %s" % [expected_group, path])
+			if sf != null:
+				var req_clips: Array = entry.get("clips", []) as Array
+				for cname_v: Variant in req_clips:
+					var cname: String = str(cname_v)
+					_check(sf.has_animation(cname) and sf.get_frame_count(cname) >= 1, "%s %s has clip %s" % [expected_group, str(entry.get("id", "")), cname])
+
 	var heroes: Array = m.get("heroes", []) as Array
 	_check(heroes.size() == 6, "manifest lists 6 heroes")
 	for h_v: Variant in heroes:
-		check_tex.call(h_v as Dictionary, "hero")
+		check_spriteframes.call(h_v as Dictionary, "hero")
 
 	var biomes: Array = m.get("biomes", []) as Array
 	_check(biomes.size() == 6, "manifest lists 6 biomes")
@@ -1534,7 +1555,7 @@ func test_m3_manifest_and_hibit_textures() -> bool:
 	var bosses: Array = m.get("bosses", []) as Array
 	_check(bosses.size() == 6, "manifest lists 6 bosses")
 	for bs_v: Variant in bosses:
-		check_tex.call(bs_v as Dictionary, "boss")
+		check_spriteframes.call(bs_v as Dictionary, "boss")
 
 	var props: Array = m.get("props", []) as Array
 	_check(props.size() == 6, "manifest lists 6 props")
@@ -1615,11 +1636,15 @@ func test_m3_custom_sprite_loader_and_fallback() -> bool:
 	var bad_tex: ImageTexture = loader_cls.call("decode_png_base64", fake_b64) as ImageTexture
 	r.call("set_custom_sprite_texture", bad_tex, true)
 	_check(not bool(r.call("is_using_custom_sprite")), "RunnerController rejects null custom sprite")
-	_check(r.call("get_active_texture") != null and (r.call("get_active_texture") as Texture2D).get_width() == 512, "RunnerController falls back to built-in 512x64 hero sheet")
+	_check(r.call("get_active_texture") != null and (r.call("get_active_texture") as Texture2D).get_width() == 64, "RunnerController falls back to built-in 64x64 Forge hero frame")
 	r.call("set_custom_sprite_texture", t1, true)
 	_check(bool(r.call("is_using_custom_sprite")), "RunnerController switches to valid custom ImageTexture")
 	var sp_node: Sprite2D = r.call("get_sprite_node") as Sprite2D
 	_check(sp_node != null and is_equal_approx(sp_node.region_rect.size.x, 8.0), "RunnerController slices custom 4x4 grid frame")
+	var anim_node: AnimatedSprite2D = r.call("get_animated_sprite_node") as AnimatedSprite2D
+	_check(anim_node != null and not anim_node.visible and sp_node.visible, "custom override hides AnimatedSprite2D and shows Sprite2D")
+	r.call("set_custom_sprite_texture", t1, false)
+	_check(not bool(r.call("is_using_custom_sprite")) and anim_node.visible and not sp_node.visible, "toggling custom override false restores Forge AnimatedSprite2D")
 	r.free()
 	return true
 
@@ -1887,6 +1912,7 @@ func test_m4_shield_recharge_and_parity() -> bool:
 	m.free()
 	return true
 
+
 func test_m5_biomes_cleared_tracking() -> bool:
 	var main_scene: PackedScene = load("res://scenes/main.tscn") as PackedScene
 	var gs: Node = root.get_node_or_null("GameState")
@@ -1937,6 +1963,7 @@ func test_m5_biomes_cleared_tracking() -> bool:
 	await create_timer(0.20, true, false, true).timeout
 	m.free()
 	return true
+
 
 func test_final_wave_parallax_and_local_rival() -> bool:
 	var bp_cls: GDScript = load("res://scripts/systems/biome_parallax.gd") as GDScript
@@ -2009,4 +2036,94 @@ func test_final_wave_parallax_and_local_rival() -> bool:
 		ad.call("stop_all")
 	await create_timer(0.20, true, false, true).timeout
 	m.free()
+	return true
+
+func test_v51_forge_hero_and_boss_spriteframes() -> bool:
+	var hero_ids: Array[String] = ["kla_sprinter", "volt_fox", "hop_frog", "aegis_knight", "magnet_mage", "astro_kid"]
+	var hero_clips: Array[String] = ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"]
+	for hid: String in hero_ids:
+		var hpath: String = "res://assets/sprites/heroes/%s.tres" % hid
+		_check(ResourceLoader.exists(hpath), "hero SpriteFrames exists: " + hid)
+		var sf: SpriteFrames = load(hpath) as SpriteFrames
+		_check(sf != null, "hero SpriteFrames loads: " + hid)
+		if sf == null:
+			continue
+		for clip: String in hero_clips:
+			_check(sf.has_animation(clip), "hero %s has clip %s" % [hid, clip])
+		_check(sf.get_frame_count("run") >= 2, "hero %s run has >= 2 frames (got %d)" % [hid, sf.get_frame_count("run")])
+
+	var boss_ids: Array[String] = ["gale_mill_guardian", "mycelium_math_king", "sphinx_of_equations", "glacier_yeti", "caldera_drake", "chrono_star_emperor"]
+	var boss_clips: Array[String] = ["idle", "telegraph", "attack", "hurt"]
+	for bid: String in boss_ids:
+		var bpath: String = "res://assets/sprites/bosses/%s.tres" % bid
+		_check(ResourceLoader.exists(bpath), "boss SpriteFrames exists: " + bid)
+		var bsf: SpriteFrames = load(bpath) as SpriteFrames
+		_check(bsf != null, "boss SpriteFrames loads: " + bid)
+		if bsf == null:
+			continue
+		for clip: String in boss_clips:
+			_check(bsf.has_animation(clip), "boss %s has clip %s" % [bid, clip])
+		_check(bsf.get_frame_count("idle") >= 4, "boss %s idle has >= 4 frames" % bid)
+
+	# RunnerController state -> Forge AnimatedSprite2D animation mapping + Character Studio toggle
+	var r: Node2D = _make_runner(1, 136.0)
+	r.call("set_hero_sprite", "magnet_mage")
+	var anim: AnimatedSprite2D = r.call("get_animated_sprite_node") as AnimatedSprite2D
+	_check(anim != null and anim.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "RunnerController AnimatedSprite2D uses nearest filter")
+	r.call("set_idle_pose", true)
+	_check(str(anim.animation) == "idle", "RunnerController idle pose plays 'idle'")
+	r.call("set_idle_pose", false)
+	_check(str(anim.animation) == "run", "RunnerController active running plays 'run'")
+	r.call("request_jump")
+	r.call("step_physics", FIXED_DT)
+	_check(str(anim.animation) == "jump", "RunnerController rising plays 'jump'")
+	r.set("vz", -120.0)
+	r.call("step_physics", FIXED_DT)
+	_check(str(anim.animation) == "fall", "RunnerController descending plays 'fall'")
+	r.call("reset_state")
+	r.call("request_slide")
+	r.call("step_physics", FIXED_DT)
+	_check(str(anim.animation) == "slide", "RunnerController sliding plays 'slide'")
+	r.call("reset_state")
+	r.call("request_dash")
+	r.call("step_physics", FIXED_DT)
+	_check(str(anim.animation) == "dash", "RunnerController dashing plays 'dash'")
+	r.call("reset_state")
+	r.call("trigger_happy_pose", 0.5)
+	r.call("step_physics", FIXED_DT)
+	_check(str(anim.animation) == "happy", "RunnerController happy pose plays 'happy'")
+	r.call("reset_state")
+	r.call("trigger_hurt_pose", 0.3)
+	r.call("step_physics", FIXED_DT)
+	_check(str(anim.animation) == "hurt", "RunnerController hurt recoil plays 'hurt'")
+	var cimg := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	cimg.fill(Color("#38bdf8"))
+	var ctex := ImageTexture.create_from_image(cimg)
+	r.call("set_custom_sprite_texture", ctex, true)
+	_check(not anim.visible and (r.call("get_sprite_node") as Sprite2D).visible, "Character Studio override toggles cleanly ON")
+	r.call("set_custom_sprite_texture", null, false)
+	_check(anim.visible and not (r.call("get_sprite_node") as Sprite2D).visible, "Character Studio override toggles cleanly OFF")
+	r.free()
+
+	# BossEntity clip transitions: idle -> telegraph -> attack -> hurt
+	var boss_cls: GDScript = load("res://scripts/entities/boss_entity.gd") as GDScript
+	var boss: Node2D = boss_cls.new() as Node2D
+	root.add_child(boss)
+	var banim: AnimatedSprite2D = boss.call("get_animated_sprite_node") as AnimatedSprite2D
+	boss.call("apply_state", {"active": true, "id": "chrono_star_emperor", "nameTh": "Test", "hp": 4, "maxHp": 4, "phase": 1, "color": "#fde047", "telegraphLane": -1, "telegraphRatio": 0.0})
+	_check(banim != null and str(banim.animation) == "idle", "BossEntity idle state plays 'idle'")
+	boss.call("apply_state", {"active": true, "id": "chrono_star_emperor", "nameTh": "Test", "hp": 4, "maxHp": 4, "phase": 1, "color": "#fde047", "telegraphLane": 2, "telegraphRatio": 0.5})
+	_check(str(banim.animation) == "telegraph", "BossEntity telegraph state plays 'telegraph'")
+	boss.call("apply_state", {"active": true, "id": "chrono_star_emperor", "nameTh": "Test", "hp": 4, "maxHp": 4, "phase": 1, "color": "#fde047", "telegraphLane": -1, "telegraphRatio": 0.0})
+	boss.call("trigger_attack", 0.35)
+	_check(str(banim.animation) == "attack", "BossEntity trigger_attack plays 'attack'")
+	boss.call("trigger_hit_flash", 0.95)
+	_check(str(banim.animation) == "hurt", "BossEntity hurt flash plays 'hurt'")
+	boss.free()
+
+	# Clear KampaiJuice rolling flash window created by BossEntity trigger_hit_flash
+	var kj: Node = root.get_node_or_null("KampaiJuice")
+	if kj != null:
+		kj.call("reset")
+	await create_timer(0.15, true, false, true).timeout
 	return true

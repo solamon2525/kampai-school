@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"
+     data-codeart="rig.v1" data-anchor="40 74" data-facing="left" data-outline="#131c35">
+  <!-- Sphinx of Equations | art_source: code (codeart2d, no image model) -->
+  <style>.c-out{stroke:#131c35;stroke-width:1} .c-sand{fill:#f59e0b} .c-sand-sh{fill:#b45309} .c-lapis{fill:#1d4ed8} .c-lapis-sh{fill:#1e3a8a} .c-gold{fill:#fde047} .c-eye{fill:#38bdf8} .c-ink{fill:#0f172a} .c-white{fill:#ffffff}</style>
+  <g id="root" data-pivot="40 74">
+    <g id="torso" data-pivot="42 54">
+      <g id="wing_b" data-pivot="48 40" data-z="6">
+        <path class="c-lapis-sh c-out" d="M46 42 L69 24 L64 44 L54 50 Z"/>
+      </g>
+      <rect data-z="18" class="c-sand-sh c-out" x="34" y="47" width="30" height="18" rx="7"/>
+      <rect data-z="20" class="c-sand c-out" x="28" y="39" width="24" height="24" rx="6"/>
+      <rect data-z="22" class="c-lapis c-out" x="29" y="44" width="22" height="6" rx="1.5"/>
+      <rect data-z="23" class="c-gold" x="34" y="45" width="12" height="3.5" rx="1"/>
+      <g id="wing_f" data-pivot="44 38" data-z="28">
+        <path class="c-lapis c-out" d="M42 40 L65 15 L69 27 L55 42 Z"/>
+        <path class="c-gold" d="M47 36 L62 20 L64 25 L52 38 Z"/>
+      </g>
+      <g id="head" data-pivot="35 38" data-z="34">
+        <path class="c-lapis c-out" d="M22 36 L26 15 L45 15 L49 38 L44 40 L26 40 Z"/>
+        <rect class="c-gold" x="26" y="19" width="19" height="3.0"/>
+        <rect class="c-gold" x="25" y="25.5" width="21" height="2.8"/>
+        <circle class="c-sand c-out" cx="35" cy="29" r="9.0"/>
+        <rect class="c-gold c-out" x="32" y="15" width="6" height="4.8" rx="1.5"/>
+        <rect class="c-ink" x="28.5" y="26.5" width="4.4" height="3.4" rx="0.8"/>
+        <rect class="c-ink" x="35.5" y="26.5" width="4.4" height="3.4" rx="0.8"/>
+        <rect class="c-eye" x="29.5" y="27.2" width="2.4" height="2.0"/>
+        <rect class="c-eye" x="36.5" y="27.2" width="2.4" height="2.0"/>
+        <rect class="c-lapis c-out" x="33.2" y="36.5" width="3.8" height="6.8" rx="1.2"/>
+      </g>
+      <g id="fist_b" data-pivot="56 54" data-z="12">
+        <rect class="c-sand-sh c-out" x="50" y="47" width="12" height="12" rx="3"/>
+        <rect class="c-gold" x="52" y="49" width="8" height="3"/>
+      </g>
+      <g id="fist_f" data-pivot="16 50" data-z="44">
+        <rect class="c-sand c-out" x="9" y="44" width="13" height="13" rx="3.0"/>
+        <rect class="c-gold c-out" x="11" y="46.5" width="9" height="3"/>
+        <circle class="c-eye" cx="15.5" cy="53" r="2.1"/>
+      </g>
+    </g>
+    <!-- planted sphinx stone paws bottom=73 => outline sits on row 73 (edge=74==ground) -->
+    <rect data-z="16" class="c-sand-sh c-out" x="45" y="63" width="21" height="10" rx="3"/>
+    <rect data-z="24" class="c-sand c-out" x="19" y="63" width="23" height="10" rx="3"/>
+  </g>
+</svg>

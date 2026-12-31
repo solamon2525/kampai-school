@@ -6,12 +6,12 @@
   "provenance": "original-hibit-pipeline",
   "generator": "tools/generate_hibit_assets.py",
   "heroes": [
-    { "id": "kla_sprinter", "path": "res://assets/sprites/heroes/kla_sprinter.png", "size": [512, 64], "frames": 8, "frame_size": [64, 64], "pivot": [32, 58], "alpha": true, "status": "verified" },
-    { "id": "volt_fox", "path": "res://assets/sprites/heroes/volt_fox.png", "size": [512, 64], "frames": 8, "frame_size": [64, 64], "pivot": [32, 58], "alpha": true, "status": "verified" },
-    { "id": "hop_frog", "path": "res://assets/sprites/heroes/hop_frog.png", "size": [512, 64], "frames": 8, "frame_size": [64, 64], "pivot": [32, 58], "alpha": true, "status": "verified" },
-    { "id": "aegis_knight", "path": "res://assets/sprites/heroes/aegis_knight.png", "size": [512, 64], "frames": 8, "frame_size": [64, 64], "pivot": [32, 58], "alpha": true, "status": "verified" },
-    { "id": "magnet_mage", "path": "res://assets/sprites/heroes/magnet_mage.png", "size": [512, 64], "frames": 8, "frame_size": [64, 64], "pivot": [32, 58], "alpha": true, "status": "verified" },
-    { "id": "astro_kid", "path": "res://assets/sprites/heroes/astro_kid.png", "size": [512, 64], "frames": 8, "frame_size": [64, 64], "pivot": [32, 58], "alpha": true, "status": "verified" }
+    { "id": "kla_sprinter", "path": "res://assets/sprites/heroes/kla_sprinter.tres", "atlas": "res://assets/sprites/heroes/kla_sprinter-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "volt_fox", "path": "res://assets/sprites/heroes/volt_fox.tres", "atlas": "res://assets/sprites/heroes/volt_fox-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "hop_frog", "path": "res://assets/sprites/heroes/hop_frog.tres", "atlas": "res://assets/sprites/heroes/hop_frog-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "aegis_knight", "path": "res://assets/sprites/heroes/aegis_knight.tres", "atlas": "res://assets/sprites/heroes/aegis_knight-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "magnet_mage", "path": "res://assets/sprites/heroes/magnet_mage.tres", "atlas": "res://assets/sprites/heroes/magnet_mage-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "astro_kid", "path": "res://assets/sprites/heroes/astro_kid.tres", "atlas": "res://assets/sprites/heroes/astro_kid-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" }
   ],
   "biomes": [
     {
@@ -96,12 +96,12 @@
     { "id": "meteor_roller", "path": "res://assets/sprites/obstacles/meteor_roller.png", "size": [64, 64], "counter_action": "jump", "alpha": true, "status": "verified" }
   ],
   "bosses": [
-    { "id": "gale_mill_guardian", "path": "res://assets/sprites/bosses/gale_mill_guardian.png", "size": [256, 128], "frames": 2, "frame_size": [128, 128], "pivot": [64, 114], "alpha": true, "status": "verified" },
-    { "id": "mycelium_math_king", "path": "res://assets/sprites/bosses/mycelium_math_king.png", "size": [256, 128], "frames": 2, "frame_size": [128, 128], "pivot": [64, 114], "alpha": true, "status": "verified" },
-    { "id": "sphinx_of_equations", "path": "res://assets/sprites/bosses/sphinx_of_equations.png", "size": [256, 128], "frames": 2, "frame_size": [128, 128], "pivot": [64, 114], "alpha": true, "status": "verified" },
-    { "id": "glacier_yeti", "path": "res://assets/sprites/bosses/glacier_yeti.png", "size": [256, 128], "frames": 2, "frame_size": [128, 128], "pivot": [64, 114], "alpha": true, "status": "verified" },
-    { "id": "caldera_drake", "path": "res://assets/sprites/bosses/caldera_drake.png", "size": [256, 128], "frames": 2, "frame_size": [128, 128], "pivot": [64, 114], "alpha": true, "status": "verified" },
-    { "id": "chrono_star_emperor", "path": "res://assets/sprites/bosses/chrono_star_emperor.png", "size": [256, 128], "frames": 2, "frame_size": [128, 128], "pivot": [64, 114], "alpha": true, "status": "verified" }
+    { "id": "gale_mill_guardian", "path": "res://assets/sprites/bosses/gale_mill_guardian.tres", "atlas": "res://assets/sprites/bosses/gale_mill_guardian-atlas-00.png", "size": [338, 254], "clips": ["idle", "telegraph", "attack", "hurt"], "frame_size": [80, 80], "pivot": [40, 74], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "mycelium_math_king", "path": "res://assets/sprites/bosses/mycelium_math_king.tres", "atlas": "res://assets/sprites/bosses/mycelium_math_king-atlas-00.png", "size": [338, 254], "clips": ["idle", "telegraph", "attack", "hurt"], "frame_size": [80, 80], "pivot": [40, 74], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "sphinx_of_equations", "path": "res://assets/sprites/bosses/sphinx_of_equations.tres", "atlas": "res://assets/sprites/bosses/sphinx_of_equations-atlas-00.png", "size": [338, 254], "clips": ["idle", "telegraph", "attack", "hurt"], "frame_size": [80, 80], "pivot": [40, 74], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "glacier_yeti", "path": "res://assets/sprites/bosses/glacier_yeti.tres", "atlas": "res://assets/sprites/bosses/glacier_yeti-atlas-00.png", "size": [338, 254], "clips": ["idle", "telegraph", "attack", "hurt"], "frame_size": [80, 80], "pivot": [40, 74], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "caldera_drake", "path": "res://assets/sprites/bosses/caldera_drake.tres", "atlas": "res://assets/sprites/bosses/caldera_drake-atlas-00.png", "size": [338, 254], "clips": ["idle", "telegraph", "attack", "hurt"], "frame_size": [80, 80], "pivot": [40, 74], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "chrono_star_emperor", "path": "res://assets/sprites/bosses/chrono_star_emperor.tres", "atlas": "res://assets/sprites/bosses/chrono_star_emperor-atlas-00.png", "size": [338, 254], "clips": ["idle", "telegraph", "attack", "hurt"], "frame_size": [80, 80], "pivot": [40, 74], "art_source": "code", "alpha": true, "status": "verified" }
   ],
   "props": [
     { "id": "answer_gate_neutral", "path": "res://assets/sprites/props/answer_gate_neutral.png", "size": [64, 96], "frames": 1, "alpha": true, "status": "verified" },

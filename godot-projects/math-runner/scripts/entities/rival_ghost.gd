@@ -1,9 +1,10 @@
 class_name RivalGhost
 extends Node2D
 ## Translucent rival runner sprite for local_2p_rival / online / versus / daily modes.
+## Renders Agent Sprite Forge SpriteFrames (volt_fox.tres) or custom Character Studio sheet.
 
 const CUSTOM_LOADER: GDScript = preload("res://scripts/systems/custom_sprite_loader.gd")
-const DEFAULT_GHOST_TEX: Texture2D = preload("res://assets/sprites/heroes/volt_fox.png")
+const DEFAULT_GHOST_FRAMES: SpriteFrames = preload("res://assets/sprites/heroes/volt_fox.tres")
 
 var x: float = 136.0
 var lane_index: int = 2
@@ -55,10 +56,18 @@ func step(dt: float, p1_score: int) -> void:
 func _draw() -> void:
 	if not active:
 		return
-	var tex: Texture2D = _custom_tex if _custom_tex != null else DEFAULT_GHOST_TEX
-	if tex != null:
-		var src: Rect2 = CUSTOM_LOADER.call("compute_frame_rect", tex, "run", _hover_t) as Rect2
-		draw_texture_rect_region(tex, Rect2(-26.0, -48.0, 52.0, 52.0), src, Color(1.0, 0.72, 0.90, 0.56))
-	else:
-		draw_rect(Rect2(-12.0, -36.0, 24.0, 36.0), Color("#f472b6", 0.42))
-		draw_rect(Rect2(-12.0, -36.0, 24.0, 36.0), Color("#fbcfe8", 0.78), false, 1.5)
+	var ghost_col := Color(1.0, 0.72, 0.90, 0.56)
+	if _custom_tex != null:
+		var src: Rect2 = CUSTOM_LOADER.call("compute_frame_rect", _custom_tex, "run", _hover_t) as Rect2
+		draw_texture_rect_region(_custom_tex, Rect2(-26.0, -48.0, 52.0, 52.0), src, ghost_col)
+		return
+	if DEFAULT_GHOST_FRAMES != null and DEFAULT_GHOST_FRAMES.has_animation("run"):
+		var count: int = DEFAULT_GHOST_FRAMES.get_frame_count("run")
+		if count > 0:
+			var fidx: int = int(floor(_hover_t * 3.0)) % count
+			var frame_tex: Texture2D = DEFAULT_GHOST_FRAMES.get_frame_texture("run", fidx)
+			if frame_tex != null:
+				draw_texture_rect(frame_tex, Rect2(-32.0, -59.0, 64.0, 64.0), false, ghost_col)
+				return
+	draw_rect(Rect2(-12.0, -36.0, 24.0, 36.0), Color("#f472b6", 0.42))
+	draw_rect(Rect2(-12.0, -36.0, 24.0, 36.0), Color("#fbcfe8", 0.78), false, 1.5)

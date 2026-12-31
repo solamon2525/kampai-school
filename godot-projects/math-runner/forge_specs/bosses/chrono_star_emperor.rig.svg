@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"
+     data-codeart="rig.v1" data-anchor="40 74" data-facing="left" data-outline="#131c35">
+  <!-- Chrono Star Emperor | art_source: code (codeart2d, no image model) -->
+  <style>.c-out{stroke:#131c35;stroke-width:1} .c-robe{fill:#312e81} .c-robe-sh{fill:#1e1b4b} .c-violet{fill:#6d28d9} .c-gold{fill:#fde047} .c-gold-sh{fill:#ca8a04} .c-star{fill:#38bdf8} .c-ink{fill:#0f172a} .c-white{fill:#ffffff}</style>
+  <g id="root" data-pivot="40 74">
+    <g id="body" data-pivot="42 44">
+      <!-- orbiting hollow golden clock ring (evenodd compound donut with flush inner tick dots for crisp outline!) -->
+      <g id="clock_ring" data-pivot="42 39" data-z="6">
+        <path class="c-gold c-out" fill-rule="evenodd" d="M 19.50 39.00 A 22.50 22.50 0 1 0 64.50 39.00 A 22.50 22.50 0 1 0 19.50 39.00 Z M 25.00 39.00 A 17.00 17.00 0 1 0 59.00 39.00 A 17.00 17.00 0 1 0 25.00 39.00 Z"/>
+        <circle class="c-star" cx="42" cy="19.3" r="1.8"/>
+        <circle class="c-star" cx="42" cy="58.7" r="1.8"/>
+        <circle class="c-star" cx="22.3" cy="39" r="1.8"/>
+        <circle class="c-star" cx="61.7" cy="39" r="1.8"/>
+        <circle class="c-gold-sh" cx="28.1" cy="25.1" r="1.5"/>
+        <circle class="c-gold-sh" cx="55.9" cy="25.1" r="1.5"/>
+        <circle class="c-gold-sh" cx="28.1" cy="52.9" r="1.5"/>
+        <circle class="c-gold-sh" cx="55.9" cy="52.9" r="1.5"/>
+      </g>
+      <path data-z="20" class="c-robe c-out" d="M30 37 L54 37 L58 62 L47 57 L42 64 L37 57 L26 62 Z"/>
+      <path data-z="22" class="c-violet" d="M35.5 37 L48.5 37 L46 57 L42 60 L38 57 Z"/>
+      <rect data-z="23" class="c-gold c-out" x="29" y="36" width="26" height="4.2" rx="1.4"/>
+      <g id="head" data-pivot="42 31" data-z="30">
+        <polygon class="c-gold c-out" points="31,25 28,12 35,18 42,10 49,18 56,12 53,25"/>
+        <circle class="c-robe-sh c-out" cx="42" cy="29" r="9.8"/>
+        <rect class="c-ink" x="34" y="26" width="14.5" height="5.6" rx="2.2"/>
+        <rect class="c-star" x="36" y="27.4" width="3.8" height="2.8" rx="0.8"/>
+        <rect class="c-star" x="42.5" y="27.4" width="3.8" height="2.8" rx="0.8"/>
+      </g>
+      <!-- levitating star scepter pulled inward so tips keep >= 2px margin -->
+      <g id="scepter" data-pivot="22 44" data-z="40">
+        <rect class="c-gold c-out" x="20.6" y="27" width="3.2" height="32" rx="1.4"/>
+        <polygon class="c-gold c-out" points="22.2,16 24.8,23 31.2,25 24.8,27 22.2,34 19.6,27 13.2,25 19.6,23"/>
+        <circle class="c-star" cx="22.2" cy="25" r="3.2"/>
+        <circle class="c-white" cx="21.2" cy="24" r="1.2"/>
+      </g>
+    </g>
+  </g>
+</svg>

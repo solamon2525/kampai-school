@@ -94,19 +94,23 @@ var has_air_glide: bool = false
 var starting_barrier: int = 0
 var barrier_charges: int = 0
 
-# Visual / Hi-bit sprite & shader state
+# Visual / Agent Sprite Forge AnimatedSprite2D + Custom Studio Sprite2D + shader state
 var hero_id: String = "kla_sprinter"
 var _sprite_pivot: Node2D = null
+var _anim_sprite: AnimatedSprite2D = null
 var _sprite: Sprite2D = null
 var _flash_mat: ShaderMaterial = null
-var _builtin_tex: Texture2D = null
+var _sprite_frames: SpriteFrames = null
 var _custom_tex: Texture2D = null
 var _use_custom_tex: bool = false
+var _is_idle_pose: bool = false
 var _anim_time: float = 0.0
 var _happy_timer: float = 0.0
+var _hurt_pose_timer: float = 0.0
 var _flash_amount: float = 0.0
 var _afterimages: Array[Dictionary] = []
 var _afterimage_acc: float = 0.0
+var _current_clip: String = "run"
 
 # Internal lane switch & input state
 var _lane_switching: bool = false
@@ -136,26 +140,64 @@ func _ready() -> void:
 	reset_state()
 
 func _ensure_sprite_node() -> void:
-	if _sprite_pivot != null and is_instance_valid(_sprite_pivot) and _sprite != null and is_instance_valid(_sprite):
+	if (
+		_sprite_pivot != null
+		and is_instance_valid(_sprite_pivot)
+		and _anim_sprite != null
+		and is_instance_valid(_anim_sprite)
+		and _sprite != null
+		and is_instance_valid(_sprite)
+	):
 		return
 	_sprite_pivot = Node2D.new()
 	_sprite_pivot.name = "SpritePivot"
 	add_child(_sprite_pivot)
+
+	_flash_mat = ShaderMaterial.new()
+	_flash_mat.shader = HIT_FLASH_SHADER
+	_flash_mat.set_shader_parameter("flash_amount", 0.0)
+	_flash_mat.set_shader_parameter("flash_color", Color("#fef9c3"))
+
+	# Primary visual: Agent Sprite Forge skeletal-rigged AnimatedSprite2D (64x64, anchor 32,59)
+	_anim_sprite = AnimatedSprite2D.new()
+	_anim_sprite.name = "HeroAnimatedSprite"
+	_anim_sprite.centered = false
+	_anim_sprite.offset = Vector2(-32.0, -59.0)
+	_anim_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_anim_sprite.material = _flash_mat
+	_sprite_pivot.add_child(_anim_sprite)
+
+	# Secondary override: Character Studio Base64 PNG Sprite2D (hidden unless custom override active)
 	_sprite = Sprite2D.new()
 	_sprite.name = "HeroSprite"
 	_sprite.centered = true
 	_sprite.region_enabled = true
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_flash_mat = ShaderMaterial.new()
-	_flash_mat.shader = HIT_FLASH_SHADER
-	_flash_mat.set_shader_parameter("flash_amount", 0.0)
-	_flash_mat.set_shader_parameter("flash_color", Color("#fef9c3"))
 	_sprite.material = _flash_mat
+	_sprite.visible = false
 	_sprite_pivot.add_child(_sprite)
 
 func get_sprite_node() -> Sprite2D:
 	_ensure_sprite_node()
 	return _sprite
+
+func get_animated_sprite_node() -> AnimatedSprite2D:
+	_ensure_sprite_node()
+	return _anim_sprite
+
+func get_sprite_frames() -> SpriteFrames:
+	return _sprite_frames
+
+func get_current_animation() -> String:
+	return _current_clip
+
+func set_idle_pose(enabled: bool) -> void:
+	_is_idle_pose = enabled
+	_refresh_sprite_frame()
+
+func trigger_hurt_pose(duration: float = 0.28) -> void:
+	_hurt_pose_timer = maxf(_hurt_pose_timer, duration)
+	_refresh_sprite_frame()
 
 func get_pop_target() -> Node2D:
 	_ensure_sprite_node()
@@ -164,7 +206,14 @@ func get_pop_target() -> Node2D:
 func get_active_texture() -> Texture2D:
 	if _use_custom_tex and _custom_tex != null:
 		return _custom_tex
-	return _builtin_tex
+	if _sprite_frames != null and _sprite_frames.has_animation(_current_clip):
+		var fcount: int = _sprite_frames.get_frame_count(_current_clip)
+		if fcount > 0:
+			var fidx: int = clampi(_anim_sprite.frame if _anim_sprite != null else 0, 0, fcount - 1)
+			return _sprite_frames.get_frame_texture(_current_clip, fidx)
+	if _sprite_frames != null and _sprite_frames.has_animation("idle") and _sprite_frames.get_frame_count("idle") > 0:
+		return _sprite_frames.get_frame_texture("idle", 0)
+	return null
 
 func is_using_custom_sprite() -> bool:
 	return _use_custom_tex and _custom_tex != null
@@ -172,11 +221,19 @@ func is_using_custom_sprite() -> bool:
 func set_hero_sprite(new_hero_id: String) -> void:
 	_ensure_sprite_node()
 	hero_id = new_hero_id if not new_hero_id.is_empty() else "kla_sprinter"
-	var path: String = "res://assets/sprites/heroes/%s.png" % hero_id
+	var path: String = "res://assets/sprites/heroes/%s.tres" % hero_id
 	if ResourceLoader.exists(path):
-		_builtin_tex = load(path) as Texture2D
-	elif ResourceLoader.exists("res://assets/sprites/heroes/kla_sprinter.png"):
-		_builtin_tex = load("res://assets/sprites/heroes/kla_sprinter.png") as Texture2D
+		_sprite_frames = load(path) as SpriteFrames
+	elif ResourceLoader.exists("res://assets/sprites/heroes/kla_sprinter.tres"):
+		_sprite_frames = load("res://assets/sprites/heroes/kla_sprinter.tres") as SpriteFrames
+	else:
+		_sprite_frames = null
+	_anim_sprite.sprite_frames = _sprite_frames
+	if _sprite_frames != null and _sprite_frames.has_animation(_current_clip):
+		_anim_sprite.play(_current_clip)
+	elif _sprite_frames != null and _sprite_frames.has_animation("run"):
+		_current_clip = "run"
+		_anim_sprite.play("run")
 	_refresh_sprite_frame()
 
 func set_custom_sprite_texture(tex: Texture2D, use_custom: bool) -> void:
@@ -230,6 +287,9 @@ func reset_state() -> void:
 	slow_debuff_mult = 1.0
 	barrier_charges = starting_barrier
 	_happy_timer = 0.0
+	_hurt_pose_timer = 0.0
+	_is_idle_pose = false
+	_current_clip = "run"
 	_flash_amount = 0.0
 	_afterimages.clear()
 	_afterimage_acc = 0.0
@@ -509,6 +569,8 @@ func step_physics(dt: float) -> void:
 	_anim_time += safe_dt
 	if _happy_timer > 0.0:
 		_happy_timer = maxf(0.0, _happy_timer - safe_dt)
+	if _hurt_pose_timer > 0.0:
+		_hurt_pose_timer = maxf(0.0, _hurt_pose_timer - safe_dt)
 	if _flash_amount > 0.0:
 		_flash_amount = maxf(0.0, _flash_amount - safe_dt * 4.2)
 		if _flash_mat != null:
@@ -545,7 +607,8 @@ func step_physics(dt: float) -> void:
 				_afterimages.append({
 					"pos": Vector2(base_x + dash_offset_x, lane_y - altitude_z),
 					"alpha": 0.55,
-					"rect": _current_frame_rect(),
+					"tex": get_active_texture(),
+					"custom_rect": _current_frame_rect() if is_using_custom_sprite() else Rect2(),
 				})
 				if _afterimages.size() > MAX_AFTERIMAGES:
 					_afterimages.pop_front()
@@ -646,6 +709,8 @@ func _ease_out_back_soft(t: float) -> float:
 	return 1.0 + c3 * p * p * p + c1 * p * p
 
 func _anim_state() -> String:
+	if _hurt_pose_timer > 0.0 or hurt_iframe_timer > 0.72:
+		return "hurt"
 	if _happy_timer > 0.0:
 		return "happy"
 	if is_dashing:
@@ -653,42 +718,61 @@ func _anim_state() -> String:
 	if is_sliding:
 		return "slide"
 	if not is_grounded:
-		return "jump"
+		return "fall" if vz < -20.0 else "jump"
+	if _is_idle_pose:
+		return "idle"
 	return "run"
 
 func _current_frame_rect() -> Rect2:
-	var tex: Texture2D = get_active_texture()
-	if tex == null:
+	if not is_using_custom_sprite():
 		return Rect2()
-	return CUSTOM_LOADER.call("compute_frame_rect", tex, _anim_state(), _anim_time) as Rect2
+	return CUSTOM_LOADER.call("compute_frame_rect", _custom_tex, _anim_state(), _anim_time) as Rect2
 
 func _refresh_sprite_frame() -> void:
-	if _sprite == null or not is_instance_valid(_sprite):
+	if _sprite == null or not is_instance_valid(_sprite) or _anim_sprite == null or not is_instance_valid(_anim_sprite):
 		return
-	var tex: Texture2D = get_active_texture()
-	_sprite.texture = tex
-	if tex == null:
-		_sprite.visible = false
-		return
-	_sprite.visible = true
-	var rect: Rect2 = _current_frame_rect()
-	_sprite.region_rect = rect
-	# Align bottom baseline (58/64 of frame height) cleanly on ground contact y=0.
-	var fit_scale: float = 54.0 / maxf(1.0, rect.size.y)
-	_sprite.offset = Vector2(0.0, -rect.size.y * 0.405)
-	_sprite.scale = Vector2(fit_scale, fit_scale)
+	var next_clip: String = _anim_state()
+	_current_clip = next_clip
+
+	# Shared tint / WCAG reduce_flash hurt-iframe modulation (mirrored on both nodes for compat)
+	var mod := Color.WHITE
 	if hurt_iframe_timer > 0.0:
 		var kj: Node = get_node_or_null("/root/KampaiJuice")
 		if kj != null and bool(kj.get("reduce_flash")):
-			_sprite.modulate = Color(1.0, 1.0, 1.0, 0.65)
+			mod = Color(1.0, 1.0, 1.0, 0.65)
 		elif int(floor(_anim_time * 16.0)) % 2 == 0:
-			_sprite.modulate = Color(1.0, 1.0, 1.0, 0.52)
-		else:
-			_sprite.modulate = Color.WHITE
+			mod = Color(1.0, 1.0, 1.0, 0.52)
 	elif star_buff_timer > 0.0:
-		_sprite.modulate = Color(1.0, 0.96, 0.65, 1.0)
-	else:
-		_sprite.modulate = Color.WHITE
+		mod = Color(1.0, 0.96, 0.65, 1.0)
+	_sprite.modulate = mod
+	_anim_sprite.modulate = mod
+
+	if is_using_custom_sprite():
+		# Character Studio Base64 PNG override path
+		_anim_sprite.visible = false
+		_sprite.visible = true
+		_sprite.texture = _custom_tex
+		var rect: Rect2 = _current_frame_rect()
+		_sprite.region_rect = rect
+		var fit_scale: float = 54.0 / maxf(1.0, rect.size.y)
+		_sprite.offset = Vector2(0.0, -rect.size.y * 0.405)
+		_sprite.scale = Vector2(fit_scale, fit_scale)
+		return
+
+	# Agent Sprite Forge AnimatedSprite2D path (64x64, anchor 32,59)
+	_sprite.visible = false
+	_sprite.texture = null
+	if _sprite_frames == null:
+		_anim_sprite.visible = false
+		return
+	_anim_sprite.visible = true
+	if _sprite_frames.has_animation(next_clip):
+		if _anim_sprite.animation != StringName(next_clip):
+			_anim_sprite.play(StringName(next_clip))
+		elif not _anim_sprite.is_playing():
+			_anim_sprite.play(StringName(next_clip))
+	elif _sprite_frames.has_animation("run") and _anim_sprite.animation != &"run":
+		_anim_sprite.play(&"run")
 
 func _sync_visual_position() -> void:
 	position = Vector2(base_x + dash_offset_x, lane_y - altitude_z)
@@ -725,13 +809,21 @@ func _draw() -> void:
 
 	# 4-layer dash afterimage ghosts (in world coordinates relative to runner)
 	var tex: Texture2D = get_active_texture()
-	if tex != null and not _afterimages.is_empty():
+	if not _afterimages.is_empty():
 		for g: Dictionary in _afterimages:
 			var g_pos: Vector2 = (g["pos"] as Vector2) - position
-			var g_rect: Rect2 = g["rect"] as Rect2
 			var g_alpha: float = float(g["alpha"])
-			var dst_rect := Rect2(g_pos.x - 27.0, g_pos.y - 49.0, 54.0, 54.0)
-			draw_texture_rect_region(tex, dst_rect, g_rect, Color(body_color.r, body_color.g, body_color.b, g_alpha))
+			var g_tex: Texture2D = g.get("tex", tex) as Texture2D
+			var g_rect: Rect2 = g.get("custom_rect", Rect2()) as Rect2
+			if g_tex == null:
+				continue
+			var ghost_col := Color(body_color.r, body_color.g, body_color.b, g_alpha)
+			if g_rect.size.x > 0.0 and g_rect.size.y > 0.0:
+				var dst_rect := Rect2(g_pos.x - 27.0, g_pos.y - 49.0, 54.0, 54.0)
+				draw_texture_rect_region(g_tex, dst_rect, g_rect, ghost_col)
+			else:
+				var dst_forge := Rect2(g_pos.x - 32.0, g_pos.y - 59.0, 64.0, 64.0)
+				draw_texture_rect(g_tex, dst_forge, false, ghost_col)
 
 	# Shield bubble aura around hero when protected
 	var gs: Node = get_node_or_null("/root/GameState")

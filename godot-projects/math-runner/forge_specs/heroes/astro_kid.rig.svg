@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"
+     data-codeart="rig.v1" data-anchor="32 59" data-facing="right" data-outline="#131c35">
+  <!-- Astro Kid - chibi astronaut with cyan visor helmet, white suit and star thruster jetpack | art_source: code (codeart2d, no image model) -->
+  <style>
+    .c-out{stroke:#131c35;stroke-width:1}
+    .c-skin{fill:#f8fafc} .c-skin-sh{fill:#94a3b8} .c-main{fill:#f8fafc} .c-main-sh{fill:#64748b} .c-acc{fill:#06b6d4} .c-acc-sh{fill:#0e7490} .c-trim{fill:#f59e0b} .c-trim-sh{fill:#92400e} .c-flame{fill:#fde047} .c-pants{fill:#cbd5e1} .c-pants-sh{fill:#475569} .c-boot{fill:#f59e0b} .c-boot-sh{fill:#78350f} .c-ink{fill:#0f172a} .c-white{fill:#ffffff}
+  </style>
+  <g id="root" data-pivot="32 59">
+    <g id="hips" data-pivot="32 39">
+      
+      <!-- back leg (far side): darker shades, drawn behind torso -->
+      <g id="thigh_b" data-pivot="30.5 39" data-z="10">
+        <rect class="c-pants-sh c-out" x="27.8" y="37.5" width="5.4" height="11.8" rx="2.4"/>
+        <g id="shin_b" data-pivot="30.5 48.5">
+          <rect class="c-pants-sh c-out" x="28.3" y="47.6" width="4.4" height="10.2" rx="2.0"/>
+          <g id="foot_b" data-pivot="30.5 57" data-z="11">
+            <rect class="c-boot-sh c-out" x="27.8" y="55.5" width="8.2" height="3.5" rx="1.25"/>
+          </g>
+        </g>
+      </g>
+      <g id="torso" data-pivot="32 39">
+        
+          <g id="jetpack" data-pivot="26.5 31.5" data-z="12">
+            <rect class="c-skin-sh c-out" x="19.6" y="26.5" width="7.8" height="10.6" rx="2.4"/>
+            <rect class="c-trim c-out" x="20.6" y="36.2" width="5.8" height="2.8" rx="1.0"/>
+            <g id="flame" data-pivot="23.5 39.0" data-z="11">
+              <path class="c-trim c-out" d="M20.8 39.0 L26.2 39.0 L25.2 44.2 L23.5 45.2 L21.8 44.2 Z"/>
+              <path class="c-flame" d="M22.0 39.2 L25.0 39.2 L23.5 43.2 Z"/>
+            </g>
+          </g>
+        
+        <!-- back arm (far side) -->
+        <g id="arm_b" data-pivot="30.5 30" data-z="5">
+          <rect class="c-main-sh c-out" x="28.4" y="29.0" width="4.2" height="6.8" rx="2.0"/>
+          <g id="fore_b" data-pivot="30.5 35.2">
+            <rect class="c-skin-sh c-out" x="28.5" y="34.2" width="4.0" height="5.8" rx="1.9"/>
+          </g>
+        </g>
+        <rect data-z="30" class="c-main c-out" x="27.0" y="26.5" width="11.8" height="13.0" rx="3.2"/>
+        <rect data-z="31" class="c-pants-sh" x="27.6" y="36.2" width="10.6" height="2.6" rx="0.8"/>
+        
+          <rect data-z="32" class="c-acc c-out" x="28.5" y="29.0" width="9.0" height="5.4" rx="1.5"/>
+          <rect data-z="33" class="c-trim" x="30.0" y="30.6" width="2.4" height="2.4" rx="0.5"/>
+          <rect data-z="33" class="c-flame" x="33.8" y="30.6" width="2.4" height="2.4" rx="0.5"/>
+          <rect data-z="33" class="c-trim c-out" x="27.5" y="36.2" width="11.0" height="2.4" rx="0.8"/>
+        
+        <g id="head" data-pivot="33 26.5" data-z="40">
+          <circle class="c-main c-out" cx="33.5" cy="19.8" r="8.2"/>
+          
+          <g id="antenna" data-pivot="28.2 12.2" data-z="44">
+            <rect class="c-skin-sh c-out" x="27.2" y="8.2" width="2.2" height="4.8" rx="0.9"/>
+            <circle class="c-trim c-out" cx="28.3" cy="7.6" r="2.1"/>
+          </g>
+          <rect data-z="43" class="c-acc c-out" x="32.2" y="15.2" width="10.0" height="8.4" rx="3.4"/>
+          <path data-z="44" class="c-white" d="M34.0 16.8 L39.5 16.8 L38.4 18.8 L33.8 18.8 Z"/>
+          <circle data-z="45" class="c-trim c-out" cx="27.8" cy="20.0" r="2.8"/>
+        
+        </g>
+        <!-- front arm (near side) -->
+        <g id="arm_f" data-pivot="34 30" data-z="60">
+          <rect class="c-main c-out" x="31.9" y="29.0" width="4.2" height="6.8" rx="2.0"/>
+          <g id="fore_f" data-pivot="34 35.2">
+            <rect class="c-skin c-out" x="32.0" y="34.2" width="4.0" height="5.8" rx="1.9"/>
+            
+          </g>
+        </g>
+      </g>
+      <!-- front leg (near side) -->
+      <g id="thigh_f" data-pivot="33.5 39" data-z="50">
+        <rect class="c-pants c-out" x="30.8" y="37.5" width="5.4" height="11.8" rx="2.4"/>
+        <g id="shin_f" data-pivot="33.5 48.5">
+          <rect class="c-pants c-out" x="31.3" y="47.6" width="4.4" height="10.2" rx="2.0"/>
+          <g id="foot_f" data-pivot="33.5 57" data-z="51">
+            <rect class="c-boot c-out" x="30.8" y="55.5" width="8.2" height="3.5" rx="1.25"/>
+            
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>
