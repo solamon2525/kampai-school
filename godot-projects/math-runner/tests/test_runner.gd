@@ -46,6 +46,7 @@ func _run_all_tests() -> void:
 		"test_m5_biomes_cleared_tracking",
 		"test_final_wave_parallax_and_local_rival",
 		"test_v51_forge_hero_and_boss_spriteframes",
+		"test_v51_forge_obstacles_fx_and_parallaxes",
 	]:
 		var res: Variant = await call(test_name)
 		if res != true:
@@ -1716,7 +1717,7 @@ func test_m3_parallax_and_reduced_motion() -> bool:
 	root.add_child(bp)
 	for bid: String in ["windmill_meadow", "luminous_mushroom", "sun_pyramid", "crystal_glacier", "molten_caldera", "starlight_cosmos"]:
 		bp.call("set_biome", bid)
-		_check(int(bp.call("get_loaded_layer_count", bid)) == 5, "BiomeParallax loads all 5 layers for " + bid)
+		_check(int(bp.call("get_loaded_layer_count", bid)) == 7, "BiomeParallax loads all 7 layers for " + bid)
 		bp.call("step", FIXED_DT, 96.0)
 
 	# Reduced motion caps atmospheric particles
@@ -2188,4 +2189,105 @@ func test_v51_forge_hero_and_boss_spriteframes() -> bool:
 	if kj != null:
 		kj.call("reset")
 	await create_timer(0.15, true, false, true).timeout
+	return true
+
+func test_v51_forge_obstacles_fx_and_parallaxes() -> bool:
+	var obs_cls: GDScript = load("res://scripts/entities/obstacle.gd") as GDScript
+	var bp_cls: GDScript = load("res://scripts/systems/biome_parallax.gd") as GDScript
+	var main_scene: PackedScene = load("res://scenes/main.tscn") as PackedScene
+	var kj: Node = root.get_node_or_null("KampaiJuice")
+
+	# 1. All 12 Forge crisp-SVG obstacles: exact 64x64, strictly binary alpha (0 or 255), slide visual_bottom_z alignment
+	var obs_ids: Array[String] = [
+		"hay_bale", "windmill_beam", "spore_trampoline", "hanging_vine",
+		"quicksand_pit", "sandstone_pillar", "icicle_overhang", "frozen_crate",
+		"magma_vent", "ember_bar", "laser_gate", "meteor_roller",
+	]
+	var slide_ids: Array[String] = ["windmill_beam", "hanging_vine", "icicle_overhang", "ember_bar", "laser_gate"]
+	for oid: String in obs_ids:
+		var opath: String = "res://assets/sprites/obstacles/%s.png" % oid
+		_check(ResourceLoader.exists(opath), "obstacle PNG exists: " + oid)
+		var tex: Texture2D = load(opath) as Texture2D
+		_check(tex != null and tex.get_width() == 64 and tex.get_height() == 64, "obstacle %s is 64x64" % oid)
+		if tex != null:
+			var img: Image = tex.get_image()
+			var partial_count: int = 0
+			for y: int in range(img.get_height()):
+				for x: int in range(img.get_width()):
+					var a8: int = img.get_pixel(x, y).a8
+					if a8 > 0 and a8 < 255:
+						partial_count += 1
+			_check(partial_count == 0, "obstacle %s has 0 partial-alpha pixels (got %d)" % [oid, partial_count])
+			if slide_ids.has(oid):
+				var obs: Node2D = obs_cls.new() as Node2D
+				obs.call("configure", {"obstacle_id": oid, "counter_action": "slide", "x": 300.0, "lane_index": 1, "z_min": 22.0, "z_max": 68.0})
+				var drect: Rect2 = obs.call("get_sprite_draw_rect") as Rect2
+				var used: Rect2i = img.get_used_rect()
+				var visual_bottom_z: float = -(drect.position.y + float(used.end.y) * (drect.size.y / float(tex.get_height())))
+				_check(visual_bottom_z > 18.0 and visual_bottom_z < 36.0, "slide obstacle %s visual_bottom_z=%.2f in (18, 36)" % [oid, visual_bottom_z])
+				obs.free()
+
+	# 2. Forge FX SpriteFrames (4 clips) + main.gd pooled burst spawner & reduce_flash gate
+	var fx_path: String = "res://assets/sprites/fx/runner_fx.tres"
+	_check(ResourceLoader.exists(fx_path), "runner_fx.tres exists")
+	var fx_sf: SpriteFrames = load(fx_path) as SpriteFrames
+	_check(fx_sf != null, "runner_fx.tres loads as SpriteFrames")
+	var fx_clips: Array[String] = ["dash_burst", "answer_smash", "shield_crack", "dust_puff"]
+	if fx_sf != null:
+		for cname: String in fx_clips:
+			_check(fx_sf.has_animation(cname) and fx_sf.get_frame_count(cname) >= 4, "runner_fx has clip %s (>= 4 frames)" % cname)
+			_check(not fx_sf.get_animation_loop(cname), "runner_fx clip %s is one-shot (loop=false)" % cname)
+
+	if main_scene != null:
+		var m: Node = main_scene.instantiate()
+		root.add_child(m)
+		if kj != null:
+			kj.call("reset")
+			kj.set("reduce_flash", false)
+		for cname: String in fx_clips:
+			var sp: AnimatedSprite2D = m.call("spawn_fx_burst", cname, Vector2(180.0, 200.0), 1.0) as AnimatedSprite2D
+			_check(sp != null and sp.visible and str(sp.animation) == cname, "main.gd spawns FX clip " + cname)
+		_check(int(m.call("get_fx_pool_active_count")) == 4, "FX pool tracks 4 active bursts")
+		# Overflow bound check: spawning 20 bursts must cap active nodes <= 12
+		for _i: int in range(20):
+			m.call("spawn_fx_burst", "dust_puff", Vector2(200.0, 200.0), 1.0)
+		_check(int(m.call("get_fx_pool_active_count")) <= 12, "FX pool caps active count <= 12")
+		# reduce_flash gate clears active bursts and blocks new bursts
+		if kj != null:
+			kj.set("reduce_flash", true)
+		var blocked_sp: Variant = m.call("spawn_fx_burst", "answer_smash", Vector2(180.0, 200.0), 1.0)
+		_check(blocked_sp == null and int(m.call("get_fx_pool_active_count")) == 0, "reduce_flash blocks FX bursts and clears active pool")
+		if kj != null:
+			kj.set("reduce_flash", false)
+			kj.call("reset")
+		m.free()
+
+	# 3. All 6 BiomeParallax Forge packs (7 layers each, single sky draw rect, full -320..960 x -140..500 coverage)
+	var bp: Node2D = bp_cls.new() as Node2D
+	root.add_child(bp)
+	var sky_rect: Rect2 = bp.call("get_sky_draw_rect") as Rect2
+	_check(sky_rect == Rect2(0.0, 0.0, 640.0, 360.0), "BiomeParallax draws static sky ONCE at 640x360 (no double-sun tiling)")
+	var cov: Rect2 = bp.call("get_coverage_rect") as Rect2
+	_check(cov == Rect2(-320.0, -140.0, 1280.0, 640.0), "BiomeParallax covers [-320,960] x [-140,500]")
+	for bid: String in ["windmill_meadow", "luminous_mushroom", "sun_pyramid", "crystal_glacier", "molten_caldera", "starlight_cosmos"]:
+		bp.call("set_biome", bid)
+		_check(int(bp.call("get_loaded_layer_count", bid)) == 7, "BiomeParallax loads all 7 Forge+landmark+track layers for " + bid)
+		for lk: String in ["sky", "clouds", "far", "mid", "fg", "landmark", "track"]:
+			var lpath: String = "res://assets/sprites/biomes/%s_%s.png" % [bid, lk]
+			_check(ResourceLoader.exists(lpath) and load(lpath) != null, "biome %s layer %s loads cleanly" % [bid, lk])
+		bp.call("step", FIXED_DT, 96.0)
+	bp.free()
+
+	# 4. asset-manifest.json art_source == "code" provenance for Task 2 assets
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/asset-manifest.json")) as Dictionary
+	var m_obs: Array = manifest.get("obstacles", []) as Array
+	for ov: Variant in m_obs:
+		_check(str((ov as Dictionary).get("art_source", "")) == "code", "manifest obstacle art_source==code: " + str((ov as Dictionary).get("id", "")))
+	var m_fx: Array = manifest.get("fx", []) as Array
+	_check(m_fx.size() == 1 and str((m_fx[0] as Dictionary).get("art_source", "")) == "code", "manifest fx runner_fx art_source==code")
+	var m_biomes: Array = manifest.get("biomes", []) as Array
+	for bv: Variant in m_biomes:
+		var bl: Dictionary = (bv as Dictionary).get("layers", {}) as Dictionary
+		for lk: String in ["sky", "clouds", "far", "mid", "fg"]:
+			_check(bl.has(lk) and str((bl[lk] as Dictionary).get("art_source", "")) == "code", "manifest biome %s.%s art_source==code" % [str((bv as Dictionary).get("id", "")), lk])
 	return true

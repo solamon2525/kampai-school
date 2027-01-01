@@ -1,7 +1,9 @@
 class_name BiomeParallax
 extends Node2D
-## 4-layer Hi-bit parallax backdrop, iconic biome landmark, 4 stylized track strips,
-## foreground accents, and lightweight pooled ambient particles.
+## 7-layer Agent Sprite Forge Hi-bit parallax backdrop:
+## static ordered-dither sky (single sun, zero horizontal sun tiling),
+## periodic clouds, far ridge, iconic biome landmark, mid ridge/trees,
+## 4 stylized track strips, periodic foreground apron, and pooled ambient particles.
 ## Respects KampaiJuice.reduce_flash & reduce_shake automatically.
 
 const BIOME_ORDER: Array[String] = [
@@ -31,6 +33,8 @@ const PARTICLE_COLORS: Dictionary = {
 	"starlight_cosmos": Color("#fde047"),
 }
 
+const LAYER_KEYS: Array[String] = ["sky", "clouds", "far", "mid", "fg", "landmark", "track"]
+const PARALLAX_SCALE: float = 2.0  # 320x180 Forge packs rendered crisp at 2x in 640x360 world
 const MAX_PARTICLES: int = 24
 const LANE_Y: Array[float] = [152.0, 200.0, 248.0, 296.0]
 const COVERAGE_LEFT: float = -320.0
@@ -49,6 +53,8 @@ var current_biome_id: String = "windmill_meadow"
 var scroll_dist: float = 0.0
 var _textures: Dictionary = {}
 var _sky_top_colors: Dictionary = {}
+var _sky_wing_textures: Dictionary = {}
+var _fg_bottom_colors: Dictionary = {}
 var _landmark_x: float = 520.0
 var _particles: Array[Dictionary] = []
 var _reduced_motion_override: int = -1  # -1 = auto from KampaiJuice, 0 = false, 1 = true
@@ -56,6 +62,7 @@ var _time_sec: float = 0.0
 
 func _ready() -> void:
 	z_index = -20
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_init_particles()
 	set_biome("windmill_meadow")
 
@@ -104,17 +111,49 @@ func get_biome_tint(biome_id: String = "") -> Color:
 	var bid: String = current_biome_id if biome_id.is_empty() else biome_id
 	return BIOME_TINTS.get(bid, Color("#38bdf8")) as Color
 
+func _build_sky_wing_texture(img: Image) -> ImageTexture:
+	# Exact 4x4-Bayer-preserving horizontal median strip (4xH) so sky side wings match
+	# the Forge ordered-dither sky seamlessly without tiling stars or a second sun.
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	var wing_img: Image = Image.create(4, h, false, Image.FORMAT_RGBA8)
+	var rs: Array[float] = []
+	var gs: Array[float] = []
+	var bs: Array[float] = []
+	for y: int in range(h):
+		for col_mod: int in range(4):
+			rs.clear()
+			gs.clear()
+			bs.clear()
+			var x: int = col_mod
+			while x < w:
+				var px: Color = img.get_pixel(x, y)
+				rs.append(px.r)
+				gs.append(px.g)
+				bs.append(px.b)
+				x += 4
+			if rs.is_empty():
+				wing_img.set_pixel(col_mod, y, img.get_pixel(0, y))
+			else:
+				rs.sort()
+				gs.sort()
+				bs.sort()
+				var mid_i: int = rs.size() / 2
+				wing_img.set_pixel(col_mod, y, Color(rs[mid_i], gs[mid_i], bs[mid_i], 1.0))
+	return ImageTexture.create_from_image(wing_img)
+
 func _load_biome_textures(biome_id: String) -> Dictionary:
 	if _textures.has(biome_id):
 		return _textures[biome_id] as Dictionary
 	var entry: Dictionary = {}
-	for layer: String in ["sky", "far", "mid", "landmark", "track"]:
+	for layer: String in LAYER_KEYS:
 		var path: String = "res://assets/sprites/biomes/%s_%s.png" % [biome_id, layer]
 		if ResourceLoader.exists(path):
 			var tex: Texture2D = load(path) as Texture2D
 			if tex != null:
 				entry[layer] = tex
 	_textures[biome_id] = entry
+
 	if entry.has("sky"):
 		var sky_tex: Texture2D = entry["sky"] as Texture2D
 		var img: Image = sky_tex.get_image() if sky_tex != null else null
@@ -130,6 +169,13 @@ func _load_biome_textures(biome_id: String) -> Dictionary:
 				g_acc += px.g
 				b_acc += px.b
 			_sky_top_colors[biome_id] = Color(r_acc / float(samples), g_acc / float(samples), b_acc / float(samples), 1.0)
+			_sky_wing_textures[biome_id] = _build_sky_wing_texture(img)
+
+	if entry.has("fg"):
+		var fg_tex: Texture2D = entry["fg"] as Texture2D
+		var fimg: Image = fg_tex.get_image() if fg_tex != null else null
+		if fimg != null and not fimg.is_empty():
+			_fg_bottom_colors[biome_id] = fimg.get_pixel(0, fimg.get_height() - 1)
 	return entry
 
 func set_biome(biome_id: String) -> void:
@@ -141,6 +187,9 @@ func get_loaded_layer_count(biome_id: String = "") -> int:
 	var bid: String = current_biome_id if biome_id.is_empty() else biome_id
 	var entry: Dictionary = _load_biome_textures(bid)
 	return entry.size()
+
+func get_sky_draw_rect() -> Rect2:
+	return Rect2(0.0, 0.0, 640.0, 360.0)
 
 func get_active_particle_count() -> int:
 	if is_reduced_motion():
@@ -172,21 +221,24 @@ func step(dt: float, scroll_speed: float) -> void:
 			p["y"] = py
 	queue_redraw()
 
-func _tile_layer(tex: Texture2D, y: float, draw_h: float, parallax_ratio: float, tint: Color = Color.WHITE) -> void:
+func _tile_layer(tex: Texture2D, y: float, draw_h: float, parallax_ratio: float, tint: Color = Color.WHITE, x_scale: float = 1.0) -> void:
 	if tex == null:
 		return
-	var tw: float = maxf(1.0, float(tex.get_width()))
-	var offset: float = fposmod(scroll_dist * parallax_ratio, tw)
+	var draw_w: float = maxf(1.0, float(tex.get_width()) * x_scale)
+	var offset: float = fposmod(scroll_dist * parallax_ratio, draw_w)
 	var x: float = COVERAGE_LEFT - offset
-	while x < COVERAGE_RIGHT + tw:
-		draw_texture_rect(tex, Rect2(x, y, tw, draw_h), false, tint)
-		x += tw
+	while x < COVERAGE_RIGHT + draw_w:
+		draw_texture_rect(tex, Rect2(x, y, draw_w, draw_h), false, tint)
+		x += draw_w
 
 func _draw() -> void:
 	var entry: Dictionary = _load_biome_textures(current_biome_id)
 	var sky_tex: Texture2D = entry.get("sky", null) as Texture2D
+	var sky_wing_tex: Texture2D = _sky_wing_textures.get(current_biome_id, null) as Texture2D
+	var clouds_tex: Texture2D = entry.get("clouds", null) as Texture2D
 	var far_tex: Texture2D = entry.get("far", null) as Texture2D
 	var mid_tex: Texture2D = entry.get("mid", null) as Texture2D
+	var fg_tex: Texture2D = entry.get("fg", null) as Texture2D
 	var lm_tex: Texture2D = entry.get("landmark", null) as Texture2D
 	var tr_tex: Texture2D = entry.get("track", null) as Texture2D
 
@@ -194,11 +246,25 @@ func _draw() -> void:
 	var base_tint: Color = get_biome_tint()
 	var sky_fill: Color = _sky_top_colors.get(current_biome_id, base_tint.darkened(0.35)) as Color
 	draw_rect(Rect2(COVERAGE_LEFT, SKY_TOP, COVERAGE_WIDTH, SKY_BOTTOM - SKY_TOP), sky_fill)
+	if sky_wing_tex != null:
+		var wing_w: float = float(sky_wing_tex.get_width()) * PARALLAX_SCALE
+		var wx: float = COVERAGE_LEFT
+		while wx < 0.0:
+			draw_texture_rect(sky_wing_tex, Rect2(wx, 0.0, wing_w, 360.0), false)
+			wx += wing_w
+		wx = 640.0
+		while wx < COVERAGE_RIGHT:
+			draw_texture_rect(sky_wing_tex, Rect2(wx, 0.0, wing_w, 360.0), false)
+			wx += wing_w
 	if sky_tex != null:
-		_tile_layer(sky_tex, 0.0, 148.0, 0.08)
+		# Drawn ONCE at uniform 2x scale (zero double-sun repetition across 1280px viewports!)
+		draw_texture_rect(sky_tex, get_sky_draw_rect(), false)
+
+	if clouds_tex != null:
+		_tile_layer(clouds_tex, 0.0, float(clouds_tex.get_height()) * PARALLAX_SCALE, 0.08, Color.WHITE, PARALLAX_SCALE)
 
 	if far_tex != null:
-		_tile_layer(far_tex, 26.0, 114.0, 0.22)
+		_tile_layer(far_tex, -114.0, float(far_tex.get_height()) * PARALLAX_SCALE, 0.20, Color.WHITE, PARALLAX_SCALE)
 
 	if lm_tex != null:
 		var lm_bob: float = 0.0
@@ -207,7 +273,7 @@ func _draw() -> void:
 		draw_texture_rect(lm_tex, Rect2(_landmark_x - 56.0, 26.0 + lm_bob, 112.0, 112.0), false)
 
 	if mid_tex != null:
-		_tile_layer(mid_tex, 36.0, 102.0, 0.48)
+		_tile_layer(mid_tex, -156.0, float(mid_tex.get_height()) * PARALLAX_SCALE, 0.48, Color.WHITE, PARALLAX_SCALE)
 
 	# Ground apron below tracks covering x=-320..960, y=126..500
 	draw_rect(Rect2(COVERAGE_LEFT, GROUND_TOP, COVERAGE_WIDTH, GROUND_HEIGHT), base_tint.darkened(0.72))
@@ -223,14 +289,19 @@ func _draw() -> void:
 			draw_line(Vector2(COVERAGE_LEFT, ly - 24.0), Vector2(COVERAGE_RIGHT, ly - 24.0), Color("#131C35"), 2.0)
 
 	# Foreground storytelling apron along bottom edge covering x=-320..960, y=320..500
-	draw_rect(Rect2(COVERAGE_LEFT, FG_TOP, COVERAGE_WIDTH, FG_HEIGHT), Color("#131C35", 0.55))
-	var fg_step: float = fposmod(scroll_dist * 1.15, 64.0)
-	var accent: Color = PARTICLE_COLORS.get(current_biome_id, Color("#fef08a")) as Color
-	var fx: float = COVERAGE_LEFT - fg_step
-	while fx < COVERAGE_RIGHT + 64.0:
-		draw_rect(Rect2(fx + 10.0, 324.0, 18.0, 4.0), Color(accent, 0.35))
-		draw_rect(Rect2(fx + 38.0, 332.0, 10.0, 3.0), Color(accent, 0.20))
-		fx += 64.0
+	var fg_fill: Color = _fg_bottom_colors.get(current_biome_id, Color("#131C35")) as Color
+	draw_rect(Rect2(COVERAGE_LEFT, FG_TOP + 24.0, COVERAGE_WIDTH, FG_HEIGHT - 24.0), fg_fill)
+	if fg_tex != null:
+		_tile_layer(fg_tex, 0.0, float(fg_tex.get_height()) * PARALLAX_SCALE, 1.0, Color.WHITE, PARALLAX_SCALE)
+	else:
+		draw_rect(Rect2(COVERAGE_LEFT, FG_TOP, COVERAGE_WIDTH, FG_HEIGHT), Color("#131C35", 0.55))
+		var fg_step: float = fposmod(scroll_dist * 1.15, 64.0)
+		var accent: Color = PARTICLE_COLORS.get(current_biome_id, Color("#fef08a")) as Color
+		var fx: float = COVERAGE_LEFT - fg_step
+		while fx < COVERAGE_RIGHT + 64.0:
+			draw_rect(Rect2(fx + 10.0, 324.0, 18.0, 4.0), Color(accent, 0.35))
+			draw_rect(Rect2(fx + 38.0, 332.0, 10.0, 3.0), Color(accent, 0.20))
+			fx += 64.0
 
 	# Pooled ambient particles (capped & stationary when reduced motion enabled)
 	var p_count: int = get_active_particle_count()

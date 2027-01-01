@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges" data-codeart="obstacle" data-id="sandstone_pillar">
+<!-- Outline silhouette -->
+  <rect class="c-out" x="11" y="54" width="42" height="7" rx="1"/>
+  <rect class="c-out" x="14" y="14" width="36" height="42"/>
+  <rect class="c-out" x="10" y="7" width="44" height="9" rx="1"/>
+  <!-- Base plinth -->
+  <rect class="c-ochre" x="13" y="56" width="38" height="3"/>
+  <rect class="c-amber" x="13" y="56" width="38" height="1"/>
+  <!-- Capital top -->
+  <rect class="c-amber" x="12" y="9" width="40" height="5"/>
+  <rect class="c-sand-hi" x="12" y="9" width="40" height="2"/>
+  <rect class="c-brown" x="12" y="13" width="40" height="1"/>
+  <!-- Carved pillar shaft -->
+  <rect class="c-sand" x="16" y="15" width="32" height="41"/>
+  <rect class="c-sand-hi" x="16" y="15" width="10" height="41"/>
+  <rect class="c-amber" x="36" y="15" width="12" height="41"/>
+  <rect class="c-ochre" x="42" y="15" width="6" height="41"/>
+  <!-- Horizontal masonry block seams -->
+  <rect class="c-brown" x="16" y="25" width="32" height="2"/>
+  <rect class="c-brown" x="16" y="37" width="32" height="2"/>
+  <rect class="c-brown" x="16" y="48" width="32" height="2"/>
+  <!-- Fluted shading notches -->
+  <rect class="c-ochre" x="23" y="17" width="2" height="8"/>
+  <rect class="c-ochre" x="33" y="27" width="2" height="10"/>
+  <rect class="c-ochre" x="22" y="39" width="2" height="9"/>
+  <!-- Diagonal glowing break-fissure cracks signaling DASH TO SHATTER -->
+  <polygon class="c-out" points="28,15 33,15 29,26 37,33 31,45 35,55 30,55 26,44 31,34 23,25"/>
+  <polygon class="c-cyan" points="29,16 32,16 28,26 35,33 29,44 33,54 31,54 28,44 33,34 25,25"/>
+  <polygon class="c-white" points="30,17 31,17 27,26 33,33 29,42 31,42 35,33 29,26"/>
+  <!-- Dash chevron glyph on left flank -->
+  <polygon class="c-cream" points="18,30 22,32 18,34"/>
+</svg>

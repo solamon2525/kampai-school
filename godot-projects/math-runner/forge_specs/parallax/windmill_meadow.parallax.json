@@ -1,0 +1,120 @@
+{
+  "schema": "codeart2d.parallax_spec.v1",
+  "viewport": [
+    320,
+    180
+  ],
+  "camera": {
+    "x": [
+      0,
+      640
+    ],
+    "y": [
+      0,
+      0
+    ],
+    "zoom": [
+      1,
+      1
+    ]
+  },
+  "pixel_art": true,
+  "sweep_frames": 25,
+  "seed": 101,
+  "layers": [
+    {
+      "id": "sky",
+      "kind": "sky",
+      "colors": [
+        "#0284c7",
+        "#38bdf8",
+        "#bae6fd",
+        "#fef9c3"
+      ],
+      "bands": 10,
+      "dither": true,
+      "sun": {
+        "x": 254,
+        "y": 24,
+        "radius": 11,
+        "color": "#fef08a"
+      }
+    },
+    {
+      "id": "clouds",
+      "kind": "clouds",
+      "scroll": 0.08,
+      "period": 320,
+      "count": 5,
+      "y_range": [
+        12,
+        30
+      ],
+      "size": [
+        7,
+        11
+      ],
+      "puffs": 5,
+      "fill": "#f8fafc",
+      "shade": "#bae6fd"
+    },
+    {
+      "id": "far",
+      "kind": "ridge",
+      "role": "far",
+      "scroll": 0.2,
+      "period": 320,
+      "base_y": 122,
+      "amplitude": 32,
+      "cells": 3,
+      "octaves": 4,
+      "fill": "#4d7c0f",
+      "rim": "#84cc16",
+      "rim_px": 2
+    },
+    {
+      "id": "mid",
+      "kind": "ridge",
+      "role": "mid",
+      "scroll": 0.48,
+      "period": 320,
+      "base_y": 146,
+      "amplitude": 20,
+      "cells": 4,
+      "octaves": 3,
+      "fill": "#15803d",
+      "rim": "#4ade80",
+      "rim_px": 2,
+      "trees": {
+        "count": 20,
+        "height": [
+          10,
+          17
+        ],
+        "width_ratio": 0.55,
+        "tiers": 3,
+        "color": "#166534"
+      }
+    },
+    {
+      "id": "fg",
+      "kind": "foreground",
+      "scroll": 1.0,
+      "period": 320,
+      "base_y": 170,
+      "amplitude": 5,
+      "cells": 6,
+      "fill": "#1a2e05",
+      "rim": "#3f6212",
+      "rim_px": 2,
+      "grass": {
+        "count": 56,
+        "height": [
+          4,
+          9
+        ],
+        "color": "#3f6212"
+      }
+    }
+  ]
+}

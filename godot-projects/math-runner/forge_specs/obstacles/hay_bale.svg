@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges" data-codeart="obstacle" data-id="hay_bale">
+<!-- Outline silhouette -->
+  <rect class="c-out" x="8" y="25" width="48" height="35" rx="6"/>
+  <polygon class="c-out" points="6,41 11,36 11,45"/>
+  <polygon class="c-out" points="58,34 53,30 53,39"/>
+  <polygon class="c-out" points="20,22 26,26 17,26"/>
+  <polygon class="c-out" points="43,21 47,26 39,26"/>
+  <!-- Hay body fills -->
+  <rect class="c-gold" x="10" y="27" width="44" height="31" rx="4"/>
+  <rect class="c-gold-hi" x="11" y="27" width="42" height="10" rx="3"/>
+  <rect class="c-cream" x="13" y="29" width="22" height="4" rx="1"/>
+  <rect class="c-amber" x="10" y="45" width="44" height="13" rx="2"/>
+  <rect class="c-ochre" x="11" y="53" width="42" height="5" rx="2"/>
+  <!-- Rounded left/right straw cap rings -->
+  <rect class="c-amber" x="10" y="30" width="8" height="24" rx="3"/>
+  <rect class="c-gold" x="11" y="32" width="5" height="20" rx="2"/>
+  <rect class="c-ochre" x="13" y="39" width="2" height="6"/>
+  <!-- Straw grain lines -->
+  <rect class="c-ochre" x="21" y="33" width="8" height="2"/>
+  <rect class="c-gold-hi" x="30" y="35" width="12" height="2"/>
+  <rect class="c-ochre" x="23" y="41" width="10" height="2"/>
+  <rect class="c-gold" x="36" y="42" width="10" height="2"/>
+  <rect class="c-cream" x="40" y="32" width="6" height="2"/>
+  <rect class="c-ochre" x="28" y="49" width="12" height="2"/>
+  <rect class="c-amber" x="42" y="36" width="8" height="2"/>
+  <!-- Protruding straw tufts -->
+  <polygon class="c-gold-hi" points="8,41 11,38 11,43"/>
+  <polygon class="c-gold-hi" points="56,34 53,32 53,37"/>
+  <polygon class="c-gold-hi" points="21,24 24,27 19,27"/>
+  <polygon class="c-gold" points="43,23 45,27 40,27"/>
+  <!-- Twine ropes -->
+  <rect class="c-out" x="20" y="25" width="6" height="35"/>
+  <rect class="c-brown" x="21" y="27" width="4" height="31"/>
+  <rect class="c-ochre" x="22" y="29" width="2" height="14"/>
+  <rect class="c-out" x="41" y="25" width="6" height="35"/>
+  <rect class="c-brown" x="42" y="27" width="4" height="31"/>
+  <rect class="c-ochre" x="43" y="29" width="2" height="14"/>
+  <!-- Rope knot accents -->
+  <rect class="c-amber" x="21" y="40" width="4" height="3"/>
+  <rect class="c-amber" x="42" y="40" width="4" height="3"/>
+</svg>

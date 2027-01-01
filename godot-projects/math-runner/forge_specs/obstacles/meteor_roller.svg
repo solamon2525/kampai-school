@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges" data-codeart="obstacle" data-id="meteor_roller">
+<!-- Rolling comet trail pebbles on right edge -->
+  <rect class="c-out" x="50" y="28" width="9" height="6" rx="2"/>
+  <rect class="c-out" x="54" y="39" width="7" height="5" rx="2"/>
+  <!-- Main asteroid sphere outline (bottom y=60) -->
+  <circle class="c-out" cx="29" cy="40" r="20"/>
+  <!-- Trailing cosmic flare -->
+  <rect class="c-violet" x="52" y="30" width="5" height="2"/>
+  <rect class="c-gold-hi" x="56" y="41" width="3" height="1"/>
+  <!-- Asteroid rocky violet body -->
+  <circle class="c-indigo" cx="29" cy="40" r="18"/>
+  <circle class="c-purple" cx="28" cy="39" r="17"/>
+  <path class="c-violet" d="M 14 39 A 15 15 0 0 1 39 26 A 14 14 0 0 0 14 39 Z"/>
+  <circle class="c-violet-hi" cx="21" cy="31" r="7"/>
+  <circle class="c-lavender" cx="19" cy="29" r="3"/>
+  <!-- Deep impact craters -->
+  <circle class="c-indigo" cx="35" cy="36" r="5"/>
+  <circle class="c-purple" cx="36" cy="35" r="3"/>
+  <circle class="c-indigo" cx="22" cy="46" r="4"/>
+  <circle class="c-purple" cx="23" cy="45" r="2"/>
+  <circle class="c-indigo" cx="34" cy="49" r="3"/>
+  <!-- Glowing star-ore crystal veins -->
+  <polygon class="c-gold-hi" points="28,31 31,34 28,37 25,34"/>
+  <polygon class="c-white" points="28,32 29,34 28,36 27,34"/>
+  <rect class="c-rose-hi" x="14" y="38" width="4" height="2"/>
+  <rect class="c-cyan" x="40" y="42" width="4" height="2"/>
+  <!-- Bottom ground contact edge highlight -->
+  <rect class="c-indigo" x="20" y="55" width="18" height="2"/>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges" data-codeart="obstacle" data-id="ember_bar">
+<!-- Dark forge iron chains from top y=0 -->
+  <rect class="c-out" x="12" y="0" width="8" height="14"/>
+  <rect class="c-slate" x="14" y="0" width="4" height="12"/>
+  <rect class="c-orange" x="15" y="2" width="2" height="3"/>
+  <rect class="c-steel" x="15" y="7" width="2" height="3"/>
+  <rect class="c-out" x="44" y="0" width="8" height="14"/>
+  <rect class="c-slate" x="46" y="0" width="4" height="12"/>
+  <rect class="c-orange" x="47" y="2" width="2" height="3"/>
+  <rect class="c-steel" x="47" y="7" width="2" height="3"/>
+  <!-- Main molten bar outline (y=11..36, end_y=37 -> visual_bottom_z=21.94) -->
+  <rect class="c-out" x="3" y="11" width="58" height="26" rx="4"/>
+  <!-- Forged dark iron housing -->
+  <rect class="c-slate" x="5" y="13" width="54" height="22" rx="3"/>
+  <rect class="c-steel-lo" x="5" y="13" width="54" height="5" rx="2"/>
+  <rect class="c-steel" x="7" y="14" width="50" height="2"/>
+  <!-- Glowing molten inner heating core -->
+  <rect class="c-crimson" x="9" y="19" width="46" height="13" rx="2"/>
+  <rect class="c-red" x="10" y="20" width="44" height="10" rx="1"/>
+  <rect class="c-orange" x="12" y="22" width="40" height="7"/>
+  <rect class="c-gold-hi" x="15" y="23" width="34" height="4"/>
+  <rect class="c-magma-hi" x="20" y="24" width="24" height="2"/>
+  <!-- Iron grate ribs over the molten bar -->
+  <rect class="c-slate" x="18" y="18" width="3" height="15"/>
+  <rect class="c-slate" x="30" y="18" width="4" height="15"/>
+  <rect class="c-slate" x="43" y="18" width="3" height="15"/>
+  <!-- Glowing rivets on steel end-caps -->
+  <rect class="c-orange-hi" x="6" y="23" width="2" height="4"/>
+  <rect class="c-orange-hi" x="56" y="23" width="2" height="4"/>
+  <rect class="c-steel-hi" x="7" y="16" width="2" height="2"/>
+  <rect class="c-steel-hi" x="55" y="16" width="2" height="2"/>
+  <!-- Rising ember flecks inside top iron border -->
+  <rect class="c-magma-hi" x="24" y="15" width="2" height="2"/>
+  <rect class="c-orange" x="38" y="15" width="2" height="2"/>
+</svg>

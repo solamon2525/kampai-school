@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges" data-codeart="obstacle" data-id="laser_gate">
+<!-- Top mounting struts from y=0 -->
+  <rect class="c-out" x="5" y="0" width="10" height="10"/>
+  <rect class="c-out" x="49" y="0" width="10" height="10"/>
+  <!-- Twin emitter pylon housings (y=6..36, end_y=37 -> visual_bottom_z=21.94) -->
+  <rect class="c-out" x="3" y="6" width="14" height="31" rx="3"/>
+  <rect class="c-out" x="47" y="6" width="14" height="31" rx="3"/>
+  <!-- Dual horizontal laser beam bands -->
+  <rect class="c-out" x="15" y="13" width="34" height="8"/>
+  <rect class="c-out" x="15" y="24" width="34" height="8"/>
+  <!-- Struts fill -->
+  <rect class="c-steel-lo" x="7" y="0" width="6" height="8"/>
+  <rect class="c-steel-hi" x="8" y="0" width="2" height="6"/>
+  <rect class="c-steel-lo" x="51" y="0" width="6" height="8"/>
+  <rect class="c-steel-hi" x="52" y="0" width="2" height="6"/>
+  <!-- Left emitter pylon -->
+  <rect class="c-indigo" x="5" y="8" width="10" height="27" rx="2"/>
+  <rect class="c-purple" x="6" y="9" width="8" height="24" rx="1"/>
+  <rect class="c-violet-hi" x="6" y="9" width="3" height="22"/>
+  <rect class="c-rose" x="12" y="14" width="3" height="6"/>
+  <rect class="c-rose" x="12" y="25" width="3" height="6"/>
+  <rect class="c-cyan" x="8" y="11" width="2" height="2"/>
+  <!-- Right emitter pylon -->
+  <rect class="c-indigo" x="49" y="8" width="10" height="27" rx="2"/>
+  <rect class="c-purple" x="50" y="9" width="8" height="24" rx="1"/>
+  <rect class="c-violet-hi" x="55" y="9" width="3" height="22"/>
+  <rect class="c-rose" x="49" y="14" width="3" height="6"/>
+  <rect class="c-rose" x="49" y="25" width="3" height="6"/>
+  <rect class="c-cyan" x="54" y="11" width="2" height="2"/>
+  <!-- Bright dual laser beams (rose outer + hot white core) -->
+  <rect class="c-rose-lo" x="15" y="14" width="34" height="6"/>
+  <rect class="c-rose" x="15" y="15" width="34" height="4"/>
+  <rect class="c-white" x="16" y="16" width="32" height="2"/>
+
+  <rect class="c-rose-lo" x="15" y="25" width="34" height="6"/>
+  <rect class="c-rose" x="15" y="26" width="34" height="4"/>
+  <rect class="c-white" x="16" y="27" width="32" height="2"/>
+  <!-- Pulsing beam nodes -->
+  <rect class="c-rose-hi" x="23" y="14" width="4" height="6"/>
+  <rect class="c-white" x="24" y="15" width="2" height="4"/>
+  <rect class="c-rose-hi" x="37" y="25" width="4" height="6"/>
+  <rect class="c-white" x="38" y="26" width="2" height="4"/>
+</svg>

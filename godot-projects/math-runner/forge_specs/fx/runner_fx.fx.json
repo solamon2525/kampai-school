@@ -1,0 +1,276 @@
+{
+  "schema": "codeart2d.fx.v1",
+  "canvas": [
+    64,
+    64
+  ],
+  "origin": [
+    32,
+    32
+  ],
+  "palette": {
+    "white": "#ffffff",
+    "cream": "#fef9c3",
+    "gold": "#fde047",
+    "amber": "#f59e0b",
+    "ember": "#f97316",
+    "emerald": "#34d399",
+    "green": "#10b981",
+    "ice": "#bae6fd",
+    "cyan": "#38bdf8",
+    "blue": "#0284c7",
+    "dust-hi": "#f1f5f9",
+    "dust-mid": "#cbd5e1",
+    "dust-lo": "#64748b",
+    "ink": "#131c35"
+  },
+  "routes": [
+    "pixel"
+  ],
+  "effects": [
+    {
+      "id": "dash_burst",
+      "durationMs": 250,
+      "impactMs": 50,
+      "frameMs": 50,
+      "seed": 101,
+      "outline": "ink",
+      "ramps": {
+        "dash": [
+          "white",
+          "ice",
+          "cyan",
+          "blue"
+        ],
+        "spark": [
+          "white",
+          "gold",
+          "cyan"
+        ]
+      },
+      "primitives": [
+        {
+          "type": "slash",
+          "ramp": "dash",
+          "center": [
+            30,
+            32
+          ],
+          "radius": 18,
+          "from": -155,
+          "to": 25,
+          "width": 7,
+          "trail": 0.85
+        },
+        {
+          "type": "ring",
+          "ramp": "dash",
+          "origin": [
+            32,
+            32
+          ],
+          "atMs": 50,
+          "radius": [
+            4,
+            21
+          ],
+          "width": [
+            4,
+            1
+          ],
+          "squash": 0.65,
+          "lifeMs": 190
+        },
+        {
+          "type": "sparks",
+          "ramp": "spark",
+          "origin": [
+            36,
+            32
+          ],
+          "atMs": 50,
+          "count": 8,
+          "angle": 180,
+          "spread": 110,
+          "speed": 75,
+          "lifeMs": 190,
+          "length": 5
+        }
+      ]
+    },
+    {
+      "id": "answer_smash",
+      "durationMs": 300,
+      "impactMs": 50,
+      "frameMs": 50,
+      "seed": 202,
+      "outline": "ink",
+      "ramps": {
+        "smash": [
+          "white",
+          "gold",
+          "emerald",
+          "green"
+        ],
+        "star": [
+          "white",
+          "cream",
+          "gold",
+          "amber"
+        ]
+      },
+      "primitives": [
+        {
+          "type": "flash",
+          "ramp": "star",
+          "origin": [
+            32,
+            32
+          ],
+          "atMs": 0,
+          "radius": 6,
+          "rays": 6,
+          "rayLength": 15,
+          "rotation": 15,
+          "lifeMs": 170
+        },
+        {
+          "type": "ring",
+          "ramp": "smash",
+          "origin": [
+            32,
+            32
+          ],
+          "atMs": 50,
+          "radius": [
+            5,
+            22
+          ],
+          "width": [
+            4.5,
+            1.5
+          ],
+          "lifeMs": 240
+        },
+        {
+          "type": "sparks",
+          "ramp": "star",
+          "origin": [
+            32,
+            32
+          ],
+          "atMs": 50,
+          "count": 12,
+          "angle": -90,
+          "spread": 360,
+          "speed": 80,
+          "lifeMs": 220,
+          "length": 5,
+          "gravity": 40
+        }
+      ]
+    },
+    {
+      "id": "shield_crack",
+      "durationMs": 300,
+      "impactMs": 0,
+      "frameMs": 50,
+      "seed": 303,
+      "outline": "ink",
+      "ramps": {
+        "shard": [
+          "white",
+          "ice",
+          "cyan",
+          "blue"
+        ],
+        "bolt": [
+          "white",
+          "gold",
+          "ember"
+        ]
+      },
+      "primitives": [
+        {
+          "type": "ring",
+          "ramp": "shard",
+          "origin": [
+            32,
+            32
+          ],
+          "atMs": 0,
+          "radius": [
+            6,
+            22
+          ],
+          "width": [
+            5,
+            1.5
+          ],
+          "lifeMs": 260
+        },
+        {
+          "type": "flash",
+          "ramp": "bolt",
+          "origin": [
+            32,
+            32
+          ],
+          "atMs": 0,
+          "radius": 5,
+          "rays": 5,
+          "rayLength": 14,
+          "rotation": 36,
+          "lifeMs": 140
+        },
+        {
+          "type": "sparks",
+          "ramp": "shard",
+          "origin": [
+            32,
+            32
+          ],
+          "atMs": 0,
+          "count": 10,
+          "spread": 360,
+          "speed": 75,
+          "lifeMs": 260,
+          "length": 5,
+          "gravity": 90
+        }
+      ]
+    },
+    {
+      "id": "dust_puff",
+      "durationMs": 300,
+      "impactMs": 0,
+      "frameMs": 50,
+      "seed": 404,
+      "outline": "ink",
+      "primitives": [
+        {
+          "type": "dust",
+          "colors": [
+            "dust-hi",
+            "dust-mid",
+            "dust-lo"
+          ],
+          "origin": [
+            32,
+            42
+          ],
+          "atMs": 0,
+          "count": 8,
+          "spread": 22,
+          "rise": 11,
+          "drift": 8,
+          "radius": [
+            2.0,
+            4.5
+          ],
+          "lifeMs": 290
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges" data-codeart="obstacle" data-id="icicle_overhang">
+<!-- Top glacier ledge outline -->
+  <rect class="c-out" x="2" y="0" width="60" height="13" rx="2"/>
+  <!-- Jagged crystal icicle outlines ending at y=37 (end_y=38 -> z=21.13) -->
+  <polygon class="c-out" points="4,10 18,10 11,35"/>
+  <polygon class="c-out" points="16,10 30,10 23,38"/>
+  <polygon class="c-out" points="27,10 43,10 35,33"/>
+  <polygon class="c-out" points="40,10 53,10 46,37"/>
+  <polygon class="c-out" points="50,10 61,10 55,29"/>
+  <!-- Glacier cap fills -->
+  <rect class="c-sky" x="4" y="1" width="56" height="10"/>
+  <rect class="c-ice-hi" x="4" y="1" width="56" height="5"/>
+  <rect class="c-white" x="6" y="1" width="38" height="3"/>
+  <rect class="c-glacier" x="4" y="9" width="56" height="3"/>
+  <!-- Individual crystalline icicles (bright left facet, darker right facet) -->
+  <polygon class="c-ice" points="7,11 11,11 11,31"/>
+  <polygon class="c-glacier" points="11,11 15,11 11,31"/>
+  <polygon class="c-white" points="8,11 10,11 10,23"/>
+
+  <polygon class="c-ice-hi" points="19,11 23,11 23,34"/>
+  <polygon class="c-sky" points="23,11 27,11 23,34"/>
+  <polygon class="c-white" points="20,11 22,11 22,26"/>
+
+  <polygon class="c-ice" points="30,11 35,11 35,29"/>
+  <polygon class="c-glacier" points="35,11 40,11 35,29"/>
+  <polygon class="c-white" points="32,11 34,11 34,21"/>
+
+  <polygon class="c-ice-hi" points="43,11 46,11 46,33"/>
+  <polygon class="c-glacier" points="46,11 50,11 46,33"/>
+  <polygon class="c-white" points="44,11 45,11 45,25"/>
+
+  <polygon class="c-ice" points="52,11 55,11 55,25"/>
+  <polygon class="c-cobalt" points="55,11 58,11 55,25"/>
+  <rect class="c-white" x="53" y="12" width="2" height="6"/>
+</svg>

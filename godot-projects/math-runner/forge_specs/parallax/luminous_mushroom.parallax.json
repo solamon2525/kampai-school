@@ -1,0 +1,128 @@
+{
+  "schema": "codeart2d.parallax_spec.v1",
+  "viewport": [
+    320,
+    180
+  ],
+  "camera": {
+    "x": [
+      0,
+      640
+    ],
+    "y": [
+      0,
+      0
+    ],
+    "zoom": [
+      1,
+      1
+    ]
+  },
+  "pixel_art": true,
+  "sweep_frames": 25,
+  "seed": 202,
+  "layers": [
+    {
+      "id": "sky",
+      "kind": "sky",
+      "colors": [
+        "#0f172a",
+        "#1e1b4b",
+        "#312e81",
+        "#4c1d95"
+      ],
+      "bands": 10,
+      "dither": true,
+      "stars": {
+        "count": 52,
+        "color": "#99f6e4",
+        "band": [
+          0.0,
+          0.42
+        ]
+      },
+      "sun": {
+        "x": 258,
+        "y": 24,
+        "radius": 10,
+        "color": "#a7f3d0"
+      }
+    },
+    {
+      "id": "clouds",
+      "kind": "clouds",
+      "scroll": 0.08,
+      "period": 320,
+      "count": 5,
+      "y_range": [
+        14,
+        34
+      ],
+      "size": [
+        6,
+        10
+      ],
+      "puffs": 4,
+      "fill": "#6366f1",
+      "shade": "#3730a3"
+    },
+    {
+      "id": "far",
+      "kind": "ridge",
+      "role": "far",
+      "scroll": 0.2,
+      "period": 320,
+      "base_y": 122,
+      "amplitude": 34,
+      "cells": 4,
+      "octaves": 4,
+      "fill": "#1e293b",
+      "rim": "#4f46e5",
+      "rim_px": 2
+    },
+    {
+      "id": "mid",
+      "kind": "ridge",
+      "role": "mid",
+      "scroll": 0.48,
+      "period": 320,
+      "base_y": 146,
+      "amplitude": 18,
+      "cells": 4,
+      "octaves": 3,
+      "fill": "#0f172a",
+      "rim": "#2dd4bf",
+      "rim_px": 2,
+      "trees": {
+        "count": 18,
+        "height": [
+          11,
+          18
+        ],
+        "width_ratio": 0.65,
+        "tiers": 2,
+        "color": "#115e59"
+      }
+    },
+    {
+      "id": "fg",
+      "kind": "foreground",
+      "scroll": 1.0,
+      "period": 320,
+      "base_y": 170,
+      "amplitude": 5,
+      "cells": 6,
+      "fill": "#0f172a",
+      "rim": "#14b8a6",
+      "rim_px": 2,
+      "grass": {
+        "count": 48,
+        "height": [
+          4,
+          9
+        ],
+        "color": "#2dd4bf"
+      }
+    }
+  ]
+}

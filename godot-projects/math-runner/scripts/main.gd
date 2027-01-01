@@ -18,11 +18,13 @@ const BOSS_ENTITY_SCRIPT: GDScript = preload("res://scripts/entities/boss_entity
 const RIVAL_GHOST_SCRIPT: GDScript = preload("res://scripts/entities/rival_ghost.gd")
 const SPEED_LINES_SHADER: Shader = preload("res://shaders/speed_lines.gdshader")
 const BIOME_TINT_SHADER: Shader = preload("res://shaders/biome_tint.gdshader")
+const RUNNER_FX_FRAMES: SpriteFrames = preload("res://assets/sprites/fx/runner_fx.tres")
 
 const HUD_THROTTLE_SEC: float = 0.10
 const TIME_ATTACK_SEC: float = 60.0
 const STAR_THRESHOLDS: Array[int] = [80, 200, 400]
 const MAX_POPUPS: int = 10
+const MAX_FX_BURSTS: int = 12
 
 @onready var _camera: Camera2D = $GameCamera
 @onready var _p1_runner: Node2D = $P1Runner
@@ -41,6 +43,9 @@ var _speed_lines_rect: ColorRect = null
 var _speed_lines_mat: ShaderMaterial = null
 var _popup_layer: Node2D = null
 var _popups: Array[Dictionary] = []
+var _fx_layer: Node2D = null
+var _fx_pool: Array[AnimatedSprite2D] = []
+var _fx_cursor: int = 0
 
 var _math_director: RefCounted = null
 var _track_director: RefCounted = null
@@ -130,6 +135,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_clear_gates()
+	clear_fx_bursts()
 	if _hazard_spawner != null:
 		_hazard_spawner.call("cleanup")
 	if _boss_director != null:
@@ -168,6 +174,21 @@ func _ensure_runtime_nodes() -> void:
 		_popup_layer.name = "FloatingTextLayer"
 		_popup_layer.z_index = 40
 		add_child(_popup_layer)
+	if _fx_layer == null:
+		_fx_layer = Node2D.new()
+		_fx_layer.name = "FxBurstLayer"
+		_fx_layer.z_index = 35
+		add_child(_fx_layer)
+		_fx_pool.clear()
+		for _fi: int in range(MAX_FX_BURSTS):
+			var sp := AnimatedSprite2D.new()
+			sp.sprite_frames = RUNNER_FX_FRAMES
+			sp.centered = true
+			sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			sp.visible = false
+			sp.animation_finished.connect(_on_fx_burst_finished.bind(sp))
+			_fx_layer.add_child(sp)
+			_fx_pool.append(sp)
 	if _overlay_layer == null:
 		_overlay_layer = CanvasLayer.new()
 		_overlay_layer.name = "ShaderOverlayLayer"
@@ -228,6 +249,59 @@ func _update_overlay_shaders() -> void:
 		_speed_lines_mat.set_shader_parameter("intensity", target_i)
 		_speed_lines_mat.set_shader_parameter("scroll_time", _shader_time)
 		_speed_lines_mat.set_shader_parameter("reduced_motion", 1.0 if reduced else 0.0)
+	if _is_reduce_flash() and get_fx_pool_active_count() > 0:
+		clear_fx_bursts()
+
+func _is_reduce_flash() -> bool:
+	var juice: Node = get_node_or_null("/root/KampaiJuice")
+	return juice != null and bool(juice.get("reduce_flash"))
+
+func _on_fx_burst_finished(sp: AnimatedSprite2D) -> void:
+	if is_instance_valid(sp):
+		sp.stop()
+		sp.visible = false
+
+func spawn_fx_burst(clip_name: String, world_pos: Vector2, scale_val: float = 1.0) -> AnimatedSprite2D:
+	if _fx_layer == null or _fx_pool.is_empty() or _is_reduce_flash():
+		if _is_reduce_flash():
+			clear_fx_bursts()
+		return null
+	if RUNNER_FX_FRAMES == null or not RUNNER_FX_FRAMES.has_animation(clip_name):
+		return null
+	var chosen: AnimatedSprite2D = null
+	for sp: AnimatedSprite2D in _fx_pool:
+		if is_instance_valid(sp) and not sp.visible:
+			chosen = sp
+			break
+	if chosen == null:
+		chosen = _fx_pool[_fx_cursor % _fx_pool.size()]
+		_fx_cursor = (_fx_cursor + 1) % _fx_pool.size()
+	if not is_instance_valid(chosen):
+		return null
+	chosen.position = world_pos
+	chosen.scale = Vector2(scale_val, scale_val)
+	chosen.visible = true
+	chosen.animation = StringName(clip_name)
+	chosen.frame = 0
+	chosen.frame_progress = 0.0
+	chosen.play(StringName(clip_name))
+	return chosen
+
+func clear_fx_bursts() -> void:
+	for sp: AnimatedSprite2D in _fx_pool:
+		if is_instance_valid(sp):
+			sp.stop()
+			sp.visible = false
+
+func get_fx_pool_active_count() -> int:
+	var n: int = 0
+	for sp: AnimatedSprite2D in _fx_pool:
+		if is_instance_valid(sp) and sp.visible:
+			n += 1
+	return n
+
+func get_fx_layer() -> Node2D:
+	return _fx_layer
 
 func _spawn_popup(pos: Vector2, text: String, col: Color = Color("#fef08a")) -> void:
 	if _popup_layer == null:
@@ -469,6 +543,7 @@ func _on_external_start(seed_val: int, mode_name: String, payload: Dictionary) -
 	_hazard_spawner.call("release_all")
 	_boss_director.call("clear")
 	_clear_gates()
+	clear_fx_bursts()
 
 	_track_rng = gs.call("make_rng", "track") as RandomNumberGenerator
 	_boss_rng = gs.call("make_rng", "boss") as RandomNumberGenerator
@@ -527,13 +602,19 @@ func _on_runner_jumped(_slot: int) -> void:
 	if _audio_director != null:
 		_audio_director.call("play_sfx", "jump")
 
-func _on_runner_slid(_slot: int) -> void:
+func _on_runner_slid(slot: int) -> void:
 	if _audio_director != null:
 		_audio_director.call("play_sfx", "slide")
+	var actor: Node2D = _p2_runner if slot == 1 else _p1_runner
+	if is_instance_valid(actor):
+		spawn_fx_burst("dust_puff", actor.position + Vector2(-6.0, -10.0), 0.95)
 
-func _on_runner_dashed(_slot: int) -> void:
+func _on_runner_dashed(slot: int) -> void:
 	if _audio_director != null:
 		_audio_director.call("play_sfx", "dash")
+	var actor: Node2D = _p2_runner if slot == 1 else _p1_runner
+	if is_instance_valid(actor):
+		spawn_fx_burst("dash_burst", actor.position + Vector2(-4.0, -22.0), 1.0)
 
 func _on_runner_lane_changed(_slot: int, _new_lane: int) -> void:
 	if _audio_director != null:
@@ -542,6 +623,9 @@ func _on_runner_lane_changed(_slot: int, _new_lane: int) -> void:
 func _on_runner_landed(slot: int, was_fast_fall: bool) -> void:
 	if _audio_director != null:
 		_audio_director.call("play_sfx", "fast_fall" if was_fast_fall else "land")
+	var actor: Node2D = _p2_runner if slot == 1 else _p1_runner
+	if is_instance_valid(actor):
+		spawn_fx_burst("dust_puff", actor.position + Vector2(0.0, -10.0), 1.2 if was_fast_fall else 0.9)
 	if slot != 0 or not was_fast_fall or not is_instance_valid(_p1_runner):
 		return
 	if bool(_p1_runner.get("fast_fall_shockwave")) and _hazard_spawner != null:
@@ -700,6 +784,7 @@ func _resolve_gate_hit(gate: Node2D, slot: int) -> void:
 		gs.call("add_score", pts, slot)
 		if is_instance_valid(actor):
 			actor.call("trigger_happy_pose", 0.55)
+			spawn_fx_burst("answer_smash", actor.position + Vector2(12.0, -24.0), 1.1)
 			_spawn_popup(actor.position, "+%d" % pts, Color("#4ade80"))
 			if slot == 0:
 				actor.call("reduce_dash_cooldown", 0.35)
@@ -819,6 +904,7 @@ func _damage_runner(slot: int) -> void:
 		if is_instance_valid(runner):
 			runner.set("hurt_iframe_timer", 0.9)
 			runner.call("trigger_hit_flash", 0.75, Color("#38bdf8"))
+			spawn_fx_burst("shield_crack", runner.position + Vector2(0.0, -22.0), 1.0)
 			_spawn_popup(runner.position, "SHIELD BREAK!", Color("#38bdf8"))
 		if _audio_director != null:
 			_audio_director.call("play_sfx", "shield_break")
@@ -861,6 +947,7 @@ func _on_boss_damaged(_id: String, hp: int, max_hp: int) -> void:
 		_audio_director.call("play_sfx", "boss_hit")
 	if is_instance_valid(_boss_entity):
 		_boss_entity.call("trigger_hit_flash", 0.95)
+		spawn_fx_burst("shield_crack", _boss_entity.position + Vector2(0.0, -34.0), 1.25)
 		_spawn_popup(_boss_entity.position, "SHIELD HIT!", Color("#fef08a"))
 	_trigger_juice("medium")
 

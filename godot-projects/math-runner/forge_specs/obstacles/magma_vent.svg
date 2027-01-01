@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges" data-codeart="obstacle" data-id="magma_vent">
+<!-- Bubbling lava crest & basalt crater outline -->
+  <circle class="c-out" cx="32" cy="21" r="7"/>
+  <circle class="c-out" cx="24" cy="27" r="5"/>
+  <circle class="c-out" cx="40" cy="26" r="5"/>
+  <polygon class="c-out" points="8,61 15,32 23,29 41,29 49,32 56,61"/>
+  <!-- Rising lava geyser blobs -->
+  <circle class="c-red" cx="32" cy="21" r="5"/>
+  <circle class="c-orange" cx="32" cy="20" r="3"/>
+  <circle class="c-magma-hi" cx="31" cy="19" r="2"/>
+  <circle class="c-orange" cx="24" cy="27" r="3"/>
+  <circle class="c-magma-hi" cx="24" cy="26" r="1.5"/>
+  <circle class="c-orange" cx="40" cy="26" r="3"/>
+  <circle class="c-gold-hi" cx="40" cy="25" r="1.5"/>
+  <!-- Crater cone basalt fill -->
+  <polygon class="c-rock-lo" points="10,59 17,34 47,34 54,59"/>
+  <polygon class="c-rock" points="12,59 18,34 32,34 26,59"/>
+  <polygon class="c-rock-hi" points="18,34 25,34 19,54 14,54"/>
+  <!-- Glowing crater mouth -->
+  <rect class="c-crimson" x="19" y="31" width="26" height="5" rx="2"/>
+  <rect class="c-orange" x="21" y="31" width="22" height="3" rx="1"/>
+  <rect class="c-magma-hi" x="25" y="31" width="14" height="2"/>
+  <!-- Molten lava streams spilling down flanks -->
+  <polygon class="c-red" points="22,35 28,35 25,52 21,59 18,59 22,47"/>
+  <polygon class="c-orange" points="23,35 27,35 24,49 21,55 20,55 23,46"/>
+  <polygon class="c-magma-hi" points="24,35 26,35 24,42 23,42"/>
+  <polygon class="c-red" points="36,35 42,35 46,56 42,56 39,45"/>
+  <polygon class="c-orange" points="37,35 41,35 43,50 41,50 38,42"/>
+  <polygon class="c-gold-hi" points="38,35 40,35 39,40"/>
+  <!-- Basalt surface highlight -->
+  <rect class="c-rock-hi" x="29" y="45" width="4" height="6"/>
+  <rect class="c-rock-hi" x="45" y="47" width="4" height="5"/>
+  <rect class="c-magma-hi" x="28" y="13" width="3" height="3"/>
+  <rect class="c-orange-hi" x="39" y="16" width="2" height="2"/>
+</svg>

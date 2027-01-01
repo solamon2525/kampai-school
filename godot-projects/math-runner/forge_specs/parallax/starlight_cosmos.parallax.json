@@ -1,0 +1,118 @@
+{
+  "schema": "codeart2d.parallax_spec.v1",
+  "viewport": [
+    320,
+    180
+  ],
+  "camera": {
+    "x": [
+      0,
+      640
+    ],
+    "y": [
+      0,
+      0
+    ],
+    "zoom": [
+      1,
+      1
+    ]
+  },
+  "pixel_art": true,
+  "sweep_frames": 25,
+  "seed": 606,
+  "layers": [
+    {
+      "id": "sky",
+      "kind": "sky",
+      "colors": [
+        "#020617",
+        "#0f172a",
+        "#1e1b4b",
+        "#3b0764"
+      ],
+      "bands": 10,
+      "dither": true,
+      "stars": {
+        "count": 72,
+        "color": "#fef08a",
+        "band": [
+          0.0,
+          0.5
+        ]
+      },
+      "sun": {
+        "x": 258,
+        "y": 24,
+        "radius": 10,
+        "color": "#e9d5ff"
+      }
+    },
+    {
+      "id": "clouds",
+      "kind": "clouds",
+      "scroll": 0.08,
+      "period": 320,
+      "count": 4,
+      "y_range": [
+        12,
+        34
+      ],
+      "size": [
+        7,
+        12
+      ],
+      "puffs": 4,
+      "fill": "#6d28d9",
+      "shade": "#3b0764"
+    },
+    {
+      "id": "far",
+      "kind": "ridge",
+      "role": "far",
+      "scroll": 0.2,
+      "period": 320,
+      "base_y": 122,
+      "amplitude": 34,
+      "cells": 4,
+      "octaves": 4,
+      "fill": "#1e1b4b",
+      "rim": "#a855f7",
+      "rim_px": 2
+    },
+    {
+      "id": "mid",
+      "kind": "ridge",
+      "role": "mid",
+      "scroll": 0.48,
+      "period": 320,
+      "base_y": 146,
+      "amplitude": 20,
+      "cells": 5,
+      "octaves": 3,
+      "fill": "#0f172a",
+      "rim": "#c084fc",
+      "rim_px": 2
+    },
+    {
+      "id": "fg",
+      "kind": "foreground",
+      "scroll": 1.0,
+      "period": 320,
+      "base_y": 170,
+      "amplitude": 5,
+      "cells": 6,
+      "fill": "#020617",
+      "rim": "#7e22ce",
+      "rim_px": 2,
+      "grass": {
+        "count": 42,
+        "height": [
+          3,
+          8
+        ],
+        "color": "#c084fc"
+      }
+    }
+  ]
+}
