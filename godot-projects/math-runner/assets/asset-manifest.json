@@ -1,10 +1,16 @@
 {
   "schema_version": 1,
+  "version": "5.1.0",
   "project": "math-runner",
   "style": "Hi-bit 16-bit Bright Adventure",
   "outline_hex": "#131C35",
-  "provenance": "original-hibit-pipeline + agent-sprite-forge-codeart2d",
-  "generator": "tools/generate_hibit_assets.py; forge_specs/build_specs.py; forge_specs/build_v51_task2.py",
+  "art_source": "code",
+  "provenance": "agent-sprite-forge (codeart2d + generate2dsprite + generate2dmap, code-drawn, no image model)",
+  "generators": [
+    "forge_specs/build_specs.py",
+    "forge_specs/build_v51_task2.py",
+    "tools/generate_hibit_assets.py"
+  ],
   "heroes": [
     { "id": "kla_sprinter", "path": "res://assets/sprites/heroes/kla_sprinter.tres", "atlas": "res://assets/sprites/heroes/kla_sprinter-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" },
     { "id": "volt_fox", "path": "res://assets/sprites/heroes/volt_fox.tres", "atlas": "res://assets/sprites/heroes/volt_fox-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" },

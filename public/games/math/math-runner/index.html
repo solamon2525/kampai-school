@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Math Runner v5.0 — วิ่งสู้สูตรคูณ 6 ดินแดน</title>
+<title>Math Runner v5.1 — วิ่งสู้สูตรคูณ 6 ดินแดน</title>
 <style>
 button:focus-visible,[role="button"]:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #facc15;outline-offset:2px}
 @media (prefers-reduced-motion: reduce){
@@ -33,7 +33,7 @@ button:focus-visible,[role="button"]:focus-visible,a:focus-visible,input:focus-v
   <canvas id="godot-canvas" tabindex="0" aria-label="สนามวิ่งคณิตศาสตร์ Godot 4"></canvas>
   <div id="godot-loading" class="hidden" role="status" aria-live="polite">
     <div class="loading-box mr-panel">
-      <div class="loading-title">กำลังเปิดสนาม Math Runner Godot 4 v5.0...</div>
+      <div class="loading-title">กำลังเปิดสนาม Math Runner Godot 4 v5.1...</div>
       <progress id="godot-progress" max="100" value="0"></progress>
     </div>
   </div>
@@ -150,7 +150,7 @@ button:focus-visible,[role="button"]:focus-visible,a:focus-visible,input:focus-v
 
     <!-- Active Loadout Pills -->
     <div class="loadout-strip" aria-label="สรุปชุดการเล่นปัจจุบัน">
-      <span class="lo-pill" id="lo-hero">ต้นกล้านักวิ่ง</span>
+      <span class="lo-pill lo-pill-hero" id="lo-hero">ต้นกล้านักวิ่ง</span>
       <span class="lo-pill" id="lo-biome">ทุ่งกังหันสายลม</span>
       <span class="lo-pill" id="lo-mode">ผจญภัย 6 ด่าน</span>
       <span class="lo-pill" id="lo-cur">อัตโนมัติ</span>
@@ -201,7 +201,7 @@ button:focus-visible,[role="button"]:focus-visible,a:focus-visible,input:focus-v
         <ul id="score-list" class="leaderboard-list"><li class="lb-loading">กำลังโหลดอันดับ...</li></ul>
       </div>
       <div class="sub-card">
-        <h2 class="sub-title">เทคนิคทำคะแนน v5.0</h2>
+        <h2 class="sub-title">เทคนิคทำคะแนน v5.1</h2>
         <ul id="tips-list" class="tips-list"></ul>
       </div>
     </div>
@@ -301,6 +301,7 @@ button:focus-visible,[role="button"]:focus-visible,a:focus-visible,input:focus-v
       <div>
         <div class="step-kicker">TACTICAL PAUSE · SETTINGS</div>
         <h2 id="pause-title">พักการวิ่ง &amp; ตั้งค่า</h2>
+        <div id="pause-hero-chip" class="pause-hero-chip hidden" aria-label="ฮีโร่ที่กำลังใช้งาน"></div>
       </div>
       <button type="button" class="icon-close-btn" aria-label="ปิดหน้าตั้งค่า" onclick="closePauseOrReturn()">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -553,7 +554,7 @@ window.KampaiGodot = window.KampaiGodot || {
 };
 </script>
 
-<!-- Math Runner v5.0 Modules -->
+<!-- Math Runner v5.1 Modules -->
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="runner-input.js"></script>

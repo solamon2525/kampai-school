@@ -262,9 +262,10 @@ func _on_fx_burst_finished(sp: AnimatedSprite2D) -> void:
 		sp.visible = false
 
 func spawn_fx_burst(clip_name: String, world_pos: Vector2, scale_val: float = 1.0) -> AnimatedSprite2D:
-	if _fx_layer == null or _fx_pool.is_empty() or _is_reduce_flash():
-		if _is_reduce_flash():
-			clear_fx_bursts()
+	if _is_reduce_flash():
+		clear_fx_bursts()
+		return null
+	if _fx_layer == null or _fx_pool.is_empty():
 		return null
 	if RUNNER_FX_FRAMES == null or not RUNNER_FX_FRAMES.has_animation(clip_name):
 		return null

@@ -1,4 +1,4 @@
-/* data.js — คลังโจทย์ Deterministic + Thai Hint Explanations & Catalog Mirror สำหรับ Math Runner v5.0 */
+/* data.js — คลังโจทย์ Deterministic + Thai Hint Explanations & Catalog Mirror สำหรับ Math Runner v5.1 */
 window.GAME_DATA = {
   _rand: function (customRng) {
     if (customRng && typeof customRng.next === 'function') {

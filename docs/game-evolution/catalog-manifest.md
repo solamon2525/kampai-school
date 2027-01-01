@@ -1,11 +1,11 @@
 # Kampai Games Catalog Manifest
 
-- **Generated:** 2026-12-31T05:29:39.499Z
+- **Generated:** 2027-01-01T09:18:19.731Z
 - **Total entries:** 178 (eligible: 145, duplicates: 6, media: 27)
 - **Gaps (eligible only):** NO-SDK=0, NO-SND=0, NO-VERSUS=0, SOLO-ONLY=0, MATCH-ONLY=0, NO-JUICE=0
 - **Covers (eligible only):** MISSING-COVER=0, BAD-COVER-RATIO=0
 - **Godot .wasm payload:** 0 bytes across 0 file(s)
-- **Total catalog payload:** 221,833,355 bytes
+- **Total catalog payload:** 221,935,231 bytes
 - **Strict catalog violations:** 0
 
 ## By Tier
@@ -129,7 +129,7 @@
 | `math/math-quest-3d#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 40,213 B | - |
 | `math/math-racer#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,527,651 B | - |
 | `math/math-rally#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 4,223,037 B | - |
-| `math/math-runner#folder` | `tier-a-godot` | Y | Y | N | Y | Y | ok | 0 | 862,800 B | - |
+| `math/math-runner#folder` | `tier-a-godot` | Y | Y | N | Y | Y | ok | 0 | 964,676 B | - |
 | `math/math-survivors#folder` | `tier-a-godot` | Y | Y | N | Y | Y | ok | 0 | 4,569,100 B | - |
 | `math/math-tank-raid#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 34,918 B | - |
 | `math/math-word-problem-hub#folder` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 1,985,663 B | - |

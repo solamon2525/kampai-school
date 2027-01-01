@@ -123,15 +123,86 @@ window.MathRunnerUI = (function () {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
 
-  /* ── Inline Hero SVG Emblem (crisp vector silhouette per hero palette) ── */
-  function heroBadgeSvg(hero) {
-    var c = esc(hero.color || '#38bdf8');
-    var a = esc(hero.accent || '#fef9c3');
-    return '<svg class="hero-emblem" viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">' +
+  /* ── Inline Hero SVG Emblem Fallback (vector silhouette per hero palette) ── */
+  function heroBadgeSvg(hero, size) {
+    var sz = Math.max(16, Number(size) || 38);
+    var c = esc((hero && hero.color) || '#38bdf8');
+    var a = esc((hero && hero.accent) || '#fef9c3');
+    return '<svg class="hero-emblem" viewBox="0 0 40 40" width="' + sz + '" height="' + sz + '" aria-hidden="true">' +
       '<circle cx="20" cy="20" r="18" fill="' + c + '" fill-opacity="0.22" stroke="' + c + '" stroke-width="2.5"/>' +
       '<circle cx="20" cy="14" r="6" fill="' + a + '"/>' +
       '<path d="M10 31c1.8-6 5.5-9 10-9s8.2 3 10 9" fill="' + c + '"/>' +
     '</svg>';
+  }
+
+  /* ── Agent Sprite Forge Pixelated Portrait Helpers (zero CLS + CSP-safe SVG fallback) ── */
+  function findHeroById(heroId) {
+    var CFG = window.GAME_CONFIG;
+    if (!CFG || !Array.isArray(CFG.HEROES)) return null;
+    for (var i = 0; i < CFG.HEROES.length; i++) {
+      if (CFG.HEROES[i].id === heroId) return CFG.HEROES[i];
+    }
+    return null;
+  }
+
+  function heroPortraitHtml(hero, size, extraCls) {
+    var sz = Math.max(16, Number(size) || 48);
+    var c = esc((hero && hero.color) || '#38bdf8');
+    var src = hero && hero.portrait ? String(hero.portrait) : '';
+    var wrapCls = 'hero-portrait-wrap' + (extraCls ? (' ' + extraCls) : '');
+    if (!src) {
+      return '<span class="' + wrapCls + '" style="--hero-col:' + c + ';width:' + sz + 'px;height:' + sz + 'px">' + heroBadgeSvg(hero, sz - 4) + '</span>';
+    }
+    var imgCls = 'hero-portrait-img' + (sz >= 60 ? ' hero-portrait-lg' : (sz <= 28 ? ' hero-portrait-mini' : ''));
+    return '<span class="' + wrapCls + '" style="--hero-col:' + c + ';width:' + sz + 'px;height:' + sz + 'px">' +
+      '<img class="' + imgCls + '" src="' + esc(src) + '" alt="' + esc((hero && hero.name_th) || 'ฮีโร่') + '" width="' + sz + '" height="' + sz + '" loading="lazy" decoding="async" data-portrait-hero="' + esc((hero && hero.id) || '') + '" data-portrait-size="' + sz + '">' +
+    '</span>';
+  }
+
+  function createHeroPortraitEl(hero, size, extraCls) {
+    var sz = Math.max(16, Number(size) || 24);
+    var wrap = document.createElement('span');
+    wrap.className = 'hero-portrait-wrap' + (extraCls ? (' ' + extraCls) : '');
+    wrap.style.setProperty('--hero-col', (hero && hero.color) || '#38bdf8');
+    wrap.style.width = sz + 'px';
+    wrap.style.height = sz + 'px';
+    var applyFallback = function () {
+      var tpl = document.createElement('template');
+      tpl.innerHTML = heroBadgeSvg(hero, Math.max(16, sz - 2));
+      wrap.replaceChildren(tpl.content);
+    };
+    if (!hero || !hero.portrait) {
+      applyFallback();
+      return wrap;
+    }
+    var img = document.createElement('img');
+    img.className = 'hero-portrait-img' + (sz >= 60 ? ' hero-portrait-lg' : (sz <= 28 ? ' hero-portrait-mini' : ''));
+    img.src = String(hero.portrait);
+    img.alt = String(hero.name_th || 'ฮีโร่');
+    img.width = sz;
+    img.height = sz;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('error', applyFallback, { once: true });
+    wrap.appendChild(img);
+    return wrap;
+  }
+
+  function bindPortraitFallbacks(root) {
+    if (!root) return;
+    root.querySelectorAll('img[data-portrait-hero]').forEach(function (img) {
+      if (img.dataset.fallbackBound === '1') return;
+      img.dataset.fallbackBound = '1';
+      img.addEventListener('error', function () {
+        var wrap = img.parentElement;
+        if (!wrap) return;
+        var hero = findHeroById(img.getAttribute('data-portrait-hero'));
+        var sz = Math.max(16, (Number(img.getAttribute('data-portrait-size')) || 48) - 4);
+        var tpl = document.createElement('template');
+        tpl.innerHTML = heroBadgeSvg(hero, sz);
+        wrap.replaceChildren(tpl.content);
+      }, { once: true });
+    });
   }
 
   /* ── 6-Hero Bevel Grid + Inspector + Character Studio Toggle ── */
@@ -162,11 +233,12 @@ window.MathRunnerUI = (function () {
         if (isP2) tags += '<span class="hc-tag hc-p2">P2</span>';
         if (!unlocked) tags += '<span class="hc-tag hc-lock">' + icon('lock', 'ico-xs') + ' ' + h.unlock_cost + '</span>';
         return '<button type="button" class="' + cls.join(' ') + '" data-hero-id="' + esc(h.id) + '" style="--hero-col:' + esc(h.color) + '">' +
-          heroBadgeSvg(h) +
+          heroPortraitHtml(h, 48) +
           '<span class="hc-name">' + esc(h.name_th) + '</span>' +
           '<span class="hc-tags">' + tags + '</span>' +
         '</button>';
       }).join('');
+      bindPortraitFallbacks(grid);
       grid.querySelectorAll('[data-hero-id]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           handlers.onSelectHero(btn.getAttribute('data-hero-id'));
@@ -201,13 +273,14 @@ window.MathRunnerUI = (function () {
         : '';
 
       insp.innerHTML =
-        '<div class="hi-head">' + heroBadgeSvg(focusHero) +
+        '<div class="hi-head">' + heroPortraitHtml(focusHero, 64, 'hero-portrait-wrap-lg') +
           '<div><h3 class="hi-name">' + esc(focusHero.name_th) + '</h3><div class="hi-role">' + esc(focusHero.role_th) + '</div></div>' +
         '</div>' +
         '<div class="hi-bars">' + axes.map(function (ax) {
           return '<div class="hi-bar-row"><span>' + ax.k + '</span><div class="hi-track"><div class="hi-fill" style="width:' + Math.min(100, ax.v * 10) + '%;background:' + ax.c + '"></div></div><b>' + ax.v + '</b></div>';
         }).join('') + '</div>' +
         actionHtml + csHtml;
+      bindPortraitFallbacks(insp);
 
       var unlockBtn = $('btn-unlock-hero');
       if (unlockBtn) unlockBtn.addEventListener('click', function () { handlers.onUnlockHero(focusHero.id); });
@@ -287,7 +360,17 @@ window.MathRunnerUI = (function () {
     });
   }
 
+  function renderPauseHeroChip(hero) {
+    var chip = $('pause-hero-chip');
+    if (!chip || !hero) return;
+    var lbl = document.createElement('span');
+    lbl.textContent = String(hero.name_th || '');
+    chip.replaceChildren(createHeroPortraitEl(hero, 24, 'hero-portrait-wrap-mini'), lbl);
+    chip.classList.remove('hidden');
+  }
+
   function renderPauseGuide(hero, hudSnap) {
+    renderPauseHeroChip(hero);
     var CFG = window.GAME_CONFIG;
     var el = $('pause-guide-body');
     if (!el) return;
@@ -297,7 +380,7 @@ window.MathRunnerUI = (function () {
       return '<span class="buff-pill">' + esc(buffLabels[k]) + ' ' + Math.ceil(Number(buffs[k])) + 'วิ</span>';
     }).join('');
     el.innerHTML =
-      '<div class="pg-hero-card">' + heroBadgeSvg(hero) +
+      '<div class="pg-hero-card">' + heroPortraitHtml(hero, 48) +
         '<div><b>' + esc(hero.name_th) + '</b><div class="pg-sub">' + esc(hero.role_th) + '</div></div>' +
       '</div>' +
       '<div class="pg-section-label">บัฟที่ทำงานอยู่</div>' +
@@ -309,6 +392,7 @@ window.MathRunnerUI = (function () {
           '<div><b>' + esc(s.name_th) + '</b><small>' + esc(s.effect_th) + '</small></div>' +
         '</div>';
       }).join('') + '</div>';
+    bindPortraitFallbacks(el);
   }
 
   /* ── Runner Workshop & Codex Modal ── */
@@ -514,6 +598,10 @@ window.MathRunnerUI = (function () {
     icon: icon,
     esc: esc,
     heroBadgeSvg: heroBadgeSvg,
+    heroPortraitHtml: heroPortraitHtml,
+    createHeroPortraitEl: createHeroPortraitEl,
+    bindPortraitFallbacks: bindPortraitFallbacks,
+    renderPauseHeroChip: renderPauseHeroChip,
     showMenuScreen: showMenuScreen,
     getMenuScreen: function () { return currentScreen; },
     goMenuBack: goMenuBack,

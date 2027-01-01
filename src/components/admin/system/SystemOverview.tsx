@@ -120,7 +120,7 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.35',
+    version: 'v2.9.36',
     verifiedDate: '18 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-18',
     productionUrl: 'https://kampai-school.vercel.app',
@@ -291,6 +291,19 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        skills: ['generate2dsprite', 'generate2dmap', 'codeart2d', 'generate2dmedia', 'kampai-godot-dev', 'kampai-game-dev'],
+        version: 'v2.9.36',
+        date: '1 ม.ค. 2570',
+        badge: 'bg-emerald-600',
+        title: 'Math Runner v5.1.0 — Agent Sprite Forge Overhaul',
+        items: [
+            'ยกระดับงานภาพ `math-runner` สู่ **Agent Sprite Forge Edition (`v5.1.0`, `art_source: "code"`)** วาดด้วยโค้ดทั้งหมดผ่าน `codeart2d` + `generate2dsprite` + `generate2dmap` (ไม่ใช้โมเดลเจนภาพ) และบันทึก provenance ไว้ใน `assets/asset-manifest.json`: 6 ฮีโร่ rigged IK (8 คลิป), 6 บอสเคลื่อนไหว (4 คลิป), 12 อุปสรรค SVG คมชัด และ 4 คลิป FX (`runner_fx` แบบ pooled + เคารพ `reduce_flash`)',
+            'ปรับปรุงฉากพารัลแลกซ์ 6 ชีวนิเวศไร้รอยต่อ 7 เลเยอร์: ท้องฟ้า ordered-dither ดวงอาทิตย์เดียวไม่ซ้ำแนวนอน (`640×360` ครั้งเดียว), เรียงลำดับวาด landmark หลังแนวเขากลางและก่อนเลนวิ่งเพื่อให้แลนด์มาร์กเด่นชัด และเพิ่ม invariant comment ขอบ `FG_TOP + 24.0`',
+            'เชื่อมพอร์เทรตพิกเซล Forge (`portraits/<hero_id>.png`, `128×128`, `image-rendering: pixelated`, zero CLS + SVG fallback) เข้าสู่ Web UI (`config.js` `v5.1.0`, `runner-ui.js`, `style.css`, `game.js`): การ์ดเลือกฮีโร่ `48×48`, Inspector `64×64`, Title Loadout Pill `24×24` และ Pause Hero Chip `24×24` พร้อม migration `648_math_runner_v5_1_sprite_forge.sql`',
+            'ผ่านเกตคุณภาพปล่อยเวอร์ชันครบ 7 รายการ: `1,018/1,018` Godot headless tests (`0` warnings, `0` leaks), `math_runner.pck` ขนาด `419.7 KB` (`429,776 B <= 1.2 MB`, `0` `.wasm`, `0` `forge_specs/`), `audit:games-catalog`, `test:game-tooling`, `phase4-math-racers`, `skills` tests, `verify:game:all`, `verify:godot:live` WebGL2, `tsc --noEmit` และ `pnpm build`',
+        ],
+    },
     {
         skills: ["compact-layout"],
         version: 'v2.9.35',

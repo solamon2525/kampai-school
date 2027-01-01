@@ -266,14 +266,15 @@ func _draw() -> void:
 	if far_tex != null:
 		_tile_layer(far_tex, -114.0, float(far_tex.get_height()) * PARALLAX_SCALE, 0.20, Color.WHITE, PARALLAX_SCALE)
 
+	if mid_tex != null:
+		_tile_layer(mid_tex, -156.0, float(mid_tex.get_height()) * PARALLAX_SCALE, 0.48, Color.WHITE, PARALLAX_SCALE)
+
+	# Draw landmark after mid ridge and before lane tracks so iconic silhouettes stand proud above the horizon.
 	if lm_tex != null:
 		var lm_bob: float = 0.0
 		if not is_reduced_motion() and (current_biome_id == "starlight_cosmos" or current_biome_id == "luminous_mushroom"):
 			lm_bob = sin(_time_sec * 1.4) * 3.0
 		draw_texture_rect(lm_tex, Rect2(_landmark_x - 56.0, 26.0 + lm_bob, 112.0, 112.0), false)
-
-	if mid_tex != null:
-		_tile_layer(mid_tex, -156.0, float(mid_tex.get_height()) * PARALLAX_SCALE, 0.48, Color.WHITE, PARALLAX_SCALE)
 
 	# Ground apron below tracks covering x=-320..960, y=126..500
 	draw_rect(Rect2(COVERAGE_LEFT, GROUND_TOP, COVERAGE_WIDTH, GROUND_HEIGHT), base_tint.darkened(0.72))
@@ -290,6 +291,7 @@ func _draw() -> void:
 
 	# Foreground storytelling apron along bottom edge covering x=-320..960, y=320..500
 	var fg_fill: Color = _fg_bottom_colors.get(current_biome_id, Color("#131C35")) as Color
+	# Invariant: start solid apron fill 24px below FG_TOP (y=344) so fg_tex alpha cutouts stay intact and lane 3 is unoccluded.
 	draw_rect(Rect2(COVERAGE_LEFT, FG_TOP + 24.0, COVERAGE_WIDTH, FG_HEIGHT - 24.0), fg_fill)
 	if fg_tex != null:
 		_tile_layer(fg_tex, 0.0, float(fg_tex.get_height()) * PARALLAX_SCALE, 1.0, Color.WHITE, PARALLAX_SCALE)

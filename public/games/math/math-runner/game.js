@@ -1,4 +1,4 @@
-/* game.js — Math Runner v5.0 Godot 4.4.1 Flagship Controller (SDK v2, KampaiVersus, Character Studio Bridge, PlayGame Landscape Handshake) */
+/* game.js — Math Runner v5.1 Godot 4.4.1 Agent Sprite Forge Controller (SDK v2, KampaiVersus, Character Studio Bridge, PlayGame Landscape Handshake) */
 (function () {
   'use strict';
 
@@ -681,7 +681,22 @@
     var b = getBiome(uiState.selectedBiome);
     var m = getModeObj(uiState.selectedMode);
     var is2P = uiState.selectedMode === 'local_2p';
-    if ($('lo-hero')) $('lo-hero').textContent = is2P ? (h1.name_th + ' & ' + h2.name_th) : h1.name_th;
+    var loHero = $('lo-hero');
+    if (loHero) {
+      var nodes = [UI.createHeroPortraitEl(h1, 24, 'hero-portrait-wrap-mini')];
+      var name1 = document.createElement('span');
+      name1.textContent = String(h1.name_th || '');
+      nodes.push(name1);
+      if (is2P) {
+        var sep = document.createElement('span');
+        sep.textContent = '&';
+        nodes.push(sep, UI.createHeroPortraitEl(h2, 24, 'hero-portrait-wrap-mini'));
+        var name2 = document.createElement('span');
+        name2.textContent = String(h2.name_th || '');
+        nodes.push(name2);
+      }
+      loHero.replaceChildren.apply(loHero, nodes);
+    }
     if ($('lo-biome')) $('lo-biome').textContent = (b.index + 1) + '. ' + b.name_th;
     if ($('lo-mode')) $('lo-mode').textContent = (is2P && uiState.localRival) ? '2P Rival Ghost' : m.name;
     if ($('lo-cur')) $('lo-cur').textContent = getGradeLabel(uiState.gradeFilter);

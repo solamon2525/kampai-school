@@ -1,8 +1,8 @@
-/* config.js — พารามิเตอร์ & แคตตาล็อก Math Runner v5.0 (Godot 4.4.1 Flagship) */
+/* config.js — พารามิเตอร์ & แคตตาล็อก Math Runner v5.1 (Godot 4.4.1 Agent Sprite Forge Edition) */
 window.GAME_CONFIG = {
   SLUG: 'math-runner',
   TITLE: 'Math Runner: วิ่งสู้สูตรคูณ',
-  VERSION: '5.0.0',
+  VERSION: '5.1.0',
 
   // Curriculum metadata (สพฐ. คณิตศาสตร์ ประถมศึกษา ป.1–ป.6)
   GRADE_LEVELS: ['ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'],
@@ -96,6 +96,7 @@ window.GAME_CONFIG = {
       id: 'kla_sprinter',
       name_th: 'ต้นกล้านักวิ่ง',
       role_th: 'สายสปีดเปลี่ยนเลนไว',
+      portrait: 'portraits/kla_sprinter.png',
       starter: true,
       unlock_cost: 0,
       color: '#38bdf8',
@@ -116,6 +117,7 @@ window.GAME_CONFIG = {
       id: 'volt_fox',
       name_th: 'จิ้งจอกสายฟ้า',
       role_th: 'พุ่งแดชเร็วและไกล',
+      portrait: 'portraits/volt_fox.png',
       starter: true,
       unlock_cost: 0,
       color: '#facc15',
@@ -136,6 +138,7 @@ window.GAME_CONFIG = {
       id: 'hop_frog',
       name_th: 'กบสปริงเด้ง',
       role_th: 'กระโดดสูง ทุบพื้นแตกกระจาย',
+      portrait: 'portraits/hop_frog.png',
       starter: true,
       unlock_cost: 0,
       color: '#4ade80',
@@ -156,6 +159,7 @@ window.GAME_CONFIG = {
       id: 'aegis_knight',
       name_th: 'อัศวินโล่แก้ว',
       role_th: 'เริ่มด่านพร้อมเกราะป้องกัน 1 ชั้น',
+      portrait: 'portraits/aegis_knight.png',
       starter: false,
       unlock_cost: 120,
       color: '#818cf8',
@@ -176,6 +180,7 @@ window.GAME_CONFIG = {
       id: 'magnet_mage',
       name_th: 'จอมเวทแม่เหล็ก',
       role_th: 'ดูดเหรียญกว้าง ฟีเวอร์นานขึ้น',
+      portrait: 'portraits/magnet_mage.png',
       starter: false,
       unlock_cost: 220,
       color: '#e879f9',
@@ -196,6 +201,7 @@ window.GAME_CONFIG = {
       id: 'astro_kid',
       name_th: 'นักบินอวกาศจิ๋ว',
       role_th: 'ร่อนกลางอากาศ โบนัสคะแนนบอส +15%',
+      portrait: 'portraits/astro_kid.png',
       starter: false,
       unlock_cost: 350,
       color: '#fb923c',
