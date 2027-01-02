@@ -120,7 +120,7 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.39',
+    version: 'v2.9.40',
     verifiedDate: '18 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-18',
     productionUrl: 'https://kampai-school.vercel.app',
@@ -291,6 +291,19 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        skills: ['pixelfx', 'sound-effects', 'game-feel', 'kampai-game-dev'],
+        version: 'v2.9.40',
+        date: '2 ม.ค. 2570',
+        badge: 'bg-emerald-600',
+        title: 'SKYBOUND v2.0.0 — Edutainment Flagship, PixelFX, WAV SFX & Cloud Save',
+        items: [
+            'ยกระดับเกม `skybound` (`อาณาจักรเหนือเมฆ`) เป็นสื่อการสอน **Edutainment Flagship (`v2.0.0`)**: เพิ่มระบบ **ปลดผนึกความรู้ 4 วิชา ป.1–ป.6 (`quiz.js`)** เลือกได้ทั้ง ผสมทุกวิชา, คณิตศาสตร์ (สุ่มโจทย์ไม่ซ้ำ), ภาษาอังกฤษ, ภาษาไทย และวิทยาศาสตร์ พร้อม Spaced Re-Queue และสรุปเฉลยหลังจบด่าน',
+            'ผูกความรู้เข้ากับเกมเพลย์ RPG โดยไม่ขัดจังหวะคอมแบต: หีบสมบัติตอบถูกรับรางวัล x2 (`+16 เหรียญ +2 ยา`), ระฆังลมรับบัฟ **ดาบปัญญา +25% นาน 20 วิ**, ตีเกราะบอสตอบถูกทำให้บอสมึนงง 3.5 วิ + ดาเมจโบนัส `350`',
+            'อัปเกรดเอฟเฟกต์ `patch-gg/pixelfx` 4 ชุด + เสียงสตูดิโอ WAV 14 เสียง (`sound-effects` skill) + เพิ่มปุ่ม `▼` ลงจากแท่นบนมือถือ + เปิดปุ่มเสียงระหว่างเล่น + แก้ null-guard เกราะบอส + ย่อภาพ 2× Retina ลดขนาดโหลดลง **~58%** (`2.91 MB → 1.23 MB`)',
+            'เพิ่มระบบ Cloud Save บน Supabase (`652_skybound_v2_edutainment_cloud_save.sql` · `skybound_profiles` + `get_skybound_profile`/`save_skybound_profile` + `PlayGame.tsx`)',
+        ],
+    },
     {
         skills: ['game-feel', 'level-design', 'procedural-gen', 'kampai-godot-dev', 'kampai-game-dev'],
         version: 'v2.9.39',

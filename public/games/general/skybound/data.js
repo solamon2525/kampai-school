@@ -10,7 +10,7 @@ window.SkyRun=class SkyRun {
     this.chimes=[false,false,false];this.done=false;this.won=false;
     this.hits=this.combo=this.hitPause=this.buffer=this.serial=this.best=this.time=0;
     this.pending='';this.queue=0;this.pressDown=0;
-    this.taken=[];this.slain=[];this.potions=3;this.dialog=0;
+    this.taken=[];this.slain=[];this.potions=3;this.dialog=0;this.wisdomBuff=0;this.sealsSolved=0;
     if(saved)this.restore(saved);
     this.enter(this.zone||0,saved?.x);
   }
@@ -18,14 +18,14 @@ window.SkyRun=class SkyRun {
   get next(){return 50+this.level*30;}
   get width(){return this.cfg.widths[this.zone];}
   get gates(){return this.chimes.filter(Boolean).length;}
-  get points(){return Math.max(1,this.score+this.kills*75+this.gates*450+(this.won?3000+Math.max(0,Math.round(480-this.clock))*8:0));}
+  get points(){return Math.max(1,this.score+this.kills*75+this.gates*450+this.sealsSolved*120+(this.won?3000+Math.max(0,Math.round(480-this.clock))*8:0));}
   snapshot(){
-    const {zone,level,xp,coins,kills,sword,armor,score,chimes,slain,taken,potions,clock}=this;
-    return {version:1,zone,level,xp,coins,kills,sword,armor,score,chimes,slain,taken,potions,clock,x:this.hero.x};
+    const {zone,level,xp,coins,kills,sword,armor,score,chimes,slain,taken,potions,clock,sealsSolved}=this;
+    return {version:2,zone,level,xp,coins,kills,sword,armor,score,chimes,slain,taken,potions,clock,sealsSolved,x:this.hero.x};
   }
   restore(save){
-    if(save.version!==1||![0,1,2].includes(save.zone))return;
-    for(const k of ['zone','level','xp','coins','kills','sword','armor','score','potions','clock'])
+    if(![1,2].includes(save.version)||![0,1,2].includes(save.zone))return;
+    for(const k of ['zone','level','xp','coins','kills','sword','armor','score','potions','clock','sealsSolved'])
       if(Number.isFinite(save[k]))this[k]=Math.max(0,save[k]);
     for(const k of ['chimes','slain','taken'])if(Array.isArray(save[k]))this[k]=save[k].slice();
   }
@@ -69,8 +69,43 @@ window.SkyRun=class SkyRun {
       this.emit('trial',wave);
       return;
     }
-    this.trial=null;this.chimes[i]=true;this.xpUp(45);this.hero.hp=this.maxHP;
+    this.trial=null;
+    if(!this.duel){this.emit('seal_prompt','bell',{i,x,y});return;}
+    this.chimes[i]=true;this.xpUp(45);this.hero.hp=this.maxHP;
     this.emit('bell',x,y-115);
+  }
+  resolveSeal(kind,payload,ok){
+    const p=this.hero;
+    if(kind==='chest'){
+      const item=payload;
+      if(!item||item.used)return;
+      this.taken.push(item.id);item.used=true;
+      if(ok){
+        this.sealsSolved++;this.coins+=16;this.potions+=2;this.score+=120;this.xpUp(28);
+        this.emit('seal_ok',item.x,item.y);
+      }else{
+        this.coins+=6;this.potions+=1;this.score+=30;
+        this.emit('treasure',item.x,item.y);
+      }
+      return;
+    }
+    if(kind==='bell'){
+      const {i,x,y}=payload;
+      if(ok){
+        this.sealsSolved++;this.chimes[i]=true;this.xpUp(65);this.hero.hp=this.maxHP;
+        this.wisdomBuff=20;this.score+=300;
+        this.emit('bell',x,y-115);
+      }
+      return;
+    }
+    if(kind==='boss'){
+      const boss=this.mobs.find(m=>m.kind===3&&m.hp>0);
+      if(ok&&boss){
+        this.sealsSolved++;boss.stun=3.5;boss.wind=0;boss.flash=0.35;
+        this.damage(boss,350,'storm',0);
+        this.emit('seal_ok',boss.x,boss.y-160);
+      }
+    }
   }
   get shield(){return this.mobs.some(m=>m.ward&&m.hp>0);}
   xpUp(gain){
@@ -100,7 +135,8 @@ window.SkyRun=class SkyRun {
     if(m.hp<=0||(m.kind===3&&this.shield))return;
     const p=this.hero, boss=m.kind===3;
     const crit=(++this.serial%6===0);
-    const n=Math.round(amount*(1+this.sword*.16+(this.level-1)*.095)*(crit?1.7:1));
+    const buffMult=this.wisdomBuff>0?1.25:1;
+    const n=Math.round(amount*(1+this.sword*.16+(this.level-1)*.095)*buffMult*(crit?1.7:1));
     m.hp=Math.max(0,m.hp-n);m.flash=.13;
     this.hits++;this.best=Math.max(this.best,this.hits);this.combo=2.15;
     if(!boss){
@@ -118,7 +154,7 @@ window.SkyRun=class SkyRun {
     this.score+=Math.floor(n*.29);
     if(!m.hp){
       if(m.id!=='add')this.slain.push(m.id);
-      if(m.ward)this.emit('expose');
+      if(m.ward){this.emit('expose');if(!this.duel)this.emit('seal_prompt','boss',{boss:this.mobs.find(b=>b.kind===3&&b.hp>0)});}
       this.kills++;
       this.xpUp(boss?220:m.kind===1?48:32);
       for(let j=0;j<(boss?13:3);j++)this.loot.push({x:m.x,y:m.y-30,age:0,kind:'coin',vx:(j-1)*88,vy:-235-j*36,floor:m.floor});
@@ -166,6 +202,7 @@ window.SkyRun=class SkyRun {
       const ward=this.mobs.at(-1);ward.ward=true;ward.max=ward.hp=435;
       if(stage===3)this.spawn(2,690,415);
     }
+    if(m.stun>0)return;
     const dx=p.x-m.x;
     if(m.wind<=0){
       m.face=dx>0?1:-1;
@@ -243,8 +280,12 @@ window.SkyRun=class SkyRun {
       item.age+=dt;
       if(item.kind==='chest'){
         if(Math.abs(p.x-item.x)<58&&Math.abs(p.y-33-item.y)<54){
-          this.taken.push(item.id);this.coins+=8;this.potions++;this.score+=50;
-          item.used=true;this.emit('treasure',item.x,item.y);
+          if(!this.duel&&!item.prompted){
+            item.prompted=true;this.emit('seal_prompt','chest',item);
+          }else if(this.duel){
+            this.taken.push(item.id);this.coins+=8;this.potions++;this.score+=50;
+            item.used=true;this.emit('treasure',item.x,item.y);
+          }
         }
         continue;
       }
@@ -284,7 +325,10 @@ window.SkyRun=class SkyRun {
     this.combo=Math.max(0,this.combo-dt);if(!this.combo)this.hits=0;
     this.pressDown-=dt;
     this.dialog=Math.max(0,this.dialog-dt);
+    this.wisdomBuff=Math.max(0,this.wisdomBuff-dt);
     p.cd=p.cd.map(n=>Math.max(0,n-dt));
+    // Mobile-friendly direct drop-through when tapping down on an elevated platform
+    if(input.dropTap&&p.ground&&p.y<572&&!p.dash){this.pressDown=.22;p.vy=140;p.ground=false;p.grace=0;}
     if(input.heal&&this.potions>0&&p.hp<this.maxHP){
       this.potions--;p.hp=Math.min(this.maxHP,p.hp+70);this.emit('heal',p.x,p.y-91);
     }

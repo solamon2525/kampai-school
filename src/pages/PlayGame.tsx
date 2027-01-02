@@ -96,6 +96,11 @@ import {
   mathRunnerProfileService,
   type MathRunnerSaveState,
 } from '@/services/math-runner-profile.service';
+import {
+  skyboundProfileQueryKey,
+  skyboundProfileService,
+  type SkyboundSaveState,
+} from '@/services/skybound-profile.service';
 import { studentPetQueryKey, studentPetService } from '@/services/student-pet.service';
 import { PetVisual } from '@/components/games/PetVisual';
 
@@ -345,6 +350,14 @@ const PlayGame = () => {
     queryKey: mathRunnerProfileQueryKey(trimmedCode),
     queryFn: () => mathRunnerProfileService.getState(trimmedCode),
     enabled: !!student && resolvedSlug === 'math-runner' && trimmedCode.length > 0,
+    staleTime: 15_000,
+    retry: false,
+  });
+
+  const skyboundQuery = useQuery({
+    queryKey: skyboundProfileQueryKey(trimmedCode),
+    queryFn: () => skyboundProfileService.getState(trimmedCode),
+    enabled: !!student && resolvedSlug === 'skybound' && trimmedCode.length > 0,
     staleTime: 15_000,
     retry: false,
   });
@@ -661,6 +674,8 @@ const PlayGame = () => {
           ? { rpg: shiningMathSoulQuery.data ?? null }
           : resolvedSlug === 'math-runner'
           ? { rpg: mathRunnerQuery.data ?? null }
+          : resolvedSlug === 'skybound'
+          ? { rpg: skyboundQuery.data ?? null }
           : resolvedSlug === 'thai-vocab-hub'
           ? {
               vocab: thaiVocabCatalogQuery.data ?? null,
@@ -905,6 +920,44 @@ const PlayGame = () => {
         console.warn('[PlayGame] math-runner save failed', error);
         const latest = await mathRunnerProfileService.getState(codeInput.trim()).catch(() => null);
         if (latest) queryClient.setQueryData(mathRunnerProfileQueryKey(codeInput.trim()), latest);
+        (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: false, rpg: latest }, '*');
+      }
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, [phase, resolvedSlug, student, codeInput, queryClient]);
+
+  // SKYBOUND v2.0 — Cloud Save persistence (checkpoint, upgrades, 4-subject topic mastery) via validated RPC.
+  useEffect(() => {
+    if (phase !== 'playing' || resolvedSlug !== 'skybound' || !student) return;
+    const handler = async (e: MessageEvent) => {
+      const cw = iframeRef.current?.contentWindow;
+      if (!cw || e.source !== cw) return;
+      const d = e.data as {
+        type?: string;
+        expectedVersion?: number;
+        idempotencyKey?: string;
+        state?: SkyboundSaveState;
+      } | undefined;
+      if (d?.type !== 'skybound_save_profile') return;
+      if (
+        typeof d.expectedVersion !== 'number'
+        || typeof d.idempotencyKey !== 'string'
+        || !d.state
+      ) return;
+      try {
+        const saved = await skyboundProfileService.saveState({
+          studentCode: codeInput.trim(),
+          expectedVersion: d.expectedVersion,
+          idempotencyKey: d.idempotencyKey,
+          state: d.state,
+        });
+        queryClient.setQueryData(skyboundProfileQueryKey(codeInput.trim()), saved);
+        (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: true, rpg: saved }, '*');
+      } catch (error) {
+        console.warn('[PlayGame] skybound save failed', error);
+        const latest = await skyboundProfileService.getState(codeInput.trim()).catch(() => null);
+        if (latest) queryClient.setQueryData(skyboundProfileQueryKey(codeInput.trim()), latest);
         (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: false, rpg: latest }, '*');
       }
     };

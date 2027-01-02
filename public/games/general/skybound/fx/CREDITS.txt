@@ -1,0 +1,5 @@
+SKYBOUND v2.0 PixelFX Sprite Strips
+Code-drawn pixel art effects rendered from pixelfx v0.3.1 (MIT License):
+  https://github.com/patch-gg/pixelfx
+  Copyright (c) 2026 Patch & Hugo Duprez
+Effects: fx_slash (impacts/hit-spark), fx_crit (impacts/crit-hit), fx_slam (impacts/ground-slam), fx_seal (pickups/collect-burst)

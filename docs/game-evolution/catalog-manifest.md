@@ -1,11 +1,11 @@
 # Kampai Games Catalog Manifest
 
-- **Generated:** 2027-01-02T12:23:35.868Z
+- **Generated:** 2027-01-02T13:05:23.264Z
 - **Total entries:** 178 (eligible: 145, duplicates: 6, media: 27)
 - **Gaps (eligible only):** NO-SDK=0, NO-SND=0, NO-VERSUS=0, SOLO-ONLY=0, MATCH-ONLY=0, NO-JUICE=0
 - **Covers (eligible only):** MISSING-COVER=0, BAD-COVER-RATIO=0
 - **Godot .wasm payload:** 0 bytes across 0 file(s)
-- **Total catalog payload:** 222,345,145 bytes
+- **Total catalog payload:** 220,890,216 bytes
 - **Strict catalog violations:** 0
 
 ## By Tier
@@ -95,7 +95,7 @@
 | `general/iron-fang#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,576,836 B | - |
 | `general/pixel-forest-explorer#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 616,263 B | - |
 | `general/rainshift#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 361,632 B | - |
-| `general/skybound#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 3,316,058 B | - |
+| `general/skybound#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 1,861,129 B | - |
 | `health/bone-muscle-quest#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 25,014 B | - |
 | `health/first-aid-rush#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 28,915 B | - |
 | `health/handwash-order#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 32,364 B | - |
