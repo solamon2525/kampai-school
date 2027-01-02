@@ -1,0 +1,310 @@
+{
+ "made_by": "sound-effects 0.6.1",
+ "about": "Where the sounds of this folder came from. Keep it with them: it says which may be made again, and what each needs in the credits.",
+ "sounds": {
+  "click.wav": {
+   "made": "recipe",
+   "recipe": "ui.select",
+   "asked": "ui.select,base_hz=920,seconds=0.05",
+   "values": {
+    "base_hz": 920.0,
+    "length": 0.08211247062661645,
+    "brightness": 0.5
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "click",
+   "loop": false,
+   "seconds": 0.0499,
+   "level": -19.7,
+   "gain_db": -3.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "d209b336459946a364afac165c98ed25d34d53e0853fec2fbf570eb4f9afc4cf"
+  },
+  "coin.wav": {
+   "made": "recipe",
+   "recipe": "retro.blip",
+   "asked": "retro.blip,base_hz=1396.91,duty=0.25,seconds=0.11",
+   "values": {
+    "base_hz": 1396.91,
+    "length": 0.1066749883145024,
+    "duty": 0.25,
+    "console": 2.0
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "coin",
+   "loop": false,
+   "seconds": 0.1092,
+   "level": -19.7,
+   "gain_db": 0.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "368699457e75ceb7aba62ea2dccc1cb5192081abc7732d8ed7328b619eb68bd2"
+  },
+  "correct.wav": {
+   "made": "recipe",
+   "recipe": "retro.coin",
+   "asked": "retro.coin,base_hz=1046.5,duty=0.25,seconds=0.28",
+   "values": {
+    "base_hz": 1046.5,
+    "note": 0.03758048235213679,
+    "tail": 0.20878045751187105,
+    "duty": 0.25,
+    "console": 2.0
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "correct",
+   "loop": false,
+   "seconds": 0.28,
+   "level": -19.7,
+   "gain_db": 0.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "b4ef7cda6c9ccac5c4742d5cc085e9bbfdfd8a7fc1023212347ae73ba3109520"
+  },
+  "fever.wav": {
+   "made": "recipe",
+   "recipe": "retro.powerup",
+   "asked": "retro.powerup,base_hz=349.23,rise=16,seconds=0.58",
+   "values": {
+    "base_hz": 349.23,
+    "length": 0.6,
+    "rise": 16.0,
+    "rate": 20.0,
+    "duty": 0.5,
+    "console": 2.0
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "fever",
+   "slower": 0.9562409837191729,
+   "loop": false,
+   "seconds": 0.5787,
+   "level": -19.7,
+   "gain_db": 0.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "1dca5f14cb83b3f789646d9286a1957e6174d1d1688a7b3b3c6f9612dd0376af"
+  },
+  "jump.wav": {
+   "made": "recipe",
+   "recipe": "retro.jump",
+   "asked": "retro.jump,base_hz=330,sweep=14,seconds=0.18",
+   "values": {
+    "base_hz": 330.0,
+    "sweep": 14.0,
+    "length": 0.18119336642221084,
+    "duty": 0.5,
+    "console": 2.0
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "jump",
+   "loop": false,
+   "seconds": 0.178,
+   "level": -19.7,
+   "gain_db": 0.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "89fc5d1a36c0ed4dac342e4103c567082289c8ab2a1cb99c9ef6db7bce0df80b"
+  },
+  "land.wav": {
+   "made": "recipe",
+   "recipe": "retro.hit",
+   "asked": "retro.hit,base_hz=165,noise_index=9,seconds=0.07",
+   "values": {
+    "base_hz": 165.0,
+    "length": 0.0767176129645463,
+    "noise_index": 9.0,
+    "duty": 0.5,
+    "console": 2.0
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "land",
+   "loop": false,
+   "seconds": 0.07,
+   "level": -19.7,
+   "gain_db": 0.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "a1f79ab9039a2a43fa01486201ee91a0cdd3f73ead2d3eb4721c997ed672b91c"
+  },
+  "milestone.wav": {
+   "made": "recipe",
+   "recipe": "ui.notify",
+   "asked": "ui.notify,base_hz=1318.5,seconds=0.42",
+   "values": {
+    "base_hz": 1318.5,
+    "interval": 5.0,
+    "note_length": 0.12,
+    "decay": 0.35,
+    "brightness": 0.6
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "milestone",
+   "loop": false,
+   "seconds": 0.42,
+   "level": -19.7,
+   "gain_db": 0.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "92ee00b9c5ad6189bda239734f967a6adeba0883d532df6a7d15c4048e7e18e1"
+  },
+  "rocket.wav": {
+   "made": "recipe",
+   "recipe": "scifi.charge",
+   "asked": "scifi.charge,start_hz=180,end_hz=1320,seconds=0.46",
+   "values": {
+    "start_hz": 180.0,
+    "end_hz": 1320.0,
+    "length": 0.4617222312110097,
+    "brightness": 0.5
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "rocket",
+   "loop": false,
+   "seconds": 0.46,
+   "level": -19.7,
+   "gain_db": 0.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "7082348f5a3ee229eb5c0acdbcbc11384e0a63450f825d04afd2d4e2c239ff09"
+  },
+  "shield.wav": {
+   "made": "recipe",
+   "recipe": "magic.heal",
+   "asked": "magic.heal,base_hz=587.33,seconds=0.44",
+   "values": {
+    "base_hz": 587.33,
+    "note_spacing": 0.05
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "shield",
+   "slower": 0.6317048490082661,
+   "dry": true,
+   "loop": false,
+   "seconds": 0.44,
+   "level": -19.7,
+   "gain_db": 0.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "117bb8af2534e1a495787545076ef64dfd56ebb20036e3a0d977788968c5ebd1"
+  },
+  "shield_save.wav": {
+   "made": "recipe",
+   "recipe": "scifi.shield_hit",
+   "asked": "scifi.shield_hit,base_hz=660,seconds=0.34",
+   "values": {
+    "base_hz": 660.0,
+    "ring": 0.5,
+    "length": 0.29578490523123074
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "shield_save",
+   "loop": false,
+   "seconds": 0.34,
+   "level": -19.7,
+   "gain_db": 0.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "0c0da13e7e184a606b9c394d308f96bc1f37c4a4ef44d420ac9e107e90a46c20"
+  },
+  "spring.wav": {
+   "made": "recipe",
+   "recipe": "retro.jump",
+   "asked": "retro.jump,base_hz=420,sweep=22,seconds=0.28",
+   "values": {
+    "base_hz": 420.0,
+    "sweep": 22.0,
+    "length": 0.30917438563293814,
+    "duty": 0.5,
+    "console": 2.0
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "spring",
+   "loop": false,
+   "seconds": 0.28,
+   "level": -19.7,
+   "gain_db": 0.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "b5694334b5d740c734f0cd0d51b0734451e6ca2a96d1e46b08d1faf8c6314d68"
+  },
+  "streak.wav": {
+   "made": "recipe",
+   "recipe": "magic.pickup_chime",
+   "asked": "magic.pickup_chime,base_hz=932.33,seconds=0.38",
+   "values": {
+    "base_hz": 932.33,
+    "gap": 0.05,
+    "warmth_db": -3.0,
+    "glint_db": -16.0
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "streak",
+   "slower": 0.6099309881632684,
+   "dry": true,
+   "loop": false,
+   "seconds": 0.38,
+   "level": -19.7,
+   "gain_db": 0.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "10dfdafc09e36e60f0192cde17804c9182ed64218585ecc68e930603567d7fbd"
+  },
+  "victory.wav": {
+   "made": "recipe",
+   "recipe": "ui.success",
+   "asked": "ui.success,base_hz=587.33,seconds=0.88",
+   "values": {
+    "base_hz": 587.33,
+    "note_length": 0.1,
+    "ring": 0.7,
+    "brightness": 0.5,
+    "warmth_db": -6.0,
+    "sparkle": 0.5
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "victory",
+   "loop": false,
+   "seconds": 0.88,
+   "level": -19.7,
+   "gain_db": 0.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "89901af5ffe0cd4d1fb92dd31be783f818713bf11a83ba6ff63fdd8a39ac7b26"
+  },
+  "wrong.wav": {
+   "made": "recipe",
+   "recipe": "ui.error",
+   "asked": "ui.error,base_hz=190,roughness=0.68,seconds=0.22",
+   "values": {
+    "base_hz": 190.0,
+    "roughness": 0.68,
+    "pulse_length": 0.11256188509251906,
+    "brightness": 0.5
+   },
+   "by": "synthesized by sound-effects 0.6.1",
+   "of": "wrong",
+   "loop": false,
+   "seconds": 0.22,
+   "level": -19.7,
+   "gain_db": 0.0,
+   "rate": 48000,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "d35538ac33dece51389ddde206c9e81707e4beb0c59f6104457d45ff1e414a66"
+  }
+ }
+}

@@ -1,0 +1,61 @@
+{
+  "art_source": "code",
+  "rasterizer": "resvg-py",
+  "assets": [
+    {
+      "file": "bg_sky.webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 18390
+    },
+    {
+      "file": "bg_sunset.webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 21924
+    },
+    {
+      "file": "bg_space.webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 15740
+    },
+    {
+      "file": "hero_sky.webp",
+      "width": 768,
+      "height": 192,
+      "bytes": 19494
+    },
+    {
+      "file": "hero_astro.webp",
+      "width": 768,
+      "height": 192,
+      "bytes": 19194
+    },
+    {
+      "file": "hero_owl.webp",
+      "width": 768,
+      "height": 192,
+      "bytes": 18972
+    },
+    {
+      "file": "platforms.webp",
+      "width": 1024,
+      "height": 112,
+      "bytes": 7516
+    },
+    {
+      "file": "items.webp",
+      "width": 384,
+      "height": 128,
+      "bytes": 11074
+    },
+    {
+      "file": "key.webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 30668
+    }
+  ],
+  "total_kb": 159.2
+}

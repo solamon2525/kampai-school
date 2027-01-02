@@ -2,8 +2,11 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Math Jumper: ตะลุยฟ้าคว้าคำตอบ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0284c7">
+<title>Math Jumper v4.0: ตะลุยเกาะลอยฟ้าคว้าคำตอบ</title>
+<link rel="preload" as="image" href="./assets/key.webp">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 button:focus-visible,[role="button"]:focus-visible,a:focus-visible{outline:3px solid #facc15;outline-offset:3px}
 @media (prefers-reduced-motion: reduce){
@@ -12,24 +15,26 @@ button:focus-visible,[role="button"]:focus-visible,a:focus-visible{outline:3px s
 </style>
 <link rel="stylesheet" href="./style.css">
 </head>
-<body>
+<body data-phase="menu">
 <div id="gameStage" class="game-stage" aria-label="เวทีกระโดดคณิตศาสตร์ Math Jumper">
   <div id="phaserMount" class="phaser-mount"></div>
   <div id="headlessBoard" class="headless-board" hidden aria-hidden="true"></div>
 </div>
 
-<!-- Gameplay HUD -->
+<!-- ═══ IN-GAME HUD ═══ -->
 <div id="hud" class="hud" hidden>
   <div class="hud-row">
     <div class="hud-group">
       <div class="hud-pill hud-score">⭐ <span id="score-display">0</span></div>
       <div class="hud-pill">📏 <span id="height-display">0</span>m</div>
-      <div class="hud-pill hud-combo" id="combo-badge" hidden>🔥 x1</div>
+      <div class="hud-pill hud-combo" id="combo-badge" hidden>🔥 ×2</div>
     </div>
     <div class="hud-group">
-      <div class="hud-pill hud-act">Act <span id="act-display">1</span></div>
+      <div class="hud-pill hud-act" id="act-pill">🌤️ Act <span id="act-display">1</span></div>
       <div class="hud-pill hud-shield" id="shield-badge" hidden>🛡️ โล่</div>
+      <div class="hud-pill hud-practice" id="practice-badge" hidden>📚 ฝึกซ้อม</div>
       <div class="hud-pill" id="time-pill" hidden>⏱ <span id="time-display">90</span></div>
+      <button type="button" class="hud-icon-btn" id="btnPause" aria-label="พักเกม">⏸</button>
     </div>
   </div>
   <div id="math-problem" class="problem-pill" role="status" aria-live="polite">พร้อมไหม?</div>
@@ -37,28 +42,29 @@ button:focus-visible,[role="button"]:focus-visible,a:focus-visible{outline:3px s
 
 <div id="explainBanner" class="explain-banner" role="status" aria-live="polite"></div>
 
-<!-- Touch Controls (clears bottom-right #kampai-snd >= 68px) -->
+<!-- ═══ TOUCH CONTROLS (lifted cleanly above bottom-right #kampai-snd) ═══ -->
 <div id="touchControls" class="touch-controls" hidden aria-label="ปุ่มควบคุมการกระโดด">
   <div class="touch-pair">
     <button type="button" class="tc-btn" id="btnLeft" aria-label="ไปซ้าย">◀</button>
     <button type="button" class="tc-btn" id="btnRight" aria-label="ไปขวา">▶</button>
   </div>
-  <button type="button" class="tc-btn tc-jump" id="btnJump" aria-label="กระโดดหรือร่อน">▲ กระโดด</button>
+  <button type="button" class="tc-btn tc-jump" id="btnJump" aria-label="กระโดดหรือร่อน">▲ กระโดด/ร่อน</button>
 </div>
 
-<!-- Start Screen -->
-<section id="start-screen" class="screen on" aria-label="หน้าเริ่มเกม Math Jumper">
-  <div class="card">
-    <div class="badge">PHASER 3 • SKY PLATFORMER</div>
+<!-- ═══ START SCREEN (SKYBOUND Full-Bleed Key Art + Glass Card) ═══ -->
+<section id="start-screen" class="screen menu-screen on" aria-label="หน้าเริ่มเกม Math Jumper">
+  <div class="menu-backdrop" aria-hidden="true"></div>
+  <div class="card menu-card">
+    <div class="badge">v4.0 SKY ISLANDS · PHASER 3 FLAGSHIP</div>
     <h1>🚀 Math Jumper</h1>
-    <p class="subtitle">ช่วยน้องจัมป์กระโดดขึ้นฟ้าด้วยก้อนเมฆคำตอบที่ถูกต้อง<br>ใช้ ← / → หรือปุ่มซ้าย-ขวา · กด Space ค้างกลางอากาศเพื่อร่อน</p>
+    <p class="subtitle">กระโดดไต่เกาะลอยฟ้าสู่อวกาศ! เหยียบก้อนเมฆคำตอบที่ถูกต้อง เก็บโล่ &amp; จรวดเจ็ตแพ็ก<br>← / → ขยับซ้าย-ขวา · กด Space ค้างกลางอากาศเพื่อร่อน</p>
 
     <div class="setting-block">
       <div class="setting-label">ระดับชั้นเรียน</div>
       <div class="chip-row" role="group" aria-label="ระดับชั้นเรียน">
-        <button type="button" class="chip grade-btn" data-grade="p12">ป.1-2</button>
-        <button type="button" class="chip grade-btn active" data-grade="p34">ป.3-4</button>
-        <button type="button" class="chip grade-btn" data-grade="p56">ป.5-6</button>
+        <button type="button" class="chip grade-btn" data-grade="p12">ป.1–2</button>
+        <button type="button" class="chip grade-btn active" data-grade="p34">ป.3–4</button>
+        <button type="button" class="chip grade-btn" data-grade="p56">ป.5–6</button>
       </div>
     </div>
 
@@ -77,21 +83,43 @@ button:focus-visible,[role="button"]:focus-visible,a:focus-visible{outline:3px s
       </label>
     </div>
 
-    <div class="setting-block">
-      <div class="setting-label">ความเร็ว &amp; ความยาก</div>
-      <div class="chip-row" role="group" aria-label="ระดับความยาก">
-        <button type="button" class="chip diff-chip" data-level="very_easy">ง่ายมาก</button>
-        <button type="button" class="chip diff-chip active" data-level="easy">ง่าย</button>
-        <button type="button" class="chip diff-chip" data-level="hard">ยาก</button>
+    <div class="setting-row-2">
+      <div class="setting-block">
+        <div class="setting-label">ความยาก</div>
+        <div class="chip-row" role="group" aria-label="ระดับความยาก">
+          <button type="button" class="chip diff-chip" data-level="very_easy">ง่ายมาก</button>
+          <button type="button" class="chip diff-chip active" data-level="easy">ง่าย</button>
+          <button type="button" class="chip diff-chip" data-level="hard">ยาก</button>
+        </div>
+      </div>
+
+      <div class="setting-block">
+        <div class="setting-label">ฮีโร่นักกระโดด</div>
+        <div class="chip-row" id="skinRow" role="group" aria-label="เลือกชุดฮีโร่">
+          <button type="button" class="chip skin-chip active" data-skin="sky"><i class="sw" style="background:#ef4444"></i>ผ้าคลุม</button>
+          <button type="button" class="chip skin-chip" data-skin="astro"><i class="sw" style="background:#0ea5e9"></i>อวกาศ</button>
+          <button type="button" class="chip skin-chip" data-skin="owl"><i class="sw" style="background:#10b981"></i>มรกต</button>
+        </div>
       </div>
     </div>
 
+    <div class="cloud-strip">
+      <span>🏆 สูงสุด: <b id="menu-best">0</b></span>
+      <span>📏 ไต่สูงสุด: <b id="menu-height">0m</b></span>
+      <span class="cloud-tag" id="cloud-status">พร้อมลุย</span>
+    </div>
+
     <button type="button" class="btn-primary" id="btnStart" data-kampai-action="start">▶ เริ่มกระโดดขึ้นฟ้า</button>
-    <button type="button" class="btn-versus" id="btnVersus">🏁 แข่ง 2 คน (Local &amp; Online)</button>
 
     <div class="tool-grid">
+      <button type="button" class="btn-practice" id="btnPractice" data-kampai-action="practice">📚 ฝึกซ้อม (ไม่ตกเหว)</button>
+      <button type="button" class="btn-versus" id="btnVersus">🏁 แข่ง 2 คน</button>
+    </div>
+
+    <div class="tool-grid three-grid">
       <button type="button" class="btn-secondary" id="btnProjector">📽️ โปรเจกเตอร์</button>
       <button type="button" class="btn-secondary" id="btnWorksheet">🖨️ ใบงาน A4</button>
+      <button type="button" class="btn-secondary" id="btnHome">← หน้าหลัก</button>
     </div>
 
     <div class="panel-box">
@@ -101,13 +129,25 @@ button:focus-visible,[role="button"]:focus-visible,a:focus-visible{outline:3px s
   </div>
 </section>
 
-<!-- Game Over Screen -->
-<section id="game-over-screen" class="screen" aria-label="สรุปผล Math Jumper">
+<!-- ═══ PAUSE MODAL ═══ -->
+<section id="pause-modal" class="screen modal-screen" aria-label="พักเกมชั่วคราว">
+  <div class="card narrow-card">
+    <div class="badge">PAUSED</div>
+    <h1>⏸ พักเกมชั่วคราว</h1>
+    <p class="subtitle">กด P หรือปุ่มด้านล่างเพื่อกระโดดต่อ</p>
+    <button type="button" class="btn-primary" id="btnResume">▶ เล่นต่อ</button>
+    <button type="button" class="btn-versus" id="btnPauseRestart">🔄 เริ่มรอบใหม่</button>
+    <button type="button" class="btn-secondary" id="btnPauseMenu">🏠 กลับเมนูเกม</button>
+  </div>
+</section>
+
+<!-- ═══ GAME OVER SCREEN ═══ -->
+<section id="game-over-screen" class="screen modal-screen" aria-label="สรุปผล Math Jumper">
   <div class="card">
-    <div class="badge">จบการผจญภัย</div>
-    <h1>🏁 Game Over!</h1>
+    <div class="badge" id="over-badge">จบการผจญภัย</div>
+    <h1 id="over-title">🏁 จบการผจญภัย!</h1>
     <div class="final-score" id="final-score">0</div>
-    <div class="final-detail">ความสูง <span id="final-height">0</span>m · ตอบถูก <span id="final-correct">0</span> ข้อ</div>
+    <div class="final-detail">ความสูง <span id="final-height">0</span>m · ตอบถูก <span id="final-correct">0</span> ข้อ · คอมโบสูงสุด <span id="final-combo">0</span></div>
     <div id="kampai-result"></div>
 
     <div class="panel-box" id="reviewWrap" hidden>
@@ -121,7 +161,10 @@ button:focus-visible,[role="button"]:focus-visible,a:focus-visible{outline:3px s
     </div>
 
     <button type="button" class="btn-primary" id="btnRestart" data-kampai-action="restart">🔄 เล่นใหม่อีกครั้ง</button>
-    <button type="button" class="btn-secondary" id="btnMenu">🏠 กลับเมนูหลัก</button>
+    <div class="tool-grid">
+      <button type="button" class="btn-secondary" id="btnMenu">🏠 กลับเมนูเกม</button>
+      <button type="button" class="btn-secondary" id="btnOverHome">← กลับหน้าหลัก</button>
+    </div>
   </div>
 </section>
 
@@ -141,8 +184,8 @@ window.KAMPAI = window.KAMPAI || {
   beginRound: function () { return this; },
   submitScore: function () { return false; },
   loadCharacterSheets: function () { return Promise.resolve({ primary: null, secondary: null }); },
-  goHome: function () {},
-  exit: function () {},
+  goHome: function () { location.href = '/h/nattapong'; },
+  exit: function () { location.href = '/h/nattapong'; },
   controls: { mount: function () { return this; } },
   online: { available: false, makeCode: function () { return '0000'; }, join: function () { return this; }, send: function () { return this; }, leave: function () { return this; } },
   sound: {
@@ -202,6 +245,7 @@ window.KampaiWorksheet = window.KampaiWorksheet || { generateA4: function () { r
 </script>
 <script src="./config.js"></script>
 <script src="./data.js"></script>
+<script src="./sound.js"></script>
 <script src="./game.js"></script>
 </body>
 </html>

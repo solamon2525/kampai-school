@@ -120,12 +120,12 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.42',
+    version: 'v2.9.43',
     verifiedDate: '18 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-18',
     productionUrl: 'https://kampai-school.vercel.app',
     database: {
-        tables: 168,
+        tables: 169,
         views: 16,
         rlsTables: 165,
         appliedMigrations: 250,
@@ -291,6 +291,19 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        skills: ['codeart2d', 'pixelfx', 'sound-effects', 'game-feel', 'kampai-game-dev'],
+        version: 'v2.9.43',
+        date: '2 ม.ค. 2570',
+        badge: 'bg-indigo-600',
+        title: 'Math Jumper v4.0.0 — SKYBOUND Sky-Islands Flagship, 3 ดินแดน, Rocket Jetpack & Cloud Save',
+        items: [
+            'อัปเกรดเกม `math-jumper` (`ตะลุยเกาะลอยฟ้าคว้าคำตอบ`) เป็น **SKYBOUND Sky-Islands Flagship v4.0.0** บน Phaser 3: งานภาพ 2× Retina WebP (`art_source: "code"`) 3 โซนครอสเฟดลื่นไหล (หุบเขาเมฆลอยฟ้า · วิหารเมฆสนธยา · กาแล็กซีดาวคณิต), แท่นเกาะเมฆ/หญ้า/สปริงเด้ง, ฮีโร่ 4 ท่าทางเลือกได้ 3 สกิน พร้อมหน้าปก `cover.png` ใหม่และรองรับ Character Studio',
+            'เพิ่มฟีเจอร์ใหม่เสริมความสนุกและจังหวะการเรียนรู้: ไอเทมจรวดเจ็ตแพ็กพุ่งทะยานไร้เทียมทาน, ไมล์สโตนความสูง (`300m–2200m`) แจกโบนัสและเติมโล่, โหมดฝึกซ้อมไม่ตกเหว (ไม่ส่งคะแนนแข่ง) และปุ่มพักเกม + auto-pause เมื่อสลับแท็บ',
+            'อัปเกรดเอฟเฟกต์ `patch-gg/pixelfx` v0.3.1 (MIT) 5 ชุดบน Phaser + คลังเสียง WAV สตูดิโอ 14 เสียง (`sound-effects` skill, `-19.7 LUFS`, peaks <= -1.0 dB) + คงฟีเจอร์ห้องเรียนครบถ้วน (ป.1–ป.6 `+ − × ÷ Mix` + โหมดสมการ + โปรเจกเตอร์ + ใบงาน A4 + `KampaiVersus` 3 โหมด)',
+            'เพิ่ม Cloud Save บน Supabase (`655_math_jumper_v4_skybound_cloud_save.sql` · `math_jumper_profiles` + `get_math_jumper_profile`/`save_math_jumper_profile` + `PlayGame.tsx`)'
+        ],
+    },
     {
         skills: ['codeart2d', 'pixelfx', 'sound-effects', 'game-feel', 'kampai-game-dev'],
         version: 'v2.9.42',

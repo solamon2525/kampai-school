@@ -1,0 +1,5 @@
+﻿Pixel Art VFX Credits — Math Jumper v4.0 (ตะลุยฟ้าคว้าคำตอบ)
+===========================================================
+Sprite strip VFX (fx_correct.webp, fx_milestone.webp, fx_wrong.webp,
+fx_fever.webp, fx_boost.webp) rendered from patch-gg/pixelfx v0.3.1
+(https://github.com/patch-gg/pixelfx), licensed under the MIT License.

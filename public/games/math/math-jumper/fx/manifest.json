@@ -1,0 +1,32 @@
+{
+  "fx_correct": {
+    "frames": 10,
+    "fw": 112,
+    "fh": 108,
+    "bytes": 17182
+  },
+  "fx_milestone": {
+    "frames": 10,
+    "fw": 80,
+    "fh": 104,
+    "bytes": 18278
+  },
+  "fx_wrong": {
+    "frames": 8,
+    "fw": 144,
+    "fh": 112,
+    "bytes": 15722
+  },
+  "fx_fever": {
+    "frames": 12,
+    "fw": 224,
+    "fh": 200,
+    "bytes": 64894
+  },
+  "fx_boost": {
+    "frames": 8,
+    "fw": 100,
+    "fh": 56,
+    "bytes": 18668
+  }
+}

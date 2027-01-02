@@ -111,6 +111,11 @@ import {
   roadBlitzProfileService,
   type RoadBlitzSaveState,
 } from '@/services/road-blitz-profile.service';
+import {
+  mathJumperProfileQueryKey,
+  mathJumperProfileService,
+  type MathJumperSaveState,
+} from '@/services/math-jumper-profile.service';
 import { studentPetQueryKey, studentPetService } from '@/services/student-pet.service';
 import { PetVisual } from '@/components/games/PetVisual';
 
@@ -384,6 +389,14 @@ const PlayGame = () => {
     queryKey: roadBlitzProfileQueryKey(trimmedCode),
     queryFn: () => roadBlitzProfileService.getState(trimmedCode),
     enabled: !!student && resolvedSlug === 'road-blitz' && trimmedCode.length > 0,
+    staleTime: 15_000,
+    retry: false,
+  });
+
+  const mathJumperQuery = useQuery({
+    queryKey: mathJumperProfileQueryKey(trimmedCode),
+    queryFn: () => mathJumperProfileService.getState(trimmedCode),
+    enabled: !!student && resolvedSlug === 'math-jumper' && trimmedCode.length > 0,
     staleTime: 15_000,
     retry: false,
   });
@@ -706,6 +719,8 @@ const PlayGame = () => {
           ? { rpg: spellingMotoQuery.data ?? null }
           : resolvedSlug === 'road-blitz'
           ? { rpg: roadBlitzQuery.data ?? null }
+          : resolvedSlug === 'math-jumper'
+          ? { rpg: mathJumperQuery.data ?? null }
           : resolvedSlug === 'thai-vocab-hub'
           ? {
               vocab: thaiVocabCatalogQuery.data ?? null,
@@ -727,7 +742,7 @@ const PlayGame = () => {
       },
       '*',
     );
-  }, [student, codeInput, statsQuery.data, leaderboardQuery.data, classmatesQuery.data, pixelForestRpgQuery.data, mathSurvivorsQuery.data, shiningMathSoulQuery.data, mathRunnerQuery.data, skyboundQuery.data, spellingMotoQuery.data, roadBlitzQuery.data, gameQuery.data, resolvedSlug, gameSlug, masteryQuery.data, researchEntryQuery.data, dailyStatusQuery.data, dailyLeaderboardQuery.data, thaiVocabCatalogQuery.data, thaiVocabMissedQuery.data, petQuery.data]);
+  }, [student, codeInput, statsQuery.data, leaderboardQuery.data, classmatesQuery.data, pixelForestRpgQuery.data, mathSurvivorsQuery.data, shiningMathSoulQuery.data, mathRunnerQuery.data, skyboundQuery.data, spellingMotoQuery.data, roadBlitzQuery.data, mathJumperQuery.data, gameQuery.data, resolvedSlug, gameSlug, masteryQuery.data, researchEntryQuery.data, dailyStatusQuery.data, dailyLeaderboardQuery.data, thaiVocabCatalogQuery.data, thaiVocabMissedQuery.data, petQuery.data]);
 
   // ─── send init to iframe once loaded ───────────────────────────────────────
   // ส่งทั้ง studentCode (เดิม — เกมเก่าใช้ได้) + student/stats/leaderboard (ใหม่ — KAMPAI SDK
@@ -1064,6 +1079,44 @@ const PlayGame = () => {
         console.warn('[PlayGame] road-blitz save failed', error);
         const latest = await roadBlitzProfileService.getState(codeInput.trim()).catch(() => null);
         if (latest) queryClient.setQueryData(roadBlitzProfileQueryKey(codeInput.trim()), latest);
+        (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: false, rpg: latest }, '*');
+      }
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, [phase, resolvedSlug, student, codeInput, queryClient]);
+
+  // Math Jumper v4.0 — Cloud Save persistence (best score, best height, skin, grade, mode mastery) via validated RPC.
+  useEffect(() => {
+    if (phase !== 'playing' || resolvedSlug !== 'math-jumper' || !student) return;
+    const handler = async (e: MessageEvent) => {
+      const cw = iframeRef.current?.contentWindow;
+      if (!cw || e.source !== cw) return;
+      const d = e.data as {
+        type?: string;
+        expectedVersion?: number;
+        idempotencyKey?: string;
+        state?: MathJumperSaveState;
+      } | undefined;
+      if (d?.type !== 'math_jumper_save_profile') return;
+      if (
+        typeof d.expectedVersion !== 'number'
+        || typeof d.idempotencyKey !== 'string'
+        || !d.state
+      ) return;
+      try {
+        const saved = await mathJumperProfileService.saveState({
+          studentCode: codeInput.trim(),
+          expectedVersion: d.expectedVersion,
+          idempotencyKey: d.idempotencyKey,
+          state: d.state,
+        });
+        queryClient.setQueryData(mathJumperProfileQueryKey(codeInput.trim()), saved);
+        (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: true, rpg: saved }, '*');
+      } catch (error) {
+        console.warn('[PlayGame] math-jumper save failed', error);
+        const latest = await mathJumperProfileService.getState(codeInput.trim()).catch(() => null);
+        if (latest) queryClient.setQueryData(mathJumperProfileQueryKey(codeInput.trim()), latest);
         (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: false, rpg: latest }, '*');
       }
     };

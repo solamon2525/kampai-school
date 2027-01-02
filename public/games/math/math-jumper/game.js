@@ -1,4 +1,6 @@
-/* game.js — Math Jumper Phaser 3 Vertical Island Platformer (IIFE) */
+/* game.js — Math Jumper v4.0 Phaser 3 SKYBOUND Sky-Islands Flagship (IIFE) */
+const GAME_SLUG = 'math-jumper';
+
 (function () {
   'use strict';
 
@@ -8,22 +10,36 @@
   var J = window.KampaiJuice;
   var KP = window.KampaiPhaser || null;
 
-  var WORLD_W = CFG.WIDTH || 1280;
-  var WORLD_H = CFG.HEIGHT || 720;
-  var PLAY_LEFT = 190;
-  var PLAY_RIGHT = 1090;
+  var IS_PORTRAIT = (window.innerHeight || 720) > (window.innerWidth || 1280) * 1.15;
+  var WORLD_W = IS_PORTRAIT ? ((window.innerWidth || 360) <= 520 ? 540 : 720) : (CFG.WIDTH || 1280);
+  var WORLD_H = IS_PORTRAIT
+    ? Math.round(WORLD_W * Math.min(2.18, Math.max(1.28, (window.innerHeight || 800) / Math.max(1, window.innerWidth || 360))))
+    : (CFG.HEIGHT || 720);
+  var PLAY_LEFT = IS_PORTRAIT ? 20 : 160;
+  var PLAY_RIGHT = WORLD_W - PLAY_LEFT;
   var PLAY_W = PLAY_RIGHT - PLAY_LEFT;
-  var COYOTE_SEC = CFG.COYOTE_TIME_SEC || 0.1;
-  var BUFFER_SEC = CFG.JUMP_BUFFER_SEC || 0.1;
+  var COYOTE_SEC = CFG.COYOTE_TIME_SEC || 0.12;
+  var BUFFER_SEC = CFG.JUMP_BUFFER_SEC || 0.12;
 
-  if (window.KAMPAI && typeof window.KAMPAI.setSlug === 'function') window.KAMPAI.setSlug(CFG.SLUG || 'math-jumper');
+  var sfx = window.JumperSound ? new window.JumperSound() : null;
+
+  if (window.KAMPAI && typeof window.KAMPAI.setSlug === 'function') window.KAMPAI.setSlug(GAME_SLUG);
 
   function $(id) { return document.getElementById(id); }
 
   function soundCall(name, arg) {
+    if (sfx) {
+      var map = {
+        jump: 'jump', land: 'land', powerup: 'spring', correct: 'correct',
+        streak: 'streak', coin: 'coin', wrong: 'wrong', victory: 'victory', click: 'click'
+      };
+      if (map[name]) sfx.play(map[name], 0.76);
+    }
     try {
-      if (K && K.sound && typeof K.sound[name] === 'function') K.sound[name](arg);
-    } catch (_) { /* audio never blocks gameplay */ }
+      if (K && K.sound && typeof K.sound[name] === 'function') {
+        if (!sfx || name === 'unlock' || name === 'gameOver') K.sound[name](arg);
+      }
+    } catch (_) {}
   }
 
   function juiceFeedback(tier, opts) {
@@ -32,16 +48,108 @@
     } catch (_) {}
   }
 
-  // State
+  // ═══ CLOUD SAVE & LOCAL PERSISTENCE ═══
+  var STORAGE_KEY = 'kampai_math_jumper_v4';
+  var cloudVersion = 1;
+  var profile = {
+    schema_version: 1,
+    bestScore: 0,
+    bestHeight: 0,
+    runs: 0,
+    totalCorrect: 0,
+    totalAnswered: 0,
+    selectedGrade: 'p34',
+    selectedMode: 'mul',
+    selectedDifficulty: 'easy',
+    selectedSkin: 'sky',
+    modeMastery: {}
+  };
+
+  function loadLocalProfile() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') profile = Object.assign({}, profile, parsed);
+      }
+    } catch (_) {}
+  }
+
+  function saveLocalProfile() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profile)); } catch (_) {}
+  }
+
+  function updateCloudStrip(statusText) {
+    var b = $('menu-best');
+    var h = $('menu-height');
+    var s = $('cloud-status');
+    if (b) b.textContent = String(profile.bestScore || 0);
+    if (h) h.textContent = String(profile.bestHeight || 0) + 'm';
+    if (s && statusText) s.textContent = statusText;
+  }
+
+  function mergeCloudProfile(payload) {
+    if (!payload || !payload.save_state) return;
+    if (typeof payload.state_version === 'number') cloudVersion = payload.state_version;
+    var st = payload.save_state;
+    profile.bestScore = Math.max(profile.bestScore || 0, Number(st.bestScore) || 0);
+    profile.bestHeight = Math.max(profile.bestHeight || 0, Number(st.bestHeight) || 0);
+    profile.runs = Math.max(profile.runs || 0, Number(st.runs) || 0);
+    profile.totalCorrect = Math.max(profile.totalCorrect || 0, Number(st.totalCorrect) || 0);
+    profile.totalAnswered = Math.max(profile.totalAnswered || 0, Number(st.totalAnswered) || 0);
+    if (st.selectedGrade) profile.selectedGrade = st.selectedGrade;
+    if (st.selectedMode) profile.selectedMode = st.selectedMode;
+    if (st.selectedDifficulty) profile.selectedDifficulty = st.selectedDifficulty;
+    if (st.selectedSkin) profile.selectedSkin = st.selectedSkin;
+    if (st.modeMastery && typeof st.modeMastery === 'object') {
+      profile.modeMastery = Object.assign({}, profile.modeMastery, st.modeMastery);
+    }
+    saveLocalProfile();
+    applyProfileToMenu();
+    updateCloudStrip('☁️ ซิงก์โปรไฟล์แล้ว');
+  }
+
+  function pushCloudSave() {
+    saveLocalProfile();
+    try {
+      if (window.parent && window.parent !== window) {
+        var key = 'mj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        window.parent.postMessage({
+          type: 'math_jumper_save_profile',
+          expectedVersion: cloudVersion,
+          idempotencyKey: key,
+          state: Object.assign({}, profile, { schema_version: 1 }),
+        }, '*');
+        updateCloudStrip('☁️ กำลังบันทึก...');
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('message', function (ev) {
+    var d = ev && ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'init' && d.gameData && d.gameData.rpg) {
+      mergeCloudProfile(d.gameData.rpg);
+    } else if (d.type === 'rpgSaveResult') {
+      if (d.rpg && d.rpg.save_state) mergeCloudProfile(d.rpg);
+      updateCloudStrip(d.ok ? '☁️ บันทึกคลาวด์แล้ว' : '💾 บันทึกในเครื่องแล้ว');
+    } else if (d.rpg && d.rpg.save_state) {
+      mergeCloudProfile(d.rpg);
+    }
+  });
+
+  // ═══ GAME STATE ═══
   var state = {
     started: false,
     ended: false,
     paused: false,
-    mode: 'solo', // solo | versus | online
+    pausedByVis: false,
+    mode: 'solo', // solo | practice | versus | online
     grade: 'p34',
     mathMode: 'mul',
     isEquationMode: false,
     difficulty: 'easy',
+    skin: 'sky',
     score: 0,
     heightScore: 0,
     combo: 0,
@@ -51,6 +159,8 @@
     itemsCollected: 0,
     act: 1,
     fever: false,
+    rocketTimer: 0,
+    nextMilestoneIdx: 0,
     timeLeft: CFG.DURATION_SEC || 90,
     rng: Math.random,
     masteryLoop: null,
@@ -66,8 +176,8 @@
       y: WORLD_H - 160,
       vx: 0,
       vy: 0,
-      w: 44,
-      h: 58,
+      w: 48,
+      h: 64,
       facingRight: true,
       isGliding: false,
       coyoteTimer: 0,
@@ -84,6 +194,7 @@
     timerId: null,
     explainTimerId: null,
     roundStartTs: 0,
+    submitted: false,
   };
 
   var phaserGame = null;
@@ -96,18 +207,15 @@
 
   function preset() {
     var all = CFG.DIFFICULTY_PRESETS || {};
-    return all[state.difficulty] || all.easy || { gravity: 780, jumpVy: -680, boostVy: -1020, glideVy: 155, decisionSec: 6.2 };
+    return all[state.difficulty] || all.easy || { gravity: 780, jumpVy: -690, boostVy: -1040, glideVy: 150, decisionSec: 6.2 };
   }
 
   function maxChoicesForViewport() {
     return (window.innerWidth || 1280) <= 520 ? 2 : 3;
   }
 
-  function rand() {
-    return state.rng();
-  }
+  function rand() { return state.rng(); }
 
-  // Safe DOM helpers
   function showToast(msg) {
     var layer = $('toastLayer');
     if (!layer) return;
@@ -157,7 +265,7 @@
     state.wrongQuestions.forEach(function (q) {
       if (!seen[q.displayStr]) { seen[q.displayStr] = true; unique.push(q); }
     });
-    unique.slice(0, 5).forEach(function (q) {
+    unique.slice(0, 6).forEach(function (q) {
       var li = document.createElement('li');
       li.textContent = q.explain || (q.displayStr + ' → ' + q.Target);
       ul.appendChild(li);
@@ -187,7 +295,7 @@
     state.explainTimerId = setTimeout(function () {
       el.classList.remove('on');
       state.explainTimerId = null;
-    }, Math.max(1900, CFG.EXPLAIN_MS || 2200));
+    }, Math.max(2000, CFG.EXPLAIN_MS || 2400));
   }
 
   function computeAct() {
@@ -198,7 +306,7 @@
 
   function updateBgmIntensity() {
     var level = 0.45;
-    if (state.fever) level = 1.0;
+    if (state.fever || state.rocketTimer > 0) level = 1.0;
     else if (state.act === 3) level = 0.90;
     else if (state.act === 2) level = 0.68;
     try {
@@ -210,24 +318,31 @@
     var sc = $('score-display');
     var ht = $('height-display');
     var ac = $('act-display');
+    var ap = $('act-pill');
     var cb = $('combo-badge');
     var sh = $('shield-badge');
+    var pr = $('practice-badge');
     var tm = $('time-display');
     var tp = $('time-pill');
     if (sc) sc.textContent = String(Math.round(state.score));
     if (ht) ht.textContent = String(Math.floor(state.heightScore));
     if (ac) ac.textContent = String(state.act);
+    if (ap) {
+      var actIcons = ['🌤️', '🌅', '🌌'];
+      var actName = (CFG.PACING_ACTS && CFG.PACING_ACTS[state.act - 1]) ? CFG.PACING_ACTS[state.act - 1].name : ('Act ' + state.act);
+      ap.textContent = (actIcons[state.act - 1] || '🌤️') + ' ' + actName;
+    }
     if (cb) {
       cb.hidden = state.combo < 2;
       cb.textContent = (state.fever ? '🔥 FEVER ×' : '🔥 ×') + state.combo;
       cb.classList.toggle('fever', state.fever);
     }
     if (sh) sh.hidden = !state.shield;
+    if (pr) pr.hidden = state.mode !== 'practice';
     if (tm) tm.textContent = String(Math.max(0, Math.ceil(state.timeLeft)));
-    if (tp) tp.hidden = true; // KampaiVersus renders live .kv-hud timer in competitive modes
+    if (tp) tp.hidden = true;
   }
 
-  // ── Character Studio sprite loading (with procedural fallback) ──
   function loadHeroSprite() {
     if (!K || typeof K.loadCharacterSheets !== 'function') return;
     try {
@@ -246,7 +361,6 @@
   // ── Mastery Loop & Questions ──
   function buildMasteryDeck() {
     var isCompetitive = state.mode === 'online' || state.mode === 'versus';
-    // Always build 3-choice decks so RNG consumption & problem sequence match across phone and desktop!
     var items = (typeof DATA.generateQuestionSet === 'function')
       ? DATA.generateQuestionSet(CFG.DECK_SIZE || 36, {
           grade: state.grade,
@@ -298,8 +412,6 @@
       probEl.textContent = q.displayStr;
       if (J && typeof J.popElement === 'function') J.popElement(probEl, { sx: 1.15, sy: 0.9, durMs: 220 });
     }
-
-    // Refresh upcoming answer rows right above the player so correct answer is always reachable
     retuneUpcomingRows();
   }
 
@@ -334,7 +446,6 @@
     var allChoices = Array.isArray(problem.choices) && problem.choices.length ? problem.choices : [target];
     var maxCh = maxChoicesForViewport();
     if (allChoices.length <= maxCh) return allChoices.slice();
-    // Deterministically keep exact Target + first distractor(s) with ZERO extra rng() calls
     var firstWrong = null;
     for (var i = 0; i < allChoices.length; i++) {
       if (allChoices[i] !== target) { firstWrong = allChoices[i]; break; }
@@ -342,16 +453,15 @@
     return allChoices.filter(function (c) { return c === target || c === firstWrong; }).slice(0, maxCh);
   }
 
-  // ── Platform Spawning ──
   function spawnRow(y) {
     if (!state.currentProblem) return;
     var choices = choicesForViewport(state.currentProblem);
     var count = choices.length;
     var slotW = PLAY_W / count;
-    var platW = count === 2 ? 230 : 185;
+    var platW = Math.min(count === 2 ? 228 : 196, Math.max(138, Math.floor(slotW - 22)));
+    var maxJit = Math.min(36, Math.max(8, slotW - platW - 14));
     var orderedSlots = [];
     for (var s = 0; s < count; s++) orderedSlots.push(s);
-    // Shuffle slot positions using active rng
     for (var sh = orderedSlots.length - 1; sh > 0; sh--) {
       var j = Math.floor(rand() * (sh + 1));
       var tmp = orderedSlots[sh];
@@ -364,42 +474,42 @@
       var slotIdx = orderedSlots[i];
       var val = choices[i];
       var isCorrect = val === state.currentProblem.Target;
-      var jitter = (rand() - 0.5) * 44;
-      var px = Math.max(PLAY_LEFT + 12, Math.min(PLAY_RIGHT - platW - 12, PLAY_LEFT + slotIdx * slotW + (slotW - platW) / 2 + jitter));
+      var jitter = (rand() - 0.5) * maxJit;
+      var px = Math.max(PLAY_LEFT + 10, Math.min(PLAY_RIGHT - platW - 10, PLAY_LEFT + slotIdx * slotW + (slotW - platW) / 2 + jitter));
       state.platforms.push({
         id: state.nextPlatformId++,
         rowId: rowId,
         x: px,
         y: y,
         w: platW,
-        h: 40,
+        h: 48,
         kind: isCorrect ? 'correct' : 'wrong',
         value: val,
         broken: false,
       });
     }
 
-    // Occasional bonus spring pad on the side margin
     if (rand() < 0.22) {
-      var sx = rand() < 0.5 ? (PLAY_LEFT + 28) : (PLAY_RIGHT - 108);
+      var sx = rand() < 0.5 ? (PLAY_LEFT + 18) : (PLAY_RIGHT - 106);
       state.platforms.push({
         id: state.nextPlatformId++,
         x: sx,
         y: y - 55,
-        w: 80,
-        h: 28,
+        w: 88,
+        h: 34,
         kind: 'spring',
         value: null,
         broken: false,
       });
     }
 
-    // Occasional coin or shield pickup
-    if (rand() < 0.36) {
+    if (rand() < 0.38) {
+      var roll = rand();
+      var itemType = roll < 0.16 ? 'rocket' : (roll < 0.42 ? 'shield' : 'coin');
       state.items.push({
-        x: PLAY_LEFT + 90 + rand() * (PLAY_W - 180),
-        y: y - 62,
-        type: rand() < 0.35 ? 'shield' : 'coin',
+        x: PLAY_LEFT + 54 + rand() * Math.max(40, PLAY_W - 108),
+        y: y - 66,
+        type: itemType,
         active: true,
         bob: rand() * Math.PI * 2,
       });
@@ -411,24 +521,24 @@
     state.items = [];
     state.crumbling = [];
     state.nextPlatformId = 1;
-    // Wide safe starting cloud under hero
+    var safeW = Math.min(440, PLAY_W - 36);
+    var safeY = IS_PORTRAIT ? (WORLD_H - 270) : (WORLD_H - 96);
     state.platforms.push({
       id: 0,
-      x: WORLD_W / 2 - 220,
-      y: WORLD_H - 96,
-      w: 440,
-      h: 42,
+      x: WORLD_W / 2 - safeW / 2,
+      y: safeY,
+      w: safeW,
+      h: 52,
       kind: 'safe',
       value: null,
       broken: false,
     });
-    spawnRow(WORLD_H - 250);
-    spawnRow(WORLD_H - 420);
-    spawnRow(WORLD_H - 590);
-    spawnRow(WORLD_H - 760);
+    for (var ry = safeY - 165; ry > -120; ry -= 165) {
+      spawnRow(ry);
+    }
   }
 
-  // ── Round Lifecycle ──
+  // ═══ ROUND LIFECYCLE ═══
   function startRound(modeName, opts) {
     var o = opts || {};
     clearTimers();
@@ -441,6 +551,8 @@
     state.started = true;
     state.ended = false;
     state.paused = false;
+    state.pausedByVis = false;
+    state.submitted = false;
     state.score = 0;
     state.heightScore = 0;
     state.combo = 0;
@@ -450,15 +562,17 @@
     state.itemsCollected = 0;
     state.act = 1;
     state.fever = false;
+    state.rocketTimer = 0;
+    state.nextMilestoneIdx = 0;
     state.timeLeft = CFG.DURATION_SEC || 90;
     state.wrongQuestions = [];
-    state.shield = true; // Friendly starter shield for elementary confidence
+    state.shield = true;
     state.roundStartTs = Date.now();
 
     state.player.x = WORLD_W / 2;
-    state.player.y = WORLD_H - 160;
+    state.player.y = IS_PORTRAIT ? (WORLD_H - 340) : (WORLD_H - 165);
     state.player.vx = 0;
-    state.player.vy = preset().jumpVy * 0.65;
+    state.player.vy = preset().jumpVy * 0.68;
     state.player.facingRight = true;
     state.player.isGliding = false;
     state.player.coyoteTimer = COYOTE_SEC;
@@ -469,12 +583,15 @@
     state.keys.jump = false;
     state.keys.jumpJustPressed = false;
 
+    document.body.setAttribute('data-phase', 'playing');
     $('start-screen').classList.remove('on');
     $('game-over-screen').classList.remove('on');
+    $('pause-modal').classList.remove('on');
     $('hud').hidden = false;
     $('touchControls').hidden = false;
 
     if (window.KAMPAI && typeof window.KAMPAI.beginRound === 'function') window.KAMPAI.beginRound();
+    if (sfx) sfx.unlock();
     try {
       if (K && K.sound) {
         if (typeof K.sound.unlock === 'function') K.sound.unlock();
@@ -492,18 +609,33 @@
     loadHeroSprite();
   }
 
+  function togglePause() {
+    if (!state.started || state.ended) return;
+    state.paused = !state.paused;
+    $('pause-modal').classList.toggle('on', state.paused);
+    try {
+      if (K && K.sound) {
+        if (state.paused && typeof K.sound.bgmStop === 'function') K.sound.bgmStop();
+        else if (!state.paused && typeof K.sound.bgmStart === 'function') K.sound.bgmStart(CFG.BGM_PRESET || 'adventure');
+      }
+    } catch (_) {}
+  }
+
   function finishGame(fromVersusEnd) {
     if (state.ended) return;
     state.ended = true;
     state.started = false;
+    state.paused = false;
     clearTimers();
     hideExplain();
     try {
       if (K && K.sound && typeof K.sound.bgmStop === 'function') K.sound.bgmStop();
     } catch (_) {}
 
+    document.body.setAttribute('data-phase', 'over');
     $('hud').hidden = true;
     $('touchControls').hidden = true;
+    $('pause-modal').classList.remove('on');
 
     if (fromVersusEnd) return;
 
@@ -521,16 +653,38 @@
       maxCombo: state.maxCombo,
     };
 
-    // Strict single-submit handoff — NEVER check stale vs.mode!
     if (vs && typeof vs.finish === 'function' && vs.finish(finalScore, details)) return;
 
-    if (window.KAMPAI && typeof window.KAMPAI.submitScore === 'function') {
+    // Update Cloud Save profile (even in practice, save mastery; only update competitive best in solo)
+    profile.runs = (profile.runs || 0) + 1;
+    if (state.mode === 'solo') {
+      if (finalScore > (profile.bestScore || 0)) profile.bestScore = finalScore;
+      if (finalHeight > (profile.bestHeight || 0)) profile.bestHeight = finalHeight;
+    }
+    profile.totalCorrect = (profile.totalCorrect || 0) + state.correctAnswers;
+    profile.totalAnswered = (profile.totalAnswered || 0) + state.correctAnswers + state.wrongAnswers;
+    var mk = state.mathMode || 'mul';
+    var mCur = profile.modeMastery[mk] || { correct: 0, wrong: 0 };
+    mCur.correct += state.correctAnswers;
+    mCur.wrong += state.wrongAnswers;
+    profile.modeMastery[mk] = mCur;
+    pushCloudSave();
+
+    // Submit score EXACTLY ONCE in Solo mode (NEVER in Practice mode!)
+    if (!state.submitted && state.mode === 'solo' && window.KAMPAI && typeof window.KAMPAI.submitScore === 'function') {
+      state.submitted = true;
       window.KAMPAI.submitScore(finalScore, details);
     }
 
+    var badge = $('over-badge');
+    var title = $('over-title');
+    if (badge) badge.textContent = state.mode === 'practice' ? '📚 สรุปการฝึกซ้อม (ไม่ส่งคะแนนแข่ง)' : '🏁 สรุปการผจญภัยบนท้องฟ้า';
+    if (title) title.textContent = finalHeight >= 1100 ? '🌌 พิชิตกาแล็กซีดาวคณิต!' : '🏁 จบการผจญภัย!';
     $('final-score').textContent = String(finalScore);
     $('final-height').textContent = String(finalHeight);
     $('final-correct').textContent = String(state.correctAnswers);
+    var fc = $('final-combo');
+    if (fc) fc.textContent = String(state.maxCombo);
     renderReviewList();
     renderLeaderboard('scoreListGameover', K && K.leaderboard);
     $('game-over-screen').classList.add('on');
@@ -545,20 +699,23 @@
     } catch (_) {}
     state.ended = true;
     state.started = false;
+    state.paused = false;
+    document.body.setAttribute('data-phase', 'menu');
     $('hud').hidden = true;
     $('touchControls').hidden = true;
+    $('pause-modal').classList.remove('on');
     $('game-over-screen').classList.remove('on');
     $('start-screen').classList.add('on');
+    updateCloudStrip();
   }
 
-  // ── Simulation Step (called inside Phaser update) ──
+  // ═══ SIMULATION STEP ═══
   function stepSimulation(dt) {
-    if (!state.started || state.paused || state.ended) return;
+    if (!state.started || state.paused || state.pausedByVis || state.ended) return;
     var p = state.player;
     var pr = preset();
     p.animTime += dt;
 
-    // Gentle hint telegraph only AFTER decision window >= 5s has elapsed
     var decisionMs = (typeof DATA.getDecisionWindowSec === 'function'
       ? DATA.getDecisionWindowSec(state.difficulty, window.innerWidth || 1280)
       : 5.5) * 1000;
@@ -566,12 +723,11 @@
       state.hintActive = true;
     }
 
-    // Horizontal input (keyboard + touch buttons + KAMPAI.input)
     var ki = (K && K.input) || {};
     var moveLeft = state.keys.left || ki.left;
     var moveRight = state.keys.right || ki.right;
     var wantJump = state.keys.jump || ki.a || ki.up;
-    var speed = 440;
+    var speed = 460;
     if (moveLeft && !moveRight) { p.vx = -speed; p.facingRight = false; }
     else if (moveRight && !moveLeft) { p.vx = speed; p.facingRight = true; }
     else p.vx *= Math.pow(0.002, dt);
@@ -580,45 +736,50 @@
     if (p.x < PLAY_LEFT - 20) p.x = PLAY_RIGHT + 16;
     if (p.x > PLAY_RIGHT + 20) p.x = PLAY_LEFT - 16;
 
-    // Jump buffer (0.1s) & Coyote time (0.1s)
-    if (state.keys.jumpJustPressed) {
-      p.bufferTimer = BUFFER_SEC;
-      state.keys.jumpJustPressed = false;
-    } else if (p.bufferTimer > 0) {
-      p.bufferTimer = Math.max(0, p.bufferTimer - dt);
-    }
-
-    if (p.coyoteTimer > 0) {
-      p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
-      if (p.bufferTimer > 0) {
-        p.vy = pr.jumpVy * 1.06;
-        p.coyoteTimer = 0;
-        p.bufferTimer = 0;
-        springScale.trigger(0.76, 1.28);
-        soundCall('jump');
-        if (activeScene) activeScene.burstDust(p.x, p.y + p.h / 2, 0xe0f2fe, 8);
-      }
-    }
-
-    // Air glide holding Space / Jump while descending
-    p.isGliding = wantJump && p.vy > 0;
-    if (p.isGliding) {
-      p.vy += pr.gravity * 0.24 * dt;
-      if (p.vy > pr.glideVy) p.vy = pr.glideVy;
+    // Sky Rocket Jetpack Surge!
+    if (state.rocketTimer > 0) {
+      state.rocketTimer = Math.max(0, state.rocketTimer - dt);
+      p.vy = -1020;
+      p.isGliding = false;
+      if (state.rocketTimer === 0) updateBgmIntensity();
     } else {
-      p.vy += pr.gravity * dt;
+      if (state.keys.jumpJustPressed) {
+        p.bufferTimer = BUFFER_SEC;
+        state.keys.jumpJustPressed = false;
+      } else if (p.bufferTimer > 0) {
+        p.bufferTimer = Math.max(0, p.bufferTimer - dt);
+      }
+
+      if (p.coyoteTimer > 0) {
+        p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
+        if (p.bufferTimer > 0) {
+          p.vy = pr.jumpVy * 1.06;
+          p.coyoteTimer = 0;
+          p.bufferTimer = 0;
+          springScale.trigger(0.76, 1.28);
+          soundCall('jump');
+          if (activeScene) activeScene.burstDust(p.x, p.y + p.h / 2, 0xe0f2fe, 8);
+        }
+      }
+
+      p.isGliding = wantJump && p.vy > 0;
+      if (p.isGliding) {
+        p.vy += pr.gravity * 0.24 * dt;
+        if (p.vy > pr.glideVy) p.vy = pr.glideVy;
+      } else {
+        p.vy += pr.gravity * dt;
+      }
     }
 
     var prevBottom = p.y + p.h / 2;
     p.y += p.vy * dt;
     var nextBottom = p.y + p.h / 2;
 
-    // Landing collision (descending only)
-    if (p.vy > 0) {
+    if (p.vy > 0 && state.rocketTimer <= 0) {
       for (var i = 0; i < state.platforms.length; i++) {
         var plat = state.platforms[i];
         if (plat.broken) continue;
-        var hitX = p.x + p.w * 0.42 > plat.x && p.x - p.w * 0.42 < plat.x + plat.w;
+        var hitX = p.x + p.w * 0.44 > plat.x && p.x - p.w * 0.44 < plat.x + plat.w;
         var hitY = prevBottom <= plat.y + 18 && nextBottom >= plat.y - 4 && nextBottom <= plat.y + plat.h + 26;
         if (!hitX || !hitY) continue;
 
@@ -640,18 +801,19 @@
           soundCall('powerup');
           juiceFeedback('medium', { color: '#fb923c' });
           if (activeScene) {
+            activeScene.spawnFx('fx_boost', plat.x + plat.w / 2, plat.y, 1.75);
             activeScene.burstSpark(plat.x + plat.w / 2, plat.y, 0xfb923c, 18);
-            activeScene.floatText(plat.x + plat.w / 2, plat.y - 24, 'BOOST!', '#fed7aa');
+            activeScene.floatText(plat.x + plat.w / 2, plat.y - 24, '🚀 BOOST!', '#fed7aa');
           }
         } else if (plat.kind === 'correct') {
-          p.vy = pr.jumpVy * 1.05 * bufferedBoost;
+          p.vy = pr.jumpVy * 1.06 * bufferedBoost;
           plat.broken = true;
           springScale.trigger(1.30, 0.72);
           state.correctAnswers++;
           if (state.masteryLoop && state.currentProblem) {
             state.masteryLoop.record(state.currentProblem.id, true);
           }
-          // state.combo is the single source of truth so shield-saved combos never snap back down!
+          var wasFever = state.fever;
           var comboRes = (typeof DATA.computeNextCombo === 'function')
             ? DATA.computeNextCombo(state.combo, true, false, CFG.FEVER_THRESHOLD || 4)
             : { combo: state.combo + 1, fever: (state.combo + 1) >= (CFG.FEVER_THRESHOLD || 4) };
@@ -665,21 +827,24 @@
           updateHud();
 
           soundCall('correct');
-          soundCall('jump');
-          if (state.combo >= 2) soundCall('streak', state.combo);
+          if (!wasFever && state.fever && sfx) sfx.play('fever', 0.85);
+          else if (state.combo >= 2) soundCall('streak', state.combo);
           juiceFeedback(state.fever ? 'large' : 'medium', { color: state.fever ? '#facc15' : '#4ade80' });
           if (activeScene) {
+            activeScene.spawnFx(state.fever ? 'fx_fever' : 'fx_correct', plat.x + plat.w / 2, plat.y, state.fever ? 1.15 : 1.45);
             activeScene.burstSpark(plat.x + plat.w / 2, plat.y, state.fever ? 0xfacc15 : 0x4ade80, state.fever ? 24 : 16);
-            activeScene.floatText(plat.x + plat.w / 2, plat.y - 26, '+' + pts + (state.fever ? ' 🔥' : ''), '#fef08a');
+            activeScene.floatText(plat.x + plat.w / 2, plat.y - 28, '+' + pts + (state.fever ? ' 🔥' : ''), '#fef08a');
           }
           if (vs && typeof vs.report === 'function') vs.report(Math.round(state.score), { correct: state.correctAnswers });
           hideExplain();
           nextQuestion();
         } else if (plat.kind === 'wrong') {
-          // Crumble wrong platform with dust telegraph
           plat.broken = true;
           state.crumbling.push({ x: plat.x, y: plat.y, w: plat.w, h: plat.h, vy: 120, life: 0.65, rot: 0 });
-          if (activeScene) activeScene.burstDust(plat.x + plat.w / 2, plat.y + 16, 0x94a3b8, 14);
+          if (activeScene) {
+            activeScene.spawnFx('fx_wrong', plat.x + plat.w / 2, plat.y + 10, 1.25);
+            activeScene.burstDust(plat.x + plat.w / 2, plat.y + 16, 0x94a3b8, 14);
+          }
 
           var shieldedSave = false;
           if (state.shield) {
@@ -687,22 +852,21 @@
             state.shield = false;
             p.vy = pr.jumpVy * 0.96;
             springScale.trigger(1.22, 0.78);
-            soundCall('wrong');
+            if (sfx) sfx.play('shield_save', 0.8);
             juiceFeedback('small', { color: '#38bdf8' });
-            if (activeScene) activeScene.floatText(p.x, p.y - 40, '🛡️ โล่ช่วยไว้!', '#7dd3fc');
+            if (activeScene) activeScene.floatText(p.x, p.y - 42, '🛡️ โล่ช่วยไว้!', '#7dd3fc');
           } else {
             state.wrongAnswers++;
-            // Forgiving recovery bounce so student can read the Thai explain toast
-            if (!p.graceBounceUsed) {
+            if (!p.graceBounceUsed || state.mode === 'practice') {
               p.graceBounceUsed = true;
-              p.vy = pr.jumpVy * 0.85;
+              p.vy = pr.jumpVy * 0.88;
             } else {
               p.vy = Math.max(p.vy, 120);
             }
             springScale.trigger(1.30, 0.70);
             soundCall('wrong');
             juiceFeedback('small', { color: '#fb7185' });
-            if (activeScene) activeScene.floatText(p.x, p.y - 40, 'อุ๊ย! ลองใหม่นะ', '#fecdd3');
+            if (activeScene) activeScene.floatText(p.x, p.y - 42, 'อุ๊ย! ลองใหม่นะ', '#fecdd3');
           }
           var wrongCombo = (typeof DATA.computeNextCombo === 'function')
             ? DATA.computeNextCombo(state.combo, false, shieldedSave, CFG.FEVER_THRESHOLD || 4)
@@ -722,45 +886,80 @@
       }
     }
 
-    // Items pickup (coin / shield)
+    // Collectibles (Star Coin / Sapphire Shield / Sky Rocket Jetpack!)
     for (var m = 0; m < state.items.length; m++) {
       var it = state.items[m];
       if (!it.active) continue;
       it.bob += dt * 4.5;
-      if (Math.abs(p.x - it.x) < 44 && Math.abs(p.y - it.y) < 48) {
+      if (Math.abs(p.x - it.x) < 48 && Math.abs(p.y - it.y) < 52) {
         it.active = false;
         state.itemsCollected++;
-        state.score += 50;
-        if (it.type === 'shield') state.shield = true;
-        soundCall('coin');
-        if (activeScene) {
-          activeScene.burstSpark(it.x, it.y, it.type === 'shield' ? 0x38bdf8 : 0xfacc15, 10);
-          activeScene.floatText(it.x, it.y - 24, it.type === 'shield' ? '🛡️ +50' : '+50', '#fde047');
+        if (it.type === 'rocket') {
+          state.rocketTimer = 1.45;
+          state.score += 150;
+          if (sfx) sfx.play('rocket', 0.85);
+          updateBgmIntensity();
+          if (activeScene) {
+            activeScene.spawnFx('fx_boost', it.x, it.y, 1.9);
+            activeScene.floatText(it.x, it.y - 26, '🚀 ROCKET +150!', '#fb923c');
+          }
+        } else if (it.type === 'shield') {
+          state.shield = true;
+          state.score += 50;
+          if (sfx) sfx.play('shield', 0.8);
+          if (activeScene) {
+            activeScene.spawnFx('fx_milestone', it.x, it.y, 1.35);
+            activeScene.floatText(it.x, it.y - 26, '🛡️ +50', '#7dd3fc');
+          }
+        } else {
+          state.score += 50;
+          soundCall('coin');
+          if (activeScene) {
+            activeScene.burstSpark(it.x, it.y, 0xfacc15, 10);
+            activeScene.floatText(it.x, it.y - 24, '⭐ +50', '#fde047');
+          }
         }
         if (vs && typeof vs.report === 'function') vs.report(Math.round(state.score), { correct: state.correctAnswers });
         updateHud();
       }
     }
 
-    // Vertical camera scroll as hero climbs above 40% height
+    // Vertical camera climb & Sky Milestones
     var scrollThreshold = WORLD_H * 0.42;
     if (p.y < scrollThreshold) {
       var shift = scrollThreshold - p.y;
       p.y = scrollThreshold;
       state.heightScore += shift * 0.14;
+
+      var milestones = CFG.MILESTONES || [300, 600, 1000, 1500, 2200];
+      if (state.nextMilestoneIdx < milestones.length && state.heightScore >= milestones[state.nextMilestoneIdx]) {
+        var ms = milestones[state.nextMilestoneIdx++];
+        state.score += 200;
+        state.shield = true;
+        if (sfx) sfx.play('milestone', 0.88);
+        showToast('🏆 ทะยานถึงความสูง ' + ms + 'm! โบนัส +200 & เติมโล่!');
+        if (activeScene) {
+          activeScene.spawnFx('fx_milestone', p.x, p.y, 2.0);
+          activeScene.floatText(WORLD_W / 2, 195, '🏆 ' + ms + 'm +200!', '#fef08a');
+        }
+      }
+
       var nextAct = computeAct();
       if (nextAct !== state.act) {
         state.act = nextAct;
         updateBgmIntensity();
-        if (activeScene) activeScene.floatText(WORLD_W / 2, 210, '✨ Act ' + state.act + '!', '#fef08a');
+        if (sfx) sfx.play('milestone', 0.85);
+        var actObj = CFG.PACING_ACTS && CFG.PACING_ACTS[state.act - 1];
+        showToast('✨ เข้าสู่โซนใหม่: ' + (actObj ? actObj.name : ('Act ' + state.act)));
+        if (activeScene) activeScene.floatText(WORLD_W / 2, 220, '✨ ' + (actObj ? actObj.name : ('Act ' + state.act)), '#fef08a');
       }
+
       for (i = 0; i < state.platforms.length; i++) state.platforms[i].y += shift;
       for (m = 0; m < state.items.length; m++) state.items[m].y += shift;
       for (var c = 0; c < state.crumbling.length; c++) state.crumbling[c].y += shift;
       updateHud();
     }
 
-    // Update crumbling shards
     for (var cr = state.crumbling.length - 1; cr >= 0; cr--) {
       var shard = state.crumbling[cr];
       shard.y += shard.vy * dt;
@@ -770,7 +969,6 @@
       if (shard.life <= 0) state.crumbling.splice(cr, 1);
     }
 
-    // Cull offscreen & spawn higher rows
     state.platforms = state.platforms.filter(function (pl) { return pl.y < WORLD_H + 80; });
     state.items = state.items.filter(function (it) { return it.active && it.y < WORLD_H + 80; });
     var highestY = WORLD_H;
@@ -779,14 +977,21 @@
     }
     if (highestY > 80) spawnRow(highestY - 165);
 
-    // Fall out check
     if (p.y > WORLD_H + 90) {
-      if (state.shield) {
+      if (state.mode === 'practice') {
+        p.y = WORLD_H - 130;
+        p.vy = preset().boostVy * 0.94;
+        soundCall('powerup');
+        if (activeScene) activeScene.floatText(p.x, WORLD_H - 180, '📚 ลุยต่อเลย!', '#86efac');
+      } else if (state.shield) {
         state.shield = false;
         p.y = WORLD_H - 130;
-        p.vy = preset().boostVy * 0.92;
-        soundCall('powerup');
-        if (activeScene) activeScene.floatText(p.x, WORLD_H - 180, '🛡️ ช่วยชีวิต!', '#7dd3fc');
+        p.vy = preset().boostVy * 0.95;
+        if (sfx) sfx.play('shield_save', 0.88);
+        if (activeScene) {
+          activeScene.spawnFx('fx_boost', p.x, WORLD_H - 120, 1.8);
+          activeScene.floatText(p.x, WORLD_H - 185, '🛡️ โล่ช่วยชีวิต!', '#7dd3fc');
+        }
         updateHud();
       } else {
         finishGame(false);
@@ -794,72 +999,124 @@
     }
   }
 
-  // ── Phaser 3 Scene (reused across restarts!) ──
+  // ═══ PHASER 3 SCENE (2× Retina WebP Backdrops, Hero Skins, Cloud Islands & PixelFX!) ═══
   function createPhaserScene() {
     var P = window.Phaser;
     if (!P || !P.Scene) return null;
     return {
       key: 'MathJumperScene',
+      preload: function () {
+        this.load.image('mj-bg-sky', './assets/bg_sky.webp');
+        this.load.image('mj-bg-sunset', './assets/bg_sunset.webp');
+        this.load.image('mj-bg-space', './assets/bg_space.webp');
+        this.load.spritesheet('mj-hero-sky', './assets/hero_sky.webp', { frameWidth: 192, frameHeight: 192 });
+        this.load.spritesheet('mj-hero-astro', './assets/hero_astro.webp', { frameWidth: 192, frameHeight: 192 });
+        this.load.spritesheet('mj-hero-owl', './assets/hero_owl.webp', { frameWidth: 192, frameHeight: 192 });
+        this.load.spritesheet('mj-platforms', './assets/platforms.webp', { frameWidth: 256, frameHeight: 112 });
+        this.load.spritesheet('mj-items', './assets/items.webp', { frameWidth: 128, frameHeight: 128 });
+        this.load.spritesheet('fx_correct', './fx/fx_correct.webp', { frameWidth: 112, frameHeight: 108 });
+        this.load.spritesheet('fx_milestone', './fx/fx_milestone.webp', { frameWidth: 80, frameHeight: 104 });
+        this.load.spritesheet('fx_wrong', './fx/fx_wrong.webp', { frameWidth: 144, frameHeight: 112 });
+        this.load.spritesheet('fx_fever', './fx/fx_fever.webp', { frameWidth: 224, frameHeight: 200 });
+        this.load.spritesheet('fx_boost', './fx/fx_boost.webp', { frameWidth: 100, frameHeight: 56 });
+      },
       create: function () {
         var scene = this;
         activeScene = scene;
         if (KP && typeof KP.attachJuice === 'function') juiceHandle = KP.attachJuice(scene);
 
-        // Particle dot textures
+        // Register PixelFX animations cleanly once
+        var fxAnims = [
+          ['fx_correct', 10, 22],
+          ['fx_milestone', 10, 18],
+          ['fx_wrong', 8, 22],
+          ['fx_fever', 12, 22],
+          ['fx_boost', 8, 22],
+        ];
+        fxAnims.forEach(function (spec) {
+          var key = spec[0];
+          if (scene.textures.exists(key) && !scene.anims.exists(key)) {
+            scene.anims.create({
+              key: key,
+              frames: scene.anims.generateFrameNumbers(key, { start: 0, end: spec[1] - 1 }),
+              frameRate: spec[2],
+              repeat: 0,
+            });
+          }
+        });
+
+        // Particle textures
         var g = scene.make.graphics({ x: 0, y: 0, add: false });
-        g.fillStyle(0xffffff, 1);
-        g.fillCircle(6, 6, 6);
-        g.generateTexture('mj-spark', 12, 12);
+        g.fillStyle(0xffffff, 1); g.fillCircle(6, 6, 6); g.generateTexture('mj-spark', 12, 12);
         g.clear();
-        g.fillStyle(0xe2e8f0, 0.9);
-        g.fillCircle(7, 7, 7);
-        g.generateTexture('mj-dust', 14, 14);
+        g.fillStyle(0xe2e8f0, 0.9); g.fillCircle(7, 7, 7); g.generateTexture('mj-dust', 14, 14);
         g.destroy();
 
-        // Sky backdrop + parallax clouds & stars
-        scene.bgSky = scene.add.graphics();
-        scene.clouds = [];
-        for (var c = 0; c < 10; c++) {
-          var cx = Math.random() * WORLD_W;
-          var cy = Math.random() * WORLD_H;
-          var cloud = scene.add.ellipse(cx, cy, 110 + (c % 3) * 38, 44 + (c % 2) * 14, 0xffffff, 0.52);
-          cloud.speed = 12 + (c % 4) * 8;
-          scene.clouds.push(cloud);
-        }
-        scene.stars = [];
-        for (var s = 0; s < 28; s++) {
-          var st = scene.add.circle((s * 173) % WORLD_W, (s * 97) % WORLD_H, 1.5 + (s % 3), 0xfef08a, 0.85);
-          st.setVisible(false);
-          scene.stars.push(st);
-        }
+        // 3 Layered 2x Retina Sky-Realm Backdrops with aspect-preserving cover scaling!
+        var bgScale = Math.max(WORLD_W / 1280, WORLD_H / 720);
+        scene.bgSky = scene.add.graphics().setDepth(0);
+        scene.bgImgs = [
+          scene.textures.exists('mj-bg-sky') ? scene.add.image(WORLD_W / 2, WORLD_H / 2, 'mj-bg-sky').setScale(bgScale).setDepth(1).setAlpha(1) : null,
+          scene.textures.exists('mj-bg-sunset') ? scene.add.image(WORLD_W / 2, WORLD_H / 2, 'mj-bg-sunset').setScale(bgScale).setDepth(1).setAlpha(0) : null,
+          scene.textures.exists('mj-bg-space') ? scene.add.image(WORLD_W / 2, WORLD_H / 2, 'mj-bg-space').setScale(bgScale).setDepth(1).setAlpha(0) : null,
+        ];
 
-        // Dynamic platform graphics & label pool
-        scene.worldGfx = scene.add.graphics();
+        // Subtle play corridor guide frame (edge-to-edge clean sky!)
+        scene.corridorGfx = scene.add.graphics().setDepth(2);
+
+        // Platform sprite pool (2x Retina cloud islands!) + Answer text pool
+        scene.worldGfx = scene.add.graphics().setDepth(3);
+        scene.platPool = [];
+        for (var pp = 0; pp < 24; pp++) {
+          var psp = scene.textures.exists('mj-platforms')
+            ? scene.add.image(0, 0, 'mj-platforms', 0).setDepth(4).setVisible(false)
+            : null;
+          scene.platPool.push(psp);
+        }
         scene.labelPool = [];
-        for (var l = 0; l < 18; l++) {
+        for (var l = 0; l < 24; l++) {
           var lbl = scene.add.text(0, 0, '', {
-            fontFamily: 'Sarabun, Noto Sans Thai, system-ui, sans-serif',
-            fontSize: '28px',
+            fontFamily: 'Kanit, Sarabun, system-ui, sans-serif',
+            fontSize: '30px',
             fontStyle: 'bold',
             color: '#0f172a',
-          }).setOrigin(0.5).setDepth(5);
-          lbl.setVisible(false);
+            stroke: '#ffffff',
+            strokeThickness: 4,
+          }).setOrigin(0.5).setDepth(6).setVisible(false);
           scene.labelPool.push(lbl);
         }
+
+        // Item sprite pool (2x Retina Star-Coin / Shield / Rocket!)
         scene.itemPool = [];
-        for (var it = 0; it < 12; it++) {
-          var icon = scene.add.text(0, 0, '', { fontSize: '30px' }).setOrigin(0.5).setDepth(6);
-          icon.setVisible(false);
-          scene.itemPool.push(icon);
+        for (var it = 0; it < 14; it++) {
+          var isp = scene.textures.exists('mj-items')
+            ? scene.add.image(0, 0, 'mj-items', 0).setDisplaySize(56, 56).setDepth(6).setVisible(false)
+            : scene.add.text(0, 0, '⭐', { fontSize: '30px' }).setOrigin(0.5).setDepth(6).setVisible(false);
+          scene.itemPool.push(isp);
         }
 
-        // Procedural Hero Container (with Character Studio optional sprite swap)
-        scene.heroContainer = scene.add.container(WORLD_W / 2, WORLD_H - 160).setDepth(8);
+        // Hero Container (2x Retina 4-pose Sky-Hero sprite + optional Character Studio swap)
+        scene.heroContainer = scene.add.container(WORLD_W / 2, WORLD_H - 165).setDepth(9);
         scene.shieldGfx = scene.add.graphics();
-        scene.heroGfx = scene.add.graphics();
         scene.heroContainer.add(scene.shieldGfx);
+
+        var startSkinKey = getSkinAssetKey(state.skin);
+        scene.heroSkinSprite = scene.textures.exists(startSkinKey)
+          ? scene.add.sprite(0, -6, startSkinKey, 0).setDisplaySize(102, 102)
+          : null;
+        if (scene.heroSkinSprite) scene.heroContainer.add(scene.heroSkinSprite);
+
+        scene.heroGfx = scene.add.graphics();
         scene.heroContainer.add(scene.heroGfx);
+        if (scene.heroSkinSprite) scene.heroGfx.setVisible(false);
         scene.heroSprite = null;
+
+        scene.applySkin = function (skinId) {
+          var k = getSkinAssetKey(skinId);
+          if (scene.heroSkinSprite && scene.textures.exists(k)) {
+            scene.heroSkinSprite.setTexture(k, 0);
+          }
+        };
 
         scene.applyCharacterSheet = function (img) {
           if (!img || !scene.textures) return;
@@ -871,32 +1128,39 @@
             var fw = cfg.fw || 128;
             var fh = cfg.fh || 128;
             if (!scene.heroSprite) {
-              scene.heroSprite = scene.add.image(0, 0, key).setDisplaySize(64, 64);
+              scene.heroSprite = scene.add.image(0, 0, key).setDisplaySize(72, 72);
               scene.heroContainer.add(scene.heroSprite);
             } else {
               scene.heroSprite.setTexture(key);
             }
             scene.heroSprite.setCrop(0, 0, fw, fh);
+            if (scene.heroSkinSprite) scene.heroSkinSprite.setVisible(false);
             scene.heroGfx.setVisible(false);
-          } catch (_) {
-            if (scene.heroGfx) scene.heroGfx.setVisible(true);
-          }
+          } catch (_) {}
         };
 
         scene.sparkEmitter = scene.add.particles(0, 0, 'mj-spark', {
-          speed: { min: 90, max: 290 },
+          speed: { min: 90, max: 300 },
           scale: { start: 1.1, end: 0 },
           lifespan: 460,
           alpha: { start: 1, end: 0 },
           emitting: false,
-        });
+        }).setDepth(11);
+
         scene.dustEmitter = scene.add.particles(0, 0, 'mj-dust', {
           speed: { min: 40, max: 160 },
           scale: { start: 0.95, end: 0 },
           lifespan: 420,
           alpha: { start: 0.85, end: 0 },
           emitting: false,
-        });
+        }).setDepth(11);
+
+        scene.spawnFx = function (key, x, y, scale) {
+          if (!scene.anims.exists(key)) return;
+          var sp = scene.add.sprite(x, y, key, 0).setDepth(12).setScale(scale || 1.4);
+          sp.play(key);
+          sp.once('animationcomplete', function () { sp.destroy(); });
+        };
 
         scene.burstSpark = function (x, y, color, count) {
           scene.sparkEmitter.setParticleTint(color || 0xfacc15);
@@ -908,24 +1172,25 @@
         };
         scene.floatText = function (x, y, text, color) {
           var t = scene.add.text(x, y, String(text), {
-            fontFamily: 'Sarabun, Noto Sans Thai, system-ui, sans-serif',
-            fontSize: '26px',
+            fontFamily: 'Kanit, Sarabun, system-ui, sans-serif',
+            fontSize: '28px',
             fontStyle: 'bold',
             color: color || '#fef08a',
             stroke: '#0f172a',
-            strokeThickness: 5,
+            strokeThickness: 6,
           }).setOrigin(0.5).setDepth(14);
           scene.tweens.add({
             targets: t,
-            y: y - 58,
+            y: y - 62,
             alpha: 0,
-            duration: 740,
+            duration: 760,
             ease: 'Cubic.Out',
             onComplete: function () { t.destroy(); },
           });
         };
         scene.resetRound = function () {
           scene.heroContainer.setPosition(state.player.x, state.player.y).setScale(1, 1);
+          scene.applySkin(state.skin);
         };
 
         if (state.charSheetImg) scene.applyCharacterSheet(state.charSheetImg);
@@ -936,144 +1201,137 @@
         var dt = Math.min(0.05, Math.max(0.001, (delta || 16) / 1000));
         stepSimulation(dt);
 
-        // Background sky gradient by Act
-        var actIdx = Math.max(0, Math.min(2, state.act - 1));
-        var actCfg = (CFG.PACING_ACTS && CFG.PACING_ACTS[actIdx]) || { topHex: 0x38bdf8, botHex: 0xe0f2fe };
-        scene.bgSky.clear();
-        scene.bgSky.fillGradientStyle(actCfg.topHex, actCfg.topHex, actCfg.botHex, actCfg.botHex, 1);
-        scene.bgSky.fillRect(0, 0, WORLD_W, WORLD_H);
-
-        // Playfield vertical subtle sky-lane guide rails
-        scene.bgSky.fillStyle(0xffffff, state.act === 3 ? 0.04 : 0.09);
-        scene.bgSky.fillRect(PLAY_LEFT, 0, PLAY_W, WORLD_H);
-
-        // Clouds / Stars
-        for (var ci = 0; ci < scene.clouds.length; ci++) {
-          var cl = scene.clouds[ci];
-          cl.setVisible(state.act !== 3);
-          cl.x += cl.speed * dt;
-          if (cl.x > WORLD_W + 90) cl.x = -90;
-        }
-        for (var si = 0; si < scene.stars.length; si++) {
-          scene.stars[si].setVisible(state.act === 3);
+        // Smooth crossfade between 3 illustrated Sky-Realm Backdrops!
+        var targetIdx = Math.max(0, Math.min(2, state.act - 1));
+        for (var bi = 0; bi < scene.bgImgs.length; bi++) {
+          var img = scene.bgImgs[bi];
+          if (!img) continue;
+          var want = bi === targetIdx ? 1 : 0;
+          var cur = img.alpha;
+          img.setAlpha(cur + (want - cur) * Math.min(1, dt * 2.5));
         }
 
-        // Render platforms & crumbling shards
+        // Clean edge-to-edge illustrated sky backdrop (no side curtain seams)
+        scene.corridorGfx.clear();
+
+        // Render 2x Retina Cloud-Island Platforms & labels
         scene.worldGfx.clear();
+        var usedPlats = 0;
         var usedLabels = 0;
         for (var i = 0; i < state.platforms.length; i++) {
           var pl = state.platforms[i];
           if (pl.broken) continue;
-          var fill = 0xfef3c7;
-          var border = 0xf59e0b;
-          if (pl.kind === 'safe') { fill = 0xe0f2fe; border = 0x0284c7; }
-          else if (pl.kind === 'spring') { fill = 0xfb923c; border = 0xc2410c; }
-          else if (state.hintActive && pl.kind === 'correct') {
-            // Subtle warm golden glow telegraph AFTER >= 5s decision window
-            fill = 0xfef08a;
-            border = 0xfacc15;
-            scene.worldGfx.fillStyle(0xfacc15, 0.28);
-            scene.worldGfx.fillRoundedRect(pl.x - 7, pl.y - 7, pl.w + 14, pl.h + 14, 18);
-          }
 
-          scene.worldGfx.fillStyle(0x0f172a, 0.16);
-          scene.worldGfx.fillRoundedRect(pl.x, pl.y + 6, pl.w, pl.h, 14);
-          scene.worldGfx.fillStyle(fill, 1);
-          scene.worldGfx.lineStyle(4, border, 1);
-          scene.worldGfx.fillRoundedRect(pl.x, pl.y, pl.w, pl.h, 14);
-          scene.worldGfx.strokeRoundedRect(pl.x, pl.y, pl.w, pl.h, 14);
+          var frameIdx = 0;
+          if (pl.kind === 'safe') frameIdx = 1;
+          else if (pl.kind === 'spring') frameIdx = 2;
+          else if (state.hintActive && pl.kind === 'correct') frameIdx = 3;
+
+          if (usedPlats < scene.platPool.length && scene.platPool[usedPlats]) {
+            var psp = scene.platPool[usedPlats++];
+            psp.setFrame(frameIdx);
+            psp.setPosition(pl.x + pl.w / 2, pl.y + pl.h * 0.56);
+            psp.setDisplaySize(pl.w + 20, pl.h + 30);
+            psp.setVisible(true);
+          } else {
+            scene.worldGfx.fillStyle(0xfef3c7, 1);
+            scene.worldGfx.fillRoundedRect(pl.x, pl.y, pl.w, pl.h, 14);
+          }
 
           if (pl.value !== null && usedLabels < scene.labelPool.length) {
             var lb = scene.labelPool[usedLabels++];
             lb.setText(String(pl.value));
-            lb.setPosition(pl.x + pl.w / 2, pl.y + pl.h / 2);
+            lb.setPosition(pl.x + pl.w / 2, pl.y + pl.h * 0.42);
             lb.setVisible(true);
           } else if (pl.kind === 'spring' && usedLabels < scene.labelPool.length) {
             var sp = scene.labelPool[usedLabels++];
             sp.setText('▲▲');
-            sp.setPosition(pl.x + pl.w / 2, pl.y + pl.h / 2);
+            sp.setPosition(pl.x + pl.w / 2, pl.y + pl.h * 0.42);
             sp.setVisible(true);
           }
+        }
+        for (var up = usedPlats; up < scene.platPool.length; up++) {
+          if (scene.platPool[up]) scene.platPool[up].setVisible(false);
         }
         for (var ul = usedLabels; ul < scene.labelPool.length; ul++) {
           scene.labelPool[ul].setVisible(false);
         }
 
-        // Crumbling platform shards
+        // Crumbling cloud shards
         for (var c = 0; c < state.crumbling.length; c++) {
           var sh = state.crumbling[c];
-          scene.worldGfx.fillStyle(0x94a3b8, Math.max(0, sh.life));
-          scene.worldGfx.fillRoundedRect(sh.x + 8, sh.y, sh.w * 0.4, sh.h * 0.65, 6);
-          scene.worldGfx.fillRoundedRect(sh.x + sh.w * 0.52, sh.y + 6, sh.w * 0.4, sh.h * 0.65, 6);
+          scene.worldGfx.fillStyle(0xcbd5e1, Math.max(0, sh.life));
+          scene.worldGfx.fillRoundedRect(sh.x + 8, sh.y, sh.w * 0.4, sh.h * 0.6, 8);
+          scene.worldGfx.fillRoundedRect(sh.x + sh.w * 0.52, sh.y + 6, sh.w * 0.4, sh.h * 0.6, 8);
         }
 
-        // Items
+        // Render 2x Retina Collectibles (Star-Coin / Shield / Sky Rocket)
         var usedItems = 0;
         for (var m = 0; m < state.items.length && usedItems < scene.itemPool.length; m++) {
           var it = state.items[m];
           if (!it.active) continue;
           var ic = scene.itemPool[usedItems++];
-          ic.setText(it.type === 'shield' ? '🛡️' : '🪙');
-          ic.setPosition(it.x, it.y + Math.sin(it.bob) * 6);
+          if (ic.setFrame) {
+            ic.setFrame(it.type === 'rocket' ? 2 : (it.type === 'shield' ? 1 : 0));
+          }
+          ic.setPosition(it.x, it.y + Math.sin(it.bob) * 7);
           ic.setVisible(true);
         }
         for (var ui = usedItems; ui < scene.itemPool.length; ui++) scene.itemPool[ui].setVisible(false);
 
-        // Hero position + squash & stretch spring bounce
+        // Hero position + squash & stretch spring bounce + 4-Pose Action Selection
         var spVal = springScale.update(dt);
         var idleY = state.started ? state.player.y : (WORLD_H - 180 + Math.sin(performance.now() * 0.004) * 12);
         scene.heroContainer.setPosition(state.player.x, idleY);
         var flipX = state.player.facingRight ? 1 : -1;
         scene.heroContainer.setScale(flipX * spVal.sx, spVal.sy);
 
-        // Dedicated shield aura layer (visible for both procedural hero AND Character Studio sprites!)
+        // Shield / Rocket / Fever Aura
         scene.shieldGfx.clear();
-        if (state.shield) {
-          scene.shieldGfx.fillStyle(0x38bdf8, 0.25);
-          scene.shieldGfx.lineStyle(3, 0x7dd3fc, 0.9);
-          scene.shieldGfx.fillCircle(0, 0, 38);
-          scene.shieldGfx.strokeCircle(0, 0, 38);
+        if (state.rocketTimer > 0) {
+          scene.shieldGfx.fillStyle(0xf97316, 0.28);
+          scene.shieldGfx.lineStyle(3.5, 0xfef08a, 0.95);
+          scene.shieldGfx.fillCircle(0, 0, 50);
+          scene.shieldGfx.strokeCircle(0, 0, 50);
+        } else if (state.shield) {
+          scene.shieldGfx.fillStyle(0x38bdf8, 0.24);
+          scene.shieldGfx.lineStyle(3, 0x7dd3fc, 0.92);
+          scene.shieldGfx.fillCircle(0, 0, 44);
+          scene.shieldGfx.strokeCircle(0, 0, 44);
+        } else if (state.fever) {
+          scene.shieldGfx.fillStyle(0xfacc15, 0.22);
+          scene.shieldGfx.lineStyle(2.5, 0xfef08a, 0.85);
+          scene.shieldGfx.fillCircle(0, 0, 46);
+          scene.shieldGfx.strokeCircle(0, 0, 46);
         }
 
         if (scene.heroSprite && state.charSheetCfg && K && typeof K.characterFrameRect === 'function') {
-          var frameIdx = K.pickCharacterFrame({
+          var frameIdxC = K.pickCharacterFrame({
             vx: state.player.vx / 80,
             vy: state.player.vy / 80,
             onGround: state.player.coyoteTimer > 0,
             animTime: state.player.animTime,
           }, { anim: state.charSheetCfg.anim });
-          var rect = K.characterFrameRect(frameIdx, state.charSheetCfg);
+          var rect = K.characterFrameRect(frameIdxC, state.charSheetCfg);
           scene.heroSprite.setCrop(rect.sx, rect.sy, rect.fw, rect.fh);
-        } else {
-          // Crisp procedural hero drawing
-          var hg = scene.heroGfx;
-          hg.clear();
-          // Fluttering golden cape
-          var wingLift = state.player.isGliding ? -16 : Math.sin(performance.now() * 0.015) * 6;
-          hg.fillStyle(0xfacc15, 1);
-          hg.fillTriangle(-14, -6, -34, 8 + wingLift, -14, 18);
-          // Body suit
-          hg.fillStyle(0xef4444, 1);
-          hg.lineStyle(3, 0x7f1d1d, 1);
-          hg.fillRoundedRect(-20, -24, 40, 46, 14);
-          hg.strokeRoundedRect(-20, -24, 40, 46, 14);
-          // Expressive eyes
-          hg.fillStyle(0xffffff, 1);
-          hg.fillCircle(8, -10, 7);
-          hg.fillStyle(0x0f172a, 1);
-          hg.fillCircle(10, -10 + Math.max(-2, Math.min(2, state.player.vy * 0.004)), 3);
-          // Smile
-          hg.lineStyle(3, 0xffffff, 1);
-          hg.beginPath();
-          hg.arc(5, -1, 7, 0.2, Math.PI - 0.35);
-          hg.strokePath();
-          // Boots
-          hg.fillStyle(0x1e293b, 1);
-          hg.fillRoundedRect(-14, 20, 12, 10, 4);
-          hg.fillRoundedRect(2, 20, 12, 10, 4);
+        } else if (scene.heroSkinSprite) {
+          var pose = 0;
+          if (state.rocketTimer > 0 || state.fever) pose = 3;
+          else if (state.player.isGliding) pose = 2;
+          else if (state.player.vy > 80) pose = 1;
+          else pose = 0;
+          scene.heroSkinSprite.setFrame(pose);
         }
       },
     };
+  }
+
+  function getSkinAssetKey(skinId) {
+    var list = CFG.SKINS || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === skinId) return list[i].assetKey;
+    }
+    return 'mj-hero-sky';
   }
 
   function bootPhaser() {
@@ -1084,7 +1342,7 @@
         parent: mountEl,
         width: WORLD_W,
         height: WORLD_H,
-        backgroundColor: CFG.BACKGROUND_COLOR || '#38bdf8',
+        backgroundColor: CFG.BACKGROUND_COLOR || '#0284c7',
         physics: { default: 'arcade', arcade: { gravity: { y: 0 }, fps: 60, fixedStep: true } },
         scene: [createPhaserScene()],
       });
@@ -1095,7 +1353,6 @@
     }
   }
 
-  // ── Classroom Projector & A4 Printable Worksheet ──
   function openProjectorMode() {
     soundCall('unlock');
     if (window.KampaiClassroom && typeof window.KampaiClassroom.toggleProjector === 'function') {
@@ -1119,7 +1376,7 @@
       : (state.grade === 'p56' ? 'ป.5-6 (การบวก ลบ คูณ หารระคน)' : 'ป.3-4 (การคูณและการหาร)');
     window.KampaiWorksheet.openPrintModal({
       title: 'แบบฝึกหัด Math Jumper (' + gradeLabel + ')',
-      subtitle: 'กลุ่มสาระการเรียนรู้คณิตศาสตร์ • โรงเรียนคำไฮวิทยา',
+      subtitle: 'กลุ่มสาระการเรียนรู้คณิตศาสตร์ • โรงเรียนบ้านคำไผ่',
       instructions: 'คำชี้แจง: ให้นักเรียนหาผลลัพธ์ของแต่ละข้อให้ถูกต้องและแม่นยำ',
       items: items,
       itemCount: 20,
@@ -1127,7 +1384,6 @@
     });
   }
 
-  // ── KampaiVersus Setup (strict single-submit handoff) ──
   if (window.KampaiVersus && typeof window.KampaiVersus.create === 'function') {
     vs = window.KampaiVersus.create({
       duration: CFG.DURATION_SEC || 90,
@@ -1137,39 +1393,63 @@
         var m = (info && info.mode === 'online') ? 'online' : 'versus';
         startRound(m, { rng: info && info.rng, player: info && info.player });
       },
-      onEnd: function () {
-        finishGame(true);
-      },
+      onEnd: function () { finishGame(true); },
     });
   }
 
-  // ── UI Bindings ──
-  function setGrade(grade) {
+  // ═══ UI SELECTORS & BINDINGS ═══
+  function setGrade(grade, autoMode) {
     state.grade = grade;
+    profile.selectedGrade = grade;
     Array.prototype.forEach.call(document.querySelectorAll('.grade-btn'), function (b) {
       b.classList.toggle('active', b.dataset.grade === grade);
     });
-    if (grade === 'p12') setMode('add');
-    else if (grade === 'p34') setMode('mul');
-    else setMode('mix');
+    if (autoMode !== false) {
+      if (grade === 'p12') setMode('add');
+      else if (grade === 'p34') setMode('mul');
+      else setMode('mix');
+    }
+    saveLocalProfile();
   }
 
   function setMode(mode) {
     state.mathMode = mode;
+    profile.selectedMode = mode;
     Array.prototype.forEach.call(document.querySelectorAll('.mode-chip'), function (b) {
       b.classList.toggle('active', b.dataset.mode === mode);
     });
+    saveLocalProfile();
   }
 
   function setDifficulty(level) {
     state.difficulty = level;
+    profile.selectedDifficulty = level;
     Array.prototype.forEach.call(document.querySelectorAll('.diff-chip'), function (b) {
       b.classList.toggle('active', b.dataset.level === level);
     });
+    saveLocalProfile();
+  }
+
+  function setSkin(skinId) {
+    state.skin = skinId;
+    profile.selectedSkin = skinId;
+    Array.prototype.forEach.call(document.querySelectorAll('.skin-chip'), function (b) {
+      b.classList.toggle('active', b.dataset.skin === skinId);
+    });
+    if (activeScene && typeof activeScene.applySkin === 'function') activeScene.applySkin(skinId);
+    saveLocalProfile();
+  }
+
+  function applyProfileToMenu() {
+    setGrade(profile.selectedGrade || 'p34', false);
+    setMode(profile.selectedMode || 'mul');
+    setDifficulty(profile.selectedDifficulty || 'easy');
+    setSkin(profile.selectedSkin || 'sky');
+    updateCloudStrip();
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('.grade-btn'), function (b) {
-    b.addEventListener('click', function () { soundCall('click'); setGrade(b.dataset.grade); });
+    b.addEventListener('click', function () { soundCall('click'); setGrade(b.dataset.grade, true); });
   });
   Array.prototype.forEach.call(document.querySelectorAll('.mode-chip'), function (b) {
     b.addEventListener('click', function () { soundCall('click'); setMode(b.dataset.mode); });
@@ -1177,13 +1457,26 @@
   Array.prototype.forEach.call(document.querySelectorAll('.diff-chip'), function (b) {
     b.addEventListener('click', function () { soundCall('click'); setDifficulty(b.dataset.level); });
   });
+  Array.prototype.forEach.call(document.querySelectorAll('.skin-chip'), function (b) {
+    b.addEventListener('click', function () { soundCall('click'); setSkin(b.dataset.skin); });
+  });
   $('equation-mode').addEventListener('change', function (e) {
     state.isEquationMode = Boolean(e.target.checked);
   });
 
-  $('btnStart').addEventListener('click', function () { startRound('solo', {}); });
-  $('btnRestart').addEventListener('click', function () { startRound('solo', {}); });
-  $('btnMenu').addEventListener('click', returnToMenu);
+  $('btnStart').addEventListener('click', function () { soundCall('click'); startRound('solo', {}); });
+  $('btnPractice').addEventListener('click', function () { soundCall('click'); startRound('practice', {}); });
+  $('btnRestart').addEventListener('click', function () {
+    soundCall('click');
+    startRound(state.mode === 'practice' ? 'practice' : 'solo', {});
+  });
+  $('btnMenu').addEventListener('click', function () { soundCall('click'); returnToMenu(); });
+  $('btnHome').addEventListener('click', function () { if (K && K.goHome) K.goHome(); });
+  $('btnOverHome').addEventListener('click', function () { if (K && K.goHome) K.goHome(); });
+  $('btnPause').addEventListener('click', function () { soundCall('click'); togglePause(); });
+  $('btnResume').addEventListener('click', function () { soundCall('click'); togglePause(); });
+  $('btnPauseRestart').addEventListener('click', function () { soundCall('click'); startRound(state.mode === 'practice' ? 'practice' : 'solo', {}); });
+  $('btnPauseMenu').addEventListener('click', function () { soundCall('click'); returnToMenu(); });
   $('btnVersus').addEventListener('click', function () {
     soundCall('unlock');
     if (vs && typeof vs.openMenu === 'function') vs.openMenu();
@@ -1223,11 +1516,24 @@
       if (!state.keys.jump) state.keys.jumpJustPressed = true;
       state.keys.jump = true;
     }
+    if ((e.code === 'KeyP' || e.code === 'Escape') && state.started && !state.ended) {
+      togglePause();
+    }
   });
   window.addEventListener('keyup', function (e) {
     if (e.code === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
     if (e.code === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = false;
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.key === 'w' || e.key === 'W') state.keys.jump = false;
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    state.pausedByVis = document.hidden;
+    try {
+      if (K && K.sound) {
+        if (document.hidden && typeof K.sound.bgmStop === 'function') K.sound.bgmStop();
+        else if (!document.hidden && state.started && !state.paused && typeof K.sound.bgmStart === 'function') K.sound.bgmStart(CFG.BGM_PRESET || 'adventure');
+      }
+    } catch (_) {}
   });
 
   window.addEventListener('kampai:projector:next', function () {
@@ -1237,13 +1543,16 @@
     if (state.started && !state.ended) state.hintActive = true;
   });
 
-  // Boot SDK & Audio v2
+  // Boot SDK, Profile, Audio v2 & Phaser 3
+  loadLocalProfile();
+  applyProfileToMenu();
   if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.mountToggles === 'function') window.KAMPAI.sound.mountToggles();
   if (window.KAMPAI && window.KAMPAI.sound && typeof window.KAMPAI.sound.defaultBgm === 'function') window.KAMPAI.sound.defaultBgm(CFG.BGM_PRESET || 'adventure');
   bootPhaser();
   if (K && typeof K.onReady === 'function') {
-    K.onReady(function () {
+    K.onReady(function (sdk) {
       renderLeaderboard('scoreList', K.leaderboard);
+      if (sdk && sdk.rpg && sdk.rpg.save_state) mergeCloudProfile(sdk.rpg);
       loadHeroSprite();
     });
   }

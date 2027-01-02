@@ -1,11 +1,11 @@
 # Kampai Games Catalog Manifest
 
-- **Generated:** 2027-01-02T14:06:55.923Z
+- **Generated:** 2027-01-02T14:26:05.702Z
 - **Total entries:** 179 (eligible: 146, duplicates: 6, media: 27)
 - **Gaps (eligible only):** NO-SDK=0, NO-SND=0, NO-VERSUS=0, SOLO-ONLY=0, MATCH-ONLY=0, NO-JUICE=0
 - **Covers (eligible only):** MISSING-COVER=0, BAD-COVER-RATIO=0
 - **Godot .wasm payload:** 0 bytes across 0 file(s)
-- **Total catalog payload:** 223,367,474 bytes
+- **Total catalog payload:** 224,295,603 bytes
 - **Strict catalog violations:** 0
 
 ## By Tier
@@ -123,7 +123,7 @@
 | `math/math-geometry-hub#folder` | `reclassify-media` | Y | N | N | N | N | ok | 0 | 1,843,302 B | - |
 | `math/math-hand-raising#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,309,949 B | - |
 | `math/math-hand-raising#single` | `archive-duplicate` | Y | N | N | Y | N | ok | 0 | 40,736 B | `math/math-hand-raising#folder` |
-| `math/math-jumper#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 217,020 B | - |
+| `math/math-jumper#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 1,145,149 B | - |
 | `math/math-man-coop#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,678,217 B | - |
 | `math/math-move-quiz#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 1,839,986 B | - |
 | `math/math-quest-3d#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 40,213 B | - |
