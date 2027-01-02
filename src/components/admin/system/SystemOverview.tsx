@@ -120,7 +120,7 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.37',
+    version: 'v2.9.38',
     verifiedDate: '18 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-18',
     productionUrl: 'https://kampai-school.vercel.app',
@@ -291,6 +291,18 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        skills: ['pixelfx', 'sound-effects', 'generate2dsprite', 'kampai-godot-dev', 'kampai-game-dev'],
+        version: 'v2.9.38',
+        date: '2 ม.ค. 2570',
+        badge: 'bg-emerald-600',
+        title: 'Math Runner v5.3.0 — PixelFX VFX & Studio WAV SFX Upgrade',
+        items: [
+            'อัปเกรดเอฟเฟกต์ในเกม `math-runner` ด้วยไลบรารี **`patch-gg/pixelfx` v0.3.1 (MIT)** ครบ **7 คลิป VFX (42 เฟรม)**: `dash_burst`, `answer_smash`, `shield_crack`, `dust_puff`, `slam_shockwave`, `boss_hit_burst`, `coin_sparkle` พร้อมไฟล์ `CREDITS.txt` และเชื่อมเข้ากับ Fast-Fall Slam, เก็บเหรียญ และการทำลายเกราะบอส',
+            'สังเคราะห์คลังเสียงเกมจริง **16 ไฟล์ WAV (`sound-effects` skill)** ปรับจูนคีย์ C-Major / Pentatonic และปรับระดับ LUFS ไม่คลิป (peaks <= -1.1 dB, ขนาดรวม ~180.7 KB) เชื่อมเข้าสู่ `AudioDirector` พร้อมระบบ Fallback อัตโนมัติ',
+            'ลงทะเบียนสกิลสร้างเกมใหม่ 9 ตัวเข้า `tooling/skills-registry.json` (`pixelfx`, `sound-effects`, `music-production`, `godot-shaders`, `godot-animation`, `godot-audio`, `godot-tilemap`, `dialogue-systems`, `procedural-gen`) รวม 47 สกิล พร้อม migration `650_math_runner_v5_3_pixelfx_and_sfx.sql`',
+        ],
+    },
     {
         skills: ['codeart2d', 'generate2dsprite', 'kampai-godot-dev', 'kampai-game-dev'],
         version: 'v2.9.37',

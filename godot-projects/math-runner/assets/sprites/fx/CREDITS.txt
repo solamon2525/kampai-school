@@ -1,0 +1,13 @@
+Math Runner VFX (runner_fx.tres / runner_fx-atlas-00.png)
+Code-drawn pixel art effects rendered from pixelfx (v0.3.1, MIT License):
+  https://github.com/patch-gg/pixelfx
+  Copyright (c) 2026 Patch
+  Copyright (c) 2026 Hugo Duprez
+Effects included:
+  - dash_burst <- impacts/hit-spark
+  - answer_smash <- pickups/collect-burst
+  - shield_crack <- ice/ice-shatter
+  - dust_puff <- impacts/blunt-hit
+  - slam_shockwave <- impacts/ground-slam
+  - boss_hit_burst <- impacts/crit-hit
+  - coin_sparkle <- pickups/power-star

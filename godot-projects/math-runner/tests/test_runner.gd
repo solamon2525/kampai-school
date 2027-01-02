@@ -48,6 +48,7 @@ func _run_all_tests() -> void:
 		"test_v51_forge_hero_and_boss_spriteframes",
 		"test_v51_forge_obstacles_fx_and_parallaxes",
 		"test_v52_hero_14_actions_and_state_machine",
+		"test_v53_pixelfx_7_clips_and_wav_sfx_bank",
 	]:
 		var res: Variant = await call(test_name)
 		if res != true:
@@ -2353,4 +2354,20 @@ func test_v52_hero_14_actions_and_state_machine() -> bool:
 	for cname: String in all_clips:
 		var rc: Rect2 = loader_cls.call("compute_frame_rect", tex, cname, 0.25) as Rect2
 		_check(rc.size.x > 0.0 and rc.size.y > 0.0, "CustomSpriteLoader maps state %s cleanly" % cname)
+	return true
+
+func test_v53_pixelfx_7_clips_and_wav_sfx_bank() -> bool:
+	var fx_sf: SpriteFrames = load("res://assets/sprites/fx/runner_fx.tres") as SpriteFrames
+	_check(fx_sf != null, "v5.3 runner_fx.tres (pixelfx) loads cleanly")
+	if fx_sf != null:
+		for cname: String in ["dash_burst", "answer_smash", "shield_crack", "dust_puff", "slam_shockwave", "boss_hit_burst", "coin_sparkle"]:
+			_check(fx_sf.has_animation(cname) and fx_sf.get_frame_count(cname) >= 4, "v5.3 pixelfx clip %s has >=4 frames" % cname)
+	_check(FileAccess.file_exists("res://assets/sprites/fx/CREDITS.txt"), "pixelfx MIT CREDITS.txt shipped")
+
+	var ad_cls: GDScript = load("res://scripts/systems/audio_director.gd") as GDScript
+	var ad: Node = ad_cls.new() as Node
+	root.add_child(ad)
+	var loaded_wavs: int = int(ad.call("get_loaded_wav_sfx_count"))
+	_check(loaded_wavs == 16, "AudioDirector loads all 16 studio WAV SFX (got %d)" % loaded_wavs)
+	ad.free()
 	return true

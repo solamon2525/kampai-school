@@ -57,6 +57,7 @@ var _sfx_cursor: int = 0
 
 var _bgm_cache: Dictionary = {}
 var _sfx_cache: Dictionary = {}
+var _loaded_wav_sfx_count: int = 0
 var _fever_stream: AudioStreamWAV = null
 var _current_bgm_id: String = ""
 var _fever_active: bool = false
@@ -112,6 +113,9 @@ func get_registered_bgm_ids() -> Array:
 
 func get_registered_sfx_ids() -> Array:
 	return SFX_IDS.duplicate()
+
+func get_loaded_wav_sfx_count() -> int:
+	return _loaded_wav_sfx_count
 
 func get_current_bgm_id() -> String:
 	return _current_bgm_id
@@ -375,3 +379,12 @@ func _synthesize_sfx_bank() -> void:
 		"fever": _synth_arpeggio([523.25, 659.25, 783.99, 1046.5], 0.36, "tri", 0.50),
 		"ui_click": _synth_tone(720.0, 960.0, 0.05, "sine", 0.32),
 	}
+	# Prefer studio-levelled WAV SFX generated via sound-effects skill (v5.3.0)
+	_loaded_wav_sfx_count = 0
+	for sfx_id: String in SFX_IDS:
+		var path: String = "res://assets/audio/sfx/%s.wav" % sfx_id
+		if ResourceLoader.exists(path):
+			var stream: AudioStream = load(path) as AudioStream
+			if stream != null:
+				_sfx_cache[sfx_id] = stream
+				_loaded_wav_sfx_count += 1

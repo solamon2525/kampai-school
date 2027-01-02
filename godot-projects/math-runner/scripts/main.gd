@@ -626,7 +626,7 @@ func _on_runner_landed(slot: int, was_fast_fall: bool) -> void:
 		_audio_director.call("play_sfx", "fast_fall" if was_fast_fall else "land")
 	var actor: Node2D = _p2_runner if slot == 1 else _p1_runner
 	if is_instance_valid(actor):
-		spawn_fx_burst("dust_puff", actor.position + Vector2(0.0, -10.0), 1.2 if was_fast_fall else 0.9)
+		spawn_fx_burst("slam_shockwave" if was_fast_fall else "dust_puff", actor.position + Vector2(0.0, -10.0), 1.25 if was_fast_fall else 0.9)
 	if slot != 0 or not was_fast_fall or not is_instance_valid(_p1_runner):
 		return
 	if bool(_p1_runner.get("fast_fall_shockwave")) and _hazard_spawner != null:
@@ -896,6 +896,7 @@ func _handle_collision_events(events: Array, slot: int) -> void:
 				gs.call("add_score", cpts, slot)
 				if _audio_director != null:
 					_audio_director.call("play_sfx", "coin")
+				spawn_fx_burst("coin_sparkle", runner.position + Vector2(6.0, -24.0), 0.75)
 			else:
 				_powerup_system.call("apply_pickup", pid, gs, runner, _hazard_spawner, _fever_bonus_sec)
 				if _audio_director != null:
@@ -956,7 +957,7 @@ func _on_boss_damaged(_id: String, hp: int, max_hp: int) -> void:
 		_audio_director.call("play_sfx", "boss_hit")
 	if is_instance_valid(_boss_entity):
 		_boss_entity.call("trigger_hit_flash", 0.95)
-		spawn_fx_burst("shield_crack", _boss_entity.position + Vector2(0.0, -34.0), 1.25)
+		spawn_fx_burst("boss_hit_burst", _boss_entity.position + Vector2(0.0, -34.0), 1.25)
 		_spawn_popup(_boss_entity.position, "SHIELD HIT!", Color("#fef08a"))
 	_trigger_juice("medium")
 

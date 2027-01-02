@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
-  "version": "5.2.0",
+  "version": "5.3.0",
   "project": "math-runner",
   "style": "Hi-bit 16-bit Bright Adventure",
   "outline_hex": "#131C35",
   "art_source": "code",
-  "provenance": "agent-sprite-forge (codeart2d multi-pose 80x80 + generate2dsprite + generate2dmap, code-drawn, no image model)",
+  "provenance": "agent-sprite-forge (codeart2d + generate2dsprite + generate2dmap) + pixelfx v0.3.1 (MIT) + sound-effects (MIT)",
   "generators": [
+    "forge_v52/build_v53_fx_and_sfx.py",
     "forge_v52/build_heroes_v52.py",
     "forge_specs/build_specs.py",
     "forge_specs/build_v51_task2.py",

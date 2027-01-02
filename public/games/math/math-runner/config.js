@@ -1,8 +1,8 @@
-/* config.js — พารามิเตอร์ & แคตตาล็อก Math Runner v5.2 (Hi-Bit Chibi Character & 14-Action Overhaul) */
+/* config.js — พารามิเตอร์ & แคตตาล็อก Math Runner v5.3 (PixelFX & Studio WAV SFX) */
 window.GAME_CONFIG = {
   SLUG: 'math-runner',
   TITLE: 'Math Runner: วิ่งสู้สูตรคูณ',
-  VERSION: '5.2.0',
+  VERSION: '5.3.0',
 
   // Curriculum metadata (สพฐ. คณิตศาสตร์ ประถมศึกษา ป.1–ป.6)
   GRADE_LEVELS: ['ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'],
