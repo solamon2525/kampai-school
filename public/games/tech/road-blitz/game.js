@@ -1,893 +1,1215 @@
-// Road Blitz - Core Arcade Racing Game Engine
+/* game.js — Road Blitz v3.0 (ซิ่งทางหลวงดิจิทัล — 3 Stages, Computing Gates, Near-Miss, Boss & Cloud Save) */
 const GAME_SLUG = 'road-blitz';
 
-(function () {
-  const CONFIG = window.GAME_CONFIG;
-  const DATA = window.GAME_DATA;
+(function (global) {
+  'use strict';
 
-  // Canvas Setup
-  const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
+  var CFG = global.GAME_CONFIG;
+  var DATA = global.GAME_DATA;
 
-  // DOM HUD & Screens
-  const hudOverlay = document.getElementById('hud-overlay');
-  const hudStage = document.getElementById('hud-stage');
-  const hudDistance = document.getElementById('hud-distance');
-  const hudScore = document.getElementById('hud-score');
-  const hudSpeed = document.getElementById('hud-speed');
-  const fuelBarFill = document.getElementById('fuel-bar-fill');
+  var canvas = document.getElementById('gameCanvas');
+  var ctx = canvas.getContext('2d');
+  var appEl = document.getElementById('app-container');
 
-  const startScreen = document.getElementById('start-screen');
-  const pauseScreen = document.getElementById('pause-screen');
-  const stageClearScreen = document.getElementById('stage-clear-screen');
-  const gameOverScreen = document.getElementById('game-over-screen');
-  const touchControls = document.getElementById('touch-controls');
+  // HUD & Overlays
+  var hudOverlay = document.getElementById('hud-overlay');
+  var hudStage = document.getElementById('hud-stage');
+  var hudDistance = document.getElementById('hud-distance');
+  var hudScore = document.getElementById('hud-score');
+  var hudArmor = document.getElementById('hud-armor');
+  var hudCombo = document.getElementById('hud-combo');
+  var hudSpeed = document.getElementById('hud-speed');
+  var fuelTrack = document.getElementById('fuel-track');
+  var fuelBarFill = document.getElementById('fuel-bar-fill');
+  var nitroBarFill = document.getElementById('nitro-bar-fill');
+  var gateBannerEl = document.getElementById('gate-banner');
+  var gateTopicEl = document.getElementById('gate-topic');
+  var gateEtaEl = document.getElementById('gate-eta');
+  var gatePromptEl = document.getElementById('gate-prompt');
+  var safetyTipEl = document.getElementById('safety-tip');
+  var touchControls = document.getElementById('touch-controls');
+  var btnTouchNitro = document.getElementById('btn-touch-nitro');
 
-  const btnStartGame = document.getElementById('btn-start-game');
-  const btnVersus = document.getElementById('btn-versus');
-  const btnResumeGame = document.getElementById('btn-resume-game');
-  const btnNextStage = document.getElementById('btn-next-stage');
-  const btnRetryGame = document.getElementById('btn-retry-game');
-  const btnSoundToggle = document.getElementById('btn-sound-toggle');
+  var startScreen = document.getElementById('start-screen');
+  var guideModal = document.getElementById('guide-modal');
+  var pauseScreen = document.getElementById('pause-screen');
+  var stageClearScreen = document.getElementById('stage-clear-screen');
+  var gameOverScreen = document.getElementById('game-over-screen');
+  var msBest = document.getElementById('ms-best');
+  var msPlays = document.getElementById('ms-plays');
 
-  // Rule 1 Boilerplate Guardrail check
-  const msBest = document.getElementById('ms-best');
-  const msPlays = document.getElementById('ms-plays');
+  var art = new global.RoadArt();
+  var sound = new global.RoadSound();
+  var juicePool = (global.KampaiJuice && global.KampaiJuice.createParticlePool)
+    ? global.KampaiJuice.createParticlePool(100)
+    : null;
 
-  // Game Engine State
-  let gameState = 'MENU'; // MENU, PLAYING, PAUSED, STAGE_CLEAR, GAME_OVER
-  let currentStageIndex = 0;
-  let score = 0;
-  let distanceMeters = 0;
-  let fuel = CONFIG.initialFuel;
-  let speed = CONFIG.baseSpeed;
-  let roadScrollOffset = 0;
-  let frameCount = 0;
-
-  // Sound State
-  let soundMuted = false;
-  let versusRng = null;
-  let spawnTickAccum = 0;
-  let lastLoopTs = 0;
-  let pausedHidden = false;
-  let streak = 0;
-  let safetyTipTimer = null;
-  let mastery = null;
-
-  const SAFETY_TIPS = [
-    { id: 'fuel', difficulty: 1, explain: 'หมั่นเก็บถังน้ำมันสีแดง (F) ก่อนพลังงานจะหมดกลางทาง!' },
-    { id: 'boost', difficulty: 2, explain: 'การกดเร่งความเร็ว (↑) ทำให้ใช้น้ำมันเร็วขึ้น ควรใช้เมื่อทางโล่ง' },
-    { id: 'oil', difficulty: 2, explain: 'คราบน้ำมันทำให้รถหมุนเสียการควบคุม — เลี่ยงไปเลนข้าง ๆ' },
-    { id: 'truck', difficulty: 3, explain: 'รถบรรทุกวิ่งช้ากว่าและตัวใหญ่ — ควรเว้นระยะและเปลี่ยนเลนล่วงหน้า' },
-    { id: 'night', difficulty: 3, explain: 'ด่านกลางคืนทัศนวิสัยจำกัด — ใช้ไฟหน้าและลดความเร็วเมื่อใกล้รถคันอื่น' },
-  ];
-
-  function createSafetyMastery(isVersus, rng) {
-    if (window.KampaiEngines && window.KampaiEngines.createMasteryLoop) {
-      return window.KampaiEngines.createMasteryLoop({
-        items: SAFETY_TIPS,
-        roundSize: SAFETY_TIPS.length,
-        maxRetries: isVersus ? 0 : 2,
-        feverThreshold: 4,
-        rng: rng || Math.random,
-      });
-    }
-    return null;
-  }
-
-  function showSafetyTip(msg) {
-    const el = document.getElementById('safety-tip');
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.add('show');
-    if (safetyTipTimer) clearTimeout(safetyTipTimer);
-    safetyTipTimer = setTimeout(() => el.classList.remove('show'), 2400);
-  }
-
-  // Player State
-  const player = {
-    x: CONFIG.canvasWidth / 2,
-    y: CONFIG.canvasHeight - 120,
-    width: CONFIG.carWidth,
-    height: CONFIG.carHeight,
-    vx: 0,
-    vy: 0,
-    isSpinning: false,
-    spinAngle: 0,
-    spinTimer: 0,
-    invulnerableTimer: 0
+  // ═══ PERSISTENCE & SUPABASE CLOUD SAVE ═══
+  var STORAGE_KEY = 'kampai_road_blitz_v3';
+  var cloudVersion = 1;
+  var profile = {
+    schema_version: 1,
+    bestScore: parseInt(localStorage.getItem('road_blitz_best_score') || '0', 10) || 0,
+    runs: 0,
+    wins: 0,
+    totalCorrect: 0,
+    totalAnswered: 0,
+    selectedGrade: 'p34',
+    selectedSkin: 'red',
+    topicMastery: {}
   };
 
-  // Input Tracking
-  const keys = {
-    left: false,
-    right: false,
-    boost: false,
-    brake: false
-  };
-
-  // Entities
-  let trafficList = [];
-  let pickupList = [];
-  let hazardList = [];
-  let particleList = [];
-
-  // High Score Storage
-  let bestScore = parseInt(localStorage.getItem('road_blitz_best_score') || '0', 10);
-
-  // KAMPAI SDK Integration
-  let kampaiSDK = null;
-  if (window.KAMPAI) {
-    window.KAMPAI.setSlug(GAME_SLUG);
-    if (window.KAMPAI.sound) {
-      window.KAMPAI.sound.defaultBgm(CONFIG.defaultBgmPreset || 'arcade');
-      window.KAMPAI.sound.mountToggles();
-    }
-    window.KAMPAI.onReady((k) => {
-      kampaiSDK = k;
-      if (k.stats && k.stats.personalBest) {
-        bestScore = Math.max(bestScore, k.stats.personalBest);
+  function loadLocalProfile() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') profile = Object.assign({}, profile, parsed);
       }
-      updateStatsDisplay(k.stats);
+    } catch (e) {}
+  }
+
+  function saveLocalProfile() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+      localStorage.setItem('road_blitz_best_score', String(profile.bestScore || 0));
+    } catch (e) {}
+  }
+
+  function mergeCloudProfile(payload) {
+    if (!payload || !payload.save_state) return;
+    if (typeof payload.state_version === 'number') cloudVersion = payload.state_version;
+    var s = payload.save_state;
+    profile.bestScore = Math.max(profile.bestScore || 0, Number(s.bestScore) || 0);
+    profile.runs = Math.max(profile.runs || 0, Number(s.runs) || 0);
+    profile.wins = Math.max(profile.wins || 0, Number(s.wins) || 0);
+    profile.totalCorrect = Math.max(profile.totalCorrect || 0, Number(s.totalCorrect) || 0);
+    profile.totalAnswered = Math.max(profile.totalAnswered || 0, Number(s.totalAnswered) || 0);
+    if (s.selectedGrade) profile.selectedGrade = s.selectedGrade;
+    if (s.selectedSkin) profile.selectedSkin = s.selectedSkin;
+    if (s.topicMastery && typeof s.topicMastery === 'object') {
+      profile.topicMastery = Object.assign({}, profile.topicMastery, s.topicMastery);
+    }
+    saveLocalProfile();
+    syncMenuSelectors();
+    updateCloudStrip('☁️ ซิงก์โปรไฟล์แล้ว');
+  }
+
+  function pushCloudSave() {
+    saveLocalProfile();
+    try {
+      if (global.parent && global.parent !== global) {
+        var key = 'rb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        global.parent.postMessage({
+          type: 'road_blitz_save_profile',
+          expectedVersion: cloudVersion,
+          idempotencyKey: key,
+          state: Object.assign({}, profile, { schema_version: 1 })
+        }, '*');
+        updateCloudStrip('☁️ กำลังบันทึก...');
+      }
+    } catch (e) {}
+  }
+
+  global.addEventListener('message', function (ev) {
+    var d = ev && ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'init' && d.gameData && d.gameData.rpg) {
+      mergeCloudProfile(d.gameData.rpg);
+    } else if (d.type === 'rpgSaveResult') {
+      if (d.rpg && d.rpg.save_state) mergeCloudProfile(d.rpg);
+      updateCloudStrip(d.ok ? '☁️ บันทึกคลาวด์แล้ว' : '💾 บันทึกในเครื่องแล้ว');
+    } else if (d.rpg && d.rpg.save_state) {
+      mergeCloudProfile(d.rpg);
+    }
+  });
+
+  function updateCloudStrip(statusText) {
+    var bestEl = document.getElementById('menu-best');
+    var accEl = document.getElementById('menu-acc');
+    var stEl = document.getElementById('cloud-status');
+    if (bestEl) bestEl.textContent = String(profile.bestScore || 0);
+    if (accEl) {
+      accEl.textContent = profile.totalAnswered > 0
+        ? Math.round((profile.totalCorrect / profile.totalAnswered) * 100) + '%'
+        : '—';
+    }
+    if (stEl && statusText) stEl.textContent = statusText;
+  }
+
+  // ═══ KAMPAI SDK + VERSUS ═══
+  if (global.KAMPAI) {
+    global.KAMPAI.setSlug(GAME_SLUG);
+    global.KAMPAI.onReady(function (k) {
+      try {
+        global.KAMPAI.sound.defaultBgm(CFG.defaultBgmPreset || 'arcade');
+        global.KAMPAI.sound.mountToggles();
+        if (k && k.stats) {
+          if (k.stats.personalBest) profile.bestScore = Math.max(profile.bestScore, k.stats.personalBest);
+          if (msBest) msBest.textContent = String(k.stats.bestScore || 0);
+          if (msPlays) msPlays.textContent = String(k.stats.playCount || 0);
+          updateCloudStrip();
+        }
+        if (k && k.rpg && k.rpg.save_state) mergeCloudProfile(k.rpg);
+      } catch (e) {}
     });
   }
 
-  // 2-Player Versus Framework Integration
-  const vs = (window.KampaiVersus && window.KampaiVersus.create) ? window.KampaiVersus.create({
+  var vs = (global.KampaiVersus && global.KampaiVersus.create) ? global.KampaiVersus.create({
     duration: 60,
-    title: 'Road Blitz — แข่งความเร็ว',
+    title: 'Road Blitz — ซิ่งทางหลวงดิจิทัล',
     rankBy: 'score',
-    onPlay: ({ rng }) => {
-      startGame(rng || Math.random);
+    onPlay: function (ctxVs) {
+      startGame({ mode: 'versus', rng: ctxVs && ctxVs.rng });
     },
-    onEnd: () => {
-      if (gameState !== 'GAME_OVER') triggerGameOver('หมดเวลาการแข่งขัน!', true);
+    onEnd: function () {
+      state.fromVersusEnd = true;
+      finishRound('หมดเวลาการแข่งขัน!', false);
     }
   }) : null;
 
-  function updateStatsDisplay(stats) {
-    if (msBest && stats) msBest.innerText = stats.bestScore || 0;
-    if (msPlays && stats) msPlays.innerText = stats.playCount || 0;
-  }
+  // ═══ LOGICAL VIEWPORT (100% uniform 1:1 pixels on desktop, tablet & portrait phone!) ═══
+  var viewW = CFG.canvasWidth;
+  var viewH = CFG.canvasHeight;
+  var activeRoadW = CFG.roadWidth;
 
-  // Sound Helper
-  function playSound(type, arg) {
-    if (soundMuted || !window.KAMPAI || !window.KAMPAI.sound) return;
-    try {
-      if (type === 'correct') window.KAMPAI.sound.correct();
-      else if (type === 'wrong') window.KAMPAI.sound.wrong();
-      else if (type === 'streak' && window.KAMPAI.sound.streak) window.KAMPAI.sound.streak(arg || 2);
-      else if (type === 'levelUp' && window.KAMPAI.sound.levelUp) window.KAMPAI.sound.levelUp();
-      else if (type === 'victory' && window.KAMPAI.sound.victory) window.KAMPAI.sound.victory();
-      else if (type === 'gameOver') window.KAMPAI.sound.gameOver();
-      else if (type === 'timeUp') window.KAMPAI.sound.timeUp();
-    } catch (e) {
-      console.warn('Audio playback error:', e);
+  function resizeCanvas() {
+    var dpr = Math.min(2, global.devicePixelRatio || 1);
+    var rect = appEl.getBoundingClientRect();
+    var w = Math.max(320, Math.round(rect.width));
+    var h = Math.max(240, Math.round(rect.height));
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    if (w >= h) {
+      viewH = 720;
+      viewW = Math.round((w / h) * viewH);
+    } else {
+      viewW = 540;
+      viewH = Math.round((h / w) * viewW);
+    }
+    activeRoadW = Math.min(CFG.roadWidth, viewW - 56);
+    if (player && state.phase !== 'PLAYING') {
+      player.x = viewW * 0.5;
+      player.y = getPlayerY();
     }
   }
 
-  // --- RENDERING HELPERS (Pixel-Art Canvas Generators) ---
-  function drawPixelCar(ctx, x, y, width, height, colors, isPlayer = false, headlightsOn = false) {
-    ctx.save();
-    ctx.translate(x, y);
+  function getPlayerY() {
+    return viewH > viewW ? (viewH - 255) : (viewH - 155);
+  }
 
-    // Body shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-    ctx.fillRect(-width / 2 + 4, -height / 2 + 4, width, height);
+  function getLaneGeometry() {
+    var roadLeft = (viewW - activeRoadW) * 0.5;
+    var innerLeft = roadLeft + CFG.shoulderWidth;
+    var innerW = activeRoadW - CFG.shoulderWidth * 2;
+    var laneW = innerW / CFG.laneCount;
+    return { roadLeft: roadLeft, innerLeft: innerLeft, innerW: innerW, laneW: laneW };
+  }
 
-    // Wheels (4 corner tires)
-    ctx.fillStyle = colors.wheels || '#1d2b53';
-    ctx.fillRect(-width / 2 - 2, -height / 2 + 8, 4, 14);
-    ctx.fillRect(width / 2 - 2, -height / 2 + 8, 4, 14);
-    ctx.fillRect(-width / 2 - 2, height / 2 - 22, 4, 14);
-    ctx.fillRect(width / 2 - 2, height / 2 - 22, 4, 14);
+  function getLaneCenterX(laneIdx) {
+    var g = getLaneGeometry();
+    return g.innerLeft + (laneIdx + 0.5) * g.laneW;
+  }
 
-    // Main Car Body
-    ctx.fillStyle = colors.main || colors.colorMain || '#29adff';
-    ctx.fillRect(-width / 2, -height / 2 + 6, width, height - 12);
+  function getLaneIndexForX(x) {
+    var g = getLaneGeometry();
+    var rel = Math.floor((x - g.innerLeft) / g.laneW);
+    return Math.max(0, Math.min(CFG.laneCount - 1, rel));
+  }
 
-    // Car Roof / Racing Stripe
-    ctx.fillStyle = colors.roof || colors.colorRoof || '#fff1e8';
-    ctx.fillRect(-width / 4, -height / 4, width / 2, height / 2);
+  // ═══ GAME STATE ═══
+  var state = {
+    phase: 'MENU', // MENU | PLAYING | PAUSED | STAGE_CLEAR | OVER
+    mode: 'adventure', // adventure | practice | versus
+    rng: Math.random,
+    deck: null,
+    stageIdx: 0,
+    score: 0,
+    distance: 0,
+    stageStartDist: 0,
+    fuel: CFG.initialFuel,
+    armor: CFG.maxArmor,
+    nitro: 0,
+    nitroTimer: 0,
+    speed: CFG.baseSpeed,
+    scrollPx: 0,
+    combo: 0,
+    nearMisses: 0,
+    correctGates: 0,
+    fever: false,
+    trafficTimer: 0,
+    fuelTimer: 0,
+    hazardTimer: 0,
+    exhaustTimer: 0,
+    nextGateDist: 1450,
+    toastTimer: 0,
+    pausedByVis: false,
+    fromVersusEnd: false,
+    submitted: false,
+    skinIdx: 0,
+    gate: null,
+    boss: { active: false, x: 480, y: -140, targetY: 165, shieldHp: 0, maxShield: CFG.bossHitsToBreak, hitFlash: 0, lane: 1, laneTimer: 0 }
+  };
 
-    // Windshield (Front & Rear)
-    ctx.fillStyle = colors.glass || colors.colorGlass || '#1d2b53';
-    ctx.fillRect(-width / 2 + 4, -height / 2 + 14, width - 8, 10); // Front
-    ctx.fillRect(-width / 2 + 6, height / 2 - 20, width - 12, 6);  // Rear
+  var player = {
+    x: 480,
+    y: 565,
+    width: CFG.carWidth,
+    height: CFG.carHeight,
+    vx: 0,
+    tilt: 0,
+    isSpinning: false,
+    spinAngle: 0,
+    spinTimer: 0,
+    invulnTimer: 0
+  };
 
-    // Headlights (Front top)
-    ctx.fillStyle = colors.headlights || '#fff1e8';
-    ctx.fillRect(-width / 2 + 3, -height / 2 + 6, 6, 4);
-    ctx.fillRect(width / 2 - 9, -height / 2 + 6, 6, 4);
+  var keys = { left: false, right: false, boost: false, brake: false };
+  var traffic = [];
+  var pickups = [];
+  var hazards = [];
+  var rafId = 0;
+  var lastTs = 0;
 
-    // Night Stage Headlight Beam Effect
-    if (headlightsOn) {
-      const grad = ctx.createLinearGradient(0, -height / 2, 0, -height / 2 - 140);
-      grad.addColorStop(0, 'rgba(255, 236, 39, 0.6)');
-      grad.addColorStop(1, 'rgba(255, 236, 39, 0.0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(-width / 2 - 10, -height / 2 - 140);
-      ctx.lineTo(width / 2 + 10, -height / 2 - 140);
-      ctx.lineTo(width / 2, -height / 2);
-      ctx.lineTo(-width / 2, -height / 2);
-      ctx.closePath();
-      ctx.fill();
+  global.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function showToast(text, kind, duration) {
+    safetyTipEl.textContent = text;
+    safetyTipEl.className = 'diag-toast ' + (kind || '');
+    safetyTipEl.classList.remove('hidden');
+    state.toastTimer = duration || 2.8;
+  }
+
+  function getSkinIndex(skinId) {
+    for (var i = 0; i < CFG.skins.length; i++) {
+      if (CFG.skins[i].id === skinId) return CFG.skins[i].idx;
+    }
+    return 0;
+  }
+
+  function updateHUD() {
+    var st = DATA.stages[state.stageIdx];
+    hudStage.textContent = st.shortName;
+    hudDistance.textContent = (state.distance / 1000).toFixed(1) + ' / ' + (st.targetDistance / 1000).toFixed(1) + ' KM';
+    hudScore.textContent = String(state.score);
+    hudSpeed.textContent = Math.round(state.speed * 0.42) + ' KM/H';
+
+    if (state.mode === 'practice') {
+      hudArmor.textContent = '♾️ ฝึกซ้อม';
+    } else {
+      var s = '';
+      for (var i = 0; i < CFG.maxArmor; i++) s += (i < state.armor ? '🛡️' : '🖤');
+      hudArmor.textContent = s;
     }
 
-    // Taillights (Rear bottom)
-    ctx.fillStyle = colors.taillights || '#ff004d';
-    ctx.fillRect(-width / 2 + 3, height / 2 - 9, 6, 3);
-    ctx.fillRect(width / 2 - 9, height / 2 - 9, 6, 3);
-
-    ctx.restore();
-  }
-
-  function drawPixelTruck(ctx, x, y, width, height, colors, headlightsOn = false) {
-    ctx.save();
-    ctx.translate(x, y);
-
-    // Shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-    ctx.fillRect(-width / 2 + 4, -height / 2 + 6, width, height);
-
-    // Wheels (6 wheels for heavy truck)
-    ctx.fillStyle = '#1d2b53';
-    ctx.fillRect(-width / 2 - 3, -height / 2 + 10, 4, 16);
-    ctx.fillRect(width / 2 - 1, -height / 2 + 10, 4, 16);
-    ctx.fillRect(-width / 2 - 3, 0, 4, 16);
-    ctx.fillRect(width / 2 - 1, 0, 4, 16);
-    ctx.fillRect(-width / 2 - 3, height / 2 - 26, 4, 16);
-    ctx.fillRect(width / 2 - 1, height / 2 - 26, 4, 16);
-
-    // Cabin Front
-    ctx.fillStyle = colors.main;
-    ctx.fillRect(-width / 2, -height / 2 + 4, width, 24);
-
-    // Windshield
-    ctx.fillStyle = colors.glass;
-    ctx.fillRect(-width / 2 + 4, -height / 2 + 10, width - 8, 8);
-
-    // Cargo Trailer (Back)
-    ctx.fillStyle = colors.colorRoof || '#83769c';
-    ctx.fillRect(-width / 2 + 2, -height / 2 + 28, width - 4, height - 32);
-
-    // Trailer Stripe Detail
-    ctx.fillStyle = '#fff1e8';
-    ctx.fillRect(-width / 2 + 6, -height / 2 + 34, width - 12, 4);
-
-    if (headlightsOn) {
-      const grad = ctx.createLinearGradient(0, -height / 2, 0, -height / 2 - 120);
-      grad.addColorStop(0, 'rgba(255, 236, 39, 0.5)');
-      grad.addColorStop(1, 'rgba(255, 236, 39, 0.0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(-width / 2 - 12, -height / 2 - 120);
-      ctx.lineTo(width / 2 + 12, -height / 2 - 120);
-      ctx.lineTo(width / 2, -height / 2);
-      ctx.lineTo(-width / 2, -height / 2);
-      ctx.closePath();
-      ctx.fill();
+    if (state.combo >= 2) {
+      hudCombo.textContent = state.fever ? ('🔥 x' + state.combo + ' FEVER') : ('🔥 x' + state.combo);
+      hudCombo.classList.remove('hidden');
+    } else {
+      hudCombo.classList.add('hidden');
     }
 
-    ctx.restore();
+    var fp = Math.max(0, Math.min(100, state.fuel));
+    fuelBarFill.style.width = fp + '%';
+    fuelTrack.classList.toggle('fuel-low', fp < 26);
+
+    var np = Math.max(0, Math.min(100, state.nitro));
+    nitroBarFill.style.width = np + '%';
+    var ready = state.nitro >= 100 || state.nitroTimer > 0;
+    nitroBarFill.classList.toggle('ready', ready);
+    btnTouchNitro.classList.toggle('ready', ready);
   }
 
-  function drawFuelCan(ctx, x, y, size) {
-    ctx.save();
-    ctx.translate(x, y);
-
-    // Glow
-    ctx.fillStyle = 'rgba(255, 236, 39, 0.3)';
-    ctx.beginPath();
-    ctx.arc(0, 0, size / 2 + 6, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Red Can Body
-    ctx.fillStyle = DATA.pickups.fuelCan.colorMain;
-    ctx.fillRect(-size / 2, -size / 2 + 4, size, size - 4);
-
-    // Cap & Handle
-    ctx.fillStyle = DATA.pickups.fuelCan.colorCap;
-    ctx.fillRect(-size / 4, -size / 2, size / 2, 4);
-    ctx.fillRect(-size / 2 + 4, -size / 2 + 2, 6, 4);
-
-    // 'F' Text
-    ctx.fillStyle = '#fff1e8';
-    ctx.font = '12px "Press Start 2P"';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('F', 0, 4);
-
-    ctx.restore();
-  }
-
-  function drawOilSlick(ctx, x, y, width, height) {
-    ctx.save();
-    ctx.translate(x, y);
-
-    ctx.fillStyle = DATA.hazards.oilSlick.colorMain;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, width / 2, height / 2, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Oil sheen reflection
-    ctx.fillStyle = DATA.hazards.oilSlick.colorShine;
-    ctx.beginPath();
-    ctx.ellipse(-width / 6, -height / 6, width / 4, height / 4, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  // --- GAME INIT & RESTART ---
-  function initGame() {
-    currentStageIndex = 0;
-    score = 0;
-    distanceMeters = 0;
-    fuel = CONFIG.initialFuel;
-    speed = CONFIG.baseSpeed;
-    trafficList = [];
-    pickupList = [];
-    hazardList = [];
-    particleList = [];
-    resetPlayerPosition();
-  }
-
-  function resetPlayerPosition() {
-    player.x = CONFIG.canvasWidth / 2;
-    player.y = CONFIG.canvasHeight - 120;
-    player.vx = 0;
-    player.vy = 0;
-    player.isSpinning = false;
-    player.spinAngle = 0;
-    player.spinTimer = 0;
-    player.invulnerableTimer = 0;
-  }
-
-  function startGame(rngArg) {
-    const rng = typeof rngArg === 'function' ? rngArg : null;
-    versusRng = rng;
-    if (window.KampaiJuice) KampaiJuice.reset();
-    if (window.KAMPAI && window.KAMPAI.beginRound) window.KAMPAI.beginRound();
-    if (window.KAMPAI && window.KAMPAI.sound) {
-      window.KAMPAI.sound.unlock();
-      if (window.KAMPAI.sound.setBgmIntensity) window.KAMPAI.sound.setBgmIntensity(0.2);
-      if (!soundMuted) window.KAMPAI.sound.bgmStart();
+  function triggerNitro() {
+    if (state.phase !== 'PLAYING') return;
+    if (state.nitro < 100 || state.nitroTimer > 0) return;
+    state.nitro = 0;
+    state.nitroTimer = CFG.nitroDuration;
+    sound.play('nitro', 0.85);
+    art.spawnFx('fx_nitro', player.x, player.y + 42, 1.75, 0.45);
+    art.addPopup(player.x, player.y - 54, '⚡ NITRO OVERDRIVE!', '#38bdf8', 30);
+    art.triggerFlash('#38bdf8');
+    if (global.KampaiJuice) {
+      global.KampaiJuice.feedback('medium', { pool: juicePool, x: player.x, y: player.y, color: '#38bdf8', text: 'NITRO!' });
     }
-    initGame();
-    mastery = createSafetyMastery(!!rng, rng || Math.random);
-    streak = 0;
-    frameCount = 0;
-    spawnTickAccum = 0;
-    gameState = 'PLAYING';
-
-    startScreen.classList.add('hidden');
-    pauseScreen.classList.add('hidden');
-    stageClearScreen.classList.add('hidden');
-    gameOverScreen.classList.add('hidden');
-    hudOverlay.classList.remove('hidden');
-
-    if (isMobileDevice()) {
-      touchControls.classList.remove('hidden');
-    }
+    updateHUD();
   }
 
-  function isMobileDevice() {
-    return ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  // ═══ KNOWLEDGE HIGHWAY GATE & BOSS FIREWALL ═══
+  function spawnKnowledgeGate(isBossGate) {
+    var q = state.deck.nextGateQuestion();
+    // Place gate cleanly ahead so elementary students have >= 5.5s to read before reaching player.y!
+    var approachSpeed = Math.max(250, state.speed * 0.42);
+    var startY = player.y - approachSpeed * CFG.gateApproachSeconds;
+    state.gate = {
+      active: true,
+      resolved: false,
+      pickedLane: -1,
+      isBossGate: !!isBossGate,
+      question: q,
+      choices: q.choices,
+      correctLane: q.correctLane,
+      y: Math.min(-180, startY),
+      speed: approachSpeed
+    };
+    gateBannerEl.classList.toggle('boss-gate', !!isBossGate);
+    gateTopicEl.textContent = (isBossGate ? '⚡ ทลายไฟร์วอลล์บอส · ' : '💻 ') + q.topicLabel;
+    gatePromptEl.textContent = q.prompt;
+    gateEtaEl.textContent = 'เลือกเลนคำตอบ!';
+    gateBannerEl.classList.remove('hidden');
+    sound.speakThai(q.prompt);
   }
 
-  // --- SPAWNING LOGIC ---
-  function spawnEntities() {
-    const rand = versusRng || Math.random;
-    const stage = DATA.stages[currentStageIndex];
-    const roadLeft = (CONFIG.canvasWidth - CONFIG.roadWidth) / 2 + CONFIG.shoulderWidth;
-    const laneWidth = (CONFIG.roadWidth - CONFIG.shoulderWidth * 2) / CONFIG.laneCount;
+  function resolveKnowledgeGate() {
+    var g = state.gate;
+    if (!g || g.resolved) return;
+    g.resolved = true;
+    var lane = getLaneIndexForX(player.x);
+    g.pickedLane = lane;
+    var isCorrect = (lane === g.correctLane);
+    var rec = state.deck.record(g.question, isCorrect);
 
-    // 1. Rival Traffic Spawn
-    const currentSpawnInterval = Math.max(
-      CONFIG.trafficSpawnIntervalMin,
-      Math.floor(CONFIG.trafficSpawnIntervalBase / (stage.spawnMultiplier * (speed / CONFIG.baseSpeed)))
-    );
+    if (isCorrect) {
+      state.correctGates++;
+      state.combo++;
+      var wasFever = state.fever;
+      state.fever = state.combo >= CFG.feverThreshold;
+      var mult = (state.nitroTimer > 0 ? 1.5 : 1) * (state.fever ? 1.5 : 1);
+      var pts = Math.round(CFG.gateCorrectScore * mult);
+      state.score += pts;
+      state.fuel = Math.min(CFG.maxFuel, state.fuel + CFG.gateFuelBonus);
+      state.nitro = Math.min(100, state.nitro + 45);
 
-    if (frameCount % currentSpawnInterval === 0) {
-      const lane = Math.floor(rand() * CONFIG.laneCount);
-      const laneCenterX = roadLeft + lane * laneWidth + laneWidth / 2;
-      const typeIndex = Math.floor(rand() * DATA.rivalTypes.length);
-      const rivalType = DATA.rivalTypes[typeIndex];
+      sound.play('gate_ok', 0.85);
+      sound.setBgmIntensity(Math.min(1, 0.25 + state.combo * 0.16));
+      art.spawnFx('fx_gate_ok', player.x, player.y - 20, 1.85, 0.55);
+      art.burst(player.x, player.y - 20, '#4ade80', 18, 280);
+      art.addPopup(player.x, player.y - 52, '✅ +' + pts + ' +FUEL!', '#4ade80', 30);
+      art.triggerFlash('#22c55e');
 
-      trafficList.push({
-        type: rivalType,
-        x: laneCenterX,
-        y: -120,
-        speed: speed * rivalType.speedRatio
-      });
+      if (!wasFever && state.fever) {
+        sound.play('fever', 0.85);
+        showToast('🔥 FEVER OVERDRIVE! คะแนน ×1.5!', 'ok', 2.4);
+      } else {
+        showToast(rec.diagnostic, 'ok', 2.8);
+      }
+
+      if (global.KampaiJuice) {
+        global.KampaiJuice.feedback('large', { pool: juicePool, x: player.x, y: player.y - 30, color: '#4ade80', text: '+' + pts });
+      }
+      if (vs) vs.report(state.score, { correct: state.correctGates });
+
+      // Boss Firewall Laser Attack!
+      if (state.boss.active) {
+        state.boss.shieldHp--;
+        state.boss.hitFlash = 0.35;
+        art.addLaser(player.x, player.y - 40, state.boss.x, state.boss.y + 40, '#38bdf8');
+        sound.play('shield_hit', 0.88);
+        art.spawnFx('fx_hit', state.boss.x, state.boss.y + 20, 1.65, 0.42);
+        if (global.KampaiJuice) global.KampaiJuice.addTrauma(0.32);
+
+        if (state.boss.shieldHp <= 0) {
+          state.score += CFG.bossBreakScore;
+          sound.play('crash', 0.9);
+          art.spawnFx('fx_crash', state.boss.x, state.boss.y, 2.2, 0.72);
+          art.burst(state.boss.x, state.boss.y, '#f97316', 32, 380);
+          art.addPopup(state.boss.x, state.boss.y, '💥 FIREWALL BREAK +' + CFG.bossBreakScore, '#fb923c', 32);
+          art.triggerFlash('#f97316');
+          state.boss.active = false;
+          gateBannerEl.classList.add('hidden');
+          if (vs) vs.report(state.score, { correct: state.correctGates });
+          triggerStageClear();
+          return;
+        }
+      }
+    } else {
+      state.combo = 0;
+      state.fever = false;
+      state.speed = Math.max(CFG.minSpeed, state.speed * 0.68);
+      sound.play('gate_wrong', 0.85);
+      sound.setBgmIntensity(0.15);
+      art.spawnFx('fx_hit', player.x, player.y - 16, 1.5, 0.4);
+      art.addPopup(player.x, player.y - 50, '⚡ EMP ชะลอ!', '#fda4af', 28);
+      art.triggerFlash('#ef4444');
+      showToast(rec.diagnostic, 'warn', 3.6);
+      if (global.KampaiJuice) global.KampaiJuice.addTrauma(0.28);
     }
 
-    // 2. Fuel Can Spawn
-    if (frameCount % CONFIG.fuelSpawnInterval === 0 || (fuel < 30 && frameCount % 90 === 0)) {
-      const lane = Math.floor(rand() * CONFIG.laneCount);
-      const laneCenterX = roadLeft + lane * laneWidth + laneWidth / 2;
-      pickupList.push({
-        x: laneCenterX,
-        y: -50,
-        size: CONFIG.pickupSize
-      });
-    }
+    setTimeout(function () {
+      if (state.gate === g) {
+        gateBannerEl.classList.add('hidden');
+      }
+    }, 850);
+    updateHUD();
+  }
 
-    // 3. Hazard Spawn (Oil Slick)
-    if (frameCount % CONFIG.hazardSpawnInterval === 0) {
-      const lane = Math.floor(rand() * CONFIG.laneCount);
-      const laneCenterX = roadLeft + lane * laneWidth + laneWidth / 2;
-      hazardList.push({
-        x: laneCenterX,
-        y: -50,
-        width: CONFIG.slickWidth,
-        height: CONFIG.slickHeight
-      });
+  function startBossEncounter() {
+    var st = DATA.stages[state.stageIdx];
+    state.boss.active = true;
+    state.boss.x = getLaneCenterX(1);
+    state.boss.y = -150;
+    state.boss.targetY = viewH > viewW ? 260 : 185;
+    state.boss.shieldHp = CFG.bossHitsToBreak;
+    state.boss.maxShield = CFG.bossHitsToBreak;
+    state.boss.hitFlash = 0;
+    state.boss.lane = 1;
+    state.boss.laneTimer = 2.6;
+    // Clear crowded traffic during boss firewall duel so gates stay crystal-clear
+    traffic = traffic.filter(function (t) { return t.y > player.y + 40; });
+    sound.play('boss_warn', 0.88);
+    showToast('⚠️ ' + st.bossName + ' ปิดทางหลวง! ตอบประตูโค้ดดิ้งถูก 2 ครั้งเพื่อทลายไฟร์วอลล์!', 'boss', 3.4);
+    sound.speakThai('บอสปรากฏตัว พุ่งผ่านเลนคำตอบที่ถูกต้องเพื่อทำลายไฟร์วอลล์');
+    if (!state.gate || !state.gate.active) {
+      spawnKnowledgeGate(true);
     }
   }
 
-  // --- UPDATE ENGINE LOOP ---
-  function update(dtScale) {
-    if (gameState !== 'PLAYING') return;
-    const sc = dtScale || 1;
-    spawnTickAccum += sc;
-    while (spawnTickAccum >= 1) {
-      spawnTickAccum -= 1;
-      frameCount++;
-      spawnEntities();
+  // ═══ SPAWNING (Fair, Never Blocking All 3 Lanes!) ═══
+  function spawnTraffic() {
+    // Pause traffic spawning when a Knowledge Gate is right near the player so reading stays comfortable
+    if (state.gate && state.gate.active && state.gate.y > -60 && state.gate.y < player.y + 120) return;
+
+    var rand = state.rng;
+    var lane = Math.floor(rand() * CFG.laneCount);
+    // Guarantee we NEVER wall off all 3 lanes simultaneously!
+    var occupiedLanes = {};
+    for (var i = 0; i < traffic.length; i++) {
+      if (traffic[i].y < 210) occupiedLanes[traffic[i].lane] = true;
     }
-    const stage = DATA.stages[currentStageIndex];
+    if (Object.keys(occupiedLanes).length >= 2) return;
+    if (occupiedLanes[lane]) lane = (lane + 1) % CFG.laneCount;
+    if (occupiedLanes[lane]) return;
 
-    // 1. Speed & Physics Update
-    let targetSpeed = CONFIG.baseSpeed;
-    let fuelDrain = CONFIG.normalFuelDrainRate;
+    var typeIdx = Math.floor(rand() * DATA.rivalTypes.length);
+    var rType = DATA.rivalTypes[typeIdx];
+    var spawnY = state.boss.active ? (state.boss.y + 135) : -140;
+    traffic.push({
+      type: rType,
+      lane: lane,
+      targetLane: lane,
+      x: getLaneCenterX(lane),
+      y: spawnY,
+      speedRatio: rType.speedRatio,
+      signalDir: 0,
+      signalTimer: 0,
+      tilt: 0,
+      nearMissed: false,
+      willWeave: rType.weaves && rand() < 0.35
+    });
+  }
 
-    if (keys.boost) {
-      targetSpeed = CONFIG.maxSpeed;
-      fuelDrain = CONFIG.boostFuelDrainRate;
+  function spawnFuelCan() {
+    var lane = Math.floor(state.rng() * CFG.laneCount);
+    pickups.push({
+      lane: lane,
+      x: getLaneCenterX(lane),
+      y: -60,
+      size: CFG.pickupSize,
+      phase: state.rng() * Math.PI * 2
+    });
+  }
+
+  function spawnOilSlick() {
+    var lane = Math.floor(state.rng() * CFG.laneCount);
+    hazards.push({
+      lane: lane,
+      x: getLaneCenterX(lane),
+      y: -60,
+      width: CFG.slickWidth,
+      height: CFG.slickHeight
+    });
+  }
+
+  // ═══ PHYSICS & UPDATE ═══
+  function update(dt) {
+    var st = DATA.stages[state.stageIdx];
+
+    if (state.toastTimer > 0) {
+      state.toastTimer -= dt;
+      if (state.toastTimer <= 0) safetyTipEl.classList.add('hidden');
+    }
+    if (state.nitroTimer > 0) {
+      state.nitroTimer = Math.max(0, state.nitroTimer - dt);
+    }
+    if (player.invulnTimer > 0) {
+      player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+    }
+
+    // Target Speed & Fuel Management
+    var targetSpd = CFG.baseSpeed + state.stageIdx * 36;
+    var drain = CFG.normalFuelDrainPerSec;
+    if (state.nitroTimer > 0) {
+      targetSpd = CFG.maxSpeed + CFG.nitroBonusSpeed;
+      drain = CFG.normalFuelDrainPerSec * 0.4;
+    } else if (keys.boost) {
+      targetSpd = CFG.maxSpeed;
+      drain = CFG.boostFuelDrainPerSec;
     } else if (keys.brake) {
-      targetSpeed = CONFIG.minSpeed;
-      fuelDrain = CONFIG.normalFuelDrainRate * 0.5;
+      targetSpd = CFG.minSpeed;
+      drain = CFG.normalFuelDrainPerSec * 0.55;
     }
 
-    speed += (targetSpeed - speed) * Math.min(1, CONFIG.acceleration * sc);
+    state.speed += (targetSpd - state.speed) * Math.min(1, dt * 6);
+    state.scrollPx += state.speed * dt;
 
-    // Fuel Decay
-    fuel -= fuelDrain * sc;
-    if (fuel <= 0) {
-      fuel = 0;
-      if (mastery) mastery.record('fuel', false);
-      showSafetyTip('⛽ น้ำมันหมด! ครั้งหน้าเก็บถังสีแดงและลดการกดเร่งเมื่อไม่จำเป็น');
-      triggerGameOver('พลังงานหมดกลางทาง (OUT OF FUEL!)');
-      return;
+    var distDelta = state.speed * CFG.metersPerPixel * dt;
+    state.distance += distDelta;
+    state.score += Math.floor(distDelta * CFG.distanceScoreRate * (state.fever ? 1.5 : 1));
+
+    // Fuel decay (unlimited in Practice mode)
+    if (state.mode !== 'practice') {
+      state.fuel -= drain * dt;
+      if (state.fuel <= 0) {
+        state.fuel = 0;
+        updateHUD();
+        finishRound('⛽ น้ำมันหมดกลางทาง! เก็บถังแดงหรือตอบประตูโค้ดดิ้งเพื่อเติมพลัง', false);
+        return;
+      }
+    } else {
+      state.fuel = Math.max(40, state.fuel - drain * 0.25 * dt);
     }
 
-    // Distance & Score Increment
-    const distanceDelta = speed * CONFIG.metersPerPixel * sc;
-    distanceMeters += distanceDelta;
-    score += Math.floor(distanceDelta * CONFIG.distanceScoreRate);
+    // Player steering & gentle banking tilt
+    var g = getLaneGeometry();
+    var minX = g.innerLeft + player.width * 0.52;
+    var maxX = g.innerLeft + g.innerW - player.width * 0.52;
 
-    const progress = distanceMeters / stage.targetDistance;
-    const act = progress < 0.3 ? 1 : progress < 0.7 ? 2 : 3;
-    if (window.KAMPAI && window.KAMPAI.sound && window.KAMPAI.sound.setBgmIntensity) {
-      window.KAMPAI.sound.setBgmIntensity(act === 1 ? 0.15 : act === 2 ? 0.5 : 0.9);
-    }
-
-    if (vs && typeof vs.report === 'function') {
-      vs.report(score, { distanceKm: (distanceMeters / 1000).toFixed(1) });
-    }
-
-    // Road Scroll Offset
-    roadScrollOffset = (roadScrollOffset + speed * sc) % (CONFIG.stripeLength + CONFIG.stripeGap);
-
-    // 2. Player Movement
     if (player.isSpinning) {
-      player.spinAngle += 0.25 * sc;
-      player.spinTimer -= sc;
+      player.spinAngle += 11 * dt;
+      player.spinTimer -= dt;
       if (player.spinTimer <= 0) {
         player.isSpinning = false;
         player.spinAngle = 0;
       }
     } else {
-      if (keys.left) player.x -= CONFIG.steerSpeed * sc;
-      if (keys.right) player.x += CONFIG.steerSpeed * sc;
+      var steerDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      player.x += steerDir * CFG.steerSpeed * dt;
+      player.x = Math.max(minX, Math.min(maxX, player.x));
+      var targetTilt = steerDir * 0.14;
+      player.tilt += (targetTilt - player.tilt) * Math.min(1, dt * 14);
+    }
+    player.y = getPlayerY();
 
-      // Road Shoulder Bounds Check
-      const roadLeft = (CONFIG.canvasWidth - CONFIG.roadWidth) / 2 + CONFIG.shoulderWidth + player.width / 2;
-      const roadRight = (CONFIG.canvasWidth + CONFIG.roadWidth) / 2 - CONFIG.shoulderWidth - player.width / 2;
+    // Exhaust particles
+    state.exhaustTimer += dt;
+    if (state.exhaustTimer >= (state.nitroTimer > 0 ? 0.035 : 0.09)) {
+      state.exhaustTimer = 0;
+      art.addExhaust(player.x - 12, player.y + 52, state.nitroTimer > 0);
+      art.addExhaust(player.x + 12, player.y + 52, state.nitroTimer > 0);
+    }
 
-      if (player.x < roadLeft) {
-        player.x = roadLeft;
-        speed = Math.max(CONFIG.minSpeed, speed - 0.4 * sc); // Wall drag
+    // Boss trigger near end of Adventure Stage (80% distance)
+    var stageDistProgress = (state.distance - state.stageStartDist) / Math.max(1, st.targetDistance - state.stageStartDist);
+    if (state.mode === 'adventure' && !state.boss.active && stageDistProgress >= 0.78) {
+      startBossEncounter();
+    }
+
+    // Update Boss Truck movement
+    if (state.boss.active) {
+      state.boss.y += (state.boss.targetY - state.boss.y) * Math.min(1, dt * 2.6);
+      if (state.boss.hitFlash > 0) state.boss.hitFlash = Math.max(0, state.boss.hitFlash - dt);
+      state.boss.laneTimer -= dt;
+      if (state.boss.laneTimer <= 0) {
+        state.boss.laneTimer = 2.4;
+        state.boss.lane = Math.floor(state.rng() * CFG.laneCount);
       }
-      if (player.x > roadRight) {
-        player.x = roadRight;
-        speed = Math.max(CONFIG.minSpeed, speed - 0.4 * sc);
+      var targetBossX = getLaneCenterX(state.boss.lane);
+      state.boss.x += (targetBossX - state.boss.x) * Math.min(1, dt * 2.5);
+    }
+
+    // Trigger Knowledge Gates periodically OR during Boss Duel
+    if (!state.gate || !state.gate.active) {
+      if (state.boss.active) {
+        spawnKnowledgeGate(true);
+      } else if (state.distance >= state.nextGateDist) {
+        state.nextGateDist = state.distance + CFG.gateIntervalMeters;
+        spawnKnowledgeGate(false);
+      }
+    } else {
+      var gate = state.gate;
+      gate.y += gate.speed * dt;
+      var remainingSec = Math.max(0, (player.y - gate.y) / Math.max(1, gate.speed));
+      if (!gate.resolved) {
+        gateEtaEl.textContent = remainingSec > 0.2 ? ('อีก ' + remainingSec.toFixed(1) + ' วิ') : 'พุ่งผ่าน!';
+        if (gate.y >= player.y - 24) {
+          resolveKnowledgeGate();
+          if (state.phase !== 'PLAYING') return;
+        }
+      }
+      if (gate.y > viewH + 100) {
+        gate.active = false;
+        gateBannerEl.classList.add('hidden');
       }
     }
 
-    // 4. Update Traffic
-    for (let i = trafficList.length - 1; i >= 0; i--) {
-      const t = trafficList[i];
-      // Move down relative to player speed
-      t.y += (speed - t.speed) * sc;
-
-      // Check Collision with Player
-      if (!player.isSpinning && checkAABBCollision(player, t)) {
-        createExplosion(player.x, player.y);
-        if (mastery) mastery.record(t.type.id === 'cargo_truck' ? 'truck' : 'night', false);
-        showSafetyTip(`💥 ชน ${t.type.name}! เว้นระยะและสังเกตเลนล่วงหน้า`);
-        if (window.KampaiJuice) KampaiJuice.feedback('large', { color: '#ff004d', targetEl: canvas, text: 'ชน!', x: player.x, y: player.y });
-        triggerGameOver(`ชนเข้ากับ ${t.type.name}!`);
-        return;
-      }
-
-      // Remove offscreen
-      if (t.y > CONFIG.canvasHeight + 100 || t.y < -300) {
-        trafficList.splice(i, 1);
-      }
+    // Spawners
+    state.trafficTimer += dt;
+    var trafficGap = Math.max(0.75, 1.38 / st.spawnRate);
+    if (state.trafficTimer >= trafficGap) {
+      state.trafficTimer = 0;
+      spawnTraffic();
     }
 
-    // 5. Update Pickups (Fuel Cans)
-    for (let i = pickupList.length - 1; i >= 0; i--) {
-      const p = pickupList[i];
-      p.y += speed * sc;
+    state.fuelTimer += dt;
+    var fuelGap = state.fuel < 40 ? 2.4 : 4.2;
+    if (state.fuelTimer >= fuelGap) {
+      state.fuelTimer = 0;
+      spawnFuelCan();
+    }
 
-      if (checkCircleCollision(player, p.x, p.y, p.size / 2)) {
-        fuel = Math.min(CONFIG.maxFuel, fuel + CONFIG.fuelCanBonus);
-        score += CONFIG.fuelPickupScore;
-        streak++;
-        if (mastery) mastery.record('fuel', true);
-        if (streak >= 2) playSound('streak', streak);
-        else playSound('correct');
-        if (window.KampaiJuice) KampaiJuice.feedback('medium', { color: '#00e756', targetEl: hudScore, text: `+${CONFIG.fuelPickupScore}`, x: p.x, y: p.y });
-        createSparkles(p.x, p.y, '#00e756');
-        pickupList.splice(i, 1);
+    state.hazardTimer += dt;
+    if (state.hazardTimer >= 4.4 / st.spawnRate) {
+      state.hazardTimer = 0;
+      spawnOilSlick();
+    }
+
+    // Update Traffic + Fair Turn-Signal Telegraph + Near-Miss Combo!
+    for (var i = traffic.length - 1; i >= 0; i--) {
+      var t = traffic[i];
+      var relSpeed = Math.max(120, state.speed * (1 - t.speedRatio * 0.55));
+      t.y += relSpeed * dt;
+
+      // Telegraph turn signal before gentle lane drift
+      if (t.willWeave && t.y > 120 && t.y < player.y - 180 && t.signalDir === 0 && t.targetLane === t.lane) {
+        var dir = t.lane === 0 ? 1 : (t.lane === 2 ? -1 : (state.rng() < 0.5 ? -1 : 1));
+        t.signalDir = dir;
+        t.signalTimer = 0.65;
+      }
+      if (t.signalTimer > 0) {
+        t.signalTimer -= dt;
+        if (t.signalTimer <= 0 && t.signalDir !== 0) {
+          t.targetLane = Math.max(0, Math.min(2, t.lane + t.signalDir));
+        }
+      }
+      var tx = getLaneCenterX(t.targetLane);
+      var dxLane = tx - t.x;
+      if (Math.abs(dxLane) > 2) {
+        var stepX = Math.sign(dxLane) * Math.min(Math.abs(dxLane), 185 * dt);
+        t.x += stepX;
+        t.tilt = Math.sign(dxLane) * 0.1;
+      } else {
+        t.lane = t.targetLane;
+        t.signalDir = 0;
+        t.tilt *= 0.85;
+      }
+
+      // Collision check (forgiving inner box)
+      var hitX = Math.abs(player.x - t.x) < (player.width * 0.42 + t.type.width * 0.42);
+      var hitY = Math.abs(player.y - t.y) < (player.height * 0.42 + t.type.height * 0.42);
+      if (hitX && hitY) {
+        if (state.nitroTimer > 0) {
+          // Nitro Energy Bumper blasts rival safely aside!
+          sound.play('shield_hit', 0.82);
+          art.spawnFx('fx_hit', t.x, t.y, 1.5, 0.38);
+          art.burst(t.x, t.y, '#38bdf8', 14, 280);
+          art.addPopup(t.x, t.y - 30, '🛡️ NITRO BASH +120', '#38bdf8', 24);
+          state.score += 120;
+          traffic.splice(i, 1);
+          continue;
+        }
+        if (player.invulnTimer <= 0) {
+          state.combo = 0;
+          state.fever = false;
+          player.invulnTimer = 1.4;
+          state.speed = CFG.minSpeed;
+          sound.play('crash', 0.85);
+          sound.setBgmIntensity(0.1);
+          art.spawnFx('fx_crash', player.x, player.y - 10, 1.45, 0.48);
+          art.burst(player.x, player.y, '#f97316', 20, 310);
+          art.triggerFlash('#ef4444');
+          showToast('💥 ชน ' + t.type.name + '! สังเกตไฟเลี้ยวและเว้นระยะล่วงหน้า', 'warn', 2.4);
+          if (global.KampaiJuice) global.KampaiJuice.addTrauma(0.5);
+          traffic.splice(i, 1);
+
+          if (state.mode !== 'practice') {
+            state.armor--;
+            updateHUD();
+            if (state.armor <= 0) {
+              finishRound('💥 เกราะรถพังจากการชน ' + t.type.name + '!', false);
+              return;
+            }
+          }
+          continue;
+        }
+      }
+
+      // Near-Miss Detection!
+      if (!t.nearMissed && t.y > player.y + 42) {
+        t.nearMissed = true;
+        var horizDist = Math.abs(player.x - t.x);
+        if (horizDist < 118 && horizDist >= (player.width * 0.42 + t.type.width * 0.42)) {
+          state.nearMisses++;
+          state.combo++;
+          var nmPts = Math.round(CFG.nearMissScore * (state.fever ? 1.5 : 1));
+          state.score += nmPts;
+          state.nitro = Math.min(100, state.nitro + 18);
+          sound.play('nearmiss', 0.68);
+          art.burst(player.x, player.y, '#38bdf8', 10, 220);
+          art.addPopup(player.x, player.y - 46, '⚡ เฉียดฉิว +' + nmPts, '#7dd3fc', 24);
+          if (vs) vs.report(state.score, { correct: state.correctGates });
+        }
+      }
+
+      if (t.y > viewH + 180) traffic.splice(i, 1);
+    }
+
+    // Update Fuel Pickups
+    for (var p = pickups.length - 1; p >= 0; p--) {
+      var pk = pickups[p];
+      pk.y += state.speed * dt;
+      if (Math.hypot(player.x - pk.x, player.y - pk.y) < 56) {
+        state.fuel = Math.min(CFG.maxFuel, state.fuel + CFG.fuelCanBonus);
+        state.nitro = Math.min(100, state.nitro + 15);
+        state.score += CFG.fuelPickupScore;
+        sound.play('fuel', 0.8);
+        art.spawnFx('fx_fuel', pk.x, pk.y, 1.45, 0.42);
+        art.burst(pk.x, pk.y, '#fef08a', 12, 220);
+        art.addPopup(pk.x, pk.y - 26, '⛽ +FUEL +' + CFG.fuelPickupScore, '#fef08a', 24);
+        if (vs) vs.report(state.score, { correct: state.correctGates });
+        pickups.splice(p, 1);
         continue;
       }
-
-      if (p.y > CONFIG.canvasHeight + 50) {
-        pickupList.splice(i, 1);
-      }
+      if (pk.y > viewH + 80) pickups.splice(p, 1);
     }
 
-    // 6. Update Hazards (Oil Slicks)
-    for (let i = hazardList.length - 1; i >= 0; i--) {
-      const h = hazardList[i];
-      h.y += speed * sc;
-
-      if (!player.isSpinning && checkCircleCollision(player, h.x, h.y, h.width / 3)) {
+    // Update Oil Hazards
+    for (var h = hazards.length - 1; h >= 0; h--) {
+      var hz = hazards[h];
+      hz.y += state.speed * dt;
+      if (!player.isSpinning && state.nitroTimer <= 0 && player.invulnTimer <= 0 && Math.hypot(player.x - hz.x, player.y - hz.y) < 46) {
         player.isSpinning = true;
-        player.spinTimer = 40;
-        streak = 0;
-        const mRes = mastery ? mastery.record('oil', false) : null;
-        showSafetyTip((mRes && mRes.explanation) || 'คราบน้ำมันทำให้รถหมุน — หักหลบไปเลนข้าง ๆ');
-        playSound('wrong');
-        if (window.KampaiJuice) KampaiJuice.feedback('small', { color: '#29adff', targetEl: canvas, text: 'ลื่น!', x: h.x, y: h.y });
-        createSparkles(h.x, h.y, '#29adff');
+        player.spinTimer = 0.65;
+        state.combo = 0;
+        state.fever = false;
+        sound.play('oil', 0.8);
+        art.burst(hz.x, hz.y, '#38bdf8', 12, 210);
+        art.addPopup(hz.x, hz.y - 26, '🌀 ลื่นคราบน้ำมัน!', '#38bdf8', 24);
+        showToast('💡 คราบน้ำมันทำให้รถหมุน! หักหลบไปเลนข้าง ๆ ล่วงหน้า', 'warn', 2.2);
+        hazards.splice(h, 1);
+        continue;
       }
-
-      if (h.y > CONFIG.canvasHeight + 50) {
-        hazardList.splice(i, 1);
-      }
+      if (hz.y > viewH + 80) hazards.splice(h, 1);
     }
 
-    // 7. Update Particles
-    for (let i = particleList.length - 1; i >= 0; i--) {
-      const p = particleList[i];
-      p.x += p.vx * sc;
-      p.y += p.vy * sc;
-      p.life -= sc;
-      if (p.life <= 0) particleList.splice(i, 1);
+    // Versus score tick
+    if (vs && state.mode === 'versus') {
+      vs.report(state.score, { correct: state.correctGates });
     }
 
-    // 8. Stage Clear Target Check
-    if (distanceMeters >= stage.targetDistance && gameState === 'PLAYING') {
-      triggerStageClear();
-    }
-
+    // Engine sound pitch
+    sound.updateEngine((state.speed - 250) / 520, true);
     updateHUD();
   }
 
-  // --- COLLISION DETECTORS ---
-  function checkAABBCollision(a, b) {
-    const aHalfW = a.width / 2;
-    const aHalfH = a.height / 2;
-    const bHalfW = b.type ? b.type.width / 2 : b.width / 2;
-    const bHalfH = b.type ? b.type.height / 2 : b.height / 2;
+  function renderFrame(rawDt) {
+    var scaleX = canvas.width / viewW;
+    var scaleY = canvas.height / viewH;
+    var cam = (global.KampaiJuice && global.KampaiJuice.sampleCamera)
+      ? global.KampaiJuice.sampleCamera(rawDt)
+      : { offsetX: 0, offsetY: 0 };
 
-    return Math.abs(a.x - b.x) < (aHalfW + bHalfW - 6) &&
-           Math.abs(a.y - b.y) < (aHalfH + bHalfH - 6);
+    ctx.save();
+    ctx.setTransform(scaleX, 0, 0, scaleY, cam.offsetX * scaleX, cam.offsetY * scaleY);
+
+    var rState = {
+      stage: DATA.stages[state.stageIdx],
+      scrollPx: state.scrollPx,
+      nitroTimer: state.nitroTimer,
+      boosting: keys.boost,
+      fever: state.fever,
+      skinIdx: state.skinIdx
+    };
+    var rCfg = Object.assign({}, CFG, { roadWidth: activeRoadW });
+
+    art.drawWorld(ctx, viewW, viewH, rState, rCfg);
+    for (var h = 0; h < hazards.length; h++) art.drawHazard(ctx, hazards[h]);
+    for (var p = 0; p < pickups.length; p++) art.drawFuelCan(ctx, pickups[p]);
+    if (state.gate && state.gate.active) art.drawKnowledgeGate(ctx, state.gate, viewW, rCfg);
+    for (var t = 0; t < traffic.length; t++) art.drawTraffic(ctx, traffic[t], rState.stage.headlights);
+    art.drawBoss(ctx, state.boss);
+    art.drawPlayer(ctx, player, rState);
+    art.drawOverlayEffects(ctx, viewW, viewH, rState);
+    if (juicePool) juicePool.draw(ctx);
+
+    ctx.restore();
   }
 
-  function checkCircleCollision(player, cx, cy, radius) {
-    const dx = player.x - cx;
-    const dy = player.y - cy;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    return distance < (player.width / 2 + radius);
+  function loop(ts) {
+    if (state.phase !== 'PLAYING') { rafId = 0; return; }
+    var now = ts || performance.now();
+    var rawDt = Math.min(0.05, Math.max(0.001, (now - (lastTs || now)) / 1000));
+    lastTs = now;
+    if (state.pausedByVis) { rafId = requestAnimationFrame(loop); return; }
+
+    var tScale = (global.KampaiJuice && global.KampaiJuice.getTimeScale)
+      ? global.KampaiJuice.getTimeScale()
+      : 1;
+    var dt = rawDt * tScale;
+
+    if (juicePool) juicePool.update(dt);
+    update(dt);
+    if (state.phase !== 'PLAYING') return;
+    art.update(dt);
+    renderFrame(rawDt);
+    rafId = requestAnimationFrame(loop);
   }
 
-  // --- PARTICLE EFFECTS ---
-  function createExplosion(x, y) {
-    for (let i = 0; i < 30; i++) {
-      particleList.push({
-        x: x,
-        y: y,
-        vx: (Math.random() - 0.5) * 12,
-        vy: (Math.random() - 0.5) * 12,
-        life: 25 + Math.random() * 20,
-        color: Math.random() > 0.5 ? '#ff004d' : '#ffec27',
-        size: 4 + Math.random() * 6
-      });
-    }
+  function cleanupRound() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    sound.stopEngine();
+    sound.bgmStop();
+    keys.left = false; keys.right = false; keys.boost = false; keys.brake = false;
   }
 
-  function createSparkles(x, y, color) {
-    for (let i = 0; i < 12; i++) {
-      particleList.push({
-        x: x,
-        y: y,
-        vx: (Math.random() - 0.5) * 6,
-        vy: (Math.random() - 0.5) * 6,
-        life: 15 + Math.random() * 10,
-        color: color,
-        size: 3 + Math.random() * 4
-      });
-    }
+  function startGame(options) {
+    var opts = options || {};
+    cleanupRound();
+    resizeCanvas();
+
+    state.phase = 'PLAYING';
+    state.mode = opts.mode || 'adventure';
+    state.rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
+    state.deck = DATA.createQuizDeck({ gradeId: profile.selectedGrade, rng: state.rng });
+    state.stageIdx = 0;
+    state.score = 0;
+    state.distance = 0;
+    state.stageStartDist = 0;
+    state.fuel = CFG.initialFuel;
+    state.armor = CFG.maxArmor;
+    state.nitro = 0;
+    state.nitroTimer = 0;
+    state.speed = CFG.baseSpeed;
+    state.scrollPx = 0;
+    state.combo = 0;
+    state.nearMisses = 0;
+    state.correctGates = 0;
+    state.fever = false;
+    state.trafficTimer = 0.6;
+    state.fuelTimer = 2.2;
+    state.hazardTimer = 2.5;
+    state.nextGateDist = 680;
+    state.pausedByVis = false;
+    state.fromVersusEnd = false;
+    state.submitted = false;
+    state.skinIdx = getSkinIndex(profile.selectedSkin);
+    state.gate = null;
+    state.boss.active = false;
+    state.boss.shieldHp = 0;
+
+    traffic = [];
+    pickups = [];
+    hazards = [];
+    art.reset();
+    if (global.KampaiJuice) { try { global.KampaiJuice.reset(); } catch (e) {} }
+    if (juicePool) { try { juicePool.clear(); } catch (e) {} }
+
+    player.x = getLaneCenterX(1);
+    player.y = getPlayerY();
+    player.tilt = 0;
+    player.isSpinning = false;
+    player.spinAngle = 0;
+    player.spinTimer = 0;
+    player.invulnTimer = 0;
+
+    document.body.setAttribute('data-phase', 'playing');
+    startScreen.classList.add('hidden');
+    guideModal.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    stageClearScreen.classList.add('hidden');
+    gameOverScreen.classList.add('hidden');
+    gateBannerEl.classList.add('hidden');
+    hudOverlay.classList.remove('hidden');
+    touchControls.classList.remove('hidden');
+
+    updateHUD();
+    showToast('🏁 ' + DATA.stages[0].name + ' — พร้อมซิ่ง!', 'ok', 2.4);
+
+    try { if (global.KAMPAI && global.KAMPAI.beginRound) global.KAMPAI.beginRound(); } catch (e) {}
+    sound.unlock();
+    sound.setBgmPreset(DATA.stages[0].bgmPreset);
+    sound.bgmStart();
+    sound.setBgmIntensity(0.2);
+    sound.startEngine();
+
+    lastTs = 0;
+    rafId = requestAnimationFrame(loop);
   }
 
-  // --- HUD UPDATE ---
-  function updateHUD() {
-    const stage = DATA.stages[currentStageIndex];
-    hudStage.innerText = stage.name.split('-')[0].trim();
-    hudDistance.innerText = `${(distanceMeters / 1000).toFixed(1)} KM`;
-    hudScore.innerText = score.toString().padStart(6, '0');
-    hudSpeed.innerText = `${Math.floor(speed * 14)} KM/H`;
-
-    const fuelPct = Math.max(0, Math.min(100, fuel));
-    fuelBarFill.style.width = `${fuelPct}%`;
-
-    const fuelContainer = fuelBarFill.parentElement;
-    if (fuelPct < 25) {
-      fuelContainer.classList.add('fuel-low');
-    } else {
-      fuelContainer.classList.remove('fuel-low');
-    }
-  }
-
-  // --- STAGE CLEAR & GAME OVER ---
   function triggerStageClear() {
-    gameState = 'STAGE_CLEAR';
-    playSound('levelUp');
-    if (window.KampaiJuice) KampaiJuice.feedback('large', { color: '#00e756', text: 'STAGE CLEAR!', x: CONFIG.canvasWidth / 2, y: 160 });
-
-    document.getElementById('clear-dist').innerText = `${(distanceMeters / 1000).toFixed(1)} KM`;
-    document.getElementById('clear-score').innerText = score;
+    // Check if all 3 Stages cleared -> Grand Victory!
+    if (state.stageIdx + 1 >= DATA.stages.length) {
+      sound.play('stage_clear', 0.9);
+      finishRound('🏆 พิชิตทางหลวงดิจิทัลครบทั้ง 3 ด่านแล้ว!', true);
+      return;
+    }
+    state.phase = 'STAGE_CLEAR';
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    sound.updateEngine(0, false);
+    sound.play('stage_clear', 0.88);
+    var nextStage = DATA.stages[state.stageIdx + 1];
+    document.getElementById('stage-clear-msg').textContent = 'เตรียมเข้าสู่ ' + nextStage.name + '!';
+    document.getElementById('clear-score').textContent = String(state.score);
+    document.getElementById('clear-dist').textContent = (state.distance / 1000).toFixed(1) + ' KM';
+    document.getElementById('clear-correct').textContent = String(state.correctGates);
+    document.getElementById('btn-next-stage').textContent = 'ลุย ' + nextStage.shortName + ' ▶';
     stageClearScreen.classList.remove('hidden');
   }
 
-  function triggerGameOver(reason, fromVersusEnd) {
-    if (gameState === 'GAME_OVER') return;
-    gameState = 'GAME_OVER';
-    if (window.KAMPAI && window.KAMPAI.sound) window.KAMPAI.sound.bgmStop();
-    if (fromVersusEnd === true) return;
+  function advanceToNextStage() {
+    state.stageIdx = Math.min(DATA.stages.length - 1, state.stageIdx + 1);
+    state.stageStartDist = state.distance;
+    state.nextGateDist = state.distance + 1250;
+    state.fuel = CFG.maxFuel;
+    state.armor = Math.min(CFG.maxArmor, state.armor + 1);
+    state.gate = null;
+    state.boss.active = false;
+    traffic = [];
+    hazards = [];
+    stageClearScreen.classList.add('hidden');
+    gateBannerEl.classList.add('hidden');
+    state.phase = 'PLAYING';
+    sound.setBgmPreset(DATA.stages[state.stageIdx].bgmPreset);
+    sound.bgmStart();
+    updateHUD();
+    showToast('🚀 เข้าสู่ ' + DATA.stages[state.stageIdx].name + '!', 'ok', 2.6);
+    lastTs = 0;
+    rafId = requestAnimationFrame(loop);
+  }
 
-    if (vs && typeof vs.finish === 'function') {
-      if (vs.finish(score, { distanceKm: (distanceMeters / 1000).toFixed(1) })) return;
+  function finishRound(reason, isVictory) {
+    if (state.phase === 'OVER') return;
+    state.phase = 'OVER';
+    cleanupRound();
+
+    document.body.setAttribute('data-phase', 'over');
+    hudOverlay.classList.add('hidden');
+    touchControls.classList.add('hidden');
+    gateBannerEl.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    stageClearScreen.classList.add('hidden');
+    safetyTipEl.classList.add('hidden');
+
+    var summary = state.deck ? state.deck.getSummary() : { correct: 0, wrong: 0, total: 0, accuracy: 0, topicStats: {}, mistakes: [] };
+
+    if (!state.fromVersusEnd && state.mode === 'versus' && vs && typeof vs.finish === 'function') {
+      if (vs.finish(state.score, { correct: state.correctGates, distanceKm: (state.distance / 1000).toFixed(1) })) return;
     }
 
-    if (score >= 1000) playSound('victory');
-    else playSound('gameOver');
-
-    if (score > bestScore) {
-      bestScore = score;
-      localStorage.setItem('road_blitz_best_score', bestScore.toString());
+    // Update Cloud Save profile
+    profile.runs = (profile.runs || 0) + 1;
+    if (state.mode === 'adventure') {
+      if (state.score > (profile.bestScore || 0)) profile.bestScore = state.score;
+      if (isVictory) profile.wins = (profile.wins || 0) + 1;
     }
+    profile.totalCorrect = (profile.totalCorrect || 0) + summary.correct;
+    profile.totalAnswered = (profile.totalAnswered || 0) + summary.total;
+    Object.keys(summary.topicStats || {}).forEach(function (k) {
+      var st = summary.topicStats[k];
+      if (!st.correct && !st.wrong) return;
+      var cur = profile.topicMastery[k] || { correct: 0, wrong: 0 };
+      cur.correct += st.correct;
+      cur.wrong += st.wrong;
+      profile.topicMastery[k] = cur;
+    });
+    pushCloudSave();
 
-    if (window.KAMPAI && window.KAMPAI.submitScore) {
-      window.KAMPAI.submitScore(score, {
-        distanceKm: (distanceMeters / 1000).toFixed(1),
-        stage: currentStageIndex + 1
-      });
+    document.getElementById('result-badge').textContent = state.mode === 'practice'
+      ? '📚 สรุปการฝึกซ้อม (ไม่บันทึกคะแนนแข่ง)'
+      : (isVictory ? '🏆 แชมป์ทางหลวงดิจิทัล!' : '🏁 สรุปผลการแข่งขัน');
+    document.getElementById('over-title').textContent = isVictory ? 'VICTORY!' : 'GAME OVER';
+    document.getElementById('game-over-reason').textContent = reason || 'จบการแข่งขัน!';
+    document.getElementById('final-score').textContent = String(state.score);
+    document.getElementById('final-dist').textContent = (state.distance / 1000).toFixed(1) + ' KM';
+    document.getElementById('best-score').textContent = String(profile.bestScore);
+    document.getElementById('res-correct').textContent = String(summary.correct);
+    document.getElementById('res-acc').textContent = summary.accuracy + '%';
+    document.getElementById('res-nearmiss').textContent = String(state.nearMisses);
+
+    var revSec = document.getElementById('review-section');
+    var listEl = document.getElementById('mistake-list');
+    if (summary.mistakes && summary.mistakes.length > 0) {
+      listEl.innerHTML = summary.mistakes.map(function (m) {
+        return '<div class="mistake-row"><b>' + m.prompt + '</b> → คำตอบ: <b>' + m.correctText + '</b><br>' + m.explain + '</div>';
+      }).join('');
+      revSec.hidden = false;
+    } else {
+      listEl.innerHTML = '';
+      revSec.hidden = true;
     }
-
-    document.getElementById('game-over-reason').innerText = reason;
-    document.getElementById('final-dist').innerText = `${(distanceMeters / 1000).toFixed(1)} KM`;
-    document.getElementById('final-score').innerText = score;
-    document.getElementById('best-score').innerText = bestScore;
 
     gameOverScreen.classList.remove('hidden');
-  }
 
-  // --- RENDERING PIPELINE ---
-  function render() {
-    ctx.clearRect(0, 0, CONFIG.canvasWidth, CONFIG.canvasHeight);
-
-    const stage = DATA.stages[currentStageIndex];
-    const roadLeft = (CONFIG.canvasWidth - CONFIG.roadWidth) / 2;
-
-    // 1. Background / Shoulders
-    ctx.fillStyle = stage.bgColor;
-    ctx.fillRect(0, 0, CONFIG.canvasWidth, CONFIG.canvasHeight);
-
-    // Green Grass Shoulders
-    ctx.fillStyle = stage.shoulderColor;
-    ctx.fillRect(roadLeft - CONFIG.shoulderWidth, 0, CONFIG.shoulderWidth, CONFIG.canvasHeight);
-    ctx.fillRect(roadLeft + CONFIG.roadWidth, 0, CONFIG.shoulderWidth, CONFIG.canvasHeight);
-
-    // Shoulder Stripe Guardrails
-    ctx.fillStyle = stage.shoulderPatternColor;
-    for (let y = -CONFIG.stripeLength + roadScrollOffset; y < CONFIG.canvasHeight; y += CONFIG.stripeLength * 2) {
-      ctx.fillRect(roadLeft - CONFIG.shoulderWidth, y, CONFIG.shoulderWidth, CONFIG.stripeLength);
-      ctx.fillRect(roadLeft + CONFIG.roadWidth, y, CONFIG.shoulderWidth, CONFIG.stripeLength);
+    if (isVictory || state.score >= 1200) sound.play('stage_clear', 0.85);
+    else {
+      try { if (global.KAMPAI && global.KAMPAI.sound) global.KAMPAI.sound.gameOver(); } catch (e) {}
     }
 
-    // 2. Main Asphalt Road
-    ctx.fillStyle = stage.asphaltColor;
-    ctx.fillRect(roadLeft, 0, CONFIG.roadWidth, CONFIG.canvasHeight);
-
-    // Road White/Yellow Dashed Lane Lines
-    const laneWidth = (CONFIG.roadWidth - CONFIG.shoulderWidth * 2) / CONFIG.laneCount;
-    ctx.fillStyle = stage.stripeColor;
-
-    for (let l = 1; l < CONFIG.laneCount; l++) {
-      const stripeX = roadLeft + CONFIG.shoulderWidth + l * laneWidth - 2;
-      for (let y = -CONFIG.stripeLength + roadScrollOffset; y < CONFIG.canvasHeight; y += (CONFIG.stripeLength + CONFIG.stripeGap)) {
-        ctx.fillRect(stripeX, y, 4, CONFIG.stripeLength);
-      }
-    }
-
-    // 3. Hazards (Oil Slicks)
-    for (const h of hazardList) {
-      drawOilSlick(ctx, h.x, h.y, h.width, h.height);
-    }
-
-    // 4. Pickups (Fuel Cans)
-    for (const p of pickupList) {
-      drawFuelCan(ctx, p.x, p.y, p.size);
-    }
-
-    // 5. Traffic Rival Vehicles
-    for (const t of trafficList) {
-      if (t.type.id === 'cargo_truck') {
-        drawPixelTruck(ctx, t.x, t.y, t.type.width, t.type.height, t.type, stage.headlights);
-      } else {
-        drawPixelCar(ctx, t.x, t.y, t.type.width, t.type.height, t.type, false, stage.headlights);
-      }
-    }
-
-    // 6. Player Vehicle
-    ctx.save();
-    if (player.isSpinning) {
-      ctx.translate(player.x, player.y);
-      ctx.rotate(player.spinAngle);
-      drawPixelCar(ctx, 0, 0, player.width, player.height, DATA.playerColors, true, stage.headlights);
-    } else {
-      drawPixelCar(ctx, player.x, player.y, player.width, player.height, DATA.playerColors, true, stage.headlights);
-    }
-    ctx.restore();
-
-    // 7. Particles
-    for (const p of particleList) {
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 8. Night Stage Overlay Gradient
-    if (stage.darknessOverlay > 0) {
-      ctx.fillStyle = `rgba(5, 5, 16, ${stage.darknessOverlay})`;
-      ctx.fillRect(0, 0, CONFIG.canvasWidth, CONFIG.canvasHeight);
-    }
-  }
-
-  // --- GAME LOOP ---
-  function loop(ts) {
-    const now = typeof ts === 'number' ? ts : performance.now();
-    const dt = lastLoopTs ? Math.min(0.05, Math.max(0.001, (now - lastLoopTs) / 1000)) : 1 / 60;
-    lastLoopTs = now;
-    if (!pausedHidden) {
-      update(dt * 60);
-      render();
-    }
-    requestAnimationFrame(loop);
-  }
-
-  // --- INPUT BINDINGS ---
-  function setupInputListeners() {
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
-      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
-      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.boost = true;
-      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.brake = true;
-      if (e.key === 'p' || e.key === 'P') togglePause();
-    });
-
-    window.addEventListener('keyup', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
-      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
-      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.boost = false;
-      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.brake = false;
-    });
-
-    // Touch Buttons
-    bindTouch('btn-touch-left', (down) => keys.left = down);
-    bindTouch('btn-touch-right', (down) => keys.right = down);
-    bindTouch('btn-touch-boost', (down) => keys.boost = down);
-    bindTouch('btn-touch-brake', (down) => keys.brake = down);
-
-    // UI Buttons
-    btnStartGame.addEventListener('click', startGame);
-    if (btnVersus) {
-      btnVersus.addEventListener('click', () => {
-        if (vs) vs.openMenu();
+    // Submit score EXACTLY ONCE in Solo Adventure (never in Practice mode!)
+    if (!state.submitted && state.mode === 'adventure' && global.KAMPAI && typeof global.KAMPAI.submitScore === 'function') {
+      state.submitted = true;
+      global.KAMPAI.submitScore(state.score, {
+        mode: 'adventure',
+        grade: profile.selectedGrade,
+        distanceKm: (state.distance / 1000).toFixed(1),
+        stage: state.stageIdx + 1,
+        correct: summary.correct,
+        accuracy: summary.accuracy
       });
     }
-    btnResumeGame.addEventListener('click', togglePause);
-    btnRetryGame.addEventListener('click', startGame);
-
-    btnNextStage.addEventListener('click', () => {
-      currentStageIndex = (currentStageIndex + 1) % DATA.stages.length;
-      resetPlayerPosition();
-      gameState = 'PLAYING';
-      stageClearScreen.classList.add('hidden');
-    });
-
-    btnSoundToggle.addEventListener('click', () => {
-      soundMuted = !soundMuted;
-      btnSoundToggle.innerText = soundMuted ? '🔇 MUTED' : '🔊 SOUND';
-      if (window.KAMPAI && window.KAMPAI.sound) {
-        if (soundMuted) window.KAMPAI.sound.bgmStop();
-        else if (gameState === 'PLAYING') window.KAMPAI.sound.bgmStart();
-      }
-    });
-
-    const btnFinishTest = document.getElementById('btn-finish-test');
-    if (btnFinishTest) {
-      btnFinishTest.addEventListener('click', () => triggerGameOver('ทดสอบจบเกม'));
-    }
-
-    document.addEventListener('visibilitychange', () => {
-      pausedHidden = document.hidden;
-    });
   }
 
-  function bindTouch(id, callback) {
-    const el = document.getElementById(id);
-    if (!el) return;
-
-    el.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      callback(true);
-    });
-    el.addEventListener('touchend', (e) => {
-      e.preventDefault();
-      callback(false);
-    });
-    el.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-      callback(true);
-    });
-    el.addEventListener('mouseup', (e) => {
-      e.preventDefault();
-      callback(false);
-    });
+  function returnToMenu() {
+    cleanupRound();
+    state.phase = 'MENU';
+    document.body.setAttribute('data-phase', 'menu');
+    hudOverlay.classList.add('hidden');
+    touchControls.classList.add('hidden');
+    gateBannerEl.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    stageClearScreen.classList.add('hidden');
+    gameOverScreen.classList.add('hidden');
+    safetyTipEl.classList.add('hidden');
+    startScreen.classList.remove('hidden');
+    updateCloudStrip();
   }
 
   function togglePause() {
-    if (gameState === 'PLAYING') {
-      gameState = 'PAUSED';
+    if (state.phase === 'PLAYING') {
+      state.phase = 'PAUSED';
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      sound.updateEngine(0, false);
+      sound.bgmStop();
       pauseScreen.classList.remove('hidden');
-    } else if (gameState === 'PAUSED') {
-      gameState = 'PLAYING';
+    } else if (state.phase === 'PAUSED') {
+      state.phase = 'PLAYING';
       pauseScreen.classList.add('hidden');
+      sound.bgmStart();
+      lastTs = 0;
+      rafId = requestAnimationFrame(loop);
     }
   }
 
-  // --- BOOTSTRAP ---
-  setupInputListeners();
-  requestAnimationFrame(loop);
-})();
+  function syncMenuSelectors() {
+    document.querySelectorAll('#grade-pills [data-grade]').forEach(function (b) {
+      var act = b.getAttribute('data-grade') === profile.selectedGrade;
+      b.classList.toggle('active', act);
+      b.setAttribute('aria-pressed', act ? 'true' : 'false');
+    });
+    document.querySelectorAll('#skin-pills [data-skin]').forEach(function (b) {
+      var act = b.getAttribute('data-skin') === profile.selectedSkin;
+      b.classList.toggle('active', act);
+      b.setAttribute('aria-pressed', act ? 'true' : 'false');
+    });
+  }
+
+  // ═══ INPUT & UI BINDINGS ═══
+  document.getElementById('grade-pills').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-grade]');
+    if (!b) return;
+    sound.unlock(); sound.play('click', 0.55);
+    profile.selectedGrade = b.getAttribute('data-grade');
+    syncMenuSelectors(); saveLocalProfile();
+  });
+
+  document.getElementById('skin-pills').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-skin]');
+    if (!b) return;
+    sound.unlock(); sound.play('click', 0.55);
+    profile.selectedSkin = b.getAttribute('data-skin');
+    syncMenuSelectors(); saveLocalProfile();
+  });
+
+  document.getElementById('btn-start-game').addEventListener('click', function () {
+    sound.unlock(); sound.play('click', 0.65);
+    startGame({ mode: 'adventure' });
+  });
+  document.getElementById('btn-practice').addEventListener('click', function () {
+    sound.unlock(); sound.play('click', 0.65);
+    startGame({ mode: 'practice' });
+  });
+  document.getElementById('btn-versus').addEventListener('click', function () {
+    sound.unlock(); sound.play('click', 0.65);
+    if (vs && typeof vs.openMenu === 'function') vs.openMenu();
+  });
+  document.getElementById('btn-guide').addEventListener('click', function () {
+    sound.unlock(); sound.play('click', 0.55);
+    guideModal.classList.remove('hidden');
+  });
+  document.getElementById('btn-guide-close').addEventListener('click', function () {
+    sound.play('click', 0.55);
+    guideModal.classList.add('hidden');
+  });
+  document.getElementById('btn-home').addEventListener('click', function () {
+    if (global.KAMPAI) global.KAMPAI.goHome();
+  });
+  document.getElementById('btn-back-home').addEventListener('click', function () {
+    if (global.KAMPAI) global.KAMPAI.goHome();
+  });
+  document.getElementById('btn-pause').addEventListener('click', function () { sound.play('click', 0.55); togglePause(); });
+  document.getElementById('btn-resume-game').addEventListener('click', function () { sound.play('click', 0.55); togglePause(); });
+  document.getElementById('btn-pause-restart').addEventListener('click', function () { sound.play('click', 0.6); startGame({ mode: state.mode }); });
+  document.getElementById('btn-pause-menu').addEventListener('click', function () { sound.play('click', 0.55); returnToMenu(); });
+  document.getElementById('btn-next-stage').addEventListener('click', function () { sound.play('click', 0.65); advanceToNextStage(); });
+  document.getElementById('btn-retry-game').addEventListener('click', function () {
+    sound.play('click', 0.65);
+    startGame({ mode: state.mode === 'versus' ? 'adventure' : state.mode });
+  });
+  document.getElementById('btn-over-menu').addEventListener('click', function () { sound.play('click', 0.55); returnToMenu(); });
+  document.getElementById('btn-finish-test').addEventListener('click', function () { finishRound('ทดสอบจบเกม', false); });
+  gateBannerEl.addEventListener('click', function () {
+    if (state.gate && state.gate.question) sound.speakThai(state.gate.question.prompt);
+  });
+
+  global.addEventListener('keydown', function (e) {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.boost = true;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.brake = true;
+    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      if (state.phase === 'PLAYING') { triggerNitro(); e.preventDefault(); }
+    }
+    if (e.code === 'KeyP' || e.code === 'Escape') {
+      if (state.phase === 'PLAYING' || state.phase === 'PAUSED') togglePause();
+    }
+  });
+  global.addEventListener('keyup', function (e) {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.boost = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.brake = false;
+  });
+
+  function bindHold(el, keyName) {
+    var on = function (e) { e.preventDefault(); keys[keyName] = true; el.classList.add('active'); sound.unlock(); };
+    var off = function (e) { e.preventDefault(); keys[keyName] = false; el.classList.remove('active'); };
+    el.addEventListener('pointerdown', on);
+    el.addEventListener('pointerup', off);
+    el.addEventListener('pointercancel', off);
+    el.addEventListener('pointerleave', off);
+  }
+  bindHold(document.getElementById('btn-touch-left'), 'left');
+  bindHold(document.getElementById('btn-touch-right'), 'right');
+  bindHold(document.getElementById('btn-touch-boost'), 'boost');
+
+  btnTouchNitro.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    btnTouchNitro.classList.add('active');
+    sound.unlock();
+    triggerNitro();
+    setTimeout(function () { btnTouchNitro.classList.remove('active'); }, 150);
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    state.pausedByVis = document.hidden;
+    if (document.hidden) { sound.updateEngine(0, false); sound.bgmStop(); }
+    else if (state.phase === 'PLAYING') { lastTs = 0; sound.bgmStart(); }
+  });
+
+  loadLocalProfile();
+  syncMenuSelectors();
+  updateCloudStrip();
+  art.loadAll().then(function () {
+    if (state.phase === 'MENU') renderFrame(0.016);
+  });
+})(typeof window !== 'undefined' ? window : globalThis);

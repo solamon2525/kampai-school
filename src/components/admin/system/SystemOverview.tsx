@@ -120,12 +120,12 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.41',
+    version: 'v2.9.42',
     verifiedDate: '18 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-18',
     productionUrl: 'https://kampai-school.vercel.app',
     database: {
-        tables: 167,
+        tables: 168,
         views: 16,
         rlsTables: 165,
         appliedMigrations: 250,
@@ -291,6 +291,19 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        skills: ['codeart2d', 'pixelfx', 'sound-effects', 'game-feel', 'kampai-game-dev'],
+        version: 'v2.9.42',
+        date: '2 ม.ค. 2570',
+        badge: 'bg-sky-600',
+        title: 'Road Blitz v3.0.0 — ซิ่งทางหลวงดิจิทัล 3 ดินแดน, วิทยาการคำนวณ ป.1–ป.6 & Cloud Save',
+        items: [
+            'อัปเกรดเกม `road-blitz` (`ซิ่งทางหลวงดิจิทัล`) เป็น **Flagship v3.0.0**: แสดงผลเต็มจอสัดส่วน 1:1 ทุกอุปกรณ์ พร้อมฉาก 3 ดินแดน (เมืองสีเขียว · สะพานสนธยาอ่าวทอง · ทางด่วนไซเบอร์ราตรี) ซูเปอร์คาร์ 2× Retina เลือกได้ 3 รุ่น, รถคู่แข่งมีไฟเลี้ยวเตือนก่อนเปลี่ยนเลน และบอส Cyber-Juggernaut',
+            'ผสานหลักสูตร **วิทยาการคำนวณ & พลเมืองดิจิทัล ป.1–ป.6 (45 ข้อ)** ผ่าน **ประตูความรู้ดิจิทัล 3 เลน** (เวลาอ่าน >= 5.5 วิ + TTS + Spaced Re-Queue + สรุปทบทวนจุดผิด) ตอบถูกเติมน้ำมัน +34%, ชาร์จไนโตร และยิง Data-Laser ทลายไฟร์วอลล์บอส',
+            'เพิ่มระบบเฉียดฉิว Near-Miss, แถบ NITRO อมตะกันชนรถได้, เกราะ 3 ชั้น, Combo Fever ×1.5, เอฟเฟกต์ `patch-gg/pixelfx` (MIT) 5 ชุด, คลังเสียง WAV สตูดิโอ 14 เสียง + โหมดฝึกซ้อม/แข่ง 2 คน (`KampaiVersus`)',
+            'เพิ่ม Cloud Save บน Supabase (`654_road_blitz_v3_flagship_cloud_save.sql` · `road_blitz_profiles` + `get_road_blitz_profile`/`save_road_blitz_profile` + `PlayGame.tsx`)'
+        ],
+    },
     {
         skills: ['codeart2d', 'pixelfx', 'sound-effects', 'game-feel', 'kampai-game-dev'],
         version: 'v2.9.41',

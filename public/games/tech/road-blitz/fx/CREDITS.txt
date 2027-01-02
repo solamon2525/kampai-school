@@ -1,0 +1,5 @@
+﻿Pixel Art VFX Credits — Road Blitz v3.0 (ซิ่งทางหลวงดิจิทัล)
+===========================================================
+Sprite strip VFX (fx_fuel.webp, fx_gate_ok.webp, fx_hit.webp,
+fx_crash.webp, fx_nitro.webp) rendered from patch-gg/pixelfx v0.3.1
+(https://github.com/patch-gg/pixelfx), licensed under the MIT License.

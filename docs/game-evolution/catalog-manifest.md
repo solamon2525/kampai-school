@@ -1,11 +1,11 @@
 # Kampai Games Catalog Manifest
 
-- **Generated:** 2027-01-02T13:50:53.998Z
+- **Generated:** 2027-01-02T14:06:55.923Z
 - **Total entries:** 179 (eligible: 146, duplicates: 6, media: 27)
 - **Gaps (eligible only):** NO-SDK=0, NO-SND=0, NO-VERSUS=0, SOLO-ONLY=0, MATCH-ONLY=0, NO-JUICE=0
 - **Covers (eligible only):** MISSING-COVER=0, BAD-COVER-RATIO=0
 - **Godot .wasm payload:** 0 bytes across 0 file(s)
-- **Total catalog payload:** 222,428,794 bytes
+- **Total catalog payload:** 223,367,474 bytes
 - **Strict catalog violations:** 0
 
 ## By Tier
@@ -186,7 +186,7 @@
 | `tech/logic-gates#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 34,284 B | - |
 | `tech/neural-bot#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 2,355,158 B | - |
 | `tech/online-safety#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 41,377 B | - |
-| `tech/road-blitz#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 2,126,617 B | - |
+| `tech/road-blitz#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 3,066,951 B | - |
 | `tech/robot-path#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 42,592 B | - |
 | `tech/tank-commander#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 1,751,174 B | - |
 | `tech/typing#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 17,849 B | - |
@@ -214,7 +214,7 @@
 | `thai/sentence-structure#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 507 B | - |
 | `thai/sonnum#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 67,380 B | - |
 | `thai/spelling#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 2,308,311 B | - |
-| `thai/spelling-moto#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 1,538,443 B | - |
+| `thai/spelling-moto#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 1,536,789 B | - |
 | `thai/spelling-moto#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 40,492 B | - |
 | `thai/thai-edu-rpg#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 133,519 B | - |
 | `thai/thai-grammar-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 4,492,006 B | - |

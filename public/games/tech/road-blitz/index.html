@@ -2,62 +2,45 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Road Blitz — Arcade Highway Racer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1222">
+  <title>Road Blitz v3.0 — ซิ่งทางหลวงดิจิทัล</title>
+  <link rel="preload" as="image" href="assets/key.webp">
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <style>
-    button:focus-visible, [role="button"]:focus-visible { outline: 3px solid #ffec27; outline-offset: 3px; }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-    }
-    #safety-tip {
-      position: absolute; bottom: 82px; left: 50%; transform: translateX(-50%);
-      max-width: min(92vw, 480px); z-index: 26; padding: 8px 14px; border-radius: 10px;
-      background: rgba(15, 23, 42, 0.92); border: 2px solid #ffec27; color: #fff1e8;
-      font-size: 13px; font-weight: 700; text-align: center; pointer-events: none;
-      opacity: 0; transition: opacity 0.2s;
-    }
-    #safety-tip.show { opacity: 1; }
-  </style>
+  <style>:focus-visible{outline:3px solid #facc15;outline-offset:3px}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}</style>
+  <!-- ═══ KAMPAI SDK + Core v2 Juice + Versus (single source) ═══ -->
+  <script src="/games/kampai-sdk.js"></script>
+  <script>
+    window.KAMPAI = window.KAMPAI || {
+      isEmbed: false, isTouch: false, ready: true, student: null, stats: null,
+      leaderboard: [], classmates: [],
+      onReady: function (cb) { cb(this); },
+      setSlug: function () { return this; },
+      beginRound: function () { return this; },
+      submitScore: function () { return false; },
+      goHome: function () { location.href = '/h/nattapong'; },
+      exit: function () { location.href = '/h/nattapong'; },
+      sound: {
+        unlock: function () { return this; }, play: function () { return false; },
+        correct: function () {}, wrong: function () {}, streak: function () {},
+        levelUp: function () {}, victory: function () {}, timeUp: function () {},
+        gameOver: function () {}, click: function () {}, coin: function () {},
+        hit: function () {}, fxFlash: function () {}, speak: function () {},
+        stopSpeak: function () {}, setBgm: function () { return this; },
+        setBgmIntensity: function () { return this; }, defaultBgm: function () { return this; },
+        bgmStart: function () {}, bgmStop: function () {}, mountToggles: function () { return this; }
+      }
+    };
+  </script>
+  <script src="/games/kampai-match.js"></script>
+  <script src="/games/kampai-versus.js"></script>
+  <script src="/games/kampai-juice.js"></script>
+  <script src="/games/engine/mastery-loop.js"></script>
 </head>
-<body>
+<body data-phase="menu">
   <div id="app-container">
-    <!-- Sound Toggle Button -->
-    <button id="btn-sound-toggle" class="sound-toggle-btn">🔊 SOUND</button>
-
-    <!-- HUD Overlay -->
-    <div id="hud-overlay" class="hidden">
-      <div class="hud-panel">
-        <div class="hud-row">
-          <span class="hud-label">STAGE</span>
-          <span id="hud-stage" class="hud-value">1-DAY</span>
-        </div>
-        <div class="hud-row">
-          <span class="hud-label">DIST</span>
-          <span id="hud-distance" class="hud-value">0.0 KM</span>
-        </div>
-        <div class="hud-row">
-          <span class="hud-label">SCORE</span>
-          <span id="hud-score" class="hud-value">000000</span>
-        </div>
-      </div>
-
-      <div class="hud-panel" style="align-items: flex-end;">
-        <div class="hud-row">
-          <span class="hud-label">FUEL</span>
-          <div class="fuel-bar-container">
-            <div id="fuel-bar-fill" class="fuel-bar-fill"></div>
-          </div>
-        </div>
-        <div class="hud-row" style="margin-top: 4px;">
-          <span class="hud-label">SPEED</span>
-          <span id="hud-speed" class="hud-value">0 KM/H</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Main Game Canvas -->
-    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    <canvas id="gameCanvas" aria-label="สนามแข่งทางหลวงดิจิทัล Road Blitz"></canvas>
 
     <!-- Rule 1 Boilerplate Guardrail Hidden Elements -->
     <div id="blocker"></div>
@@ -66,90 +49,210 @@
     <span id="ms-best"></span>
     <span id="ms-plays"></span>
 
-    <!-- Start Menu Overlay -->
-    <div id="start-screen" class="overlay-screen">
-      <h1 class="game-title">ROAD BLITZ</h1>
-      <p class="subtitle">🏎️ FAMICOM ARCADE HIGHWAY RACER</p>
-      
-      <div class="instructions-panel">
-        <p style="margin-bottom: 8px; color: var(--accent-yellow); font-family: var(--font-arcade); font-size: 11px;">🎮 CONTROLS / วิธีเล่น</p>
-        <p><span class="key">← → / A D</span> : Steer Left / Right (เลี้ยวหลบรถ)</p>
-        <p><span class="key">↑ / W</span> : Boost Speed (เร่งความเร็ว - เปลืองน้ำมัน)</p>
-        <p><span class="key">↓ / S</span> : Slow Down (ชะลอความเร็ว)</p>
-        <p><span class="key">P</span> : Pause Game (หยุดพัก)</p>
-        <p style="margin-top: 8px; color: var(--accent-green);">⛽ เก็บถังน้ำมันสีแดงเพื่อเพิ่มพลังงาน ห้ามให้ถังหมด!</p>
+    <!-- ═══ IN-GAME HUD ═══ -->
+    <header id="hud-overlay" class="hud hidden">
+      <div class="hud-left">
+        <div class="hud-row">
+          <div class="hud-pill stage-pill" id="hud-stage">1 · DAY</div>
+          <div class="hud-pill dist-pill" id="hud-distance">0.0 / 6.5 KM</div>
+        </div>
+        <div class="hud-row">
+          <div class="hud-pill score-pill">⭐ <span id="hud-score">0</span></div>
+          <div class="hud-pill armor-pill" id="hud-armor">🛡️🛡️🛡️</div>
+          <div class="hud-pill combo-pill hidden" id="hud-combo">🔥 x2</div>
+        </div>
       </div>
 
-      <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-        <button id="btn-start-game" data-kampai-action="start" class="btn-arcade">▶ START RACE</button>
-        <button id="btn-versus" class="btn-arcade" style="background: linear-gradient(45deg, #f59e0b, #f97316);">🏁 แข่ง 2 คน</button>
+      <div class="hud-right">
+        <div class="bars-stack">
+          <div class="bar-row">
+            <span class="bar-lbl fuel-lbl">⛽ FUEL</span>
+            <div class="bar-track" id="fuel-track"><div class="bar-fill fuel-fill" id="fuel-bar-fill"></div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-lbl nitro-lbl">⚡ NITRO</span>
+            <div class="bar-track"><div class="bar-fill nitro-fill" id="nitro-bar-fill"></div></div>
+          </div>
+        </div>
+        <div class="hud-pill speed-pill" id="hud-speed">160 KM/H</div>
+        <button type="button" class="icon-btn" id="btn-pause" aria-label="พักเกม">⏸</button>
       </div>
-    </div>
+    </header>
 
-    <!-- Pause Screen -->
-    <div id="pause-screen" class="overlay-screen hidden">
-      <h1 class="game-title" style="color: var(--accent-yellow);">PAUSED</h1>
-      <p class="subtitle">กด P เพื่อเล่นต่อ</p>
-      <button id="btn-resume-game" class="btn-arcade">RESUME</button>
-    </div>
-
-    <!-- Stage Clear Overlay -->
-    <div id="stage-clear-screen" class="overlay-screen hidden">
-      <h1 class="game-title" style="color: var(--accent-green);">STAGE CLEAR!</h1>
-      <p class="subtitle" id="stage-clear-msg">ผ่านด่าน 10 KM สำเร็จ!</p>
-      <div class="instructions-panel">
-        <p>ระยะทางที่ทำได้: <span id="clear-dist" style="color: var(--accent-yellow);">10.0 KM</span></p>
-        <p>คะแนนรวม: <span id="clear-score" style="color: var(--accent-yellow);">0</span></p>
+    <!-- 3-Lane Computing Knowledge Gate Prompt Banner (>= 5.5s read time!) -->
+    <button type="button" id="gate-banner" class="gate-banner hidden" aria-live="polite" title="แตะเพื่อฟังโจทย์อีกครั้ง">
+      <div class="gate-top">
+        <span class="gate-chip" id="gate-topic">💻 วิทยาการคำนวณ</span>
+        <span class="gate-eta" id="gate-eta">เลือกเลนคำตอบ!</span>
       </div>
-      <button id="btn-next-stage" class="btn-arcade">NEXT STAGE (NIGHT) ▶</button>
-    </div>
+      <div class="gate-prompt" id="gate-prompt">คำถามวิทยาการคำนวณ...</div>
+    </button>
 
-    <!-- Game Over Overlay -->
-    <div id="game-over-screen" class="overlay-screen hidden">
-      <h1 class="game-title" style="color: var(--accent-red);">GAME OVER</h1>
-      <p class="subtitle" id="game-over-reason">ชนเข้ากับรถบรรทุก!</p>
+    <!-- Diagnostic Learning Toast -->
+    <div id="safety-tip" class="diag-toast hidden" role="status" aria-live="polite"></div>
 
-      <div class="instructions-panel">
-        <p>ระยะทางรวม: <span id="final-dist" style="color: var(--accent-yellow);">0.0 KM</span></p>
-        <p>คะแนนสุดท้าย: <span id="final-score" style="color: var(--accent-yellow);">0</span></p>
-        <p>สถิติสูงสุด (Best): <span id="best-score" style="color: var(--accent-green);">0</span></p>
-      </div>
-      <div id="kampai-result"></div>
-
-      <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-        <button id="btn-retry-game" data-kampai-action="restart" class="btn-arcade">🔄 TRY AGAIN</button>
-        <button id="btn-back-home" class="btn-arcade" style="background: #29adff;" onclick="KAMPAI.goHome()">🎮 CHOOSE GAME</button>
-        <button type="button" id="btn-finish-test" data-kampai-action="finish-test" hidden>จบเกมสำหรับทดสอบ</button>
-      </div>
-    </div>
-
-    <div id="safety-tip"></div>
-
-    <!-- Mobile Touch Controls -->
-    <div id="touch-controls" class="hidden">
+    <!-- ═══ MOBILE TOUCH CONTROLS (lifted cleanly above #kampai-snd) ═══ -->
+    <div id="touch-controls" class="touch-controls hidden">
       <div class="touch-group">
-        <div id="btn-touch-left" class="touch-btn">◀</div>
-        <div id="btn-touch-right" class="touch-btn">▶</div>
+        <button type="button" id="btn-touch-left" class="touch-btn" aria-label="เลี้ยวซ้าย">◀</button>
+        <button type="button" id="btn-touch-right" class="touch-btn" aria-label="เลี้ยวขวา">▶</button>
       </div>
       <div class="touch-group">
-        <div id="btn-touch-brake" class="touch-btn" style="background: rgba(255, 236, 39, 0.25);">▼</div>
-        <div id="btn-touch-boost" class="touch-btn" style="background: rgba(255, 0, 77, 0.35);">▲</div>
+        <button type="button" id="btn-touch-nitro" class="touch-btn touch-nitro" aria-label="เปิดไนโตรอมตะ">⚡</button>
+        <button type="button" id="btn-touch-boost" class="touch-btn touch-boost" aria-label="เร่งความเร็ว">▲</button>
       </div>
+    </div>
+
+    <!-- ═══ FULL-BLEED TITLE SCREEN (SKYBOUND Glassmorphism) ═══ -->
+    <main id="start-screen" class="overlay menu-overlay">
+      <div class="menu-backdrop" aria-hidden="true"></div>
+      <section class="menu-card">
+        <div class="menu-header">
+          <span class="version-chip">v3.0 FLAGSHIP · วิทยาการคำนวณ ป.1–ป.6</span>
+          <h1>ROAD BLITZ</h1>
+          <p class="menu-sub">ซิ่งทางหลวงดิจิทัล 3 ดินแดน หลบรถเฉียดฉิว เติมน้ำมัน และพุ่งผ่านประตูโค้ดดิ้ง-ปลอดภัยไซเบอร์เพื่อทลายไฟร์วอลล์บอส!</p>
+        </div>
+
+        <div class="picker-grid">
+          <div class="picker-block">
+            <div class="picker-label">ระดับชั้น (โจทย์วิทยาการคำนวณ &amp; ดิจิทัล)</div>
+            <div class="pill-row" id="grade-pills" role="group" aria-label="เลือกระดับชั้น">
+              <button type="button" class="select-pill" data-grade="p12" aria-pressed="false">ป.1–ป.2</button>
+              <button type="button" class="select-pill active" data-grade="p34" aria-pressed="true">ป.3–ป.4</button>
+              <button type="button" class="select-pill" data-grade="p56" aria-pressed="false">ป.5–ป.6</button>
+            </div>
+          </div>
+
+          <div class="picker-block">
+            <div class="picker-label">เลือกรถซูเปอร์คาร์ (บันทึกอัตโนมัติ)</div>
+            <div class="pill-row" id="skin-pills" role="group" aria-label="เลือกสีรถซูเปอร์คาร์">
+              <button type="button" class="skin-pill active" data-skin="red" aria-pressed="true">
+                <i class="swatch" style="background:#ef4444"></i>Blitz GT
+              </button>
+              <button type="button" class="skin-pill" data-skin="cyan" aria-pressed="false">
+                <i class="swatch" style="background:#0ea5e9"></i>Volt-X
+              </button>
+              <button type="button" class="skin-pill" data-skin="gold" aria-pressed="false">
+                <i class="swatch" style="background:#f59e0b"></i>Solar-7
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cloud-strip">
+          <span>🏆 สถิติสูงสุด: <b id="menu-best">0</b></span>
+          <span>🎯 แม่นยำดิจิทัล: <b id="menu-acc">—</b></span>
+          <span class="cloud-tag" id="cloud-status">พร้อมซิ่ง</span>
+        </div>
+
+        <div class="menu-actions">
+          <button type="button" id="btn-start-game" data-kampai-action="start" class="btn btn-primary">🏁 สตาร์ทซิ่ง 3 ด่าน</button>
+          <div class="menu-actions-row">
+            <button type="button" id="btn-practice" data-kampai-action="practice" class="btn btn-practice">📚 ฝึกซ้อม (ไม่จำกัดเกราะ)</button>
+            <button type="button" id="btn-versus" class="btn btn-versus">⚔️ แข่ง 2 คน</button>
+          </div>
+          <div class="menu-actions-row">
+            <button type="button" id="btn-guide" class="btn btn-ghost">❓ วิธีเล่น &amp; กติกา</button>
+            <button type="button" id="btn-home" class="btn btn-ghost">← กลับหน้าหลัก</button>
+          </div>
+        </div>
+
+        <div class="kbd-hints" aria-hidden="true">
+          <span>◀ ▶ / A D</span> เลี้ยวเปลี่ยนเลน · <span>▲ / W</span> เร่ง · <span>Space / Shift</span> ไนโตรอมตะ · <span>P</span> พักเกม
+        </div>
+      </section>
+    </main>
+
+    <!-- ═══ GUIDE MODAL ═══ -->
+    <div id="guide-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <section class="modal-card">
+        <h2 id="guide-title">วิธีเล่น Road Blitz v3.0 — ซิ่งทางหลวงดิจิทัล</h2>
+        <ul class="guide-list">
+          <li><b>หลบรถ &amp; เฉียดฉิว (Near-Miss):</b> เลี้ยวซ้าย-ขวา (◀ ▶) หลบรถและคราบน้ำมัน หากขับเฉียดรถคันอื่นโดยไม่ชนจะได้แต้มโบนัสและชาร์จแถบ <b>⚡ NITRO</b>!</li>
+          <li><b>สังเกตไฟเลี้ยวรถคู่แข่ง:</b> แท็กซี่และรถสปอร์ตม่วงจะกะพริบไฟเลี้ยวก่อนเปลี่ยนเลน ให้เตรียมหลบล่วงหน้า</li>
+          <li><b>ประตูความรู้ดิจิทัล 3 เลน:</b> อ่านโจทย์ด้านบนแล้วขับเข้าเลนคำตอบที่ถูกต้อง เพื่อเติม <b>⛽ น้ำมัน +34%</b>, ชาร์จ <b>⚡ ไนโตร</b> และยิงเลเซอร์ทลายไฟร์วอลล์บอส!</li>
+          <li><b>ไนโตรอมตะ (Space / Shift / ⚡):</b> เมื่อแถบไนโตรเต็ม กดเปิดเพื่อเร่งความเร็วทะลุพิกัดพร้อมเกราะกันชนชั่วคราว!</li>
+        </ul>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" id="btn-guide-close">เข้าใจแล้ว ออกซิ่งเลย!</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══ PAUSE SCREEN ═══ -->
+    <div id="pause-screen" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <section class="modal-card narrow-card">
+        <h2 id="pause-title">⏸ พักเกมชั่วคราว</h2>
+        <p class="modal-desc">กด P หรือปุ่มด้านล่างเพื่อซิ่งต่อ</p>
+        <div class="modal-actions col-actions">
+          <button type="button" id="btn-resume-game" class="btn btn-primary">▶ ซิ่งต่อ</button>
+          <button type="button" id="btn-pause-restart" class="btn btn-versus">🔄 เริ่มใหม่</button>
+          <button type="button" id="btn-pause-menu" class="btn btn-ghost">🏠 กลับหน้าเมนูเกม</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══ STAGE CLEAR OVERLAY ═══ -->
+    <div id="stage-clear-screen" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="clear-title">
+      <section class="modal-card result-card">
+        <div class="result-badge">💥 BOSS FIREWALL SHATTERED!</div>
+        <h2 id="clear-title">ผ่านด่านสำเร็จ!</h2>
+        <p class="modal-desc" id="stage-clear-msg">พิชิตบอสและผ่านด่านเรียบร้อย!</p>
+        <div class="result-score-box">
+          <div class="big-score" id="clear-score">0</div>
+          <div class="result-metrics">
+            <span>🛣️ ระยะทาง <b id="clear-dist">0.0 KM</b></span>
+            <span>💻 ตอบถูก <b id="clear-correct">0</b> ข้อ</span>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-next-stage" class="btn btn-primary">ลุยด่านถัดไป ▶</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Hidden automated test finish hook -->
+    <div hidden aria-hidden="true" style="display:none">
+      <button type="button" id="btn-finish-test" data-kampai-action="finish-test">จบเกมสำหรับทดสอบ</button>
+    </div>
+
+    <!-- ═══ GAME OVER / VICTORY + DIGITAL MISTAKE REVIEW ═══ -->
+    <div id="game-over-screen" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="over-title">
+      <section class="modal-card result-card">
+        <div class="result-badge" id="result-badge">🏁 สรุปผลการซิ่ง</div>
+        <h2 id="over-title">GAME OVER</h2>
+        <p class="modal-desc" id="game-over-reason">จบการแข่งขัน!</p>
+
+        <div class="result-score-box">
+          <div class="big-score" id="final-score">0</div>
+          <div class="result-metrics">
+            <span>🛣️ ระยะทาง <b id="final-dist">0.0 KM</b></span>
+            <span>🏆 สูงสุด <b id="best-score">0</b></span>
+            <span>💻 ถูก <b id="res-correct">0</b> ข้อ (<b id="res-acc">0%</b>)</span>
+            <span>⚡ เฉียดฉิว <b id="res-nearmiss">0</b></span>
+          </div>
+        </div>
+
+        <div id="kampai-result"></div>
+
+        <div class="review-section" id="review-section" hidden>
+          <h3>📝 ทบทวนความรู้วิทยาการคำนวณที่พลาด</h3>
+          <div class="mistake-list" id="mistake-list"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-retry-game" data-kampai-action="restart" class="btn btn-primary">🔄 ซิ่งอีกครั้ง</button>
+          <button type="button" id="btn-over-menu" class="btn btn-ghost">🎛️ เปลี่ยนรถ/ชั้น</button>
+          <button type="button" id="btn-back-home" class="btn btn-ghost">← กลับหน้าหลัก</button>
+        </div>
+      </section>
     </div>
   </div>
 
-  <!-- Scripts Sequence per Rule 3.A -->
-  <script src="/games/kampai-sdk.js"></script>
-  <script>window.KAMPAI = window.KAMPAI || { isEmbed:false, isTouch:false, ready:true, student:null, stats:null, leaderboard:[], onReady:function(cb){cb(this);}, setSlug:function(){return this;}, beginRound:function(){return this;}, submitScore:function(){return false;}, goHome:function(){location.href='/h/nattapong';}, sound:{unlock:function(){return this;},play:function(){return false;},correct:function(){},wrong:function(){},streak:function(){},levelUp:function(){},victory:function(){},timeUp:function(){},gameOver:function(){},click:function(){},coin:function(){},hit:function(){},fxFlash:function(){},setBgm:function(){return this;},setBgmIntensity:function(){return this;},defaultBgm:function(){return this;},bgmStart:function(){},bgmStop:function(){},mountToggles:function(){return this;}} };</script>
-  <script src="/games/kampai-match.js"></script>
-  <script>window.KampaiMatch = window.KampaiMatch || { create:function(){ return { available:false, openMenu:function(){}, report:function(){}, finish:function(){ return false; }, leave:function(){} }; } };</script>
-  <script src="/games/kampai-versus.js"></script>
-  <script>window.KampaiVersus = window.KampaiVersus || { create:function(o){ var m=(window.KampaiMatch&&window.KampaiMatch.create)?window.KampaiMatch.create(o):null; return { available:false, openMenu:function(){ if(m)m.openMenu(); }, report:function(s,i){ if(m)m.report(s,i); }, finish:function(s,i){ return m ? !!m.finish(s,i) : false; }, leave:function(){} }; } };</script>
-  <script src="/games/kampai-juice.js"></script>
-  <script>window.KampaiJuice = window.KampaiJuice || { version:'2.0.0', ease:{outBack:function(k){return k;},outCubic:function(k){return k;},inCubic:function(k){return k;},outBounce:function(k){return k;},inOutSine:function(k){return k;}}, addTrauma:function(){return 0;}, sampleCamera:function(){return {offsetX:0,offsetY:0,roll:0,trauma:0};}, shakeElement:function(){}, hitStop:function(){return 0;}, getTimeScale:function(){return 1;}, popElement:function(){}, createSpringScale:function(){return {set:function(){},step:function(){return 1;}};}, createParticlePool:function(){return {spawn:function(){},update:function(){},draw:function(){},clear:function(){}};}, spawnFloatingText:function(){}, flash:function(){return false;}, feedback:function(){}, settings:{get:function(){return {reduceShake:false,reduceFlash:false};},set:function(){return {reduceShake:false,reduceFlash:false};}}, reset:function(){} };</script>
-  <script src="/games/engine/mastery-loop.js"></script>
   <script src="config.js"></script>
   <script src="data.js"></script>
+  <script src="sound.js"></script>
+  <script src="art.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

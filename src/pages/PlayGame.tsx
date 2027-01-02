@@ -106,6 +106,11 @@ import {
   spellingMotoProfileService,
   type SpellingMotoSaveState,
 } from '@/services/spelling-moto-profile.service';
+import {
+  roadBlitzProfileQueryKey,
+  roadBlitzProfileService,
+  type RoadBlitzSaveState,
+} from '@/services/road-blitz-profile.service';
 import { studentPetQueryKey, studentPetService } from '@/services/student-pet.service';
 import { PetVisual } from '@/components/games/PetVisual';
 
@@ -371,6 +376,14 @@ const PlayGame = () => {
     queryKey: spellingMotoProfileQueryKey(trimmedCode),
     queryFn: () => spellingMotoProfileService.getState(trimmedCode),
     enabled: !!student && resolvedSlug === 'thai-spelling-moto' && trimmedCode.length > 0,
+    staleTime: 15_000,
+    retry: false,
+  });
+
+  const roadBlitzQuery = useQuery({
+    queryKey: roadBlitzProfileQueryKey(trimmedCode),
+    queryFn: () => roadBlitzProfileService.getState(trimmedCode),
+    enabled: !!student && resolvedSlug === 'road-blitz' && trimmedCode.length > 0,
     staleTime: 15_000,
     retry: false,
   });
@@ -691,6 +704,8 @@ const PlayGame = () => {
           ? { rpg: skyboundQuery.data ?? null }
           : resolvedSlug === 'thai-spelling-moto'
           ? { rpg: spellingMotoQuery.data ?? null }
+          : resolvedSlug === 'road-blitz'
+          ? { rpg: roadBlitzQuery.data ?? null }
           : resolvedSlug === 'thai-vocab-hub'
           ? {
               vocab: thaiVocabCatalogQuery.data ?? null,
@@ -712,7 +727,7 @@ const PlayGame = () => {
       },
       '*',
     );
-  }, [student, codeInput, statsQuery.data, leaderboardQuery.data, classmatesQuery.data, pixelForestRpgQuery.data, mathSurvivorsQuery.data, shiningMathSoulQuery.data, mathRunnerQuery.data, skyboundQuery.data, spellingMotoQuery.data, gameQuery.data, resolvedSlug, gameSlug, masteryQuery.data, researchEntryQuery.data, dailyStatusQuery.data, dailyLeaderboardQuery.data, thaiVocabCatalogQuery.data, thaiVocabMissedQuery.data, petQuery.data]);
+  }, [student, codeInput, statsQuery.data, leaderboardQuery.data, classmatesQuery.data, pixelForestRpgQuery.data, mathSurvivorsQuery.data, shiningMathSoulQuery.data, mathRunnerQuery.data, skyboundQuery.data, spellingMotoQuery.data, roadBlitzQuery.data, gameQuery.data, resolvedSlug, gameSlug, masteryQuery.data, researchEntryQuery.data, dailyStatusQuery.data, dailyLeaderboardQuery.data, thaiVocabCatalogQuery.data, thaiVocabMissedQuery.data, petQuery.data]);
 
   // ─── send init to iframe once loaded ───────────────────────────────────────
   // ส่งทั้ง studentCode (เดิม — เกมเก่าใช้ได้) + student/stats/leaderboard (ใหม่ — KAMPAI SDK
@@ -1011,6 +1026,44 @@ const PlayGame = () => {
         console.warn('[PlayGame] spelling-moto save failed', error);
         const latest = await spellingMotoProfileService.getState(codeInput.trim()).catch(() => null);
         if (latest) queryClient.setQueryData(spellingMotoProfileQueryKey(codeInput.trim()), latest);
+        (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: false, rpg: latest }, '*');
+      }
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, [phase, resolvedSlug, student, codeInput, queryClient]);
+
+  // Road Blitz v3.0 — Cloud Save persistence (best score, car skin, grade, computing topic mastery) via validated RPC.
+  useEffect(() => {
+    if (phase !== 'playing' || resolvedSlug !== 'road-blitz' || !student) return;
+    const handler = async (e: MessageEvent) => {
+      const cw = iframeRef.current?.contentWindow;
+      if (!cw || e.source !== cw) return;
+      const d = e.data as {
+        type?: string;
+        expectedVersion?: number;
+        idempotencyKey?: string;
+        state?: RoadBlitzSaveState;
+      } | undefined;
+      if (d?.type !== 'road_blitz_save_profile') return;
+      if (
+        typeof d.expectedVersion !== 'number'
+        || typeof d.idempotencyKey !== 'string'
+        || !d.state
+      ) return;
+      try {
+        const saved = await roadBlitzProfileService.saveState({
+          studentCode: codeInput.trim(),
+          expectedVersion: d.expectedVersion,
+          idempotencyKey: d.idempotencyKey,
+          state: d.state,
+        });
+        queryClient.setQueryData(roadBlitzProfileQueryKey(codeInput.trim()), saved);
+        (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: true, rpg: saved }, '*');
+      } catch (error) {
+        console.warn('[PlayGame] road-blitz save failed', error);
+        const latest = await roadBlitzProfileService.getState(codeInput.trim()).catch(() => null);
+        if (latest) queryClient.setQueryData(roadBlitzProfileQueryKey(codeInput.trim()), latest);
         (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: false, rpg: latest }, '*');
       }
     };

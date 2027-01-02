@@ -1,0 +1,38 @@
+{
+  "art_source": "code",
+  "key_art_source": "derived_from_existing_cover",
+  "rasterizer": "resvg-py",
+  "assets": [
+    {
+      "file": "key.webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 182924
+    },
+    {
+      "file": "player_cars.webp",
+      "width": 576,
+      "height": 224,
+      "bytes": 14358
+    },
+    {
+      "file": "traffic_cars.webp",
+      "width": 768,
+      "height": 224,
+      "bytes": 11518
+    },
+    {
+      "file": "trucks.webp",
+      "width": 512,
+      "height": 320,
+      "bytes": 12530
+    },
+    {
+      "file": "props.webp",
+      "width": 640,
+      "height": 160,
+      "bytes": 12706
+    }
+  ],
+  "total_kb": 228.6
+}
