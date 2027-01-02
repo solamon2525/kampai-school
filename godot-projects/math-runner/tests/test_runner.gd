@@ -47,6 +47,7 @@ func _run_all_tests() -> void:
 		"test_final_wave_parallax_and_local_rival",
 		"test_v51_forge_hero_and_boss_spriteframes",
 		"test_v51_forge_obstacles_fx_and_parallaxes",
+		"test_v52_hero_14_actions_and_state_machine",
 	]:
 		var res: Variant = await call(test_name)
 		if res != true:
@@ -1637,7 +1638,7 @@ func test_m3_custom_sprite_loader_and_fallback() -> bool:
 	var bad_tex: ImageTexture = loader_cls.call("decode_png_base64", fake_b64) as ImageTexture
 	r.call("set_custom_sprite_texture", bad_tex, true)
 	_check(not bool(r.call("is_using_custom_sprite")), "RunnerController rejects null custom sprite")
-	_check(r.call("get_active_texture") != null and (r.call("get_active_texture") as Texture2D).get_width() == 64, "RunnerController falls back to built-in 64x64 Forge hero frame")
+	_check(r.call("get_active_texture") != null and (r.call("get_active_texture") as Texture2D).get_width() == 80, "RunnerController falls back to built-in 80x80 Forge hero frame")
 	r.call("set_custom_sprite_texture", t1, true)
 	_check(bool(r.call("is_using_custom_sprite")), "RunnerController switches to valid custom ImageTexture")
 	var sp_node: Sprite2D = r.call("get_sprite_node") as Sprite2D
@@ -2100,12 +2101,14 @@ func test_v51_forge_hero_and_boss_spriteframes() -> bool:
 
 	# Fix Round 1: One-shot clips must NOT restart from frame 0 while active; looping clips resume playing.
 	var r_frames: SpriteFrames = anim.sprite_frames
-	for one_shot_pair: Array in [["jump", 120.0], ["fall", -120.0], ["hurt", 0.0]]:
+	for one_shot_pair: Array in [["jump", 120.0], ["hurt", 0.0], ["defeat", 0.0]]:
 		var cname: String = str(one_shot_pair[0])
 		var test_vz: float = float(one_shot_pair[1])
 		r.call("reset_state")
 		if cname == "hurt":
 			r.call("trigger_hurt_pose", 0.5)
+		elif cname == "defeat":
+			r.call("set_defeat_pose", true)
 		else:
 			r.set("is_grounded", false)
 			r.set("altitude_z", 48.0)
@@ -2290,4 +2293,64 @@ func test_v51_forge_obstacles_fx_and_parallaxes() -> bool:
 		var bl: Dictionary = (bv as Dictionary).get("layers", {}) as Dictionary
 		for lk: String in ["sky", "clouds", "far", "mid", "fg"]:
 			_check(bl.has(lk) and str((bl[lk] as Dictionary).get("art_source", "")) == "code", "manifest biome %s.%s art_source==code" % [str((bv as Dictionary).get("id", "")), lk])
+	return true
+
+func test_v52_hero_14_actions_and_state_machine() -> bool:
+	var all_clips: Array[String] = [
+		"idle", "run", "fever_run", "jump", "fall", "land",
+		"slide", "dash", "glide", "slam", "happy", "hurt", "victory", "defeat",
+	]
+	for hid: String in ["kla_sprinter", "volt_fox", "hop_frog", "aegis_knight", "magnet_mage", "astro_kid"]:
+		var sf: SpriteFrames = load("res://assets/sprites/heroes/%s.tres" % hid) as SpriteFrames
+		_check(sf != null, "v5.2 hero SpriteFrames loads: " + hid)
+		if sf != null:
+			for cname: String in all_clips:
+				_check(sf.has_animation(cname) and sf.get_frame_count(cname) >= 2, "v5.2 hero %s has clip %s (>=2 frames)" % [hid, cname])
+			var t0: Texture2D = sf.get_frame_texture("idle", 0)
+			_check(t0 != null and t0.get_width() == 80 and t0.get_height() == 80, "v5.2 hero %s frame size is 80x80" % hid)
+
+	var r: Node2D = _make_runner(1, 136.0)
+	r.call("set_hero_sprite", "astro_kid")
+	r.set("has_air_glide", true)
+	var anim_node: AnimatedSprite2D = r.call("get_animated_sprite_node") as AnimatedSprite2D
+	_check(anim_node != null and anim_node.offset == Vector2(-40.0, -74.0), "v5.2 80x80 hero auto-sets offset (-40,-74)")
+
+	# fever_run
+	r.call("set_fever_pose", true)
+	_check(str(r.call("get_current_animation")) == "fever_run", "RunnerController enters fever_run")
+	r.call("set_fever_pose", false)
+
+	# glide & slam & land
+	r.set("is_grounded", false)
+	r.set("altitude_z", 40.0)
+	r.set("vz", -60.0)
+	r.set("_is_gliding", true)
+	r.set("_jump_held", true)
+	r.call("step_physics", FIXED_DT)
+	_check(str(r.call("get_current_animation")) == "glide", "RunnerController enters glide while air-gliding")
+
+	r.set("is_fast_falling", true)
+	r.call("step_physics", FIXED_DT)
+	_check(str(r.call("get_current_animation")) == "slam", "RunnerController enters slam during fast-fall")
+
+	# Touch down -> land
+	r.set("altitude_z", 2.0)
+	r.set("vz", -500.0)
+	r.call("step_physics", FIXED_DT)
+	_check(str(r.call("get_current_animation")) == "land", "RunnerController plays land clip on touchdown")
+
+	# victory & defeat priority
+	r.call("trigger_victory_pose", 1.5)
+	_check(str(r.call("get_current_animation")) == "victory", "RunnerController plays victory clip")
+	r.call("set_defeat_pose", true)
+	_check(str(r.call("get_current_animation")) == "defeat", "RunnerController plays defeat clip")
+	r.free()
+
+	# CustomSpriteLoader handles all 14 states cleanly
+	var loader_cls: GDScript = load("res://scripts/systems/custom_sprite_loader.gd") as GDScript
+	var img := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	var tex := ImageTexture.create_from_image(img)
+	for cname: String in all_clips:
+		var rc: Rect2 = loader_cls.call("compute_frame_rect", tex, cname, 0.25) as Rect2
+		_check(rc.size.x > 0.0 and rc.size.y > 0.0, "CustomSpriteLoader maps state %s cleanly" % cname)
 	return true

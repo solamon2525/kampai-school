@@ -567,7 +567,7 @@ for (const g of GAMES) {
     assert.match(runGame, /cloudTimeoutRetries\s*<\s*2/, 'math-runner must retry timed-out cloud saves up to 2 times');
     assert.match(runGame, /if\s*\(\s*inIframe\s*&&\s*e\.source\s*&&\s*e\.source\s*!==\s*window\.parent\s*\)\s*return/, 'math-runner must guard message listeners with e.source check');
     const exportCfg = read('godot-projects/math-runner/export_presets.cfg');
-    assert.match(exportCfg, /exclude_filter="tests\/\*,tools\/\*,forge_specs\/\*,assets\/art-direction-brief\.md"/, 'export_presets.cfg must exclude tests/*, tools/*, forge_specs/*, and art-direction-brief.md');
+    assert.match(exportCfg, /exclude_filter="tests\/\*,tools\/\*,forge_specs\/\*,forge_v52\/\*,assets\/art-direction-brief\.md"/, 'export_presets.cfg must exclude tests/*, tools/*, forge_specs/*, forge_v52/*, and art-direction-brief.md');
     const runInput = read('public/games/math/math-runner/runner-input.js');
     assert.match(runInput, /gpDefault\.axes\s*&&\s*gpDefault\.axes\.length\s*>\s*1/, 'runner-input.js must guard gpDefault.axes length before indexing');
 

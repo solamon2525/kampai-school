@@ -1,0 +1,14 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "astro_kid",
+  "subject": "a cheerful miniature astronaut kid hero with a jetpack, full body",
+  "identity": "drawn as a compact cute chibi adventure hero about 2.5 heads tall: round white space helmet with a large glossy dark-teal visor showing bright cheerful eyes and a small glowing orange antenna on top, crisp white-and-tangerine spacesuit with navy joint stripes and a gold star badge on the chest, chunky orange-and-white moon boots, and a compact silver-and-orange twin-nozzle jetpack strapped to the back",
+  "pose": "eager astronaut ready stance facing right, knees slightly bent, both moon boots planted flat on an invisible horizontal ground line, gloved hands curled at waist height",
+  "recap": "compact chibi white-and-orange astronaut kid hero with glossy visor helmet, antenna, star badge, moon boots, and twin-nozzle jetpack",
+  "facing": "right",
+  "class": "hero",
+  "finish": "hibit",
+  "key": "#FF00FF",
+  "genre": "for a bright 16-bit side-scrolling educational runner game",
+  "pronoun": "they"
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "magnet_mage",
+  "subject": "a cheerful young wizard mage hero with a horseshoe magnet staff, full body",
+  "identity": "drawn as a compact cute chibi adventure hero about 2.5 heads tall: warm fair skin, big sparkling eyes, oversized pointed royal-purple wizard hat with a gold star band and curved tip, bright magenta-and-purple star-patterned mage tunic with gold trim, dark indigo leggings, purple pointed boots, holding a compact wooden magic wand topped with a red-and-silver U-shaped horseshoe magnet in the near hand",
+  "pose": "lively spellcaster ready stance facing right, knees slightly bent, both boots planted flat on an invisible horizontal ground line, holding the magnet wand forward at waist height",
+  "recap": "compact chibi purple-and-magenta wizard hero with oversized gold-starred pointed hat, star tunic, and red-and-silver horseshoe magnet wand",
+  "facing": "right",
+  "class": "hero",
+  "finish": "hibit",
+  "key": "#00FF00",
+  "genre": "for a bright 16-bit side-scrolling educational runner game",
+  "pronoun": "she"
+}

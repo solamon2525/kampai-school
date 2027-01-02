@@ -1,23 +1,24 @@
 {
   "schema_version": 1,
-  "version": "5.1.0",
+  "version": "5.2.0",
   "project": "math-runner",
   "style": "Hi-bit 16-bit Bright Adventure",
   "outline_hex": "#131C35",
   "art_source": "code",
-  "provenance": "agent-sprite-forge (codeart2d + generate2dsprite + generate2dmap, code-drawn, no image model)",
+  "provenance": "agent-sprite-forge (codeart2d multi-pose 80x80 + generate2dsprite + generate2dmap, code-drawn, no image model)",
   "generators": [
+    "forge_v52/build_heroes_v52.py",
     "forge_specs/build_specs.py",
     "forge_specs/build_v51_task2.py",
     "tools/generate_hibit_assets.py"
   ],
   "heroes": [
-    { "id": "kla_sprinter", "path": "res://assets/sprites/heroes/kla_sprinter.tres", "atlas": "res://assets/sprites/heroes/kla_sprinter-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" },
-    { "id": "volt_fox", "path": "res://assets/sprites/heroes/volt_fox.tres", "atlas": "res://assets/sprites/heroes/volt_fox-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" },
-    { "id": "hop_frog", "path": "res://assets/sprites/heroes/hop_frog.tres", "atlas": "res://assets/sprites/heroes/hop_frog-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" },
-    { "id": "aegis_knight", "path": "res://assets/sprites/heroes/aegis_knight.tres", "atlas": "res://assets/sprites/heroes/aegis_knight-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" },
-    { "id": "magnet_mage", "path": "res://assets/sprites/heroes/magnet_mage.tres", "atlas": "res://assets/sprites/heroes/magnet_mage-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" },
-    { "id": "astro_kid", "path": "res://assets/sprites/heroes/astro_kid.tres", "atlas": "res://assets/sprites/heroes/astro_kid-atlas-00.png", "size": [342, 342], "clips": ["idle", "run", "jump", "fall", "slide", "dash", "happy", "hurt"], "frame_size": [64, 64], "pivot": [32, 59], "art_source": "code", "alpha": true, "status": "verified" }
+    { "id": "kla_sprinter", "path": "res://assets/sprites/heroes/kla_sprinter.tres", "atlas": "res://assets/sprites/heroes/kla_sprinter-atlas-00.png", "size": [674, 590], "clips": ["idle", "run", "fever_run", "jump", "fall", "land", "slide", "dash", "glide", "slam", "happy", "hurt", "victory", "defeat"], "frame_size": [80, 80], "pivot": [40, 74], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "volt_fox", "path": "res://assets/sprites/heroes/volt_fox.tres", "atlas": "res://assets/sprites/heroes/volt_fox-atlas-00.png", "size": [674, 590], "clips": ["idle", "run", "fever_run", "jump", "fall", "land", "slide", "dash", "glide", "slam", "happy", "hurt", "victory", "defeat"], "frame_size": [80, 80], "pivot": [40, 74], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "hop_frog", "path": "res://assets/sprites/heroes/hop_frog.tres", "atlas": "res://assets/sprites/heroes/hop_frog-atlas-00.png", "size": [674, 590], "clips": ["idle", "run", "fever_run", "jump", "fall", "land", "slide", "dash", "glide", "slam", "happy", "hurt", "victory", "defeat"], "frame_size": [80, 80], "pivot": [40, 74], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "aegis_knight", "path": "res://assets/sprites/heroes/aegis_knight.tres", "atlas": "res://assets/sprites/heroes/aegis_knight-atlas-00.png", "size": [674, 590], "clips": ["idle", "run", "fever_run", "jump", "fall", "land", "slide", "dash", "glide", "slam", "happy", "hurt", "victory", "defeat"], "frame_size": [80, 80], "pivot": [40, 74], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "magnet_mage", "path": "res://assets/sprites/heroes/magnet_mage.tres", "atlas": "res://assets/sprites/heroes/magnet_mage-atlas-00.png", "size": [674, 590], "clips": ["idle", "run", "fever_run", "jump", "fall", "land", "slide", "dash", "glide", "slam", "happy", "hurt", "victory", "defeat"], "frame_size": [80, 80], "pivot": [40, 74], "art_source": "code", "alpha": true, "status": "verified" },
+    { "id": "astro_kid", "path": "res://assets/sprites/heroes/astro_kid.tres", "atlas": "res://assets/sprites/heroes/astro_kid-atlas-00.png", "size": [674, 590], "clips": ["idle", "run", "fever_run", "jump", "fall", "land", "slide", "dash", "glide", "slam", "happy", "hurt", "victory", "defeat"], "frame_size": [80, 80], "pivot": [40, 74], "art_source": "code", "alpha": true, "status": "verified" }
   ],
   "biomes": [
     {

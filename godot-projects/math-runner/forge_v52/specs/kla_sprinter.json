@@ -1,0 +1,14 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "kla_sprinter",
+  "subject": "a cheerful young boy sprinter hero, full body",
+  "identity": "drawn as a compact cute chibi adventure hero about 2.5 heads tall: warm light-tan skin, big bright expressive dark-navy eyes, spiky dark-navy hair, a bright crimson headband with two flowing cloth tails streaming behind his head, a short crimson scarf with a small gold accent, a royal-blue athletic runner jersey with a crisp yellow lightning emblem on the chest, light-grey athletic pants (with the far leg clearly shaded darker slate grey), and bright red-and-white running sneakers",
+  "pose": "confident athletic ready stance facing right, knees slightly bent, both feet planted flat on an invisible horizontal ground line, hands loosely curled at waist height",
+  "recap": "compact chibi boy sprinter hero with spiky dark-navy hair, red headband with flowing tails, short red scarf, royal-blue lightning jersey, grey pants, and red running sneakers",
+  "facing": "right",
+  "class": "hero",
+  "finish": "hibit",
+  "key": "#FF00FF",
+  "genre": "for a bright 16-bit side-scrolling educational runner game",
+  "pronoun": "he"
+}

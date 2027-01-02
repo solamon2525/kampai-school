@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T09:18:19.731Z",
+  "generatedAt": "2027-01-02T10:10:56.882Z",
   "summary": {
     "totalEntries": 178,
     "eligibleCount": 145,
@@ -44,7 +44,7 @@
     "hasCanvasCount": 80,
     "godotWasmFileCount": 0,
     "godotWasmBytes": 0,
-    "totalPayloadBytes": 221935231,
+    "totalPayloadBytes": 222184894,
     "strictViolationCount": 0
   },
   "entries": [
@@ -2044,7 +2044,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 964676,
+      "payloadBytes": 1214339,
       "tier": "tier-a-godot",
       "eligibleForUpgrade": true,
       "duplicateOf": null

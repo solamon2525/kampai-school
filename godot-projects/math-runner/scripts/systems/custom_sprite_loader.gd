@@ -130,17 +130,17 @@ static func compute_frame_rect(tex: Texture2D, state: String, anim_time: float) 
 		var fh: float = float(h)
 		var frame_idx: int = 0
 		match state:
-			"idle":
+			"idle", "land":
 				frame_idx = 0
-			"run":
+			"run", "fever_run":
 				frame_idx = 1 + (int(floor(maxf(0.0, anim_time) * 10.0)) % 3)
-			"jump", "fall":
+			"jump", "fall", "glide", "slam":
 				frame_idx = 4
 			"slide":
 				frame_idx = 5
 			"dash":
 				frame_idx = 6
-			"happy", "win", "hurt":
+			"happy", "victory", "win", "hurt", "defeat":
 				frame_idx = 7
 			_:
 				frame_idx = 0
@@ -151,13 +151,13 @@ static func compute_frame_rect(tex: Texture2D, state: String, anim_time: float) 
 	var ch: float = float(h) / 4.0
 	var row: int = 0
 	match state:
-		"idle":
+		"idle", "land":
 			row = 0
-		"run":
+		"run", "fever_run":
 			row = 1
-		"jump", "fall", "dash", "slide":
+		"jump", "fall", "glide", "slam", "dash", "slide":
 			row = 2
-		"happy", "win", "hurt":
+		"happy", "victory", "win", "hurt", "defeat":
 			row = 3
 		_:
 			row = 0

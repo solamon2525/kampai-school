@@ -1,0 +1,14 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "volt_fox",
+  "subject": "a cheerful anthropomorphic golden fox runner hero, full body",
+  "identity": "drawn as a compact cute chibi adventure hero about 2.5 heads tall: bright golden-yellow fox fur with cream cheeks and chest tuft, big expressive dark eyes, large pointed golden fox ears with dark-brown tips, cool cyan aviator goggles resting on forehead, a bright sky-blue neckerchief, a navy-and-yellow runner vest, dark-blue athletic shorts, bright cyan-and-yellow speed boots, and a fluffy golden lightning-bolt-shaped fox tail with a cream tip",
+  "pose": "confident agile ready stance facing right, knees slightly bent, both feet planted flat on an invisible horizontal ground line, hands loosely curled at waist height",
+  "recap": "compact chibi golden fox runner hero with pointed ears, cyan forehead goggles, sky-blue neckerchief, navy-and-yellow vest, speed boots, and fluffy lightning-shaped tail",
+  "facing": "right",
+  "class": "hero",
+  "finish": "hibit",
+  "key": "#FF00FF",
+  "genre": "for a bright 16-bit side-scrolling educational runner game",
+  "pronoun": "he"
+}

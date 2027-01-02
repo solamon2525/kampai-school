@@ -1,0 +1,14 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "hop_frog",
+  "subject": "a cheerful anthropomorphic green spring-frog runner hero, full body",
+  "identity": "drawn as a compact cute chibi adventure hero about 2.5 heads tall: vibrant emerald-green frog skin with a soft lime-cream belly, big round expressive frog eyes on top of head with happy smile, wearing a fresh green lily-pad beret cap, crisp white sporty gloves, a yellow-striped adventure belt, and chunky bouncy red-and-white spring sneakers with visible coiled yellow springs under the heels",
+  "pose": "bouncy athletic ready stance facing right, knees slightly bent ready to leap, both feet planted flat on an invisible horizontal ground line, gloved hands at waist height",
+  "recap": "compact chibi emerald-green frog hero with lily-pad cap, lime belly, white gloves, and chunky spring-heeled sneakers",
+  "facing": "right",
+  "class": "hero",
+  "finish": "hibit",
+  "key": "#FF00FF",
+  "genre": "for a bright 16-bit side-scrolling educational runner game",
+  "pronoun": "he"
+}

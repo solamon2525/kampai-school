@@ -104,13 +104,19 @@ var _sprite_frames: SpriteFrames = null
 var _custom_tex: Texture2D = null
 var _use_custom_tex: bool = false
 var _is_idle_pose: bool = false
+var _is_fever_pose: bool = false
+var _is_defeat_pose: bool = false
 var _anim_time: float = 0.0
 var _happy_timer: float = 0.0
 var _hurt_pose_timer: float = 0.0
+var _land_pose_timer: float = 0.0
+var _victory_pose_timer: float = 0.0
 var _flash_amount: float = 0.0
 var _afterimages: Array[Dictionary] = []
 var _afterimage_acc: float = 0.0
 var _current_clip: String = "run"
+var _frame_size: Vector2 = Vector2(64.0, 64.0)
+var _frame_anchor: Vector2 = Vector2(32.0, 59.0)
 
 # Internal lane switch & input state
 var _lane_switching: bool = false
@@ -195,6 +201,55 @@ func set_idle_pose(enabled: bool) -> void:
 	_is_idle_pose = enabled
 	_refresh_sprite_frame()
 
+func set_fever_pose(enabled: bool) -> void:
+	_is_fever_pose = enabled
+	_refresh_sprite_frame()
+
+func set_defeat_pose(enabled: bool) -> void:
+	_is_defeat_pose = enabled
+	_refresh_sprite_frame()
+
+func trigger_victory_pose(duration: float = 1.6) -> void:
+	_victory_pose_timer = maxf(_victory_pose_timer, duration)
+	_refresh_sprite_frame()
+
+func _update_sprite_metrics() -> void:
+	_frame_size = Vector2(64.0, 64.0)
+	_frame_anchor = Vector2(32.0, 59.0)
+	if _sprite_frames != null:
+		var probe_clip: String = "idle" if _sprite_frames.has_animation(&"idle") else "run"
+		if _sprite_frames.has_animation(probe_clip) and _sprite_frames.get_frame_count(probe_clip) > 0:
+			var t: Texture2D = _sprite_frames.get_frame_texture(probe_clip, 0)
+			if t != null and t.get_height() >= 76:
+				_frame_size = Vector2(float(t.get_width()), float(t.get_height()))
+				_frame_anchor = Vector2(_frame_size.x * 0.5, _frame_size.y - 6.0)
+	if _anim_sprite != null and is_instance_valid(_anim_sprite):
+		_anim_sprite.offset = -_frame_anchor
+
+func _resolve_clip_name(desired: String) -> String:
+	if _sprite_frames == null:
+		return desired
+	if _sprite_frames.has_animation(desired):
+		return desired
+	match desired:
+		"fever_run", "land":
+			if _sprite_frames.has_animation(&"run"):
+				return "run"
+		"glide", "slam":
+			if _sprite_frames.has_animation(&"fall"):
+				return "fall"
+		"victory":
+			if _sprite_frames.has_animation(&"happy"):
+				return "happy"
+		"defeat":
+			if _sprite_frames.has_animation(&"hurt"):
+				return "hurt"
+	if _sprite_frames.has_animation(&"run"):
+		return "run"
+	if _sprite_frames.has_animation(&"idle"):
+		return "idle"
+	return desired
+
 func trigger_hurt_pose(duration: float = 0.28) -> void:
 	_hurt_pose_timer = maxf(_hurt_pose_timer, duration)
 	_refresh_sprite_frame()
@@ -239,8 +294,10 @@ func set_hero_sprite(new_hero_id: String) -> void:
 	else:
 		_sprite_frames = null
 	_anim_sprite.sprite_frames = _sprite_frames
-	if _sprite_frames != null and _sprite_frames.has_animation(_current_clip):
-		_anim_sprite.play(_current_clip)
+	_update_sprite_metrics()
+	var resolved_start: String = _resolve_clip_name(_current_clip)
+	if _sprite_frames != null and _sprite_frames.has_animation(resolved_start):
+		_anim_sprite.play(resolved_start)
 	elif _sprite_frames != null and _sprite_frames.has_animation("run"):
 		_current_clip = "run"
 		_anim_sprite.play("run")
@@ -298,7 +355,11 @@ func reset_state() -> void:
 	barrier_charges = starting_barrier
 	_happy_timer = 0.0
 	_hurt_pose_timer = 0.0
+	_land_pose_timer = 0.0
+	_victory_pose_timer = 0.0
 	_is_idle_pose = false
+	_is_fever_pose = false
+	_is_defeat_pose = false
 	_current_clip = "run"
 	_flash_amount = 0.0
 	_afterimages.clear()
@@ -581,6 +642,10 @@ func step_physics(dt: float) -> void:
 		_happy_timer = maxf(0.0, _happy_timer - safe_dt)
 	if _hurt_pose_timer > 0.0:
 		_hurt_pose_timer = maxf(0.0, _hurt_pose_timer - safe_dt)
+	if _land_pose_timer > 0.0:
+		_land_pose_timer = maxf(0.0, _land_pose_timer - safe_dt)
+	if _victory_pose_timer > 0.0:
+		_victory_pose_timer = maxf(0.0, _victory_pose_timer - safe_dt)
 	if _flash_amount > 0.0:
 		_flash_amount = maxf(0.0, _flash_amount - safe_dt * 4.2)
 		if _flash_mat != null:
@@ -701,6 +766,7 @@ func step_physics(dt: float) -> void:
 			_air_glide_used = false
 			_jump_cut_applied = false
 			coyote_timer = COYOTE_TIME
+			_land_pose_timer = 0.14 if was_ff else 0.11
 			_pop_sprite(Vector2(1.22, 0.80) if was_ff else Vector2(1.12, 0.88), 0.13)
 			landed.emit(slot, was_ff)
 			if jump_buffer_timer > 0.0:
@@ -719,6 +785,10 @@ func _ease_out_back_soft(t: float) -> float:
 	return 1.0 + c3 * p * p * p + c1 * p * p
 
 func _anim_state() -> String:
+	if _is_defeat_pose:
+		return "defeat"
+	if _victory_pose_timer > 0.0:
+		return "victory"
 	if _hurt_pose_timer > 0.0 or hurt_iframe_timer > 0.72:
 		return "hurt"
 	if _happy_timer > 0.0:
@@ -728,9 +798,17 @@ func _anim_state() -> String:
 	if is_sliding:
 		return "slide"
 	if not is_grounded:
+		if is_fast_falling:
+			return "slam"
+		if _is_gliding and _jump_held:
+			return "glide"
 		return "fall" if vz < -20.0 else "jump"
+	if _land_pose_timer > 0.0:
+		return "land"
 	if _is_idle_pose:
 		return "idle"
+	if _is_fever_pose:
+		return "fever_run"
 	return "run"
 
 func _current_frame_rect() -> Rect2:
@@ -769,15 +847,16 @@ func _refresh_sprite_frame() -> void:
 		_sprite.scale = Vector2(fit_scale, fit_scale)
 		return
 
-	# Agent Sprite Forge AnimatedSprite2D path (64x64, anchor 32,59)
+	# Agent Sprite Forge AnimatedSprite2D path (auto-sized 64x64 or 80x80)
 	_sprite.visible = false
 	_sprite.texture = null
 	if _sprite_frames == null:
 		_anim_sprite.visible = false
 		return
 	_anim_sprite.visible = true
-	if _sprite_frames.has_animation(next_clip):
-		var anim_name := StringName(next_clip)
+	var play_clip: String = _resolve_clip_name(next_clip)
+	if _sprite_frames.has_animation(play_clip):
+		var anim_name := StringName(play_clip)
 		if _anim_sprite.animation != anim_name:
 			_anim_sprite.frame = 0
 			_anim_sprite.frame_progress = 0.0
@@ -835,7 +914,7 @@ func _draw() -> void:
 				var dst_rect := Rect2(g_pos.x - 27.0, g_pos.y - 49.0, 54.0, 54.0)
 				draw_texture_rect_region(g_tex, dst_rect, g_rect, ghost_col)
 			else:
-				var dst_forge := Rect2(g_pos.x - 32.0, g_pos.y - 59.0, 64.0, 64.0)
+				var dst_forge := Rect2(g_pos.x - _frame_anchor.x, g_pos.y - _frame_anchor.y, _frame_size.x, _frame_size.y)
 				draw_texture_rect(g_tex, dst_forge, false, ghost_col)
 
 	# Shield bubble aura around hero when protected

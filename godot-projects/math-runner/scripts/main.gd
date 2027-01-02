@@ -775,6 +775,10 @@ func _resolve_gate_hit(gate: Node2D, slot: int) -> void:
 	var new_fever: bool = bool(mres.get("fever", false))
 	gs.call("set_streak", new_streak)
 	gs.call("set_fever", new_fever)
+	if _p1_runner != null:
+		_p1_runner.call("set_fever_pose", new_fever)
+	if _p2_runner != null:
+		_p2_runner.call("set_fever_pose", new_fever)
 	if _audio_director != null:
 		_audio_director.call("set_fever_intensity", new_fever)
 
@@ -844,6 +848,10 @@ func _resolve_missed_wave() -> void:
 		gs.set("topic_stats", _math_director.call("get_topic_stats"))
 		gs.call("set_streak", 0)
 		gs.call("set_fever", false)
+	if _p1_runner != null:
+		_p1_runner.call("set_fever_pose", false)
+	if _p2_runner != null:
+		_p2_runner.call("set_fever_pose", false)
 	if _audio_director != null:
 		_audio_director.call("set_fever_intensity", false)
 		_audio_director.call("play_sfx", "answer_wrong")
@@ -967,6 +975,10 @@ func _on_boss_defeated(_id: String, reward_score: int, reward_stars: int) -> voi
 		_audio_director.call("play_sfx", "boss_defeat")
 		_audio_director.call("duck_for_event", 1.6)
 	_spawn_popup(Vector2(360.0, 140.0), "VICTORY!", Color("#fde047"))
+	if _p1_runner != null:
+		_p1_runner.call("trigger_victory_pose", 1.8)
+	if _p2_runner != null:
+		_p2_runner.call("trigger_victory_pose", 1.8)
 	_trigger_juice("large")
 
 	var cur_idx: int = int(gs.get("biome_index"))
@@ -1010,6 +1022,18 @@ func _finish_run(won: bool, reason: String) -> void:
 	if _audio_director != null:
 		_audio_director.call("set_fever_intensity", false)
 		_audio_director.call("duck_for_event", 2.0)
+	if _p1_runner != null:
+		_p1_runner.call("set_fever_pose", false)
+		if won:
+			_p1_runner.call("trigger_victory_pose", 3.0)
+		else:
+			_p1_runner.call("set_defeat_pose", true)
+	if _p2_runner != null:
+		_p2_runner.call("set_fever_pose", false)
+		if won:
+			_p2_runner.call("trigger_victory_pose", 3.0)
+		else:
+			_p2_runner.call("set_defeat_pose", true)
 
 	_last_round_end_payload = {
 		"won": won,

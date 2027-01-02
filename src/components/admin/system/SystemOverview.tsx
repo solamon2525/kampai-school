@@ -120,7 +120,7 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.36',
+    version: 'v2.9.37',
     verifiedDate: '18 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-18',
     productionUrl: 'https://kampai-school.vercel.app',
@@ -291,6 +291,18 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        skills: ['codeart2d', 'generate2dsprite', 'kampai-godot-dev', 'kampai-game-dev'],
+        version: 'v2.9.37',
+        date: '2 ม.ค. 2570',
+        badge: 'bg-emerald-600',
+        title: 'Math Runner v5.2.0 — Hi-Bit Chibi Character & 14-Action Overhaul',
+        items: [
+            'ยกเครื่องออกแบบตัวละครฮีโร่ทั้ง 6 ตัวใหม่ทั้งหมด (`80×80` Hi-Bit Chibi Multi-Pose · `art_source: "code"`, วาดด้วยโค้ดผ่าน Agent Sprite Forge `codeart2d` + `generate2dsprite`) พร้อมเอกลักษณ์เฉพาะตัว สีหน้าเปลี่ยนตามอารมณ์ และ Portrait `256×256` ใหม่ครบทุกตัว',
+            'สร้างแอคชั่นครบ **14 ท่าต่อตัวละคร** (84 คลิป · 312 เฟรม, `0` partial-alpha, `6/6 export_qa=pass`): `idle` (หายใจ+กะพริบตา), `run`, `fever_run`, `jump`, `fall`, `land`, `slide` (สไลด์ราบติดพื้นจริง), `dash` (พุ่งแนวราบ), `glide` (ร่อนกลางอากาศพร้อมเจ็ตแพ็ก), `slam` (ดิ่งทุบพื้น), `happy`, `hurt`, `victory` และ `defeat`',
+            'อัปเกรด 14-Action State Machine ใน `RunnerController` + `main.gd` (Auto-Pivot `80×80`, `fever_run`, `land`, `glide`, `slam`, `victory`, `defeat`) + รองรับ `CustomSpriteLoader` ครบทั้ง 14 สถานะ พร้อม migration `649_math_runner_v5_2_character_actions.sql`',
+        ],
+    },
     {
         skills: ['generate2dsprite', 'generate2dmap', 'codeart2d', 'generate2dmedia', 'kampai-godot-dev', 'kampai-game-dev'],
         version: 'v2.9.36',

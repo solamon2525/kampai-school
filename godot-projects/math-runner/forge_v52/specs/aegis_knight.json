@@ -1,0 +1,14 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "aegis_knight",
+  "subject": "a brave miniature crystal-shield knight hero, full body",
+  "identity": "drawn as a compact cute chibi adventure hero about 2.5 heads tall: shiny silver-and-indigo knight helmet with open visor showing bright determined eyes and a small sky-blue plume on top, indigo-and-silver chestplate armor with a glowing cyan crystal emblem, a short fluttering periwinkle cape, silver armored gauntlets and greaves, carrying a compact round translucent-cyan crystal buckler shield on the near forearm",
+  "pose": "sturdy heroic ready stance facing right, knees slightly bent, both armored boots planted flat on an invisible horizontal ground line, shield held ready in front of chest",
+  "recap": "compact chibi silver-and-indigo knight hero with open-visor helmet, blue plume, short periwinkle cape, and round cyan crystal buckler shield",
+  "facing": "right",
+  "class": "hero",
+  "finish": "hibit",
+  "key": "#FF00FF",
+  "genre": "for a bright 16-bit side-scrolling educational runner game",
+  "pronoun": "he"
+}
