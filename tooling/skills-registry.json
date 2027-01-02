@@ -10,7 +10,10 @@
     ],
     [
       "game-audio-designer",
-      "audio-design"
+      "audio-design",
+      "sound-effects",
+      "music-production",
+      "godot-audio"
     ],
     [
       "ui-ux-pro-max",
@@ -29,7 +32,8 @@
     [
       "game-animation-vfx",
       "generate2dsprite",
-      "video2dsprite"
+      "video2dsprite",
+      "pixelfx"
     ],
     [
       "game-art-director",
@@ -368,6 +372,96 @@
       "path": "skills/codeart2d",
       "sha256": "b32786c601922876e55e0e5bf1db62d7dfa7e3dc8a3ab8a39c12cbd083b4a3bb",
       "example": "สร้างสไปรต์พิกเซลหรือไอคอน UI แบบคุมพิกเซลแม่นยำด้วยสเปกโค้ด"
+    },
+    "pixelfx": {
+      "category": "เกม",
+      "use": "สร้างเอฟเฟกต์พิกเซล 2D แบบโค้ด (ไฟ ระเบิด เวทมนตร์ สายฟ้า ประกาย UI) ส่งออกเป็นสไปรต์ชีตให้ Godot",
+      "kind": "github",
+      "repo": "patch-gg/pixelfx",
+      "rev": "5294518ce7c72e48b6100a744596e0acf57f2826",
+      "path": "skills/pixelfx",
+      "sha256": "c802f712cb76809d6b75789a5f43bdd1ed81629ba7b50d315a0f31f5b1521e38",
+      "example": "สร้างเอฟเฟกต์ระเบิดและประกายไฟพิกเซลแบบคุมพาเลตสีส่งออกให้ Godot 4"
+    },
+    "sound-effects": {
+      "category": "เกม",
+      "use": "สังเคราะห์ไฟล์เสียงเอฟเฟกต์เกมจริงเป็น WAV แบบแยกชั้น (attack/body/tail + CC0)",
+      "kind": "github",
+      "repo": "owoevan-dev/sfx-skill",
+      "rev": "86380a0e83f9f96bc9ad0e1bd28049db8b29c2a8",
+      "path": "skills/sound-effects",
+      "sha256": "de92f300a5c37e501a89522c40d637bc309e2a8348119bd7f847b7eb02b6bdd4",
+      "example": "สร้างไฟล์เสียงกระโดด เก็บเหรียญ และปะทะบอสเป็นไฟล์ WAV จริงสำหรับเกม"
+    },
+    "music-production": {
+      "category": "เกม",
+      "use": "แต่งเพลงประกอบเกมและลูป BGM ต้นฉบับเป็น MIDI / Stems / WAV",
+      "kind": "github",
+      "repo": "owoevan-dev/music-skill",
+      "rev": "375c68952dd633b9bf938a38ee56802edec134ee",
+      "path": "skills/music-production",
+      "sha256": "74357e44690a0aabae818ea1a141580b44e7cb8865af7a339b54f30c85deb0e3",
+      "example": "แต่งเพลงลูปประจำด่านและเพลงสู้บอสที่วนลูปไร้รอยต่อสำหรับเกมโรงเรียน"
+    },
+    "godot-shaders": {
+      "category": "เอนจิน",
+      "use": "เขียนและตรวจเชเดอร์ Godot 4 (canvas_item, spatial, post-processing, hit flash)",
+      "kind": "github",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "rev": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+      "path": "skills/godot/godot-shaders",
+      "sha256": "df482e3cfde2b3e00eec6aade14ac41b82e642ef9de05786cb703baaa914b3df",
+      "example": "สร้างเชเดอร์ไฟกระพริบตอนโดนชนและเอฟเฟกต์ละลายของบอสใน Godot 4"
+    },
+    "godot-animation": {
+      "category": "เอนจิน",
+      "use": "วางระบบแอนิเมชัน Godot 4 (AnimationPlayer, AnimationTree, SpriteFrames, Tween)",
+      "kind": "github",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "rev": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+      "path": "skills/godot/godot-animation",
+      "sha256": "d510a5ddd762dcbbd95e63a02c1ba0b77fb6940db1589bd69b1d6af870a7f7b2",
+      "example": "จัดสถานะแอนิเมชันวิ่ง กระโดด สไลด์ และท่าจบของตัวละครใน Godot 4"
+    },
+    "godot-audio": {
+      "category": "เอนจิน",
+      "use": "วางระบบเสียง Godot 4 (AudioBus, ducking, pooling, adaptive BGM)",
+      "kind": "github",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "rev": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+      "path": "skills/godot/godot-audio",
+      "sha256": "4ceb0bbb0f5a2d7af55dfe1994f283ba506e825ec3615411a69dd26ac0046d28",
+      "example": "ตั้งค่า AudioBus แยก Music/SFX และลดเสียงเพลงอัตโนมัติตอนตอบคำถาม"
+    },
+    "godot-tilemap": {
+      "category": "เอนจิน",
+      "use": "สร้างและตั้งค่า TileMapLayer, Autotile และฟิสิกส์ฉากใน Godot 4",
+      "kind": "github",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "rev": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+      "path": "skills/godot/godot-tilemap",
+      "sha256": "1f854e613ce3a61afc1c26320951212cccfe565da996553403088b56ef087ae2",
+      "example": "จัดชุดไทล์ฉากและคอลลิชันพื้นสำหรับด่านผจญภัยใน Godot 4"
+    },
+    "dialogue-systems": {
+      "category": "เกม",
+      "use": "ออกแบบระบบบทสนทนา เนื้อเรื่องแตกแขนง และตัวเลือกในเกม",
+      "kind": "github",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "rev": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+      "path": "skills/disciplines/dialogue-systems",
+      "sha256": "8cb30d7f3b7290eabc8ec7c3479ea0ab8112ae7fa9d084c27c6510b25072e002",
+      "example": "วางระบบบทสนทนาครู-นักเรียนและภารกิจเนื้อเรื่องในเกมเรียนรู้"
+    },
+    "procedural-gen": {
+      "category": "เกม",
+      "use": "สร้างด่าน อุปสรรค และคลื่นศัตรูแบบสุ่มที่มีโครงสร้างและคุมความแฟร์ด้วย Seed",
+      "kind": "github",
+      "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+      "rev": "19d93f97c9c1ea0f8b306e77aa81e0d3e352d3e9",
+      "path": "skills/disciplines/procedural-gen",
+      "sha256": "7ba182a8dad659c4c1470e0fa872a3044209ab4a5e48ab2497dcc5298d396bf7",
+      "example": "ออกแบบตัวสุ่มด่านและแพตเทิร์นอุปสรรคที่เล่นซ้ำได้ไม่ซ้ำเดิมและไม่ตัน"
     }
   }
 }
