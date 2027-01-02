@@ -22,7 +22,7 @@ const CUSTOM_LOADER: GDScript = preload("res://scripts/systems/custom_sprite_loa
 const SHIELD_AURA_TEX: Texture2D = preload("res://assets/sprites/props/shield_aura.png")
 
 const LANE_Y: Array[float] = [152.0, 200.0, 248.0, 296.0]
-const LANE_SWITCH_DUR: float = 0.11
+const LANE_SWITCH_DUR: float = 0.095
 const LANE_BUFFER_TIME: float = 0.10
 const LANE_COLLISION_HALF_BAND: float = 22.0
 const JUMP_HEIGHT: float = 82.0
@@ -115,6 +115,7 @@ var _flash_amount: float = 0.0
 var _afterimages: Array[Dictionary] = []
 var _afterimage_acc: float = 0.0
 var _current_clip: String = "run"
+var _run_speed_scale: float = 1.25
 var _frame_size: Vector2 = Vector2(64.0, 64.0)
 var _frame_anchor: Vector2 = Vector2(32.0, 59.0)
 
@@ -211,6 +212,10 @@ func set_defeat_pose(enabled: bool) -> void:
 
 func trigger_victory_pose(duration: float = 1.6) -> void:
 	_victory_pose_timer = maxf(_victory_pose_timer, duration)
+	_refresh_sprite_frame()
+
+func set_run_speed_scale(mult: float) -> void:
+	_run_speed_scale = clampf(mult, 0.85, 1.80)
 	_refresh_sprite_frame()
 
 func _update_sprite_metrics() -> void:
@@ -855,6 +860,7 @@ func _refresh_sprite_frame() -> void:
 		return
 	_anim_sprite.visible = true
 	var play_clip: String = _resolve_clip_name(next_clip)
+	_anim_sprite.speed_scale = _run_speed_scale if (play_clip == "run" or play_clip == "fever_run") else 1.0
 	if _sprite_frames.has_animation(play_clip):
 		var anim_name := StringName(play_clip)
 		if _anim_sprite.animation != anim_name:

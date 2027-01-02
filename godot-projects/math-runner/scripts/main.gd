@@ -245,7 +245,9 @@ func _update_overlay_shaders() -> void:
 	if _speed_lines_mat != null:
 		var fever_on: bool = gs != null and bool(gs.get("fever_active"))
 		var dashing: bool = is_instance_valid(_p1_runner) and bool(_p1_runner.get("is_dashing"))
-		var target_i: float = 0.85 if dashing else (0.55 if fever_on else 0.0)
+		var running: bool = gs != null and bool(gs.get("is_running")) and not bool(gs.get("is_paused"))
+		var cruise_i: float = 0.16 if (running and _current_scroll_speed >= 215.0) else 0.0
+		var target_i: float = 0.85 if dashing else (0.55 if fever_on else cruise_i)
 		_speed_lines_mat.set_shader_parameter("intensity", target_i)
 		_speed_lines_mat.set_shader_parameter("scroll_time", _shader_time)
 		_speed_lines_mat.set_shader_parameter("reduced_motion", 1.0 if reduced else 0.0)
@@ -389,6 +391,11 @@ func _physics_process(delta: float) -> void:
 	var pw_speed_mult: float = float(_powerup_system.call("get_speed_mult")) if _powerup_system != null else 1.0
 	var eff_speed: float = _current_scroll_speed * pw_speed_mult * slow_debuff
 	var gate_speed: float = minf(_current_scroll_speed, eff_speed)
+	var anim_scale: float = clampf(eff_speed / 155.0, 1.0, 1.75)
+	if is_instance_valid(_p1_runner):
+		_p1_runner.call("set_run_speed_scale", anim_scale)
+	if _p2_enabled and is_instance_valid(_p2_runner):
+		_p2_runner.call("set_run_speed_scale", anim_scale)
 
 	if is_instance_valid(_parallax):
 		_parallax.call("step", safe_dt, eff_speed)
@@ -696,37 +703,45 @@ func _spawn_next_wave() -> void:
 
 	var choices: Array = _current_problem.get("choices", []) as Array
 	var answer: int = int(_current_problem.get("answer", 0))
-	var correct_lane: int = choice_lanes[0]
-	for i: int in range(mini(choices.size(), choice_lanes.size())):
+	var correct_choice_idx: int = 0
+	for i: int in range(choices.size()):
 		if int(choices[i]) == answer:
-			correct_lane = choice_lanes[i]
+			correct_choice_idx = i
 			break
 
 	var safe_spd: float = float(TRACK_DIRECTOR_SCRIPT.call("compute_safe_scroll_speed", _viewport_w, _difficulty))
+	var beat_mult: float = float(beat.get("speed_mult", 1.0))
 	var dda_mult: float = float(TRACK_DIRECTOR_SCRIPT.call("compute_adaptive_speed_mult", int(gs.get("streak")), bool(gs.call("is_competitive_mode"))))
 	_current_wave = _track_director.call(
 		"generate_wave",
 		_track_rng,
 		biome_id,
 		_current_beat_id,
-		correct_lane,
+		choice_lanes[mini(correct_choice_idx, choice_lanes.size() - 1)],
 		choice_lanes,
 		_difficulty,
 		_viewport_w,
-		safe_spd * dda_mult
+		safe_spd * beat_mult * dda_mult,
+		correct_choice_idx
 	) as Dictionary
-	_current_scroll_speed = float(_current_wave.get("scroll_speed", 92.0))
-	_wave_gate_x = float(_current_wave.get("gate_x", 690.0))
+	_current_scroll_speed = float(_current_wave.get("scroll_speed", 205.0))
+	_wave_gate_x = float(_current_wave.get("gate_x", 1200.0))
 	_wave_spawn_x = _wave_gate_x
 	_wave_resolved = false
 
 	_hazard_spawner.call("spawn_wave", _current_wave)
 
-	for i: int in range(mini(choices.size(), choice_lanes.size())):
-		var li: int = choice_lanes[i]
-		var val: int = int(choices[i])
+	var wave_gates: Array = _current_wave.get("gates", []) as Array
+	for g_v: Variant in wave_gates:
+		var g: Dictionary = g_v as Dictionary
+		var ci: int = int(g.get("choice_index", 0))
+		if ci < 0 or ci >= choices.size():
+			continue
+		var li: int = int(g.get("lane_index", 0))
+		var gx: float = float(g.get("x", _wave_gate_x))
+		var val: int = int(choices[ci])
 		var gate: Node2D = ANSWER_GATE_SCRIPT.new() as Node2D
-		gate.call("configure", _wave_gate_x, li, RunnerController.LANE_Y[li], val, val == answer, i)
+		gate.call("configure", gx, li, RunnerController.LANE_Y[li], val, val == answer, ci)
 		_gate_layer.add_child(gate)
 		_gate_nodes.append(gate)
 
@@ -737,25 +752,33 @@ func _spawn_next_wave() -> void:
 func _step_gates(dt: float, scroll_speed: float) -> void:
 	if _gate_nodes.is_empty():
 		return
-	_wave_gate_x -= scroll_speed * dt
 	var hit_gate: Node2D = null
 	var hit_slot: int = 0
+	var max_gx: float = -9999.0
 	for gate: Node2D in _gate_nodes:
 		if not is_instance_valid(gate):
 			continue
-		gate.set("x", _wave_gate_x)
+		var gx: float = float(gate.get("x")) - scroll_speed * dt
+		gate.set("x", gx)
+		if gx > max_gx:
+			max_gx = gx
+		# Hide gates that scrolled safely behind the runner (dodging wrong gates is allowed!)
+		if not _wave_resolved and gx < TRACK_DIRECTOR_SCRIPT.RUNNER_X - 64.0:
+			gate.visible = false
+			continue
 		gate.call("sync_visual")
-		if not _wave_resolved:
-			if is_instance_valid(_p1_runner) and bool(_p1_runner.call("overlaps_25d", _wave_gate_x, float(gate.get("half_w")), float(gate.get("lane_y")), float(gate.get("z_min")), float(gate.get("z_max")))):
+		if not _wave_resolved and gate.visible and hit_gate == null:
+			if is_instance_valid(_p1_runner) and bool(_p1_runner.call("overlaps_25d", gx, float(gate.get("half_w")), float(gate.get("lane_y")), float(gate.get("z_min")), float(gate.get("z_max")))):
 				hit_gate = gate
 				hit_slot = 0
-			elif _p2_enabled and is_instance_valid(_p2_runner) and bool(_p2_runner.call("overlaps_25d", _wave_gate_x, float(gate.get("half_w")), float(gate.get("lane_y")), float(gate.get("z_min")), float(gate.get("z_max")))):
+			elif _p2_enabled and is_instance_valid(_p2_runner) and bool(_p2_runner.call("overlaps_25d", gx, float(gate.get("half_w")), float(gate.get("lane_y")), float(gate.get("z_min")), float(gate.get("z_max")))):
 				hit_gate = gate
 				hit_slot = 1
 
+	_wave_gate_x = max_gx
 	if hit_gate != null and not _wave_resolved:
 		_resolve_gate_hit(hit_gate, hit_slot)
-	elif not _wave_resolved and _wave_gate_x < TRACK_DIRECTOR_SCRIPT.RUNNER_X - 64.0:
+	elif not _wave_resolved and max_gx < TRACK_DIRECTOR_SCRIPT.RUNNER_X - 64.0:
 		_resolve_missed_wave()
 
 func _resolve_gate_hit(gate: Node2D, slot: int) -> void:
@@ -765,7 +788,11 @@ func _resolve_gate_hit(gate: Node2D, slot: int) -> void:
 	_wave_resolved = true
 	var is_correct: bool = bool(gate.get("is_correct"))
 	gate.call("reveal_result", is_correct)
-	_wave_respawn_timer = 0.55
+	# Hide remaining unhit gates in the staggered queue so the next wave starts clean.
+	for other: Node2D in _gate_nodes:
+		if is_instance_valid(other) and other != gate:
+			other.visible = false
+	_wave_respawn_timer = 0.28
 
 	var prev_fever: bool = bool(gs.get("fever_active"))
 	var mres: Dictionary = _math_director.call("record_answer", _current_problem, is_correct) as Dictionary
@@ -840,7 +867,7 @@ func _resolve_gate_hit(gate: Node2D, slot: int) -> void:
 
 func _resolve_missed_wave() -> void:
 	_wave_resolved = true
-	_wave_respawn_timer = 0.35
+	_wave_respawn_timer = 0.25
 	var mres: Dictionary = _math_director.call("record_answer", _current_problem, false) as Dictionary
 	var gs: Node = get_node_or_null("/root/GameState")
 	if gs != null:

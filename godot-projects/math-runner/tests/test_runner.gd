@@ -49,6 +49,7 @@ func _run_all_tests() -> void:
 		"test_v51_forge_obstacles_fx_and_parallaxes",
 		"test_v52_hero_14_actions_and_state_machine",
 		"test_v53_pixelfx_7_clips_and_wav_sfx_bank",
+		"test_v54_fast_pacing_and_staggered_same_lane_gates",
 	]:
 		var res: Variant = await call(test_name)
 		if res != true:
@@ -968,9 +969,10 @@ func test_track_director_reading_window_and_fair_corridor() -> bool:
 			read_ok = false
 			fail_detail = "wave %d read_window %.2f < %.2f" % [i, r_win, req_sec]
 			break
-		var gate_x: float = float(wave.get("gate_x", 0.0))
-		var spd: float = float(wave.get("scroll_speed", 90.0))
-		var corridor_start: float = gate_x - spd * 1.6
+		var c_gate_x: float = float(wave.get("correct_gate_x", wave.get("gate_x", 0.0)))
+		var actual_c_lane: int = int(wave.get("correct_lane", correct_lane))
+		var spd: float = float(wave.get("scroll_speed", 205.0))
+		var corridor_start: float = c_gate_x - spd * 1.15
 		var blocked: Dictionary = {}
 		for obs_v: Variant in (wave.get("obstacles", []) as Array):
 			var obs: Dictionary = obs_v as Dictionary
@@ -978,16 +980,16 @@ func test_track_director_reading_window_and_fair_corridor() -> bool:
 				continue
 			var ox: float = float(obs.get("x", 0.0))
 			var hw: float = float(obs.get("half_w", 16.0))
-			if ox + hw >= corridor_start and ox - hw <= gate_x + 24.0:
+			if ox + hw >= corridor_start and ox - hw <= c_gate_x + 28.0:
 				blocked[int(obs.get("lane_index", -1))] = true
-		var safe_correct: bool = not blocked.has(correct_lane)
+		var safe_correct: bool = not blocked.has(actual_c_lane)
 		var safe_adj: bool = false
-		for adj: int in [correct_lane - 1, correct_lane + 1]:
+		for adj: int in [actual_c_lane - 1, actual_c_lane + 1]:
 			if adj >= 0 and adj < 4 and not blocked.has(adj):
 				safe_adj = true
-		if not safe_correct or not safe_adj:
+		if not safe_correct or not safe_adj or not bool(td_cls.call("verify_fair_corridor", wave, actual_c_lane)):
 			corridor_ok = false
-			fail_detail = "wave %d biome=%s correct=%d blocked=%s" % [i, bid, correct_lane, str(blocked.keys())]
+			fail_detail = "wave %d biome=%s correct=%d blocked=%s" % [i, bid, actual_c_lane, str(blocked.keys())]
 			break
 	_check(read_ok, "all 500 waves satisfy reading window: " + fail_detail)
 	_check(corridor_ok, "all 500 waves preserve >= 2 obstacle-free approach lanes (correct + adjacent): " + fail_detail)
@@ -1477,7 +1479,7 @@ func test_fix_round_1_regressions() -> bool:
 	var w_rng := RandomNumberGenerator.new()
 	w_rng.seed = 42
 	var w_1280: Dictionary = td_inst.call("generate_wave", w_rng, "windmill_meadow", "flow", 1, [0, 1, 2, 3], "easy", 1280.0) as Dictionary
-	_check(float(w_1280.get("gate_x", 9999.0)) <= 720.0, "generate_wave on vp=1280 spawns gate_x <= 720 (got %.1f)" % float(w_1280.get("gate_x", 9999.0)))
+	_check(float(w_1280.get("first_gate_x", 9999.0)) <= 760.0, "generate_wave on vp=1280 spawns first_gate_x <= 760 (got %.1f)" % float(w_1280.get("first_gate_x", 9999.0)))
 	var sp_360: float = float(td_cls.call("compute_spawn_x", 360.0))
 	var s_360: float = float(td_cls.call("compute_safe_scroll_speed", 360.0, "hard"))
 	var rw_360: float = float(td_cls.call("compute_read_window_sec", 360.0, "hard", s_360, sp_360, 136.0))
@@ -2370,4 +2372,107 @@ func test_v53_pixelfx_7_clips_and_wav_sfx_bank() -> bool:
 	var loaded_wavs: int = int(ad.call("get_loaded_wav_sfx_count"))
 	_check(loaded_wavs == 16, "AudioDirector loads all 16 studio WAV SFX (got %d)" % loaded_wavs)
 	ad.free()
+	return true
+
+func test_v54_fast_pacing_and_staggered_same_lane_gates() -> bool:
+	var td_cls: GDScript = load("res://scripts/systems/track_director.gd") as GDScript
+	var td: RefCounted = td_cls.new() as RefCounted
+
+	# 1. Fast arcade speeds (~2.1x-2.4x faster than v5.3)
+	var spd_ve: float = float(td_cls.call("compute_safe_scroll_speed", 640.0, "very_easy"))
+	var spd_easy: float = float(td_cls.call("compute_safe_scroll_speed", 640.0, "easy"))
+	var spd_hard: float = float(td_cls.call("compute_safe_scroll_speed", 640.0, "hard"))
+	_check(spd_ve >= 170.0 and spd_easy >= 200.0 and spd_hard >= 230.0, "v5.4 fast scroll speeds: ve=%.1f easy=%.1f hard=%.1f" % [spd_ve, spd_easy, spd_hard])
+
+	# 2. 200 staggered waves: never parallel, same-lane queueing happens naturally with >= 175px gap, No-Spoiler order & lanes
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 545454
+	var same_lane_waves: int = 0
+	var stagger_ok: bool = true
+	var same_lane_gap_ok: bool = true
+	var seen_correct_orders: Dictionary = {}
+	var seen_correct_lanes: Dictionary = {}
+	for w_i: int in range(200):
+		var c_idx: int = w_i % 4
+		var wave: Dictionary = td.call("generate_wave", rng, "windmill_meadow", "flow", c_idx, [0, 1, 2, 3], "easy", 640.0, -1.0, c_idx) as Dictionary
+		var gates: Array = wave.get("gates", []) as Array
+		if gates.size() != 4:
+			stagger_ok = false
+			break
+		var last_x_per_lane: Dictionary = {}
+		var has_dup_lane: bool = false
+		for k: int in range(gates.size()):
+			var g: Dictionary = gates[k] as Dictionary
+			var gx: float = float(g["x"])
+			var ln: int = int(g["lane_index"])
+			if k > 0:
+				var prev_x: float = float((gates[k - 1] as Dictionary)["x"])
+				if gx - prev_x < 134.0:
+					stagger_ok = false
+			if last_x_per_lane.has(ln):
+				has_dup_lane = true
+				if gx - float(last_x_per_lane[ln]) < 174.0:
+					same_lane_gap_ok = false
+			last_x_per_lane[ln] = gx
+			if bool(g.get("is_correct", false)):
+				seen_correct_orders[k] = true
+				seen_correct_lanes[ln] = true
+		if has_dup_lane:
+			same_lane_waves += 1
+	_check(stagger_ok, "all 200 waves stagger answers non-parallel (gap >= 135px)")
+	_check(same_lane_gap_ok, "all same-lane answer pairs maintain >= 175px readable spacing")
+	_check(same_lane_waves >= 120, "same-lane answer queueing occurs naturally across waves (%d/200)" % same_lane_waves)
+	_check(seen_correct_orders.size() == 4, "No-Spoiler: correct answer arrives in all 4 staggered slots (0..3)")
+	_check(seen_correct_lanes.size() == 4, "No-Spoiler: correct answer appears across all 4 lanes (0..3)")
+
+	# 3. Live Main scene: skipping an early WRONG gate does NOT end the wave, and catching the later CORRECT gate scores!
+	var main_scene: PackedScene = load("res://scenes/main.tscn") as PackedScene
+	var gs: Node = root.get_node("GameState")
+	var kb: Node = root.get_node("KampaiBridge")
+	var mi: Node = main_scene.instantiate()
+	root.add_child(mi)
+	kb.call("apply_bridge_in", {
+		"startSeq": 5401,
+		"mode": "adventure",
+		"seed": 5401,
+		"difficulty": "easy",
+		"viewportW": 640,
+	})
+	var p1: Node2D = mi.get_node("P1Runner") as Node2D
+	var gnodes: Array = mi.get("_gate_nodes") as Array
+	_check(gnodes.size() == 4, "main.tscn spawns 4 staggered AnswerGates")
+	var wrong_gate: Node2D = null
+	var right_gate: Node2D = null
+	for gn_v: Variant in gnodes:
+		var gn: Node2D = gn_v as Node2D
+		if bool(gn.get("is_correct")):
+			right_gate = gn
+		elif wrong_gate == null:
+			wrong_gate = gn
+	# Force wrong gate behind runner while keeping right gate ahead -> wave must NOT resolve yet!
+	if wrong_gate != null and right_gate != null:
+		wrong_gate.set("x", 40.0)
+		right_gate.set("x", 420.0)
+		mi.call("_step_gates", FIXED_DT, 205.0)
+		_check(not bool(mi.get("_wave_resolved")), "skipping an early wrong gate keeps wave active for later gates")
+		_check(not wrong_gate.visible, "skipped early wrong gate hides cleanly behind runner")
+		# Now align P1 with right_gate and collide -> resolves with +score!
+		var score_before: int = int(gs.get("score"))
+		var r_lane: int = int(right_gate.get("lane_index"))
+		p1.set("target_lane", r_lane)
+		p1.set("lane_y", RunnerController.LANE_Y[r_lane])
+		right_gate.set("x", 140.0)
+		mi.call("_step_gates", FIXED_DT, 205.0)
+		_check(bool(mi.get("_wave_resolved")) and int(gs.get("score")) > score_before, "catching later staggered correct gate resolves wave & adds score")
+
+	# 4. Dynamic run speed_scale scales > 1.0 when cruising fast
+	mi.call("_physics_process", FIXED_DT)
+	var anim_sp: AnimatedSprite2D = p1.call("get_animated_sprite_node") as AnimatedSprite2D
+	_check(anim_sp != null and float(p1.get("_run_speed_scale")) >= 1.15, "RunnerController scales run cadence up for fast pacing")
+
+	var kj: Node = root.get_node_or_null("KampaiJuice")
+	if kj != null:
+		kj.call("reset")
+	await create_timer(0.10, true, false, true).timeout
+	mi.free()
 	return true

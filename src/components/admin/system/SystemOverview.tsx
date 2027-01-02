@@ -120,7 +120,7 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.38',
+    version: 'v2.9.39',
     verifiedDate: '18 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-18',
     productionUrl: 'https://kampai-school.vercel.app',
@@ -291,6 +291,18 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        skills: ['game-feel', 'level-design', 'procedural-gen', 'kampai-godot-dev', 'kampai-game-dev'],
+        version: 'v2.9.39',
+        date: '2 ม.ค. 2570',
+        badge: 'bg-emerald-600',
+        title: 'Math Runner v5.4.0 — High-Speed Pacing & Staggered Queue Gates',
+        items: [
+            'เพิ่มความเร็วฉากและจังหวะวิ่งของ `math-runner` ขึ้น **2.1×–2.4×** (`175 / 205 / 235 px/s`) พร้อมปรับสปีดสับขาตัวละคร (`speed_scale`) ตามความเร็วจริง, เร่งสัดส่วนฉาก Parallax ทุกชั้น, สลับเลนไวขึ้น (`0.095 วิ`), เส้นสปีดขณะวิ่งเร็ว และลดช่วงรอระหว่างรอบเหลือ `0.28 วิ`',
+            'เปลี่ยนระบบประตูคำตอบจากแถวขนานหน้ากระดานเป็น **Staggered Queue (สุ่มถึงก่อน-ถึงหลัง และต่อแถวเลนเดียวกันได้)**: แต่ละคำตอบสุ่มลำดับการมาถึงแบบไร้สปอยล์ (เว้นระยะ `>= 135 px` และ `>= 175 px` เมื่ออยู่เลนเดียวกัน), หลบประตูผิดได้โดยไม่จบ wave, และรักษา Fair Corridor ไม่ให้อุปสรรคเกิดทับประตูหรือปิดเลนหลบ',
+            'เพิ่มชุดทดสอบ `test_v54_fast_pacing_and_staggered_same_lane_gates` + migration `651_math_runner_v5_4_fast_staggered_gates.sql` และผ่าน QA Gates ครบทุกด่าน',
+        ],
+    },
     {
         skills: ['pixelfx', 'sound-effects', 'generate2dsprite', 'kampai-godot-dev', 'kampai-game-dev'],
         version: 'v2.9.38',

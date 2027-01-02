@@ -201,7 +201,7 @@ func step(dt: float, scroll_speed: float) -> void:
 	_time_sec += safe_dt
 	var spd: float = maxf(0.0, scroll_speed)
 	scroll_dist += spd * safe_dt
-	_landmark_x -= spd * 0.34 * safe_dt
+	_landmark_x -= spd * 0.44 * safe_dt
 	if _landmark_x < COVERAGE_LEFT - 120.0:
 		_landmark_x = COVERAGE_RIGHT + 120.0
 
@@ -261,13 +261,13 @@ func _draw() -> void:
 		draw_texture_rect(sky_tex, get_sky_draw_rect(), false)
 
 	if clouds_tex != null:
-		_tile_layer(clouds_tex, 0.0, float(clouds_tex.get_height()) * PARALLAX_SCALE, 0.08, Color.WHITE, PARALLAX_SCALE)
+		_tile_layer(clouds_tex, 0.0, float(clouds_tex.get_height()) * PARALLAX_SCALE, 0.14, Color.WHITE, PARALLAX_SCALE)
 
 	if far_tex != null:
-		_tile_layer(far_tex, -114.0, float(far_tex.get_height()) * PARALLAX_SCALE, 0.20, Color.WHITE, PARALLAX_SCALE)
+		_tile_layer(far_tex, -114.0, float(far_tex.get_height()) * PARALLAX_SCALE, 0.28, Color.WHITE, PARALLAX_SCALE)
 
 	if mid_tex != null:
-		_tile_layer(mid_tex, -156.0, float(mid_tex.get_height()) * PARALLAX_SCALE, 0.48, Color.WHITE, PARALLAX_SCALE)
+		_tile_layer(mid_tex, -156.0, float(mid_tex.get_height()) * PARALLAX_SCALE, 0.58, Color.WHITE, PARALLAX_SCALE)
 
 	# Draw landmark after mid ridge and before lane tracks so iconic silhouettes stand proud above the horizon.
 	if lm_tex != null:
@@ -279,12 +279,12 @@ func _draw() -> void:
 	# Ground apron below tracks covering x=-320..960, y=126..500
 	draw_rect(Rect2(COVERAGE_LEFT, GROUND_TOP, COVERAGE_WIDTH, GROUND_HEIGHT), base_tint.darkened(0.72))
 
-	# 4 stylized Hi-bit lane track strips scrolling at 1.0x across full expanded width
+	# 4 stylized Hi-bit lane track strips scrolling briskly at 1.10x across full expanded width
 	for i: int in range(LANE_Y.size()):
 		var ly: float = LANE_Y[i]
 		var band_tint: Color = Color.WHITE if i % 2 == 0 else Color(0.90, 0.92, 0.96, 1.0)
 		if tr_tex != null:
-			_tile_layer(tr_tex, ly - 24.0, 48.0, 1.0, band_tint)
+			_tile_layer(tr_tex, ly - 24.0, 48.0, 1.10, band_tint)
 		else:
 			draw_rect(Rect2(COVERAGE_LEFT, ly - 24.0, COVERAGE_WIDTH, 48.0), base_tint.darkened(0.42 if i % 2 == 0 else 0.52))
 			draw_line(Vector2(COVERAGE_LEFT, ly - 24.0), Vector2(COVERAGE_RIGHT, ly - 24.0), Color("#131C35"), 2.0)
@@ -294,7 +294,7 @@ func _draw() -> void:
 	# Invariant: start solid apron fill 24px below FG_TOP (y=344) so fg_tex alpha cutouts stay intact and lane 3 is unoccluded.
 	draw_rect(Rect2(COVERAGE_LEFT, FG_TOP + 24.0, COVERAGE_WIDTH, FG_HEIGHT - 24.0), fg_fill)
 	if fg_tex != null:
-		_tile_layer(fg_tex, 0.0, float(fg_tex.get_height()) * PARALLAX_SCALE, 1.0, Color.WHITE, PARALLAX_SCALE)
+		_tile_layer(fg_tex, 0.0, float(fg_tex.get_height()) * PARALLAX_SCALE, 1.24, Color.WHITE, PARALLAX_SCALE)
 	else:
 		draw_rect(Rect2(COVERAGE_LEFT, FG_TOP, COVERAGE_WIDTH, FG_HEIGHT), Color("#131C35", 0.55))
 		var fg_step: float = fposmod(scroll_dist * 1.15, 64.0)
