@@ -1,0 +1,32 @@
+{
+  "fx_collect": {
+    "frames": 10,
+    "fw": 112,
+    "fh": 108,
+    "bytes": 17182
+  },
+  "fx_wrong": {
+    "frames": 8,
+    "fw": 144,
+    "fh": 112,
+    "bytes": 15722
+  },
+  "fx_boss_break": {
+    "frames": 12,
+    "fw": 224,
+    "fh": 200,
+    "bytes": 64894
+  },
+  "fx_mission": {
+    "frames": 10,
+    "fw": 80,
+    "fh": 104,
+    "bytes": 18278
+  },
+  "fx_nitro": {
+    "frames": 8,
+    "fw": 100,
+    "fh": 56,
+    "bytes": 18668
+  }
+}

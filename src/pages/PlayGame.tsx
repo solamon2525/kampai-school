@@ -101,6 +101,11 @@ import {
   skyboundProfileService,
   type SkyboundSaveState,
 } from '@/services/skybound-profile.service';
+import {
+  spellingMotoProfileQueryKey,
+  spellingMotoProfileService,
+  type SpellingMotoSaveState,
+} from '@/services/spelling-moto-profile.service';
 import { studentPetQueryKey, studentPetService } from '@/services/student-pet.service';
 import { PetVisual } from '@/components/games/PetVisual';
 
@@ -358,6 +363,14 @@ const PlayGame = () => {
     queryKey: skyboundProfileQueryKey(trimmedCode),
     queryFn: () => skyboundProfileService.getState(trimmedCode),
     enabled: !!student && resolvedSlug === 'skybound' && trimmedCode.length > 0,
+    staleTime: 15_000,
+    retry: false,
+  });
+
+  const spellingMotoQuery = useQuery({
+    queryKey: spellingMotoProfileQueryKey(trimmedCode),
+    queryFn: () => spellingMotoProfileService.getState(trimmedCode),
+    enabled: !!student && resolvedSlug === 'thai-spelling-moto' && trimmedCode.length > 0,
     staleTime: 15_000,
     retry: false,
   });
@@ -676,6 +689,8 @@ const PlayGame = () => {
           ? { rpg: mathRunnerQuery.data ?? null }
           : resolvedSlug === 'skybound'
           ? { rpg: skyboundQuery.data ?? null }
+          : resolvedSlug === 'thai-spelling-moto'
+          ? { rpg: spellingMotoQuery.data ?? null }
           : resolvedSlug === 'thai-vocab-hub'
           ? {
               vocab: thaiVocabCatalogQuery.data ?? null,
@@ -697,7 +712,7 @@ const PlayGame = () => {
       },
       '*',
     );
-  }, [student, codeInput, statsQuery.data, leaderboardQuery.data, classmatesQuery.data, pixelForestRpgQuery.data, mathSurvivorsQuery.data, shiningMathSoulQuery.data, mathRunnerQuery.data, gameQuery.data, resolvedSlug, gameSlug, masteryQuery.data, researchEntryQuery.data, dailyStatusQuery.data, dailyLeaderboardQuery.data, thaiVocabCatalogQuery.data, thaiVocabMissedQuery.data, petQuery.data]);
+  }, [student, codeInput, statsQuery.data, leaderboardQuery.data, classmatesQuery.data, pixelForestRpgQuery.data, mathSurvivorsQuery.data, shiningMathSoulQuery.data, mathRunnerQuery.data, skyboundQuery.data, spellingMotoQuery.data, gameQuery.data, resolvedSlug, gameSlug, masteryQuery.data, researchEntryQuery.data, dailyStatusQuery.data, dailyLeaderboardQuery.data, thaiVocabCatalogQuery.data, thaiVocabMissedQuery.data, petQuery.data]);
 
   // ─── send init to iframe once loaded ───────────────────────────────────────
   // ส่งทั้ง studentCode (เดิม — เกมเก่าใช้ได้) + student/stats/leaderboard (ใหม่ — KAMPAI SDK
@@ -958,6 +973,44 @@ const PlayGame = () => {
         console.warn('[PlayGame] skybound save failed', error);
         const latest = await skyboundProfileService.getState(codeInput.trim()).catch(() => null);
         if (latest) queryClient.setQueryData(skyboundProfileQueryKey(codeInput.trim()), latest);
+        (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: false, rpg: latest }, '*');
+      }
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, [phase, resolvedSlug, student, codeInput, queryClient]);
+
+  // Spelling Moto Master v2.0 — Cloud Save persistence (best score, skin, grade, 9-mattra mastery) via validated RPC.
+  useEffect(() => {
+    if (phase !== 'playing' || resolvedSlug !== 'thai-spelling-moto' || !student) return;
+    const handler = async (e: MessageEvent) => {
+      const cw = iframeRef.current?.contentWindow;
+      if (!cw || e.source !== cw) return;
+      const d = e.data as {
+        type?: string;
+        expectedVersion?: number;
+        idempotencyKey?: string;
+        state?: SpellingMotoSaveState;
+      } | undefined;
+      if (d?.type !== 'spelling_moto_save_profile') return;
+      if (
+        typeof d.expectedVersion !== 'number'
+        || typeof d.idempotencyKey !== 'string'
+        || !d.state
+      ) return;
+      try {
+        const saved = await spellingMotoProfileService.saveState({
+          studentCode: codeInput.trim(),
+          expectedVersion: d.expectedVersion,
+          idempotencyKey: d.idempotencyKey,
+          state: d.state,
+        });
+        queryClient.setQueryData(spellingMotoProfileQueryKey(codeInput.trim()), saved);
+        (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: true, rpg: saved }, '*');
+      } catch (error) {
+        console.warn('[PlayGame] spelling-moto save failed', error);
+        const latest = await spellingMotoProfileService.getState(codeInput.trim()).catch(() => null);
+        if (latest) queryClient.setQueryData(spellingMotoProfileQueryKey(codeInput.trim()), latest);
         (e.source as Window | null)?.postMessage({ type: 'rpgSaveResult', ok: false, rpg: latest }, '*');
       }
     };

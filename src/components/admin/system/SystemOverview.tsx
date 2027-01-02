@@ -120,12 +120,12 @@ const dbGroups = [
 ];
 
 const SYSTEM_OVERVIEW_META = {
-    version: 'v2.9.40',
+    version: 'v2.9.41',
     verifiedDate: '18 ธ.ค. 2569',
     verifiedIsoDate: '2026-12-18',
     productionUrl: 'https://kampai-school.vercel.app',
     database: {
-        tables: 166,
+        tables: 167,
         views: 16,
         rlsTables: 165,
         appliedMigrations: 250,
@@ -291,6 +291,19 @@ const mediaRoadmap = {
 };
 
 const versionHistory = [
+    {
+        skills: ['codeart2d', 'pixelfx', 'sound-effects', 'game-feel', 'kampai-game-dev'],
+        version: 'v2.9.41',
+        date: '2 ม.ค. 2570',
+        badge: 'bg-amber-600',
+        title: 'มอไซต์จอมลุยมาตรา v2.0.0 — SKYBOUND-Grade Overhaul, 9 มาตรา, 3 ดินแดน & Cloud Save',
+        items: [
+            'ปรับโฉมเกม `thai-spelling-moto` (`มอไซต์จอมลุยมาตรา`) เต็มรูปแบบเป็น **Flagship v2.0.0** ในโฟลเดอร์ `/games/thai/spelling-moto/` (คง redirect จาก `spelling-moto.html`): หน้าปก Key Art เต็มจอ, ฉาก Parallax 2× Retina 3 ดินแดนไทย (ทุ่งคำไผ่อรุณรุ่ง · สนธยาดอยสูงโคมยี่เป็ง · อ่าวครามราตรีนีออน) และรถสปอร์ต #1 แอคชัน 6 ท่า เลือกได้ 3 สี',
+            'ขยายคลังคำศัพท์ครบ **ทั้ง 9 มาตราตัวสะกด 162 คำ** (ป.1–ป.2 / ป.3–ป.4 / ป.5–ป.6) พร้อม Spaced Re-Queue วนคำที่ผิดกลับมาทบทวน, แถบเฉลยทันที, สรุปทบทวนจุดผิดหลังจบด่าน, แถบไนโตรอมตะ, Combo Fever ×1.5 และศึกบอส "รถบรรทุกยักษ์สะกดผิด" ท้ายแต่ละด่าน',
+            'อัปเกรดเอฟเฟกต์ `patch-gg/pixelfx` (MIT) 5 ชุด + คลังเสียง WAV สตูดิโอ 14 เสียง (`sound-effects` skill, peaks <= -1.0 dB) + เสียงอ่านคำไทย TTS (Audio v2) + โหมดฝึกซ้อม/แข่ง 2 คน (`KampaiVersus`) + ปุ่มมือถือ WCAG >= 44px',
+            'เพิ่ม Cloud Save บน Supabase (`653_thai_spelling_moto_v2_flagship.sql` · `spelling_moto_profiles` + `get_spelling_moto_profile`/`save_spelling_moto_profile` + `PlayGame.tsx`)'
+        ],
+    },
     {
         skills: ['pixelfx', 'sound-effects', 'game-feel', 'kampai-game-dev'],
         version: 'v2.9.40',

@@ -1,11 +1,11 @@
 # Kampai Games Catalog Manifest
 
-- **Generated:** 2027-01-02T13:05:23.264Z
-- **Total entries:** 178 (eligible: 145, duplicates: 6, media: 27)
+- **Generated:** 2027-01-02T13:50:53.998Z
+- **Total entries:** 179 (eligible: 146, duplicates: 6, media: 27)
 - **Gaps (eligible only):** NO-SDK=0, NO-SND=0, NO-VERSUS=0, SOLO-ONLY=0, MATCH-ONLY=0, NO-JUICE=0
 - **Covers (eligible only):** MISSING-COVER=0, BAD-COVER-RATIO=0
 - **Godot .wasm payload:** 0 bytes across 0 file(s)
-- **Total catalog payload:** 220,890,216 bytes
+- **Total catalog payload:** 222,428,794 bytes
 - **Strict catalog violations:** 0
 
 ## By Tier
@@ -16,7 +16,7 @@
 | `reclassify-media` | 27 | no |
 | `tier-a-godot` | 8 | yes |
 | `tier-b-web-flagship` | 9 | yes |
-| `tier-c-engine-candidate` | 60 | yes |
+| `tier-c-engine-candidate` | 61 | yes |
 | `tier-c-retrofit` | 68 | yes |
 
 ## By Subject
@@ -33,7 +33,7 @@
 | science | 19 | 15 | 0 | 0 | 0 | 0 | 0 |
 | social | 8 | 5 | 0 | 0 | 0 | 0 | 0 |
 | tech | 14 | 14 | 0 | 0 | 0 | 0 | 0 |
-| thai | 48 | 37 | 0 | 0 | 0 | 0 | 0 |
+| thai | 49 | 38 | 0 | 0 | 0 | 0 | 0 |
 
 ## Tier A (Godot) & Tier B (Web Flagship)
 
@@ -214,7 +214,8 @@
 | `thai/sentence-structure#single` | `reclassify-media` | N | N | N | N | N | ok | 0 | 507 B | - |
 | `thai/sonnum#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 67,380 B | - |
 | `thai/spelling#folder` | `tier-b-web-flagship` | Y | Y | N | Y | Y | ok | 0 | 2,308,311 B | - |
-| `thai/spelling-moto#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 40,357 B | - |
+| `thai/spelling-moto#folder` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 1,538,443 B | - |
+| `thai/spelling-moto#single` | `tier-c-engine-candidate` | Y | Y | N | Y | Y | ok | 0 | 40,492 B | - |
 | `thai/thai-edu-rpg#single` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 133,519 B | - |
 | `thai/thai-grammar-hub#folder` | `tier-c-retrofit` | Y | Y | N | Y | Y | ok | 0 | 4,492,006 B | - |
 | `thai/thai-idiom-hub#folder` | `reclassify-media` | Y | N | N | Y | N | ok | 0 | 5,465,961 B | - |

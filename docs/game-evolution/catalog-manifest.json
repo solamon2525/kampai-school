@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2027-01-02T13:05:23.264Z",
+  "generatedAt": "2027-01-02T13:50:53.998Z",
   "summary": {
-    "totalEntries": 178,
-    "eligibleCount": 145,
+    "totalEntries": 179,
+    "eligibleCount": 146,
     "duplicateCount": 6,
     "reclassifyMediaCount": 27,
     "bySubject": {
@@ -16,14 +16,14 @@
       "science": 19,
       "social": 8,
       "tech": 14,
-      "thai": 48
+      "thai": 49
     },
     "byTier": {
       "archive-duplicate": 6,
       "reclassify-media": 27,
       "tier-a-godot": 8,
       "tier-b-web-flagship": 9,
-      "tier-c-engine-candidate": 60,
+      "tier-c-engine-candidate": 61,
       "tier-c-retrofit": 68
     },
     "missingSdkCount": 0,
@@ -39,12 +39,12 @@
     "usesArCount": 19,
     "uses3dCount": 8,
     "usesOrientCount": 1,
-    "usesEngineCount": 30,
+    "usesEngineCount": 31,
     "usesReactCount": 6,
-    "hasCanvasCount": 80,
+    "hasCanvasCount": 81,
     "godotWasmFileCount": 0,
     "godotWasmBytes": 0,
-    "totalPayloadBytes": 220890216,
+    "totalPayloadBytes": 222428794,
     "strictViolationCount": 0
   },
   "entries": [
@@ -4486,6 +4486,35 @@
       "duplicateOf": null
     },
     {
+      "entryId": "thai/spelling-moto#folder",
+      "subject": "thai",
+      "slug": "spelling-moto",
+      "kind": "folder",
+      "relPath": "public/games/thai/spelling-moto/index.html",
+      "externalUrl": "/games/thai/spelling-moto/index.html",
+      "usesSdk": true,
+      "usesVersus": true,
+      "usesMatchOnly": false,
+      "usesSound": true,
+      "usesJuice": true,
+      "usesPhaser": false,
+      "usesGodot": false,
+      "godotWasmBytes": 0,
+      "usesAr": false,
+      "uses3d": false,
+      "usesOrient": false,
+      "usesEngine": true,
+      "usesReact": false,
+      "hasCanvas": true,
+      "isTeachingMedia": false,
+      "hasCover": true,
+      "coverRatioOk": true,
+      "payloadBytes": 1538443,
+      "tier": "tier-c-engine-candidate",
+      "eligibleForUpgrade": true,
+      "duplicateOf": null
+    },
+    {
       "entryId": "thai/spelling-moto#single",
       "subject": "thai",
       "slug": "spelling-moto",
@@ -4509,7 +4538,7 @@
       "isTeachingMedia": false,
       "hasCover": true,
       "coverRatioOk": true,
-      "payloadBytes": 40357,
+      "payloadBytes": 40492,
       "tier": "tier-c-engine-candidate",
       "eligibleForUpgrade": true,
       "duplicateOf": null

@@ -1,0 +1,57 @@
+{
+  "art_source": "code",
+  "key_art_source": "derived_from_existing_cover",
+  "rasterizer": "resvg-py",
+  "refinement_round": 2,
+  "assets": [
+    {
+      "file": "key.webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 205488
+    },
+    {
+      "file": "bg_dawn.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 42242
+    },
+    {
+      "file": "bg_sunset.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 37078
+    },
+    {
+      "file": "bg_night.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 41022
+    },
+    {
+      "file": "hero_moto_red.webp",
+      "width": 1680,
+      "height": 220,
+      "bytes": 72184
+    },
+    {
+      "file": "hero_moto_aqua.webp",
+      "width": 1680,
+      "height": 220,
+      "bytes": 72942
+    },
+    {
+      "file": "hero_moto_emerald.webp",
+      "width": 1680,
+      "height": 220,
+      "bytes": 71656
+    },
+    {
+      "file": "boss_truck.webp",
+      "width": 720,
+      "height": 260,
+      "bytes": 21348
+    }
+  ],
+  "total_kb": 550.7
+}

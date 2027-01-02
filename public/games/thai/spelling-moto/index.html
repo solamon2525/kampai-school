@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>มอไซต์จอมลุยมาตรา v2.0 (Spelling Moto Master)</title>
+  <link rel="preload" as="image" href="assets/key.webp">
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>:focus-visible{outline:3px solid #facc15;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}</style>
+  <!-- ═══ KAMPAI SDK + Core v2 Juice + Versus (single source) ═══ -->
+  <script src="/games/kampai-sdk.js"></script>
+  <script>
+    window.KAMPAI = window.KAMPAI || {
+      isEmbed: false, isTouch: false, ready: true, student: null, stats: null,
+      leaderboard: [], classmates: [],
+      input: { up: false, down: false, left: false, right: false, a: false, b: false },
+      onReady: function (cb) { cb(this); },
+      setSlug: function () { return this; },
+      beginRound: function () { return this; },
+      submitScore: function () { return false; },
+      goHome: function () { location.href = '/h/nattapong'; },
+      exit: function () { location.href = '/h/nattapong'; },
+      controls: { mount: function () { return this; } },
+      sound: {
+        correct: function () {}, wrong: function () {}, timeUp: function () {},
+        gameOver: function () {}, victory: function () {}, jump: function () {},
+        coin: function () {}, hit: function () {}, streak: function () {},
+        setBgmIntensity: function () { return this; },
+        speak: function () {}, stopSpeak: function () {}, fxFlash: function () {},
+        mountToggles: function () {}, defaultBgm: function () {},
+        bgmStart: function () {}, bgmStop: function () {}, unlock: function () {},
+        play: function () {}
+      }
+    };
+  </script>
+  <script src="/games/kampai-juice.js"></script>
+  <script src="/games/kampai-match.js"></script>
+  <script src="/games/kampai-versus.js"></script>
+  <script src="/games/engine/mastery-loop.js"></script>
+</head>
+<body data-phase="menu">
+  <div id="game-container">
+    <canvas id="gameCanvas" aria-label="สนามแข่งมอไซต์จอมลุยมาตรา ภาษาไทย"></canvas>
+
+    <!-- ═══ IN-GAME HUD ═══ -->
+    <header id="hud" class="hud" hidden>
+      <div class="hud-left">
+        <div class="hud-pill biome-pill" id="biome-badge">ด่าน 1 · อรุณรุ่งทุ่งคำไผ่</div>
+        <div class="hud-row">
+          <div class="hud-pill score-pill">⭐ <span id="score">0</span></div>
+          <div class="hud-pill lives-pill" id="lives-box">❤️❤️❤️❤️</div>
+          <div class="hud-pill combo-pill hidden" id="combo-badge">🔥 x2</div>
+        </div>
+      </div>
+
+      <button type="button" class="mission-banner" id="mission-display" aria-live="polite" title="แตะเพื่อฟังเสียงภารกิจอีกครั้ง">
+        <div class="mission-top">
+          <span class="mission-tag" id="mission-tag">ภารกิจมาตรา</span>
+          <span class="mission-pips" id="mission-pips" aria-hidden="true"></span>
+        </div>
+        <div class="mission-title" id="mission-title">เก็บแม่ ก กา</div>
+        <div class="mission-sub" id="mission-sub">(ไม่มีตัวสะกด)</div>
+      </button>
+
+      <div class="hud-right">
+        <div class="nitro-wrap" title="แถบพลังไนโตร (กด Shift หรือปุ่ม ⚡ เมื่อเต็ม)">
+          <span class="nitro-lbl">⚡ NITRO</span>
+          <div class="nitro-track"><div class="nitro-fill" id="nitro-fill"></div></div>
+        </div>
+        <button type="button" class="icon-btn" id="btn-pause" aria-label="พักเกม">⏸</button>
+      </div>
+    </header>
+
+    <!-- Diagnostic Learning Toast (Zero-Disruption) -->
+    <div id="diag-toast" class="diag-toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- ═══ MOBILE TOUCH CONTROLS (WCAG >= 44px, clears #kampai-snd bottom-right) ═══ -->
+    <div id="mobile-controls" class="mobile-controls" hidden>
+      <div class="ctrl-group ctrl-left">
+        <button type="button" id="btn-left" class="ctrl-btn" aria-label="ขยับรถซ้าย">◀</button>
+        <button type="button" id="btn-right" class="ctrl-btn" aria-label="ขยับรถขวา">▶</button>
+      </div>
+      <div class="ctrl-group ctrl-right">
+        <button type="button" id="btn-nitro" class="ctrl-btn ctrl-nitro" aria-label="เปิดไนโตรบูสต์">⚡</button>
+        <button type="button" id="btn-jump" class="ctrl-btn ctrl-jump" aria-label="ยกล้อกระโดด">▲</button>
+      </div>
+    </div>
+
+    <!-- ═══ TITLE SCREEN (SKYBOUND Full-Bleed Illustrated Key Art) ═══ -->
+    <main id="start-screen" class="overlay menu-overlay">
+      <div class="menu-backdrop" aria-hidden="true"></div>
+      <section class="menu-card">
+        <div class="menu-header">
+          <span class="version-chip">v2.0 FLAGSHIP · ครบ 9 มาตรา ป.1–ป.6</span>
+          <h1>มอไซต์จอมลุยมาตรา</h1>
+          <p class="menu-sub">ซิ่งฝ่า 3 ดินแดนไทย เก็บลูกแก้วคำศัพท์ให้ตรงมาตรา เติมไนโตร &amp; โค่นบอสรถยักษ์สะกดผิด!</p>
+        </div>
+
+        <div class="picker-grid">
+          <div class="picker-block">
+            <div class="picker-label">ระดับชั้น (เลือกความยากคำศัพท์)</div>
+            <div class="pill-row" id="grade-pills" role="group" aria-label="เลือกระดับชั้น">
+              <button type="button" class="select-pill" data-grade="p12" aria-pressed="false">ป.1–ป.2</button>
+              <button type="button" class="select-pill active" data-grade="p34" aria-pressed="true">ป.3–ป.4</button>
+              <button type="button" class="select-pill" data-grade="p56" aria-pressed="false">ป.5–ป.6</button>
+            </div>
+          </div>
+
+          <div class="picker-block">
+            <div class="picker-label">สีรถคู่ใจ (บันทึกอัตโนมัติ)</div>
+            <div class="pill-row" id="skin-pills" role="group" aria-label="เลือกสีรถมอเตอร์ไซค์">
+              <button type="button" class="skin-pill active" data-skin="red" aria-pressed="true">
+                <i class="swatch" style="background:#ef4444"></i>แดง #1
+              </button>
+              <button type="button" class="skin-pill" data-skin="aqua" aria-pressed="false">
+                <i class="swatch" style="background:#0ea5e9"></i>ฟ้าอันดามัน
+              </button>
+              <button type="button" class="skin-pill" data-skin="emerald" aria-pressed="false">
+                <i class="swatch" style="background:#10b981"></i>มรกต
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cloud-strip" id="cloud-strip">
+          <span>🏆 สถิติสูงสุด: <b id="menu-best">0</b></span>
+          <span>🎯 แม่นยำสะสม: <b id="menu-acc">—</b></span>
+          <span class="cloud-tag" id="cloud-status">พร้อมลุย</span>
+        </div>
+
+        <div class="menu-actions">
+          <button type="button" class="btn btn-primary" id="btn-start" data-kampai-action="start">🏁 สตาร์ทผจญภัย 3 ด่าน</button>
+          <div class="menu-actions-row">
+            <button type="button" class="btn btn-practice" id="btn-practice" data-kampai-action="practice">📚 ฝึกซ้อม (ไม่จำกัดหัวใจ)</button>
+            <button type="button" class="btn btn-versus" id="btn-versus">⚔️ แข่ง 2 คน</button>
+          </div>
+          <div class="menu-actions-row compact-row">
+            <button type="button" class="btn btn-ghost" id="btn-guide">❓ วิธีเล่น &amp; 9 มาตรา</button>
+            <button type="button" class="btn btn-ghost" id="btn-home">← กลับหน้าหลัก</button>
+          </div>
+        </div>
+
+        <div class="kbd-hints" aria-hidden="true">
+          <span>◀ ▶ / A D</span> ขยับรถ · <span>Space / ▲</span> กระโดด 2 ชั้น · <span>Shift / ⚡</span> ไนโตรอมตะ
+        </div>
+      </section>
+    </main>
+
+    <!-- ═══ GUIDE / PAUSE MODAL ═══ -->
+    <div id="guide-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <section class="modal-card">
+        <h2 id="guide-title">วิธีเล่น &amp; สรุป 9 มาตราตัวสะกด</h2>
+        <ul class="guide-list">
+          <li><b>ดูป้ายภารกิจด้านบน:</b> ชนลูกแก้วคำศัพท์ที่ตรงกับมาตราที่กำหนดเพื่อรับแต้มและเติมแถบ <b>⚡ ไนโตร</b></li>
+          <li><b>กระโดด 2 ชั้น (Double Jump):</b> กด Space หรือ ▲ กลางอากาศอีกครั้งเพื่อขึ้นสะพานลอยฟ้า</li>
+          <li><b>ไนโตร &amp; ฟีเวอร์ (x4):</b> เมื่อแถบไนโตรเต็ม กด Shift หรือ ⚡ เพื่อพุ่งทะลุอย่างปลอดภัยและรับแต้ม ×1.5!</li>
+          <li><b>บอสรถยักษ์สะกดผิด:</b> ท้ายแต่ละด่าน เก็บคำตรงมาตรา 3 คำเพื่อทำลายเกราะบอสและปลดล็อกด่านถัดไป!</li>
+        </ul>
+        <div class="mattra-cheat-grid" id="mattra-cheat-grid"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" id="btn-guide-close">เข้าใจแล้ว ลุยเลย!</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="pause-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <section class="modal-card narrow-card">
+        <h2 id="pause-title">⏸ พักเกมชั่วคราว</h2>
+        <p class="modal-desc">พร้อมซิ่งเก็บมาตราตัวสะกดต่อหรือยัง?</p>
+        <div class="modal-actions col-actions">
+          <button type="button" class="btn btn-primary" id="btn-resume">▶ เล่นต่อ</button>
+          <button type="button" class="btn btn-versus" id="btn-pause-restart">🔄 เริ่มด่านใหม่</button>
+          <button type="button" class="btn btn-ghost" id="btn-pause-menu">🏠 กลับหน้าเมนูเกม</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Hidden automated test finish hook (only active with ?kampai_test=1 or verifier trigger) -->
+    <div hidden aria-hidden="true" style="display:none">
+      <button type="button" id="btn-finish-test" data-kampai-action="finish-test">จบทดสอบ</button>
+    </div>
+
+    <!-- ═══ GAME OVER / VICTORY + MISTAKE REVIEW SCREEN ═══ -->
+    <div id="game-over-screen" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="over-title">
+      <section class="modal-card result-card">
+        <div class="result-badge" id="result-badge">🏁 สรุปผลการซิ่ง</div>
+        <h2 id="over-title">จบการแข่งขัน!</h2>
+        <div class="result-score-box">
+          <div class="big-score" id="final-score">0</div>
+          <div class="result-metrics">
+            <span>✅ ตอบถูก <b id="res-correct">0</b> คำ</span>
+            <span>🎯 แม่นยำ <b id="res-acc">0%</b></span>
+            <span>🔥 คอมโบสูงสุด <b id="res-combo">0</b></span>
+            <span>🗺️ ผ่านด่าน <b id="res-biomes">0/3</b></span>
+          </div>
+        </div>
+        <div id="kampai-result"></div>
+
+        <div class="review-section" id="review-section" hidden>
+          <h3>📝 ทบทวนคำที่พลาด (จำไว้พิชิตรอบหน้า!)</h3>
+          <div class="mistake-list" id="mistake-list"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" id="btn-restart" data-kampai-action="restart">🏁 ลองอีกครั้ง</button>
+          <button type="button" class="btn btn-ghost" id="btn-over-menu">🎛️ เปลี่ยนด่าน/สีรถ</button>
+          <button type="button" class="btn btn-ghost" id="btn-over-home">← กลับหน้าหลัก</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="sound.js"></script>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
